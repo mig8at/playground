@@ -116,7 +116,7 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: var(--backgr
 /* El árbol de ramas bajo cada repo (BranchTree.vue): las líneas salen del borde izquierdo de cada rama, a la altura del
    punto del repo, y la última corta la vertical en su mitad (└). */
 .branch-tree { --tree-line: color-mix(in oklab, var(--fg-3) 60%, transparent);
-  list-style: none; margin: -3px 0 4px; padding: 0 0 0 calc(var(--space-2) + 8px) }
+  list-style: none; margin: -3px 0 4px; padding: 0 0 0 calc(var(--space-2) + 8px + 14px + var(--space-2) - var(--space-1)) }
 .branch-node { position: relative; display: flex; align-items: center; gap: 4px; min-height: 22px;
   padding: 0 var(--space-2) 0 16px; margin-left: 0; font-size: var(--text-xs); color: var(--fg-2); cursor: pointer;
   border-radius: var(--radius-sm) }
@@ -209,3 +209,15 @@ a.pr-tag:hover { text-decoration: underline }
 .diff-table tr.del { background: color-mix(in oklab, var(--status-bad) 14%, transparent) }
 .diff-table tr.del .sign { color: var(--status-bad) }
 .diff-table tr.hunk td { background: color-mix(in oklab, var(--info, var(--primary)) 10%, transparent); color: var(--fg-3); padding-top: 2px; padding-bottom: 2px }
+
+/* La flecha que pliega las ramas de un repo (RepoRow.vue) y la cuenta al lado del nombre. Los repos sin ramas llevan el
+   mismo hueco, para que los puntos queden alineados. */
+.repo-toggle { flex: none; display: inline-grid; place-items: center; width: 14px; height: 14px; margin-right: calc(-1 * var(--space-1));
+  padding: 0; border: 0; background: none; color: var(--fg-3); cursor: pointer }
+button.repo-toggle:hover { color: var(--foreground) }
+.repo-toggle .ui-icon { width: 12px; height: 12px; transition: transform .12s }
+.repo-toggle[aria-expanded="true"] .ui-icon { transform: rotate(90deg) }
+.repo-name-line { display: flex; align-items: center; gap: var(--space-1); min-width: 0 }
+.branch-count { flex: none; min-width: 16px; padding: 0 5px; border-radius: 8px; font-size: 10px; line-height: 15px; text-align: center;
+  background: color-mix(in oklab, var(--fg-3) 22%, transparent); color: var(--fg-2); cursor: pointer }
+.branch-count:hover { color: var(--foreground) }

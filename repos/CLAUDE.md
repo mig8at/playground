@@ -61,6 +61,11 @@ cambia los archivos debajo: antes de mover uno, mirá cuándo se tocó (`git ref
   rama se decide, en orden: **sigue a** `origin/<base>`; **su nombre termina** en `-<base>`; si no, **por su historia**:
   la base contra la que tiene menos commits propios (una rama de qa tiene contra main sus commits y los de qa que main
   no tiene). El title de la rama dice cuál regla fue.
+  - **Plegadas por defecto, como los archivos de una carpeta** (Miguel, 2026-12-10: «que se colapse para que quede
+    más limpio y que por defecto esté todo colapsado»): la flecha a la izquierda del punto las abre, y al lado del
+    nombre va la cuenta de tu trabajo abierto (tus ramas sin mergear más tus PRs abiertos sin rama acá; los PRs de más
+    de 2 meses no cuentan y el title los nombra), que también pliega. Lo abierto queda abierto entre visitas
+    (`repos.expanded` en el localStorage) y mientras filtrás se abren todas. La cuenta sale de `src/work.js`.
   - **Sólo se listan las TUYAS y SIN MERGEAR** (Miguel, 2026-12-10: «sólo ramas de mi persona… que no se hayan
     mergeado a la rama padre»). Tuya: al menos uno de sus commits sin mergear lleva una de tus firmas (`me` en
     `bases.json`: «Miguel Ochoa» y «mig-creditop», con miguel@, miguel.ochoa@ y el noreply de GitHub). Las de otros no

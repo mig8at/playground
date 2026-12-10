@@ -34,6 +34,7 @@
 
 <script setup>
 import { computed, ref } from 'vue'
+import { isOldPR, loosePRs as loosePRsOf } from './work.js'
 
 const props = defineProps({ repo: { type: Object, required: true }, active: { type: String, default: '' } })
 const emit = defineEmits(['pick'])
@@ -67,15 +68,11 @@ function tip(b) {
 }
 
 // Los PRs abiertos que no cuelgan de una rama del árbol (van a otra base, o la rama no está en esta Mac).
-const loosePRs = computed(() => {
-  const shown = new Set((props.repo.branches || []).map((b) => b.name))
-  return (props.repo.prs || []).filter((pr) => !shown.has(pr.head))
-})
+const loosePRs = computed(() => loosePRsOf(props.repo))
 /* Los PRs abiertos sin movimiento hace más de 2 meses van plegados en una línea (frontend-monorepo tenía 6 de hace 5 a
  * 8 meses, el 2026-12-10): siguen abiertos, pero no son el trabajo de hoy. Un clic los muestra. */
-const OLD = 60 * 24 * 3600 * 1000
 const showOld = ref(false)
-const oldPRs = computed(() => loosePRs.value.filter((pr) => Date.now() - new Date(pr.updated) > OLD))
+const oldPRs = computed(() => loosePRs.value.filter(isOldPR))
 const shownPRs = computed(() => (showOld.value ? loosePRs.value : loosePRs.value.filter((pr) => !oldPRs.value.includes(pr))))
 const oldTip = computed(() => ['Siguen abiertos en GitHub:', ...oldPRs.value.map((pr) => `  #${pr.number} ${pr.head} → ${pr.base}`), '', 'clic: mostrarlos'].join('\n'))
 function prTip(pr) {

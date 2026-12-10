@@ -21,10 +21,10 @@
         <template v-for="(r, i) in repos" :key="r.path">
           <!-- los repos sin nada tuyo (ni PR ni ramas) van al final, debajo de esta línea -->
           <div v-if="!r.work && (i === 0 || repos[i - 1].work)" class="repos-idle-label">Sin PRs ni ramas tuyas</div>
-          <RepoRow :repo="r" :selected="selected === r.path"
+          <RepoRow :repo="r" :selected="selected === r.path" :expanded="isExpanded(r)" @toggle="toggleExpanded(r.path)"
                    :updating="updating.has(r.path) || fetching === '*'" :result="results[r.path]"
                    @select="choose(r.path)" @guide="choose(r.path, true)" @update="updateRepo(r.path)" @base="(b) => switchBase(r.path, b)" />
-          <BranchTree :repo="r" :active="view.path === r.path ? view.branch : ''" @pick="(b) => pickBranch(r.path, b)" />
+          <BranchTree v-if="isExpanded(r)" :repo="r" :active="view.path === r.path ? view.branch : ''" @pick="(b) => pickBranch(r.path, b)" />
         </template>
         <div v-if="!repos.length" class="nav-row muted"><span class="nav-name">{{ loading ? 'Leyendo…' : query ? 'Ninguno coincide' : 'No hay repos' }}</span></div>
       </div>
@@ -125,6 +125,20 @@ function matches(r) {
   return [r.name, r.branch, ...(r.branches || []).map((b) => b.name)].some((s) => (s || '').toLowerCase().includes(q))
 }
 const repos = computed(() => (scan.value?.repos || []).filter(matches))
+
+/* Las ramas de cada repo, plegadas por defecto (Miguel, 2026-12-10: «que se colapse para que quede más limpio y que
+ * por defecto esté todo colapsado»). Lo que abras queda abierto entre visitas. Mientras filtrás, se abren todas: el
+ * filtro también busca en los nombres de las ramas. */
+const saved = readPref('repos.expanded', [])
+const expanded = ref(new Set(Array.isArray(saved) ? saved : []))
+function isExpanded(r) { return expanded.value.has(r.path) || !!query.value.trim() }
+function toggleExpanded(path) {
+  const s = new Set(expanded.value)
+  if (s.has(path)) s.delete(path)
+  else s.add(path)
+  expanded.value = s
+  savePref('repos.expanded', [...s])
+}
 const behindCount = computed(() => (scan.value?.repos || []).filter((r) => r.behind).length)
 
 async function load(fresh = false) {

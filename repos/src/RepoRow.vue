@@ -7,9 +7,18 @@
 <template>
   <div class="nav-row repo-row" :class="{ on: selected }" role="button" tabindex="0" :title="tooltip"
        @click="$emit('select')" @keydown.enter="$emit('select')">
+    <!-- Las ramas del repo se pliegan como los archivos de una carpeta (Miguel, 2026-12-10): plegadas por defecto, la
+         flecha (o la cuenta) las abre. La cuenta son tus ramas sin mergear más tus PRs abiertos sin rama acá. -->
+    <button v-if="work.total || work.old || repo.done?.length" type="button" class="repo-toggle" :aria-expanded="expanded"
+            :title="expanded ? 'Plegar las ramas' : 'Ver las ramas'" :aria-label="`${expanded ? 'Plegar' : 'Ver'} las ramas de ${repo.name}`"
+            @click.stop="$emit('toggle')"><span class="ui-icon" data-icon="chevron" aria-hidden="true"></span></button>
+    <span v-else class="repo-toggle" aria-hidden="true"></span>
     <span class="dot" :class="tone" :title="workText" aria-hidden="true"></span>
     <span class="repo-text">
-      <span class="repo-name">{{ repo.name }}</span>
+      <span class="repo-name-line">
+        <span class="repo-name">{{ repo.name }}</span>
+        <span v-if="work.total" class="branch-count" :title="workCountText" @click.stop="$emit('toggle')">{{ work.total }}</span>
+      </span>
       <!-- La base del repo (la rama de la que se sacan las de trabajo), con su selector: el círculo lleno es la elegida
            (Miguel, 2026-12-10). Elegir otra CAMBIA el repo a esa base y la pone al día (POST /api/base), sin perder
            nada: si algo lo traba, no lo toca y lo dice en la fila. -->
@@ -52,9 +61,20 @@
 
 <script setup>
 import { computed, onBeforeUnmount, ref } from 'vue'
+import { openWork } from './work.js'
 
-const props = defineProps({ repo: { type: Object, required: true }, selected: Boolean, updating: Boolean, result: Object })
-const emit = defineEmits(['select', 'update', 'guide', 'base'])
+const props = defineProps({ repo: { type: Object, required: true }, selected: Boolean, updating: Boolean, result: Object, expanded: Boolean })
+const emit = defineEmits(['select', 'update', 'guide', 'base', 'toggle'])
+
+const work = computed(() => openWork(props.repo))
+const workCountText = computed(() => {
+  const w = work.value
+  const parts = []
+  if (w.branches) parts.push(`${w.branches} ${w.branches === 1 ? 'rama tuya' : 'ramas tuyas'} sin mergear`)
+  if (w.prs) parts.push(`${w.prs} ${w.prs === 1 ? 'PR abierto' : 'PRs abiertos'} sin rama acá`)
+  if (w.old) parts.push(`(y ${w.old} ${w.old === 1 ? 'PR viejo' : 'PRs viejos'}, sin movimiento hace más de 2 meses)`)
+  return parts.join(' · ') + `\nclic: ${props.expanded ? 'plegarlas' : 'verlas'}`
+})
 
 // El selector de base: se abre con el chip y se cierra con cualquier otro clic.
 const open = ref(false)
