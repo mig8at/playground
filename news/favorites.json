@@ -1734,6 +1734,27 @@
     "verdictWhy": "Anda en la GPU de la Mac y la escena sale de verdad en 3D, pero el render fotorrealista pide CUDA y no tiene un uso en el día a día. Se borró (Miguel, 2026-11-19)."
   },
   {
+    "id": "baidu/Unlimited-SVG",
+    "group": "tried",
+    "task": "image-text-to-text",
+    "params": 3336106240,
+    "license": "mit",
+    "mac": "yes",
+    "added": "2026-12-10",
+    "what": "Vuelve a dibujar cualquier imagen como un SVG estructurado y editable, aunque pase de 10.000 tokens.",
+    "why": "Parte de DeepSeek-OCR: comprime una imagen de 2048×2048 en 1.024 tokens de visión y activa sólo ~0,5 B por token, así que un SVG largo sale rápido en un modelo chico. La guía oficial pide una GPU NVIDIA, pero la comunidad lo pasó a la Mac: dennny123/Unlimited-SVG-mlx-8bit (3,9 GB; su ficha mide ~125 tokens/s y ~5 GB de memoria en un Mac mini M4 de 16 GB) y a GGUF (Xylolabs, desde 1,6 GB, con un parche de llama.cpp). Baidu todavía no publicó benchmarks.",
+    "ideas": [
+      "Pasar a SVG los íconos o capturas de una interfaz para el visor",
+      "Probar la versión MLX contra HiVG-3B con los mismos íconos"
+    ],
+    "triedOn": "2026-12-10",
+    "installed": [
+      "hub:dennny123/Unlimited-SVG-mlx-8bit",
+      "env:unlimited-svg"
+    ],
+    "tried": "2026-12-10, con la versión MLX de 8 bits de la comunidad (dennny123/Unlimited-SVG-mlx-8bit, con su infer_mlx.py; mlx-vlm 0.8.4) sobre un dibujo de un zorro de 406×448 px que pasó Miguel: 17,6 s, 3.119 tokens a ~245 tokens/s y 5,3 GB de memoria como máximo. Dio un SVG válido de 7,8 KB con 40 trazos, 4 degradados y 9 grupos: la silueta, la cola con su punta blanca, las orejas, las sombras del pelaje y el contorno negro salen casi iguales. Lo que cambia: el ojo de atrás queda más chico y redondo, el pelo del cuello sale como un trazo dentado que no está en el original y las patas quedan más oscuras y gruesas. Sirve como borrador editable, no como copia exacta. El resultado, en news/.data/trials/unlimited-svg."
+  },
+  {
     "id": "tencent/HY-Motion-1.0",
     "group": "create",
     "task": "text-to-3d",
@@ -1843,21 +1864,6 @@
     "why": "Es lo primero de lenguaje que saca Black Forest Labs (los de FLUX): decodifica de 4,8 a 6,5 tokens por pasada, y lo entrenaron desde cero sólo con datos abiertos. Es un artefacto de investigación (paper arXiv 2612.06003).",
     "ideas": [
       "Ver cómo se va armando una respuesta paso a paso (su ficha trae la animación)"
-    ]
-  },
-  {
-    "id": "baidu/Unlimited-SVG",
-    "group": "create",
-    "task": "image-text-to-text",
-    "params": 3336106240,
-    "license": "mit",
-    "mac": "yes",
-    "added": "2026-12-10",
-    "what": "Vuelve a dibujar cualquier imagen como un SVG estructurado y editable, aunque pase de 10.000 tokens.",
-    "why": "Parte de DeepSeek-OCR: comprime una imagen de 2048×2048 en 1.024 tokens de visión y activa sólo ~0,5 B por token, así que un SVG largo sale rápido en un modelo chico. La guía oficial pide una GPU NVIDIA, pero la comunidad lo pasó a la Mac: dennny123/Unlimited-SVG-mlx-8bit (3,9 GB; su ficha mide ~125 tokens/s y ~5 GB de memoria en un Mac mini M4 de 16 GB) y a GGUF (Xylolabs, desde 1,6 GB, con un parche de llama.cpp). Baidu todavía no publicó benchmarks.",
-    "ideas": [
-      "Pasar a SVG los íconos o capturas de una interfaz para el visor",
-      "Probar la versión MLX contra HiVG-3B con los mismos íconos"
     ]
   },
   {
