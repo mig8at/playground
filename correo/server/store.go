@@ -295,6 +295,20 @@ type WatchView struct {
 	Pending  int           `json:"pending"` // vistos y sin responder
 	Week     int           `json:"week"`    // los que llegaron en los últimos 7 días
 	Messages []MessageView `json:"messages"`
+	// De qué trata, para la tarjeta que sale al pasar el mouse por el seguimiento: cada conversación con su desglose
+	// guardado (la más reciente primero). Sólo lo ya desglosado: mirar la lista no gasta modelo.
+	About []AboutThread `json:"about,omitempty"`
+}
+
+// AboutThread es una conversación de un seguimiento, en corto y en español (sale del desglose guardado, digest.go).
+type AboutThread struct {
+	ThreadID string `json:"threadId"`
+	Subject  string `json:"subject"`
+	Status   string `json:"status"` // en qué está
+	Next     string `json:"next"`   // qué sigue
+	Last     string `json:"last"`   // el último mensaje, en un punto
+	LastFrom string `json:"lastFrom"`
+	LastMine bool   `json:"lastMine"`
 }
 
 // MessageView es un correo en la lista.

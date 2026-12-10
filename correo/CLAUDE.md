@@ -5,7 +5,10 @@ homologación de VTEX). Se le dice qué remitentes seguir y avisa por macOS cuan
 Cockpit esté cerrado. Es la tarea `correo` (#130, nivel miguel).
 
 `make correo` (UI :5224 · API :5225) o la app Correo de Cockpit. A la izquierda, SÓLO los **seguimientos** (un nombre y
-una búsqueda de Gmail). Al centro, las **conversaciones** del elegido, una por hilo, como chats: un círculo con cuántas
+una búsqueda de Gmail), como la lista de chats de WhatsApp: la inicial en un círculo, el nombre, la hora del último y lo
+último que se dijo en español (del desglose guardado); un número si hay sin ver, un punto ámbar si hay por responder.
+**Al pasar el mouse, una tarjeta dice de qué trata cada conversación** (en qué está y qué sigue, de su desglose; sin
+desglose todavía, lo dice: la lista no gasta modelo). En el chat, la inicial de quien escribe va al lado de su burbuja. Al centro, las **conversaciones** del elegido, una por hilo, como chats: un círculo con cuántas
 personas están (vos incluido; los nombres al pasar el mouse), quién, el asunto y el comienzo, y a la derecha la hora del
 último de ellos con la tuya antes si respondiste («14:02 / 13:37»; al pasar el mouse, «Respondiste el…»). Sin ver: un
 punto; por responder: la hora en ámbar. Sin filtros ni contadores (Miguel, 2026-11-13: son pocos y cargaban la vista).

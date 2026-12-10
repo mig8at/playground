@@ -193,6 +193,51 @@ button.bubble-lang:hover { color: var(--foreground); text-decoration: underline 
 .file-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--text-sm) }
 .file-meta { font-size: var(--text-xs); color: var(--fg-3) }
 
+/* La inicial de una persona o de un seguimiento: un color fijo por nombre (de la paleta del tema). */
+.avatar { flex: none; display: grid; place-items: center; width: 28px; height: 28px; border-radius: 999px;
+  font-size: var(--text-sm); font-weight: 600; color: var(--background); background: var(--fg-3) }
+.avatar.is-me { background: var(--primary); color: var(--primary-foreground) }
+.avatar.is-t1 { background: var(--chart-1) }
+.avatar.is-t2 { background: var(--chart-3) }
+.avatar.is-t3 { background: var(--chart-4) }
+.avatar.is-t4 { background: var(--chart-5) }
+
+/* La lista de la izquierda, como la de chats de WhatsApp: la inicial, el nombre y la hora, y lo último que se dijo. */
+.chat-row { display: flex; gap: var(--space-2); align-items: center; width: calc(100% - 2 * var(--space-1)); margin: 0 var(--space-1);
+  padding: var(--space-2); border: 0; border-radius: var(--radius-control); background: transparent; color: inherit;
+  font: inherit; text-align: left; cursor: pointer }
+.chat-row:hover { background: var(--hover) }
+.chat-row.on { background: var(--accent); color: var(--accent-foreground); box-shadow: inset 2px 0 0 var(--primary) }
+.chat-row .avatar { width: 36px; height: 36px; font-size: var(--text-base) }
+.chat-row-main { flex: 1; min-width: 0; display: grid; gap: 1px }
+.chat-row-top, .chat-row-bottom { display: flex; align-items: center; gap: var(--space-2); min-width: 0 }
+.chat-row-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600 }
+.chat-row-time { flex: none; font-size: var(--text-xs); color: var(--fg-3); font-variant-numeric: tabular-nums }
+.chat-row-time.is-pending { color: var(--correo-pending) }
+.chat-row-preview { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--text-xs); color: var(--fg-3) }
+.chat-row.on .chat-row-time, .chat-row.on .chat-row-preview { color: var(--accent-foreground) }
+.chat-row.unread .chat-row-preview { color: var(--foreground) }
+.badge-count { flex: none; min-width: 18px; padding: 0 5px; border-radius: 999px; background: var(--primary); color: var(--primary-foreground);
+  font-size: var(--text-xs); font-weight: 600; text-align: center; font-variant-numeric: tabular-nums }
+.pending-dot { flex: none; width: 8px; height: 8px; border-radius: 999px; background: var(--correo-pending) }
+/* La tarjeta que sale al pasar el mouse: de qué trata cada conversación del seguimiento. */
+.hover-card { position: fixed; z-index: 50; width: 320px; display: grid; gap: var(--space-2); padding: var(--space-3);
+  border: 1px solid var(--border); border-radius: var(--radius-md, 10px); background: var(--popover, var(--card));
+  color: var(--popover-foreground, var(--card-foreground)); box-shadow: 0 8px 24px color-mix(in oklab, var(--background) 60%, transparent);
+  pointer-events: none }
+.hover-card-head { display: flex; align-items: center; gap: var(--space-2) }
+.hover-card-head b { flex: 1; font-size: var(--text-base) }
+.hover-card-head span:last-child { font-size: var(--text-xs); color: var(--fg-3) }
+.hover-card-conv { display: grid; gap: 2px; padding-top: var(--space-2); border-top: 1px solid var(--border) }
+.hover-card-conv b { font-size: var(--text-xs); font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
+.hover-card-conv p, .hover-card-next, .hover-card-query { margin: 0; font-size: var(--text-sm); line-height: 1.45 }
+.hover-card-next, .hover-card-query { color: var(--fg-3); font-size: var(--text-xs) }
+.hover-card-query code { font-size: var(--text-xs) }
+/* La inicial al lado de las burbujas de ellos. */
+.bubble-row { gap: var(--space-2); align-items: flex-start }
+.bubble-avatar { margin-top: 2px }
+.bubble-avatar.blank { visibility: hidden }
+
 /* Una conversación en la lista: el círculo con cuántas personas están, quién, el asunto y el comienzo; a la derecha la
    hora del último de ellos y, si respondiste, la tuya antes («14:02 / 13:37»). Por responder: la hora en ámbar. */
 .conv { display: flex; gap: var(--space-3); align-items: flex-start; width: calc(100% - 2 * var(--space-1));

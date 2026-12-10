@@ -322,6 +322,31 @@ async function removeWatch(w) {
   try { take(await api(`/api/watches?id=${encodeURIComponent(w.id)}`, { method: 'DELETE' })); go(watches.value[0]?.id || ''); toast('Seguimiento quitado', { icon: 'check', description: w.name }) } catch (e) { apiError.value = e.message }
 }
 
+// LA LISTA DE LA IZQUIERDA, como la de WhatsApp: la inicial (un color fijo por nombre), lo último que se dijo y, al
+// pasar el mouse, de qué trata cada conversación.
+function initialOf(name) { return (name || '?').replace(/^[^\p{L}\p{N}]+/u, '').charAt(0).toUpperCase() || '?' }
+function toneOf(name) {
+  let h = 0
+  for (const ch of (name || '')) h = (h * 31 + ch.codePointAt(0)) >>> 0
+  return `t${(h % 4) + 1}`
+}
+const lastOf = (w) => (w.messages || []).reduce((a, m) => (!a || new Date(m.date) > new Date(a.date) ? m : a), null)
+const convCount = (w) => new Set((w.messages || []).map((m) => m.threadId)).size
+// Lo último en español, del desglose guardado («Danny: confirma que la app quedó enviada»); si no hay, quién y el asunto.
+function previewOf(w) {
+  const last = lastOf(w)
+  if (!last) return 'Nada en los últimos 60 días'
+  const a = w.about?.find((x) => x.threadId === last.threadId)
+  if (a?.last) return `${a.lastMine ? 'Vos' : a.lastFrom}: ${a.last}`
+  return `${senderName(last.from)}: ${last.subject}`
+}
+const card = ref(null)
+function showCard(w, ev) {
+  const r = ev.currentTarget.getBoundingClientRect()
+  card.value = { w, top: Math.max(8, Math.min(r.top, window.innerHeight - 320)), left: r.right + 8 }
+}
+function hideCard() { card.value = null }
+
 const isSet = (iso) => !!iso && new Date(iso).getFullYear() > 2000
 const pad = (n) => String(n).padStart(2, '0')
 function when(iso) {
@@ -413,12 +438,36 @@ onBeforeUnmount(() => {
           <p v-if="formError" class="hint warn-text">{{ formError }}</p>
           <button type="submit" class="btn">Seguir</button>
         </form>
-        <button v-for="w in watches" :key="w.id" type="button" class="row" :class="{ on: current?.id === w.id }" :title="w.query" @click="go(w.id)">
-          <span>{{ w.name }}</span>
-          <b v-if="w.pending" class="pill is-pending" :title="`${w.pending} por responder`">{{ w.pending }}</b>
-          <b v-if="w.unread" class="pill is-unread" :title="`${w.unread} sin ver`">{{ w.unread }}</b>
+        <!-- Como la lista de chats de WhatsApp: la inicial, el nombre, lo último que se dijo y la hora. Al pasar el mouse,
+             una tarjeta dice de qué trata cada conversación (del desglose guardado). -->
+        <button v-for="w in watches" :key="w.id" type="button" class="chat-row" :class="{ on: current?.id === w.id, unread: w.unread }"
+          @click="go(w.id)" @mouseenter="showCard(w, $event)" @mouseleave="hideCard" @focus="showCard(w, $event)" @blur="hideCard">
+          <span class="avatar" :class="`is-${toneOf(w.name)}`" aria-hidden="true">{{ initialOf(w.name) }}</span>
+          <span class="chat-row-main">
+            <span class="chat-row-top">
+              <b class="chat-row-name">{{ w.name }}</b>
+              <span v-if="lastOf(w)" class="chat-row-time" :class="{ 'is-pending': w.pending }">{{ when(lastOf(w).date) }}</span>
+            </span>
+            <span class="chat-row-bottom">
+              <span class="chat-row-preview">{{ previewOf(w) }}</span>
+              <b v-if="w.unread" class="badge-count" :title="`${w.unread} sin ver`">{{ w.unread }}</b>
+              <i v-else-if="w.pending" class="pending-dot" :title="`${w.pending} por responder`"></i>
+            </span>
+          </span>
         </button>
         <p v-if="data && !watches.length" class="none">Sin seguimientos: agregá uno con +.</p>
+        <div v-if="card" class="hover-card" role="tooltip" :style="{ top: `${card.top}px`, left: `${card.left}px` }">
+          <div class="hover-card-head"><span class="avatar" :class="`is-${toneOf(card.w.name)}`" aria-hidden="true">{{ initialOf(card.w.name) }}</span><b>{{ card.w.name }}</b><span>{{ convCount(card.w) }} {{ convCount(card.w) === 1 ? 'conversación' : 'conversaciones' }}</span></div>
+          <template v-if="card.w.about?.length">
+            <section v-for="a in card.w.about.slice(0, 3)" :key="a.threadId" class="hover-card-conv">
+              <b>{{ a.subject }}</b>
+              <p>{{ a.status }}</p>
+              <p v-if="a.next" class="hover-card-next">Qué sigue: {{ a.next }}</p>
+            </section>
+          </template>
+          <p v-else class="hover-card-next">Todavía sin desglose: se arma la primera vez que entrás.</p>
+          <p class="hover-card-query">Sigue: <code>{{ card.w.query }}</code></p>
+        </div>
       </div>
     </aside>
 
@@ -468,6 +517,8 @@ onBeforeUnmount(() => {
                 <button type="button" class="region-action" title="Abrir esta conversación sola" aria-label="Abrir esta conversación sola" @click="go(current.id, it.threadId)"><span class="ui-icon" data-icon="external" aria-hidden="true"></span></button>
               </li>
               <li v-else :id="`msg-${it.m.id}`" class="bubble-row" :class="{ mine: it.m.mine, flash: flash === it.m.id, grouped: it.grouped }">
+                <!-- La inicial de quien escribe, como en los grupos de WhatsApp: sólo de ellos y en el primero de una tanda. -->
+                <span v-if="!it.m.mine" class="avatar bubble-avatar" :class="[`is-${nameTone(it.m)}`, { blank: it.grouped }]" :title="it.grouped ? '' : `${it.m.name} · ${it.m.address}`" aria-hidden="true">{{ it.grouped ? '' : initialOf(it.m.name) }}</span>
                 <article class="bubble">
                   <div v-if="it.m.forwarded" class="bubble-forward" :title="`Lo reenvió ${it.m.forwarded.byFull}`">
                     <span class="ui-icon" data-icon="reply" aria-hidden="true"></span>Reenviado por {{ it.m.forwarded.by }}<template v-if="it.m.forwarded.note"> · «{{ it.m.forwarded.note }}»</template>

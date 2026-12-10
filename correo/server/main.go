@@ -146,7 +146,45 @@ func (a *app) overview(every time.Duration) Overview {
 	o := Overview{Account: a.account, CheckedAt: a.checkedAt, Error: a.lastErr, Running: a.running, Every: every.String()}
 	a.mu.Unlock()
 	o.Watches, o.Unread = a.store.view(o.Account)
+	for i := range o.Watches {
+		o.Watches[i].About = a.about(o.Watches[i])
+	}
 	return o
+}
+
+// about: las conversaciones del seguimiento con su desglose guardado, de la más reciente a la más vieja.
+func (a *app) about(w WatchView) []AboutThread {
+	var out []AboutThread
+	seen := map[string]bool{}
+	for _, m := range w.Messages { // los más nuevos primero
+		if seen[m.ThreadID] {
+			continue
+		}
+		seen[m.ThreadID] = true
+		g, ok := a.digest.cached(m.ThreadID)
+		if !ok {
+			continue
+		}
+		t := AboutThread{ThreadID: m.ThreadID, Subject: g.Subject, Status: g.Status, Next: g.Next}
+		if n := len(g.Turns); n > 0 {
+			last := g.Turns[n-1]
+			t.LastFrom, t.LastMine = sender(last.From), last.Mine
+			if len(last.Points) > 0 {
+				t.Last = last.Points[0]
+			}
+			// Quién lo dijo de verdad (un reenvío de Viviana es de «Shopify App Store»), si el hilo ya se leyó entero.
+			a.mu.Lock()
+			ct, read := a.threads[m.ThreadID]
+			account := a.account
+			a.mu.Unlock()
+			if read && len(ct.msgs) > 0 && ct.msgs[len(ct.msgs)-1].ID == last.ID {
+				msgs := chatMessages(ct.msgs[len(ct.msgs)-1:], account)
+				t.LastFrom, t.LastMine = msgs[0].Name, msgs[0].Mine
+			}
+		}
+		out = append(out, t)
+	}
+	return out
 }
 
 func (a *app) message(id string) (gmail.Message, error) {
