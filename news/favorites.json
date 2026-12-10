@@ -351,10 +351,9 @@
     ],
     "triedOn": "2026-12-10",
     "tried": "2026-12-10, la versión MLX (FluidVoice-Labs/fluid-speech-pro-mlx) con su cargador fluid_speech_mlx.py sobre parakeet-mlx 0.8 (parakeet-mlx solo la rechaza: le falta un bloque), pesos completos, mismos 20 audios que Cohere y Whisper. Errores propios: 3 («Finlandina» por Finandina, «One Pie» por Wompi y «Daily» envuelto en marcas <unk>), contra 1 de Whisper y 1 de Cohere. Es el más rápido: carga en 0,9 s y transcribe en 0,12 s por audio, o sea ~1 s un dictado suelto, como Whisper. Sin vocabulario propio, los nombres de marcas le cuestan más que a los otros dos.",
-    "installed": [
-      "hub:FluidVoice-Labs/fluid-speech-pro-mlx",
-      "env:asr-test"
-    ]
+    "installed": [],
+    "verdict": "dropped",
+    "verdictWhy": "El más rápido, pero con el triple de errores propios que Cohere nano y Whisper en nombres de marcas y marcas <unk> en el texto; Cohere nano lo cubre. Se borró (Miguel, 2026-12-10)."
   },
   {
     "id": "CohereLabs/cohere-transcribe-2.0-nano",
@@ -375,7 +374,9 @@
     "installed": [
       "hub:CohereLabs/cohere-transcribe-2.0-nano",
       "env:asr-test"
-    ]
+    ],
+    "verdict": "keep",
+    "verdictWhy": "Tan preciso como el Whisper del dictado y ~7 veces más rápido con el modelo cargado: el candidato para Minutes o para un dictado con el modelo residente. Queda instalado (Miguel, 2026-12-10)."
   },
   {
     "id": "Ekam/Libra-TTS",
@@ -395,7 +396,9 @@
     "installed": [
       "hub:Ekam/Libra-TTS",
       "env:libra-tts"
-    ]
+    ],
+    "verdict": "keep",
+    "verdictWhy": "Habla bien el español, rápido y en local; para usarlo hay que pasar los montos a palabras antes (los números con puntos los lee mal). Queda instalado (Miguel, 2026-12-10)."
   },
   {
     "id": "higurashi-ai/Haru-4B",
