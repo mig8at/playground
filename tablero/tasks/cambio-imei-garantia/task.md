@@ -11,6 +11,11 @@ ramas: legacy-backend:CORE-654, frontend-monorepo:CORE-654, merchant-gateways:CO
 
 ## Pendientes
 
+**Lo que queda es producción.** El cambio está probado en qa y en lab: en el backoffice de desarrollo (el gateway del
+backoffice apunta a `leg-lab`), Duncan hizo cuatro cambios de punta a punta con la plataforma de bloqueo real y el
+código equivocado da el error en el acto (2026-12-10). Falta desplegarlo en producción (las cuatro casillas «Próximo
+despliegue») y probarlo ahí. Las decisiones de producto de abajo no frenan la salida: ajustan lo que ya anda.
+
 - [x] Backend del cambio en `feature/CORE-654-imei-change` (legacy-backend, local, `ae3a6fa76`): rutas, servicio,
   historial `device_swaps` y los Specs S1–S8 pasando contra Candado (ver la pila).
 - [x] Deshacer que puede quedar pendiente (`undo_pending`, con `pending_actions`) y el reintento solo de lo pendiente
@@ -26,7 +31,9 @@ ramas: legacy-backend:CORE-654, frontend-monorepo:CORE-654, merchant-gateways:CO
   aprobada y su fila en la tabla del messaging-service.
 - [x] Tests de feature del servicio con `Http::fake` — `DeviceSwapServiceTest` (13) en `ce4fb349c`; romper el orden o
   las compensaciones los hace fallar (ver la pila).
-- [ ] Probar el cambio en Trustonic real (siguiente paso, 2026-12-04). Ya hay: bloquear y desbloquear medidos en el
+- [x] ~~Probar el cambio en Trustonic real con dos teléfonos físicos~~: se deja (decisión de Miguel, 2026-12-10). La
+  plataforma real ya se probó con virtuales; liberar un equipo `Active` lo mide la prueba en producción. Lo que se había
+  armado: Ya hay: bloquear y desbloquear medidos en el
   teléfono de Duncan desde el modo QA de Candado (`make candado-qa`), y el segundo teléfono de Q confirmado fuera de la
   plataforma (ver la pila). Viejo = `866572078715985` (Duncan), nuevo = `866572078698421` (Q, IMEI 1). Falta, en orden:
   1. ~~preguntarle a Duncan si un IMEI liberado se puede volver a enrolar~~: medido, NO (409 al re-enrolar un
@@ -101,7 +108,8 @@ ramas: legacy-backend:CORE-654, frontend-monorepo:CORE-654, merchant-gateways:CO
   backoffice de desarrollo con el cambio 10 de la 505621 (ver la pila).
 - [ ] Mostrarle la pestaña a Joel y ajustar la forma si la quiere distinta.
   Depende de: Joel — su visto bueno.
-- [ ] Pedir el permiso nuevo en `authz-policies` y las rutas en el API gateway (infrastructure); termina con las
+- [x] (Andan en desarrollo: los cuatro cambios de Duncan pasaron por ellas el 2026-12-10; los roles `operaciones` y
+  `lectura` ya están en `main` de authz-policies.) Pedir el permiso nuevo en `authz-policies` y las rutas en el API gateway (infrastructure); termina con las
   nueve rutas (devices, devices/{ur}, devices/{ur}/imei-check, swap, device-swaps, device-swaps/{id}, confirm,
   retry-release, retry-undo) detrás
   de un permiso en dev. El borrador para cada repo: `artifacts/permisos-y-rutas.md`.
@@ -142,6 +150,11 @@ ramas: legacy-backend:CORE-654, frontend-monorepo:CORE-654, merchant-gateways:CO
   ([#7](pr:merchant-gateways#7), sólo en `develop`; producción sigue en `v0.0.5` de junio) y desplegarlo. Termina con
   un cambio hecho desde el backoffice de producción que libera el equipo anterior sin quedar pendiente.
   Depende de: quien maneje merchant-gateways — el PR `develop` → `main` y el despliegue.
+- [ ] **Probar el cambio en producción**, con las cuatro piezas de arriba desplegadas: un cambio por garantía real desde
+  la pestaña del backoffice de producción (el primero, uno de los seis de Viviana). Es la primera vez que se libera un
+  equipo `Active`. Termina con el cambio `completed` en `device_swaps` de producción, el equipo nuevo enrolado y el
+  anterior liberado en la plataforma, en la pila.
+  Depende de: Oscar o Laura — hacerlo en producción (Claude sólo lee ahí).
 
 ## Objetivo
 
