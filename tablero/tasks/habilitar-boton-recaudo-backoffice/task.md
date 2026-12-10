@@ -23,13 +23,15 @@ jira_title: "Habilitar el botón de recaudo desde el backoffice"
 - [ ] Visto bueno de Oscar al diseño y a la única lectura en legacy-application (el botón no existe en otro lado; ver
   «Por qué igual se toca legacy-application»).
   Depende de: Oscar Rincón — alcance.
-- [ ] PR a `lab` de legacy-backend ([#2312](https://github.com/Creditop-SAS/legacy-backend/pull/2312)) y frontend-monorepo
-  ([#1723](https://github.com/Creditop-SAS/frontend-monorepo/pull/1723)), abiertos el 2026-12-10. Se mergea primero el
-  back con su migración y después el front (decisión de Miguel, 2026-12-10: lo del backoffice va a lab, sin PR
-  a qa; el backoffice de dev le pega al legacy de lab). Ramas `feature/branch-payment-registration-lab`, armadas desde
-  `origin/lab` con el commit de la tarea: el back chocó con `embedded_origination` (otra columna por sede que lab ya
-  tiene) y se resolvió dejando las dos. Antes, Goldfish. Termina con los dos PR mergeados y la migración corrida en la
-  base compartida (`--path`, sólo la de la tarea).
+- [x] PR a `lab` de legacy-backend ([#2312](https://github.com/Creditop-SAS/legacy-backend/pull/2312)) y frontend-monorepo
+  ([#1723](https://github.com/Creditop-SAS/frontend-monorepo/pull/1723)): los mergeó Miguel el 2026-12-10 (lo del
+  backoffice va a lab, sin PR a qa; el backoffice de dev le pega al legacy de lab). El back chocó con
+  `embedded_origination` (otra columna por sede que lab ya tiene) y se resolvió dejando las dos.
+- [x] Migración corrida en la base compartida (dev, qa, staging y lab) el 2026-12-10, sólo la de la tarea con `--path`:
+  `tinyint(1) NOT NULL DEFAULT 1`, las 1838 sedes en 1 y la fila en `migrations` (medido, ver la pila).
+- [ ] Migración en producción cuando lab pase a main: a mano, Oscar o Laura. Hasta entonces, en prod el backoffice
+  lee todas las sedes como que reciben pagos y cambiar el interruptor da un error que lo dice.
+  Depende de: Oscar Rincón o Laura.
 - [x] legacy-application: «Registrar pago» lee el interruptor de la sede del crédito — `feature/branch-payment-registration`
   (e34cbeeae, desde main ed2a74fbf), sin push. Sólo en el portal del comercio: apagado, no se muestra y el registro se
   rechaza (también el pendiente de Pullman). Probado en local contra el controlador (ver la pila).
