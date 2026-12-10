@@ -119,8 +119,9 @@ ramas: legacy-backend:CORE-654, frontend-monorepo:CORE-654, merchant-gateways:CO
   Depende de: quien maneje infrastructure y authz-policies — publicar el borrador de `artifacts/permisos-y-rutas.md`.
 - [x] Producción, backend: el release del 2026-12-09 ([#2278](pr:legacy-backend#2278)) se mergeó y `v0.6.77` se
   desplegó ese día; las dos migraciones de `device_swaps` corrieron (batch 260) y la tabla existe con
-  `old_product_id` y `new_product_id` (ver la pila). Revisado esa tarde: no dañó nada (errores del backend a la baja,
-  ninguno de base, solicitudes al mismo ritmo) y `device-swaps:retry` corre cada 10 minutos sin error.
+  `old_product_id` y `new_product_id` (ver la pila). Revisado esa tarde: legacy-backend no dañó nada (errores a la baja,
+  ninguno de base, solicitudes al mismo ritmo) y `device-swaps:retry` corre cada 10 minutos sin error. Lo que sí falló
+  ese día es identity-service `v0.0.8`, desplegado aparte (ver la pila).
 - [ ] **Próximo despliegue**, pantalla: que el backoffice de producción se despliegue con la pestaña. El front del release
   ([#1709](pr:frontend-monorepo#1709)) se mergeó, pero «Deploy Backoffice Production» falló en el escaneo de
   vulnerabilidades (`cross-spawn` 7.0.6, CVE-2026-137199, con arreglo en 7.1.0) y no llegó a publicar. Termina con ese
