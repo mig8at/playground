@@ -27,6 +27,8 @@ Pedido de Miguel (2026-12-10): leer los trámites en inglés como un chat de Wha
   salvo el último. Entrar da por vistos los correos del seguimiento. Los hilos enteros quedan en memoria mientras Gmail
   diga que tienen los mismos mensajes. El aviso de macOS lleva a `#/w/<seguimiento>/<id de correo>`: el
   chat baja hasta ese mensaje y lo resalta. (`GET /api/thread/<hilo>` sigue para `bin/correo chat`.)
+- **El fondo** es el patrón tenue del chat del equipo (`--chat-wallpaper`, copiado de `chat/src/style.css` en claro y en
+  oscuro), como WhatsApp.
 - **Burbujas**: lo de ellos a la izquierda (con su nombre, un color fijo por persona), lo tuyo a la derecha (con el
   acento), un separador por día y al pie la hora y el estado: de ellos, el de Correo (sin ver, por responder,
   respondido); tuyos, ✓ enviado o ✓✓ si después escribieron ellos. Al abrirla queda abajo, en lo último.
