@@ -41,8 +41,9 @@ type forecaster struct{ name, label, model, venv, script string }
 
 var forecasters = map[string]forecaster{
 	"chronos":   {"chronos", "Chronos-2", "amazon/chronos-2", "chronos/venv", "chronos.py"},
+	// superado por el 209M y borrado el 2026-12-10: pedirlo lo vuelve a bajar (21 MB) a la caché de Hugging Face
 	"timestral": {"timestral", "Timestral-5M", "mistralai/Timestral-5M", "timestral/.venv", "timestral.py"},
-	// el hermano grande del 5M (2026-12-10), con la misma librería y el mismo venv: el script recibe el modelo en el pedido
+	// el de por defecto desde el 2026-12-10, con la misma librería y el mismo venv: el script recibe el modelo en el pedido
 	"timestral-209m": {"timestral-209m", "Timestral-209M", "mistralai/Timestral-209M", "timestral/.venv", "timestral.py"},
 }
 
@@ -68,9 +69,10 @@ func forecasterPython(root string) (string, error) {
 	return py, nil
 }
 
-// active: el pronosticador de esta corrida (-forecaster). Timestral-5M por defecto desde el 2026-11-19: en los mismos 7
-// días le ganó a Chronos-2 (mejor calibrado, menos ruido, sin la alerta falsa del festivo) y Chronos se borró de la Mac.
-var active = forecasters["timestral"]
+// active: el pronosticador de esta corrida (-forecaster). Timestral-209M por defecto desde el 2026-12-10: en 21 días
+// calibró igual que el 5M, con un tercio menos de «para mirar» y más coincidencia con Sentinel, y el 5M se borró de la
+// Mac. Antes, Timestral-5M (desde el 2026-11-19, cuando le ganó a Chronos-2).
+var active = forecasters["timestral-209m"]
 
 func countSignal(sig Signal) bool {
 	switch kindOf(sig) {

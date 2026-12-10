@@ -31,7 +31,7 @@ con `bin/models path <herramienta>` (cualquier otra cosa). Cambiar el modelo de 
 | minutes | Cohere para la transcripción (por `lib/speech`) y Whisper de respaldo, Qwen3-VL-4B para las pantallas y el resumen (su llama-server en :5252) y el entorno de Nemotron-3-Diarization para quién habla | `minutes/transcribe.go` (`whisperModel`) · `minutes/summarize.go` (`visionSpec`) · `minutes/diarize.go` (`diarize`) |
 | knowledge | Qwen3-Embedding-0.6B, para la búsqueda por significado (en su llama-server de :5250, `lib/llamaserve`) | `cmd/knowledge/semantic.go` |
 | speech | no es una herramienta: es el servidor de Libra y de Cohere, y pide el entorno del uso de quien lo llama (`env:libra-tts`, `env:cohere-asr`) | `lib/speech` · [`speech/CLAUDE.md`](../speech/CLAUDE.md) |
-| sentinel | el venv de Timestral-5M (un pronosticador sin registro, como Chronos-2, usa su lugar de antes) | `sentinel/server/forecast.go` (`forecasterPython`) |
+| sentinel | el venv de Timestral y el modelo 209M (desde el 2026-12-10; un pronosticador sin registro, como el 5M o Chronos-2, usa su lugar de antes) | `sentinel/server/forecast.go` (`forecasterPython`) |
 
 `For` no mide nada: resuelve cada clave con `models.Locate` (si está y dónde). Antes recorría y medía toda la caché
 con `Scan` (6–13 s con ~20 GB) y lo pagaba cada dictado del chat (2026-12-10).

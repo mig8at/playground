@@ -482,7 +482,7 @@ Un modelo de pronóstico de series (`amazon/chronos-2`, Apache 2.0, 478 MB), pro
 modelos de lenguaje no se especializan: dar el rango en que debería caer cada hora. **No decide nada**: `go run
 ./sentinel/server -chronos 7` pronostica cada hora de los últimos 7 días desde las 4 semanas anteriores y cruza lo
 que habría marcado contra lo que marcó Sentinel (`-plain`, sin la covariable de fines de semana y festivos;
-`-signals`, como el backtest; `-forecaster timestral`, con Timestral-5M en vez de Chronos-2). Corre en la Mac (MPS) desde su venv, `~/.cache/my-tools/chronos/venv`
+`-signals`, como el backtest; `-forecaster`, otro pronosticador: por defecto Timestral-209M, abajo). Chronos corría en la Mac (MPS) desde su venv, `~/.cache/my-tools/chronos/venv`
 (`chronos-forecasting` 2.3.2, ~1,1 GB con torch); el modelo queda en la caché de Hugging Face. Sólo señales de CONTEO
 (solicitudes, errores, líneas): las de tasa se evalúan como proporción. Con los mismos pisos de magnitud que las reglas.
 
@@ -515,7 +515,7 @@ bandas: alerta fuera de 1–99 %, «para mirar» fuera de 5–95 %. Mismos 7 dí
 Los dos ven las mismas ráfagas de preapprovals-service (224 errores el 18/11 a las 17 h, 36 el 19/11 a las 3 h) y el pico
 de errores del front (109 el 18/11), y ninguno ve un servicio que se calla. Timestral marcó la madrugada del festivo (2
 solicitudes contra 7,7). Si algún día se integra un pronosticador, es éste: igual de útil, mejor calibrado y 24 veces más chico. **Desde el
-2026-11-19 es el de por defecto** (`-chronos 7` ya corre Timestral) y Chronos-2 se borró de la Mac (Miguel: «si un
+2026-11-19 fue el de por defecto** (hasta el 2026-12-10, abajo) y Chronos-2 se borró de la Mac (Miguel: «si un
 modelo supera al otro, se registra y se borra»): `-forecaster chronos` pide volver a armar su venv
 (`~/.cache/my-tools/chronos/venv` con `chronos-forecasting`).
 
@@ -533,6 +533,9 @@ que la GPU de la Mac no soporta. Últimos 21 días, 23 señales, 11.822 horas, l
 El 209M vio messaging-service callado el 26/11 a la 1 h (0 líneas contra 24 a 48, medido en Loki), que nadie marcó; se
 le pasó la ráfaga de 434 errores de legacy-application del domingo 6/12 a las 12 h (lo normal, 2 a 4), que el 5M vio.
 Ninguno ve un servicio callado por días ni el comercio 26 sin solicitudes de madrugada.
+
+**Desde el 2026-12-10 el 209M es el de por defecto** (`-chronos 7` corre el 209M; decisión de Miguel) y el 5M se borró
+de la Mac (20 MB; el venv es el mismo y queda). `-forecaster timestral` vuelve a bajar el 5M de Hugging Face.
 
 ## Lo que ya costó
 

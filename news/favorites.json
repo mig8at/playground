@@ -205,13 +205,9 @@
       "Ponerlo contra Chronos-2 en la misma comparación de Sentinel (-chronos)"
     ],
     "triedOn": "2026-11-19",
-    "verdict": "keep",
-    "verdictWhy": "Igual de útil que Chronos-2 en Sentinel, mejor calibrado, menos ruido y sin la alerta falsa del festivo; 24 veces más chico.",
-    "usedBy": "Sentinel -chronos -forecaster timestral",
-    "installed": [
-      "env:timestral",
-      "hub:mistralai/Timestral-5M"
-    ],
+    "verdict": "dropped",
+    "verdictWhy": "Superado por Timestral-209M el 2026-12-10 en la comparación de Sentinel (21 días): calibró igual, con un tercio menos de «para mirar» y más coincidencia con Sentinel. Borrado de la Mac (20 MB); el venv se comparte con el 209M y queda. Antes, de por defecto desde el 2026-11-19, cuando le ganó a Chronos-2.",
+    "installed": [],
     "tried": "2026-11-19, en la comparación en sombra de Sentinel, los mismos 7 días, 22 señales y 3.894 horas que Chronos-2, con las mismas bandas (alerta fuera de 1–99 %, «para mirar» fuera de 5–95 %) y la covariable de fines de semana y festivos. Calibración: 81 % de las horas entre p10 y p90 (debería 80) y 90 % entre p5 y p95 (debería 90); Chronos-2, 72 % y 85 %. Alertas: 10 cada uno; «para mirar», 49 contra 68. Los dos ven las ráfagas de errores de preapprovals-service (224 el 18/11 a las 17 h, 36 el 19/11 a las 3 h) y el pico de errores del front (109 el 18/11). Timestral NO dio la alerta falsa del festivo del 16/11 a las 8 h que dio Chronos, pero marcó la madrugada de ese festivo (2 solicitudes contra 7,7). Ninguno ve los servicios que se callan. 12 s en CPU contra 26 s de Chronos en la GPU."
   },
   {
@@ -3082,7 +3078,10 @@
     "installed": [
       "hub:mistralai/Timestral-209M"
     ],
-    "tried": "2026-12-10, en la comparación en sombra de Sentinel contra Timestral-5M (el de por defecto): misma librería y mismo venv (`go run ./sentinel/server -chronos 21 -forecaster timestral-209m`), 21 días, 23 señales, 11.822 horas, mismas bandas (alerta fuera de 1–99 %, «para mirar» fuera de 5–95 %). Sólo en CPU: la librería calcula en float64 y la GPU de la Mac (MPS) no lo soporta. Calibración igual: 84 % entre p10 y p90 y 93 % entre p5 y p95 (el 5M, 83 % y 92 %). Menos ruido: 24 alertas y 84 «para mirar» contra 27 y 123, y coincide más con Sentinel (7 alertas y 7 «para mirar» de las suyas en común, contra 6 y 4). Vio algo que nadie marcó: messaging-service callado el 26/11 a la 1 h (0 líneas; lo normal a esa hora, 24 a 48, medido en Loki). Se le pasó una ráfaga real que el 5M sí vio: 434 errores de legacy-application el domingo 6/12 a las 12 h (lo normal, 2 a 4). Ninguno de los dos ve los servicios que se callan del todo por días ni el comercio 26 sin solicitudes de madrugada. Costo: 0,8 GB contra 21 MB y ~10 veces más lento (8 min contra 50 s los 21 días; una pasada de una hora serían segundos)."
+    "tried": "2026-12-10, en la comparación en sombra de Sentinel contra Timestral-5M (el de por defecto): misma librería y mismo venv (`go run ./sentinel/server -chronos 21 -forecaster timestral-209m`), 21 días, 23 señales, 11.822 horas, mismas bandas (alerta fuera de 1–99 %, «para mirar» fuera de 5–95 %). Sólo en CPU: la librería calcula en float64 y la GPU de la Mac (MPS) no lo soporta. Calibración igual: 84 % entre p10 y p90 y 93 % entre p5 y p95 (el 5M, 83 % y 92 %). Menos ruido: 24 alertas y 84 «para mirar» contra 27 y 123, y coincide más con Sentinel (7 alertas y 7 «para mirar» de las suyas en común, contra 6 y 4). Vio algo que nadie marcó: messaging-service callado el 26/11 a la 1 h (0 líneas; lo normal a esa hora, 24 a 48, medido en Loki). Se le pasó una ráfaga real que el 5M sí vio: 434 errores de legacy-application el domingo 6/12 a las 12 h (lo normal, 2 a 4). Ninguno de los dos ve los servicios que se callan del todo por días ni el comercio 26 sin solicitudes de madrugada. Costo: 0,8 GB contra 21 MB y ~10 veces más lento (8 min contra 50 s los 21 días; una pasada de una hora serían segundos).",
+    "usedBy": "el pronóstico en sombra de Sentinel (-chronos)",
+    "verdict": "keep",
+    "verdictWhy": "Le ganó al 5M en Sentinel (21 días): calibra igual, un tercio menos de «para mirar», coincide más con Sentinel y vio un servicio callado que nadie marcó. Más lento y más grande, pero una pasada de una hora son segundos. Pronosticador por defecto de Sentinel desde el 2026-12-10 (Miguel)."
   },
   {
     "id": "jaredpalmer/kev-4b",

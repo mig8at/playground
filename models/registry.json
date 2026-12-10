@@ -22,14 +22,14 @@
     },
     {
       "tool": "sentinel",
-      "model": "mistralai/Timestral-5M",
+      "model": "mistralai/Timestral-209M",
       "files": [
-        "hub:mistralai/Timestral-5M",
+        "hub:mistralai/Timestral-209M",
         "env:timestral"
       ],
       "what": "Sentinel: el pronóstico en sombra (-chronos)",
       "source": "sentinel/server/forecast.go",
-      "since": "2026-11-19"
+      "since": "2026-12-10"
     },
     {
       "tool": "knowledge",

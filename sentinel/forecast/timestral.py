@@ -1,4 +1,4 @@
-"""Pronóstico de Timestral (mistralai/Timestral-5M, o el que diga `model`) para Sentinel, en modo sombra: el mismo
+"""Pronóstico de Timestral (mistralai/Timestral-209M, o el que diga `model`) para Sentinel, en modo sombra: el mismo
 protocolo que chronos.py.
 
 Lee por stdin {"series": [[n, null, …], …], "rest": [[0, 1, …], …], "horizon": 1, "quantiles": [0.01, 0.5, 0.99],
@@ -19,7 +19,7 @@ import numpy as np
 import torch
 from timestral import TimestralForecaster
 
-MODEL = 'mistralai/Timestral-5M'
+MODEL = 'mistralai/Timestral-209M'
 BATCH = 512
 
 
