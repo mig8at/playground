@@ -28,9 +28,11 @@ jira_title: "Habilitar el botón de recaudo desde el backoffice"
    desde la app?
 2. **¿A quién se le apaga?** Lo que Tecnología hizo con Minca el 2026-12-07 se lo quitó sólo a los **asesores
    comerciales**: el administrador del comercio lo sigue viendo. ¿Así lo quieren, o apagado para todo el comercio?
-3. **¿Qué es el «canal» del comercio?** Hoy un comercio no tiene un campo «canal». Puede ser: (a) la **entidad**
-   CreditopX con la que vende (el interruptor existente va por comercio × entidad); (b) el **medio de pago** («Caja
-   comercio», «Cajas» de Pullman, PSE); (c) el **canal de venta** (asesor, autogestión, ecommerce, QR). ¿Cuál?
+3. **¿Qué es el «canal» del comercio?** Hoy un comercio no tiene un campo «canal». Lo más probable, según Miguel, es
+   el **modelo de negocio** (riel): agregador, CreditopX, cupo rotativo u originación delegada. Otras lecturas: la
+   **entidad** con la que vende (el interruptor existente va por comercio × entidad), el **medio de pago** («Caja
+   comercio», «Cajas» de Pullman, PSE) o el **canal de venta** (asesor, autogestión, ecommerce, QR). A Viviana se le
+   pregunta en términos de negocio, sin nombres técnicos.
 4. **¿Quién lo administra?** ¿Qué rol del backoffice (KAM, operaciones, cartera) puede prenderlo y apagarlo?
 5. ¿Hay más comercios, además de Minca, que lo estén pidiendo?
 
