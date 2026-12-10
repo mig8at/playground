@@ -5,7 +5,7 @@ stage: evaluation
 created: "2026-12-10T10:02:14-05:00"
 knowledge: [creditopx-payment-application, admin-panel]
 jira: []
-ramas: legacy-backend:branch-payment-registration, frontend-monorepo:branch-payment-registration
+ramas: legacy-backend:branch-payment-registration, frontend-monorepo:branch-payment-registration, legacy-application:branch-payment-registration
 jira_title: "Habilitar el botón de recaudo desde el backoffice"
 ---
 
@@ -26,8 +26,15 @@ jira_title: "Habilitar el botón de recaudo desde el backoffice"
 - [ ] PR a `lab` de legacy-backend y frontend-monorepo (decisión de Miguel, 2026-12-10: lo del backoffice va a lab, sin PR
   a qa; el backoffice de dev le pega al legacy de lab). Antes, Goldfish. Termina con los dos PR mergeados y la migración
   corrida en la base compartida.
-- [ ] legacy-application: que «Registrar pago» lea `allied_branches.enable_payment_registration` de la sede del crédito
-  en los dos controladores; termina con la prueba de punta a punta (apagar en el backoffice, el botón desaparece).
+- [x] legacy-application: «Registrar pago» lee el interruptor de la sede del crédito — `feature/branch-payment-registration`
+  (e34cbeeae, desde main ed2a74fbf), sin push. Sólo en el portal del comercio: apagado, no se muestra y el registro se
+  rechaza (también el pendiente de Pullman). Probado en local contra el controlador (ver la pila).
+- [ ] Decidir con Oscar si la vista del admin de Creditop también lo respeta. Hoy no: ahí se registran pagos que no son
+  de caja (transferencias), y el pedido de Viviana es del comercio.
+  Depende de: Oscar Rincón.
+- [ ] Ver el botón esconderse en pantalla en el portal del comercio (local o qa): hace falta un usuario de comercio con el
+  permiso `register creditop x payments`; en local los usuarios del comercio de prueba no lo tienen.
+- [ ] PR de legacy-application al ambiente donde se prueba el portal (no va a lab: no es backoffice).
 - [ ] Llevar a `knowledge/` cómo se decide si un comercio ve «Registrar pago» (permiso, lista de comercios,
   `enable_collection`): hoy ningún tema lo cuenta.
 
@@ -108,8 +115,9 @@ asistida, 34 ecommerce y 61 sin tipo; ninguna `both`. Los 64.413 pagos registrad
    que nada cambie al migrar) que se lee y se escribe en la sección de sedes, como `point_of_sale_type`
    (`MerchantSectionsService` / `MerchantSectionsWriterService`, `UpdateBranchRequest`), con la auditoría del resto
    de las escrituras del backoffice. Limitado al rol de KAM si el backoffice ya distingue roles (por verificar).
-2. Portal (legacy-application): **sólo leer** el dato. `canRegisterPayment` mira también el interruptor de la sede
-   del crédito al pintar, en los dos controladores que ya mandan `enableCollection`. Ni pantalla ni regla ni migración
+2. Portal (legacy-application): **sólo leer** el dato, en `App\Support\AlliedBranches\BranchPaymentRegistration`. El
+   controlador del comercio lo suma a `enableCollection` (el mismo prop que ya esconde el botón) y el registro lo
+   rechaza; la vista del admin de Creditop no cambia (por decidir con Oscar). Ni pantalla ni regla ni migración
    ahí (la tabla es compartida: application ya usa `allied_branches` y `user_requests.allied_branch_id`). El cambio se
    ve en la siguiente carga, sin desplegar.
 3. Front del backoffice (frontend-monorepo): el interruptor en la ficha de cada sede, con el tipo de sede a la vista.
