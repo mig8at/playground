@@ -49,6 +49,7 @@ try{const p=await nav.abrir('http://localhost:5181/ciudad?lugar=bogota&jugadores
     for(let k=0;k<2;k++)d.OBRA.deshacer();d.OBRA.grosor.value=4;/* (el aro y el balde de adentro) */}}
   // (sin plano 2D: ni el botón ni el editor —2026-12-10—)
   const n2=d.obra.n;o.sinPlano={boton:[...document.querySelectorAll('.obra button')].some(b=>/plano/i.test(b.textContent)),editor2d:!!document.querySelector('.herramientas'),verPlano:typeof d.OBRA.verPlano};
+  {const g0=d.OBRA.grosor.value;for(let k=0;k<30;k++)d.OBRA.alTecla({type:'keydown',key:']',target:document.body});o.punta={deslizador:+document.querySelector('.obra .tamano')?.max,teclas:d.OBRA.grosor.value};d.OBRA.grosor.value=g0;}/* (la punta, a lo sumo la cuarta parte de un piso —2026-12-10—) */
   o.herramientas=[...document.querySelectorAll('.obra .herr button')].map(b=>b.getAttribute('aria-label'));o.iconos=[...document.querySelectorAll('.obra .herr button')].every(b=>b.querySelector('svg path')?.getAttribute('d')&&!b.textContent.trim());
   // (la paleta)
   {const pal0=d.OBRA.paleta.value.length;[...document.querySelectorAll('.obra button')].find(b=>b.textContent.includes('+ Color'))?.click();${W(200)}
@@ -86,6 +87,7 @@ if(C.paleta){const P=C.paleta;if(!P.selector||P.indice<1||P.despues!==P.antes+1|
  if(!(P.pintados>0))fallas.push('con el color nuevo y la punta en círculo, el trazo no pinta');if(!P.cambia)fallas.push('cambiar el color de la paleta no repinta lo hecho con él');if(P.quitarPintado)fallas.push('se dejó quitar un color pintado');
  if(!(P.reabre?.indice>0)||P.reabre.pintados!==P.pintados)fallas.push('al guardar y reabrir, la paleta propia o lo pintado con ella no siguen');}
 if((C.herramientas||[]).join(',')!=='Lápiz,Borrador,Balde,Girar,Deshacer,Rehacer,Cuadrícula')fallas.push(`el panel no tiene sólo lápiz, borrador, balde y girar, con deshacer, rehacer y la cuadrícula (${(C.herramientas||[]).join(', ')})`);
+if(C.herramientas&&(!C.punta||C.punta.deslizador!==15||C.punta.teclas!==15))fallas.push(`la punta pasa de la cuarta parte de un piso, 15 px (deslizador ${C.punta.deslizador}, con ] ${C.punta.teclas})`);
 if(C.herramientas&&!C.iconos)fallas.push('las herramientas no son íconos (llevan texto, o les falta el dibujo)');
 {const K=C.contorno;if(!K?.radio)fallas.push('no se pudo dibujar el círculo sobre el techo (la prueba del contorno no mide nada)');
  else{if(!(K.aro>0))fallas.push('el círculo con el lápiz no pinta');if(!(K.adentro>0))fallas.push('el balde dentro del círculo no llena');

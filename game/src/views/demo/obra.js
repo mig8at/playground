@@ -20,8 +20,11 @@ import * as THREE from 'three';
 import {ref} from 'vue';
 import {GRAFITI,lienzoDe,pixelEn,marcoDe,PALETA_MAX} from '../../engine/grafiti.js';
 import {porRayo} from '../../lib/recuadro3d.js';
+import {ALTURA} from '../../engine/medidas.js';
 
-export const OBRA={cerca:.85,lejos:1.8,sale:.02,guarda:1500,deshacer:30,minDist:1.6,haciaRaton:.2,gruesos:[1,4,10],tamano:{min:1,max:64}};
+export const OBRA={cerca:.85,lejos:1.8,sale:.02,guarda:1500,deshacer:30,minDist:1.6,haciaRaton:.2,gruesos:[1,4,10],tamano:{min:1,max:Math.round(ALTURA.piso/4/GRAFITI.px)}};
+// (la punta, a lo sumo la cuarta parte del alto de un piso —2026-12-10, Miguel: «lo aumenté mucho y ni siquiera cabe en una pared… como la
+//  cuarta parte, lo máximo»—: 15 píxeles, 75 cm; antes llegaba a 64, 3,2 m, más que la pared)
 // (los bytes del color TAL CUAL —la textura es sRGB—: con THREE.Color salían en lineal y lo pintado se veía más oscuro que en la ciudad —el
 // amarillo, naranja; el rojo, vinotinto—; 2026-11-28)
 const aRGB=p=>p.map(h=>h?[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)):null);let RGB=aRGB(GRAFITI.paleta);
