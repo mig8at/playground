@@ -29,10 +29,18 @@ cambia los archivos debajo: antes de mover uno, mirá cuándo se tocó (`git ref
   (ámbar), `↑N` si hay commits sin subir y `●N` si tiene archivos cambiados. El title de la fila dice el resto: contra
   qué rama de integración se mide (origin/qa si existe; si no develop, main, master), cuánto le falta de ella y cuándo
   se trajo de GitHub por última vez.
-- **El punto de la fila es el color de su BASE** (Miguel, 2026-12-10: «darle vida con los colores»): qa naranja, develop
-  azul, main verde (también master y main-pro), lab morado, staging turquesa; una base sin color, gris. Sólo un
-  conflicto o un error lo ponen rojo. Si se puede poner al día lo dicen el ícono de la derecha y las marcas ↓ ↑ ●, no
-  el punto. Los colores, en `style.css` (`[data-base]`).
+- **El orden: arriba los repos donde más trabajás** (Miguel, 2026-12-10): primero los que tienen algo tuyo en curso y
+  después, bajo «Sin PRs ni ramas tuyas», los demás; en cada grupo, por cuántos PRs abriste en los últimos 6 meses.
+  Medido ese día: playground 376, legacy-backend 148, frontend-monorepo 101, legacy-application 30, infrastructure 16.
+- **El punto dice cómo va tu trabajo en el repo**: **verde**, tenés un PR abierto; **naranja**, ramas tuyas sin mergear
+  que todavía no tienen PR; **gris**, nada tuyo (van al final). Sólo un conflicto o un error lo ponen rojo. Si se puede
+  poner al día lo dicen el ícono de la derecha y las marcas ↓ ↑ ●, no el punto. *(Un rato antes, ese mismo día, el
+  punto era el color de la base —qa naranja, develop azul—; se cambió por esto, y el chip de la base quedó neutro para
+  que el naranja no diga dos cosas.)*
+- **Tus PRs salen de GitHub** (`server/prs.go`), aparte del escaneo y en caché, también en disco
+  (`~/.cache/my-tools/repos-prs.json`): los abiertos con su rama, una consulta GraphQL (~1 s) cada 5 min y al tocar
+  «Traer de GitHub»; la cuenta por repo, `gh search prs` (~18 s, pagina) cada 12 h. Si GitHub no contesta, queda lo
+  último. Sólo repos de Creditop-SAS: my-tools (cuenta personal) no toma los de `Creditop-SAS/playground`.
 - **La base de cada repo, con su selector** (`server/base.go`, en la fila): la segunda línea de la fila es la base —la
   rama de la que se sacan las de trabajo— en su color, sin otro punto, y `› <rama>` si el repo está en una rama de trabajo. Un
   clic abre las bases de ESE repo (el círculo lleno es la elegida) y **elegir otra cambia el repo**: `git switch` a esa
@@ -64,7 +72,11 @@ cambia los archivos debajo: antes de mover uno, mirá cuándo se tocó (`git ref
     el title las nombra). En caché por commit: ~0,3 s por rama la primera vez, los títulos de la base ~70 ms. No se
     reconoce un squash cuyo título no coincida con ninguno de la rama. Con eso, en legacy-backend (qa) queda 1 rama de
     33, y en frontend-monorepo (qa) 2 de 14.
-  - `↑N` son sus commits que no están en la base; a la derecha, la edad de su último commit.
+  - Cada rama lleva su punto: verde con PR abierto (y su número, que abre el PR), naranja sin PR. `↑N` son sus commits
+    que no están en la base; a la derecha, la edad de su último commit.
+  - Debajo, **tus PRs abiertos que no cuelgan de una rama del árbol** (van a otra base, `→ develop`, o la rama no está
+    en esta Mac); un clic abre el PR. Los que no se mueven hace más de 2 meses van plegados en una línea («9 PRs
+    abiertos sin movimiento hace más de 2 meses», el 2026-12-10 en frontend-monorepo) que se despliega con un clic.
   - **Un clic en una rama** elige el repo y deja `git switch <rama>` en su consola, **sin Enter**.
 - **Un clic en un repo** lo elige: el editor muestra su estado y abajo se trae su consola (la que ya estaba abierta ahí, o
   una nueva). Sin ícono de consola aparte (Miguel, 2026-12-10: lo usa él solo, no hace falta que se explique).
@@ -146,6 +158,7 @@ cambiar. Por eso es un botón por repo y no hay «poner todos al día».
 | la API y sus guardas | `server/main.go` |
 | de qué base salió cada rama y cuáles siguen pendientes | `server/branches.go` · su prueba: `server/branches_test.go` |
 | las bases de cada repo y el cambio de base | `bases.json` · `server/base.go` · su prueba: `server/base_test.go` |
+| tus PRs (abiertos y cuenta), el orden y el estado de cada repo | `server/prs.go` · su prueba: `server/prs_test.go` |
 | la barra, el editor y la consola | `src/App.vue` · `src/RepoRow.vue` · `src/BranchTree.vue` · `src/GuideView.vue` · `src/Terminal.vue` |
 
 - ⚠ Reiniciar el servidor (`bin/cockpit restart repos`) cierra todas las shells: viven en el proceso. Para probar un

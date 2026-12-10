@@ -75,6 +75,11 @@ type Repo struct {
 	Bases    []string `json:"bases,omitempty"`
 	Branches []Branch `json:"branches,omitempty"`
 	Done     []Done   `json:"done,omitempty"` // las de esa base que ya entraron: sólo se cuentan
+	// PRs: tus PRs abiertos en este repo (prs.go); PRCount, cuántos abriste en 6 meses (ordena la lista); Work: "pr" ·
+	// "local" (ramas tuyas sin PR) · "" (nada tuyo): el color del punto.
+	PRs     []PR   `json:"prs,omitempty"`
+	PRCount int    `json:"pr_count"`
+	Work    string `json:"work"`
 
 	Remote string `json:"remote,omitempty"` // la URL de origin, para el enlace a GitHub
 	// Fetched es cuándo se trajo origin por última vez (la fecha de FETCH_HEAD): «atrasada» sólo vale contra eso.
@@ -89,6 +94,8 @@ type Scan struct {
 	IgnoredN  int    `json:"ignored_count"`
 	Repos     []Repo `json:"repos"`
 	ScannedAt string `json:"scanned_at"`
+	PRsAt     string `json:"prs_at,omitempty"`    // cuándo se trajeron tus PRs abiertos de GitHub
+	PRsError  string `json:"prs_error,omitempty"` // si la última vez GitHub no contestó
 	TookMS    int64  `json:"took_ms"`
 }
 
@@ -97,6 +104,7 @@ type scanner struct {
 	extra   []string // clones que no viven en root (my-tools)
 	ignored string   // ~/Desktop/CREDITOP/main-clones
 	bases   string   // repos/bases.json: de qué ramas se arranca en cada repo
+	prs     *prStore // tus PRs en GitHub (en caché; nil en las pruebas)
 }
 
 func gitCmd(ctx context.Context, dir string, args ...string) *exec.Cmd {
@@ -300,6 +308,12 @@ func (s *scanner) scan(ctx context.Context) Scan {
 	}
 	wg.Wait()
 	sort.Slice(repos, func(i, j int) bool { return strings.ToLower(repos[i].Name) < strings.ToLower(repos[j].Name) })
+	var prsAt, prsErr string
+	if s.prs != nil {
+		snap := s.prs.get()
+		applyPRs(repos, snap)
+		prsAt, prsErr = snap.OpenAt, snap.Error
+	}
 
 	ignoredN := 0
 	if entries, err := os.ReadDir(s.ignored); err == nil {
@@ -309,7 +323,7 @@ func (s *scanner) scan(ctx context.Context) Scan {
 			}
 		}
 	}
-	return Scan{Root: s.root, Ignored: s.ignored, IgnoredN: ignoredN, Repos: repos,
+	return Scan{Root: s.root, Ignored: s.ignored, IgnoredN: ignoredN, Repos: repos, PRsAt: prsAt, PRsError: prsErr,
 		ScannedAt: time.Now().Format(time.RFC3339), TookMS: time.Since(start).Milliseconds()}
 }
 

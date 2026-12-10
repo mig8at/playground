@@ -18,7 +18,9 @@
         <input v-model="query" class="input input-sm" placeholder="Filtrar por repo o rama" aria-label="Filtrar por repo o rama" />
       </div>
       <div class="region-body">
-        <template v-for="r in repos" :key="r.path">
+        <template v-for="(r, i) in repos" :key="r.path">
+          <!-- los repos sin nada tuyo (ni PR ni ramas) van al final, debajo de esta línea -->
+          <div v-if="!r.work && (i === 0 || repos[i - 1].work)" class="repos-idle-label">Sin PRs ni ramas tuyas</div>
           <RepoRow :repo="r" :selected="selected === r.path"
                    :updating="updating.has(r.path) || fetching === '*'" :result="results[r.path]"
                    @select="choose(r.path)" @guide="choose(r.path, true)" @update="updateRepo(r.path)" @base="(b) => switchBase(r.path, b)" />

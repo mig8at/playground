@@ -125,7 +125,6 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: var(--backgr
 .branch-node:last-child::before { bottom: 50% }
 .branch-node:hover { background: var(--hover); color: var(--foreground) }
 .branch-node.current .branch-name { color: var(--foreground); font-weight: 600 }
-.branch-node.current .branch-name::before { content: '● '; color: var(--primary-ink); font-weight: 400 }
 .branch-node.done { color: var(--fg-3); cursor: default; font-style: italic }
 .branch-node.done:hover { background: none; color: var(--fg-3) }
 .branch-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
@@ -152,14 +151,16 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: var(--backgr
 .base-menu-note { padding: 6px 8px 3px; border-top: 1px solid var(--border); margin-top: 3px; color: var(--fg-3); font-size: var(--text-xs); line-height: 1.35; white-space: normal }
 .nav-row.on .base-chip { color: var(--accent-foreground) }
 
-/* El color de cada base (el punto de la fila, el nombre de la base y el círculo del selector). Tonos medios en oklch,
-   que se leen sobre el tema claro y el oscuro. Una base nueva sin color sale gris. */
-[data-base] { --base-color: var(--fg-3) }
-[data-base="qa"] { --base-color: oklch(0.72 0.16 55) }
-[data-base="develop"] { --base-color: oklch(0.66 0.15 250) }
-[data-base="main"], [data-base="master"], [data-base="main-pro"] { --base-color: var(--status-ok) }
-[data-base="lab"] { --base-color: oklch(0.66 0.17 300) }
-[data-base="staging"] { --base-color: oklch(0.70 0.11 190) }
-.dot[data-base]:not(.bad) { background: var(--base-color) }
-.base-chip[data-base] { color: color-mix(in oklab, var(--base-color) 80%, var(--foreground)) }
-.nav-row.on .base-chip[data-base] { color: color-mix(in oklab, var(--base-color) 80%, var(--accent-foreground)) }
+/* El punto de la fila y el de cada rama: cómo va tu trabajo (RepoRow.vue, BranchTree.vue). Verde, PR abierto; naranja,
+   ramas tuyas sin PR; gris, nada tuyo. */
+.dot.work-pr, .branch-dot.has-pr { background: var(--status-ok) }
+.dot.work-local, .branch-dot.no-pr { background: oklch(0.72 0.16 55) }
+.dot.work-none { background: color-mix(in oklab, var(--fg-3) 55%, transparent) }
+.branch-dot { flex: none; width: 6px; height: 6px; border-radius: 50% }
+.pr-tag { flex: none; font-family: var(--font-mono); font-size: var(--text-xs); color: var(--status-ok); text-decoration: none }
+a.pr-tag:hover { text-decoration: underline }
+.branch-into { flex: 0 1 auto; max-width: 45%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--fg-3) }
+.branch-node.old-prs { cursor: pointer }
+.branch-node.old-prs:hover { color: var(--foreground) }
+.repos-idle-label { padding: var(--space-3) var(--space-2) var(--space-1); font-size: var(--text-xs); color: var(--fg-3);
+  text-transform: uppercase; letter-spacing: .04em; border-top: 1px solid var(--border); margin-top: var(--space-2) }

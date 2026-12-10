@@ -7,14 +7,14 @@
 <template>
   <div class="nav-row repo-row" :class="{ on: selected }" role="button" tabindex="0" :title="tooltip"
        @click="$emit('select')" @keydown.enter="$emit('select')">
-    <span class="dot" :class="tone" :data-base="repo.trunk || null" aria-hidden="true"></span>
+    <span class="dot" :class="tone" :title="workText" aria-hidden="true"></span>
     <span class="repo-text">
       <span class="repo-name">{{ repo.name }}</span>
       <!-- La base del repo (la rama de la que se sacan las de trabajo), con su selector: el círculo lleno es la elegida
            (Miguel, 2026-12-10). Elegir otra CAMBIA el repo a esa base y la pone al día (POST /api/base), sin perder
            nada: si algo lo traba, no lo toca y lo dice en la fila. -->
       <span v-if="repo.trunk" class="base-pick">
-        <button type="button" class="base-chip mono" :data-base="repo.trunk" :class="{ 'no-pick': !canPick }" :disabled="!canPick || updating"
+        <button type="button" class="base-chip mono" :class="{ 'no-pick': !canPick }" :disabled="!canPick || updating"
                 :title="canPick ? `Base: ${repo.trunk}. Clic: cambiar de base (${repo.bases.join(', ')})` : `Base: ${repo.trunk}`"
                 :aria-expanded="open" @click.stop="toggle">
 {{ repo.trunk }}<span v-if="canPick" class="ui-icon base-caret" data-icon="down" aria-hidden="true"></span>
@@ -96,14 +96,20 @@ const action = computed(() => {
   return { icon: 'bottom', tone: '', emit: 'update', label: 'Traer y revisar', title: 'Al día. Clic: traer de GitHub y volver a mirar (si llegó algo, avanza)' }
 })
 
-/* El punto es el color de la BASE del repo (Miguel, 2026-12-10: qa naranja, develop azul, main verde; lab morado,
- * staging turquesa): `data-base` en style.css. Sólo un conflicto o un error lo ponen rojo. Si se puede poner al día o
- * no ya lo dicen el ícono de la derecha y las marcas ↓ ↑ ●. Sin base (un commit suelto): gris o ámbar. */
+/* El punto dice cómo va TU trabajo en el repo (Miguel, 2026-12-10): verde, un PR tuyo abierto; naranja, ramas tuyas
+ * sin mergear que todavía no tienen PR; gris, nada tuyo (esos van al final de la lista). Un conflicto o un error lo
+ * ponen rojo. Si se puede poner al día lo dicen el ícono de la derecha y las marcas ↓ ↑ ●. */
 const tone = computed(() => {
   const s = props.repo.sync
   if (s === 'conflict' || s === 'error') return 'bad'
-  if (props.repo.trunk) return ''
-  return s === 'detached' ? 'warn' : ''
+  return { pr: 'work-pr', local: 'work-local' }[props.repo.work] || 'work-none'
+})
+const workText = computed(() => {
+  const r = props.repo
+  const n = r.prs?.length || 0
+  if (r.work === 'pr') return `${n} ${n === 1 ? 'PR tuyo abierto' : 'PRs tuyos abiertos'}`
+  if (r.work === 'local') return 'ramas tuyas sin PR todavía'
+  return 'nada tuyo en curso'
 })
 
 const resultText = computed(() => {
@@ -134,6 +140,7 @@ const tooltip = computed(() => {
   if (r.upstream) lines.push(`sigue a ${r.upstream}: ${r.behind ? `${r.behind} atrás` : 'al día'}${r.ahead ? `, ${r.ahead} sin subir` : ''}`)
   else if (r.branch) lines.push('no sigue ninguna rama de origin (nunca se subió)')
   if (r.base) lines.push(`contra ${r.base}: ${r.base_behind ? `le faltan ${r.base_behind}` : 'tiene todo'}${r.base_ahead ? `, ${r.base_ahead} propios` : ''}`)
+  lines.push(`${workText.value} · ${r.pr_count || 0} PRs tuyos en los últimos 6 meses`)
   if (dirty.value) lines.push(dirtyText.value)
   lines.push(`traído de GitHub ${ago(r.fetched)} (atrasado se mide contra eso)`)
   if (props.result?.detail) lines.push(`última vez: ${props.result.detail}`)

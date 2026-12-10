@@ -22,6 +22,7 @@ type Branch struct {
 	Gone     bool   `json:"gone,omitempty"`     // la seguía y en GitHub ya no está (casi siempre: se mergeó y se borró)
 	Date     string `json:"date"`               // su último commit
 	How      string `json:"how"`                // cómo se supo su base: upstream · name · history
+	PR       *PR    `json:"pr,omitempty"`       // su PR abierto, si tiene
 }
 
 // Done son las ramas de la base cuyo trabajo ya entró a ella (no se listan: Miguel, «que no genere ruido»).

@@ -64,7 +64,8 @@ func main() {
 		mytools = out
 	}
 
-	s := &server{scanner: &scanner{root: *root, extra: []string{mytools}, ignored: *ignored, bases: filepath.Join(mytools, "repos", "bases.json")}, home: mytools, terms: newTerms()}
+	s := &server{scanner: &scanner{root: *root, extra: []string{mytools}, ignored: *ignored, bases: filepath.Join(mytools, "repos", "bases.json"),
+		prs: newPRStore(filepath.Join(home, ".cache", "my-tools", "repos-prs.json"))}, home: mytools, terms: newTerms()}
 
 	ln, err := net.Listen("tcp", *serve)
 	if err != nil {
@@ -172,6 +173,9 @@ func (s *server) postFetch(w http.ResponseWriter, r *http.Request) {
 		}(c)
 	}
 	wg.Wait()
+	if s.scanner.prs != nil && body.Path == "" {
+		s.scanner.prs.refreshOpen() // «Traer de GitHub» trae también tus PRs abiertos
+	}
 	s.mu.Lock()
 	s.last = nil
 	s.mu.Unlock()
