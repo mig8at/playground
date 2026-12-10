@@ -56,9 +56,9 @@ ramas: legacy-backend:CORE-654, frontend-monorepo:CORE-654, merchant-gateways:CO
   [#1675](pr:frontend-monorepo#1675), con el mismo código y los tests corridos sobre lab (ver la pila).
 - [x] Los cuatro mergeados el 2026-12-04: [#2226](pr:legacy-backend#2226) y [#1674](pr:frontend-monorepo#1674) en qa,
   [#2227](pr:legacy-backend#2227) y [#1675](pr:frontend-monorepo#1675) en lab.
-- [ ] [authz-policies#78](https://github.com/Creditop-SAS/authz-policies/pull/78) (la fila de `imei-check` con `merchant:view_devices`, a
-  `develop`) **mergeado el 2026-12-04**; falta que llegue al autorizador de desarrollo. En el gateway no hace falta ruta nueva: entra por el comodín por
-  método. Termina con la revisión en vivo andando en el backoffice de desarrollo.
+- [x] [authz-policies#78](https://github.com/Creditop-SAS/authz-policies/pull/78) (la fila de `imei-check` con
+  `merchant:view_devices`) llegó al autorizador de desarrollo: el 2026-12-10 la revisión en vivo del IMEI nuevo dio
+  «Válido» en el backoffice de desarrollo en los cuatro cambios de Duncan (ver la pila).
 - [x] Mergeado el 2026-12-04 el arreglo del IMEI desconocido: [#2232](https://github.com/Creditop-SAS/legacy-backend/pull/2232)
   (a qa) y [#2233](https://github.com/Creditop-SAS/legacy-backend/pull/2233) (a lab). «Existe» pide `createdAt` o
   `stateInfo`; ya probado contra la plataforma real (ver la pila). Termina con los dos mergeados y la revisión en vivo
@@ -70,17 +70,11 @@ ramas: legacy-backend:CORE-654, frontend-monorepo:CORE-654, merchant-gateways:CO
   [#2239](https://github.com/Creditop-SAS/legacy-backend/pull/2239) (a qa) y
   [#2240](https://github.com/Creditop-SAS/legacy-backend/pull/2240) (a lab). Se puede desplegar antes que el gateway
   (ignora el campo). Desplegados en qa y lab (Actions ✓, 20:38 y 20:53). La prueba en qa es el pendiente de abajo.
-- [ ] **Siguiente paso: el cambio de punta a punta en el backoffice de qa con virtuales** (todo lo de arriba ya está
-  desplegado). En orden:
-  1. repuntar el crédito 501917 de qa (hoy en Z Flip 8 · 1, liberado) a un virtual **listo** de la barra de Candado en
-     qa (hay 7), con copia en `candado/.data/` y `I_KNOW_THIS_TOUCHES_SHARED_DEV=1`. Escribe en la base compartida:
-     pide el sí de Miguel;
-  2. generar con el + de «Nuevos para el cambio» un IMEI libre y NO enrolarlo (el cambio lo enrola);
-  3. la revisión en vivo da verde al IMEI libre (#2232) y el cambio corre: enrolar el nuevo → liberar el viejo con
-     `SOLD_FOR_CASH` sin quedar pendiente (#2239 + merchant-gateways#7) → el crédito en el nuevo.
-  Termina con el cambio en la pila: HTTP de cada paso, el estado final de los dos IMEI en la plataforma y la fila de
-  `device_swaps`. ⚠ Un virtual listo está en Ready For Use; un equipo real del cambio estaría `Active`: liberar uno
-  activo sigue sin medirse (pide un teléfono físico).
+- [x] El cambio de punta a punta en el backoffice de desarrollo con virtuales: el 2026-12-10 Duncan hizo cuatro (cambios
+  6 a 9, CeluTest, créditos 505621 a 505624) con IMEI virtuales listos puestos con `bin/candado qa assign`: los cuatro
+  `completed`, con los seis pasos en verde y el anterior liberado; el código equivocado y el IMEI de otro crédito se
+  frenaron. Su informe, en [CORE-1113](jira:CORE-1113) (ver la pila). ⚠ Un virtual listo está en Ready For Use; liberar
+  un equipo real `Active` sigue sin medirse (pide un teléfono físico).
 - [x] Mergear el freno del equipo sin activar: legacy-backend [#2267](https://github.com/Creditop-SAS/legacy-backend/pull/2267)
   (qa) y [#2268](https://github.com/Creditop-SAS/legacy-backend/pull/2268) (lab), frontend-monorepo
   [#1705](https://github.com/Creditop-SAS/frontend-monorepo/pull/1705) (qa) y
@@ -115,11 +109,8 @@ ramas: legacy-backend:CORE-654, frontend-monorepo:CORE-654, merchant-gateways:CO
 - [x] Pasar las ramas por Goldfish y abrir los PRs contra qa: [#2204](pr:legacy-backend#2204) y
   [#1647](pr:frontend-monorepo#1647) (ver la pila).
 - [x] Los dos PRs mergeados en qa y la migración `device_swaps` corrida en la base compartida (sólo la de la tarea).
-- [ ] Llevar los dos PRs a `lab`, que es de donde sale el backoffice desplegado en desarrollo (front y legacy); termina
-  con la pestaña visible en el backoffice de desarrollo.
-- [ ] Publicar las nueve rutas en el gateway del backoffice de desarrollo (apuntan a `leg-lab`) y el permiso en
-  `authz-policies`; termina con el autorizador dejándolas pasar.
-  Depende de: quien maneje infrastructure y authz-policies — publicar el borrador de `artifacts/permisos-y-rutas.md`.
+- [x] Los PRs en `lab` y las nueve rutas en el gateway del backoffice de desarrollo: la pestaña se usa en el backoffice
+  de desarrollo y el 2026-12-10 corrieron ahí los cuatro cambios de Duncan (buscar, revisar, pedir, confirmar).
 - [x] Producción, backend: el release del 2026-12-09 ([#2278](pr:legacy-backend#2278)) se mergeó y `v0.6.77` se
   desplegó ese día; las dos migraciones de `device_swaps` corrieron (batch 260) y la tabla existe con
   `old_product_id` y `new_product_id` (ver la pila). Revisado esa tarde: legacy-backend no dañó nada (errores a la baja,
@@ -129,7 +120,9 @@ ramas: legacy-backend:CORE-654, frontend-monorepo:CORE-654, merchant-gateways:CO
   ([#1709](pr:frontend-monorepo#1709)) se mergeó, pero «Deploy Backoffice Production» falló en el escaneo de
   vulnerabilidades (`cross-spawn` 7.0.6, CVE-2026-137199, con arreglo en 7.1.0) y no llegó a publicar. Termina con ese
   despliegue en verde y la pestaña «Cambio de equipo» visible en la ficha de un comercio en producción.
-  Depende de: quien maneje frontend-monorepo — subir `cross-spawn` o registrar la excepción, y volver a desplegar.
+  Ya está en `qa`: cross-spawn 7.1.2 llegó con «traer lab a qa» ([#1715](pr:frontend-monorepo#1715)); `main` sigue en
+  7.0.6 (medido el 2026-12-10). Lo arregla el próximo release `qa` → `main`, que lleva además #1720.
+  Depende de: quien maneje frontend-monorepo — el próximo release `qa` → `main`.
 - [ ] **Próximo despliegue**, gateway: que las nueve rutas sean alcanzables. Hay dos caminos y sólo va uno:
   1. [infrastructure#464](https://github.com/Creditop-SAS/infrastructure/pull/464) (Joel, abierto, con el plan en
      verde): pasa `/legacy-api/backoffice/` de producción a cinco `{proxy+}` y con eso las publica sin enumerarlas;
@@ -137,14 +130,14 @@ ramas: legacy-backend:CORE-654, frontend-monorepo:CORE-654, merchant-gateways:CO
      `cf2e755`, sin push ni PR) las enumera una por una. El texto del PR está en
      `artifacts/pr-infrastructure-device-swap-routes-prod.md` y el parche en
      `artifacts/infrastructure-device-swap-routes-prod.patch`. Choca con #464: si #464 se mergea, se descarta.
-  Termina con `GET …/merchants/{merchant}/devices` contestando 200 desde el backoffice de producción.
-  Depende de: Miguel — subir la rama o esperar a #464; Joel — mergear #464.
+  #464 se mergeó el 2026-12-09 (21:17 UTC): la rama local queda descartada. Falta comprobarlo: termina con
+  `GET …/merchants/{merchant}/devices` contestando 200 desde el backoffice de producción.
 - [ ] **Próximo despliegue**, permiso: que `imei-check` deje de estar negada. Es la única de las nueve que no está en
   `routes.json` de `main` de authz-policies; llega con
   [authz-policies#79](https://github.com/Creditop-SAS/authz-policies/pull/79) (`develop` → `main`, abierto) y el
   workflow «Release policies» sobre `main`. Los roles ya están en `main`: `operaciones` tiene `view_devices` y
   `swap_device`, `lectura` sólo `view_devices`. Termina con la revisión en vivo del IMEI nuevo dando verde en
-  producción. Depende de: quien maneje authz-policies — mergear #79 y publicar.
+  producción. #79 se mergeó el 2026-12-09 (21:40 UTC); falta comprobar que «Release policies» la publicó.
 - [ ] **Próximo despliegue**, gateway de bloqueo: llevar a `main` de merchant-gateways el motivo al liberar
   ([#7](pr:merchant-gateways#7), sólo en `develop`; producción sigue en `v0.0.5` de junio) y desplegarlo. Termina con
   un cambio hecho desde el backoffice de producción que libera el equipo anterior sin quedar pendiente.
