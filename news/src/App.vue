@@ -39,8 +39,8 @@ const installedBytes = ref(0)
 // `|| []`: una máquina sin modelos mandaba null y la interfaz dejaba de pintarse al leerle `.length`
 // CADA SECCIÓN DICE SU ERROR. Antes los tres pedidos terminaban en un catch vacío: un favorites.json a medio escribir
 // (que la API rechaza con un mensaje claro) o un registro roto se veían como «cero favoritos» o «ningún modelo».
-const sectionError = ref({ favorites: '', research: '', installed: '' })
-const sectionLoaded = ref({ favorites: false, research: false, installed: false })
+const sectionError = ref({ favorites: '', research: '', installed: '', fields: '' })
+const sectionLoaded = ref({ favorites: false, research: false, installed: false, fields: false })
 const section = (name, promise, apply) => promise.then((r) => { apply(r); sectionError.value[name] = ''; sectionLoaded.value[name] = true })
   .catch((e) => { sectionError.value[name] = e.message || 'no contestó' })
 const loadInstalled = () => section('installed', api('/api/installed'), (r) => { installed.value = r.installed || []; installedBytes.value = r.bytes || 0; setMachine(r.machine) })
@@ -56,7 +56,8 @@ const loadFavorites = () => section('favorites', api('/api/favorites'), (r) => {
 const loadResearch = () => section('research', api('/api/research'), (r) => { research.value = r })
 // Lo que no cambia solo (favoritos, investigación, instalados) se pide al abrir, al volver a la ventana y después de
 // borrar: no en cada vuelta del sondeo, que antes hacía medir todo el disco una vez por minuto.
-const loadSections = () => { loadFavorites(); loadResearch(); loadInstalled() }
+const loadFields = () => section('fields', api('/api/fields'), (r) => { fields.value = r.fields || [] })
+const loadSections = () => { loadFavorites(); loadResearch(); loadInstalled(); loadFields() }
 const KIND_ICON = { hub: 'download', gguf: 'server', env: 'code', whisper: 'mic' }
 // Borrar se confirma en la misma fila (el primer toque pregunta, el segundo borra): los diálogos del navegador no
 // siempre aparecen dentro de la ventana de Cockpit.
@@ -85,6 +86,7 @@ async function removeInstalled(it) {
 async function load() {
   try {
     if (routeKey() === 'favorites') view.value = 'favorites'
+    if (fieldRoute()) { view.value = 'fields'; fieldId.value = fieldRoute() }
     const rv = routeView()
     if (rv) view.value = rv
     const list = await api('/api/weeks')
@@ -179,7 +181,28 @@ const favName = (f) => f.id.split('/')[1]
 const favOrg = (f) => f.id.split('/')[0]
 const openFavorites = (g) => { favGroup.value = g; view.value = 'favorites'; if (location.hash !== '#/favorites') history.replaceState(null, '', '#/favorites') }
 const selectedFavId = ref('')
-const selectedFav = computed(() => (view.value === 'favorites' ? favorites.value.find((f) => f.id === selectedFavId.value) : null))
+const selectedFav = computed(() => (view.value === 'favorites' || view.value === 'fields' ? favorites.value.find((f) => f.id === selectedFavId.value) : null))
+
+// ── las áreas fuera del rubro ──
+// Genética, robótica, imagen, clima… cada una con dónde está hoy, qué se podría hacer y con qué, sus modelos (favoritos
+// con `field`) y sus papers. Las escribe Claude en news/fields.json. Rutas: #/fields (todas) y #/fields/<área>.
+const fields = ref([])
+const fieldId = ref('all')
+const fieldRoute = () => { const k = routeKey(); return k === 'fields' ? 'all' : k.startsWith('fields/') ? k.slice(7) : '' }
+const field = computed(() => fields.value.find((a) => a.id === fieldId.value) || null)
+const fieldFavs = (id) => favorites.value.filter((f) => f.field === id)
+const fieldModels = computed(() => (field.value ? favSorted(fieldFavs(field.value.id).filter((f) => (!onlyHere.value || runsHere(f)) && (!q.value || `${f.id} ${f.task} ${f.what}`.toLowerCase().includes(q.value)))) : []))
+const fieldPapers = computed(() => (field.value ? [...field.value.papers].filter((p) => !q.value || `${p.title} ${p.translated} ${p.what}`.toLowerCase().includes(q.value)).sort((a, b) => b.date.localeCompare(a.date)) : []))
+const fieldOptions = computed(() => (field.value ? field.value.options.filter((o) => !q.value || `${o.goal} ${o.how}`.toLowerCase().includes(q.value)) : []))
+const fieldsShown = computed(() => fields.value.filter((a) => !q.value || `${a.name} ${a.summary}`.toLowerCase().includes(q.value)))
+const fieldName = (id) => fields.value.find((a) => a.id === id)?.name || id
+const fieldsTotal = computed(() => favorites.value.filter((f) => f.field).length)
+const openField = (id) => {
+  fieldId.value = id; view.value = 'fields'
+  const hash = id === 'all' ? '#/fields' : `#/fields/${id}`
+  if (location.hash !== hash) history.replaceState(null, '', hash)
+}
+const paperURL = (id) => `https://huggingface.co/papers/${id}`
 
 // ── la investigación: cómo mejoran los modelos ──
 // Las ideas que mejoraron modelos (con su evidencia y la máquina que hizo falta) y los linajes: familias de modelos con
@@ -303,7 +326,7 @@ const notices = computed(() => {
         : 'Tocá «Actualizar» para pedirlo de nuevo; si no, se reintenta solo en la próxima actualización (cada 6 h). Mientras, quedan los textos de la vez anterior.' })
   }
   for (const w of data.value?.fetchWarnings || []) out.push({ kind: 'warn', text: `La semana quedó incompleta: ${w}`, fix: 'Tocá «Actualizar» para volver a leer.' })
-  for (const [k, e] of Object.entries(sectionError.value)) if (e) out.push({ kind: 'error', text: `No se pudo leer ${({ favorites: 'los favoritos', research: 'la investigación', installed: 'lo instalado' })[k]}: ${e}` })
+  for (const [k, e] of Object.entries(sectionError.value)) if (e) out.push({ kind: 'error', text: `No se pudo leer ${({ favorites: 'los favoritos', research: 'la investigación', installed: 'lo instalado', fields: 'las áreas' })[k]}: ${e}` })
   // MLX fuera de Apple Silicon no es algo que falte instalar: no va como aviso (lo dice la ficha de cada modelo)
   for (const e of machineInfo.value?.engines || []) if (e.id !== 'mlx' && e.ready === false && e.hint && favorites.value.some((f) => f.here?.engine?.name === e.name)) out.push({ kind: 'info', text: `Falta ${e.name} en ${machine.value.label}: ${favorites.value.filter((f) => f.here?.engine?.name === e.name).length} favoritos lo piden`, fix: e.hint })
   const unknown = favorites.value.filter((f) => hereOf(f).status === 'unknown').length
@@ -367,9 +390,10 @@ function schedule() { clearTimeout(timer); timer = setTimeout(async () => { if (
 const onVisible = () => { if (!document.hidden) { loadSections(); load() } }
 const onHash = () => {
   if (routeKey() === 'favorites') { view.value = 'favorites'; return }
+  if (fieldRoute()) { view.value = 'fields'; fieldId.value = fieldRoute(); return }
   const rv = routeView()
   if (rv) { view.value = rv; return }
-  if (view.value === 'favorites' || isResearch(view.value)) view.value = 'cover'
+  if (view.value === 'favorites' || view.value === 'fields' || isResearch(view.value)) view.value = 'cover'
   data.value = null; load()
 }
 onMounted(() => {
@@ -401,7 +425,7 @@ onBeforeUnmount(() => { maximizeBinding?.destroy?.(); document.removeEventListen
           <span v-if="data" class="count" :title="weekLabel">{{ data.number ? `W${data.number}` : '' }}</span><div class="region-actions"><button type="button" class="region-action" :disabled="refreshing" title="Actualizar la semana ahora (lo hace sola cada 6 horas)" aria-label="Actualizar la semana" @click="refreshNow"><span class="ui-icon" data-icon="refresh" aria-hidden="true"></span></button></div>
         </div>
         <div v-if="isViewOpen('week')" class="region-body">
-        <a v-for="w in weeks" :key="w.key" class="nav-row" :class="{ on: data?.key === w.key && view !== 'favorites' && !isResearch(view) }" :href="`#/${w.key}`" @click="(view === 'favorites' || isResearch(view)) && (view = 'cover')">
+        <a v-for="w in weeks" :key="w.key" class="nav-row" :class="{ on: data?.key === w.key && view !== 'favorites' && view !== 'fields' && !isResearch(view) }" :href="`#/${w.key}`" @click="(view === 'favorites' || view === 'fields' || isResearch(view)) && (view = 'cover')">
           <span class="ui-icon" data-icon="clock" aria-hidden="true"></span><span class="nav-name">Semana {{ w.number }}</span><span class="count">{{ day(w.from) }} al {{ day(w.to) }}</span>
         </a>
         <div v-if="!weeks.length" class="nav-row muted"><span class="ui-icon" data-icon="clock" aria-hidden="true"></span><span class="nav-name">{{ refreshing ? 'Juntando la primera semana…' : 'Todavía no hay semanas' }}</span></div>
@@ -427,6 +451,22 @@ onBeforeUnmount(() => { maximizeBinding?.destroy?.(); document.removeEventListen
         </button>
         <button v-for="g in FAV_GROUPS.filter((x) => favCount(x.id))" :key="g.id" type="button" class="nav-row sub" :class="{ on: view === 'favorites' && favGroup === g.id }" @click="openFavorites(g.id)">
           <span class="ui-icon" :data-icon="g.icon" aria-hidden="true"></span><span class="nav-name">{{ g.name }}</span><span class="count">{{ favCount(g.id) }}</span>
+        </button>
+        </div>
+      </section>
+      <section class="view wb-bloque" :class="{ open: isViewOpen('fields') }">
+        <div class="region-head">
+          <button type="button" class="view-tog" :aria-expanded="isViewOpen('fields')" @click="toggleView('fields')">
+            <span class="ui-icon chev" data-icon="chevron" aria-hidden="true"></span><span>Áreas</span>
+          </button>
+          <span class="count" title="fuera del rubro: genética, robótica, imagen, clima…">{{ fields.length || '' }}</span>
+        </div>
+        <div v-if="isViewOpen('fields')" class="region-body">
+        <button type="button" class="nav-row" :class="{ on: view === 'fields' && fieldId === 'all' }" @click="openField('all')">
+          <span class="ui-icon" data-icon="apps" aria-hidden="true"></span><span class="nav-name">Todas</span><span class="count">{{ fieldsTotal || '' }}</span>
+        </button>
+        <button v-for="a in fields" :key="a.id" type="button" class="nav-row sub" :class="{ on: view === 'fields' && fieldId === a.id }" @click="openField(a.id)">
+          <span class="ui-icon" :data-icon="a.icon" aria-hidden="true"></span><span class="nav-name">{{ a.name }}</span><span class="count">{{ fieldFavs(a.id).length || '' }}</span>
         </button>
         </div>
       </section>
@@ -483,8 +523,8 @@ onBeforeUnmount(() => { maximizeBinding?.destroy?.(); document.removeEventListen
 
     <main class="editor">
       <div class="region-head">
-        <span>{{ view === 'favorites' ? 'Favoritos' : view === 'papers' ? 'Papers de la semana' : view === 'ideas' ? 'Cómo mejoran los modelos' : view === 'lineages' ? 'Evolución' : view === 'cheap' ? 'Hecho con poco' : data ? `Semana ${data.number} · ${weekLabel}` : 'News' }}</span>
-        <input v-model="search" class="search" type="search" :placeholder="isResearch(view) ? 'Buscar una idea' : 'Buscar un modelo o una tarea'" aria-label="Buscar">
+        <span>{{ view === 'fields' ? (field ? `Áreas · ${field.name}` : 'Áreas fuera del rubro') : view === 'favorites' ? 'Favoritos' : view === 'papers' ? 'Papers de la semana' : view === 'ideas' ? 'Cómo mejoran los modelos' : view === 'lineages' ? 'Evolución' : view === 'cheap' ? 'Hecho con poco' : data ? `Semana ${data.number} · ${weekLabel}` : 'News' }}</span>
+        <input v-model="search" class="search" type="search" :placeholder="isResearch(view) ? 'Buscar una idea' : view === 'fields' ? 'Buscar un modelo, un paper o una meta' : 'Buscar un modelo o una tarea'" aria-label="Buscar">
       </div>
       <div class="region-body">
         <!-- la investigación: las ideas -->
@@ -543,6 +583,62 @@ onBeforeUnmount(() => { maximizeBinding?.destroy?.(); document.removeEventListen
               </button>
             </div>
           </section>
+        </div>
+
+        <!-- las áreas: todas -->
+        <div v-else-if="view === 'fields' && !field" class="cover">
+          <p class="fav-intro">Lo que pasa fuera del rubro, para saber rápido qué opciones hay si un día queremos hacer algo: dónde está cada área, qué se podría hacer y con qué modelos, y sus papers.</p>
+          <p v-if="sectionError.fields" class="section-error">No se pudieron leer las áreas: {{ sectionError.fields }}</p>
+          <div class="favs">
+            <button v-for="a in fieldsShown" :key="a.id" type="button" class="fav field-card" @click="openField(a.id)">
+              <span class="model-top"><span class="model-icon"><span class="ui-icon" :data-icon="a.icon" aria-hidden="true"></span></span><span class="model-name">{{ a.name }}</span></span>
+              <span class="model-org">{{ fieldFavs(a.id).length }} modelos · {{ a.papers.length }} papers · {{ a.options.length }} ideas</span>
+              <span class="fav-what">{{ a.summary }}</span>
+            </button>
+          </div>
+          <p v-if="!fieldsShown.length" class="empty-line">{{ fields.length ? 'Ninguna área coincide.' : 'Todavía no hay áreas (news/fields.json).' }}</p>
+        </div>
+
+        <!-- las áreas: una -->
+        <div v-else-if="view === 'fields'" class="cover">
+          <p class="field-summary">{{ field.summary }} <span class="row-num">al {{ day(field.updated) }}</span></p>
+          <section v-if="fieldOptions.length">
+            <h2 class="section-title">Si quisiéramos… <span>qué se podría hacer y con qué</span></h2>
+            <div class="rows">
+              <div v-for="o in fieldOptions" :key="o.goal" class="row field-option">
+                <b>{{ o.goal }}</b><span class="cheap-text">{{ o.how }}</span>
+                <span v-if="o.models.length" class="step-ideas"><button v-for="id in o.models" :key="id" type="button" class="chip" :class="{ on: selectedFavId === id }" @click="pickFav(favById(id))">{{ id.split('/')[1] }}</button></span>
+              </div>
+            </div>
+          </section>
+          <section v-if="fieldModels.length">
+            <h2 class="section-title">Modelos <span>{{ fieldModels.length }}</span></h2>
+            <div class="fav-tools">
+              <button type="button" class="toggle" :aria-pressed="onlyHere" :title="`Sólo los que corren en ${machine.here} (${machineSpec})`" @click="onlyHere = !onlyHere">Sólo los que corren en {{ machine.label }}</button>
+              <button type="button" class="toggle" :aria-pressed="bySize" title="Del más chico al más grande" @click="bySize = !bySize">Ordenar por tamaño</button>
+            </div>
+            <div class="favs">
+              <button v-for="f in fieldModels" :key="f.id" type="button" class="fav" :class="{ on: selectedFavId === f.id }" @click="pickFav(f)">
+                <span class="model-top"><span class="model-icon" :class="`t-${topicOf(f.task)}`"><span class="ui-icon" :data-icon="taskIcon(f.task)" aria-hidden="true"></span></span><span class="model-name">{{ favName(f) }}</span><span class="mac" :class="hereOf(f).status" :title="chipTitle(f)">{{ chipText(f) }}</span></span>
+                <span class="model-org">{{ favOrg(f) }} · {{ params(f.params) }}</span>
+                <span class="fav-what">{{ f.what }}</span>
+                <span v-if="f.usedBy || f.verdict || (f.try === 'try' && !f.verdict)" class="fav-tags"><span v-if="f.try === 'try' && !f.verdict" class="tag try" :title="f.tryWhy">para probar</span><span v-if="f.verdict" class="verdict" :class="f.verdict">{{ VERDICT[f.verdict] }}</span><span v-if="f.usedBy" class="in-use">en uso · {{ f.usedBy }}</span></span>
+              </button>
+            </div>
+          </section>
+          <section v-if="fieldPapers.length">
+            <h2 class="section-title">Papers <span>{{ fieldPapers.length }}, del más nuevo al más viejo</span></h2>
+            <ol class="field-papers">
+              <li v-for="p in fieldPapers" :key="p.id">
+                <span class="row-num">{{ p.date }}</span>
+                <a :href="paperURL(p.id)" target="_blank" rel="noopener" :title="p.title"><b>{{ p.translated }}</b></a>
+                <span class="fav-what">{{ p.what }}</span>
+                <span class="field-why">{{ p.why }}</span>
+                <span v-if="p.models?.length" class="step-ideas"><button v-for="id in p.models" :key="id" type="button" class="chip" :class="{ on: selectedFavId === id }" @click="pickFav(favById(id))">{{ id.split('/')[1] }}</button></span>
+              </li>
+            </ol>
+          </section>
+          <p v-if="!fieldModels.length && !fieldPapers.length && !fieldOptions.length" class="empty-line">Nada coincide en {{ field.name }}.</p>
         </div>
 
         <!-- los favoritos -->
@@ -756,6 +852,7 @@ onBeforeUnmount(() => { maximizeBinding?.destroy?.(); document.removeEventListen
           <template v-if="selectedFav.here?.engine">
             <dt>Se corre con</dt><dd>{{ selectedFav.here.engine.name }}<span v-if="selectedFav.here.engine.ready === true" class="engine ok"> · instalado en {{ machine.label }}</span><span v-else-if="selectedFav.here.engine.ready === false" class="engine missing"> · falta en {{ machine.label }}</span><span v-if="selectedFav.here.engine.hint" class="here-why">{{ selectedFav.here.engine.hint }}</span></dd>
           </template>
+          <template v-if="selectedFav.field"><dt>Área</dt><dd><a href="#" @click.prevent="openField(selectedFav.field)">{{ fieldName(selectedFav.field) }}</a></dd></template>
           <dt>Licencia</dt><dd>{{ selectedFav.license || 'no la declara' }}</dd>
           <dt>En la Mac</dt><dd><span class="mac" :class="selectedFav.mac">{{ MAC[selectedFav.mac] }}</span></dd>
           <template v-if="selectedFav.try && !selectedFav.verdict">
@@ -793,7 +890,7 @@ onBeforeUnmount(() => { maximizeBinding?.destroy?.(); document.removeEventListen
           </template>
         </template>
       </div>
-      <div v-else-if="view === 'favorites'" class="region-body"><p class="empty-line pad">Elegí un favorito para ver su ficha.</p></div>
+      <div v-else-if="view === 'favorites' || view === 'fields'" class="region-body"><p class="empty-line pad">Elegí un {{ view === 'fields' ? 'modelo' : 'favorito' }} para ver su ficha.</p></div>
       <div v-else-if="selected" class="region-body doc">
         <div class="doc-name">{{ selected.name }}</div>
         <div class="doc-org">{{ selected.org }}</div>

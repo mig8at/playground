@@ -228,7 +228,8 @@
       "env:tessera"
     ],
     "verdictWhy": "Sprites limpios y reconocibles en ~1,8 s cada cuatro, en CPU y sin red. Licencia no comercial: para lo personal.",
-    "tried": "2026-11-19, en la Mac con la versión ONNX (cfahlgren1/tessera-small-onnx, 117 MB) y onnxruntime en CPU, 13 ideas con 4 versiones cada una: credit card, piggy bank, motorcycle, smartphone, golden coin, warning sign, robot, rubber duck, coffee cup, shopping cart, rocket, hourglass y «moneda de oro» en español. Todas reconocibles y con el estilo de pixel art de 16×16; las cuatro versiones varían poco entre sí. «Moneda de oro» salió bien aunque CLIP es inglés. ~1,8 s por idea (4 sprites), 4 s la primera; carga en 0,3 s. La tarjeta de crédito fue la más floja (una salió como un balde). Segunda prueba, objetos y espacios abiertos: casa, carro rojo, castillo y árbol salen muy bien; un paisaje lo vuelve UN objeto («forest landscape» → un árbol nevado, «beach with palm tree» → una palmera en una isla, «mountains and lake» → una montaña); «city street at night» no sale. En español es débil: «una casa con jardín» salió como un mueble y «un carro azul», naranja. Sirve para íconos y piezas sueltas; una escena se arma juntando sprites. Tercera: un pueblito de 24×14 casillas armado con 12 piezas generadas en 6 s (dos casas, árboles, pinos, arbustos, flores, cerca, farol, buzón, pozo, perro y carros) sobre un piso dibujado a mano (pasto, camino y calle): se ve como un mapa de juego retro."
+    "tried": "2026-11-19, en la Mac con la versión ONNX (cfahlgren1/tessera-small-onnx, 117 MB) y onnxruntime en CPU, 13 ideas con 4 versiones cada una: credit card, piggy bank, motorcycle, smartphone, golden coin, warning sign, robot, rubber duck, coffee cup, shopping cart, rocket, hourglass y «moneda de oro» en español. Todas reconocibles y con el estilo de pixel art de 16×16; las cuatro versiones varían poco entre sí. «Moneda de oro» salió bien aunque CLIP es inglés. ~1,8 s por idea (4 sprites), 4 s la primera; carga en 0,3 s. La tarjeta de crédito fue la más floja (una salió como un balde). Segunda prueba, objetos y espacios abiertos: casa, carro rojo, castillo y árbol salen muy bien; un paisaje lo vuelve UN objeto («forest landscape» → un árbol nevado, «beach with palm tree» → una palmera en una isla, «mountains and lake» → una montaña); «city street at night» no sale. En español es débil: «una casa con jardín» salió como un mueble y «un carro azul», naranja. Sirve para íconos y piezas sueltas; una escena se arma juntando sprites. Tercera: un pueblito de 24×14 casillas armado con 12 piezas generadas en 6 s (dos casas, árboles, pinos, arbustos, flores, cerca, farol, buzón, pozo, perro y carros) sobre un piso dibujado a mano (pasto, camino y calle): se ve como un mapa de juego retro.",
+    "field": "image"
   },
   {
     "id": "Cactus-Compute/whistle",
@@ -303,7 +304,8 @@
     "tried": "2026-11-19, con la foto de la taza de su propio paper (538×362), en la GPU de la Mac (MPS): 6,4 s de inferencia y 23 s en total contando cargar el modelo de 2,6 GB; salen 1.179.648 gaussianas en un .ply de 63 MB. El render fotorrealista (gsplat) pide CUDA, así que se dibujó con puntos desde varios ángulos: girando 15° la taza queda delante de los corchos y la mesa en perspectiva, con huecos donde la foto no muestra nada. La foto no traía distancia focal y Sharp asumió 30 mm.",
     "triedOn": "2026-11-19",
     "verdict": "dropped",
-    "verdictWhy": "Anda en la GPU de la Mac y la escena sale de verdad en 3D, pero el render fotorrealista pide CUDA y no tiene un uso en el día a día. Se borró (Miguel, 2026-11-19)."
+    "verdictWhy": "Anda en la GPU de la Mac y la escena sale de verdad en 3D, pero el render fotorrealista pide CUDA y no tiene un uso en el día a día. Se borró (Miguel, 2026-11-19).",
+    "field": "3d"
   },
   {
     "id": "baidu/Unlimited-SVG",
@@ -326,7 +328,8 @@
     ],
     "tried": "2026-12-10, con la versión MLX de 8 bits de la comunidad (dennny123/Unlimited-SVG-mlx-8bit, con su infer_mlx.py; mlx-vlm 0.8.4) sobre un dibujo de un zorro de 406×448 px que pasó Miguel: 17,6 s, 3.119 tokens a ~245 tokens/s y 5,3 GB de memoria como máximo. Dio un SVG válido de 7,8 KB con 40 trazos, 4 degradados y 9 grupos: la silueta, la cola con su punta blanca, las orejas, las sombras del pelaje y el contorno negro salen casi iguales. Lo que cambia: el ojo de atrás queda más chico y redondo, el pelo del cuello sale como un trazo dentado que no está en el original y las patas quedan más oscuras y gruesas. Sirve como borrador editable, no como copia exacta. El resultado, en news/.data/trials/unlimited-svg.",
     "verdict": "keep",
-    "verdictWhy": "Pasa un dibujo a un SVG editable y muy parecido en ~18 s, en la Mac y sin GPU NVIDIA; los detalles finos se corrigen a mano. Queda instalado (Miguel, 2026-12-10)."
+    "verdictWhy": "Pasa un dibujo a un SVG editable y muy parecido en ~18 s, en la Mac y sin GPU NVIDIA; los detalles finos se corrigen a mano. Queda instalado (Miguel, 2026-12-10).",
+    "field": "image"
   },
   {
     "id": "FluidVoice-Labs/fluid-speech-pro",
@@ -665,7 +668,8 @@
     "ideas": [
       "Volver a iluminar una foto de producto",
       "Sacar un relieve a partir de una foto"
-    ]
+    ],
+    "field": "image"
   },
   {
     "id": "VoightKampffLabs/voi-slop-detect-380M",
@@ -709,7 +713,8 @@
     "ideas": [
       "Una escena 3D de la oficina para Office",
       "Pasar un boceto a una escena"
-    ]
+    ],
+    "field": "3d"
   },
   {
     "id": "speridlabs/idol",
@@ -723,7 +728,8 @@
     "why": "Menos de 2 s y 7,2 GB de memoria de video en una GPU NVIDIA. Desde el 9/11 hay una versión LiteRT (litert-community/Idol) que corre en la GPU de la Mac (Metal) y hasta en un teléfono: en un Galaxy S26, 158 s por foto.",
     "ideas": [
       "Probar la versión LiteRT en la Mac con una foto de un producto"
-    ]
+    ],
+    "field": "3d"
   },
   {
     "id": "nvidia/MotionBricks",
@@ -737,7 +743,8 @@
     "why": "Las «primitivas inteligentes» convierten poses objetivo en bloques reutilizables para caminar o agarrar cosas, sin reentrenar.",
     "ideas": [
       "Animar a un personaje de Office"
-    ]
+    ],
+    "field": "robotics"
   },
   {
     "id": "openai/privacy-filter",
@@ -838,7 +845,8 @@
     "why": "Cada habilidad es un archivo ONNX suelto: se puede cargar en cualquier lado y correr en un simulador. Es un robot de juguete entero, abierto.",
     "ideas": [
       "Correr una política en un simulador y verla caminar"
-    ]
+    ],
+    "field": "robotics"
   },
   {
     "id": "nvidia/RFD4-Proteina",
@@ -867,7 +875,8 @@
     "ideas": [
       "Una canción para la daily",
       "Cambiar los acordes de una canción generada y volver a cantarla"
-    ]
+    ],
+    "field": "music"
   },
   {
     "id": "m-a-p/SheetSage2",
@@ -881,7 +890,8 @@
     "why": "Lo inverso a generar música: la transcribe. 60 M de parámetros.",
     "ideas": [
       "Sacar los acordes de una canción para tocarla"
-    ]
+    ],
+    "field": "music"
   },
   {
     "id": "OpenMOSS-Team/MOSS-SoundEffect-v2.0",
@@ -895,7 +905,8 @@
     "why": "Sonido que no es voz ni música, con licencia Apache 2.0 y 1,4 B de parámetros.",
     "ideas": [
       "Sonidos para los avisos de Cockpit o para Office"
-    ]
+    ],
+    "field": "music"
   },
   {
     "id": "ccore/Qwen3.5-4B-GLB-3D-Coder",
@@ -910,7 +921,8 @@
     "ideas": [
       "Personajes low-poly para Office",
       "Un objeto para imprimir en 3D"
-    ]
+    ],
+    "field": "3d"
   },
   {
     "id": "baidu/Unlimited-OCR",
@@ -983,7 +995,8 @@
     "ideas": [
       "Pasar un gráfico de una presentación a SVG editable",
       "Un ícono en PNG a vector"
-    ]
+    ],
+    "field": "image"
   },
   {
     "id": "jc-builds/CalorieCLIP",
@@ -1011,7 +1024,8 @@
     "why": "El rigging es de lo más tedioso de animar en 3D. El generador es del tamaño de Qwen3-0.6B, afinado con aprendizaje por refuerzo; sus autores dicen que mejora entre 98 % y 133 % a su antecesor, UniRig.",
     "ideas": [
       "Riggear un personaje del 3D-Coder y animarlo con MotionBricks"
-    ]
+    ],
+    "field": "3d"
   },
   {
     "id": "RecursiveSI/flint",
@@ -1039,7 +1053,8 @@
     "why": "Generar un lugar entero y caminarlo, no sólo un objeto. Recomienda GPUs Hopper (H100) y renderiza con varias GPUs.",
     "ideas": [
       "Ver su demo"
-    ]
+    ],
+    "field": "worlds"
   },
   {
     "id": "Zyphra/ZONOS3-Mini",
@@ -1082,7 +1097,8 @@
     "why": "Video que se genera mientras se mira, no en minutos. Es de Apple y está en MLX; la licencia es de investigación. La versión S podría entrar en la Mac.",
     "ideas": [
       "Probar FastFrames-S en la Mac y medir cuántos cuadros por segundo da"
-    ]
+    ],
+    "field": "video"
   },
   {
     "id": "prism-ml/bonsai-image-binary-4B-mlx-1bit",
@@ -1097,7 +1113,8 @@
     "ideas": [
       "Generar ilustraciones para Office sin GPU ni red",
       "Comparar qué se pierde contra un modelo de imagen normal"
-    ]
+    ],
+    "field": "image"
   },
   {
     "id": "ASLP-lab/MeanVC2",
@@ -1139,7 +1156,8 @@
     "why": "Caminar con el teléfono y que el lugar se vaya armando en 3D en el momento.",
     "ideas": [
       "Reconstruir la oficina con un video del celular"
-    ]
+    ],
+    "field": "3d"
   },
   {
     "id": "mistralai/Leanstral-1.5-119B-A6B",
@@ -1153,7 +1171,8 @@
     "why": "Matemática verificada por máquina, abierta y de Mistral. 119 B de parámetros (6 B activos): no entra en la Mac.",
     "ideas": [
       "Ver cómo demuestra un teorema chico en su demo"
-    ]
+    ],
+    "field": "science"
   },
   {
     "id": "adventists-ai/Sophon-Realtime-4B-Flash",
@@ -1324,7 +1343,8 @@
     "ideas": [
       "Colorear una foto vieja en un instante",
       "Ver qué tan rápido es contra un generador por difusión"
-    ]
+    ],
+    "field": "image"
   },
   {
     "id": "kkt94/Llama-V-JEPA-LM-Qwen3-1.7B",
@@ -1352,7 +1372,8 @@
     "why": "El generador de 3D abierto de Microsoft, con licencia MIT. Oficialmente pide GPU NVIDIA, pero desde el 14/11 hay versiones GGUF (oxide-lab/TRELLIS.2-4B-GGUF, con Lux3D) que cargan por etapas en ~8 GB y también corren en CPU, lento.",
     "ideas": [
       "Probarlo en su demo con una foto de un producto"
-    ]
+    ],
+    "field": "3d"
   },
   {
     "id": "ConwayResearch/Underdog-Woof",
@@ -1423,7 +1444,8 @@
     "why": "Motion capture sin trajes ni cámaras especiales, desde un video de celular.",
     "ideas": [
       "Animar un personaje de Office con un video tuyo"
-    ]
+    ],
+    "field": "3d"
   },
   {
     "id": "StarpowerTechnology/WVY-Blender-5m",
@@ -1479,7 +1501,8 @@
     "why": "Lo que antes pedía una supercomputadora, aproximado por un modelo que avanza por pedazos del globo en una GPU.",
     "ideas": [
       "Ver su demo"
-    ]
+    ],
+    "field": "earth"
   },
   {
     "id": "MuyaoYuan/LoCo-7B",
@@ -1507,7 +1530,8 @@
     "why": "El paper se llama «a la velocidad de la luz»: video casi en tiempo real con un modelo chico. Necesita el codificador y el VAE de Wan2.1.",
     "ideas": [
       "Ver cuántos cuadros por segundo da en la Mac"
-    ]
+    ],
+    "field": "video"
   },
   {
     "id": "netease-youdao/Confucius4-R2T2",
@@ -1579,7 +1603,8 @@
     "why": "No genera texto ni imágenes: es un «genoma» de cabezas (por eso se llama GNM) con el que se arma cualquier cabeza moviendo perillas.",
     "ideas": [
       "Cabezas 3D para los personajes de Office"
-    ]
+    ],
+    "field": "3d"
   },
   {
     "id": "amazon/ALoDLM-8B",
@@ -1649,7 +1674,8 @@
     "why": "Lo que CLIP hizo con imágenes, para el sonido, con licencia Apache. Hay tamaños chicos.",
     "ideas": [
       "Ordenar una carpeta de audios por lo que suena en ellos"
-    ]
+    ],
+    "field": "music"
   },
   {
     "id": "thaitea/laya-vision",
@@ -1691,7 +1717,8 @@
     "why": "El pelo es de lo más difícil de modelar y animar en 3D; esto lo hace desde un dibujo.",
     "ideas": [
       "Pelo para los personajes de Office"
-    ]
+    ],
+    "field": "3d"
   },
   {
     "id": "nvidia/Kumo-Tabular",
@@ -1888,7 +1915,8 @@
     "why": "Video generado en tiempo real, casi como un videojuego. Oficialmente pide Linux con GPU NVIDIA, pero el 18/11 salió un port no oficial a MLX (pratikgx/FastFrames-S-MLX) que corre en Apple Silicon; su codificador de texto solo pesa ~11 GB, así que en 24 GB va justo.",
     "ideas": [
       "Probar el port de MLX: 5 segundos de video de 832×480"
-    ]
+    ],
+    "field": "video"
   },
   {
     "id": "charcot-ai/marimba",
@@ -1984,7 +2012,8 @@
     "why": "De los generadores abiertos buenos, de los más livianos: según la ficha entra en 16 GB de memoria de video, y la licencia permite uso comercial. Sin confirmar en la Mac, pero por tamaño entraría en 24 GB.",
     "ideas": [
       "Generar imágenes de producto para la tienda de pruebas"
-    ]
+    ],
+    "field": "image"
   },
   {
     "id": "Abiray/MiniMax-H3-Image-GGUF",
@@ -1998,7 +2027,8 @@
     "why": "El original pesa 204 GB y se sirve con 4 GPU; esta versión lo baja a un tamaño de laptop, para usar con ComfyUI.",
     "ideas": [
       "Comparar su Q4 contra Z-Image-Turbo con el mismo prompt"
-    ]
+    ],
+    "field": "image"
   },
   {
     "id": "PrunaAI/P-Q-Image-2.1-Remove-Object",
@@ -2010,7 +2040,8 @@
     "added": "2026-11-19",
     "what": "Adaptadores LoRA (0,5 GB) para Qwen-Image-2.1 que BORRAN el objeto que señalás —con una máscara aproximada o con una frase como «la segunda taza desde la izquierda»— y no cambian nada más, ni siquiera la sombra o el reflejo que quedan.",
     "why": "El problema de editar con estos modelos es que retocan toda la imagen; éstos están entrenados para tocar sólo lo pedido. Pero el modelo base es grande.",
-    "ideas": []
+    "ideas": [],
+    "field": "image"
   },
   {
     "id": "tencent/HY-Motion-1.0",
@@ -2024,7 +2055,8 @@
     "why": "La ficha dice que corre en macOS; la versión Lite pide unos 24 GB con frases de menos de 30 palabras y movimientos de menos de 5 segundos: justo para la Mac.",
     "ideas": [
       "Animar los personajes de Office con movimientos escritos en texto"
-    ]
+    ],
+    "field": "3d"
   },
   {
     "id": "kulits/BrickFlow",
@@ -2038,7 +2070,8 @@
     "why": "Lo difícil es que las piezas queden conectadas y la construcción se sostenga: el modelo se guía por la conectividad. NeurIPS 2026; el modelo chico pesa 206 MB.",
     "ideas": [
       "Pasar una foto a instrucciones de LEGO"
-    ]
+    ],
+    "field": "3d"
   },
   {
     "id": "xiangjuntang/JoVox-64",
@@ -2052,7 +2085,8 @@
     "why": "3D liviano y por bloques, como Minecraft: un camino distinto a los splats y las mallas de TRELLIS.",
     "ideas": [
       "Volver vóxeles un objeto para un juego"
-    ]
+    ],
+    "field": "3d"
   },
   {
     "id": "yyfz233/Pi4",
@@ -2064,7 +2098,8 @@
     "added": "2026-11-19",
     "what": "De fotos sueltas o un video, sin calibrar la cámara, reconstruye la geometría 3D de la escena Y cómo se mueve (4D), en una pasada, con 0,5 B.",
     "why": "Reconstrucción y movimiento en un solo modelo chico; antes eran herramientas separadas.",
-    "ideas": []
+    "ideas": [],
+    "field": "3d"
   },
   {
     "id": "Nanbeige/Nanbeige4.3-3B",
@@ -2108,7 +2143,8 @@
     "why": "Según Google DeepMind es de los primeros modelos abiertos que acompañan audio en vivo con latencia baja: tocar algo y que el modelo toque con uno.",
     "ideas": [
       "Ver si su guía de audio a audio corre en la Mac"
-    ]
+    ],
+    "field": "music"
   },
   {
     "id": "black-forest-labs/flung-8b",
@@ -2298,7 +2334,8 @@
       "Ver si la versión GGUF genera una canción corta en la Mac"
     ],
     "try": "look",
-    "tryWhy": "Curioso por cómo se agrandó, pero no está claro que corra acá y no canta en español. En la Mac: Hay GGUF Q8_0 de 4,88 GB y su app (Ruach Studio) dice correr en macOS, pero no se mide en Apple silicon."
+    "tryWhy": "Curioso por cómo se agrandó, pero no está claro que corra acá y no canta en español. En la Mac: Hay GGUF Q8_0 de 4,88 GB y su app (Ruach Studio) dice correr en macOS, pero no se mide en Apple silicon.",
+    "field": "music"
   },
   {
     "id": "Retro-Diffusion/rd-flow-64",
@@ -2314,7 +2351,8 @@
       "Pedirle íconos o sprites para una herramienta de my-tools, con la descripción larga que pide la guía"
     ],
     "try": "try",
-    "tryWhy": "Entra de sobra y la ficha ya lo midió en una Mac más chica que esta. En la Mac: La ficha mide una Mac mini M2 de 8 GB: 4 imágenes en 25 s con la GPU, 3,3 GB de pico."
+    "tryWhy": "Entra de sobra y la ficha ya lo midió en una Mac más chica que esta. En la Mac: La ficha mide una Mac mini M2 de 8 GB: 4 imágenes en 25 s con la GPU, 3,3 GB de pico.",
+    "field": "image"
   },
   {
     "id": "Pinkstack/LiliPixel-V1-190M",
@@ -2330,7 +2368,8 @@
       "Compararlo con RD Flow 64 con el mismo pedido de sprite"
     ],
     "try": "try",
-    "tryWhy": "Pesa 1 GB; pasar de 'cuda' a 'mps' debería bastar (sin comprobar). En la Mac: Ocupa ~1 GB en bf16 y es diffusers sin kernels propios, pero la ficha sólo muestra CUDA."
+    "tryWhy": "Pesa 1 GB; pasar de 'cuda' a 'mps' debería bastar (sin comprobar). En la Mac: Ocupa ~1 GB en bf16 y es diffusers sin kernels propios, pero la ficha sólo muestra CUDA.",
+    "field": "image"
   },
   {
     "id": "lvladikov/Kandinsky-ImageSR-2.0-Prune-2.7B",
@@ -2346,7 +2385,8 @@
       "Ampliar ×4 capturas chicas de pantallas del wizard para ver si inventa texto"
     ],
     "try": "try",
-    "tryWhy": "Corre en MLX y pesa la mitad del original. En la Mac: La ficha trae nodos de ComfyUI para Apple MLX y para PyTorch con MPS, y un flujo listo para Mac."
+    "tryWhy": "Corre en MLX y pesa la mitad del original. En la Mac: La ficha trae nodos de ComfyUI para Apple MLX y para PyTorch con MPS, y un flujo listo para Mac.",
+    "field": "image"
   },
   {
     "id": "data-archetype/dflow_2b",
@@ -2362,7 +2402,8 @@
       "Pedirle un afiche con el JSON de disposición y ver si respeta las cajas"
     ],
     "try": "try",
-    "tryWhy": "Corre por MPS, entra en 24 GB y es apache-2.0. En la Mac: La ficha documenta Apple Silicon con PyTorch ≥ 2.14 por MPS: 832×1216 en ~2,5 min en un M5, 9 GB de pico."
+    "tryWhy": "Corre por MPS, entra en 24 GB y es apache-2.0. En la Mac: La ficha documenta Apple Silicon con PyTorch ≥ 2.14 por MPS: 832×1216 en ~2,5 min en un M5, 9 GB de pico.",
+    "field": "image"
   },
   {
     "id": "TensorForger/Steppe-Wan2.1",
@@ -2378,7 +2419,8 @@
       "Ver si el de 19,5 M amplía en la Mac un video de Wan 2.1 1.3B"
     ],
     "try": "look",
-    "tryWhy": "Es muy liviano, pero depende de un modelo base de la familia Wan y no hay medición en Mac. En la Mac: Son nodos de ComfyUI de 222 M y 19,5 M; la ficha mide sólo en RTX 5090 y no menciona Mac."
+    "tryWhy": "Es muy liviano, pero depende de un modelo base de la familia Wan y no hay medición en Mac. En la Mac: Son nodos de ComfyUI de 222 M y 19,5 M; la ficha mide sólo en RTX 5090 y no menciona Mac.",
+    "field": "image"
   },
   {
     "id": "KBlueLeaf/MOSS-Image-heal",
@@ -2394,7 +2436,8 @@
       "Leer sus notas sobre los canales gigantes: explican por qué cuantizar algunos modelos rompe"
     ],
     "try": "look",
-    "tryWhy": "La idea vale más que las imágenes; probarlo pide el lector de texto de 9 B. En la Mac: El transformador pesa 10 GB en bf16, pero el lector de texto (Qwen3.5-9B) suma 19 GB; la ficha no habla de Mac."
+    "tryWhy": "La idea vale más que las imágenes; probarlo pide el lector de texto de 9 B. En la Mac: El transformador pesa 10 GB en bf16, pero el lector de texto (Qwen3.5-9B) suma 19 GB; la ficha no habla de Mac.",
+    "field": "image"
   },
   {
     "id": "jgkwak/solv3r",
@@ -2410,7 +2453,8 @@
       "Ver la reconstrucción de un video del celular mejorar paso a paso en su visor HTML"
     ],
     "try": "look",
-    "tryWhy": "Es chico, pero no hay señal de que corra fuera de CUDA. En la Mac: Pesa 0,47 GB y es PyTorch, pero la ficha no dice en qué hardware corre."
+    "tryWhy": "Es chico, pero no hay señal de que corra fuera de CUDA. En la Mac: Pesa 0,47 GB y es PyTorch, pero la ficha no dice en qué hardware corre.",
+    "field": "3d"
   },
   {
     "id": "WLuLi/AlphaAnything",
@@ -2426,7 +2470,8 @@
       "Sacar recortes con fondo transparente para íconos o capas de Cockpit"
     ],
     "try": "look",
-    "tryWhy": "Con FLUX.2 Klein 9B en 4 pasos quizás entra, pero no está medido. En la Mac: Son adaptadores para FLUX.2 Klein 9B (18 GB en bf16) o Qwen-Image (20 B); la ficha no habla de Mac."
+    "tryWhy": "Con FLUX.2 Klein 9B en 4 pasos quizás entra, pero no está medido. En la Mac: Son adaptadores para FLUX.2 Klein 9B (18 GB en bf16) o Qwen-Image (20 B); la ficha no habla de Mac.",
+    "field": "image"
   },
   {
     "id": "sensenova/SenseNova-U1.6-8B-MoT",
@@ -2442,7 +2487,8 @@
       "Ver si la autocorrección arregla el texto de un afiche en español"
     ],
     "try": "look",
-    "tryWhy": "En 4 bits entraría, pero el runtime no promete Mac. En la Mac: Hay GGUF Q4_0, pero sólo para su propio runtime de Python; nada dice Mac."
+    "tryWhy": "En 4 bits entraría, pero el runtime no promete Mac. En la Mac: Hay GGUF Q4_0, pero sólo para su propio runtime de Python; nada dice Mac.",
+    "field": "image"
   },
   {
     "id": "Lakonik/pi-H3",
@@ -2456,7 +2502,8 @@
     "why": "Junta destilación a pocos pasos con DWD (Decodificar sin decodificador, de Stanford): una cabeza lineal predice los píxeles al final. En Wan, el paper baja 23% el error de deformación entre cuadros.",
     "ideas": [],
     "try": "look",
-    "tryWhy": "La idea es buena; el modelo base no entra acá. En la Mac: Son adaptadores de MiniMax H3, un modelo de video de decenas de GB; ComfyUI con CUDA."
+    "tryWhy": "La idea es buena; el modelo base no entra acá. En la Mac: Son adaptadores de MiniMax H3, un modelo de video de decenas de GB; ComfyUI con CUDA.",
+    "field": "video"
   },
   {
     "id": "HikariDawn/CodecOPSD-H3-Ref2VA",
@@ -2470,7 +2517,8 @@
     "why": "Usa la lógica de un códec de video (sólo importa lo que cambia) para podar fichas de condición, y un LoRA aprende a vivir sin ellas. Según el autor: ~70% menos fichas y 1,87× más rápido, hasta 8,4× con más referencias.",
     "ideas": [],
     "try": "look",
-    "tryWhy": "Idea curiosa de eficiencia; corre sólo sobre H3. En la Mac: Es un LoRA para MiniMax H3 Ref2VA, que no entra en 24 GB."
+    "tryWhy": "Idea curiosa de eficiencia; corre sólo sobre H3. En la Mac: Es un LoRA para MiniMax H3 Ref2VA, que no entra en 24 GB.",
+    "field": "video"
   },
   {
     "id": "wushuang98/Direct3D-V3",
@@ -2484,7 +2532,8 @@
     "why": "Saca el VAE de la generación 3D: el modelo aprende la forma cruda (SDF) y además adivina la cámara de la foto. Los autores cuentan que pasar al optimizador Muon aceleró el entrenamiento y mejoró las mallas (SIGGRAPH Asia 2026).",
     "ideas": [],
     "try": "look",
-    "tryWhy": "Pide CUDA; vale por la idea de 3D sin latente. En la Mac: La ficha pide Linux con CUDA 13 y extensiones propias para GPU."
+    "tryWhy": "Pide CUDA; vale por la idea de 3D sin latente. En la Mac: La ficha pide Linux con CUDA 13 y extensiones propias para GPU.",
+    "field": "3d"
   },
   {
     "id": "inclusionAI/Ming-Image-0.2-Design-Layer",
@@ -2498,7 +2547,8 @@
     "why": "Suma dos cosas a la versión 0.1: la descomposición para «riggear» personajes 2D y la extracción guiada por cajas, sin reescribir el prompt. Hermano de Ming-Image-0.2-Design, que según el autor encabeza los modelos abiertos en Artificial Analysis.",
     "ideas": [],
     "try": "look",
-    "tryWhy": "Muy útil para diseño, pero no entra en esta Mac. En la Mac: El DiT es de 6 B, pero con su modelo multimodal el repo pesa ~65 GB."
+    "tryWhy": "Muy útil para diseño, pero no entra en esta Mac. En la Mac: El DiT es de 6 B, pero con su modelo multimodal el repo pesa ~65 GB.",
+    "field": "image"
   },
   {
     "id": "speridlabs/idol-turbo",
@@ -2514,7 +2564,8 @@
       "Ver si el empaquetado de ComfyUI corre en MPS con un objeto de prueba"
     ],
     "try": "look",
-    "tryWhy": "Idol usa 7,2 GB de VRAM, pero falta saber si corre fuera de CUDA. En la Mac: El SDK de Idol pide NVIDIA con CUDA; hay un empaquetado para ComfyUI sin medición en Mac."
+    "tryWhy": "Idol usa 7,2 GB de VRAM, pero falta saber si corre fuera de CUDA. En la Mac: El SDK de Idol pide NVIDIA con CUDA; hay un empaquetado para ComfyUI sin medición en Mac.",
+    "field": "3d"
   },
   {
     "id": "d3xvn/pawn",
@@ -2579,7 +2630,8 @@
       "Pasar una canción a MIDI y escucharla de vuelta"
     ],
     "try": "try",
-    "tryWhy": "Corre en CPU, pesa 60 MB y se escucha el resultado al toque. En la Mac: La ficha lo carga con \"cpu\" además de CUDA, y pesa 60 MB."
+    "tryWhy": "Corre en CPU, pesa 60 MB y se escucha el resultado al toque. En la Mac: La ficha lo carga con \"cpu\" además de CUDA, y pesa 60 MB.",
+    "field": "music"
   },
   {
     "id": "weightspacelabs/theta-3B",
@@ -2627,7 +2679,8 @@
       "Reconstruir un cuarto desde fotos del teléfono, si llega a andar en MPS"
     ],
     "try": "look",
-    "tryWhy": "Pide formulario y no está claro que corra acá. En la Mac: Pesa 4,6 GB y la ficha está cerrada tras un formulario; no se sabe si corre en MPS."
+    "tryWhy": "Pide formulario y no está claro que corra acá. En la Mac: Pesa 4,6 GB y la ficha está cerrada tras un formulario; no se sabe si corre en MPS.",
+    "field": "3d"
   },
   {
     "id": "apple/dStreamer",
@@ -2719,7 +2772,8 @@
     "why": "La idea es que se pueda dirigir paso a paso. Según el paper, pasar de 50 mil a 200 mil horas de video egocéntrico sube el éxito en robot real de 46,4% a 75,0%, y logra 96,5% en LIBERO-Plus.",
     "ideas": [],
     "try": "skip",
-    "tryWhy": "No entra y sin robot ni simulador no hay qué probar. En la Mac: Son 21,6 GB en FP32 más un codificador de 9 B y el VAE de Wan2.2; pide el código de evaluación con GPU."
+    "tryWhy": "No entra y sin robot ni simulador no hay qué probar. En la Mac: Son 21,6 GB en FP32 más un codificador de 9 B y el VAE de Wan2.2; pide el código de evaluación con GPU.",
+    "field": "robotics"
   },
   {
     "id": "vaultpls/LFM3-1.7B-Looped",
@@ -3070,7 +3124,8 @@
       "Sacarle la profundidad a un video del celular y mirarla en 3D"
     ],
     "try": "look",
-    "tryWhy": "Licencia sólo de investigación y sin confirmación de MPS. En la Mac: Es PyTorch y los tamaños van de 24 M a 872 M, así que entra sobrado; el ejemplo usa CUDA y no dice si anda en MPS."
+    "tryWhy": "Licencia sólo de investigación y sin confirmación de MPS. En la Mac: Es PyTorch y los tamaños van de 24 M a 872 M, así que entra sobrado; el ejemplo usa CUDA y no dice si anda en MPS.",
+    "field": "3d"
   },
   {
     "id": "allenai/Molmo3-4B",
@@ -3307,7 +3362,8 @@
       "Ninguna"
     ],
     "try": "look",
-    "tryWhy": "Importante para robótica, pero no corre acá. En la Mac: Son 36 B (143 GB en el repo) y se usa sólo con su propio código; no entra en 24 GB."
+    "tryWhy": "Importante para robótica, pero no corre acá. En la Mac: Son 36 B (143 GB en el repo) y se usa sólo con su propio código; no entra en 24 GB.",
+    "field": "robotics"
   },
   {
     "id": "LoyalAI/Underdog-Saluki-27B-1.0",
@@ -3370,7 +3426,8 @@
       "Ninguna"
     ],
     "try": "skip",
-    "tryWhy": "Pide ~17 GB de GPU y el código no dice que ande en MPS. En la Mac: La ficha sólo habla de memoria de GPU (17 GB a 1024², 29 GB a 2048²) y no menciona Apple silicon; parte de Qwen-Image-Edit-2509."
+    "tryWhy": "Pide ~17 GB de GPU y el código no dice que ande en MPS. En la Mac: La ficha sólo habla de memoria de GPU (17 GB a 1024², 29 GB a 2048²) y no menciona Apple silicon; parte de Qwen-Image-Edit-2509.",
+    "field": "3d"
   },
   {
     "id": "nvidia/PixelUMM",
@@ -3386,7 +3443,8 @@
       "Ninguna acá"
     ],
     "try": "look",
-    "tryWhy": "Idea de arquitectura interesante, pero no corre en la Mac. En la Mac: La ficha exige Linux, GPU NVIDIA, PyTorch con CUDA y FlashAttention."
+    "tryWhy": "Idea de arquitectura interesante, pero no corre en la Mac. En la Mac: La ficha exige Linux, GPU NVIDIA, PyTorch con CUDA y FlashAttention.",
+    "field": "image"
   },
   {
     "id": "moondream/parakeet-ultra",
@@ -3481,7 +3539,8 @@
       "Ninguna acá"
     ],
     "try": "skip",
-    "tryWhy": "No entra en la Mac. En la Mac: El repositorio pesa ~57 GB y se sirve con SGLang-Omni."
+    "tryWhy": "No entra en la Mac. En la Mac: El repositorio pesa ~57 GB y se sirve con SGLang-Omni.",
+    "field": "music"
   },
   {
     "id": "speridlabs/iris-3b",
@@ -3497,7 +3556,8 @@
       "Correr el turbo (6 GB) en MPS y, si anda, probar el de profundidad sobre fotos propias"
     ],
     "try": "try",
-    "tryWhy": "Es chico y en PyTorch puro: el mejor candidato del grupo para la Mac, a confirmar que MPS lo aguante. En la Mac: Es PyTorch puro: en bf16 son ~6 GB más el codificador Qwen3-VL-4B (~8 GB), entraría, pero la ficha pide GPU NVIDIA y no habla de MPS."
+    "tryWhy": "Es chico y en PyTorch puro: el mejor candidato del grupo para la Mac, a confirmar que MPS lo aguante. En la Mac: Es PyTorch puro: en bf16 son ~6 GB más el codificador Qwen3-VL-4B (~8 GB), entraría, pero la ficha pide GPU NVIDIA y no habla de MPS.",
+    "field": "image"
   },
   {
     "id": "ZhengmingYu/DMAD",
@@ -3512,7 +3572,8 @@
       "Comparar en la Mac el SDXL de 1 paso contra el SDXL base de 30 pasos, con la misma semilla (los pesos vienen en .bin: cargarlos con weights_only)"
     ],
     "try": "try",
-    "tryWhy": "SDXL en un paso entra holgado y muestra la destilación funcionando sin gastar. En la Mac: Los alumnos de SDXL son un UNet de 5,1 GB que la ficha carga en el pipeline estándar de SDXL de diffusers, que corre en MPS; los de video piden GPU."
+    "tryWhy": "SDXL en un paso entra holgado y muestra la destilación funcionando sin gastar. En la Mac: Los alumnos de SDXL son un UNet de 5,1 GB que la ficha carga en el pipeline estándar de SDXL de diffusers, que corre en MPS; los de video piden GPU.",
+    "field": "video"
   },
   {
     "id": "Gazingstars123/Anima-2.9B",
@@ -3527,7 +3588,8 @@
       "Misma semilla y mismo prompt contra el Anima base, para ver qué agregaron las 12 capas nuevas"
     ],
     "try": "try",
-    "tryWhy": "Entra holgado y anda en ComfyUI; es la forma más barata de ver una expansión por capas. En la Mac: La ficha dice que ComfyUI lo soporta oficialmente, y ComfyUI corre en Apple silicon con MPS; el archivo pesa 5,8 GB."
+    "tryWhy": "Entra holgado y anda en ComfyUI; es la forma más barata de ver una expansión por capas. En la Mac: La ficha dice que ComfyUI lo soporta oficialmente, y ComfyUI corre en Apple silicon con MPS; el archivo pesa 5,8 GB.",
+    "field": "image"
   },
   {
     "id": "Qwen/Qwen-Image-2.1",
@@ -3544,7 +3606,8 @@
       "Comparar con Ming-Image-Design en un afiche con mucho texto"
     ],
     "try": "look",
-    "tryWhy": "Pesa casi el doble de lo que entra; la puerta a la Mac es la turbo cuantizada de Viggle. En la Mac: En bf16 suma ~32 GB (transformador 14,2 + codificador Qwen3-VL-8B 17,5); hay versiones de la comunidad de 4 a 9 GB por pieza para ComfyUI, pero ninguna ficha dice que anden en Apple silicon."
+    "tryWhy": "Pesa casi el doble de lo que entra; la puerta a la Mac es la turbo cuantizada de Viggle. En la Mac: En bf16 suma ~32 GB (transformador 14,2 + codificador Qwen3-VL-8B 17,5); hay versiones de la comunidad de 4 a 9 GB por pieza para ComfyUI, pero ninguna ficha dice que anden en Apple silicon.",
+    "field": "image"
   },
   {
     "id": "Viggle/Qwen-Image-2.1-viggle-turbo",
@@ -3560,7 +3623,8 @@
       "Probar el GGUF Q4_K_M en ComfyUI sobre MPS y medir cuánto tarda una imagen de 1024"
     ],
     "try": "look",
-    "tryWhy": "Es la forma más probable de tener Qwen-Image-2.1 en la Mac, pero nadie lo midió ahí. En la Mac: Trae el transformador cuantizado en GGUF Q4_K_M (4,3 GB) para ComfyUI, pero falta el codificador de texto (6 a 9 GB) y la ficha sólo mide en GPU: sus flujos por defecto llegan a ~26 GB."
+    "tryWhy": "Es la forma más probable de tener Qwen-Image-2.1 en la Mac, pero nadie lo midió ahí. En la Mac: Trae el transformador cuantizado en GGUF Q4_K_M (4,3 GB) para ComfyUI, pero falta el codificador de texto (6 a 9 GB) y la ficha sólo mide en GPU: sus flujos por defecto llegan a ~26 GB.",
+    "field": "image"
   },
   {
     "id": "black-forest-labs/flux-3-image-klein",
@@ -3576,7 +3640,8 @@
       "Volver cuando aparezca una versión cuantizada o MLX de la comunidad"
     ],
     "try": "look",
-    "tryWhy": "Con la ficha cerrada no se ve qué trae de nuevo; tampoco entra tal cual. En la Mac: En bf16 suma ~20 GB (11,1 del modelo + 8,9 del codificador de texto), por encima del margen; las variantes que trae (fp8r y nvfp4) son formatos de NVIDIA."
+    "tryWhy": "Con la ficha cerrada no se ve qué trae de nuevo; tampoco entra tal cual. En la Mac: En bf16 suma ~20 GB (11,1 del modelo + 8,9 del codificador de texto), por encima del margen; las variantes que trae (fp8r y nvfp4) son formatos de NVIDIA.",
+    "field": "image"
   },
   {
     "id": "OpenMOSS-Team/MOSS-Image-SFT",
@@ -3592,7 +3657,8 @@
       "Escribir el JSON de layout de una pantalla del wizard y ver si respeta dónde va cada texto"
     ],
     "try": "look",
-    "tryWhy": "Interesa el control por JSON, pero no entra en la Mac. En la Mac: En bf16 suma ~27 GB (10,2 del transformador + 16,8 del codificador de texto), sin versión cuantizada, y la ficha pide GPU NVIDIA."
+    "tryWhy": "Interesa el control por JSON, pero no entra en la Mac. En la Mac: En bf16 suma ~27 GB (10,2 del transformador + 16,8 del codificador de texto), sin versión cuantizada, y la ficha pide GPU NVIDIA.",
+    "field": "image"
   },
   {
     "id": "inclusionAI/Ming-Image-0.1-Design",
@@ -3608,7 +3674,8 @@
       "Mirar su galería de interfaces contra lo que dan MOSS-Image y Qwen-Image-2.1"
     ],
     "try": "look",
-    "tryWhy": "Toca de cerca el trabajo de UI, pero pide 80 GB. En la Mac: Suma ~53 GB con el modelo multimodal que lee el pedido (34 GB), y la ficha validó una GPU de 80 GB."
+    "tryWhy": "Toca de cerca el trabajo de UI, pero pide 80 GB. En la Mac: Suma ~53 GB con el modelo multimodal que lee el pedido (34 GB), y la ficha validó una GPU de 80 GB.",
+    "field": "image"
   },
   {
     "id": "nvidia/Nemotron-Labs-Image-30B-A3B",
@@ -3624,7 +3691,8 @@
       "Leer cómo el sistema revisa lo que renderiza antes de entregar: sirve para cualquier agente que arma páginas"
     ],
     "try": "look",
-    "tryWhy": "No corre acá; vale por la idea de generar, renderizar y revisar. En la Mac: 133 GB de pesos; la ficha usa cuatro H100 de 80 GB con vLLM."
+    "tryWhy": "No corre acá; vale por la idea de generar, renderizar y revisar. En la Mac: 133 GB de pesos; la ficha usa cuatro H100 de 80 GB con vLLM.",
+    "field": "image"
   },
   {
     "id": "IFM/PAN2",
@@ -3640,7 +3708,8 @@
       "Ver en su galería cómo un agente simula cada plan antes de elegir"
     ],
     "try": "look",
-    "tryWhy": "No corre acá, pero la idea de imaginar antes de actuar es nueva y abierta (Apache 2.0). En la Mac: El transformador solo son 67 GB en bf16 y la ficha usa CUDA con flash-attn 4."
+    "tryWhy": "No corre acá, pero la idea de imaginar antes de actuar es nueva y abierta (Apache 2.0). En la Mac: El transformador solo son 67 GB en bf16 y la ficha usa CUDA con flash-attn 4.",
+    "field": "worlds"
   },
   {
     "id": "sand-ai/MAGI-2-preview",
@@ -3654,7 +3723,8 @@
     "why": "Es una mezcla de expertos de 114 B que activa sólo 6 B por token (MagiMoE): según Sand AI, un camino más barato para escalar video. Apache 2.0.",
     "ideas": [],
     "try": "skip",
-    "tryWhy": "Pide un rack de GPUs; alcanza con saber que existe. En la Mac: Son ~307 GB y la ficha pide 8 GPUs Hopper."
+    "tryWhy": "Pide un rack de GPUs; alcanza con saber que existe. En la Mac: Son ~307 GB y la ficha pide 8 GPUs Hopper.",
+    "field": "video"
   },
   {
     "id": "FrancisRing/Prism",
@@ -3667,7 +3737,8 @@
     "why": "Atención dispersa dinámica: parte el video en zonas y a cada una le da bloques de forma distinta según cuánto cambia la imagen y cuánto influye el sonido ahí. Del paper: entrena 2,5× más rápido que con atención completa y con mejor calidad.",
     "ideas": [],
     "try": "skip",
-    "tryWhy": "Es para entrenar en clúster; interesa sólo la idea. En la Mac: Cada checkpoint pesa 65 GB y la ficha pide CUDA con FlashAttention."
+    "tryWhy": "Es para entrenar en clúster; interesa sólo la idea. En la Mac: Cada checkpoint pesa 65 GB y la ficha pide CUDA con FlashAttention.",
+    "field": "video"
   },
   {
     "id": "Veda-Sparse/Minimax-H3-T2VA-Veda-8NFE-600Step-Preview",
@@ -3680,7 +3751,8 @@
     "why": "No toca los pesos del modelo, así que sirve con cualquier LoRA. Según el autor, hasta 6,8× en atención y 3,1× de punta a punta; el paper midió 5,1× en videos de 10 s a 720p con Waver-12B.",
     "ideas": [],
     "try": "skip",
-    "tryWhy": "Acelera un modelo que acá no corre. En la Mac: Es un predictor que se enchufa a MiniMax-H3, que no entra, y usa un kernel de GPU."
+    "tryWhy": "Acelera un modelo que acá no corre. En la Mac: Es un predictor que se enchufa a MiniMax-H3, que no entra, y usa un kernel de GPU.",
+    "field": "video"
   },
   {
     "id": "Lightricks/LTX-2.5-22b-IC-LoRA-Alpha-Gen",
@@ -3693,6 +3765,1250 @@
     "why": "La ficha está restringida; por sus ejemplos apunta a los casos difíciles de recortar: pelo a contraluz, pelo de perro, humo, fuego, cortinas translúcidas y agua. Usar un generador como recortador es la idea rara.",
     "ideas": [],
     "try": "skip",
-    "tryWhy": "Pide el LTX-2.5 entero; queda como curiosidad. En la Mac: Es un adaptador de 1,3 GB sobre LTX-2.5 de 22 B (~44 GB en bf16), sin versión cuantizada en la ficha."
+    "tryWhy": "Pide el LTX-2.5 entero; queda como curiosidad. En la Mac: Es un adaptador de 1,3 GB sobre LTX-2.5 de 22 B (~44 GB en bf16), sin versión cuantizada en la ficha.",
+    "field": "video"
+  },
+  {
+    "id": "black-forest-labs/FLUX.2-klein-4B",
+    "field": "image",
+    "group": "create",
+    "task": "image-to-image",
+    "params": 3875544576,
+    "license": "apache-2.0",
+    "mac": "yes",
+    "added": "2026-12-10",
+    "what": "Genera imágenes desde texto y las edita a partir de una o varias imágenes de referencia, todo en un mismo modelo de 4 B.",
+    "why": "Es el FLUX chico y rápido: destilado para generar en menos de un segundo en una GPU de consumo (~13 GB según la ficha) y con licencia Apache 2.0, o sea usable comercialmente.",
+    "ideas": [
+      "Sacar variantes de la foto de un producto cambiando el fondo con una imagen de referencia"
+    ],
+    "try": "try",
+    "tryWhy": "4 B entra en 24 GB; la ficha piensa en GPUs NVIDIA, así que en la Mac (MPS) irá más lento."
+  },
+  {
+    "id": "Qwen/Qwen-Image-Edit-2511",
+    "field": "image",
+    "group": "gpu",
+    "task": "image-to-image",
+    "params": 20430401088,
+    "license": "apache-2.0",
+    "mac": "no",
+    "added": "2026-12-10",
+    "what": "Edita imágenes con instrucciones en texto y combina varias fotos de entrada, por ejemplo dos personajes de fotos distintas en una misma escena.",
+    "why": "Mejora a la versión 2509 en consistencia: la imagen se deforma menos al editar y los personajes conservan su cara; trae LoRAs integradas y razona mejor la geometría.",
+    "ideas": [
+      "Juntar en una sola imagen a dos personas que salen en fotos distintas"
+    ],
+    "try": "look",
+    "tryWhy": "20 B en bf16 no entra en 24 GB; hay versiones GGUF cuantizadas (unsloth/Qwen-Image-Edit-2511-GGUF) para ComfyUI."
+  },
+  {
+    "id": "fal/Qwen-Image-Edit-2511-Multiple-Angles-LoRA",
+    "field": "image",
+    "group": "create",
+    "task": "image-to-image",
+    "params": null,
+    "license": "apache-2.0",
+    "mac": "no",
+    "added": "2026-12-10",
+    "what": "Un adaptador para Qwen-Image-Edit-2511 que vuelve a dibujar un objeto o una persona desde otro ángulo de cámara: 96 posiciones (frente, costado, desde abajo, de cerca, de lejos).",
+    "why": "Se entrenó con más de 3.000 pares renderizados desde escenas Gaussian Splatting, así que los ángulos son coherentes en 3D; se maneja con frases como «back view low-angle shot close-up».",
+    "ideas": [
+      "Sacar las vistas de frente, costado y atrás de un producto a partir de una sola foto"
+    ],
+    "try": "look",
+    "tryWhy": "Necesita debajo el modelo base de 20 B."
+  },
+  {
+    "id": "ideogram-ai/Ideogram-4.6-dev",
+    "field": "image",
+    "group": "create",
+    "task": "image-to-image",
+    "params": 9281661568,
+    "license": "other",
+    "mac": "unknown",
+    "added": "2026-12-10",
+    "what": "El modelo abierto («dev») de Ideogram 4.6 para generar imágenes desde texto y editar imágenes de referencia, con 9,3 B de parámetros.",
+    "why": "Salió el 2026-12-01 y en una semana ya tenía versiones GGUF para ComfyUI y una LoRA de la comunidad que lo deja en 4 pasos; la tipografía dentro de la imagen es parte de lo que esas versiones cuidan.",
+    "ideas": [
+      "Probar afiches con texto escrito adentro usando la versión GGUF"
+    ],
+    "try": "look",
+    "tryWhy": "Licencia propia y acceso con registro; cuantizado podría entrar (hay GGUF), pero ninguna ficha habla de la Mac."
+  },
+  {
+    "id": "ZhengPeng7/BiRefNet",
+    "field": "image",
+    "group": "detect",
+    "task": "image-segmentation",
+    "params": 220700242,
+    "license": "mit",
+    "mac": "yes",
+    "added": "2026-12-10",
+    "what": "Quita el fondo de una foto: separa el objeto principal del resto con bordes finos (pelo, cables, hojas).",
+    "why": "Es el recortador abierto de referencia (MIT, 220 M): ComfyUI lo trae como su «quitar fondo». En noviembre de 2026 salió BiRefNet-V2, con DINOv3 por dentro.",
+    "ideas": [
+      "Recortar las fotos de los productos de un catálogo para ponerles fondo blanco"
+    ],
+    "try": "try",
+    "tryWhy": "220 M de parámetros: corre en CPU o en la GPU de la Mac sin problema."
+  },
+  {
+    "id": "mlx-community/BiRefNet_HR-matting-fp16",
+    "field": "image",
+    "group": "detect",
+    "task": "image-segmentation",
+    "params": 220202578,
+    "license": "mit",
+    "mac": "yes",
+    "added": "2026-12-10",
+    "what": "BiRefNet para recortar con transparencia suave (matting) a 2048×2048, el nivel pensado para pelo y detalles finos, convertido a MLX para Apple Silicon.",
+    "why": "La ficha mide unos 2 s por imagen en Apple Silicon (con un pico de ~18 GB) y casi el mismo resultado que el original en PyTorch (IoU 0,99).",
+    "ideas": [
+      "Recortar retratos con el pelo bien definido para cambiarles el fondo"
+    ],
+    "try": "try",
+    "tryWhy": "Hecho para Apple Silicon (Swift/MLX); el pico de 18 GB entra justo en 24 GB."
+  },
+  {
+    "id": "Glint-Research/Image-Upscaler-150M",
+    "field": "image",
+    "group": "specialist",
+    "task": "other",
+    "params": null,
+    "license": "mit",
+    "mac": "yes",
+    "added": "2026-12-10",
+    "what": "Agranda una imagen a 720p, 1080p, 2K o 4K con un solo modelo y, de paso, limpia el desenfoque y la compresión JPEG.",
+    "why": "Es chico y autocontenido: el script sólo usa PyTorch, Pillow y NumPy, trabaja por mosaicos y tiene modo CPU.",
+    "ideas": [
+      "Subir a 4K fotos viejas o capturas chicas"
+    ],
+    "try": "try",
+    "tryWhy": "La ficha muestra cómo correrlo en CPU; con ese tamaño anda en la Mac."
+  },
+  {
+    "id": "jasperai/LBM_relighting",
+    "field": "image",
+    "group": "create",
+    "task": "image-to-image",
+    "params": 2509884907,
+    "license": "cc-by-nc-4.0",
+    "mac": "unknown",
+    "added": "2026-12-10",
+    "what": "Cambia la luz de un objeto recortado para que combine con el fondo nuevo donde lo ponés, en un solo paso.",
+    "why": "Usa Latent Bridge Matching, un método que pasa de una imagen a otra en un paso; el mismo método sirve para quitar objetos, sacar profundidad y generar sombras.",
+    "ideas": [
+      "Pegar un producto en una escena y que la luz y las sombras queden creíbles"
+    ],
+    "try": "look",
+    "tryWhy": "2,5 B entra en memoria, pero el ejemplo usa CUDA y la licencia es no comercial."
+  },
+  {
+    "id": "MiniMaxAI/MiniMax-H3",
+    "field": "video",
+    "group": "gpu",
+    "task": "image-text-to-video",
+    "params": 33122992896,
+    "license": "other",
+    "mac": "no",
+    "added": "2026-12-10",
+    "what": "Genera video con sonido estéreo, hasta 2K y 15 segundos, a partir de texto, imágenes, video y audio combinados.",
+    "why": "Es el modelo de video abierto del momento (más de 7.000 likes): buena parte de lo que está en tendencia en video son derivados suyos (LoRAs, versiones turbo, Viggle, Pika).",
+    "ideas": [
+      "Un clip de 10 segundos de un producto, con su sonido, a partir de una foto y una descripción"
+    ],
+    "try": "skip",
+    "tryWhy": "33 B; se usa por API o en una GPU grande."
+  },
+  {
+    "id": "Lightricks/LTX-2.5",
+    "field": "video",
+    "group": "gpu",
+    "task": "image-to-video",
+    "params": 22000000000,
+    "license": "other",
+    "mac": "unknown",
+    "added": "2026-12-10",
+    "what": "Genera video con audio desde texto o desde una imagen: un transformer de difusión de 22 B, con una versión destilada que necesita pocos pasos.",
+    "why": "Es el modelo con más likes de la sección (más de 15.000) y ya tiene versiones GGUF desde 9,5 GB (unsloth/LTX-2.5-GGUF) para ComfyUI.",
+    "ideas": [
+      "Animar una foto fija en un clip corto con sonido ambiente"
+    ],
+    "try": "look",
+    "tryWhy": "El GGUF recomendado (Q4) pesa 14 GB más el codificador de texto: podría entrar en 24 GB, pero nadie lo midió en la Mac. Acceso con licencia."
+  },
+  {
+    "id": "Wan-AI/Wan2.2-TI2V-5B",
+    "field": "video",
+    "group": "create",
+    "task": "text-to-video",
+    "params": 5000000000,
+    "license": "apache-2.0",
+    "mac": "yes",
+    "added": "2026-12-10",
+    "what": "Genera video a 720p y 24 cuadros por segundo desde texto o desde una imagen, con un modelo de 5 B.",
+    "why": "Es el modelo de video abierto de referencia que entra en una sola GPU de consumo (la ficha nombra la 4090, de 24 GB), con licencia Apache 2.0.",
+    "ideas": [
+      "Hacer en local un clip corto animando una ilustración"
+    ],
+    "try": "try",
+    "tryWhy": "Hay GGUF (QuantStack/Wan2.2-TI2V-5B-GGUF) para ComfyUI, la vía más probable en la Mac; va a ser lento."
+  },
+  {
+    "id": "Efficient-Large-Model/SANA-Video_2.5",
+    "field": "video",
+    "group": "gpu",
+    "task": "text-to-video",
+    "params": 16000000000,
+    "license": "apache-2.0",
+    "mac": "no",
+    "added": "2026-12-10",
+    "what": "Genera clips de 5 a 15 s a 768p con sonido sincronizado (diálogos en inglés y chino, efectos, música) y varios planos dentro del mismo clip.",
+    "why": "Usa atención lineal híbrida, que guarda un estado de tamaño fijo y sirve para videos largos; la versión destilada genera en 4 u 8 pasos, más rápido que el tiempo real en una GB200.",
+    "ideas": [
+      "Un spot de 15 s con dos planos y un personaje que dice un guion"
+    ],
+    "try": "skip",
+    "tryWhy": "16 B; pensado para GPUs NVIDIA grandes."
+  },
+  {
+    "id": "GensPI/Vidu-S3",
+    "field": "video",
+    "group": "gpu",
+    "task": "image-to-video",
+    "params": null,
+    "license": "other",
+    "mac": "no",
+    "added": "2026-12-10",
+    "what": "Dos modelos de video en tiempo real: un avatar que conversa con los labios y el cuerpo sincronizados, y un editor que transforma la cámara en vivo con texto o imágenes de referencia.",
+    "why": "Hace 1080p en tiempo real repartido en varias GPUs de consumo; su paper (el más votado de la semana en el área) suma un modo que convierte la descripción de un juego en un mundo jugable.",
+    "ideas": [
+      "Un asesor virtual que contesta en video en vivo"
+    ],
+    "try": "look",
+    "tryWhy": "Pide varias GPUs y una cuenta con acceso a los pesos."
+  },
+  {
+    "id": "meituan-longcat/LongCat-Video-Avatar-1.6",
+    "field": "video",
+    "group": "gpu",
+    "task": "other",
+    "params": null,
+    "license": "mit",
+    "mac": "no",
+    "added": "2026-12-10",
+    "what": "Hace hablar en video a una o varias personas a partir de un audio, con labios, cara y cuerpo sincronizados, en videos de más de 10 minutos.",
+    "why": "La 1.6 corrige las bocas exageradas e inestables y el error que se acumula en los videos largos; es MIT.",
+    "ideas": [
+      "Un presentador virtual que lee un guion grabado"
+    ],
+    "try": "skip",
+    "tryWhy": "La guía de instalación es para CUDA y GPUs Hopper."
+  },
+  {
+    "id": "Soul-AILab/SoulX-FlashHead-1_3B",
+    "field": "video",
+    "group": "create",
+    "task": "image-to-video",
+    "params": null,
+    "license": "other",
+    "mac": "unknown",
+    "added": "2026-12-10",
+    "what": "Una cabeza que habla sin fin y en tiempo real a partir de una foto y un audio, pensada para transmisiones.",
+    "why": "Es chico comparado con los avatares grandes: la versión Lite llega a 96 cuadros por segundo en una sola RTX 4090, o a 3 transmisiones en tiempo real a la vez.",
+    "ideas": [
+      "Ponerle cara a una voz sintética en una videollamada de prueba"
+    ],
+    "try": "look",
+    "tryWhy": "Chico, pero la ficha sólo habla de GPUs NVIDIA."
+  },
+  {
+    "id": "Wan-AI/Wan2.2-Animate-2-14B",
+    "field": "video",
+    "group": "gpu",
+    "task": "other",
+    "params": null,
+    "license": "apache-2.0",
+    "mac": "no",
+    "added": "2026-12-10",
+    "what": "Anima al personaje de una imagen con los movimientos de un video de referencia, y deja elegir el ángulo de cámara con texto.",
+    "why": "Saca los extractores de pose intermedios (menos errores, la identidad se mantiene) y trae una variante Lite que llega a tiempo real, pensada para avatares y transmisiones en vivo.",
+    "ideas": [
+      "Hacer bailar a un personaje dibujado con el video de una persona"
+    ],
+    "try": "skip",
+    "tryWhy": "14 B; pensado para GPU."
+  },
+  {
+    "id": "jdopensource/JoyAI-Video-Edit",
+    "field": "video",
+    "group": "gpu",
+    "task": "video-to-video",
+    "params": null,
+    "license": "apache-2.0",
+    "mac": "no",
+    "added": "2026-12-10",
+    "what": "Edita video en vivo con una instrucción en texto (cambiar la ropa, el fondo, el estilo), cuadro a cuadro a medida que llega, sin esperar el video entero.",
+    "why": "Llega a 30 cuadros por segundo a 720×1248 de punta a punta; la 1.1 (noviembre de 2026) reemplaza personajes desde una imagen de referencia conservando el movimiento.",
+    "ideas": [
+      "Cambiarle el fondo y la ropa a alguien en la cámara en vivo"
+    ],
+    "try": "skip",
+    "tryWhy": "Usa un transformer de 16 B más un modelo de lenguaje; pensado para GPU."
+  },
+  {
+    "id": "Viggle/Viggle-Animate",
+    "field": "video",
+    "group": "gpu",
+    "task": "video-to-video",
+    "params": 33122992896,
+    "license": "other",
+    "mac": "no",
+    "added": "2026-12-10",
+    "what": "Reemplaza el personaje de un video por lo que pintes encima de UNO de sus cuadros: movimiento, cámara y tiempos quedan iguales.",
+    "why": "Corre sobre MiniMax-H3; Viggle ya publicó Viggle-Remake, que cambia varias personas a la vez, objetos, fondo, clima y luz.",
+    "ideas": [
+      "Cambiar al protagonista de un video corto retocando un solo cuadro en un editor de imágenes"
+    ],
+    "try": "skip",
+    "tryWhy": "Pesa lo mismo que MiniMax-H3 (33 B)."
+  },
+  {
+    "id": "facebook/grog3d",
+    "field": "3d",
+    "group": "create",
+    "task": "image-to-3d",
+    "params": null,
+    "license": "fair-noncommercial-research-license",
+    "mac": "unknown",
+    "added": "2026-12-10",
+    "what": "Arma la malla completa de una escena (un cuarto, un jardín) desde una o pocas fotos sin calibrar, e inventa lo que las cámaras no vieron.",
+    "why": "Combina un reconstructor (VGGT-Ω), que ubica lo visible, con un generador (TRELLIS.2) que rellena los huecos; son tres modelos de 1,35 B entrenados sólo con datos sintéticos.",
+    "ideas": [
+      "Modelar un local en 3D con cuatro fotos del celular"
+    ],
+    "try": "look",
+    "tryWhy": "Licencia no comercial y la ficha no dice si corre fuera de NVIDIA."
+  },
+  {
+    "id": "tencent/Hunyuan3D-2.1",
+    "field": "3d",
+    "group": "gpu",
+    "task": "image-to-3d",
+    "params": null,
+    "license": "other",
+    "mac": "no",
+    "added": "2026-12-10",
+    "what": "Convierte una imagen (o un texto) en un modelo 3D con textura y materiales PBR, listos para un juego o un render.",
+    "why": "Es una de las referencias abiertas de imagen a 3D, y su reporte funciona como guía paso a paso: cómo procesar datos 3D, entrenar un generador y evaluarlo. La licencia excluye a la Unión Europea.",
+    "ideas": [
+      "Pasar el dibujo de una mascota a un modelo 3D con textura"
+    ],
+    "try": "look",
+    "tryWhy": "El código oficial es para CUDA; en la Mac está la conversión MLX (dgrauet/hunyuan3d-2.1-mlx)."
+  },
+  {
+    "id": "dgrauet/hunyuan3d-2.1-mlx",
+    "field": "3d",
+    "group": "create",
+    "task": "other",
+    "params": null,
+    "license": "other",
+    "mac": "yes",
+    "added": "2026-12-10",
+    "what": "Hunyuan3D 2.1 convertido a MLX: genera la forma 3D de un objeto (una malla .glb) desde una imagen, en Apple Silicon.",
+    "why": "Es una vía directa de imagen a 3D en la Mac sin CUDA; el ejemplo de la ficha genera la forma, sin la textura.",
+    "ideas": [
+      "Pasar la foto de un objeto a un .glb para verlo en el navegador"
+    ],
+    "try": "try",
+    "tryWhy": "Es MLX, hecho para Apple Silicon."
+  },
+  {
+    "id": "facebook/VGGT-1B",
+    "field": "3d",
+    "group": "specialist",
+    "task": "image-to-3d",
+    "params": 1256537516,
+    "license": "cc-by-nc-4.0",
+    "mac": "yes",
+    "added": "2026-12-10",
+    "what": "Desde una, unas pocas o cientos de fotos de una escena saca en segundos las cámaras, la profundidad, la nube de puntos y el seguimiento de puntos en 3D.",
+    "why": "Es la pieza base de muchos sistemas nuevos: Grog3D usa su sucesor (VGGT-Ω) y el flujo de splats sobre H3 lo usa para las poses.",
+    "ideas": [
+      "Sacar la nube de puntos de una habitación a partir de un video corto"
+    ],
+    "try": "try",
+    "tryWhy": "1,3 B en PyTorch entra holgado; la licencia es no comercial."
+  },
+  {
+    "id": "depth-anything/DA3-LARGE-1.1",
+    "field": "3d",
+    "group": "specialist",
+    "task": "depth-estimation",
+    "params": 410941767,
+    "license": "apache-2.0",
+    "mac": "yes",
+    "added": "2026-12-10",
+    "what": "Estima la profundidad y la posición de la cámara desde una o varias fotos, y exporta el resultado como .glb, nube de puntos o Gaussian splats.",
+    "why": "Depth Anything 3 junta en un solo modelo la profundidad de una foto y la de muchas vistas; el código usa la CPU si no hay CUDA.",
+    "ideas": [
+      "Convertir fotos de un lugar en un splat para recorrerlo en 3D"
+    ],
+    "try": "try",
+    "tryWhy": "411 M de parámetros, Apache 2.0; corre en CPU."
+  },
+  {
+    "id": "TencentARC/Pixal3D",
+    "field": "3d",
+    "group": "gpu",
+    "task": "image-to-3d",
+    "params": null,
+    "license": "mit",
+    "mac": "unknown",
+    "added": "2026-12-10",
+    "what": "Genera desde una sola imagen un modelo 3D muy fiel a la foto, con geometría detallada y texturas PBR.",
+    "why": "En vez de «inspirarse» en la imagen, proyecta cada píxel al espacio 3D, así el objeto se parece mucho más a la foto; aceptado en SIGGRAPH 2026, con una versión nueva sobre TRELLIS.2.",
+    "ideas": [
+      "Digitalizar un producto desde su foto de catálogo"
+    ],
+    "try": "look",
+    "tryWhy": "La ficha no habla de la Mac y su demo es para GPUs de la serie H."
+  },
+  {
+    "id": "weikaih/BLIP-3D",
+    "field": "3d",
+    "group": "gpu",
+    "task": "image-to-3d",
+    "params": null,
+    "license": "cc-by-nc-4.0",
+    "mac": "unknown",
+    "added": "2026-12-10",
+    "what": "Genera un objeto 3D con materiales completos (color, metal, rugosidad, normales) desde un texto, una imagen o de 2 a 4 fotos.",
+    "why": "Receta y datos abiertos: además del modelo publica 646 mil objetos 3D reales limpios y anotados. Sale de la Universidad de Washington y Salesforce.",
+    "ideas": [
+      "Pedir por texto un objeto 3D para una maqueta"
+    ],
+    "try": "look",
+    "tryWhy": "Tres modelos en cascada; la ficha no habla de la Mac y la licencia es no comercial."
+  },
+  {
+    "id": "tazmannner/H3-Image-to-Splat",
+    "field": "3d",
+    "group": "create",
+    "task": "image-to-3d",
+    "params": null,
+    "license": "mit",
+    "mac": "no",
+    "added": "2026-12-10",
+    "what": "De una foto saca un Gaussian splat 3D que se puede girar en toda la esfera (desde abajo hasta arriba), con un flujo de ComfyUI de un clic.",
+    "why": "Usa el generador de video MiniMax-H3 para inventar las vistas que faltan y después entrena el splat: muestra cómo los modelos de video se están volviendo una herramienta 3D.",
+    "ideas": [
+      "Pasar la foto de una persona disfrazada a un splat que se pueda girar"
+    ],
+    "try": "skip",
+    "tryWhy": "Depende de MiniMax-H3 (33 B)."
+  },
+  {
+    "id": "LocalAI-io/free-splatter.cpp",
+    "field": "3d",
+    "group": "create",
+    "task": "image-to-3d",
+    "params": null,
+    "license": "apache-2.0",
+    "mac": "yes",
+    "added": "2026-12-10",
+    "what": "Desde varias fotos sin calibrar devuelve un Gaussian splat (.splat) que se abre en un visor web, con un motor en C/C++ sin Python.",
+    "why": "Corre en CPU o en una GPU por Vulkan y no pide las poses de la cámara: es de lo poco en 3D que no depende de CUDA.",
+    "ideas": [
+      "Un splat de un objeto a partir de tres o cuatro fotos del celular"
+    ],
+    "try": "try",
+    "tryWhy": "Corre en CPU según la ficha; hay que compilar el motor."
+  },
+  {
+    "id": "lerobot/smolvla_base",
+    "field": "robotics",
+    "group": "specialist",
+    "task": "robotics",
+    "params": 450046176,
+    "license": "apache-2.0",
+    "mac": "yes",
+    "added": "2026-12-10",
+    "what": "El «cerebro» chico de referencia para brazos robóticos: mira las cámaras, lee una orden en texto y devuelve los movimientos.",
+    "why": "Es el VLA con que arranca casi todo el que usa LeRobot; se afina en una GPU y se usa en hardware común.",
+    "ideas": [
+      "Afinarlo con demostraciones de un brazo SO-101 y probarlo en el simulador MuJoCo del mismo brazo"
+    ],
+    "try": "try",
+    "tryWhy": "Corre en CPU con LeRobot y trae ejemplo con un dataset público; afinarlo sí pide GPU."
+  },
+  {
+    "id": "lerobot/pi05_base",
+    "field": "robotics",
+    "group": "specialist",
+    "task": "robotics",
+    "params": 3616757520,
+    "license": "gemma",
+    "mac": "unknown",
+    "added": "2026-12-10",
+    "what": "π0.5 de Physical Intelligence en LeRobot: un VLA entrenado con demostraciones de robots y datos de internet para tareas largas en lugares que no vio.",
+    "why": "Es la otra referencia abierta, más grande y general que SmolVLA.",
+    "ideas": [
+      "Comparar contra SmolVLA en la misma tarea simulada"
+    ],
+    "try": "look",
+    "tryWhy": "Pesa 3,6 B y la ficha sólo muestra CUDA o CPU; mejor mirarlo que correrlo acá."
+  },
+  {
+    "id": "nvidia/GR00T-N1.7-3B",
+    "field": "robotics",
+    "group": "gpu",
+    "task": "robotics",
+    "params": 3144016000,
+    "license": "other",
+    "mac": "no",
+    "added": "2026-12-10",
+    "what": "El modelo abierto de NVIDIA para humanoides: con imágenes y una orden, genera los movimientos para manipular objetos en lugares distintos.",
+    "why": "Es la base de referencia para humanoides, con versiones afinadas para benchmarks y uso comercial permitido.",
+    "ideas": [
+      "Ver cómo se afina con datos de un robot concreto"
+    ],
+    "try": "skip",
+    "tryWhy": "Pensado para GPU NVIDIA y Jetson."
+  },
+  {
+    "id": "nvidia/Alpamayo2-Edge-Robotics",
+    "field": "robotics",
+    "group": "specialist",
+    "task": "robotics",
+    "params": 2634369779,
+    "license": "other",
+    "mac": "unknown",
+    "added": "2026-12-10",
+    "what": "Navegación para robots: con unos cuadros de la cámara y una meta («andá hasta la puerta») predice los próximos puntos por donde pasar, adentro o en terreno abierto.",
+    "why": "Salió el 30/11/2026; un modelo compacto para que un robot camine adentro o un vehículo avance por un camino de tierra.",
+    "ideas": [
+      "Probar qué trayectoria propone con fotos de un pasillo"
+    ],
+    "try": "look",
+    "tryWhy": "Sólo uso no comercial y probado en H100; la ficha dice que también corre en CPU con SDPA, sin validar otras máquinas."
+  },
+  {
+    "id": "LightOriginsHQ/LightNav-0.5",
+    "field": "robotics",
+    "group": "specialist",
+    "task": "robotics",
+    "params": 4549853696,
+    "license": "other",
+    "mac": "unknown",
+    "added": "2026-12-10",
+    "what": "Un solo modelo de navegación que sigue instrucciones largas, busca objetos por nombre y sigue a una persona, con distintas cámaras y robots.",
+    "why": "Lo entrenaron con unas 20.000 horas de recorridos en más de diez mil ambientes simulados que se generan solos.",
+    "ideas": [
+      "Ver si encuentra un objeto pedido en un recorrido grabado con el celular"
+    ],
+    "try": "look",
+    "tryWhy": "Recién salido (2/12/2026); su código usa vLLM y la licencia no deja venderlo sin permiso."
+  },
+  {
+    "id": "openbmb/MiniCPM-RobotManip",
+    "field": "robotics",
+    "group": "specialist",
+    "task": "robotics",
+    "params": 1536237296,
+    "license": "apache-2.0",
+    "mac": "yes",
+    "added": "2026-12-10",
+    "what": "Un VLA de 1,5 B para manipular objetos que recuerda hasta un minuto de lo que vio.",
+    "why": "Pensado para correr en el propio robot; según su ficha supera a modelos más grandes como π0.5.",
+    "ideas": [
+      "Correrlo sobre un episodio grabado y ver qué acciones propone"
+    ],
+    "try": "look",
+    "tryWhy": "Chico y con licencia abierta; su código cae a CPU sin CUDA, pero sin robot o simulador hay poco que ver."
+  },
+  {
+    "id": "PHANES-AI/TouchWAM-Pretrain",
+    "field": "robotics",
+    "group": "gpu",
+    "task": "robotics",
+    "params": 12461175348,
+    "license": "apache-2.0",
+    "mac": "no",
+    "added": "2026-12-10",
+    "what": "Un modelo de mundo y acción para manos robóticas que, además de ver, siente: une video, movimiento y tacto.",
+    "why": "Unifica sensores táctiles y manos distintos en un mismo formato; salió con su paper el 6/12/2026.",
+    "ideas": [
+      "Leer cómo estima el tacto a partir de video de personas"
+    ],
+    "try": "skip",
+    "tryWhy": "Pesa unos 25 GB y está hecho para afinarse en GPU."
+  },
+  {
+    "id": "GensPI/Motubrain2.0-Base",
+    "field": "robotics",
+    "group": "gpu",
+    "task": "robotics",
+    "params": 19524181095,
+    "license": "cc-by-nc-sa-4.0",
+    "mac": "no",
+    "added": "2026-12-10",
+    "what": "Un modelo de mundo y acción de 20 B: con las cámaras y una orden, predice a la vez el video futuro y los movimientos del robot.",
+    "why": "Muestra la tendencia de los WAM grandes: el robot imagina antes de moverse.",
+    "ideas": [
+      "Mirar cómo mapea un mismo espacio de acciones a robots distintos"
+    ],
+    "try": "skip",
+    "tryWhy": "39 GB de pesos, no comercial y para un robot concreto (Astribot S1)."
+  },
+  {
+    "id": "Qwen/Qwen-Drive-1.0-4B",
+    "field": "robotics",
+    "group": "specialist",
+    "task": "image-text-to-text",
+    "params": 4539265536,
+    "license": "apache-2.0",
+    "mac": "unknown",
+    "added": "2026-12-10",
+    "what": "Un modelo para autos autónomos que ve la calle en 3D, contesta preguntas sobre la escena y planea la trayectoria.",
+    "why": "Une percepción, preguntas y planificación en un modelo de visión-lenguaje sin cambiarle la arquitectura.",
+    "ideas": [
+      "Preguntarle qué ve y qué haría en fotos de un cruce de Bogotá"
+    ],
+    "try": "look",
+    "tryWhy": "4,5 B en formato transformers; los módulos de 3D y trayectoria dependen de su código de GitHub."
+  },
+  {
+    "id": "lerobot/so101-tabletop-mujoco",
+    "field": "robotics",
+    "group": "odd",
+    "task": "robotics",
+    "params": null,
+    "license": "apache-2.0",
+    "mac": "unknown",
+    "added": "2026-12-10",
+    "what": "No es un modelo sino un simulador: un brazo SO-101 en una mesa con cuatro cubos y una caja, para probar políticas sin robot.",
+    "why": "Deja ensayar el mismo comando contra el simulador o el brazo real; hay una versión gemela en Isaac Sim.",
+    "ideas": [
+      "Correr SmolVLA contra el simulador y medir cuántos cubos mete en la caja"
+    ],
+    "try": "look",
+    "tryWhy": "El servidor de LeRobot lo levanta en Docker; no se comprobó en la Mac."
+  },
+  {
+    "id": "nvidia/Cosmos3-Nano",
+    "field": "worlds",
+    "group": "gpu",
+    "task": "other",
+    "params": 15750057456,
+    "license": "other",
+    "mac": "no",
+    "added": "2026-12-10",
+    "what": "El modelo base de mundo de NVIDIA para IA física: a partir de texto, imagen, video o trayectorias genera video, audio y acciones.",
+    "why": "Es la base de muchos simuladores de robots y autos; más de un millón de descargas y uso comercial permitido.",
+    "ideas": [
+      "Generar variantes de una escena de fábrica para entrenar un detector"
+    ],
+    "try": "skip",
+    "tryWhy": "16 B: pide GPU NVIDIA."
+  },
+  {
+    "id": "Overworld/Waypoint-1.5-1B",
+    "field": "worlds",
+    "group": "create",
+    "task": "other",
+    "params": 1860823072,
+    "license": "apache-2.0",
+    "mac": "unknown",
+    "added": "2026-12-10",
+    "what": "Un mundo de video interactivo en tiempo real: le das una imagen de partida y lo recorrés con teclado y mouse.",
+    "why": "Está pensado para correr local en GPU de consumo, hasta 720p y 60 cuadros por segundo según su familia.",
+    "ideas": [
+      "Convertir una foto de la oficina en un mundo que se pueda caminar"
+    ],
+    "try": "look",
+    "tryWhy": "La ficha habla de tarjetas RTX; no menciona Mac."
+  },
+  {
+    "id": "Skywork/Matrix-Game-4.0",
+    "field": "worlds",
+    "group": "gpu",
+    "task": "video-to-video",
+    "params": 5001016512,
+    "license": "apache-2.0",
+    "mac": "no",
+    "added": "2026-12-10",
+    "what": "Tres juegos (un castillo medieval, el antiguo Egipto y carreras en una ciudad) donde el juego real pone reglas y física y el modelo dibuja cada cuadro.",
+    "why": "Muestra el reparto que viene: motor para el estado, modelo para la imagen.",
+    "ideas": [
+      "Comparar el mismo recorrido con y sin el modelo dibujando"
+    ],
+    "try": "skip",
+    "tryWhy": "Pide GPU con CUDA y su ficha no garantiza que entre en una de consumo."
+  },
+  {
+    "id": "tencent/Hy-Nomas",
+    "field": "worlds",
+    "group": "gpu",
+    "task": "other",
+    "params": null,
+    "license": "apache-2.0",
+    "mac": "no",
+    "added": "2026-12-10",
+    "what": "Genera un mundo en video por tramos y lo podés cambiar sobre la marcha con texto («aparece un perro», «se hace de noche») o moviendo la cámara.",
+    "why": "La interacción libre por texto es lo nuevo: no sólo moverse por el mundo, también editarlo.",
+    "ideas": [
+      "Probar su demo web con una escena y varias órdenes seguidas"
+    ],
+    "try": "skip",
+    "tryWhy": "El repositorio pesa unos 196 GB y está pensado para GPU."
+  },
+  {
+    "id": "hongyyyyy/dragon-1.0",
+    "field": "worlds",
+    "group": "gpu",
+    "task": "image-text-to-video",
+    "params": null,
+    "license": "cc-by-nc-4.0",
+    "mac": "no",
+    "added": "2026-12-10",
+    "what": "Un simulador aprendido de robots: le das las acciones de un brazo y genera el video de lo que pasaría, tramo a tramo.",
+    "why": "Salió el 8/12/2026 y en dos días juntó más de 700 me gusta; es un adaptador sobre Wan 2.2.",
+    "ideas": [
+      "Ver cuánto se parece su video al real en las comparaciones de la ficha"
+    ],
+    "try": "skip",
+    "tryWhy": "Pide GPU NVIDIA con BF16; no comercial."
+  },
+  {
+    "id": "robbyant/lingbot-world-v2-14b-causal-fast",
+    "field": "worlds",
+    "group": "gpu",
+    "task": "image-to-video",
+    "params": null,
+    "license": "cc-by-nc-sa-4.0",
+    "mac": "no",
+    "added": "2026-12-10",
+    "what": "LingBot-World 2: un mundo de juego sin fin donde el personaje ataca, dispara o lanza hechizos y aparecen eventos pedidos por texto.",
+    "why": "Suma agentes: uno maneja al personaje y otro inventa elementos nuevos del escenario.",
+    "ideas": [
+      "Probarlo en la web de Reactor"
+    ],
+    "try": "skip",
+    "tryWhy": "Versión de 14 B para varias GPU; no comercial."
+  },
+  {
+    "id": "naver-ai/seoul-world-model",
+    "field": "worlds",
+    "group": "gpu",
+    "task": "image-to-video",
+    "params": null,
+    "license": "cc-by-nc-4.0",
+    "mac": "no",
+    "added": "2026-12-10",
+    "what": "Genera video de la Seúl real: le das coordenadas, movimientos de cámara y un texto, y recorre la ciudad apoyándose en fotos de la calle.",
+    "why": "Es un modelo de mundo anclado a una ciudad que existe, no a una imaginada; ya salió un Seoul World Model 2.",
+    "ideas": [
+      "Pensar qué haría falta para lo mismo con fotos de Medellín"
+    ],
+    "try": "skip",
+    "tryWhy": "Se instala con CUDA 12.8; no comercial."
+  },
+  {
+    "id": "kandinskylab/Kandinsky-WM-1.5-AV",
+    "field": "worlds",
+    "group": "specialist",
+    "task": "image-to-video",
+    "params": null,
+    "license": "mit",
+    "mac": "unknown",
+    "added": "2026-12-10",
+    "what": "Genera escenas de manejo de unos cinco segundos (tráfico, maniobras, choques, clima) con control de cámara, y las continúa mientras manejás con el teclado.",
+    "why": "Entrenado con clips de tráfico, maniobras y choques en distintos caminos, climas y luces: sirve para fabricar casos de prueba.",
+    "ideas": [
+      "Generar el mismo cruce de día, de noche y con lluvia"
+    ],
+    "try": "look",
+    "tryWhy": "La ficha no dice tamaño ni hardware; licencia MIT según su README (la ficha no tiene tag)."
+  },
+  {
+    "id": "Goedel-LM/Goedel-Prover-V2-8B",
+    "field": "science",
+    "group": "specialist",
+    "task": "text-generation",
+    "params": 8190735360,
+    "license": "apache-2.0",
+    "mac": "yes",
+    "added": "2026-12-10",
+    "what": "Escribe demostraciones en Lean 4 y las corrige con los errores del compilador.",
+    "why": "Según su ficha iguala al DeepSeek-Prover-V2 de 671 B siendo casi cien veces más chico.",
+    "ideas": [
+      "Pedirle la prueba de un ejercicio de olimpiada y verificarla con Lean"
+    ],
+    "try": "try",
+    "tryWhy": "Hay versión GGUF de la comunidad; con Lean y Mathlib en la Mac se puede verificar lo que escribe."
+  },
+  {
+    "id": "lm-provers/QED-Nano",
+    "field": "science",
+    "group": "specialist",
+    "task": "text-generation",
+    "params": 4022468096,
+    "license": "apache-2.0",
+    "mac": "yes",
+    "added": "2026-12-10",
+    "what": "Un modelo de 4 B que escribe demostraciones matemáticas rigurosas en lenguaje normal, no en Lean.",
+    "why": "Según su ficha, en IMO-ProofBench llega al nivel de GPT-OSS-120B.",
+    "ideas": [
+      "Pedirle que demuestre que la raíz de 2 es irracional y juzgar la prueba"
+    ],
+    "try": "try",
+    "tryWhy": "4 B y con versiones GGUF de la comunidad: entra holgado en 24 GB."
+  },
+  {
+    "id": "PrincetonPLI/Goedel-Prover-V3",
+    "field": "science",
+    "group": "gpu",
+    "task": "text-generation",
+    "params": 27356728560,
+    "license": "apache-2.0",
+    "mac": "no",
+    "added": "2026-12-10",
+    "what": "Un agente de 27 B que demuestra teoremas como un programador: busca en Mathlib, escribe la prueba, compila con Lean, lee los errores y reintenta.",
+    "why": "Salió el 3/12/2026; lleva al terreno de Lean la forma de trabajar de los agentes de código.",
+    "ideas": [
+      "Mirar su arnés para usarlo con un modelo más chico"
+    ],
+    "try": "skip",
+    "tryWhy": "Los pesos bf16 ocupan 51 GiB y su código usa vLLM con varias GPU."
+  },
+  {
+    "id": "deepseek-ai/DeepSeek-Math-V2",
+    "field": "science",
+    "group": "gpu",
+    "task": "text-generation",
+    "params": 685355329792,
+    "license": "apache-2.0",
+    "mac": "no",
+    "added": "2026-12-10",
+    "what": "El modelo de matemáticas de DeepSeek que razona y verifica su propio razonamiento, no sólo el resultado final.",
+    "why": "Ataca el problema de que una respuesta correcta no garantiza una demostración correcta.",
+    "ideas": [
+      "Leer cómo se entrena a un verificador de demostraciones"
+    ],
+    "try": "skip",
+    "tryWhy": "685 B: centro de datos."
+  },
+  {
+    "id": "openbmb/MathForm-8B",
+    "field": "science",
+    "group": "specialist",
+    "task": "text-generation",
+    "params": 8190735360,
+    "license": "apache-2.0",
+    "mac": "unknown",
+    "added": "2026-12-10",
+    "what": "Traduce enunciados matemáticos escritos en lenguaje normal a Lean 4.",
+    "why": "Se entrenó con la respuesta de Lean y con chequeos de que el enunciado traducido diga lo mismo.",
+    "ideas": [
+      "Formalizar los enunciados de un examen de cálculo"
+    ],
+    "try": "look",
+    "tryWhy": "8 B sin versión GGUF a la vista."
+  },
+  {
+    "id": "polymathic-ai/walrus",
+    "field": "science",
+    "group": "specialist",
+    "task": "other",
+    "params": null,
+    "license": "mit",
+    "mac": "unknown",
+    "added": "2026-12-10",
+    "what": "Un modelo base de física de fluidos y medios continuos: predice cómo evoluciona una simulación en 2D o 3D.",
+    "why": "Entrenado en 19 dominios físicos, sirve como simulador aproximado y como punto de partida para afinar en un problema nuevo.",
+    "ideas": [
+      "Afinarlo para predecir el flujo alrededor de una forma simple"
+    ],
+    "try": "look",
+    "tryWhy": "Pesos de unos 5 GB; la ficha no habla de Mac y se entrenó en H100."
+  },
+  {
+    "id": "polymathic-ai/aion-base",
+    "field": "science",
+    "group": "specialist",
+    "task": "any-to-any",
+    "params": 318150912,
+    "license": "mit",
+    "mac": "yes",
+    "added": "2026-12-10",
+    "what": "Un modelo de astronomía que une imágenes, espectros y catálogos de estrellas y galaxias.",
+    "why": "Un mismo modelo sirve para muchas tareas astronómicas sin entrenar uno por tarea.",
+    "ideas": [
+      "Estimar propiedades de galaxias con su tutorial en Colab"
+    ],
+    "try": "try",
+    "tryWhy": "318 M y se instala con pip; entra holgado en la Mac."
+  },
+  {
+    "id": "linchensen/FuXi-CFD-model",
+    "field": "science",
+    "group": "specialist",
+    "task": "other",
+    "params": null,
+    "license": "cc-by-nc-4.0",
+    "mac": "yes",
+    "added": "2026-12-10",
+    "what": "Reconstruye el viento en 3D sobre un terreno, a escala fina, sin correr la simulación de fluidos completa.",
+    "why": "Reemplaza la simulación de fluidos por una pasada del modelo; viene con un ejemplo de inferencia y sus datos.",
+    "ideas": [
+      "Correr su ejemplo y ver el campo de viento sobre una montaña"
+    ],
+    "try": "try",
+    "tryWhy": "Es un ONNX de menos de 1 GB con datos de ejemplo; ONNX Runtime corre en CPU."
+  },
+  {
+    "id": "lewtun/riemann-nano",
+    "field": "science",
+    "group": "odd",
+    "task": "text-generation",
+    "params": 60899704,
+    "license": "apache-2.0",
+    "mac": "yes",
+    "added": "2026-12-10",
+    "what": "Un modelo diminuto entrenado sólo con la formalización en Lean de la demostración de la hipótesis de Riemann.",
+    "why": "Un experimento de leyes de escala con un solo documento; escribe Lean que parece de verdad aunque no siempre lo sea.",
+    "ideas": [
+      "Pedirle que complete una definición en Lean y ver qué inventa"
+    ],
+    "try": "try",
+    "tryWhy": "61 M de parámetros: corre en cualquier lado."
+  },
+  {
+    "id": "ACE-Music/Ace-Step1.5",
+    "field": "music",
+    "group": "music",
+    "task": "text-to-audio",
+    "params": null,
+    "license": "mit",
+    "mac": "yes",
+    "added": "2026-12-10",
+    "what": "Genera canciones completas (de un loop corto a 10 minutos) desde una descripción y una letra, en más de 50 idiomas.",
+    "why": "Es la referencia abierta de canciones: licencia MIT, uso comercial permitido según la ficha, entrenado con música licenciada o libre, y pide menos de 4 GB de memoria de video. Además hace covers, repinta un tramo y pasa de voz a fondo musical.",
+    "ideas": [
+      "Componer la cortina musical de un video interno con un estilo dado",
+      "Entrenar un LoRA con unas pocas canciones propias para fijar un estilo"
+    ],
+    "try": "try",
+    "tryWhy": "Por su tamaño entra holgado en 24 GB y hay una versión MLX de la comunidad; es lo primero que probaría alguien que quiere hacer música en la Mac."
+  },
+  {
+    "id": "HeartMuLa/HeartMuLa-oss-3B",
+    "field": "music",
+    "group": "music",
+    "task": "text-to-audio",
+    "params": 3938113536,
+    "license": "apache-2.0",
+    "mac": "unknown",
+    "added": "2026-12-10",
+    "what": "Un modelo de 3 B que escribe canciones enteras con voz a partir de la letra y unas etiquetas de estilo, en varios idiomas (español incluido).",
+    "why": "Es parte de una familia abierta (Apache 2.0) que trae su propio códec de música, un modelo que alinea audio y texto y otro que reconoce letras en canciones.",
+    "ideas": [
+      "Comparar la misma letra en español cantada por HeartMuLa, ACE-Step y YuE2"
+    ],
+    "try": "look",
+    "tryWhy": "El tamaño cabe en 24 GB, pero la ficha remite a su librería y no dice si corre en Apple Silicon."
+  },
+  {
+    "id": "stabilityai/stable-audio-3-medium",
+    "field": "music",
+    "group": "music",
+    "task": "text-to-audio",
+    "params": 2305495793,
+    "license": "stable-audio-community",
+    "mac": "yes",
+    "added": "2026-12-10",
+    "what": "Genera música y efectos de sonido desde un texto, de duración variable (hasta varios minutos), y edita un tramo de un audio existente.",
+    "why": "La tercera generación de Stable Audio (mayo de 2026): un autocodificador nuevo que deja la difusión rápida y permite rellenar huecos o continuar una grabación corta.",
+    "ideas": [
+      "Rellenar un hueco en una grabación o alargar un jingle"
+    ],
+    "try": "look",
+    "tryWhy": "2,3 B de parámetros caben en 24 GB, pero hay que aceptar la licencia comunitaria de Stability para bajarlo."
+  },
+  {
+    "id": "stabilityai/stable-audio-3-small-sfx",
+    "field": "music",
+    "group": "music",
+    "task": "text-to-audio",
+    "params": 567573761,
+    "license": "stable-audio-community",
+    "mac": "yes",
+    "added": "2026-12-10",
+    "what": "La versión chica de Stable Audio 3 dedicada a efectos de sonido: describís el sonido («puerta que cruje», «lluvia en un techo») y lo genera.",
+    "why": "Con 568 M de parámetros es de lo más liviano para efectos con calidad actual; tiene una hermana para música (stable-audio-3-small-music).",
+    "ideas": [
+      "Generar los sonidos de una interfaz (clics, avisos, errores) desde descripciones"
+    ],
+    "try": "try",
+    "tryWhy": "Es chico y PyTorch: corre en la Mac. Sólo pide aceptar la licencia al bajarlo."
+  },
+  {
+    "id": "facebook/sam-audio-large",
+    "field": "music",
+    "group": "music",
+    "task": "audio-to-audio",
+    "params": null,
+    "license": "sam-license",
+    "mac": "unknown",
+    "added": "2026-12-10",
+    "what": "Separa cualquier sonido de una mezcla señalándolo con palabras («la guitarra», «el perro»), con un clic sobre el video o marcando un tramo de tiempo.",
+    "why": "Es el «Segment Anything» del audio, de Meta: un solo modelo para voz, música y sonidos generales, en lugar de separadores fijos de voz o de instrumentos. Viene en tamaños small, base y large.",
+    "ideas": [
+      "Sacar sólo el bajo de una canción para practicarlo",
+      "Quitar un ruido puntual de una grabación diciendo cuál es"
+    ],
+    "try": "look",
+    "tryWhy": "Acceso con aprobación manual de Meta y la ficha no dice tamaño ni requisitos; la versión small sería la candidata para la Mac."
+  },
+  {
+    "id": "becruily/mel-band-roformer-deux",
+    "field": "music",
+    "group": "music",
+    "task": "audio-to-audio",
+    "params": null,
+    "license": "cc-by-nc-4.0",
+    "mac": "unknown",
+    "added": "2026-12-10",
+    "what": "Separa una canción en dos pistas: la voz y el acompañamiento instrumental.",
+    "why": "Es de la familia RoFormer, la que hoy usa la comunidad de separación de pistas (karaoke, remezclas); la ficha da su SDR medido para voz e instrumental.",
+    "ideas": [
+      "Hacer la pista de karaoke de una canción"
+    ],
+    "try": "look",
+    "tryWhy": "La ficha no dice tamaño ni cómo correrlo; se usa desde herramientas de la comunidad de separación. Licencia no comercial."
+  },
+  {
+    "id": "nvidia/music-flamingo-2601-hf",
+    "field": "music",
+    "group": "music",
+    "task": "audio-text-to-text",
+    "params": 8267215360,
+    "license": "nvidia-oneway-noncommercial",
+    "mac": "unknown",
+    "added": "2026-12-10",
+    "what": "Escucha una canción y contesta preguntas sobre ella: género, tempo, tonalidad, instrumentos, estructura, armonía y letra, con razonamiento paso a paso.",
+    "why": "Es el modelo abierto de NVIDIA para ENTENDER música (no generarla), con contexto de hasta 20 minutos por pista; corre con Transformers.",
+    "ideas": [
+      "Etiquetar una biblioteca de canciones por género, tempo y ánimo"
+    ],
+    "try": "look",
+    "tryWhy": "8,3 B de parámetros: en 16 bits rondaría la memoria de la Mac sin margen. Licencia sólo para investigación no comercial."
+  },
+  {
+    "id": "m-a-p/MERT-v2-FullSong",
+    "field": "music",
+    "group": "music",
+    "task": "feature-extraction",
+    "params": 632429312,
+    "license": "cc-by-nc-4.0",
+    "mac": "yes",
+    "added": "2026-12-10",
+    "what": "Convierte una canción entera (de 30 segundos a 6 minutos) en vectores que resumen cómo suena, cuadro a cuadro o de toda la grabación.",
+    "why": "Es la base para clasificar, buscar o recomendar música por cómo suena; la versión 2 (del proyecto YuE2) ve la canción completa en vez de recortes de 30 segundos.",
+    "ideas": [
+      "Buscar canciones parecidas a una dada dentro de una colección propia"
+    ],
+    "try": "try",
+    "tryWhy": "632 M de parámetros en PyTorch: entra en la Mac; el ejemplo de la ficha cae a CPU si no hay CUDA."
+  },
+  {
+    "id": "spotify/basic-pitch",
+    "field": "music",
+    "group": "music",
+    "task": "other",
+    "params": null,
+    "license": "apache-2.0",
+    "mac": "yes",
+    "added": "2026-12-10",
+    "what": "Pasa una grabación de cualquier instrumento (también varios a la vez) a un archivo MIDI con sus notas y bends.",
+    "why": "Es la referencia liviana de transcripción de Spotify (2022): se instala con pip o npm y la ficha declara soporte para macOS. Sirve de vara para los transcriptores nuevos.",
+    "ideas": [
+      "Sacar las notas de una melodía tarareada o tocada en guitarra para editarla"
+    ],
+    "try": "try",
+    "tryWhy": "Es diminuto y la ficha dice que corre en macOS; se prueba en minutos."
+  },
+  {
+    "id": "ecmwf/aifs-single-2.0",
+    "field": "earth",
+    "group": "specialist",
+    "task": "graph-ml",
+    "params": null,
+    "license": "cc-by-4.0",
+    "mac": "unknown",
+    "added": "2026-12-10",
+    "what": "El modelo de pronóstico del tiempo con IA del Centro Europeo (ECMWF): da el tiempo del planeta entero a 15 días, cada 6 horas.",
+    "why": "Es operativo: ECMWF lo corre cuatro veces al día desde mayo de 2026. La versión 2 agrega por primera vez el pronóstico de oleaje con IA, nieve y mejor estratosfera; los pronósticos ya hechos se bajan gratis.",
+    "ideas": [
+      "Bajar sus pronósticos abiertos para una ciudad y compararlos con lo que pasó"
+    ],
+    "try": "look",
+    "tryWhy": "El checkpoint pesa 994 MB, pero la ficha no dice si corre fuera de GPU NVIDIA; para usarlo basta con sus datos abiertos."
+  },
+  {
+    "id": "weathernext-community/weathernext2",
+    "field": "earth",
+    "group": "specialist",
+    "task": "other",
+    "params": 215424547,
+    "license": "cc-by-4.0",
+    "mac": "unknown",
+    "added": "2026-12-10",
+    "what": "El pronóstico global del tiempo de Google DeepMind (WeatherNext 2): avanza la atmósfera de 6 en 6 horas y saca muchas versiones posibles para medir la incertidumbre, ciclones tropicales incluidos.",
+    "why": "Cada versión del pronóstico sale de una sola pasada (no de un muestreo lento) y ya corre con Transformers. Tiene una variante para ciclones.",
+    "ideas": [
+      "Ver la dispersión de varios pronósticos posibles de lluvia para una semana"
+    ],
+    "try": "look",
+    "tryWhy": "Pide datos de arranque del análisis HRES con vientos a 100 m, que no vienen en las muestras publicadas; para probar, mejor la versión mini."
+  },
+  {
+    "id": "weathernext-community/weathernext2-mini",
+    "field": "earth",
+    "group": "tiny",
+    "task": "other",
+    "params": 58694571,
+    "license": "cc-by-4.0",
+    "mac": "yes",
+    "added": "2026-12-10",
+    "what": "La versión liviana de WeatherNext (a 1° en vez de 0,25°): pronostica la atmósfera global y los ciclones tropicales en una máquina común.",
+    "why": "La ficha dice que está pensada para probar en local y en máquinas que no pueden con el modelo grande; no promete su misma calidad.",
+    "ideas": [
+      "Correr un pronóstico global en la Mac y seguir un ciclón"
+    ],
+    "try": "try",
+    "tryWhy": "59 M de parámetros en PyTorch: corre en la Mac. Lo difícil es armar los datos de arranque."
+  },
+  {
+    "id": "microsoft/aurora",
+    "field": "earth",
+    "group": "specialist",
+    "task": "other",
+    "params": null,
+    "license": "mit",
+    "mac": "unknown",
+    "added": "2026-12-10",
+    "what": "Un modelo base del sistema Tierra de Microsoft: pronostica el tiempo, la calidad del aire, el oleaje y la trayectoria de ciclones.",
+    "why": "Publicado en Nature (2025) y con licencia MIT; un mismo modelo base se adapta a varias tareas del planeta.",
+    "ideas": [
+      "Pronosticar la calidad del aire de una región"
+    ],
+    "try": "look",
+    "tryWhy": "La ficha no da tamaño ni requisitos y remite a su repositorio."
+  },
+  {
+    "id": "nvidia/cbottle",
+    "field": "earth",
+    "group": "gpu",
+    "task": "other",
+    "params": null,
+    "license": "apache-2.0",
+    "mac": "no",
+    "added": "2026-12-10",
+    "what": "«Clima en una botella»: genera estados de la atmósfera de todo el planeta a escala de kilómetros, dados la fecha, la hora y la temperatura del mar.",
+    "why": "En vez de simular la física, genera climas plausibles con difusión; tiene variantes en video, superresolución y guiada por ciclones (de 150 M a 330 M de parámetros cada una).",
+    "ideas": [
+      "Generar muchos escenarios de clima para ensayar un sistema de alertas"
+    ],
+    "try": "skip",
+    "tryWhy": "La ficha lo optimiza para GPU NVIDIA (probado en A100 y H100)."
+  },
+  {
+    "id": "ibm-nasa-geospatial/Prithvi-EO-2.0-300M-TL",
+    "field": "earth",
+    "group": "specialist",
+    "task": "other",
+    "params": 300000000,
+    "license": "apache-2.0",
+    "mac": "yes",
+    "added": "2026-12-10",
+    "what": "Un modelo base para imágenes satelitales (Landsat y Sentinel-2) que se ajusta para mapear cultivos, inundaciones, incendios o deslizamientos.",
+    "why": "Es la referencia abierta de NASA e IBM: entrenado con 4,2 M de series de tiempo satelitales, con ejemplos listos (cultivos, deslizamientos) y versiones de 5 M a 600 M.",
+    "ideas": [
+      "Mapear qué se siembra en una zona a partir de varias fechas de Sentinel-2"
+    ],
+    "try": "look",
+    "tryWhy": "300 M en PyTorch entra en la Mac, pero hay que conseguir y preparar las imágenes; hay versión tiny para empezar."
+  },
+  {
+    "id": "ibm-esa-geospatial/TerraMind-1.0-base",
+    "field": "earth",
+    "group": "specialist",
+    "task": "other",
+    "params": null,
+    "license": "apache-2.0",
+    "mac": "unknown",
+    "added": "2026-12-10",
+    "what": "Un modelo de IBM y la Agencia Espacial Europea que traduce entre tipos de dato satelital: de radar a óptico, de imagen a mapa de uso del suelo, de imagen a relieve.",
+    "why": "Es el primer modelo generativo «de cualquiera a cualquiera» para observación de la Tierra; puede imaginar una imagen óptica tapada por nubes a partir del radar.",
+    "ideas": [
+      "Ver una zona nublada combinando radar e imagen óptica"
+    ],
+    "try": "look",
+    "tryWhy": "La ficha no da tamaño ni requisitos; se usa desde TerraTorch."
+  },
+  {
+    "id": "allenai/OlmoEarth-v1-Base",
+    "field": "earth",
+    "group": "specialist",
+    "task": "other",
+    "params": 89000000,
+    "license": "olmoearth-artifact-license",
+    "mac": "yes",
+    "added": "2026-12-10",
+    "what": "Un modelo base de Ai2 para imágenes de radar y ópticas (Sentinel-1, Sentinel-2, Landsat) y sus series de tiempo; da vectores o se ajusta para segmentar.",
+    "why": "Viene con ajustes listos para manglares, pérdida de bosque o tipos de ecosistema y una plataforma para quien no es experto; hay versiones Nano y Tiny.",
+    "ideas": [
+      "Detectar dónde se perdió bosque en una región entre dos años"
+    ],
+    "try": "look",
+    "tryWhy": "89 M de parámetros: corre en la Mac; el trabajo está en preparar las imágenes."
+  },
+  {
+    "id": "ibm-granite/granite-geospatial-uki-flooddetection",
+    "field": "earth",
+    "group": "detect",
+    "task": "image-segmentation",
+    "params": null,
+    "license": "apache-2.0",
+    "mac": "unknown",
+    "added": "2026-12-10",
+    "what": "Marca qué partes de una imagen satelital están inundadas o con agua, combinando imagen óptica y radar (que ve a través de las nubes).",
+    "why": "Es un ejemplo completo de cómo se ajusta un modelo base a un desastre concreto, con cuadernos para correrlo y para reentrenarlo en otra región.",
+    "ideas": [
+      "Reentrenarlo con inundaciones de Colombia para mapear zonas afectadas"
+    ],
+    "try": "look",
+    "tryWhy": "Entrenado para Reino Unido e Irlanda; la ficha sugiere correrlo en Colab y no habla de Mac."
+  },
+  {
+    "id": "PARADOXAIlabs/atlas-earth-10m",
+    "field": "earth",
+    "group": "tiny",
+    "task": "other",
+    "params": 9889808,
+    "license": "apache-2.0",
+    "mac": "yes",
+    "added": "2026-12-10",
+    "what": "Un modelo diminuto (10 M) que pronostica en estaciones de medición siete cosas a la vez: tiempo, calidad del aire, olas, nivel del mar, sol y suelo, ríos e índices climáticos.",
+    "why": "Lo más nuevo (diciembre de 2026) y raro: fijó sus reglas antes de bajar los datos y publica dónde pierde (contra los pronósticos clásicos en temperatura y oleaje) y dónde gana (calidad del aire, suelo, nivel del mar).",
+    "ideas": [
+      "Pronosticar el PM2.5 de mañana con datos de estaciones de una ciudad"
+    ],
+    "try": "try",
+    "tryWhy": "10 M de parámetros en PyTorch: corre en cualquier máquina; es nuevo y sin uso todavía."
   }
 ]

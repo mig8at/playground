@@ -24,7 +24,9 @@ type Favorite struct {
 	Mac     string `json:"mac"` // yes · no · unknown: si corre en la Mac
 	// PC: lo mismo para el PC con Linux (lib/machine), si alguien lo probó o lo dice la ficha. Vacío = todavía no se sabe
 	// y News lo estima por tamaño (fits.go). No reemplaza a `mac`: son dos máquinas y cada una tiene su dato.
-	PC    string   `json:"pc,omitempty"`
+	PC string `json:"pc,omitempty"`
+	// Field: el área fuera del rubro a la que pertenece (biology, robotics, image…; las de fields.json). Vacío = ninguna.
+	Field string   `json:"field,omitempty"`
 	Added string   `json:"added"`
 	What  string   `json:"what"`
 	Why   string   `json:"why"`

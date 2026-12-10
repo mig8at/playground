@@ -397,6 +397,7 @@ func (s *server) routes() *http.ServeMux {
 	})
 	s.favoritesRoute(mux)
 	s.researchRoute(mux)
+	s.fieldsRoute(mux)
 	s.installedRoutes(mux)
 	s.consoleRoutes(mux)
 	return mux

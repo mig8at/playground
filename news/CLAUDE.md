@@ -18,8 +18,8 @@ papers son los de sus días, pero la tendencia es la del día en que se trae (Hu
 
 Usa las regiones de `tools/ui` y nada propio para dividir la pantalla:
 
-- **El sidebar son cuatro vistas** (`sidebar en-bloques` y `.view`, como el del chat): **Semana** (las semanas y, con
-  su encabezado de grupo, los temas), **Favoritos**, **Instalados** e **Investigación**. Cada una se pliega con su
+- **El sidebar son cinco vistas** (`sidebar en-bloques` y `.view`, como el del chat): **Semana** (las semanas y, con
+  su encabezado de grupo, los temas), **Favoritos**, **Áreas**, **Instalados** e **Investigación**. Cada una se pliega con su
   encabezado y scrollea sola; cada abierta toma el alto de lo que tiene y, si no entra todo, se achica con un piso de
   cuatro filas (Semana, la navegación, es la que menos cede; Instalados, hasta el 28 %). Lo que no entra se desvanece
   abajo en vez de cortar una fila por la mitad. En Instalados cada fila va en dos renglones: el nombre entero y, debajo,
@@ -90,7 +90,32 @@ licencia, si corre en la Mac, qué hace, por qué es interesante, ideas y, si lo
   Una vez probado manda `verdict`. Las barridas (2026-12-10: 70 modelos de las últimas ~8 semanas, en cinco agentes por
   tipo) lo escriben, y enlazan cada modelo con sus mejoras en `research.json` (`models` de cada idea).
 - Para sumar uno: agregarlo al archivo con su `group` (`tried`, `voice`, `music`, `odd`, `tiny`, `detect`, `create`,
-  `specialist`, `gpu`); la interfaz lo toma al recargar.
+  `specialist`, `gpu`) y, si es de un área fuera del rubro, su `field` (abajo); la interfaz lo toma al recargar.
+
+## Las áreas fuera del rubro (`#/fields`)
+
+Lo que pasa lejos del trabajo, para estar al tanto y, si un día se quiere hacer algo en un área, saber rápido qué
+opciones hay (Miguel, 2026-12-10: «modelos fuera de nuestro rubro, como genética o robótica, bien ordenaditos y
+clasificaditos, con los papers»). Se busca lo que Claude no hace bien solo: generar imagen, video, 3D o música, mover
+un robot, pronosticar el tiempo.
+
+- **En el sidebar, «Áreas»** (entre Favoritos e Instalados): «Todas» (una tarjeta por área con su resumen) y cada
+  área (`#/fields/<id>`): dónde está hoy, **«Si quisiéramos…»** (una meta concreta, con qué se haría y qué hace falta,
+  y los modelos como chips que abren su ficha), sus **modelos** (tarjetas como las de Favoritos, con «sólo los que
+  corren acá») y sus **papers**, del más nuevo al más viejo, cada uno con qué propone y por qué importa, enlazado a
+  Hugging Face.
+- **Las áreas viven en `news/fields.json`** (en git, escrito por Claude): `id`, `name`, `icon` (uno de la base de
+  `tools/ui`), `summary`, `updated`, `options` y `papers` (el id de arXiv). **Los modelos son favoritos con `field`**:
+  un mismo modelo está en su grupo de Favoritos y en su área. `GET /api/fields` lo sirve y `TestFieldsFileIsValid`
+  falla con un área sin resumen, un paper sin id de arXiv o sin por qué, un modelo citado que no es favorito o un
+  favorito con un área que no existe.
+- **Las ocho del 2026-12-10**: Imagen, Video, 3D, Música y sonido, Robótica, Mundos y simulación, Matemáticas y física, y
+  Clima y Tierra, con 73 modelos nuevos y 75 favoritos que ya estaban. Lo armaron agentes por tanda de áreas desde la
+  API pública de Hugging Face (fichas y `/api/papers/search`); las cifras salen de la ficha o del resumen del paper.
+- ⚠ **Biología, química y medicina no están**: el agente de esa tanda lo cortaron los filtros de seguridad de Opus 5.5
+  (lo marcan como investigación biológica). Se puede intentar en otra sesión o con otro modelo.
+- **Para sumar o renovar un área**: la misma forma en `fields.json` y sus modelos en `favorites.json` con `field`;
+  `go test ./news/server` lo valida.
 
 ## La investigación: cómo mejoran los modelos (`#/research`)
 
@@ -164,5 +189,6 @@ nombre y lo dice antes de borrar: sale del registro `models/registry.json`, el m
 | los textos con el modelo de fondo | `server/write.go` |
 | los favoritos: el archivo y su ruta | `favorites.json` · `server/favorites.go` |
 | la investigación: las ideas, los linajes y su ruta | `research.json` · `server/research.go` |
+| las áreas fuera del rubro y su ruta | `fields.json` · `server/fields.go` |
 | los instalados: la API, sobre `lib/models` y el registro | `server/installed.go` (las pruebas, en `lib/models`) |
 | la interfaz | `src/App.vue` · `src/style.css`, con la base de `tools/ui` (`make style-sync`); los colores de cada tema son propios (`--t-*`) |

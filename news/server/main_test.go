@@ -90,3 +90,23 @@ func TestMondayOf(t *testing.T) {
 		}
 	}
 }
+
+func TestFieldsFileIsValid(t *testing.T) {
+	favs, err := loadFavorites("../favorites.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	f, err := loadFields("../fields.json", favs)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(f.Fields) == 0 {
+		t.Fatal("fields.json sin áreas")
+	}
+	// un favorito con un área que no existe se rechaza
+	bad := append([]Favorite{}, favs...)
+	bad[0].Field = "no-existe"
+	if _, err := loadFields("../fields.json", bad); err == nil {
+		t.Fatal("aceptó un favorito con un área que no existe")
+	}
+}

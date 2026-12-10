@@ -281,3 +281,19 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: var(--backgr
 .log-fix { display: block; color: var(--fg-3) }
 .console-empty { margin: 0; padding: var(--space-2) var(--gutter); color: var(--fg-3); font-size: var(--text-base) }
 .statusbar-item.warn { color: var(--status-warn) }
+
+/* las áreas fuera del rubro: dónde está el área, qué se podría hacer (filas que no se tocan: los modelos son chips) y sus
+   papers, cada uno con qué propone y por qué importa */
+.field-card .fav-what { display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden }
+.field-summary { margin: 0; color: var(--foreground); font-size: var(--text-body); line-height: 1.55; max-width: 76ch }
+.field-summary .row-num { margin-left: var(--space-1, 4px) }
+.rows .row.field-option { display: flex; flex-direction: column; align-items: stretch; gap: 3px; cursor: default }
+.rows .row.field-option:hover { background: none }
+.field-option b { font-weight: 600 }
+.field-papers { list-style: none; margin: 0; padding: 0; border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--card); overflow: hidden }
+.field-papers li { display: flex; flex-direction: column; gap: 3px; padding: 10px var(--space-3) }
+.field-papers li + li { border-top: 1px solid var(--border) }
+.field-papers a { color: inherit; text-decoration: none }
+.field-papers a:hover b { text-decoration: underline }
+.field-papers b { font-weight: 600 }
+.field-why { color: var(--fg-3); font-size: var(--text-xs); line-height: 1.5 }
