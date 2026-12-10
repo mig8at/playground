@@ -27,9 +27,12 @@ Pedido de Miguel (2026-12-10): leer los trámites en inglés como un chat de Wha
   salvo el último. Entrar da por vistos los correos del seguimiento. Los hilos enteros quedan en memoria mientras Gmail
   diga que tienen los mismos mensajes. El aviso de macOS lleva a `#/w/<seguimiento>/<id de correo>`: el
   chat baja hasta ese mensaje y lo resalta. (`GET /api/thread/<hilo>` sigue para `bin/correo chat`.)
-- **El fondo** es el patrón tenue del chat del equipo (`--chat-wallpaper`, copiado de `chat/src/style.css` en claro y en
-  oscuro), como WhatsApp.
-- **Burbujas**: lo de ellos a la izquierda (con su nombre, un color fijo por persona), lo tuyo a la derecha (con el
+- **Se ve igual que el chat del equipo** (Miguel, 2026-12-10: «que todas las herramientas tengan una estandarización»):
+  el mismo patrón tenue de fondo (`--chat-wallpaper`) sobre la superficie del panel, no sobre el lienzo, que es más
+  oscuro; las mismas burbujas (`--bubble-theirs`, `--bubble-mine`, sin borde y con la sombra de un píxel); y las
+  iniciales y los nombres en la tinta del texto, sin un color por persona (los colores no pasaban AA en claro). Los
+  tokens están copiados de `chat/src/style.css`: si cambian allá, se copian acá. `make style-contrast` pasa.
+- **Burbujas**: lo de ellos a la izquierda (con su nombre y su inicial), lo tuyo a la derecha (con el
   acento), un separador por día y al pie la hora y el estado: de ellos, el de Correo (sin ver, por responder,
   respondido); tuyos, ✓ enviado o ✓✓ si después escribieron ellos. Al abrirla queda abajo, en lo último.
 - **Sólo lo que dijo cada uno** (`ownText`): sin lo citado («El … escribió:» y «On … wrote:», también partidos en dos
