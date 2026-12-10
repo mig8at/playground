@@ -1,9 +1,9 @@
 // Muelle: los repos de la Mac como los quiere ver Miguel (2026-12-10), sin la mezcla de VS Code o Antigravity.
 //
-// A la izquierda, los repos de ~/Desktop/CREDITOP/github (y my-tools) con su rama, si están atrasados o adelantados y
-// si tienen cambios, y a la derecha de cada uno el botón para ponerlo al día. Ni las copias (worktrees) ni los clones
-// de knowledge (~/Desktop/CREDITOP/main-clones) se listan.
-// Abajo, la consola: shells de verdad, en pestañas, que arrancan en my-tools.
+// A la izquierda, los repos de ~/Desktop/CREDITOP/github (y my-tools) con su base, tus ramas y PRs; a la derecha lo
+// que cambió la rama elegida y en el editor su diff. Ni las copias (worktrees) ni los clones de knowledge
+// (~/Desktop/CREDITOP/main-clones) se listan. Abajo, la consola: shells de verdad, en pestañas.
+// Poner al día, traer y cambiar de base se hacen por consola: `bin/repos` (cli.go, en este mismo binario).
 //
 // Lo que hay que saber antes de tocarlo:
 //
@@ -44,6 +44,8 @@ type server struct {
 }
 
 func main() {
+	// La consola (cli.go): `repos list|show|changes|…`. Va antes de los flags del servidor y no arranca nada.
+	cliMain()
 	serve := flag.String("serve", "127.0.0.1:5281", "host:puerto de la API")
 	root := flag.String("root", "", "la carpeta de los repos (por defecto ~/Desktop/CREDITOP/github)")
 	ignored := flag.String("ignored", "", "la carpeta que NO se lista (por defecto ~/Desktop/CREDITOP/main-clones)")

@@ -101,9 +101,8 @@ cambia los archivos debajo: antes de mover uno, mirá cuándo se tocó (`git ref
 - **El editor: el diff del archivo que toques** (`src/DiffView.vue`, `GET /api/file`): lo que sale en rojo y lo que
   entra en verde, con los números de antes y de ahora; un archivo sin cambios se ve entero. Sólo se sirven archivos de
   la rama (la ruta se valida contra su árbol), hasta 2 MB.
-- **Poner al día un repo ya no tiene botón** (Miguel, 2026-12-10). Lo sigue haciendo el servidor, que es lo que usaría
-  un CLI: `POST /api/update` (abajo) y el estado `sync` de cada repo (`behind`, `diverged`, `blocked`, `conflict`…,
-  `server/git.go`). En la banda, «Traer de GitHub» trae todos sin mover ninguna rama.
+- **Poner al día un repo ya no tiene botón** (Miguel, 2026-12-10): se hace por consola, `bin/repos update <repo>`
+  (abajo), que usa el estado `sync` de cada repo (`behind`, `diverged`, `blocked`, `conflict`…, `server/git.go`). En la banda, «Traer de GitHub» trae todos sin mover ninguna rama.
 - **NO se muestran las copias** (los worktrees: una carpeta de github/ cuyo `.git` es un archivo, o los que abre una
   sesión de Claude). Decisión de Miguel (2026-12-10): ensucian la lista y no se trabajan desde acá.
 - **NI los clones de knowledge** (`~/Desktop/CREDITOP/main-clones`): no se trabajan, sólo contextualizan a knowledge/.
@@ -118,6 +117,33 @@ cambia los archivos debajo: antes de mover uno, mirá cuándo se tocó (`git ref
   servidor la sigue sirviendo (`server/guide.go`, `GET /api/guide`, con su prueba) y `src/GuideView.vue` sigue en el
   repo, pero la interfaz ya no la usa: el editor es del diff. Para volver a ponerla, un lugar natural es una pestaña
   del editor.
+
+## Por consola: `bin/repos` (para un agente)
+
+Miguel (2026-12-10): «como el resto de herramientas, no la uso yo: un CLI por detrás es el que trabaja con ella». Lo
+mismo que la app, sin la API: lee los repos directo y escribe con las mismas funciones (`server/cli.go`, en el mismo
+binario que el servidor; `bin/repos` lo compila a `~/.cache/my-tools/repos`). Anda con Muelle cerrado.
+
+| comando | qué |
+|---|---|
+| `list [--mine]` | cada repo: el estado de tu trabajo (`local` · `pr` · `-`), rama, base, `sync`, sin subir, atrás, sin commitear, ramas y PRs. `--mine`, sólo los que tienen algo tuyo |
+| `show <repo>` | un repo: su estado, tus ramas sin mergear (con PR, lo sin subir y lo que no está en la base) y tus PRs abiertos sin rama acá |
+| `changes <repo> [--branch b]` | lo que cambió la rama desde que salió de su base, como un PR (por defecto la del repo; parado en la base, lo sin commitear) |
+| `diff <repo> <archivo> [--branch b]` | el diff de uno de esos archivos (o el archivo entero si no cambió) |
+| `guide <repo>` | por qué no se puede poner al día y los pasos con sus comandos (la guía que salió del editor) |
+| `prs [--refresh]` | tus PRs abiertos en Creditop-SAS, por repo |
+| `fetch [<repo>…]` | `git fetch` (todos si no decís cuál); no mueve ninguna rama |
+| `update <repo>` | trae y avanza la rama si sólo está atrás (nunca mezcla ni reescribe) |
+| `base <repo> <base>` | pasa el repo a esa base y la avanza; se niega sin tocar nada si algo se perdería |
+
+`<repo>` es el nombre de la carpeta o su ruta. `--json` en todos (también el error: `{"error","fix"}`). Sale 0 bien ·
+1 falló o no se movió (`update`, `base`: el porqué, en `repos guide <repo>`) · 2 uso · 3 no existe. Lo que imprime va
+en inglés; los datos, como están. Los PRs, de la misma caché que el servidor: si los abiertos tienen más de 5 min los
+trae (~1 s). `list` tarda ~4 s (escanea los 35 repos). La prueba: `server/cli_test.go`, con repos de mentira
+(`REPOS_ROOT`) y sin GitHub.
+
+⚠ `update` y `base` mueven los archivos del working tree: si otra sesión de Claude trabaja en ese repo, lo ve cambiar
+(mirá antes `git -C <repo> reflog -1 --date=iso`).
 
 ## Poner al día (POST /api/update)
 
@@ -169,6 +195,7 @@ cambiar. Por eso es un botón por repo y no hay «poner todos al día».
 | la guía de cada estado, con los comandos | `server/guide.go` · su prueba: `go test ./repos/server` (arma cada estado con git de verdad en una carpeta temporal) |
 | las shells (PTY, buffer, reenganche) | `server/term.go` |
 | la API y sus guardas | `server/main.go` |
+| la consola (`bin/repos`) | `server/cli.go` · su prueba: `server/cli_test.go` |
 | de qué base salió cada rama y cuáles siguen pendientes | `server/branches.go` · su prueba: `server/branches_test.go` |
 | las bases de cada repo y el cambio de base | `bases.json` · `server/base.go` · su prueba: `server/base_test.go` |
 | tus PRs (abiertos y cuenta), el orden y el estado de cada repo | `server/prs.go` · su prueba: `server/prs_test.go` |

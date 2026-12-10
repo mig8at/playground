@@ -308,12 +308,13 @@ func (s *scanner) scan(ctx context.Context) Scan {
 	}
 	wg.Wait()
 	sort.Slice(repos, func(i, j int) bool { return strings.ToLower(repos[i].Name) < strings.ToLower(repos[j].Name) })
-	var prsAt, prsErr string
+	// Sin caché de PRs (las pruebas) igual se calcula el estado de cada repo: lo local no depende de GitHub.
+	snap := prSnapshot{}
 	if s.prs != nil {
-		snap := s.prs.get()
-		applyPRs(repos, snap)
-		prsAt, prsErr = snap.OpenAt, snap.Error
+		snap = s.prs.get()
 	}
+	applyPRs(repos, snap)
+	prsAt, prsErr := snap.OpenAt, snap.Error
 
 	ignoredN := 0
 	if entries, err := os.ReadDir(s.ignored); err == nil {
