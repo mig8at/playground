@@ -106,7 +106,8 @@ En legacy-backend, el grupo `api/loans/requests` lleva los middlewares `onlyMobi
 solicitud en 11 y 403 `CREDIT_CANCELLED` con la solicitud en 8. Así se protege
 `promissory-note/validate/authorize`, la autorización estándar, cuyo controlador además rechaza el 11
 por su cuenta (`CREDIT_ALREADY_AUTHORIZED`). `LoanAuthorizationService` no mira el estado previo: antes
-de numerar cortan el OTP validado (422), `OfferStillStandsGuard` (409 si el cupo de la entidad bajó
+de numerar cortan el OTP validado (422; si la petición trae `otp_id`, el OTP tiene que ser del titular de
+la solicitud, si no también 422), `OfferStillStandsGuard` (409 si el cupo de la entidad bajó
 desde la oferta o si el cliente ya llegó al tope de créditos del mes con ella; no compara cupo si
 `initial_fee` es mayor que 0, si no hay foto o si cambió el monto), la compuerta de codeudor con
 catálogo y, en rotativos, la fecha de pago y el plazo; con codeudor la autorización se difiere y
@@ -118,8 +119,8 @@ registrado en `user_request_products`; si el comercio es SmartPay, `disburseImei
 mirar el estado previo ni pasar por `OfferStillStandsGuard`, así que **puede devolver a 11 una
 solicitud Cancelada (8)**, y además corre la cascada, que cancela sólo las solicitudes del mismo cliente y comercio con
 entidad tipo 2 que no estén en 11; `safeCancel` salta las que ya tienen fila `CREACIÓN`. Si no es SmartPay, llama a
-`authorize()`, que exige un OTP validado y aplica `OfferStillStandsGuard` (el controlador devuelve
-su 409), pero tampoco mira el estado.
+`authorize()` sin `otp_id` (por eso no aplica la comprobación de titularidad del OTP), que exige un OTP validado y aplica
+`OfferStillStandsGuard` (el controlador devuelve su 409), pero tampoco mira el estado.
 
 La gestión manual del comercio (abajo) tampoco mira el estado actual: con entidades de riel 0 o 1
 puede mover una solicitud que ya está en 11.

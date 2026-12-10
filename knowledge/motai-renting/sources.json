@@ -2,7 +2,7 @@
   "version": 1,
   "title": "Motai: tarifa, documentos por escenario y variables",
   "summary": "Calculadora sembrada del renting de Motai (precio, inicial sobre el precio, tarifa semanal por plan), el RTO como clon, el catálogo de documentos por rama con y sin codeudor, el origen de las variables de contrato y pagaré, y qué comando manda los recordatorios de cobro semanales.",
-  "reviewedAt": "2026-11-25T14:24:33+00:00",
+  "reviewedAt": "2026-12-10T22:04:28+00:00",
   "sources": [
     {
       "repo": "legacy-backend",
@@ -172,8 +172,8 @@
     {
       "repo": "legacy-backend",
       "path": "app/Console/Kernel.php",
-      "commit": "69920f580f62ad35f0a555e3b8b8f2c247d758aa",
-      "blob": "9ee74124d8db9ff4d1d0f902832eb1159dd863b7",
+      "commit": "583e68b71e79452719660e7c82d8f501d9867e97",
+      "blob": "ccdf7d0b51e048b41775c962aeeba808835b2794",
       "sections": [
         "los-recordatorios-de-cobro"
       ]

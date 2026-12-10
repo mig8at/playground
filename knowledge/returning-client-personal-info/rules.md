@@ -48,8 +48,10 @@ El v1 (`OnboardingController::validateOtpCodeAndRedirectOrchestrator`, `POST api
 ## Las guardas del formulario, en orden
 
 `StorePersonalInfoService` (`POST api/v2/onboarding/personal-info/{partnerBranchId}/{userRequestId}`),
-que el wizard usa sólo cuando el flujo KYC del comercio es `pipeline`; si no, llama al v1. Antes de
-escribir:
+que el wizard usa sólo cuando el flujo KYC del comercio es `pipeline`; si no, llama al v1. La ruta lleva el
+middleware `throttle:` con `OnboardingFlowRateLimits::PERSONAL_INFO_V2` (`App\Support\RateLimiting`), un límite de
+ruta que corre antes de la FormRequest y de las guardas de abajo y es independiente del contador por documento y
+hora. Antes de escribir:
 
 1. Fechas (expedición o nacimiento) que no existen en el calendario → `OBV21005`.
 2. Usuario dado de baja (`status != 1`) → `OBV21013`. Va antes del límite de intentos para no

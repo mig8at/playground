@@ -2,7 +2,7 @@
   "version": 1,
   "title": "Admin de legacy-application: secciones, roles y escrituras",
   "summary": "Qué hace cada sección del admin por el negocio, quién entra con qué perfil, qué escribe, las bajas lógicas con -t<n>; las escrituras sin permiso, las lecturas por id sin alcance de comercio, los listados sin recorte por rol y las rutas de desarrollo publicadas; historial, facturación y recaudo, y lo que ve el comercio de un crédito CreditopX.",
-  "reviewedAt": "2026-11-25T14:24:33+00:00",
+  "reviewedAt": "2026-12-10T22:04:28+00:00",
   "sources": [
     {
       "repo": "legacy-application",
@@ -95,8 +95,8 @@
     {
       "repo": "legacy-application",
       "path": "routes/admin.php",
-      "commit": "cb3e2f5418bfca5bdd40bbb221a02df098f2ba1a",
-      "blob": "a1ad36026b0fe68b8e1e0d2c1bcda49784e276e1",
+      "commit": "e2334c7997998afa639946776868d08ee8dd96fa",
+      "blob": "2713adf08eaee847da71be178be627fc75bd3d2b",
       "sections": [
         "centrales-de-riesgo-y-validacion-de-usuarios",
         "configuracion-comercios-entidades-y-reglas",
@@ -266,8 +266,8 @@
     {
       "repo": "legacy-application",
       "path": "resources/js/components/organisms/paymentManageCreditopX/BaseFiltersCreditopx.vue",
-      "commit": "1755ab4fa3a50cac5669cdff4826131979a15def",
-      "blob": "7823fe48df62a2c888f1fe6a7761c5e1df92f3f7",
+      "commit": "e2334c7997998afa639946776868d08ee8dd96fa",
+      "blob": "9d2691861018772a1d3115c93b0ad55465dce3c6",
       "sections": [
         "facturacion-y-recaudo-suma-por-mes-no-cuota-por-cuota"
       ]

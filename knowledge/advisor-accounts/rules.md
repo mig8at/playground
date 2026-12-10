@@ -52,10 +52,12 @@ podría chocar contra el índice único.
 
 ## El token se quita en lo que sale y se conserva en lo guardado
 
-En toda salida —el destinatario de un SMS o un WhatsApp, lo que viaja a un proveedor— se usa
+En toda salida —el destinatario de un SMS o un WhatsApp, lo que viaja a un proveedor u otro servicio— se usa
 `PhoneUtils::cleanAdvisorUniquePhone()`: lo llaman `TwilioMessagingService`, `NotificationService`, los `OtpService`
 de `Loans` y de `Onboarding`, `LoanMessagingServiceRepository`, `OtpValidationService`,
-`ValidateOtpPromissoryNoteController`, `PromissoryNotePhoneChangeService` y `PhoneUtils::dialableNational()`. En lo que
+`ValidateOtpPromissoryNoteController`, `PromissoryNotePhoneChangeService`, `PhoneUtils::dialableNational()` y
+`UserPhoneChangeObserver`, que le avisa a identity-service el número nuevo sin token. Ese observer también compara el
+celular anterior y el nuevo ya limpios, así que poner o cambiar el token no cuenta como un cambio de número. En lo que
 se guarda y en las búsquedas el token se deja: el código de un solo uso escribe y lee `otps.cell_phone` con la forma
 etiquetada. El limpiador es estricto a propósito (`preg_replace('/-comadv-\d+$/', '')`): sólo saca el token numérico
 del final, y un valor con otra forma vuelve intacto. `lookupVariants()` documenta por qué no se limpia quitando

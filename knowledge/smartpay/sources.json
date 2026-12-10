@@ -2,7 +2,7 @@
   "version": 1,
   "title": "SmartPay: qué lo identifica en el código y qué cambia",
   "summary": "isSmartPay (ruta IMEI + id fijo) frente a isSmartpayChannel (id de config), el id que fuera de producción vale 152, 153 o 160 según el sitio, y sus tratos: sin TusDatos, acuerdo de bloqueo, desembolso IMEI, correo propio, recordatorios, República Dominicana en Gestionar, permisos y validación manual.",
-  "reviewedAt": "2026-12-03T13:00:41+00:00",
+  "reviewedAt": "2026-12-10T22:04:28+00:00",
   "sources": [
     {
       "repo": "legacy-backend",
@@ -17,8 +17,8 @@
     {
       "repo": "legacy-backend",
       "path": "app/Models/Lender.php",
-      "commit": "f633899b97c6a9193ea2b85f308d67e5373f5ad7",
-      "blob": "f48f93276ab82508ca53e85d196eebfbf4841c98",
+      "commit": "583e68b71e79452719660e7c82d8f501d9867e97",
+      "blob": "8d903c9e1a1699f4bfc410aed61ae0fdbe73d53e",
       "sections": [
         "dos-preguntas-distintas-es-smartpay-y-es-su-canal",
         "el-correo-con-la-marca-smartpay"
@@ -46,8 +46,8 @@
     {
       "repo": "legacy-backend",
       "path": "Modules/Onboarding/App/Services/BackDoorService.php",
-      "commit": "f633899b97c6a9193ea2b85f308d67e5373f5ad7",
-      "blob": "1b00bf648e547b346eafc1607a0bc44bfae07b93",
+      "commit": "583e68b71e79452719660e7c82d8f501d9867e97",
+      "blob": "eb618ce6662a888f048324e51bf7be04d4bb67ef",
       "sections": [
         "el-id-fijo-y-por-que-no-coincide-fuera-de-produccion",
         "usuarios-de-comercio-permisos-y-validacion-manual"
@@ -66,8 +66,8 @@
     {
       "repo": "legacy-backend",
       "path": "Modules/Identity/App/Services/TusDatosService.php",
-      "commit": "64e42360aa9081a752c22c56a0b2a42fd3b3c185",
-      "blob": "261c14566e9f83f90ab0a932b61c13b978e2f3e2",
+      "commit": "583e68b71e79452719660e7c82d8f501d9867e97",
+      "blob": "18663abab54c0fa55276ae88fb00c0431be099c8",
       "sections": [
         "que-cambia-en-el-recorrido"
       ]
@@ -84,8 +84,8 @@
     {
       "repo": "legacy-backend",
       "path": "Modules/Loans/App/Http/Controllers/Customer/PromissoryNoteController.php",
-      "commit": "64e42360aa9081a752c22c56a0b2a42fd3b3c185",
-      "blob": "1354f268877356d84a9da171da6321529c615e7c",
+      "commit": "583e68b71e79452719660e7c82d8f501d9867e97",
+      "blob": "61e452ec6ea7387354aa337a8a8fa3ae9eb7e73c",
       "sections": [
         "que-cambia-en-el-recorrido"
       ]
@@ -111,8 +111,8 @@
     {
       "repo": "legacy-backend",
       "path": "Modules/Loans/App/Http/Controllers/Customer/DeviceController.php",
-      "commit": "64e42360aa9081a752c22c56a0b2a42fd3b3c185",
-      "blob": "7b798ba28bbe247c31b2039c69435782edd8eb68",
+      "commit": "583e68b71e79452719660e7c82d8f501d9867e97",
+      "blob": "bca3dff08f41b14ec55e961f2f1dbf20dfcacb5c",
       "sections": [
         "que-cambia-en-el-recorrido"
       ]

@@ -31,9 +31,10 @@ si entre la tarjeta y el plan cambió el cupo, el plan puede salir con otro mont
 Cada clave tiene su cliente, su estrategia de autenticación y su adaptador, armados en `factory.go`: Bancolombia (compra y
 paga después, y consumo), Sistecrédito, Meddipay, CreditopX, Welli, Prami, Credifamilia, BCP consumo y vehicular,
 Crédito365, Flamingo y Brilla (una única implementación que atiende `brilla` y cualquier clave con prefijo `brilla-`,
-donde endpoint, token, CIIU y tipo de venta llegan en la credencial del comercio). `PreApprovalWorkflow` los corre en
-cuatro etapas: pide las credenciales, se autentica (OAuth2, API key, token o nada), llama a la API y adapta la respuesta
-al formato común (aprobada, rechazada o pendiente, con el monto aprobado y la respuesta cruda en `transaction_data`).
+donde endpoint, token y CIIU llegan en la credencial del comercio y el tipo de venta, `saleType`, ya no sale de la
+credencial sino de `brillaSaleTypeFor`, que hoy devuelve `assisted` para cualquier canal). `PreApprovalWorkflow` los corre en cuatro etapas: pide las credenciales, se
+autentica (OAuth2, API key, token o nada), llama a la API y adapta la respuesta al formato común (aprobada, rechazada o
+pendiente, con el monto aprobado y la respuesta cruda en `transaction_data`).
 
 Reglas propias del servicio, antes o alrededor de esas etapas:
 
@@ -46,6 +47,14 @@ Reglas propias del servicio, antes o alrededor de esas etapas:
   si la respuesta trae `has_quota` y `status = approved` (el monto aprobado y `available` truncan
   `quota_details.max_requestable` hacia abajo a unidades enteras con `Floor()`, conservando la cifra exacta en
   `transaction_data`); los rechazos preservan `rejection_reason` desde `data.reason` o el `reason` raíz.
+- **El canal de venta:** `POST /check` acepta `sale_channel` (`assisted` o `self_service`; si no viene, `saleChannelFrom`
+  lo toma como `assisted`, y un valor desconocido responde 400). `/me/check` no lo lee: por ahí el canal queda
+  desconocido. El caso de uso le pasa a la entidad el canal junto con la solicitud y, de la fila anterior, su solicitud,
+  su canal y su `transaction_data`. Brilla elige el `saleType` con `brillaSaleTypeFor(canal)`, que hoy ignora el canal y
+  devuelve siempre `assisted` (`self_managed`, que se cierra por el webhook, no lo abre ningún canal). Brilla sólo
+  reutiliza su `idRequest` (`recalculableIDRequest`) dentro de la ventana de recálculo, con la misma solicitud, el mismo
+  canal conocido y el mismo `saleType` guardado en la fila anterior: un canal desconocido de un lado u otro (filas
+  viejas o `/me/check`) abre una consulta nueva.
 - **Auditoría y errores:** ninguna clave guarda una fila de error en `preapprovals` cuando la entidad falla. Toda
   consulta, sea un veredicto o un fallo en cualquier etapa, graba una pata de auditoría (`auditLeg`, en el repositorio
   `workflowAudit`) con el tiempo y el estado de cada etapa y el último intercambio crudo que junta `StageRecorder`
@@ -60,7 +69,7 @@ Guarda en DynamoDB, no en MySQL, en tres tablas:
 
 | tabla | qué guarda |
 |---|---|
-| `preapprovals` | cada consulta o snapshot: cliente, comercio, sucursal, clave, entidad, estado, monto pedido y aprobado, `leg_ref`, `rejection_reason`, `lender_session_id`, latencia y vencimiento |
+| `preapprovals` | cada consulta o snapshot: cliente, comercio, sucursal, clave, entidad, estado, monto pedido y aprobado, `leg_ref`, `rejection_reason`, `lender_session_id`, la solicitud (`user_request_id`), el canal de venta (`sale_channel`), latencia y vencimiento |
 | `preapproval_attempts` | qué solicitud consultó a qué entidad (`LENDER#<entidad>` / `REQUEST#<solicitud>`) |
 | `preapproval_workflow_audit` | la pata de auditoría de cada consulta (veredicto o fallo), referenciada por `leg_ref`, con `run_id`, estado/duración de etapas y cuerpos crudos |
 
@@ -96,7 +105,7 @@ pedirla.
 Piden credencial así (`factory.go`, con su alcance): Bancolombia BNPL y crédito de consumo, Meddipay y Brilla, de
 comercio (Credito365 también, con un comentario que dice que el alcance está pendiente de confirmar con ellos);
 Sistecrédito, Welli, Prami, Credifamilia y Flamingo, de sucursal. Brilla, además, saca de la credencial la URL del
-distribuidor, el token, el ciiu y el `sale_type`. No la piden CreditopX, BCP consumo y BCP vehicular. Una entidad que
+distribuidor, el token y el ciiu (el `saleType` sale del canal de venta de la consulta, no de la credencial). No la piden CreditopX, BCP consumo y BCP vehicular. Una entidad que
 pasa a consultarse por pre-approvals empieza a exigir la credencial: el síntoma, en [F-250](../traps/traps.md#f-250).
 
 ## La auditoría por pata es de mejor esfuerzo

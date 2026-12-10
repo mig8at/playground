@@ -2,7 +2,7 @@
   "version": 1,
   "title": "KYC nuevo: qué camino toma una solicitud y cuándo se consulta Experian",
   "summary": "Cómo el pipeline de KYC elige grafo (STANDARD, CREDITOP_X, PULLMAN, DFS) por sucursal, cuándo salta una central por dato vigente y en qué orden decide el disparador de Experian, con su bypass, su frecuencia y la variante que compra.",
-  "reviewedAt": "2026-11-25T14:12:19+00:00",
+  "reviewedAt": "2026-12-10T22:04:28+00:00",
   "sources": [
     {
       "repo": "legacy-backend",
@@ -258,8 +258,8 @@
     {
       "repo": "legacy-backend",
       "path": "Modules/Onboarding/App/Http/Controllers/OnboardingController.php",
-      "commit": "f633899b97c6a9193ea2b85f308d67e5373f5ad7",
-      "blob": "3547e299a2860e50cfecd850ae98f4f473ccb3e0",
+      "commit": "583e68b71e79452719660e7c82d8f501d9867e97",
+      "blob": "4c47b41465cbb4e62246e25cd278f986aa7a7a82",
       "sections": [
         "el-disparador-viejo-en-los-dos-monolitos"
       ]

@@ -2,13 +2,13 @@
   "version": 1,
   "title": "Rieles de una entidad: response_type",
   "summary": "Qué separa a los tipos 0 a 4 de una entidad (de quién es la política y por qué riel se origina), qué dispara cada uno en el código y por qué la cobranza externa es otro eje.",
-  "reviewedAt": "2026-12-07T15:13:12+00:00",
+  "reviewedAt": "2026-12-10T22:04:28+00:00",
   "sources": [
     {
       "repo": "frontend-monorepo",
       "path": "modules/loan-request-wizard/lenders-marketplace/src/lib/infrastructure/adapters/fetch-lender-preapproval.ts",
-      "commit": "f8c10f715ed3feec165b2fc51cbcafe066833f15",
-      "blob": "8780e6a507936f5e78df9154e7e67c81fe93d22c",
+      "commit": "f70415baf46d83a1550b590c6a1e6015969c0d41",
+      "blob": "45524e74e186b6040cd99082839c125d626d55fd",
       "sections": [
         "la-politica-es-lo-que-separa-a-los-rieles",
         "tipos-0-y-1-la-entidad-origina-en-su-flujo",
@@ -37,8 +37,8 @@
     {
       "repo": "frontend-monorepo",
       "path": "apps/loan-request-wizard/app/routes/lenders-marketplace/available-lenders.tsx",
-      "commit": "e7ab1173b15d7bb395f63eb6328ed5545d426b34",
-      "blob": "7d718a09e223639640b708ed2e632130652a4a22",
+      "commit": "f70415baf46d83a1550b590c6a1e6015969c0d41",
+      "blob": "251b9ec131e8fa90310fb0a631e7c00403dc98df",
       "sections": [
         "tipos-0-y-1-la-entidad-origina-en-su-flujo"
       ]
@@ -83,8 +83,8 @@
     {
       "repo": "legacy-backend",
       "path": "Modules/Onboarding/App/Services/UserRequestService.php",
-      "commit": "f633899b97c6a9193ea2b85f308d67e5373f5ad7",
-      "blob": "7c4fe204d7d1ec89717a25979bc271c5235c45c2",
+      "commit": "583e68b71e79452719660e7c82d8f501d9867e97",
+      "blob": "be54cd0b9b6bf75fead961ffa1f20c565e6ec704",
       "sections": [
         "tipos-0-y-1-la-entidad-origina-en-su-flujo"
       ]
@@ -102,8 +102,8 @@
     {
       "repo": "legacy-backend",
       "path": "Modules/Loans/App/Services/LoanAuthorizationService.php",
-      "commit": "df3e36bacd1428c45f3f43955b300758bba31f1c",
-      "blob": "dde00897fe8a52c937bca6b0b479079c8f08dd60",
+      "commit": "583e68b71e79452719660e7c82d8f501d9867e97",
+      "blob": "70b7534d3124a9af658fc14557f50202237cf675",
       "sections": [
         "tipos-2-y-3-creditop-define-la-politica",
         "tipo-4-politica-de-la-entidad-rieles-de-creditop"
@@ -241,8 +241,8 @@
     {
       "repo": "legacy-backend",
       "path": "Modules/Loans/App/Http/Controllers/Customer/PromissoryNoteController.php",
-      "commit": "df3e36bacd1428c45f3f43955b300758bba31f1c",
-      "blob": "1354f268877356d84a9da171da6321529c615e7c",
+      "commit": "583e68b71e79452719660e7c82d8f501d9867e97",
+      "blob": "61e452ec6ea7387354aa337a8a8fa3ae9eb7e73c",
       "sections": [
         "tipo-4-politica-de-la-entidad-rieles-de-creditop"
       ]
@@ -259,8 +259,8 @@
     {
       "repo": "legacy-backend",
       "path": "Modules/Onboarding/routes/api.php",
-      "commit": "598dad3fb9375142f90534ac5f28669988f97604",
-      "blob": "ba71cf99185977c39d1f556e48d1c6aa71f0f747",
+      "commit": "583e68b71e79452719660e7c82d8f501d9867e97",
+      "blob": "24df221eac450f8be0974c92d9a63e587c96a484",
       "sections": [
         "tipo-4-politica-de-la-entidad-rieles-de-creditop",
         "el-plan-del-riel-4-una-ruta-por-pantalla-y-un-solo-calculo"
@@ -342,8 +342,8 @@
     {
       "repo": "pre-approvals-service",
       "path": "internal/core/domain/lending_product.go",
-      "commit": "b2684a2e697f67063d04ffa714a30b4d5fc367d4",
-      "blob": "eff70af97469c0452167d652669633097c7b45ef",
+      "commit": "1c7e2d6bd3c1c44f2711f699eeac7b2dc1957ad1",
+      "blob": "94894e740443c3bfdbabf0fa8b4d23ef8e10e4d6",
       "sections": [
         "tipos-0-y-1-la-entidad-origina-en-su-flujo",
         "tipo-4-politica-de-la-entidad-rieles-de-creditop"

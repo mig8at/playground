@@ -160,20 +160,33 @@ etiqueta neutra de `clientLabel` (`config('creditop_x_states.client_label')`, «
 
 ## Wompi: consulta de estado y reconciliación
 
-`Wompi::updateStatus` consulta a Wompi por la referencia y aplica el pago sólo al pasar a APPROVED: sale
-si el estado ya era APPROVED o si ya hay registro con esa transacción, y no mira `concept` para aplicar.
-Tipo 1 de `creditop_x_payment_type_id` es cuota inicial; si no, cuota de consumo o pago de cupo. Es el
-camino de las transacciones de legacy-application (sin `concept`), por su poller. Para consultar Wompi
-necesita la credencial de la sucursal que firmó el cobro, porque Wompi sólo devuelve la transacción con
-esa llave: en una solicitud, su sucursal; en un cupo rotativo, legacy-application sí mira `concept`. Con
-`concept` (la creó legacy-backend) toma la sucursal de la utilización más reciente del cupo; sin él, la
-primera sucursal del aliado, y ninguna si el cupo no tiene aliado. Sin sucursal lanza
-`ModelNotFoundException`, como un aliado sin pasarela. En legacy-backend también lo llaman el
-`GET {reference}/status` del flujo nuevo (con la transacción en PENDING desde hace más de 20 s, como
-mucho una consulta cada 15 s por transacción) y la cuota inicial. Entre los intentos que Wompi devuelve
-para la referencia, legacy-backend decide por el aprobado si hay alguno (si no, el primero de la lista) y
-toma de él estado y monto; legacy-application lee siempre el primero. `app:reconcile-wompi-transactions` de
-legacy-backend reconsulta los PENDING de las últimas horas, pero no está agendado.
+`Wompi::updateStatus` consulta a Wompi por la referencia y delega lo que guarda y aplica en `recordQueriedStatus`: el pago
+se aplica sólo al pasar a APPROVED, y sale si el estado ya era APPROVED o si ya hay registro con esa transacción. No mira
+`concept` para aplicar. Tipo 1 de `creditop_x_payment_type_id` es cuota inicial; si no, cuota de consumo o pago de cupo.
+Es el camino de las transacciones de legacy-application (sin `concept`), por su poller.
+
+`recordQueriedStatus` corre bajo `lockForUpdate` de la fila de `payment_gateway_transactions` (y del cupo, si es
+rotativo), como el webhook; la consulta a Wompi queda fuera del lock. El estado previo se lee después del lock, así que
+dos actores concurrentes no aplican el mismo pago, y una consulta por referencia no saca una transacción de APPROVED
+(`PaymentStatusTransition::leavesApproval`). La cuota inicial se asienta en ese mismo nivel y la aplicación del pago va en
+una transacción anidada: si ésta falla, el APPROVED queda guardado y el error se relanza afuera. Los DECLINED, VOIDED y
+ERROR disparan `BackgroundJobResolved` sólo al cambiar de estado.
+
+Para consultar Wompi necesita la credencial de la sucursal que firmó el cobro (`credentialFor`), porque Wompi sólo
+devuelve la transacción con esa llave: en una solicitud, su sucursal; en un cupo rotativo, legacy-application sí mira
+`concept`. Con `concept` (la creó legacy-backend) toma la sucursal de la utilización más reciente del cupo; sin él, la
+primera sucursal del aliado, y ninguna si el cupo no tiene aliado. Sin sucursal lanza `ModelNotFoundException`, como un
+aliado sin pasarela.
+
+En legacy-backend también lo llaman el `GET {reference}/status` del flujo nuevo (con la transacción en PENDING desde hace
+más de 20 s, como mucho una consulta cada 15 s por transacción; ese cooldown sólo espacia las consultas, el lock de fila
+es el que protege el doble cobro) y la cuota inicial. Además, `queryForWatch` lo usa el vigilante de pagos de
+loan-servicing (rutas `api/internal/wompi-watch`): consulta con timeout, distingue `found`, `not_found` y `failed`, y
+reporta si queda algún intento PENDING sin aprobado, pero guarda y aplica por `recordQueriedStatus`.
+
+Entre los intentos que Wompi devuelve para la referencia, legacy-backend decide por el aprobado si hay alguno (si no, el
+primero de la lista) y toma de él estado y monto; legacy-application lee siempre el primero.
+`app:reconcile-wompi-transactions` de legacy-backend reconsulta los PENDING de las últimas horas, pero no está agendado.
 
 ## Cuota inicial
 

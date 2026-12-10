@@ -2,7 +2,7 @@
   "version": 1,
   "title": "La decisión de política guardada: qué se evaluó para el cupo y dónde se lee",
   "summary": "Foto por solicitud y momento (listado, selección, etapa extendida, autorización) de lo que evaluó la política finandina_v1 en legacy-backend —compuertas con sus PolicyCheck, perfil, capacidad, topes y monto— en user_request_policy_decisions, que no cambia el cupo y que legacy-application muestra en «Cómo se calculó el cupo» de la pestaña Perfilamiento junto al recálculo de hoy, recortada por entidad.",
-  "reviewedAt": "2026-12-01T13:48:11+00:00",
+  "reviewedAt": "2026-12-10T22:04:28+00:00",
   "sources": [
     {
       "repo": "legacy-backend",
@@ -169,8 +169,8 @@
     {
       "repo": "legacy-backend",
       "path": "Modules/Onboarding/App/Services/UserRequestService.php",
-      "commit": "f633899b97c6a9193ea2b85f308d67e5373f5ad7",
-      "blob": "7c4fe204d7d1ec89717a25979bc271c5235c45c2",
+      "commit": "583e68b71e79452719660e7c82d8f501d9867e97",
+      "blob": "be54cd0b9b6bf75fead961ffa1f20c565e6ec704",
       "sections": [
         "cuando-se-escribe-cada-momento"
       ]
@@ -178,8 +178,8 @@
     {
       "repo": "legacy-backend",
       "path": "Modules/Onboarding/routes/api.php",
-      "commit": "598dad3fb9375142f90534ac5f28669988f97604",
-      "blob": "ba71cf99185977c39d1f556e48d1c6aa71f0f747",
+      "commit": "583e68b71e79452719660e7c82d8f501d9867e97",
+      "blob": "24df221eac450f8be0974c92d9a63e587c96a484",
       "sections": [
         "cuando-se-escribe-cada-momento"
       ]
@@ -215,8 +215,8 @@
     {
       "repo": "legacy-backend",
       "path": "Modules/Loans/App/Providers/RouteServiceProvider.php",
-      "commit": "f633899b97c6a9193ea2b85f308d67e5373f5ad7",
-      "blob": "7155d23d617a2653ecf8d7b6813858c3e4b0f6ee",
+      "commit": "583e68b71e79452719660e7c82d8f501d9867e97",
+      "blob": "b4c26686aa6de8c29bca57f65aca9eefd9b34777",
       "sections": [
         "la-lectura-get-policy-decision"
       ]
@@ -224,8 +224,8 @@
     {
       "repo": "legacy-backend",
       "path": "app/Http/Kernel.php",
-      "commit": "f633899b97c6a9193ea2b85f308d67e5373f5ad7",
-      "blob": "a6e4450877cfc2034d61d58176c8f1e8b470b085",
+      "commit": "583e68b71e79452719660e7c82d8f501d9867e97",
+      "blob": "a0b6abb83f99e28fda7e34fc379d0520c39ee16b",
       "sections": [
         "la-lectura-get-policy-decision"
       ]
@@ -308,8 +308,8 @@
     {
       "repo": "legacy-application",
       "path": "routes/admin.php",
-      "commit": "cb3e2f5418bfca5bdd40bbb221a02df098f2ba1a",
-      "blob": "a1ad36026b0fe68b8e1e0d2c1bcda49784e276e1",
+      "commit": "e2334c7997998afa639946776868d08ee8dd96fa",
+      "blob": "2713adf08eaee847da71be178be627fc75bd3d2b",
       "sections": [
         "la-pestana-perfilamiento-de-legacy-application"
       ]

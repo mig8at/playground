@@ -2,7 +2,7 @@
   "version": 1,
   "title": "Ecommerce: la API de la tienda contra Creditop",
   "summary": "Enlace de pago, consulta de estado y cancelación con el token de sucursal; el aviso a la tienda en los dos monolitos y qué solicitud cuenta por pedido.",
-  "reviewedAt": "2026-12-01T13:48:11+00:00",
+  "reviewedAt": "2026-12-10T22:04:28+00:00",
   "sources": [
     {
       "repo": "legacy-backend",
@@ -80,8 +80,8 @@
     {
       "repo": "legacy-backend",
       "path": "Modules/Onboarding/App/Repositories/EcommerceRequestRepository.php",
-      "commit": "f633899b97c6a9193ea2b85f308d67e5373f5ad7",
-      "blob": "5903f75b84ff7e1b2fd27d84189a651d73758fd7",
+      "commit": "583e68b71e79452719660e7c82d8f501d9867e97",
+      "blob": "971016d6302fec9ffb11e4bc604251fc96a08d2c",
       "sections": [
         "el-enlace-de-pago-crea-el-pedido-y-rechaza-un-order-key-repetido-con-409",
         "la-referencia-vence-para-entrar-sin-otp-no-para-abrir-el-pedido",
@@ -92,8 +92,8 @@
     {
       "repo": "legacy-backend",
       "path": "app/Models/EcommerceRequest.php",
-      "commit": "df3e36bacd1428c45f3f43955b300758bba31f1c",
-      "blob": "3987d02509d07ae61b12f4d65d0642657c77849e",
+      "commit": "583e68b71e79452719660e7c82d8f501d9867e97",
+      "blob": "bddb50a121240cc37bddf47d53b63d68093569d7",
       "sections": [
         "el-enlace-de-pago-crea-el-pedido-y-rechaza-un-order-key-repetido-con-409"
       ]
@@ -111,8 +111,8 @@
     {
       "repo": "legacy-backend",
       "path": "Modules/Onboarding/App/Services/EcommerceRequestService.php",
-      "commit": "f633899b97c6a9193ea2b85f308d67e5373f5ad7",
-      "blob": "ffa15322a4d098f8d5d43dedfc635622d44b5c3d",
+      "commit": "583e68b71e79452719660e7c82d8f501d9867e97",
+      "blob": "7ba48dbfc6fe1ecbc378c634d188bd8d7ae7a8e8",
       "sections": [
         "la-referencia-vence-para-entrar-sin-otp-no-para-abrir-el-pedido",
         "en-legacy-backend-el-aviso-sale-en-general-una-vez-por-pedido-y-gana-el-primer-desenlace"
@@ -214,8 +214,8 @@
     {
       "repo": "legacy-backend",
       "path": "Modules/Loans/App/Http/Controllers/Customer/ValidateOtpPromissoryNoteController.php",
-      "commit": "f633899b97c6a9193ea2b85f308d67e5373f5ad7",
-      "blob": "b62b9fcf1b245684a680f01025f52bc52cfdc139",
+      "commit": "583e68b71e79452719660e7c82d8f501d9867e97",
+      "blob": "c9c2d50f4a51e6f1d0bf03224ceabb56adcc2967",
       "sections": [
         "en-legacy-backend-el-aviso-sale-en-general-una-vez-por-pedido-y-gana-el-primer-desenlace"
       ]
@@ -232,8 +232,8 @@
     {
       "repo": "legacy-backend",
       "path": "Modules/Onboarding/App/Services/Ecommerce/SelfDevelopmentNotifier.php",
-      "commit": "df3e36bacd1428c45f3f43955b300758bba31f1c",
-      "blob": "abae06c7304d68f8d87033da5aca4de59742c653",
+      "commit": "583e68b71e79452719660e7c82d8f501d9867e97",
+      "blob": "c62fce0a4f5274adffe6ba0b31d6ead070f8f046",
       "sections": [
         "en-legacy-backend-el-aviso-sale-en-general-una-vez-por-pedido-y-gana-el-primer-desenlace"
       ]
@@ -241,8 +241,8 @@
     {
       "repo": "legacy-backend",
       "path": "Modules/Onboarding/App/Services/Ecommerce/WooCommerceNotifier.php",
-      "commit": "df3e36bacd1428c45f3f43955b300758bba31f1c",
-      "blob": "e258bc0b3483669e25bad92d5e2060100cbd208c",
+      "commit": "583e68b71e79452719660e7c82d8f501d9867e97",
+      "blob": "bab8cbec105f44c581366200f1f8cdef62087a07",
       "sections": [
         "en-legacy-backend-el-aviso-sale-en-general-una-vez-por-pedido-y-gana-el-primer-desenlace"
       ]
@@ -250,8 +250,8 @@
     {
       "repo": "legacy-backend",
       "path": "Modules/Onboarding/App/Services/Ecommerce/ShopifyNotifier.php",
-      "commit": "df3e36bacd1428c45f3f43955b300758bba31f1c",
-      "blob": "288d64bd1b244a6999361331833490c01644feb1",
+      "commit": "583e68b71e79452719660e7c82d8f501d9867e97",
+      "blob": "dc6bb11229c3c1d8f1981d39f8461240c5456741",
       "sections": [
         "en-legacy-backend-el-aviso-sale-en-general-una-vez-por-pedido-y-gana-el-primer-desenlace"
       ]
@@ -259,8 +259,8 @@
     {
       "repo": "legacy-backend",
       "path": "Modules/Onboarding/App/Services/Ecommerce/VtexNotifier.php",
-      "commit": "df3e36bacd1428c45f3f43955b300758bba31f1c",
-      "blob": "04cfaef465f24da57bc21d44d03e4eea96d0ee41",
+      "commit": "583e68b71e79452719660e7c82d8f501d9867e97",
+      "blob": "3bbc30590ab968d02c93e3ba806340645e28bfad",
       "sections": [
         "en-legacy-backend-el-aviso-sale-en-general-una-vez-por-pedido-y-gana-el-primer-desenlace"
       ]
@@ -277,8 +277,8 @@
     {
       "repo": "legacy-backend",
       "path": "Modules/Onboarding/routes/api.php",
-      "commit": "598dad3fb9375142f90534ac5f28669988f97604",
-      "blob": "ba71cf99185977c39d1f556e48d1c6aa71f0f747",
+      "commit": "583e68b71e79452719660e7c82d8f501d9867e97",
+      "blob": "24df221eac450f8be0974c92d9a63e587c96a484",
       "sections": [
         "en-legacy-backend-el-aviso-sale-en-general-una-vez-por-pedido-y-gana-el-primer-desenlace"
       ]
@@ -327,8 +327,8 @@
     {
       "repo": "legacy-application",
       "path": "routes/customer.php",
-      "commit": "cb3e2f5418bfca5bdd40bbb221a02df098f2ba1a",
-      "blob": "b75c919728c90d018de8e5d0631b7ef8d3d9fcb8",
+      "commit": "e2334c7997998afa639946776868d08ee8dd96fa",
+      "blob": "1986926bf9cd585f74de304c0a349ff2a5e5c0b3",
       "sections": [
         "la-tienda-puede-cancelar-hasta-que-la-entidad-empieza-a-decidir"
       ]
@@ -363,8 +363,8 @@
     {
       "repo": "legacy-backend",
       "path": "Modules/Onboarding/App/Services/UserRequestService.php",
-      "commit": "f633899b97c6a9193ea2b85f308d67e5373f5ad7",
-      "blob": "7c4fe204d7d1ec89717a25979bc271c5235c45c2",
+      "commit": "583e68b71e79452719660e7c82d8f501d9867e97",
+      "blob": "be54cd0b9b6bf75fead961ffa1f20c565e6ec704",
       "sections": [
         "una-solicitud-por-pedido-para-la-tienda-cuenta-la-de-id-mas-alto"
       ]
@@ -390,8 +390,8 @@
     {
       "repo": "legacy-backend",
       "path": "Modules/Onboarding/App/Http/Controllers/ValidateOtpController.php",
-      "commit": "df3e36bacd1428c45f3f43955b300758bba31f1c",
-      "blob": "d91dd8faec8c1c40c1a235e0b906d4be15e3b255",
+      "commit": "583e68b71e79452719660e7c82d8f501d9867e97",
+      "blob": "6333e4d37600e816001ebf33a95d9deedb1166e4",
       "sections": [
         "en-legacy-backend-el-aviso-sale-en-general-una-vez-por-pedido-y-gana-el-primer-desenlace",
         "una-solicitud-por-pedido-para-la-tienda-cuenta-la-de-id-mas-alto"
@@ -418,8 +418,8 @@
     {
       "repo": "legacy-backend",
       "path": "Modules/Onboarding/App/Providers/RouteServiceProvider.php",
-      "commit": "f633899b97c6a9193ea2b85f308d67e5373f5ad7",
-      "blob": "a1906a309a123f33eb59d6229d177f73fcaae61d",
+      "commit": "583e68b71e79452719660e7c82d8f501d9867e97",
+      "blob": "e9af9482940dc9b78f86a0b7fe85bbd299cc308e",
       "sections": [
         "en-legacy-backend-el-aviso-sale-en-general-una-vez-por-pedido-y-gana-el-primer-desenlace"
       ]

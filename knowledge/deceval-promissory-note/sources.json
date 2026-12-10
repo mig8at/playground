@@ -2,7 +2,7 @@
   "version": 1,
   "title": "Pagaré en Deceval: ruteo, credencial y depuración",
   "summary": "Qué manda el pagaré de un lender a Deceval (promissory_types y catálogo de firma), cómo cada monolito elige al azar la credencial del depositante en crear y en firmar por separado, qué datos del girador se envían, cómo se reutiliza el título y dónde depurarlo (deceval_logs, logs, promissory_notes).",
-  "reviewedAt": "2026-12-03T13:00:41+00:00",
+  "reviewedAt": "2026-12-10T22:04:28+00:00",
   "sources": [
     {
       "repo": "legacy-backend",
@@ -43,8 +43,8 @@
     {
       "repo": "legacy-backend",
       "path": "Modules/Loans/App/Http/Controllers/Customer/PromissoryNoteController.php",
-      "commit": "df3e36bacd1428c45f3f43955b300758bba31f1c",
-      "blob": "1354f268877356d84a9da171da6321529c615e7c",
+      "commit": "583e68b71e79452719660e7c82d8f501d9867e97",
+      "blob": "61e452ec6ea7387354aa337a8a8fa3ae9eb7e73c",
       "sections": [
         "que-manda-un-pagare-a-deceval"
       ]
@@ -114,8 +114,8 @@
     {
       "repo": "legacy-backend",
       "path": "config/services.php",
-      "commit": "35304e2e2a74d936b49e8b7c839926f4cc2570e0",
-      "blob": "70ec050bda9fab5bb801a457bc00ac841ea29c69",
+      "commit": "583e68b71e79452719660e7c82d8f501d9867e97",
+      "blob": "c25c67c38965686c09a534422419e4c021eb7cdc",
       "sections": [
         "la-credencial-del-depositante"
       ]

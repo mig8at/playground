@@ -2,7 +2,7 @@
   "version": 1,
   "title": "Comercios en el backoffice nuevo",
   "summary": "Qué hace el backoffice nuevo (apps/backoffice) con un comercio en main: el BFF y sus dos proxies, las rutas de legacy-backend con el token de staff, el alta en merchant-api y lo que queda por configurar (los flags nacen apagados), el asesor de prueba y los usuarios del comercio, las ubicaciones en merchant-api y el gateway con su authorizer.",
-  "reviewedAt": "2026-12-04T19:53:25+00:00",
+  "reviewedAt": "2026-12-10T22:04:28+00:00",
   "sources": [
     {
       "repo": "frontend-monorepo",
@@ -53,8 +53,8 @@
     {
       "repo": "legacy-backend",
       "path": "Modules/Backoffice/routes/backoffice.php",
-      "commit": "598dad3fb9375142f90534ac5f28669988f97604",
-      "blob": "9e8a7525d1c1b07727e1880493348f6f04f11f32",
+      "commit": "583e68b71e79452719660e7c82d8f501d9867e97",
+      "blob": "1503674dc8f899924f59465ce7a2748ccbb8a4b4",
       "sections": [
         "el-asesor-de-prueba-y-los-usuarios-del-comercio",
         "la-ubicacion-de-las-sedes-es-de-merchant-api",
@@ -65,8 +65,8 @@
     {
       "repo": "legacy-backend",
       "path": "app/Http/Kernel.php",
-      "commit": "f633899b97c6a9193ea2b85f308d67e5373f5ad7",
-      "blob": "a6e4450877cfc2034d61d58176c8f1e8b470b085",
+      "commit": "583e68b71e79452719660e7c82d8f501d9867e97",
+      "blob": "a0b6abb83f99e28fda7e34fc379d0520c39ee16b",
       "sections": [
         "lo-que-hace-legacy-backend-con-un-comercio"
       ]
@@ -83,8 +83,8 @@
     {
       "repo": "infrastructure",
       "path": "environments/development/api-gateway-backoffice/terragrunt.hcl",
-      "commit": "a8541a46cdf48cdadb74fa32ba8b591816b5e30f",
-      "blob": "5332a05016c920e88ae8f887fd0e81a164f40911",
+      "commit": "75fac149b42fde3b6de432a1586df8c9b64ce866",
+      "blob": "ba1cf606df355ae3e3583daef24afd4da5e4138c",
       "sections": [
         "el-gateway-del-backoffice",
         "para-automatizarlo"
@@ -93,8 +93,8 @@
     {
       "repo": "infrastructure",
       "path": "environments/prod/api-gateway-backoffice/terragrunt.hcl",
-      "commit": "6401b29de015c80a93cb9fbc52aebd492f8fd810",
-      "blob": "feb0abb1e157c3aaa3732b8829504d9a8549454d",
+      "commit": "75fac149b42fde3b6de432a1586df8c9b64ce866",
+      "blob": "26002b7b47cf9b56f01a27903f91b6a69e3829ba",
       "sections": [
         "el-gateway-del-backoffice"
       ]
@@ -102,8 +102,8 @@
     {
       "repo": "infrastructure",
       "path": "environments/prod/ecs-application/terragrunt.hcl",
-      "commit": "6401b29de015c80a93cb9fbc52aebd492f8fd810",
-      "blob": "5a5ecfaeb7d5e01c2c2259d448c5448c1bc34e0f",
+      "commit": "75fac149b42fde3b6de432a1586df8c9b64ce866",
+      "blob": "f76cdcae8efac7ed19780b6eb6a320a989b3a703",
       "sections": [
         "el-gateway-del-backoffice"
       ]
@@ -111,8 +111,8 @@
     {
       "repo": "infrastructure",
       "path": "environments/development/ecs-application/terragrunt.hcl",
-      "commit": "a8541a46cdf48cdadb74fa32ba8b591816b5e30f",
-      "blob": "10090991fc3e91c3896c9ee48180bb7c5ab5e5e2",
+      "commit": "75fac149b42fde3b6de432a1586df8c9b64ce866",
+      "blob": "b29916c32c2ed90e50e1caf611f709b3b2910576",
       "sections": [
         "el-gateway-del-backoffice"
       ]

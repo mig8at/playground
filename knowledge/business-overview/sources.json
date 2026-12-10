@@ -2,7 +2,7 @@
   "version": 1,
   "title": "Negocio: cómo funciona Creditop",
   "summary": "El mapa del negocio: quién es quién (cliente, comercio y sucursal, asesor, entidad, solicitud), los rieles por response_type, los cuatro canales de entrada, las etapas de una originación hasta Autorizada, qué pasa después según la entidad, qué sistema hace qué, y qué tema de esta biblioteca contesta cada pregunta.",
-  "reviewedAt": "2026-12-03T13:00:41+00:00",
+  "reviewedAt": "2026-12-10T22:04:28+00:00",
   "sources": [
     {
       "repo": "legacy-backend",
@@ -25,8 +25,8 @@
     {
       "repo": "legacy-backend",
       "path": "app/Models/Lender.php",
-      "commit": "f633899b97c6a9193ea2b85f308d67e5373f5ad7",
-      "blob": "f48f93276ab82508ca53e85d196eebfbf4841c98",
+      "commit": "583e68b71e79452719660e7c82d8f501d9867e97",
+      "blob": "8d903c9e1a1699f4bfc410aed61ae0fdbe73d53e",
       "sections": [
         "quien-es-quien",
         "quien-presta-y-con-que-politica-los-rieles"
@@ -53,8 +53,8 @@
     {
       "repo": "legacy-backend",
       "path": "Modules/Onboarding/App/Services/MobileOnboardingService.php",
-      "commit": "598dad3fb9375142f90534ac5f28669988f97604",
-      "blob": "b31258e6eb4738ad36a2456406c6df483bab5c58",
+      "commit": "583e68b71e79452719660e7c82d8f501d9867e97",
+      "blob": "cee0b3025a72feec76385622a128a228c376b3b1",
       "sections": [
         "por-donde-entra-un-cliente"
       ]
@@ -119,8 +119,8 @@
     {
       "repo": "pre-approvals-service",
       "path": "internal/infra/handlers/preapprovals/handler.go",
-      "commit": "b2684a2e697f67063d04ffa714a30b4d5fc367d4",
-      "blob": "620e9c2a523de5b033b4afcf254663144180d0cd",
+      "commit": "1c7e2d6bd3c1c44f2711f699eeac7b2dc1957ad1",
+      "blob": "27eda4da3c85c20b1deb3eccc7f976a56b76c099",
       "sections": [
         "que-sistema-hace-que"
       ]
@@ -155,8 +155,8 @@
     {
       "repo": "legacy-backend",
       "path": "app/Models/User.php",
-      "commit": "dd1365e85b9cf825bc46991e0b513630c1a74da1",
-      "blob": "0c0a94200d800005f15b218b4fc5d54dfab0eb71",
+      "commit": "583e68b71e79452719660e7c82d8f501d9867e97",
+      "blob": "e081215fbbfca86e7e35dade8ac765a938e7d528",
       "sections": [
         "por-donde-entra-un-cliente"
       ]
@@ -173,8 +173,8 @@
     {
       "repo": "legacy-backend",
       "path": "Modules/Loans/App/Services/LoanAuthorizationService.php",
-      "commit": "df3e36bacd1428c45f3f43955b300758bba31f1c",
-      "blob": "dde00897fe8a52c937bca6b0b479079c8f08dd60",
+      "commit": "583e68b71e79452719660e7c82d8f501d9867e97",
+      "blob": "70b7534d3124a9af658fc14557f50202237cf675",
       "sections": [
         "quien-presta-y-con-que-politica-los-rieles",
         "el-recorrido-de-una-solicitud"
@@ -247,8 +247,8 @@
     {
       "repo": "legacy-backend",
       "path": "app/Models/EcommerceRequest.php",
-      "commit": "df3e36bacd1428c45f3f43955b300758bba31f1c",
-      "blob": "3987d02509d07ae61b12f4d65d0642657c77849e",
+      "commit": "583e68b71e79452719660e7c82d8f501d9867e97",
+      "blob": "bddb50a121240cc37bddf47d53b63d68093569d7",
       "sections": [
         "por-donde-entra-un-cliente"
       ]
@@ -293,8 +293,8 @@
     {
       "repo": "legacy-backend",
       "path": "Modules/Loans/App/Services/CreditopXPaymentService.php",
-      "commit": "da7f59d01def3ce08fae1cf79fa9c7d4c3c50550",
-      "blob": "bd2f27b8f92fb5928bffd35805e4d49154010b6b",
+      "commit": "583e68b71e79452719660e7c82d8f501d9867e97",
+      "blob": "6c48de437ef1f16993a7bb2cc712450d71a7c3c5",
       "sections": [
         "los-dos-vouchers"
       ]

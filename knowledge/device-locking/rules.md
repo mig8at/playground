@@ -18,7 +18,9 @@ motor legacy. El `Kernel` agenda `app:lock-devices-past-due` a las 04:00 sólo s
 
 Fuera del switch, el `Kernel` agenda siempre: `app:sync-device-locks` a las 03:00 (alinea
 `device_locks` con el estado real de la plataforma antes de decidir), `app:unlock-devices-paid` a
-las 05:00 y `app:unroll-devices-paid` a las 06:00.
+las 05:00, `app:unroll-devices-paid` a las 06:00 y `device-swaps:retry` cada diez minutos sin
+solaparse (reintenta el cambio de equipo por garantía que quedó pendiente en la plataforma de
+bloqueo).
 
 ## Cuándo se bloquea
 
@@ -77,7 +79,12 @@ y `backoff = 60`. En V1, `LockDeviceJob` (3 intentos, 60 s) sólo reintenta prov
   con cualquier motor pero apagado si el setting `device_locking_payment_unlock_enabled` es falso o
   no existe. Toma el último pago aplicado de cada crédito y desbloquea cuando el crédito queda al día
   o lo pendiente es igual o menor que la colilla de la entidad; deja fuera los créditos rotativos, y
-  sólo da por desbloqueado lo que una segunda lectura de la plataforma confirma.
+  sólo da por desbloqueado lo que una segunda lectura de la plataforma confirma. Un pago que ya no es el
+  último de su crédito se cierra como reemplazado (`DLV13008`) sin llamar a la plataforma. Antes de despachar,
+  reclama cada caso en el ledger `device_payment_unlocks` con un compare-and-set: si el desbloqueo inmediato,
+  un job u otra corrida lo tomó o cerró en el medio, lo cuenta como `taken` y no encola nada. Un job que
+  llegue a correr dentro de la ventana nocturna (cola atrasada o reintento) no evalúa: responde `DLV13010`
+  sin registrar nada y el respaldo lo toma después de la 01:00.
 - En `legacy-application`, `UnlockDeviceIfUpToDate` se despacha al registrar en el admin un pago de un
   crédito no rotativo, y `app:reconcile-payment-unlocks` lo vuelve a correr cada 10 minutos (salvo de
   00:00 a 01:00) para los casos sin cerrar, incluidos los pagos que aplicó `legacy-backend`. Los dos
@@ -88,8 +95,12 @@ y `backoff = 60`. En V1, `LockDeviceJob` (3 intentos, 60 s) sólo reintenta prov
   `principal_amount_balance = 0`, entidad IMEI y producto con `imei`, salvo los que ya tienen
   `pending_release` o `released`.
 
-Al aplicar un pago, `legacy-backend` no despacha desbloqueo directo: no hay otro
-`DeviceLockStatusJob` de desbloqueo que el del comando diario.
+Al aplicar un pago, `legacy-backend` no despacha ningún `DeviceLockStatusJob` de desbloqueo: no hay otro
+`DeviceLockStatusJob` de desbloqueo que el del comando diario. Los pagos en línea que aplica sí encolan de
+inmediato un `UnlockDeviceOnPaymentJob` mediante `DispatchPaymentUnlockService`, el mismo job que despacha la
+conciliación. El comando lleva el `origin` de quien lo encoló (conciliación o desbloqueo inmediato) y ese origen
+queda en la traza y en el ledger. La conciliación es la red de seguridad de lo que ese despacho no encoló
+(apagado, diferido fuera de la ventana nocturna, fallido).
 
 ## Bloqueo y desbloqueo manual
 

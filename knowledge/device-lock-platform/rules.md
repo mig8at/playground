@@ -29,12 +29,13 @@ cliente y la tabla `device_swaps`. Al 2026-12-03 está en `qa` y `lab`, no en `m
 `MERCHANT_GATEWAYS_HOST`. El timeout es `MERCHANT_GATEWAYS_TIMEOUT` (30 s por defecto). Hay tres clientes, y los tres
 apuntan a ese mismo host:
 
-- `app/Services/DeviceLockingApiClient.php`, del motor legacy y de los comandos diarios. Bloquea, consulta el lote,
-  consulta el estado, desbloquea y libera.
+- `app/Services/DeviceLockingApiClient.php`, del motor legacy, de los comandos diarios y del cambio de equipo por
+  garantía. Bloquea, consulta el lote, consulta el estado, desbloquea, registra un equipo (`enrollDevice`, que sólo
+  llama a la plataforma y no escribe en la base) y libera (`releaseDevices`, con un `reason` opcional).
 - `Modules/DeviceLockingV1/App/Http/Clients/DeviceLockingClient.php`, del motor V1. Bloquea, consulta y desbloquea.
 - `Modules/Partner/App/Services/AlliedProductService.php`, que en la originación registra el equipo
-  (`POST /device-locking/devices/enroll`) y después consulta su estado. También atiende los endpoints manuales
-  `/api/partners/*`.
+  (`POST /device-locking/devices/enroll`) y después consulta su estado, y en la misma llamada escribe
+  `user_request_products`. También atiende los endpoints manuales `/api/partners/*`.
 
 `DeviceLockingApiClient` manda `Authorization: Bearer` con `MERCHANT_GATEWAYS_API_KEY` sólo si existe. En `main` el
 gateway no lo valida: el único middleware de sus rutas (`/api/v1/device-locking`) es el de la tenant. Quien llega al
@@ -80,14 +81,15 @@ El URL base de la plataforma sale de `lbonetest.api.base_url`. El ejemplo de con
 
 ## Cuándo se llama cada operación en la vida del crédito
 
-En `main`, `legacy-backend` llama a las operaciones del gateway en tres momentos: la compra, la vida del crédito y el
-admin. El gateway tiene `POST /devices/notify`, pero ningún cliente de `legacy-backend` lo llama.
+En `main`, `legacy-backend` llama a las operaciones del gateway en cuatro momentos: la compra, la vida del crédito, el
+admin y el cambio de equipo por garantía. El gateway tiene `POST /devices/notify`, pero ningún cliente de `legacy-backend`
+lo llama.
 
 **En la compra**, al cargar el IMEI después de la autorización:
 - la ruta es `POST api/loans/requests/device/register` (`Modules/Loans/routes/api.php`), y
   `DeviceController::registerDevice` llama a `AlliedProductService::enroll`;
 - `enroll` **registra** el equipo y enseguida **consulta** su estado para leer `marketName` y `model`;
-- con esos dos datos busca o crea el producto (`Product::firstOrCreate`) y le asigna el IMEI a la solicitud;
+- con esos dos datos busca o crea el producto (`Product::forDevice`) y le asigna el IMEI a la solicitud;
 - después `POST …/device/{user_request_id}/disburse` desembolsa: SmartPay con `disburseImeiRequest`, los demás con
   `authorize`. El desembolso no le habla a la plataforma.
 
@@ -107,6 +109,12 @@ Bloquear y liberar pueden volver como lote. `PollDeviceLockBatchJob` y `PollDevi
 **Desde el admin**, `Modules/Partner/routes/api.php` expone `/lock-device`, `/unlock-device`, `/unlock-pin-device` y
 `/get-device-status`, que van a las mismas funciones de `AlliedProductService`. Desbloquear con PIN sólo se pide desde
 ahí: es para el cliente cuyo teléfono no tiene datos.
+
+**En el cambio de equipo por garantía**, desde backoffice (`DeviceSwapsController`, rutas `…/devices` y
+`…/device-swaps` bajo `/merchants/{merchant}`): se usa `DeviceLockingApiClient::enrollDevice` (registra el IMEI nuevo
+sin tocar la base, a diferencia de `AlliedProductService::enroll`) y `releaseDevices` con un `reason` opcional, que la
+plataforma pide en algunos estados (por ejemplo `SOLD_FOR_CASH` para un equipo en Ready For Use). Lo que queda pendiente
+en la plataforma lo reintenta el scheduler con `device-swaps:retry`, cada 10 minutos y sin solaparse.
 
 ## Los estados de un equipo
 

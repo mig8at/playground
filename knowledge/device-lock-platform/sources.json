@@ -2,13 +2,13 @@
   "version": 1,
   "title": "Plataforma de bloqueo de equipos: de legacy-backend a Trustonic",
   "summary": "La cadena legacy-backend → merchant-gateways → LB One/Trustonic: la tenant por comercio en X-Lb-Tenant-Id y su llave en Secrets Manager, las ocho operaciones del gateway y cuándo llama legacy-backend a cada una (compra, scheduler diario, admin), los estados de registro y bloqueo, las órdenes en transición, cómo se traducen los errores, qué no tiene vuelta atrás (liberar) y en qué estados no se puede liberar y el gateway único de la cuenta de desarrollo.",
-  "reviewedAt": "2026-12-07T17:00:00+00:00",
+  "reviewedAt": "2026-12-10T22:04:28+00:00",
   "sources": [
     {
       "repo": "legacy-backend",
       "path": "config/services.php",
-      "commit": "f93eda30c1be6424fb813eed85f89b54ea7b11eb",
-      "blob": "70ec050bda9fab5bb801a457bc00ac841ea29c69",
+      "commit": "583e68b71e79452719660e7c82d8f501d9867e97",
+      "blob": "c25c67c38965686c09a534422419e4c021eb7cdc",
       "sections": [
         "la-cadena-y-quien-llama"
       ]
@@ -16,8 +16,8 @@
     {
       "repo": "legacy-backend",
       "path": "app/Services/DeviceLockingApiClient.php",
-      "commit": "f93eda30c1be6424fb813eed85f89b54ea7b11eb",
-      "blob": "6ca0bb39045fed2bc57127ef688146c90a776bfc",
+      "commit": "583e68b71e79452719660e7c82d8f501d9867e97",
+      "blob": "0ede16fe05f8faec9a03fc190e589cd52676320b",
       "sections": [
         "la-cadena-y-quien-llama",
         "la-tenant-de-cada-comercio",
@@ -38,8 +38,8 @@
     {
       "repo": "legacy-backend",
       "path": "Modules/Partner/App/Services/AlliedProductService.php",
-      "commit": "f93eda30c1be6424fb813eed85f89b54ea7b11eb",
-      "blob": "d50c97bdfda295419183610c6c2339667b14d2a1",
+      "commit": "583e68b71e79452719660e7c82d8f501d9867e97",
+      "blob": "0e0805352cde4478a18db10f563a3ec6e571d04a",
       "sections": [
         "la-cadena-y-quien-llama",
         "cuando-se-llama-cada-operacion-en-la-vida-del-credito"
@@ -223,8 +223,8 @@
     {
       "repo": "infrastructure",
       "path": "environments/development/ecs-application/terragrunt.hcl",
-      "commit": "a8541a46cdf48cdadb74fa32ba8b591816b5e30f",
-      "blob": "10090991fc3e91c3896c9ee48180bb7c5ab5e5e2",
+      "commit": "75fac149b42fde3b6de432a1586df8c9b64ce866",
+      "blob": "b29916c32c2ed90e50e1caf611f709b3b2910576",
       "sections": [
         "un-servicio-por-cuenta-de-aws"
       ]
@@ -232,8 +232,8 @@
     {
       "repo": "infrastructure",
       "path": "environments/prod/ecs-application/terragrunt.hcl",
-      "commit": "6401b29de015c80a93cb9fbc52aebd492f8fd810",
-      "blob": "5a5ecfaeb7d5e01c2c2259d448c5448c1bc34e0f",
+      "commit": "75fac149b42fde3b6de432a1586df8c9b64ce866",
+      "blob": "f76cdcae8efac7ed19780b6eb6a320a989b3a703",
       "sections": [
         "un-servicio-por-cuenta-de-aws"
       ]
@@ -251,8 +251,8 @@
     {
       "repo": "legacy-backend",
       "path": "Modules/Loans/routes/api.php",
-      "commit": "1f95896704fe0526200a7f5bba594974aec8920a",
-      "blob": "d9466495d6bc40c89e8b4d28b91c23148bdd8409",
+      "commit": "583e68b71e79452719660e7c82d8f501d9867e97",
+      "blob": "ea31ac525201ecb4875bc311cb5f28a9119e4553",
       "sections": [
         "cuando-se-llama-cada-operacion-en-la-vida-del-credito"
       ]
@@ -260,8 +260,8 @@
     {
       "repo": "legacy-backend",
       "path": "Modules/Loans/App/Http/Controllers/Customer/DeviceController.php",
-      "commit": "1f95896704fe0526200a7f5bba594974aec8920a",
-      "blob": "7b798ba28bbe247c31b2039c69435782edd8eb68",
+      "commit": "583e68b71e79452719660e7c82d8f501d9867e97",
+      "blob": "bca3dff08f41b14ec55e961f2f1dbf20dfcacb5c",
       "sections": [
         "cuando-se-llama-cada-operacion-en-la-vida-del-credito"
       ]
@@ -269,8 +269,8 @@
     {
       "repo": "legacy-backend",
       "path": "app/Console/Kernel.php",
-      "commit": "1f95896704fe0526200a7f5bba594974aec8920a",
-      "blob": "9ee74124d8db9ff4d1d0f902832eb1159dd863b7",
+      "commit": "583e68b71e79452719660e7c82d8f501d9867e97",
+      "blob": "ccdf7d0b51e048b41775c962aeeba808835b2794",
       "sections": [
         "cuando-se-llama-cada-operacion-en-la-vida-del-credito"
       ]

@@ -250,7 +250,9 @@ Una entidad nueva del riel 4 sin firma configurable ni catálogo firma el juego 
 
 Con el OTP de la firma validado, `LoanAuthorizationService::authorize` hace tres tramos.
 
-**Las guardas, antes de escribir nada.** El OTP tiene que estar validado; la oferta tiene que seguir en pie
+**Las guardas, antes de escribir nada.** El OTP tiene que estar validado y, si la petición trae `otp_id`, ser del
+titular de esta solicitud (`otps.user_id` igual a `user_requests.user_id`; si no, 422 «El OTP no corresponde a esta
+solicitud.», y esa comprobación va antes de mirar si está validado); la oferta tiene que seguir en pie
 (`OfferStillStandsGuard`, 409 si cambió); si la política exige codeudor, tiene que haber uno validado (sólo para
 entidades con catálogo de documentos); en el rotativo, la fecha de pago y el plazo se fuerzan a los del cupo. Si hay
 un codeudor activo que todavía no firmó, la autorización se difiere: se numera, se generan los documentos del titular

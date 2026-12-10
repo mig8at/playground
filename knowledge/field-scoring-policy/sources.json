@@ -2,7 +2,7 @@
   "version": 1,
   "title": "Categoría por puntaje de respuestas",
   "summary": "Cuando ninguna regla de categoría aprueba, el backend modular suma puntos por respuestas del formulario (comparadas como texto exacto) y por capacidad de pago para elegir categoría; qué consumidores respetan o ignoran que sea un respaldo, y cómo el formulario dinámico convierte rangos de ingreso y gasto en montos.",
-  "reviewedAt": "2026-12-01T13:48:11+00:00",
+  "reviewedAt": "2026-12-10T22:04:28+00:00",
   "sources": [
     {
       "repo": "legacy-backend",
@@ -47,8 +47,8 @@
     {
       "repo": "legacy-backend",
       "path": "Modules/Onboarding/App/Services/lenders/LenderListingService.php",
-      "commit": "598dad3fb9375142f90534ac5f28669988f97604",
-      "blob": "a9a26b7b07ce039e4ff4e39f5c437273a5339247",
+      "commit": "583e68b71e79452719660e7c82d8f501d9867e97",
+      "blob": "8818a116686e661517bc70f0d867463058b45175",
       "sections": [
         "una-categoria-por-puntaje-no-siempre-aprueba"
       ]
@@ -56,8 +56,8 @@
     {
       "repo": "legacy-backend",
       "path": "Modules/Onboarding/App/Services/lenders/LenderRetrievalService.php",
-      "commit": "f633899b97c6a9193ea2b85f308d67e5373f5ad7",
-      "blob": "ccc2d69b69d6126ec8146e997d49b533e043a711",
+      "commit": "583e68b71e79452719660e7c82d8f501d9867e97",
+      "blob": "68546821f301434ad9eb48b374738eaa309e1add",
       "sections": [
         "donde-se-usa-sin-la-guarda"
       ]
@@ -74,8 +74,8 @@
     {
       "repo": "legacy-backend",
       "path": "Modules/Onboarding/routes/api.php",
-      "commit": "598dad3fb9375142f90534ac5f28669988f97604",
-      "blob": "ba71cf99185977c39d1f556e48d1c6aa71f0f747",
+      "commit": "583e68b71e79452719660e7c82d8f501d9867e97",
+      "blob": "24df221eac450f8be0974c92d9a63e587c96a484",
       "sections": [
         "donde-se-usa-sin-la-guarda"
       ]
@@ -83,8 +83,8 @@
     {
       "repo": "legacy-backend",
       "path": "Modules/Loans/App/Services/GuaranteeService.php",
-      "commit": "f633899b97c6a9193ea2b85f308d67e5373f5ad7",
-      "blob": "f6246f8ffeb31299e354e8bd2c1bbe95fa265920",
+      "commit": "583e68b71e79452719660e7c82d8f501d9867e97",
+      "blob": "9ccc5457859b32141e7b77a5cda5dd3a80f8c7d1",
       "sections": [
         "donde-se-usa-sin-la-guarda"
       ]
@@ -119,8 +119,8 @@
     {
       "repo": "legacy-backend",
       "path": "Modules/Onboarding/App/Services/DynamicFormsService.php",
-      "commit": "69920f580f62ad35f0a555e3b8b8f2c247d758aa",
-      "blob": "71eba7cf836cdc62aa360a41f3897b084390548f",
+      "commit": "583e68b71e79452719660e7c82d8f501d9867e97",
+      "blob": "e7426e14a6318dace70b9a19c84ff5932ebfb193",
       "sections": [
         "rangos-declarados-que-se-vuelven-montos"
       ]

@@ -2,7 +2,7 @@
   "version": 1,
   "title": "Creditop Mobile: la app del cliente final",
   "summary": "Qué hace la app Flutter del consumidor (rama main-pro) y qué valida el backend de cada paso: OTP por Cognito o legacy y el registro MOBA, comercios y preaprobación por lotes, canales de compra por sedes y el código de self-manager (que ignora el canal y vence en UTC), Mis créditos y el cupo rotativo, Salud Financiera gratuita o premium por el beneficio de entitlement, identidad ADO sólo para premium; el regalo de premium por reglas versionadas, la identidad que identity-service no aprueba al volver, el registro de push sin backend, y la campaña de cero interés y la versión mínima por flags de Remote Config.",
-  "reviewedAt": "2026-12-03T17:04:57+00:00",
+  "reviewedAt": "2026-12-10T22:04:28+00:00",
   "sources": [
     {
       "repo": "creditop-mobile",
@@ -44,8 +44,8 @@
     {
       "repo": "legacy-backend",
       "path": "Modules/Onboarding/routes/api.php",
-      "commit": "598dad3fb9375142f90534ac5f28669988f97604",
-      "blob": "ba71cf99185977c39d1f556e48d1c6aa71f0f747",
+      "commit": "583e68b71e79452719660e7c82d8f501d9867e97",
+      "blob": "24df221eac450f8be0974c92d9a63e587c96a484",
       "sections": [
         "entrada-otp-por-celular-y-registro-legacy-o-mobileonboardingv1"
       ]
@@ -53,8 +53,8 @@
     {
       "repo": "legacy-backend",
       "path": "Modules/Onboarding/App/Services/MobileOnboardingService.php",
-      "commit": "598dad3fb9375142f90534ac5f28669988f97604",
-      "blob": "b31258e6eb4738ad36a2456406c6df483bab5c58",
+      "commit": "583e68b71e79452719660e7c82d8f501d9867e97",
+      "blob": "cee0b3025a72feec76385622a128a228c376b3b1",
       "sections": [
         "entrada-otp-por-celular-y-registro-legacy-o-mobileonboardingv1"
       ]
@@ -296,8 +296,8 @@
     {
       "repo": "identity-service",
       "path": "internal/core/usecases/identity/policy.go",
-      "commit": "36c3fc7523634c94032098a0790527dd63c38843",
-      "blob": "fca13c1f5cfb5a9f88d5c2c5db42ca932facb4a7",
+      "commit": "6ef577f6b66af14a046ae4ded3ebf80417737287",
+      "blob": "4ab0f2da1039630e7025bd5f6367f67be8a4bcde",
       "sections": [
         "identidad-con-ado-solo-para-premium"
       ]
@@ -305,8 +305,8 @@
     {
       "repo": "identity-service",
       "path": "internal/infra/clients/ado/decision.go",
-      "commit": "36c3fc7523634c94032098a0790527dd63c38843",
-      "blob": "fd458d98389c297cc6a1a28a9dba234e31f12cb4",
+      "commit": "6ef577f6b66af14a046ae4ded3ebf80417737287",
+      "blob": "387530f4901c10d1da7d3324b778558ad8f731c3",
       "sections": [
         "identidad-con-ado-solo-para-premium"
       ]

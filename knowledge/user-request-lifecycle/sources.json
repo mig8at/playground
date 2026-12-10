@@ -2,7 +2,7 @@
   "version": 1,
   "title": "Solicitud: estados, cierre y guardas contra el retroceso",
   "summary": "El catálogo de estados de user_requests con sus ids anotados y por qué se lee por nombre, qué estados cierran una solicitud en cada monolito, la cancelación en cascada de solicitudes CreditopX hermanas al autorizar y safeCancel, la guarda de 11 y 8 que vive en el grupo de rutas (y el desembolso IMEI que la saltea), el 11 confirmado antes de radicar en originación delegada, el webhook tardío contra Autorizada, la gestión manual del comercio, una solicitud por pedido en ecommerce, Nequi (y que nadie le pregunta el estado cuando se cierra la pantalla) y los links que vencen.",
-  "reviewedAt": "2026-12-01T13:48:11+00:00",
+  "reviewedAt": "2026-12-10T22:04:28+00:00",
   "sources": [
     {
       "repo": "legacy-backend",
@@ -94,8 +94,8 @@
     {
       "repo": "legacy-backend",
       "path": "Modules/Loans/App/Services/LoanAuthorizationService.php",
-      "commit": "df3e36bacd1428c45f3f43955b300758bba31f1c",
-      "blob": "dde00897fe8a52c937bca6b0b479079c8f08dd60",
+      "commit": "583e68b71e79452719660e7c82d8f501d9867e97",
+      "blob": "70b7534d3124a9af658fc14557f50202237cf675",
       "sections": [
         "el-catalogo-no-esta-versionado-y-se-lee-por-nombre",
         "al-autorizar-se-cancelan-las-solicitudes-hermanas-creditopx",
@@ -115,8 +115,8 @@
     {
       "repo": "legacy-backend",
       "path": "Modules/Loans/routes/api.php",
-      "commit": "e76dc44419cfe137d0de17bfdf547e06dce03cbe",
-      "blob": "d9466495d6bc40c89e8b4d28b91c23148bdd8409",
+      "commit": "583e68b71e79452719660e7c82d8f501d9867e97",
+      "blob": "ea31ac525201ecb4875bc311cb5f28a9119e4553",
       "sections": [
         "la-guarda-de-11-y-8-vive-en-el-grupo-de-rutas-no-en-la-transicion",
         "con-originacion-delegada-11-se-confirma-antes-de-radicar"
@@ -145,8 +145,8 @@
     {
       "repo": "legacy-backend",
       "path": "Modules/Loans/App/Http/Controllers/Customer/DeviceController.php",
-      "commit": "df3e36bacd1428c45f3f43955b300758bba31f1c",
-      "blob": "7b798ba28bbe247c31b2039c69435782edd8eb68",
+      "commit": "583e68b71e79452719660e7c82d8f501d9867e97",
+      "blob": "bca3dff08f41b14ec55e961f2f1dbf20dfcacb5c",
       "sections": [
         "la-guarda-de-11-y-8-vive-en-el-grupo-de-rutas-no-en-la-transicion"
       ]
@@ -154,8 +154,8 @@
     {
       "repo": "legacy-backend",
       "path": "Modules/Loans/App/Http/Controllers/Customer/ValidateOtpPromissoryNoteController.php",
-      "commit": "f633899b97c6a9193ea2b85f308d67e5373f5ad7",
-      "blob": "b62b9fcf1b245684a680f01025f52bc52cfdc139",
+      "commit": "583e68b71e79452719660e7c82d8f501d9867e97",
+      "blob": "c9c2d50f4a51e6f1d0bf03224ceabb56adcc2967",
       "sections": [
         "la-guarda-de-11-y-8-vive-en-el-grupo-de-rutas-no-en-la-transicion",
         "con-originacion-delegada-11-se-confirma-antes-de-radicar"
@@ -173,8 +173,8 @@
     {
       "repo": "legacy-backend",
       "path": "Modules/Onboarding/App/Services/UserRequestService.php",
-      "commit": "f633899b97c6a9193ea2b85f308d67e5373f5ad7",
-      "blob": "7c4fe204d7d1ec89717a25979bc271c5235c45c2",
+      "commit": "583e68b71e79452719660e7c82d8f501d9867e97",
+      "blob": "be54cd0b9b6bf75fead961ffa1f20c565e6ec704",
       "sections": [
         "en-ecommerce-hay-una-solicitud-por-pedido"
       ]
@@ -247,8 +247,8 @@
     {
       "repo": "frontend-monorepo",
       "path": "apps/loan-request-wizard/app/routes/lenders-marketplace/available-lenders.helpers.ts",
-      "commit": "5026d80e45b74cfc0230e4544800cb60d333f14f",
-      "blob": "77afc7ea1ba508bb2dd911168bd9a9a1953bedb0",
+      "commit": "f70415baf46d83a1550b590c6a1e6015969c0d41",
+      "blob": "207f77d8572919bcfd3d9cf19246482d9fa7c7fb",
       "sections": [
         "nequi-un-pago-de-contado-que-puede-salir-de-autorizada"
       ]
@@ -310,8 +310,8 @@
     {
       "repo": "legacy-backend",
       "path": "app/Console/Kernel.php",
-      "commit": "f197ad35694e8b99fb0d4c63da99e47aa7cc571a",
-      "blob": "9ee74124d8db9ff4d1d0f902832eb1159dd863b7",
+      "commit": "583e68b71e79452719660e7c82d8f501d9867e97",
+      "blob": "ccdf7d0b51e048b41775c962aeeba808835b2794",
       "sections": [
         "nequi-nadie-pregunta-el-estado-cuando-se-cierra-la-pantalla"
       ]

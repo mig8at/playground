@@ -2,7 +2,7 @@
   "version": 1,
   "title": "Conectores de plataforma: VTEX y Shopify",
   "summary": "Conector de VTEX: credenciales por afiliación, ambiente por configuración, enlace por payment-link, desenlace por consulta de estado, y settle/cancel/refund; el de Shopify no está en main.",
-  "reviewedAt": "2026-11-25T14:12:19+00:00",
+  "reviewedAt": "2026-12-10T22:04:28+00:00",
   "sources": [
     {
       "repo": "vtex",
@@ -93,8 +93,8 @@
     {
       "repo": "legacy-backend",
       "path": "Modules/Onboarding/App/Services/Ecommerce/VtexNotifier.php",
-      "commit": "df3e36bacd1428c45f3f43955b300758bba31f1c",
-      "blob": "04cfaef465f24da57bc21d44d03e4eea96d0ee41",
+      "commit": "583e68b71e79452719660e7c82d8f501d9867e97",
+      "blob": "3bbc30590ab968d02c93e3ba806340645e28bfad",
       "sections": [
         "en-vtex-el-desenlace-se-toma-del-estado-del-pedido-no-del-cuerpo-del-aviso"
       ]
@@ -130,8 +130,8 @@
     {
       "repo": "legacy-backend",
       "path": "Modules/Onboarding/App/Services/EcommerceRequestService.php",
-      "commit": "f633899b97c6a9193ea2b85f308d67e5373f5ad7",
-      "blob": "ffa15322a4d098f8d5d43dedfc635622d44b5c3d",
+      "commit": "583e68b71e79452719660e7c82d8f501d9867e97",
+      "blob": "7ba48dbfc6fe1ecbc378c634d188bd8d7ae7a8e8",
       "sections": [
         "en-vtex-el-desenlace-se-toma-del-estado-del-pedido-no-del-cuerpo-del-aviso"
       ]
@@ -149,8 +149,8 @@
     {
       "repo": "legacy-backend",
       "path": "Modules/Onboarding/App/Services/Ecommerce/ShopifyNotifier.php",
-      "commit": "df3e36bacd1428c45f3f43955b300758bba31f1c",
-      "blob": "288d64bd1b244a6999361331833490c01644feb1",
+      "commit": "583e68b71e79452719660e7c82d8f501d9867e97",
+      "blob": "dc6bb11229c3c1d8f1981d39f8461240c5456741",
       "sections": [
         "la-app-de-shopify-es-una-payments-app-offsite-payment-link-aviso-firmado-y-estado-confirmado-por-creditop"
       ]

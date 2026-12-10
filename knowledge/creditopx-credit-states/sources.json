@@ -2,7 +2,7 @@
   "version": 1,
   "title": "Estados de un crédito CreditopX: vivos, Insolvencia y estados especiales",
   "summary": "Catálogo de estados de un crédito CreditopX de consumo (vivos, suspendidos, Insolvencia, recuperaciones, cancelado y producto recuperado): quién los escribe y con qué permiso, qué bloquean y qué efecto tienen en pagos, causación, cobranza, bloqueo de equipos, cupo y lo que ven cliente y admin en legacy-application y legacy-backend.",
-  "reviewedAt": "2026-11-25T14:38:05+00:00",
+  "reviewedAt": "2026-12-10T22:04:28+00:00",
   "sources": [
     {
       "repo": "legacy-application",
@@ -163,8 +163,8 @@
     {
       "repo": "legacy-application",
       "path": "routes/admin.php",
-      "commit": "cb3e2f5418bfca5bdd40bbb221a02df098f2ba1a",
-      "blob": "a1ad36026b0fe68b8e1e0d2c1bcda49784e276e1",
+      "commit": "e2334c7997998afa639946776868d08ee8dd96fa",
+      "blob": "2713adf08eaee847da71be178be627fc75bd3d2b",
       "sections": [
         "cancelar-y-producto-recuperado",
         "marcar-un-estado-especial",
@@ -323,8 +323,8 @@
     {
       "repo": "legacy-backend",
       "path": "Modules/Loans/App/Services/CreditopXPaymentService.php",
-      "commit": "f633899b97c6a9193ea2b85f308d67e5373f5ad7",
-      "blob": "bd2f27b8f92fb5928bffd35805e4d49154010b6b",
+      "commit": "583e68b71e79452719660e7c82d8f501d9867e97",
+      "blob": "6c48de437ef1f16993a7bb2cc712450d71a7c3c5",
       "sections": [
         "pagos-segun-el-estado"
       ]
@@ -332,8 +332,8 @@
     {
       "repo": "legacy-backend",
       "path": "Modules/Loans/App/Services/PaymentIntentService.php",
-      "commit": "f633899b97c6a9193ea2b85f308d67e5373f5ad7",
-      "blob": "3431bf4ec44b52025e09a23b0627897ddb176c64",
+      "commit": "583e68b71e79452719660e7c82d8f501d9867e97",
+      "blob": "598da39d7639056541e8256ecaeb786e32151940",
       "sections": [
         "pagos-segun-el-estado",
         "lo-que-ve-el-cliente"
@@ -451,8 +451,8 @@
     {
       "repo": "legacy-backend",
       "path": "Modules/DeviceLockingV1/App/Constants/UnlockDeviceOnPaymentServiceConstants.php",
-      "commit": "f633899b97c6a9193ea2b85f308d67e5373f5ad7",
-      "blob": "d4a63d5847b94a4e0e5950549ec01b5a67ba83eb",
+      "commit": "583e68b71e79452719660e7c82d8f501d9867e97",
+      "blob": "11d43a2697040ca68a6b307f3929bde388a9b668",
       "sections": [
         "cobranza-recordatorios-y-bloqueo-de-equipos"
       ]

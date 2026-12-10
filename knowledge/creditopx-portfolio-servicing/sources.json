@@ -2,7 +2,7 @@
   "version": 1,
   "title": "Cartera CreditopX: noche, cobranza, colilla y beneficios",
   "summary": "Qué le pasa a un crédito CreditopX sin que el cliente pague: la cadena nocturna que corre loan-servicing sobre los comandos de legacy-application, el gasto de cobranza por tramo de mora y qué caminos lo incluyen en el saldo total (y por qué la vista previa de la refinanciación lo cuenta dos veces), la colilla que se condona en el corte, cuándo se puede cambiar la fecha de pago, recuperación, condonación libre, refinanciación y paz y salvo desde el admin, y el subsidio de intereses Creditop.",
-  "reviewedAt": "2026-12-04T19:53:25+00:00",
+  "reviewedAt": "2026-12-10T22:04:28+00:00",
   "sources": [
     {
       "repo": "legacy-application",
@@ -70,8 +70,8 @@
     {
       "repo": "infrastructure",
       "path": "environments/prod/ecs-application/terragrunt.hcl",
-      "commit": "6401b29de015c80a93cb9fbc52aebd492f8fd810",
-      "blob": "5a5ecfaeb7d5e01c2c2259d448c5448c1bc34e0f",
+      "commit": "75fac149b42fde3b6de432a1586df8c9b64ce866",
+      "blob": "f76cdcae8efac7ed19780b6eb6a320a989b3a703",
       "sections": [
         "la-noche-de-cartera-la-corre-loan-servicing"
       ]
@@ -79,8 +79,8 @@
     {
       "repo": "legacy-backend",
       "path": "app/Console/Kernel.php",
-      "commit": "dd1365e85b9cf825bc46991e0b513630c1a74da1",
-      "blob": "9ee74124d8db9ff4d1d0f902832eb1159dd863b7",
+      "commit": "583e68b71e79452719660e7c82d8f501d9867e97",
+      "blob": "ccdf7d0b51e048b41775c962aeeba808835b2794",
       "sections": [
         "la-noche-de-cartera-la-corre-loan-servicing"
       ]
@@ -138,8 +138,8 @@
     {
       "repo": "legacy-backend",
       "path": "Modules/Loans/App/Services/CreditopXPaymentService.php",
-      "commit": "f633899b97c6a9193ea2b85f308d67e5373f5ad7",
-      "blob": "bd2f27b8f92fb5928bffd35805e4d49154010b6b",
+      "commit": "583e68b71e79452719660e7c82d8f501d9867e97",
+      "blob": "6c48de437ef1f16993a7bb2cc712450d71a7c3c5",
       "sections": [
         "saldo-total-y-gasto-de-cobranza"
       ]
@@ -299,8 +299,8 @@
     {
       "repo": "legacy-application",
       "path": "routes/admin.php",
-      "commit": "cb3e2f5418bfca5bdd40bbb221a02df098f2ba1a",
-      "blob": "a1ad36026b0fe68b8e1e0d2c1bcda49784e276e1",
+      "commit": "e2334c7997998afa639946776868d08ee8dd96fa",
+      "blob": "2713adf08eaee847da71be178be627fc75bd3d2b",
       "sections": [
         "cartera-por-riesgo-el-reporte-del-admin"
       ]

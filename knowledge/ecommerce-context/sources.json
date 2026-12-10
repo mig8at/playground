@@ -2,7 +2,7 @@
   "version": 1,
   "title": "Ecommerce: entrada, contexto y monto",
   "summary": "Rehidratación del pedido sin cookie de contexto, tres vínculos con la solicitud y prioridad del canal sobre la sesión.",
-  "reviewedAt": "2026-12-01T13:48:11+00:00",
+  "reviewedAt": "2026-12-10T22:04:28+00:00",
   "sources": [
     {
       "repo": "legacy-application",
@@ -11,7 +11,7 @@
       "blob": "6352c14ae82012e8fef09f089e708604c8eb4e05",
       "sections": [
         "el-monolito-anterior-decide-si-envia-al-wizard",
-        "el-contrato-se-deserializa-antes-de-validar-la-credencial"
+        "el-contrato-se-deserializa-despues-de-validar-la-credencial"
       ]
     },
     {
@@ -31,7 +31,7 @@
       "sections": [
         "el-link-volver-a-la-tienda-prefiere-backurl",
         "el-pedido-se-relee-por-id-antes-y-despues-del-otp",
-        "el-contrato-se-deserializa-antes-de-validar-la-credencial"
+        "el-contrato-se-deserializa-despues-de-validar-la-credencial"
       ]
     },
     {
@@ -47,20 +47,20 @@
     {
       "repo": "legacy-backend",
       "path": "Modules/Onboarding/App/Services/EcommerceRequestService.php",
-      "commit": "f633899b97c6a9193ea2b85f308d67e5373f5ad7",
-      "blob": "ffa15322a4d098f8d5d43dedfc635622d44b5c3d",
+      "commit": "583e68b71e79452719660e7c82d8f501d9867e97",
+      "blob": "7ba48dbfc6fe1ecbc378c634d188bd8d7ae7a8e8",
       "sections": [
         "el-link-volver-a-la-tienda-prefiere-backurl",
         "el-pedido-se-relee-por-id-antes-y-despues-del-otp",
         "el-vinculo-con-la-solicitud-vive-en-tres-lugares",
-        "el-contrato-se-deserializa-antes-de-validar-la-credencial"
+        "el-contrato-se-deserializa-despues-de-validar-la-credencial"
       ]
     },
     {
       "repo": "legacy-backend",
       "path": "app/Models/EcommerceRequest.php",
-      "commit": "df3e36bacd1428c45f3f43955b300758bba31f1c",
-      "blob": "3987d02509d07ae61b12f4d65d0642657c77849e",
+      "commit": "583e68b71e79452719660e7c82d8f501d9867e97",
+      "blob": "bddb50a121240cc37bddf47d53b63d68093569d7",
       "sections": [
         "el-vinculo-con-la-solicitud-vive-en-tres-lugares",
         "el-canal-de-tienda-tiene-precedencia-y-gobierna-el-monto"
@@ -78,8 +78,8 @@
     {
       "repo": "frontend-monorepo",
       "path": "apps/loan-request-wizard/app/routes/lenders-marketplace/available-lenders.tsx",
-      "commit": "e7ab1173b15d7bb395f63eb6328ed5545d426b34",
-      "blob": "7d718a09e223639640b708ed2e632130652a4a22",
+      "commit": "f70415baf46d83a1550b590c6a1e6015969c0d41",
+      "blob": "251b9ec131e8fa90310fb0a631e7c00403dc98df",
       "sections": [
         "el-canal-de-tienda-tiene-precedencia-y-gobierna-el-monto"
       ]
@@ -87,8 +87,8 @@
     {
       "repo": "legacy-backend",
       "path": "Modules/Onboarding/App/Services/lenders/LenderListingService.php",
-      "commit": "598dad3fb9375142f90534ac5f28669988f97604",
-      "blob": "a9a26b7b07ce039e4ff4e39f5c437273a5339247",
+      "commit": "583e68b71e79452719660e7c82d8f501d9867e97",
+      "blob": "8818a116686e661517bc70f0d867463058b45175",
       "sections": [
         "el-canal-de-tienda-tiene-precedencia-y-gobierna-el-monto"
       ]
@@ -96,18 +96,18 @@
     {
       "repo": "legacy-backend",
       "path": "Modules/Onboarding/routes/api.php",
-      "commit": "598dad3fb9375142f90534ac5f28669988f97604",
-      "blob": "ba71cf99185977c39d1f556e48d1c6aa71f0f747",
+      "commit": "583e68b71e79452719660e7c82d8f501d9867e97",
+      "blob": "24df221eac450f8be0974c92d9a63e587c96a484",
       "sections": [
         "el-pedido-se-relee-por-id-antes-y-despues-del-otp",
-        "el-contrato-se-deserializa-antes-de-validar-la-credencial"
+        "el-contrato-se-deserializa-despues-de-validar-la-credencial"
       ]
     },
     {
       "repo": "legacy-backend",
       "path": "Modules/Onboarding/App/Repositories/EcommerceRequestRepository.php",
-      "commit": "f633899b97c6a9193ea2b85f308d67e5373f5ad7",
-      "blob": "5903f75b84ff7e1b2fd27d84189a651d73758fd7",
+      "commit": "583e68b71e79452719660e7c82d8f501d9867e97",
+      "blob": "971016d6302fec9ffb11e4bc604251fc96a08d2c",
       "sections": [
         "el-pedido-se-relee-por-id-antes-y-despues-del-otp"
       ]
@@ -119,7 +119,7 @@
       "blob": "2dbe178d321b6a00bc42c6db85e0e8f90b83af76",
       "sections": [
         "el-link-volver-a-la-tienda-prefiere-backurl",
-        "el-contrato-se-deserializa-antes-de-validar-la-credencial"
+        "el-contrato-se-deserializa-despues-de-validar-la-credencial"
       ]
     },
     {
@@ -134,8 +134,8 @@
     {
       "repo": "legacy-backend",
       "path": "Modules/Onboarding/App/Services/UserRequestService.php",
-      "commit": "f633899b97c6a9193ea2b85f308d67e5373f5ad7",
-      "blob": "7c4fe204d7d1ec89717a25979bc271c5235c45c2",
+      "commit": "583e68b71e79452719660e7c82d8f501d9867e97",
+      "blob": "be54cd0b9b6bf75fead961ffa1f20c565e6ec704",
       "sections": [
         "el-vinculo-con-la-solicitud-vive-en-tres-lugares",
         "el-canal-de-tienda-tiene-precedencia-y-gobierna-el-monto"
@@ -153,28 +153,28 @@
     {
       "repo": "legacy-application",
       "path": "routes/customer.php",
-      "commit": "cb3e2f5418bfca5bdd40bbb221a02df098f2ba1a",
-      "blob": "b75c919728c90d018de8e5d0631b7ef8d3d9fcb8",
+      "commit": "e2334c7997998afa639946776868d08ee8dd96fa",
+      "blob": "1986926bf9cd585f74de304c0a349ff2a5e5c0b3",
       "sections": [
-        "el-contrato-se-deserializa-antes-de-validar-la-credencial"
+        "el-contrato-se-deserializa-despues-de-validar-la-credencial"
       ]
     },
     {
       "repo": "legacy-backend",
       "path": "Modules/Onboarding/App/Providers/RouteServiceProvider.php",
-      "commit": "f633899b97c6a9193ea2b85f308d67e5373f5ad7",
-      "blob": "a1906a309a123f33eb59d6229d177f73fcaae61d",
+      "commit": "583e68b71e79452719660e7c82d8f501d9867e97",
+      "blob": "e9af9482940dc9b78f86a0b7fe85bbd299cc308e",
       "sections": [
-        "el-contrato-se-deserializa-antes-de-validar-la-credencial"
+        "el-contrato-se-deserializa-despues-de-validar-la-credencial"
       ]
     },
     {
       "repo": "legacy-backend",
       "path": "app/Http/Middleware/ResolveCognitoUser.php",
-      "commit": "f633899b97c6a9193ea2b85f308d67e5373f5ad7",
-      "blob": "ec1e83382fdbd917fc5f08408d015f97dd7479f2",
+      "commit": "583e68b71e79452719660e7c82d8f501d9867e97",
+      "blob": "4e70ad82e760b39006e567d9e40b81322c2ae2dc",
       "sections": [
-        "el-contrato-se-deserializa-antes-de-validar-la-credencial"
+        "el-contrato-se-deserializa-despues-de-validar-la-credencial"
       ]
     },
     {
@@ -183,7 +183,7 @@
       "commit": "598dad3fb9375142f90534ac5f28669988f97604",
       "blob": "20665232740b3d2976f081749ee2db117fcc598f",
       "sections": [
-        "el-contrato-se-deserializa-antes-de-validar-la-credencial"
+        "el-contrato-se-deserializa-despues-de-validar-la-credencial"
       ]
     },
     {

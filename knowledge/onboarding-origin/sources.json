@@ -2,7 +2,7 @@
   "version": 1,
   "title": "Origen del onboarding: canal y backend del usuario",
   "summary": "Quién escribe users.onboarding_channel y users.onboarding_backend en cada front y backend, por qué el canal es write-once a nivel de modelo y por qué el backend puede cambiar después.",
-  "reviewedAt": "2026-12-03T13:00:41+00:00",
+  "reviewedAt": "2026-12-10T22:04:28+00:00",
   "sources": [
     {
       "repo": "legacy-backend",
@@ -98,8 +98,8 @@
     {
       "repo": "legacy-backend",
       "path": "Modules/Onboarding/App/Services/UserService.php",
-      "commit": "f633899b97c6a9193ea2b85f308d67e5373f5ad7",
-      "blob": "d55c56008f7143948dd5cb2e5235ae717b0a5537",
+      "commit": "583e68b71e79452719660e7c82d8f501d9867e97",
+      "blob": "0d93a20663ec26f0bc1b2c10084748c7640455b6",
       "sections": [
         "donde-se-escribe-en-legacy-backend",
         "limites"
@@ -117,8 +117,8 @@
     {
       "repo": "legacy-backend",
       "path": "Modules/Onboarding/App/Services/OtpService.php",
-      "commit": "35304e2e2a74d936b49e8b7c839926f4cc2570e0",
-      "blob": "28034a04d9b809709146b651f7a201a00db159a8",
+      "commit": "583e68b71e79452719660e7c82d8f501d9867e97",
+      "blob": "dc917415e42c5189302b9b8e31a3da495c7d5b5d",
       "sections": [
         "quien-declara-el-canal",
         "donde-se-escribe-en-legacy-backend"
@@ -136,8 +136,8 @@
     {
       "repo": "legacy-backend",
       "path": "Modules/Onboarding/App/Services/BackDoorService.php",
-      "commit": "f633899b97c6a9193ea2b85f308d67e5373f5ad7",
-      "blob": "1b00bf648e547b346eafc1607a0bc44bfae07b93",
+      "commit": "583e68b71e79452719660e7c82d8f501d9867e97",
+      "blob": "eb618ce6662a888f048324e51bf7be04d4bb67ef",
       "sections": [
         "donde-se-escribe-en-legacy-backend"
       ]
@@ -154,8 +154,8 @@
     {
       "repo": "legacy-backend",
       "path": "Modules/Onboarding/App/Services/MobileOnboardingService.php",
-      "commit": "598dad3fb9375142f90534ac5f28669988f97604",
-      "blob": "b31258e6eb4738ad36a2456406c6df483bab5c58",
+      "commit": "583e68b71e79452719660e7c82d8f501d9867e97",
+      "blob": "cee0b3025a72feec76385622a128a228c376b3b1",
       "sections": [
         "donde-se-escribe-en-legacy-backend",
         "limites"
@@ -164,8 +164,8 @@
     {
       "repo": "legacy-backend",
       "path": "Modules/UsersV1/App/Repositories/UserRepository.php",
-      "commit": "dd1365e85b9cf825bc46991e0b513630c1a74da1",
-      "blob": "01aeea09ee2edf53ccbe4558562dae15bf3e26e2",
+      "commit": "583e68b71e79452719660e7c82d8f501d9867e97",
+      "blob": "a8beb9ccc46f363660fcfda83de633771ed2d889",
       "sections": [
         "donde-se-escribe-en-legacy-backend",
         "el-canal-se-escribe-una-sola-vez-el-backend-no"
@@ -174,8 +174,8 @@
     {
       "repo": "legacy-backend",
       "path": "app/Models/User.php",
-      "commit": "dd1365e85b9cf825bc46991e0b513630c1a74da1",
-      "blob": "0c0a94200d800005f15b218b4fc5d54dfab0eb71",
+      "commit": "583e68b71e79452719660e7c82d8f501d9867e97",
+      "blob": "e081215fbbfca86e7e35dade8ac765a938e7d528",
       "sections": [
         "el-canal-se-escribe-una-sola-vez-el-backend-no"
       ]
@@ -201,8 +201,8 @@
     {
       "repo": "legacy-backend",
       "path": "Modules/Onboarding/App/Services/UserRequestService.php",
-      "commit": "f633899b97c6a9193ea2b85f308d67e5373f5ad7",
-      "blob": "7c4fe204d7d1ec89717a25979bc271c5235c45c2",
+      "commit": "583e68b71e79452719660e7c82d8f501d9867e97",
+      "blob": "be54cd0b9b6bf75fead961ffa1f20c565e6ec704",
       "sections": [
         "las-dos-columnas-y-sus-valores"
       ]
@@ -246,8 +246,8 @@
     {
       "repo": "legacy-backend",
       "path": "Modules/Onboarding/App/Http/Controllers/OnboardingController.php",
-      "commit": "f633899b97c6a9193ea2b85f308d67e5373f5ad7",
-      "blob": "3547e299a2860e50cfecd850ae98f4f473ccb3e0",
+      "commit": "583e68b71e79452719660e7c82d8f501d9867e97",
+      "blob": "4c47b41465cbb4e62246e25cd278f986aa7a7a82",
       "sections": [
         "quien-declara-el-canal",
         "donde-se-escribe-en-legacy-backend"
@@ -256,8 +256,8 @@
     {
       "repo": "legacy-backend",
       "path": "Modules/Onboarding/App/Services/DynamicFormsService.php",
-      "commit": "dd1365e85b9cf825bc46991e0b513630c1a74da1",
-      "blob": "71eba7cf836cdc62aa360a41f3897b084390548f",
+      "commit": "583e68b71e79452719660e7c82d8f501d9867e97",
+      "blob": "e7426e14a6318dace70b9a19c84ff5932ebfb193",
       "sections": [
         "donde-se-escribe-en-legacy-backend"
       ]
