@@ -2,7 +2,7 @@
   "version": 1,
   "title": "Cómo entra y se aplica un pago CreditopX",
   "summary": "La cascada del pago mínimo, qué se hace con el sobrante (pago total, abono o retenido), la idempotencia por transacción y cómo llega el pago por Wompi (intención, webhook, vista previa pública y su token, consulta de estado), la cuota inicial, el pago que el comercio registra en su caja (quién ve «Registrar pago») y la caja de Pullman, en los dos monolitos.",
-  "reviewedAt": "2026-12-10T18:54:33+00:00",
+  "reviewedAt": "2026-12-10T15:10:00-05:00",
   "sources": [
     {
       "repo": "legacy-backend",
@@ -19,7 +19,7 @@
     {
       "repo": "legacy-application",
       "path": "app/Http/Controllers/Admin/CreditopXPaymentController.php",
-      "commit": "cb3e2f5418bfca5bdd40bbb221a02df098f2ba1a",
+      "commit": "ed2a74fbfa494eb41e2b9d61c38442943f68e14d",
       "blob": "a97b15050b85c026c3a2d5da2545aa0be1624139",
       "sections": [
         "dos-motores-con-la-misma-cascada",
@@ -27,7 +27,8 @@
         "que-pasa-con-el-sobrante",
         "un-cobro-de-pasarela-se-acredita-una-sola-vez",
         "pago-en-caja-de-pullman",
-        "limites"
+        "limites",
+        "el-comercio-registra-el-pago-en-su-caja"
       ]
     },
     {
@@ -507,6 +508,60 @@
       "path": "Modules/Backoffice/App/Services/MerchantSectionsService.php",
       "commit": "9f0ec00577cd6e3c43ba0613bdd9c287070587b9",
       "blob": "e18ce55f61fb01c40cbccaf29d282a757eb0407d",
+      "sections": [
+        "el-comercio-registra-el-pago-en-su-caja"
+      ]
+    },
+    {
+      "repo": "legacy-application",
+      "path": "app/Models/CreditopXPaymentRegister.php",
+      "commit": "ed2a74fbfa494eb41e2b9d61c38442943f68e14d",
+      "blob": "81ef8599b44ce856f467f2c1f3415bc612aa400e",
+      "sections": [
+        "el-comercio-registra-el-pago-en-su-caja"
+      ]
+    },
+    {
+      "repo": "legacy-application",
+      "path": "app/Models/User.php",
+      "commit": "ed2a74fbfa494eb41e2b9d61c38442943f68e14d",
+      "blob": "70ab0dea0cd5b4aec4b38575a4012edece095826",
+      "sections": [
+        "el-comercio-registra-el-pago-en-su-caja"
+      ]
+    },
+    {
+      "repo": "legacy-application",
+      "path": "app/Models/UserRequest.php",
+      "commit": "ed2a74fbfa494eb41e2b9d61c38442943f68e14d",
+      "blob": "641b99d66d517012c7bd8d4470211563abffc699",
+      "sections": [
+        "el-comercio-registra-el-pago-en-su-caja"
+      ]
+    },
+    {
+      "repo": "legacy-application",
+      "path": "app/Exports/PaymentCollectReportExport.php",
+      "commit": "ed2a74fbfa494eb41e2b9d61c38442943f68e14d",
+      "blob": "6497bf8874e1ea92006d61d7ea8044dafeb94159",
+      "sections": [
+        "el-comercio-registra-el-pago-en-su-caja"
+      ]
+    },
+    {
+      "repo": "legacy-application",
+      "path": "app/Exports/CollectionReportExport.php",
+      "commit": "ed2a74fbfa494eb41e2b9d61c38442943f68e14d",
+      "blob": "cbb1ba6bd2f6faf70e5c6d5cc6ddcdfcbcafeb81",
+      "sections": [
+        "el-comercio-registra-el-pago-en-su-caja"
+      ]
+    },
+    {
+      "repo": "legacy-backend",
+      "path": "app/Models/UserRequest.php",
+      "commit": "9f0ec00577cd6e3c43ba0613bdd9c287070587b9",
+      "blob": "27b316cbae7a59618702c71a754bba40482ed442",
       "sections": [
         "el-comercio-registra-el-pago-en-su-caja"
       ]

@@ -228,6 +228,27 @@ registrar le manda un código al cliente para que lo confirme; se lo saltan quie
 y la entidad 160 (fijo en el código). El registro aplica el pago con `processPayment` (la misma cascada de arriba);
 para la entidad 77 va por el camino pendiente de la caja de Pullman (abajo).
 
+### Qué queda registrado y qué no hace el sistema con eso
+
+El registro desde el portal no le pasa el medio de pago elegido en el diálogo a `processPayment`: el pago queda en
+`creditop_x_payment_register` con `payment_method = 'Cajas'` (lo que toma cualquier pago con usuario que registra;
+sin él, `'PSE'`). Con él quedan tres datos de sucursal y de persona:
+
+- `allied_branch_id`: la sucursal **del crédito** (si el crédito no tiene, 17);
+- `received_by_user_id`: el usuario que lo registró;
+- `received_allied_branch_id`: la sucursal **propia de ese usuario** (`User::ownAlliedBranchId`), que puede no ser la del crédito.
+
+`'Caja comercio'` es otra cosa: la cuota inicial pagada en la tienda (`STORE_INITIAL_FEE_METHOD`, `payment_type_id = 7`).
+
+**Ningún código de los dos monolitos liquida esos pagos con el comercio.** Nadie calcula una comisión sobre lo
+recaudado ni un giro o un cobro al comercio a partir de `'Cajas'`: fuera de aplicar el pago y emitir el comprobante,
+ese valor sólo lo leen las vistas del detalle y el comando de pendientes de Pullman. La única comisión guardada es
+`lenders_by_allieds.comission_percentage` (comercio × entidad), y `UserRequest::getCommissionValueAttribute` la aplica
+sobre el **monto del crédito** (`final_amount`), no sobre lo recaudado. Lo que sí hay son los reportes de recaudo del
+admin: `PaymentCollectReportExport` (medio de pago y referencia por pago; su «Monto retenido» es lo pagado que no se
+aplicó a nada) y `CollectionReportExport` («Punto de venta donde se recibió» y el asesor que lo recibió). Si la plata
+recibida en caja se concilia con el comercio, se hace fuera del sistema con esos reportes.
+
 ## Pago en caja de Pullman
 
 Sólo existe en application. El asesor registra el pago: se busca el pedido «credipullman» del cliente
