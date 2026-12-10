@@ -13,12 +13,14 @@
 //  · EL LIENZO LIBRE (2026-12-08, Miguel: «sí, el lienzo libre»): con baldosas, el editor de la fachada de delante abre en color libre; un
 //    color que NO está en la paleta, un trazo con el ratón de verdad, y se guarda solo: la pieza pasa a WebP con baldosas del editor, la
 //    nueva llega al 3D al salir; y sin la reserva, el servidor no deja pintar (403);
+//  · QUE SOBREVIVA (2026-12-10, Miguel: «que sobreviva»): guardar con paleta encima de lo libre no lo pisa —el servidor salta esas paredes—,
+//    y al rehacer la pieza desde cero (servidor apagado, sin índice: lo mismo que otra base del plano) lo libre sigue ahí;
 //  · otra pared guardada y el servidor apagado: al volver a prender, sin baldosas.json, las rehace DE LO GUARDADO con esa pared adentro.
 // Uso: node --import ./harness/pruebas/registrar-cache.mjs harness/pruebas/validar-baldosas-vivas.mjs [--captura=<png>]
 import {createServer} from 'vite';
 import net from 'node:net';
 import {abrirNavegador} from './navegador.mjs';
-import {mkdtempSync,rmSync,writeFileSync,readdirSync} from 'node:fs';import {tmpdir} from 'node:os';import {fileURLToPath} from 'node:url';import {dirname,join} from 'node:path';
+import {mkdtempSync,rmSync,writeFileSync,readdirSync} from 'node:fs';import {inflateSync} from 'node:zlib';import {tmpdir} from 'node:os';import {fileURLToPath} from 'node:url';import {dirname,join} from 'node:path';
 
 export const VER_MAX=3;
 const A=process.argv.slice(2),CAPTURA=A.find(a=>a.startsWith('--captura='))?.slice(10),RAIZ=join(dirname(fileURLToPath(import.meta.url)),'../..');
@@ -27,6 +29,8 @@ const espera=ms=>new Promise(r=>setTimeout(r,ms)),libre=()=>new Promise(r=>{cons
 const DATOS=mkdtempSync(join(tmpdir(),'mycity-datos-'));process.env.MYCITY_DATOS=DATOS;process.env.MYCITY_BALDOSAS_GRACIA='1500';
 process.on('exit',()=>{try{rmSync(DATOS,{recursive:true,force:true});}catch{}});/* (también si se corta: no deja la carpeta en /tmp) */
 // (el disco contra el índice: lo que sobra —baldosas que nadie nombra— y lo que falta —nombradas que no están—)
+// (cuántos píxeles de un color tiene el original de una pieza —lo libre pintado con #12a4ff—)
+const azules=async(base,pz)=>{const r=await fetch(`${base}/api/baldosas/original?ciudad=1|3&pieza=${encodeURIComponent(pz)}`);if(!r.ok)return null;const b=inflateSync(Buffer.from(await r.arrayBuffer())),d=b.subarray(8);let n=0;for(let i=0;i<d.length;i+=4)if(d[i]===0x12&&d[i+1]===0xa4&&d[i+2]===0xff&&d[i+3])n++;return n;};
 const disco=I=>{const dir=join(DATOS,'pieles','1-3','b'),vivas=new Set();for(const [id,e] of Object.entries(I.piezas||{}))for(const f of I.niveles){const ni=Math.ceil(Math.ceil(e.cols/f)/I.lado);
   String(e.b[f]||'').split(',').forEach((v,idx)=>{if(v)vivas.add(`${id}-${f}-${idx%ni}-${Math.floor(idx/ni)}.${v}${v.includes('.')?'':'.'+(e.ext||I.ext||'png')}`);});}
  const hay=readdirSync(dir).filter(a=>/\.(png|webp)$/.test(a)),h=new Set(hay),sobran=hay.filter(a=>!vivas.has(a)),faltan=[...vivas].filter(a=>!h.has(a));return {hay:hay.length,vivas:vivas.size,sobran:sobran.length,faltan:faltan.length,ej:[...sobran,...faltan].slice(0,2)};};
@@ -111,7 +115,14 @@ try{const PUERTO=await libre();servidor=await levantar(PUERTO);const base=`http:
    await espera(600);if(CAPTURA)writeFileSync(CAPTURA.replace(/\.png$/,'-libre.png'),Buffer.from(await p.captura(),'base64'));
    // (sin la reserva —ya soltada—, el servidor no deja)
    const sin=await fetch(`${base}/api/baldosas/libre`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({ciudad:'1|3',usuario:'prueba-baldosas',diseno:ab.diseno,pieza:pz,x:0,y:0,w:2,h:2,rgba:Buffer.alloc(16,255).toString('base64')})});R.libre.sinReserva=sin.status;
-   if(sin.status!==403)falla('sin la reserva, el servidor dejó pintar libre',{status:sin.status,txt:(await sin.text()).slice(0,120)});}}
+   if(sin.status!==403)falla('sin la reserva, el servidor dejó pintar libre',{status:sin.status,txt:(await sin.text()).slice(0,120)});
+   // (guardar con paleta encima de lo libre —el mismo pedido del juego, en todas las paredes de la fachada—: se saltan las libres)
+   const az0=await azules(base,pz);R.libre.azules=az0;if(!(az0>0))falla('lo libre no quedó en el original de la pieza',{az0});
+   const pal=JSON.parse(await p.evaluar(`(async()=>{${PARED}const w0=d.paredesTodas().find(w=>w.numero===${JSON.stringify(R.pared.numero)}),ws=d.paredesTodas().filter(w=>w.clase==='exterior'&&w.lote===w0.lote&&w.codigo===w0.codigo&&!w.plano);
+    const L=w=>{const {lienzoDe,vacio,pintar,mascaraDe,aTexto,huellaDePared}={...window.__g};return null;};const cambios={};const G=await import('/src/engine/grafiti.js');for(const w of ws){const Lz=G.lienzoDe(w),g=G.vacio(Lz.cols,Lz.rows),M=G.mascaraDe(w);for(let f=0;f<Lz.rows;f++)for(let c=0;c<Lz.cols;c++)G.pintar(g,c,f,3,M);cambios[w.numero]={h:G.huellaDePared(w),cols:Lz.cols,rows:Lz.rows,t:G.aTexto(g)};}
+    const r=await api({cambios});await new Promise(r=>setTimeout(r,2500));return JSON.stringify({ok:!!r.ok,libres:r.libres||[],paredes:ws.length});})()`,{tiempo:30000}));
+   const az1=await azules(base,pz);R.libre.saltadas=pal.libres.length;R.libre.azulesTrasPaleta=az1;
+   if(!pal.libres.length)falla('guardar con paleta no saltó las paredes libres',pal);if(az1!==az0)falla('la paleta pisó lo libre',{az0,az1,pal});}}
  // (5) otra pared guardada, el servidor apagado y sin baldosas.json: al prender, las rehace de lo guardado
  const otra=JSON.parse(await p.evaluar(`(async()=>{${PARED}const w=d.paredesTodas().filter(w=>w.clase==='exterior'&&typeof w.lote==='number'&&!w.plano&&w.ancho>3)[5];const r=await guardar(w,6);await new Promise(r=>setTimeout(r,2500));return JSON.stringify({numero:w.numero,pieza:'F'+w.lote+'-'+w.codigo,ok:!!r.ok});})()`,{tiempo:30000}));
  await p.cerrar();await servidor.close();servidor=null;
@@ -120,11 +131,12 @@ try{const PUERTO=await libre();servidor=await levantar(PUERTO);const base=`http:
  if(!R.alDia)falla('al prender de nuevo, el índice guardado no tiene lo último que se pintó',{otra});if(R.disco2&&(R.disco2.sobran||R.disco2.faltan))falla('al prender de nuevo, el disco no es igual al índice',R.disco2);
  await servidor.close();servidor=null;rmSync(join(DATOS,'pieles','1-3','baldosas.json'),{force:true});
  servidor=await levantar(PUERTO);t=performance.now();const I1=await fetch(`${base}/pieles/1-3/baldosas.json`).then(r=>r.ok?r.json():null);R.msRehacer=Math.round(performance.now()-t);
+ if(R.libre?.azules){const az2=await azules(base,R.pared.pieza);R.libre.azulesRehecha=az2;if(az2!==R.libre.azules)falla('al rehacer la pieza desde cero, lo libre no sobrevivió',{antes:R.libre.azules,despues:az2});}
  const e1=I1?.piezas?.[otra.pieza];R.rehechas=e1?String(e1.b[1]).split(',').filter(Boolean).length:0;
  if(!otra.ok)falla('la base no guardó la otra pared',otra);if(!R.rehechas)falla('al prender de nuevo, las baldosas no salen de lo guardado',{otra,archivos:I1?.archivos});
  if(p.errores.length)falla('errores de la página',{e:[...new Set(p.errores)].slice(0,3)});}
 catch(e){falla('la prueba se cayó',{e:String(e?.stack||e).slice(0,400)});}
 finally{await nav?.cerrar();await servidor?.close();rmSync(DATOS,{recursive:true,force:true});}
-console.log(`baldosas vivas · el servidor hizo el índice de la ciudad (${R.piezas??'—'} piezas, vacías) en ${R.msIndice??'—'} ms · la pared ${R.pared?.numero??'—'} guardada por otro: ${R.baldosasPared??'—'} baldosas de ${R.pared?.pieza??'—'}, aviso a los ${R.aviso!=null?(R.aviso/1000).toFixed(2):'—'} s, en el atlas a los ${R.ve!=null?(R.ve/1000).toFixed(2):'—'} s (máximo ${VER_MAX}) · pedidos de paredes: ${R.pedidosParedes??'—'} (antes de editar, ${R.enteras??'—'} para traerla entera) · borrada, vacías a los ${R.borrada!=null?(R.borrada/1000).toFixed(2):'—'} s · repintada: ${R.repintada?`${R.repintada.durante} viejas durante la espera, ${R.repintada.despues} después (${R.repintada.vivas} vigentes)`:'—'} · lienzo libre: ${R.libre?`${R.libre.estado||'—'}, la pieza en ${R.libre.ext||'—'} (${R.libre.webp??'—'} baldosas del editor), en el 3D a los ${R.libre.ve!=null?(R.libre.ve/1000).toFixed(2)+' s':'—'} de salir, sin reserva ${R.libre.sinReserva??'—'}`:'—'} · borrada y pasada la espera, en el disco ${R.disco1?`${R.disco1.hay} baldosas, las ${R.disco1.vivas} del índice`:'—'}; al prender con el índice, ${R.alDia??'—'} de la otra pared y ${R.disco2?`${R.disco2.sobran} de más, ${R.disco2.faltan} de menos`:'—'} · al prender sin índice, rehechas de lo guardado en ${R.msRehacer??'—'} ms (${R.rehechas??'—'} baldosas de la otra pared)`);
+console.log(`baldosas vivas · el servidor hizo el índice de la ciudad (${R.piezas??'—'} piezas, vacías) en ${R.msIndice??'—'} ms · la pared ${R.pared?.numero??'—'} guardada por otro: ${R.baldosasPared??'—'} baldosas de ${R.pared?.pieza??'—'}, aviso a los ${R.aviso!=null?(R.aviso/1000).toFixed(2):'—'} s, en el atlas a los ${R.ve!=null?(R.ve/1000).toFixed(2):'—'} s (máximo ${VER_MAX}) · pedidos de paredes: ${R.pedidosParedes??'—'} (antes de editar, ${R.enteras??'—'} para traerla entera) · borrada, vacías a los ${R.borrada!=null?(R.borrada/1000).toFixed(2):'—'} s · repintada: ${R.repintada?`${R.repintada.durante} viejas durante la espera, ${R.repintada.despues} después (${R.repintada.vivas} vigentes)`:'—'} · lienzo libre: ${R.libre?`${R.libre.estado||'—'}, la pieza en ${R.libre.ext||'—'} (${R.libre.webp??'—'} baldosas del editor), en el 3D a los ${R.libre.ve!=null?(R.libre.ve/1000).toFixed(2)+' s':'—'} de salir, sin reserva ${R.libre.sinReserva??'—'}; ${R.libre.azules??'—'} px libres, con paleta encima ${R.libre.azulesTrasPaleta??'—'} (${R.libre.saltadas??'—'} paredes saltadas), rehecha desde cero ${R.libre.azulesRehecha??'—'}`:'—'} · borrada y pasada la espera, en el disco ${R.disco1?`${R.disco1.hay} baldosas, las ${R.disco1.vivas} del índice`:'—'}; al prender con el índice, ${R.alDia??'—'} de la otra pared y ${R.disco2?`${R.disco2.sobran} de más, ${R.disco2.faltan} de menos`:'—'} · al prender sin índice, rehechas de lo guardado en ${R.msRehacer??'—'} ms (${R.rehechas??'—'} baldosas de la otra pared)`);
 console.log(`fallas: ${[...fallas.values()].reduce((a,f)=>a+f.n,0)}`);for(const [k,f] of fallas)console.log(`  ${f.n}\t${k}\n${f.ej.map(e=>'        '+JSON.stringify(e)).join('\n')}`);
 process.exit(fallas.size?1:0);

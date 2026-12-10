@@ -16,6 +16,7 @@
 // el plano; acá sólo se valida la FORMA de lo que llega (número, huella, grilla, y que el texto llene esa grilla).
 import {DatabaseSync} from 'node:sqlite';
 import {mkdirSync} from 'node:fs';
+import {deflateSync,inflateSync} from 'node:zlib';
 import path from 'node:path';
 import {scryptSync,randomBytes,timingSafeEqual,createPublicKey,createVerify,generateKeyPairSync,createSign,createHash} from 'node:crypto';
 import {deTexto,aTexto,reducir,GRAFITI} from '../src/engine/grafiti.js';
@@ -39,6 +40,14 @@ export function revisar(numero,s){if(!ES.numero.test(String(numero)))return 'El 
  if(typeof s.t!=='string'||s.t.length>LIMITE.texto)return 'Lo pintado es demasiado largo.';const g=deTexto(s.t,s.cols,s.rows);if(!g)return 'Lo pintado no llena la grilla de esa pared.';
  for(let i=0;i<g.d.length;i++)if(g.d[i]>=GRAFITI.paleta.length)return 'Hay un color que no está en la paleta.';return null;}
 
+// (la tabla de lo libre y sus consultas: la usan abrir —guardar— y murales —borrador, publicar, ponerLibre—, que no comparten alcance)
+function crearLibre(db){
+ db.exec('CREATE TABLE IF NOT EXISTS libre(ciudad TEXT NOT NULL,numero TEXT NOT NULL,huella TEXT NOT NULL,cols INTEGER NOT NULL,rows INTEGER NOT NULL,datos BLOB NOT NULL,actualizada TEXT NOT NULL,PRIMARY KEY(ciudad,numero)) WITHOUT ROWID');
+ const QL={pone:db.prepare('INSERT INTO libre(ciudad,numero,huella,cols,rows,datos,actualizada) VALUES(?,?,?,?,?,?,?) ON CONFLICT(ciudad,numero) DO UPDATE SET huella=excluded.huella,cols=excluded.cols,rows=excluded.rows,datos=excluded.datos,actualizada=excluded.actualizada'),
+  quita:db.prepare('DELETE FROM libre WHERE ciudad=? AND numero=?'),una:db.prepare('SELECT huella,cols,rows,datos FROM libre WHERE ciudad=? AND numero=?'),todas:db.prepare('SELECT numero,huella,cols,rows,datos FROM libre WHERE ciudad=?'),hay:db.prepare('SELECT 1 FROM libre WHERE ciudad=? AND numero=?')};
+ const esLibre=(c,n)=>!!QL.hay.get(String(c),String(n)),deLibre=r=>r&&{h:r.huella,cols:r.cols,rows:r.rows,rgba:new Uint8Array(inflateSync(r.datos))};
+ return {QL,esLibre,deLibre};}
+const RAZON_LIBRE=n=>'La pared '+n+' tiene un lienzo libre: se pinta con el lienzo libre (o se borra ahí primero).';
 export function abrir(ruta,{plano=null,google=null}={}){if(ruta!==':memory:')mkdirSync(path.dirname(ruta),{recursive:true});const db=new DatabaseSync(ruta);
  db.exec(`PRAGMA journal_mode=WAL;
   CREATE TABLE IF NOT EXISTS ciudad(clave TEXT PRIMARY KEY,version TEXT NOT NULL,paredes INTEGER NOT NULL,actualizada TEXT NOT NULL);
@@ -60,6 +69,12 @@ export function abrir(ruta,{plano=null,google=null}={}){if(ruta!==':memory:')mkd
   CREATE TABLE IF NOT EXISTS cubo(usuario TEXT PRIMARY KEY,version INTEGER NOT NULL,datos TEXT NOT NULL,actualizado TEXT NOT NULL) WITHOUT ROWID;
   CREATE TABLE IF NOT EXISTS carro(ciudad TEXT NOT NULL,placa TEXT NOT NULL,usuario TEXT NOT NULL,ref TEXT NOT NULL,color TEXT NOT NULL,comprado TEXT NOT NULL,PRIMARY KEY(ciudad,placa)) WITHOUT ROWID;
   CREATE INDEX IF NOT EXISTS carro_de ON carro(ciudad,usuario);`);
+ // LO LIBRE, POR PARED (2026-12-10, Miguel: «que sobreviva» —el lienzo libre se perdía si cambiaba la base del plano, porque las piezas se
+ // rehacían de la paleta, y una pared de paleta guardada encima lo pisaba—): lo pintado con el lienzo libre (servidor/pieles.mjs pintarLibre)
+ // se guarda acá pared por pared, con su huella —como lo de paleta—, en RGBA comprimido. Es LO QUE VALE de esa pared: al pintarla libre se
+ // le quita lo de paleta, y mientras tenga lo libre, la paleta no la pisa (borrador, publicar y guardar dicen por qué). Borrada entera en el
+ // lienzo libre, la fila se va y la pared vuelve a quedar para la paleta.
+ const {QL,esLibre}=crearLibre(db);
  // (la pared publicada sabe de qué diseño es y en qué versión va: un borrador hecho sobre otra versión no se publica encima)
  for(const c of ['diseno INTEGER','version INTEGER NOT NULL DEFAULT 0'])try{db.exec('ALTER TABLE pared ADD COLUMN '+c);}catch{}
  const q={ciudad:db.prepare('SELECT version,paredes,actualizada FROM ciudad WHERE clave=?'),paredes:db.prepare('SELECT numero,huella,cols,rows,datos FROM pared WHERE ciudad=?'),una:db.prepare('SELECT numero,huella,cols,rows,datos FROM pared WHERE ciudad=? AND numero=?'),
@@ -81,13 +96,13 @@ export function abrir(ruta,{plano=null,google=null}={}){if(ruta!==':memory:')mkd
    return {ciudad:clave,version:c?.version||null,total:c?.paredes||0,paredes,huerfanas:q.huerfanas.get(clave).n};},
   // Un pedido: {version?, total?, cambios: {numero: pared | null (borrar)}, mudadas: [{de, a}], huerfanas: [numero]}.
   // Todo o nada: si una pared viene mal, no se guarda ninguna.
-  guardar(clave,{version=null,total=0,cambios={},mudadas=[],huerfanas=[]}={},ahora=new Date().toISOString()){
+  guardar(clave,{version=null,total=0,cambios={},mudadas=[],huerfanas=[],reemplazarLibre=false}={},ahora=new Date().toISOString()){
    if(!ES.ciudad.test(String(clave)))return {ok:false,razon:'Esa ciudad no es válida.'};if(version!=null&&!ES.version.test(String(version)))return {ok:false,razon:'La versión no es válida.'};
-   const E=Object.entries(cambios||{});if(E.length+mudadas.length+huerfanas.length>LIMITE.cambios)return {ok:false,razon:'Demasiadas paredes en un pedido.'};
+   const saltadas=[],E=Object.entries(cambios||{}).filter(([n,s])=>{if(s!==null&&esLibre(clave,n)&&!reemplazarLibre){saltadas.push(n);return false;}return true;});/* (las libres no se pisan: se saltan —todo o nada sería que una copia vieja del plano 2D no guardara nada—) */if(E.length+mudadas.length+huerfanas.length>LIMITE.cambios)return {ok:false,razon:'Demasiadas paredes en un pedido.'};
    for(const [n,s] of E)if(s!==null){const mal=revisar(n,s);if(mal)return {ok:false,razon:mal,numero:n};}else if(!ES.numero.test(n))return {ok:false,razon:'El número de pared no tiene 10 cifras.',numero:n};
    for(const m of mudadas)if(!ES.numero.test(String(m?.de))||!ES.numero.test(String(m?.a)))return {ok:false,razon:'Una mudanza no es válida.'};
    for(const n of huerfanas)if(!ES.numero.test(String(n)))return {ok:false,razon:'Una huérfana no es válida.'};
-   const antes=q.ciudad.get(clave)?.version||null,r={ok:true,guardadas:0,borradas:0,mudadas:0,apartadas:0};
+   const antes=q.ciudad.get(clave)?.version||null,r={ok:true,guardadas:0,borradas:0,mudadas:0,apartadas:0,...(saltadas.length?{libres:saltadas}:{})};
    db.exec('BEGIN');try{
     // (primero se apartan y se sacan las que dejan su número: una mudanza puede caer en un número que otra deja libre)
     for(const n of huerfanas){const p=q.una.get(clave,n);if(!p)continue;q.aparta.run(clave,n,p.huella,p.cols,p.rows,p.datos,antes,ahora);q.quita.run(clave,n);r.apartadas++;}
@@ -183,7 +198,7 @@ export function googleSimulado(){const par=generateKeyPairSync('rsa',{modulusLen
    const correo=c.includes('@')?c:c+'@'+SIMULADO.dominio,nombre=correo.split('@')[0],s=Math.floor(ahora/1000),a=u64({alg:'RS256',kid,typ:'JWT'})+'.'+u64({iss:GOOGLE.emisores[1],aud:SIMULADO.clientId,sub:'sim-'+createHash('sha256').update(correo).digest('hex').slice(0,20),given_name:nombre[0].toUpperCase()+nombre.slice(1),iat:s,exp:s+SIMULADO.duraSeg});
    return {ok:true,credential:a+'.'+createSign('RSA-SHA256').update(a).sign(par.privateKey).toString('base64url'),cuenta:correo};}};}
 export const CUENTA={claveMin:6,claveMax:200,intentos:5,esperaMin:5,sesionDias:60};
-function murales(db,q,plano,pixeles,google=null,avisa=st=>st){
+function murales(db,q,plano,pixeles,google=null,avisa=st=>st){const {QL,esLibre,deLibre}=crearLibre(db);
  const Q={diseno:db.prepare('SELECT * FROM diseno WHERE id=?'),nuevo:db.prepare("INSERT INTO diseno(ciudad,autor,titulo,estado,paredes,privado,creado) VALUES(?,?,?,'borrador',?,?,?)"),
   publicados:db.prepare("SELECT * FROM diseno WHERE ciudad=? AND estado='publicado'"),deMio:db.prepare("SELECT * FROM diseno WHERE ciudad=? AND autor=? AND estado='borrador'"),
   reserva:db.prepare('SELECT * FROM reserva WHERE ciudad=? AND numero=?'),reservas:db.prepare('SELECT * FROM reserva WHERE ciudad=? AND vence>?'),
@@ -279,10 +294,17 @@ function murales(db,q,plano,pixeles,google=null,avisa=st=>st){
   // Guarda lo pintado del borrador (y renueva la reserva). {ciudad, usuario, diseno, cambios: {numero: {h, cols, rows, t}}}
   borrador(o,ahora=new Date().toISOString()){const mal=base(o);if(mal)return {ok:false,razon:mal};const d=fila(Q.diseno.get(o.diseno|0));
    if(!d||d.autor!==o.usuario||d.estado!=='borrador')return {ok:false,razon:'Ese borrador no es tuyo.'};const P=delPlano(o.ciudad,d.paredes);if(P.razon)return {ok:false,razon:P.razon};
-   for(const [n,s] of Object.entries(o.cambios||{})){if(!d.paredes.includes(n))return {ok:false,razon:'La pared '+n+' no es de este diseño.'};const e=revisar(n,s);if(e)return {ok:false,razon:e,numero:n};}
+   for(const [n,s] of Object.entries(o.cambios||{})){if(!d.paredes.includes(n))return {ok:false,razon:'La pared '+n+' no es de este diseño.'};const e=revisar(n,s);if(e)return {ok:false,razon:e,numero:n};if(esLibre(o.ciudad,n)&&pixeles(s))return {ok:false,razon:RAZON_LIBRE(n),numero:n,libre:true};}
    return tx(()=>{const conflictos=d.paredes.map(n=>choque(o.ciudad,n,o.usuario,d.id,ahora,d.privado)).filter(Boolean);if(conflictos.length)return {ok:false,razon:'Perdiste la reserva de alguna pared.',conflictos};
     for(const [n,s] of Object.entries(o.cambios||{}))Q.bor_pone.run(d.id,n,s.h,s.cols,s.rows,s.t);if(typeof o.titulo==='string'&&o.titulo.trim())Q.titulo.run(o.titulo.trim().slice(0,DISENO.titulo),d.id);/* (el título se cambia en el editor) */
     reservar(o.ciudad,d,o.usuario,ahora);return {ok:true,reservaHasta:vence(ahora)};});},
+  // LO LIBRE DE UNA CIUDAD O DE UNA PARED: {numero: {h, cols, rows, rgba}} / {h, cols, rows, rgba} | null; ponerLibre(ciudad, numero, s | null):
+  // s —{h, cols, rows, rgba}— la guarda y le quita lo de paleta (eso avisa la pared, como cualquier escritura); null —borrada entera— la saca
+  libres(clave){const out={};for(const r of QL.todas.all(String(clave)))out[r.numero]=deLibre(r);return out;},
+  libreDe(clave,n){return deLibre(QL.una.get(String(clave),String(n)))||null;},
+  ponerLibre(clave,n,s,ahora=new Date().toISOString()){if(!ES.ciudad.test(String(clave))||!ES.numero.test(String(n)))return {ok:false,razon:'Esa pared no es válida.'};
+   return tx(()=>{if(!s){QL.quita.run(String(clave),String(n));return {ok:true,borrada:true};}
+    QL.pone.run(String(clave),String(n),String(s.h),s.cols|0,s.rows|0,deflateSync(Buffer.from(s.rgba.buffer,s.rgba.byteOffset,s.rgba.length)),ahora);if(q.una.get(String(clave),String(n)))q.quita.run(String(clave),String(n));return {ok:true};});},
   // EL LIENZO LIBRE (2026-12-08, Miguel: «sí, el lienzo libre» —servidor/pieles.mjs POST /api/baldosas/libre—): ¿puede este usuario pintar
   // ahora las paredes de este diseño? Lo mismo que revisa un borrador —quién es, que el diseño sea suyo y en borrador, que no haya perdido la
   // reserva— y la renueva. {ciudad, usuario, token, diseno} → {ok, paredes: [numero]} | {ok: false, razon}
@@ -294,6 +316,7 @@ function murales(db,q,plano,pixeles,google=null,avisa=st=>st){
   publicar(o,ahora=new Date().toISOString()){const mal=base(o);if(mal)return {ok:false,razon:mal};const d=fila(Q.diseno.get(o.diseno|0));
    if(!d||d.autor!==o.usuario||d.estado!=='borrador')return {ok:false,razon:'Ese borrador no es tuyo.'};const B=Q.bor.all(d.id);
    if(!B.some(b=>pixeles({t:b.datos,cols:b.cols,rows:b.rows})))return {ok:false,razon:'El borrador está vacío.'};
+   {const l=B.find(b=>esLibre(o.ciudad,b.numero)&&pixeles({t:b.datos,cols:b.cols,rows:b.rows}));if(l)return {ok:false,razon:RAZON_LIBRE(l.numero),numero:l.numero,libre:true};}/* (un borrador de antes de que la pared fuera libre) */
    {const P=delPlano(o.ciudad,d.paredes),aj=P.ws?ajenas(o.ciudad,P.ws,o.usuario):[];if(aj.length)return {ok:false,razon:'Esa propiedad es de '+aj[0].dueno+': sólo su dueño la pinta.',conflictos:aj};}
    return tx(()=>{const conflictos=d.paredes.map(n=>choque(o.ciudad,n,o.usuario,d.id,ahora,d.privado)).filter(Boolean);if(conflictos.length)return {ok:false,razon:'Hay paredes que no se pueden pintar ahora.',conflictos};
     const tocados=new Map();

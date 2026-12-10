@@ -204,7 +204,13 @@ export function crearBaldosasVivas({datos,escribe=false,piezasDe=null,pintura=nu
   const r=pintura().reservaDe({ciudad:clave,usuario,token,diseno});if(!r.ok)return {ok:false,razon:r.razon};const mias=new Set(r.paredes),mascara=new Uint8Array(w*h);let hay=0;
   for(const pa of C.porPared.values()){if(pa.pieza!==pieza||!mias.has(String(pa.numero)))continue;
    for(let f=0;f<pa.rows;f++){const yy=pa.f0+f-y;if(yy<0||yy>=h)continue;for(let c=0;c<pa.cols;c++){const xx=pa.c0+c-x;if(xx<0||xx>=w||!pa.mascara[f*pa.cols+c])continue;mascara[yy*w+xx]=1;hay++;}}}
-  if(!hay)return {ok:false,razon:'Esa parte no es de tus paredes.'};return {ok:true,...pintar(clave,pieza,{x,y,w,h,rgba,mascara,codificadas})};}
+  if(!hay)return {ok:false,razon:'Esa parte no es de tus paredes.'};const res=pintar(clave,pieza,{x,y,w,h,rgba,mascara,codificadas});
+  // (y lo libre de cada pared tocada, a la base —lo que vale si la pieza se rehace: otra base del plano, o sin índice—; vacía, se saca)
+  const M=leerMaestro(path.join(C.dir,BALDOSAS.carpeta),pieza);let paredes=0;
+  for(const pa of C.porPared.values()){if(pa.pieza!==pieza||!mias.has(String(pa.numero)))continue;if(pa.c0>=x+w||pa.c0+pa.cols<=x||pa.f0>=y+h||pa.f0+pa.rows<=y)continue;
+   const o=new Uint8Array(pa.cols*pa.rows*4);let algo=false;for(let f=0;f<pa.rows;f++)for(let c=0;c<pa.cols;c++){if(!pa.mascara[f*pa.cols+c])continue;const m=((pa.f0+f)*M.cols+pa.c0+c)*4;if(!M.rgba[m+3])continue;o.set(M.rgba.subarray(m,m+4),(f*pa.cols+c)*4);algo=true;}
+   pintura().ponerLibre(clave,String(pa.numero),algo?{h:pa.h,cols:pa.cols,rows:pa.rows,rgba:o}:null);paredes++;}
+  return {ok:true,...res,paredes};}
  function pintar(clave,id,{x,y,w,h,rgba,mascara=null,codificadas=null}){/* (mascara: w × h, sólo se pega donde es 1 —una pared dentro de su fachada no pisa a la de al lado—) */const carpeta=carpetaCiudad(clave),C=ciudad(carpeta);if(!C)throw Error('esa ciudad no tiene baldosas');const e=C.I.piezas[id];if(!e)throw Error('no hay esa pieza');
   const M=leerMaestro(path.join(C.dir,BALDOSAS.carpeta),id);if(!M)throw Error('esa pieza no tiene original');if(!(w>0&&h>0)||rgba.length!==w*h*4)throw Error('el rectángulo no cuadra');
   const r=pegar(M,{x,y,w,h,rgba,mascara});if(!r)throw Error('el rectángulo cae fuera de la pieza');
@@ -243,11 +249,13 @@ export function crearBaldosasVivas({datos,escribe=false,piezasDe=null,pintura=nu
  // (una pared guardada → sus RGBA y su máscara, en el tamaño de su parte; borrada u otra huella: todo transparente)
  const rgbaDe=(parte,r)=>{const n=parte.cols*parte.rows,o=new Uint8Array(n*4);if(!r||r.h!==parte.h||r.cols!==parte.cols||r.rows!==parte.rows)return o;const g=deTexto(r.t,r.cols,r.rows);if(!g)return o;
   for(let k=0;k<n;k++){const c=GRAFITI.paleta[g.d[k]];if(!g.d[k]||!c)continue;o[k*4]=parseInt(c.slice(1,3),16);o[k*4+1]=parseInt(c.slice(3,5),16);o[k*4+2]=parseInt(c.slice(5,7),16);o[k*4+3]=255;}return o;};
+ // (lo que vale en una pared: lo libre si lo tiene —con su huella y su tamaño—, si no lo de paleta. servidor/pintura.mjs «lo libre, por pared»)
+ const fuente=(pa,r,l)=>l&&l.h===pa.h&&l.cols===pa.cols&&l.rows===pa.rows&&l.rgba.length===pa.cols*pa.rows*4?l.rgba:rgbaDe(pa,r);
  async function preparar(carpeta){let C=ciudad(carpeta);if(!piezasDe)return C;if(preparando.has(carpeta))return preparando.get(carpeta);
   const clave=carpeta.replace('-','|'),pr=(async()=>{const Z=await piezasDe(clave);if(!Z)return C;
    if(C&&(C.I.base==null||C.I.base===Z.version)){C.porPared??=Z.porPared;if(!C.huerfanas)barrerHuerfanas(C);return C;}/* (sin base: lo dejó una medición) */
-   const guardadas=pintura?.()?.leer(clave)?.paredes||{},t=performance.now();
-   const piezas=Z.piezas.map(P=>{const rgba=new Uint8Array(P.cols*P.rows*4);for(const pa of P.partes){const o=rgbaDe(pa,guardadas[pa.numero]);
+   const guardadas=pintura?.()?.leer(clave)?.paredes||{},libres=pintura?.()?.libres?.(clave)||{},t=performance.now();
+   const piezas=Z.piezas.map(P=>{const rgba=new Uint8Array(P.cols*P.rows*4);for(const pa of P.partes){const o=fuente(pa,guardadas[pa.numero],libres[pa.numero]);
      for(let f=0;f<pa.rows;f++)for(let c=0;c<pa.cols;c++){const l=f*pa.cols+c;if(o[l*4+3])rgba.set(o.subarray(l*4,l*4+4),((pa.f0+f)*P.cols+pa.c0+c)*4);}}
     return {id:P.id,lote:P.lote,cols:P.cols,rows:P.rows,rgba,muro:P.muro,u0:P.u0,vb:P.vb};});
    const I=await escribirBaldosasColor(datos,clave,piezas,{maestros:true,codificar:async()=>{throw Error('lo pintado en el juego no pasa de 255 colores');}});
@@ -256,7 +264,7 @@ export function crearBaldosasVivas({datos,escribe=false,piezasDe=null,pintura=nu
   preparando.set(carpeta,pr);return pr;}
  function alPintar(clave,numeros){const C=ciudades.get(carpetaCiudad(clave));if(!C?.porPared||!pintura)return [];const B=pintura(),out=[];
   const r=B.paredes(clave,numeros.filter(n=>C.porPared.has(String(n))))?.paredes||{};
-  for(const n of numeros){const pa=C.porPared.get(String(n));if(!pa)continue;const o=rgbaDe(pa,r[n]);
+  for(const n of numeros){const pa=C.porPared.get(String(n));if(!pa)continue;const o=fuente(pa,r[n],B.libreDe?.(clave,n));
    try{out.push(...pintar(clave,pa.pieza,{x:pa.c0,y:pa.f0,w:pa.cols,h:pa.rows,rgba:o,mascara:pa.mascara}).c);}catch(e){out.push(['error',String(e?.message||e)]);}}
   return out;}
  // (para medir: lo del disco de una ciudad)
