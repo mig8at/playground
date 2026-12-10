@@ -9,10 +9,12 @@
 //    funciones de la obra: agregar, cambiar, quitar, usado). Lo que se agrega queda también como «mi paleta» (lib/miPaleta.js).
 //  · LA PUNTA (2026-12-10, «en vez de grueso de lápiz, una figura… el cuadrado, el círculo y el triángulo, y darle un tamaño»): su figura
 //    (forma) y su tamaño en píxeles de 5 cm (grosor), con el deslizador; sobre la pared, con [ y ] o Alt + la rueda.
+//  · LA FIGURA (2026-12-10, «que se puedan mover y redimensionar las figuras sobre la pared»): la herramienta Figura deja una figura
+//    encima de la pared que se mueve y se agranda antes de pintarla (views/demo/obra.js); mientras está, su tamaño y «Aplicar» / «Cancelar».
 import {ref,computed,watch} from 'vue';
 const props=defineProps({obra:{type:Object,required:true},pincel:{type:Number,default:3},grosor:{type:Number,default:1},herramienta:{type:String,default:'lapiz'},forma:{type:String,default:'cuadrado'},paleta:{type:Array,default:()=>[]},colores:{type:Object,default:null},tamanoMax:{type:Number,default:64}});
-const emit=defineEmits(['update:pincel','update:grosor','update:herramienta','update:forma','deshacer','rehacer','borrar','grilla','listo','publicar']);
-const HERR=[['lapiz','Lápiz','B'],['aerosol','Aerosol','R'],['borrador','Borrador','E'],['balde','Balde','G'],['gotero','Gotero','I'],['mano','Girar','H']];
+const emit=defineEmits(['update:pincel','update:grosor','update:herramienta','update:forma','deshacer','rehacer','borrar','grilla','listo','publicar','aplicar-figura','cancelar-figura']);
+const HERR=[['lapiz','Lápiz','B'],['figura','Figura','F'],['aerosol','Aerosol','R'],['borrador','Borrador','E'],['balde','Balde','G'],['gotero','Gotero','I'],['mano','Girar','H']];
 const FORMAS=[['cuadrado','Cuadrado'],['circulo','Círculo'],['triangulo','Triángulo']];
 const elegir=i=>{emit('update:pincel',i);if(props.herramienta!=='balde'&&props.herramienta!=='aerosol')emit('update:herramienta','lapiz');};
 
@@ -50,7 +52,10 @@ const cuantos=computed(()=>Math.max(0,props.paleta.length-1));
    <div class="fila"><button :disabled="!(pincel>0)" title="El elegido pasa a este color; lo pintado con él también cambia" @click="cambiar">Cambiar el elegido</button><button :disabled="!(pincel>0)||cuantos<2" title="Sólo si no está pintado" @click="quitar">Quitar el elegido</button></div>
    <small v-if="aviso" class="aviso">{{ aviso }}</small>
   </div>
-  <div class="tit"><span>Punta</span><small>{{ grosor }} px · {{ grosor*5 }} cm · [ ] o Alt + rueda</small></div>
+  <div v-if="herramienta==='figura'" class="figura"><template v-if="obra.figura"><b>Figura · {{ obra.figura.w }} × {{ obra.figura.h }} px</b><small>Arrastra por dentro para moverla y por una esquina para el tamaño (Mayús: sin deformarla).</small>
+    <div class="fila"><button class="si" title="Pintarla (Enter)" @click="$emit('aplicar-figura')">Aplicar · Enter</button><button title="Descartarla (Esc)" @click="$emit('cancelar-figura')">Cancelar · Esc</button></div></template>
+   <small v-else>Arrastra sobre una pared para dibujar la figura —o haz clic para ponerla del tamaño de la punta—; después la mueves, la agrandas y la aplicas.</small></div>
+  <div class="tit"><span>{{ herramienta==='figura'?'Figura':'Punta' }}</span><small>{{ grosor }} px · {{ grosor*5 }} cm · [ ] o Alt + rueda</small></div>
   <div class="formas"><button v-for="[id,t] in FORMAS" :key="id" :class="{on:forma===id}" :title="t" @click="$emit('update:forma',id)">
     <svg viewBox="0 0 20 20"><rect v-if="id==='cuadrado'" x="3" y="3" width="14" height="14" rx="1"/><circle v-else-if="id==='circulo'" cx="10" cy="10" r="7.5"/><path v-else d="M10 2.5L18 17H2z"/></svg>{{ t }}</button></div>
   <input class="tamano" type="range" min="1" :max="tamanoMax" :value="grosor" aria-label="Tamaño de la punta" @input="$emit('update:grosor',+$event.target.value)">
@@ -66,7 +71,7 @@ const cuantos=computed(()=>Math.max(0,props.paleta.length-1));
 .obra .cab{display:grid;gap:6px}.obra b{font:700 17px system-ui;color:var(--tx1,#fff)}.obra p{margin:0;font-size:13px;color:var(--tx3);line-height:1.4}
 .obra button{border:1px solid var(--borde);background:rgba(255,255,255,.08);color:var(--tx1,#fff);border-radius:8px;padding:6px 8px;font:600 13px system-ui;cursor:pointer}.obra button:disabled{opacity:.45;cursor:default}
 .obra button.on{border-color:#2ee88a;background:rgba(46,232,138,.2);color:#c9ffe3}
-.obra .herr{display:grid;grid-template-columns:repeat(3,1fr);gap:4px}.obra .herr button{padding:6px 2px;font-size:12px}
+.obra .herr{display:grid;grid-template-columns:repeat(4,1fr);gap:4px}.obra .herr button{padding:6px 2px;font-size:12px}
 .obra .tit{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:12px;color:var(--tx3)}.obra .tit small{font-size:11px;font-variant-numeric:tabular-nums}.obra .mas{padding:3px 9px;font-size:12px}
 .obra .paleta{display:grid;grid-template-columns:repeat(8,1fr);gap:4px}.obra .paleta button{height:24px;padding:0;border-radius:5px;border:1px solid rgba(255,255,255,.25)}.obra .paleta button.on{outline:2px solid #2ee88a;outline-offset:1px}
 .obra .selector{display:grid;gap:8px;padding:10px;border:1px solid var(--borde);border-radius:10px;background:rgba(0,0,0,.18)}
@@ -78,6 +83,7 @@ const cuantos=computed(()=>Math.max(0,props.paleta.length-1));
 .obra .aviso{font-size:12px;color:#ffd38a}
 .obra .formas{display:grid;grid-template-columns:repeat(3,1fr);gap:4px}.obra .formas button{display:flex;align-items:center;justify-content:center;gap:5px;padding:6px 2px;font-size:12px}.obra .formas svg{width:15px;height:15px;fill:currentColor}
 .obra .tamano{width:100%;accent-color:#2ee88a}
+.obra .figura{display:grid;gap:6px;padding:9px;border:1px solid rgba(46,232,138,.4);border-radius:10px;background:rgba(46,232,138,.07)}.obra .figura b{font-size:13px;color:#c9ffe3}.obra .figura small{font-size:12px;color:var(--tx3);line-height:1.35}.obra .figura .si{background:#2ee88a;color:#0f2a1d;border-color:#2ee88a}
 .obra .fila{display:flex;gap:6px}.obra .fila button{flex:1}
 .obra .cuenta{font-size:12px;color:var(--tx3)}
 .obra .botones{display:flex;gap:8px}.obra .botones button{flex:1;border-radius:9px;padding:8px;font-size:14px}.obra .botones .si,.obra .selector .si{background:#2ee88a;color:#0f2a1d;border-color:#2ee88a}

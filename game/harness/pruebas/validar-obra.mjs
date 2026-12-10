@@ -8,6 +8,9 @@
 //    el círculo y el triángulo, con su tamaño»): en el panel, «+ Color», el hexadecimal #123abc y «Agregar a mi paleta» suman un color;
 //    con él y la punta en círculo de 9 se pinta un trazo; el círculo tapa menos que el cuadrado y el triángulo menos que el círculo; cambiar
 //    el color repinta lo hecho; quitar uno pintado no se deja; al guardar y reabrir, la paleta y lo pintado con ella siguen;
+//  · LA FIGURA QUE SE MUEVE (2026-12-10, «que se puedan mover y redimensionar las figuras sobre la pared»): con la herramienta Figura,
+//    arrastrar dibuja un círculo que todavía no pinta; arrastrarlo por dentro lo mueve; tirar de una esquina lo agranda; Enter lo pinta;
+//    un clic pone uno del tamaño de la punta y Esc lo descarta sin pintar ni salir de la obra;
 //  · un edificio: abre con las mismas paredes que se pidieron —el lienzo sale del plano ENTERO: con el hueco coincidían 4 de 10— y se pinta;
 //  · la página no da ningún error. No deja nada tomado (usuario de prueba, y suelta sus borradores).
 // Uso: node harness/pruebas/validar-obra.mjs
@@ -44,6 +47,15 @@ try{const p=await nav.abrir('http://localhost:5181/ciudad?lugar=bogota&jugadores
   const d0=d.OBRA.en.dist0;for(let k=0;k<6;k++){cv.dispatchEvent(new WheelEvent('wheel',{deltaY:-100,clientX:R.left+tx,clientY:R.top+ty,bubbles:true,cancelable:true}));${W(20)}}o.rueda=+(d.orbitaDe().dist/d0).toFixed(2);
   // (sin plano 2D: ni el botón ni el editor —2026-12-10—)
   const n2=d.obra.n;o.sinPlano={boton:[...document.querySelectorAll('.obra button')].some(b=>/plano/i.test(b.textContent)),editor2d:!!document.querySelector('.herramientas'),verPlano:typeof d.OBRA.verPlano};
+  // (la figura que se mueve —antes que la paleta: así no pinta encima de lo que ésa cuenta—)
+  if(pt){const K=(code)=>{window.dispatchEvent(new KeyboardEvent('keydown',{code,key:code,bubbles:true}));window.dispatchEvent(new KeyboardEvent('keyup',{code,key:code,bubbles:true}));},arr=async(x0,y0,x1,y1)=>{E('pointerdown',x0,y0);for(let k=1;k<=8;k++){E('pointermove',x0+(x1-x0)*k/8,y0+(y1-y0)*k/8);${W(10)}}E('pointerup',x1,y1);${W(150)}};
+    d.OBRA.herramienta.value='figura';d.OBRA.forma.value='circulo';d.OBRA.pincel.value=5;const n0=d.obra.n,c5=()=>{let n=0;for(const v of d.OBRA.en.g.d)if(v===5)n++;return n;},a5=c5(),o2=o.figura={};
+    await arr(pt[0]-30,pt[1]-10,pt[0]+30,pt[1]+30);const F1=d.OBRA.figura;o2.creada=F1&&{w:F1.w,h:F1.h};o2.sinPintar=d.obra.n===n0;o2.panel=!!document.querySelector('.obra .figura b');
+    if(F1){const [cx,cy]=d.OBRA.pantallaFigura(-1);await arr(cx,cy,cx+25,cy+10);const F2=d.OBRA.figura;o2.mueve=!!F2&&(F2.c0!==F1.c0||F2.f0!==F1.f0)&&F2.w===F1.w&&F2.h===F1.h;
+     const [ex,ey]=d.OBRA.pantallaFigura(2);await arr(ex,ey,ex+25,ey+20);const F3=d.OBRA.figura;o2.agranda=!!F3&&F3.w>F2.w&&F3.h>F2.h&&F3.c0===F2.c0&&F3.f0===F2.f0;
+     K('Enter');${W(200)}o2.pinta=c5()-a5;/* (los píxeles de su color: pintar encima de algo ya pintado no sube la cuenta de pintados) */o2.trasEnter=d.OBRA.figura;
+     const n1=d.obra.n,b5=c5();E('pointerdown',pt[0],pt[1]);E('pointerup',pt[0],pt[1]);${W(150)}const F4=d.OBRA.figura;o2.clic=F4&&{w:F4.w,h:F4.h,punta:Math.max(4,d.OBRA.grosor.value)};K('Escape');${W(200)}o2.descarta=!d.OBRA.figura&&d.obra?.n===n1&&c5()===b5&&!!d.obra;}
+    d.OBRA.herramienta.value='lapiz';d.OBRA.forma.value='cuadrado';}
   // (la paleta y las figuras)
   {const pal0=d.OBRA.paleta.value.length;[...document.querySelectorAll('.obra button')].find(b=>b.textContent.includes('+ Color'))?.click();${W(200)}
    const hx=document.querySelector('.obra .hex input');if(hx){hx.value='#123abc';hx.dispatchEvent(new Event('input',{bubbles:true}));}${W(150)}[...document.querySelectorAll('.obra button')].find(b=>b.textContent.includes('Agregar a mi paleta'))?.click();${W(200)}
@@ -78,6 +90,8 @@ if(B.obra&&!(B.huecos>0))fallas.push('no se probó ningún hueco del edificio co
 if(C.paleta){const P=C.paleta;if(!P.selector||P.indice<1||P.despues!==P.antes+1||P.pincel!==P.indice)fallas.push('«+ Color» con el hexadecimal no agrega el color a la paleta (ni lo elige)');
  if(!(P.pintados>0))fallas.push('con el color nuevo y la punta en círculo, el trazo no pinta');if(!P.cambia)fallas.push('cambiar el color de la paleta no repinta lo hecho con él');if(P.quitarPintado)fallas.push('se dejó quitar un color pintado');
  if(!(P.reabre?.indice>0)||P.reabre.pintados!==P.pintados)fallas.push('al guardar y reabrir, la paleta propia o lo pintado con ella no siguen');}
+{const Fi=C.figura;if(!Fi)fallas.push('no se probó la figura que se mueve');else{if(!Fi.creada||!(Fi.creada.w>1&&Fi.creada.h>1)||!Fi.sinPintar||!Fi.panel)fallas.push('arrastrar con Figura no deja una figura sin pintar (con su panel)');if(!Fi.mueve)fallas.push('arrastrar la figura por dentro no la mueve');
+ if(!Fi.agranda)fallas.push('tirar de una esquina no agranda la figura');if(!(Fi.pinta>0)||Fi.trasEnter)fallas.push('Enter no pinta la figura');if(!Fi.clic||Fi.clic.w!==Fi.clic.punta||Fi.clic.h!==Fi.clic.punta)fallas.push('un clic con Figura no pone una del tamaño de la punta');if(!Fi.descarta)fallas.push('Esc no descarta la figura (o pinta, o sale de la obra)');}}
 const Pu=C.puntas;if(!Pu||!(Pu.circulo<Pu.cuadrado&&Pu.triangulo<Pu.circulo&&Pu.triangulo>0))fallas.push('las figuras de la punta no tapan lo que deberían (cuadrado > círculo > triángulo)');
 if(C.mira!=='casa')fallas.push(`la casa no se señala (${C.mira})`);if(!C.obra||!C.panel||C.editor2d)fallas.push('«Sí, pintar» no deja la casa en la obra 3D (o abre el plano 2D)');
 else{if(C.obra.paredes!==C.pedidas)fallas.push(`la obra de la casa trae ${C.obra.paredes} paredes de ${C.pedidas}`);if(!C.acostadas?.includes('techo')||!C.acostadas?.includes('terraza'))fallas.push('la obra de la casa no trae su techo y su terraza');
@@ -89,5 +103,6 @@ if(B.mira!=='edificio')fallas.push(`el edificio no se señala (${B.mira})`);else
 for(const e of r.errores||[])fallas.push('error de la página: '+e);
 console.log(`obra · casa: ${C.obra?.paredes??'—'} paredes (${(C.acostadas||[]).join(' y ')}), trazo ${C.trazo} px, balde ${C.balde} de ${C.techo}, rueda a ${C.rueda}, gotero ${C.gotero?.toma??'—'} (vio ${C.gotero?.visto??'—'}, ΔE ${C.goteroDE??'—'}), aerosol ${C.aerosol??'—'} px · edificio: ${B.obra??'—'} de ${B.pedidas??'—'} paredes, ${B.pinta} px, ${B.huecos??'—'} huecos probados y ${B.atraviesa??'—'} atravesados`);
 console.log(`  paleta: ${C.paleta?`${C.paleta.antes-1} → ${C.paleta.despues-1} colores con #123abc, ${C.paleta.pintados} px con la punta en círculo de 9, cambiar ${C.paleta.cambia?'repinta':'—'}, al reabrir ${C.paleta.reabre?.pintados??'—'} px`:'—'} · puntas de 9: cuadrado ${C.puntas?.cuadrado??'—'}, círculo ${C.puntas?.circulo??'—'}, triángulo ${C.puntas?.triangulo??'—'} px`);
+console.log(`  figura: ${C.figura?.creada?`${C.figura.creada.w}×${C.figura.creada.h} px sin pintar, se mueve ${C.figura.mueve?'sí':'no'}, crece ${C.figura.agranda?'sí':'no'}, Enter pinta ${C.figura.pinta} px, un clic ${C.figura.clic?.w}×${C.figura.clic?.h}, Esc ${C.figura.descarta?'la descarta':'—'}`:'—'}`);
 console.log(`fallas: ${fallas.length}`);for(const f of fallas)console.log('  '+f);
 process.exitCode=fallas.length?1:0;
