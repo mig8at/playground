@@ -23,7 +23,9 @@ jira_title: "Habilitar el botón de recaudo desde el backoffice"
 - [ ] Visto bueno de Oscar al diseño y a la única lectura en legacy-application (el botón no existe en otro lado; ver
   «Por qué igual se toca legacy-application»).
   Depende de: Oscar Rincón — alcance.
-- [ ] PR a `lab` de legacy-backend y frontend-monorepo (decisión de Miguel, 2026-12-10: lo del backoffice va a lab, sin PR
+- [ ] PR a `lab` de legacy-backend ([#2312](https://github.com/Creditop-SAS/legacy-backend/pull/2312)) y frontend-monorepo
+  ([#1723](https://github.com/Creditop-SAS/frontend-monorepo/pull/1723)), abiertos el 2026-12-10. Se mergea primero el
+  back con su migración y después el front (decisión de Miguel, 2026-12-10: lo del backoffice va a lab, sin PR
   a qa; el backoffice de dev le pega al legacy de lab). Ramas `feature/branch-payment-registration-lab`, armadas desde
   `origin/lab` con el commit de la tarea: el back chocó con `embedded_origination` (otra columna por sede que lab ya
   tiene) y se resolvió dejando las dos. Antes, Goldfish. Termina con los dos PR mergeados y la migración corrida en la
@@ -36,7 +38,7 @@ jira_title: "Habilitar el botón de recaudo desde el backoffice"
   Depende de: Oscar Rincón.
 - [ ] Ver el botón esconderse en pantalla en el portal del comercio (local o qa): hace falta un usuario de comercio con el
   permiso `register creditop x payments`; en local los usuarios del comercio de prueba no lo tienen.
-- [ ] PR de legacy-application a `develop` (ahí van los de ese repo; no va a lab: no es backoffice). La rama
+- [ ] PR de legacy-application a `develop` ([#434](https://github.com/Creditop-SAS/legacy-application/pull/434), abierto el 2026-12-10) (ahí van los de ese repo; no va a lab: no es backoffice). La rama
   `feature/branch-payment-registration` se pasó encima de `origin/develop` (2f8d3f3cc).
 - [ ] Llevar a `knowledge/` cómo se decide si un comercio ve «Registrar pago» (permiso, lista de comercios,
   `enable_collection`): hoy ningún tema lo cuenta.
