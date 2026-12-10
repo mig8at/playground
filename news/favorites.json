@@ -554,6 +554,46 @@
     "verdictWhy": "Empata con Timestral-209M en Sentinel (calibración y lo que marca) pero tarda 3,5 veces más en la CPU. Sigue el 209M; Chronos-3 se borró (Miguel, 2026-12-10). `-forecaster chronos3` pide volver a armar su venv."
   },
   {
+    "id": "ibm-granite/granite-docling-v2-2b",
+    "group": "tried",
+    "task": "image-text-to-text",
+    "params": 2683522544,
+    "license": "apache-2.0",
+    "mac": "yes",
+    "added": "2026-12-10",
+    "what": "Convierte la imagen de una página en DocLang: cada título, párrafo, tabla, fórmula o figura con su tipo, su caja y su orden de lectura. Se exporta a Markdown, HTML o JSON.",
+    "why": "Las coordenadas y las etiquetas cuestan un token cada una. Según el autor, el error de edición baja de 23,3 % (Granite-Docling 258M) a 4,2 % sobre 20.502 páginas de diez pruebas.",
+    "ideas": [
+      "Pasarle la referencia PDF de una entidad y ver si las cajas de los campos le sirven a PDF Mapper Studio"
+    ],
+    "triedOn": "2026-12-10",
+    "installed": [
+      "hub:ibm-granite/granite-docling-v2-2b-mlx",
+      "env:mlx-vlm"
+    ],
+    "tried": "2026-12-10, con una vara de documentos: seis páginas de las referencias de prueba del PDF Mapper Studio (pagaré, plan de pagos, vinculación en dos páginas, y dos de los términos de Finandina), pasadas a imagen y ensuciadas como un escaneo (gris, 0,8° torcidas, algo borrosas, con ruido y JPEG), contra su texto real. Se mide el texto (F1 de palabras) y lo que el estudio necesita encontrar: 54 [Marcadores], 25 blancos ____ y 26 casillas. Con el mismo pedido, Qwen3-VL-4B (el de point) sacó 99,2 %, 52/54, 24/25 y 26/26 en 10–30 s por página; el OCR de Apple, 98,3 %, 35/54, 0/25 y 5/26 en 0,4 s; Indra-OCR, 98,3 %, 46/54, 5/25 y 14/26 en ~0,9 s. Granite Docling v2 2B (MLX oficial, prompt «<doclang>»): el mejor texto, 99,4 %, y 49/54 marcadores y 21/25 blancos, pero 5/26 casillas: «( ) Con codeudor» queda como texto suelto, sin la casilla marcada como tal. 6–14 s por página, 3,2 GB. Devuelve la estructura (títulos, tablas, la caja de cada elemento), que para pasar un PDF a markdown es lo mejor de los cuatro."
+  },
+  {
+    "id": "PaddlePaddle/PaddleOCR-VL-1.8",
+    "group": "tried",
+    "task": "image-text-to-text",
+    "params": 958588736,
+    "license": "apache-2.0",
+    "mac": "yes",
+    "added": "2026-12-10",
+    "what": "Lee documentos enteros (texto, tablas, fórmulas, orden de lectura) con un detector de bloques y un lector de 0,9 B, también en fotos de páginas torcidas.",
+    "why": "El detector nuevo (PP-DocLayoutV4) predice cuadriláteros y estima la deformación de la página para enderezarla antes de leer. Según el autor: 97,44 en OmniDocBench v1.6 y 4,34 páginas por segundo en una A100.",
+    "ideas": [
+      "Pasarle fotos de cédulas, extractos y desprendibles de pago y comparar contra el OCR que se usa hoy"
+    ],
+    "triedOn": "2026-12-10",
+    "installed": [
+      "hub:mlx-community/PaddleOCR-VL-1.8-8bit",
+      "env:mlx-vlm"
+    ],
+    "tried": "2026-12-10, con una vara de documentos: seis páginas de las referencias de prueba del PDF Mapper Studio (pagaré, plan de pagos, vinculación en dos páginas, y dos de los términos de Finandina), pasadas a imagen y ensuciadas como un escaneo (gris, 0,8° torcidas, algo borrosas, con ruido y JPEG), contra su texto real. Se mide el texto (F1 de palabras) y lo que el estudio necesita encontrar: 54 [Marcadores], 25 blancos ____ y 26 casillas. Con el mismo pedido, Qwen3-VL-4B (el de point) sacó 99,2 %, 52/54, 24/25 y 26/26 en 10–30 s por página; el OCR de Apple, 98,3 %, 35/54, 0/25 y 5/26 en 0,4 s; Indra-OCR, 98,3 %, 46/54, 5/25 y 14/26 en ~0,9 s. PaddleOCR-VL (MLX 8 bits, mlx-vlm 0.8.4, prompt «OCR:»): 98,6 %, 45/54, 24/25 y 26/26 en 2–4 s por página (42 s de carga). Conserva los blancos y las casillas como Qwen, 5 veces más rápido, pero en el plan de pagos sacó los corchetes de la fila modelo ([Plan.Fecha] → Plan.Fecha) y juntó columnas. Lee, no extrae campos: no tiene pedido para eso."
+  },
+  {
     "id": "higurashi-ai/Haru-4B",
     "group": "voice",
     "task": "audio-to-audio",
@@ -2971,22 +3011,6 @@
     "tryWhy": "La idea de la tabla de n-gramas es nueva, pero no entra en la Mac. En la Mac: Son 56,8 B en total contando la tabla de n-gramas de 20 B: a 4 bits ~34 GB, no entra en 24 GB."
   },
   {
-    "id": "ibm-granite/granite-docling-v2-2b",
-    "group": "specialist",
-    "task": "image-text-to-text",
-    "params": 2683522544,
-    "license": "apache-2.0",
-    "mac": "yes",
-    "added": "2026-12-10",
-    "what": "Convierte la imagen de una página en DocLang: cada título, párrafo, tabla, fórmula o figura con su tipo, su caja y su orden de lectura. Se exporta a Markdown, HTML o JSON.",
-    "why": "Las coordenadas y las etiquetas cuestan un token cada una. Según el autor, el error de edición baja de 23,3 % (Granite-Docling 258M) a 4,2 % sobre 20.502 páginas de diez pruebas.",
-    "ideas": [
-      "Pasarle la referencia PDF de una entidad y ver si las cajas de los campos le sirven a PDF Mapper Studio"
-    ],
-    "try": "try",
-    "tryWhy": "Corre en MLX, es chico y toca un problema que ya tenemos con los PDF. En la Mac: La ficha trae instrucciones para MLX-VLM sin conversión; 2,7 B en bf16 son ~5,4 GB."
-  },
-  {
     "id": "llamaindex/OCRia-nano",
     "group": "tiny",
     "task": "image-to-text",
@@ -3302,22 +3326,6 @@
     ],
     "try": "try",
     "tryWhy": "Entra en la Mac y deja ver cuánto aguanta un modelo grande muy comprimido. En la Mac: Es un GGUF de 7,89 GB para llama.cpp sin parches; entra de sobra."
-  },
-  {
-    "id": "PaddlePaddle/PaddleOCR-VL-1.8",
-    "group": "specialist",
-    "task": "image-text-to-text",
-    "params": 958588736,
-    "license": "apache-2.0",
-    "mac": "yes",
-    "added": "2026-12-10",
-    "what": "Lee documentos enteros (texto, tablas, fórmulas, orden de lectura) con un detector de bloques y un lector de 0,9 B, también en fotos de páginas torcidas.",
-    "why": "El detector nuevo (PP-DocLayoutV4) predice cuadriláteros y estima la deformación de la página para enderezarla antes de leer. Según el autor: 97,44 en OmniDocBench v1.6 y 4,34 páginas por segundo en una A100.",
-    "ideas": [
-      "Pasarle fotos de cédulas, extractos y desprendibles de pago y comparar contra el OCR que se usa hoy"
-    ],
-    "try": "try",
-    "tryWhy": "Es chico, tiene MLX listo y documentos torcidos es justo lo que llega de los clientes. En la Mac: Hay versiones de mlx-community (4 a 8 bits y bf16) y GGUF en Hugging Face; el bf16 entero pesa ~1,9 GB."
   },
   {
     "id": "LiquidAI/d1-3B",
