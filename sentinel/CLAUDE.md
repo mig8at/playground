@@ -537,6 +537,13 @@ Ninguno ve un servicio callado por días ni el comercio 26 sin solicitudes de ma
 **Desde el 2026-12-10 el 209M es el de por defecto** (`-chronos 7` corre el 209M; decisión de Miguel) y el 5M se borró
 de la Mac (20 MB; el venv es el mismo y queda). `-forecaster timestral` vuelve a bajar el 5M de Hugging Face.
 
+**Chronos-3 contra Timestral-209M** (`-forecaster chronos3`, `forecast/chronos3.py`, 2026-12-10): `amazon/chronos-3-base`
+con chronos-forecasting 3.0 en `~/.cache/my-tools/chronos3/.venv`, en CPU (en MPS falla por float64, como Timestral) y
+con `cross_learning=False` (si no, cada ventana vería el dato real de la anterior en el mismo lote). Los mismos 7 días:
+calibración 85 % · 93 % contra 84 % · 93 %, 6 alertas y 34 «para mirar» contra 4 y 38, y coinciden con Sentinel en lo
+mismo. Vio dos horas sin líneas del autorizador de Cognito del backoffice (en Loki, entre horas con uso: parece poco
+uso). 3,5 veces más lento (11 min contra 3).
+
 ## Lo que ya costó
 
 - **Las horas.** En producción `created_at` está en hora de Bogotá y `NOW()` de la base en UTC (medido el 2026-11-11):

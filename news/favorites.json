@@ -535,6 +535,26 @@
     "verdictWhy": "Qwen3-VL-4B sigue en point: 39 de 42 contra 26; está pensado para documentos, no para encontrar un control. Se borró de la Mac (Miguel, 2026-12-10)."
   },
   {
+    "id": "amazon/chronos-3-base",
+    "group": "tried",
+    "task": "time-series-forecasting",
+    "params": 473358766,
+    "license": "apache-2.0",
+    "mac": "yes",
+    "added": "2026-12-10",
+    "what": "Pronostica series de tiempo sin entrenar con tus datos, con bandas de incertidumbre, y se puede guiar con una frase («el tráfico vuelve el jueves a las 12»).",
+    "why": "Es lo nuevo de Chronos: contexto de 32.768 pasos, 103 cuantiles, pronóstico directo del total, el máximo o el mínimo, y guía por texto (un modelo de lenguaje traduce la frase). Según la ficha, hasta el más chico le gana a Chronos-2.",
+    "ideas": [
+      "Pronosticar solicitudes por hora de un comercio y ver si un evento escrito en texto cambia la curva"
+    ],
+    "triedOn": "2026-12-10",
+    "installed": [
+      "hub:amazon/chronos-3-base",
+      "env:chronos3"
+    ],
+    "tried": "2026-12-10, en la comparación en sombra de Sentinel contra Timestral-209M (el de por defecto), `go run ./sentinel/server -chronos 7 -forecaster chronos3`, con chronos-forecasting 3.0 en su propio venv (paquete revisado antes de instalarlo). Sólo en CPU: en la GPU de la Mac falla porque la librería pasa a float64, como Timestral. Con cross_learning=False: por defecto pronostica juntas las series de un lote, y acá la ventana de una hora trae el dato real de la anterior. Los mismos 7 días (23 señales, ~4.120 horas): calibración 85 % entre p10 y p90 y 93 % entre p5 y p95 (el 209M, 84 % y 93 %); 6 alertas y 34 «para mirar» contra 4 y 38; de lo que marcó Sentinel, los dos coinciden en lo mismo. Sus alertas propias: dos horas en 0 líneas del autorizador de Cognito del backoffice el lunes 7/12 (confirmadas en Loki, pero entre horas con 6 a 94 líneas: parece poco uso, no una caída) y 53 errores de la entidad 9 el sábado 5/12. 3,5 veces más lento: 11 min los 7 días contra 3 min del 209M (por defecto multiplica por 4 la historia corta y pronostica dos veces cada serie). 0,95 GB más su entorno de 1,1 GB."
+  },
+  {
     "id": "higurashi-ai/Haru-4B",
     "group": "voice",
     "task": "audio-to-audio",
@@ -2523,22 +2543,6 @@
     ],
     "try": "try",
     "tryWhy": "Corre en CPU, pesa 60 MB y se escucha el resultado al toque. En la Mac: La ficha lo carga con \"cpu\" además de CUDA, y pesa 60 MB."
-  },
-  {
-    "id": "amazon/chronos-3-base",
-    "group": "specialist",
-    "task": "time-series-forecasting",
-    "params": 473358766,
-    "license": "apache-2.0",
-    "mac": "yes",
-    "added": "2026-12-10",
-    "what": "Pronostica series de tiempo sin entrenar con tus datos, con bandas de incertidumbre, y se puede guiar con una frase («el tráfico vuelve el jueves a las 12»).",
-    "why": "Es lo nuevo de Chronos: contexto de 32.768 pasos, 103 cuantiles, pronóstico directo del total, el máximo o el mínimo, y guía por texto (un modelo de lenguaje traduce la frase). Según la ficha, hasta el más chico le gana a Chronos-2.",
-    "ideas": [
-      "Pronosticar solicitudes por hora de un comercio y ver si un evento escrito en texto cambia la curva"
-    ],
-    "try": "try",
-    "tryWhy": "Entra de sobra y tiene versiones para CPU: se prueba con una serie propia. En la Mac: Pesa 947 MB; la ficha recomienda GPU para base, pero las versiones tiny, mini y small son para CPU."
   },
   {
     "id": "weightspacelabs/theta-3B",

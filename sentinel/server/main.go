@@ -1016,7 +1016,7 @@ func main() {
 	fresh := flag.Bool("fresh", false, "con -backtest: antes, una pasada contra producción (lo de los últimos minutos; tarda y pide la VPN)")
 	chronos := flag.Int("chronos", 0, "Chronos-2 en modo sombra: su rango hora por hora contra lo que marcó Sentinel en los últimos N días, y sale (lee lo guardado)")
 	plain := flag.Bool("plain", false, "con -chronos: sin la covariable de fines de semana y festivos")
-	which := flag.String("forecaster", "timestral-209m", "con -chronos: qué modelo pronostica (timestral-209m, por defecto desde el 2026-12-10 · timestral · chronos)")
+	which := flag.String("forecaster", "timestral-209m", "con -chronos: qué modelo pronostica (timestral-209m, por defecto desde el 2026-12-10 · chronos3 · timestral · chronos)")
 	only := flag.String("signals", "", "con -backtest: sólo estas señales, separadas por coma; acepta * («service:*,logs:*,lender:24»)")
 	serverFlags := flag.Bool("flags", false, "lista estos flags del servidor y sale")
 	flag.Parse()
@@ -1071,7 +1071,7 @@ func main() {
 		s.loadLast()
 		f, ok := forecasters[*which]
 		if !ok {
-			log.Fatalf("sentinel: -forecaster %q no existe (timestral · timestral-209m · chronos)", *which)
+			log.Fatalf("sentinel: -forecaster %q no existe (timestral-209m · chronos3 · timestral · chronos)", *which)
 		}
 		active = f
 		printChronos(s, *chronos, splitPatterns(*only), *plain)
