@@ -37,6 +37,7 @@ type app struct {
 	lastErr   string
 	running   bool
 	bodies    map[string]gmail.Message // los cuerpos ya pedidos, en memoria
+	threads   map[string]cachedThread  // los hilos enteros ya pedidos, para la línea de tiempo
 }
 
 // gmailClient abre la sesión la primera vez que hace falta (y de nuevo si falló: el login puede llegar después).
@@ -287,7 +288,7 @@ func main() {
 		log.Fatal(err)
 	}
 	data := filepath.Join(root, "correo", ".data")
-	a := &app{store: st, digest: newDigester(data), translate: newTranslator(data), bodies: map[string]gmail.Message{}}
+	a := &app{store: st, digest: newDigester(data), translate: newTranslator(data), bodies: map[string]gmail.Message{}, threads: map[string]cachedThread{}}
 	if *once {
 		exitOn(a.pass(false))
 		o := a.overview(*every)
@@ -356,6 +357,14 @@ func main() {
 	// GET /api/attachments/{correo}/{n}[?download=1] — el adjunto n del correo, por `messages.attachments.get` (el
 	// mismo permiso de sólo lectura). Se abre en el navegador; con download=1, se baja.
 	mux.HandleFunc("GET /api/attachments/{message}/{n}", a.serveAttachment)
+	// GET /api/timeline/{seguimiento} — TODO lo que se habló en ese seguimiento, de todos sus hilos, en orden, como un
+	// chat de grupo (cada mensaje con su hilo); POST …/translate traduce lo que falte y devuelve lo mismo.
+	mux.HandleFunc("GET /api/timeline/{watch}", func(w http.ResponseWriter, r *http.Request) {
+		a.serveTimeline(w, r.PathValue("watch"), false)
+	})
+	mux.HandleFunc("POST /api/timeline/{watch}/translate", func(w http.ResponseWriter, r *http.Request) {
+		a.serveTimeline(w, r.PathValue("watch"), true)
+	})
 	// GET /api/digest/{hilo}[?refresh=1] — el desglose del hilo en español (digest.go): el guardado si el hilo no
 	// cambió; si no, lo arma Gemini (unos segundos).
 	mux.HandleFunc("GET /api/digest/{thread}", func(w http.ResponseWriter, r *http.Request) {

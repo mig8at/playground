@@ -37,6 +37,7 @@ type Forward struct {
 // ChatMessage es un mensaje de la conversación, listo para una burbuja.
 type ChatMessage struct {
 	ID          string             `json:"id"`
+	ThreadID    string             `json:"threadId"`
 	Name        string             `json:"name"`    // quién lo dijo, para la burbuja
 	Address     string             `json:"address"` // su correo, si se sabe
 	From        string             `json:"from"`    // el From de Gmail, tal cual
@@ -280,7 +281,7 @@ func chatMessages(msgs []gmail.Message, me string) []ChatMessage {
 	for _, m := range msgs {
 		body := strings.ReplaceAll(m.Body, "\r\n", "\n")
 		name, addr := displayName(m.From)
-		c := ChatMessage{ID: m.ID, From: m.From, Name: name, Address: addr, Date: m.Date, Subject: m.Subject,
+		c := ChatMessage{ID: m.ID, ThreadID: m.ThreadID, From: m.From, Name: name, Address: addr, Date: m.Date, Subject: m.Subject,
 			Mine: me != "" && addr == me, Attachments: m.Attachments}
 		if note, from, subject, inner, ok := unwrapForward(body); ok && !c.Mine {
 			byName := shortName(name, addr)

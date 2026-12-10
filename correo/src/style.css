@@ -130,6 +130,20 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: var(--backgr
   transition: box-shadow .3s }
 .bubble-row.mine .bubble { border-top-left-radius: var(--radius-md, 10px); border-top-right-radius: 2px;
   background: color-mix(in oklab, var(--primary) 14%, var(--card)); border-color: color-mix(in oklab, var(--primary) 30%, var(--border)) }
+/* Seguidos de la misma persona: más juntos y sin repetir el nombre. */
+.bubble-row.grouped { margin-top: calc(-1 * var(--space-1) + 2px) }
+.bubble-row.grouped .bubble { border-top-left-radius: var(--radius-md, 10px) }
+.bubble-row.grouped.mine .bubble { border-top-right-radius: var(--radius-md, 10px) }
+/* En la línea de tiempo, el asunto del hilo cuando la charla pasa a otro. */
+.chat-thread { display: flex; align-items: center; justify-content: center; gap: var(--space-1); min-width: 0; margin: var(--space-3) 0 var(--space-1) }
+.chat-thread-subject { min-width: 0; max-width: 70ch; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  padding: 2px var(--space-3); border: 1px solid var(--border); border-radius: 999px; background: var(--card);
+  color: var(--fg-2); font: inherit; font-size: var(--text-xs); font-weight: 600; cursor: pointer }
+.chat-thread-subject:hover { color: var(--foreground) }
+.chat-thread.on .chat-thread-subject { border-color: var(--primary); color: var(--foreground) }
+.is-pending-text { color: var(--correo-pending) }
+.digest-of { margin: 0; font-size: var(--text-xs); color: var(--fg-3) }
+.digest-of b { color: var(--fg-2); font-weight: 600 }
 .bubble-row.flash .bubble { box-shadow: 0 0 0 2px var(--primary) }
 .bubble-name { font-size: var(--text-sm); font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
 .bubble-name.is-t1 { color: var(--chart-1) }
@@ -150,6 +164,11 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: var(--backgr
 .bubble-quote.is-t3 { border-left-color: var(--chart-4) }
 .bubble-quote.is-t4 { border-left-color: var(--chart-5) }
 .bubble-text { white-space: pre-wrap; overflow-wrap: anywhere; font-size: var(--text-body); line-height: 1.6 }
+.bubble-text.clamped { max-height: calc(1.6em * 9); overflow: hidden;
+  mask-image: linear-gradient(to bottom, black 70%, transparent) }
+.read-more { justify-self: start; padding: 0; border: 0; background: transparent; color: var(--primary-ink, var(--primary));
+  font: inherit; font-size: var(--text-sm); font-weight: 600; cursor: pointer }
+.read-more:hover { text-decoration: underline }
 .bubble-text p { margin: 0 }
 .bubble-text p + p { margin-top: .5em }
 .bubble-text a { color: var(--primary-ink, var(--primary)); text-decoration: underline; text-underline-offset: 2px }

@@ -211,6 +211,33 @@ func (s *store) update(watch, query string, msgs []gmail.Message, now time.Time)
 }
 
 // setThreads guarda el estado de los hilos leídos en esta pasada.
+// threadIDs: los hilos de los correos de un seguimiento (todos si watch es "").
+func (s *store) threadIDs(watch string) []string {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	seen := map[string]bool{}
+	var out []string
+	for w, msgs := range s.st.Messages {
+		if watch != "" && w != watch {
+			continue
+		}
+		for _, m := range msgs {
+			if m.ThreadID != "" && !seen[m.ThreadID] {
+				seen[m.ThreadID] = true
+				out = append(out, m.ThreadID)
+			}
+		}
+	}
+	return out
+}
+
+// threadCount: cuántos mensajes tenía el hilo en la última lectura (0 si no se sabe).
+func (s *store) threadCount(id string) int {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.st.Threads[id].Count
+}
+
 func (s *store) setThreads(th map[string]Thread) {
 	s.mu.Lock()
 	defer s.mu.Unlock()

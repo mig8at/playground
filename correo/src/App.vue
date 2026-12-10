@@ -80,57 +80,77 @@ const conversations = computed(() => {
   }).sort((a, b) => new Date(b.date) - new Date(a.date))
 })
 
-// LA CONVERSACIÓN ABIERTA: la ruta trae el id de un correo (el aviso) o de un hilo.
+// TRES VISTAS por seguimiento, según la ruta:
+//   #/w/<seguimiento>            TODO lo que se habló, de todos sus hilos, en orden: un chat de grupo (por defecto)
+//   #/w/<seguimiento>/threads    la lista de conversaciones, una por hilo
+//   #/w/<seguimiento>/<id>       una conversación sola (el id de un correo, como trae el aviso, o de un hilo)
+const listMode = computed(() => messageId.value === 'threads')
 const openThreadId = computed(() => {
   const id = messageId.value
-  if (!id) return ''
+  if (!id || id === 'threads') return ''
   return allMessages.value.find((m) => m.id === id)?.threadId || id
 })
+const timelineMode = computed(() => !openThreadId.value && !listMode.value && !!current.value)
 const openedConv = computed(() => conversations.value.find((c) => c.threadId === openThreadId.value) || null)
-const thread = ref(null)     // { threadId, url, subject, messages: [ChatMessage], pending: [ids] } (server/chat.go)
+// Lo que se muestra como chat: la conversación sola o la línea de tiempo del seguimiento (server/chat_api.go).
+const chatKey = computed(() => (openThreadId.value ? `t:${openThreadId.value}` : timelineMode.value ? `w:${current.value.id}` : ''))
+const chatURL = (key) => (key.startsWith('t:') ? `/api/thread/${encodeURIComponent(key.slice(2))}` : `/api/timeline/${encodeURIComponent(key.slice(2))}`)
+const thread = ref(null)     // { key, messages: [ChatMessage], pending: [ids], threads? } (server/chat.go, chat_api.go)
 const openError = ref('')
 const threadLoading = ref(false)
 const translating = ref(false)
 const translateError = ref('')
 const chatBody = ref(null)
-async function loadThread(id) {
-  if (!id) { thread.value = null; return }
+async function loadChat(key) {
+  if (!key) { thread.value = null; return }
   openError.value = ''
   translateError.value = ''
-  const fresh = !thread.value || thread.value.threadId !== id
+  const fresh = !thread.value || thread.value.key !== key
   threadLoading.value = fresh
+  if (fresh) thread.value = null
   try {
-    const t = await api(`/api/thread/${encodeURIComponent(id)}`)
-    if (openThreadId.value !== id) return
-    thread.value = t
+    const t = await api(chatURL(key))
+    if (chatKey.value !== key) return
+    thread.value = { ...t, key }
     if (fresh) scrollToEnd()
-    // Abrirla la da por vista.
-    const unseen = (openedConv.value?.ids || []).filter((x) => allMessages.value.find((m) => m.id === x)?.unread)
+    // Abrirla la da por vista: la conversación sola, sus correos; la línea de tiempo, todos los del seguimiento.
+    const ids = key.startsWith('t:') ? (openedConv.value?.ids || []) : allMessages.value.map((m) => m.id)
+    const unseen = ids.filter((x) => allMessages.value.find((m) => m.id === x)?.unread)
     if (unseen.length) take(await api('/api/read', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ ids: unseen }) }))
-    if (t.pending?.length) translateThread(id)
+    if (t.pending?.length) translateChat(key)
   } catch (e) { openError.value = e.message } finally { threadLoading.value = false }
 }
 // Lo que falte traducir se traduce al abrirla (lo nuevo ya llega traducido de fondo); mientras, se ve el original.
-async function translateThread(id) {
+async function translateChat(key) {
   translating.value = true
   try {
-    const t = await api(`/api/thread/${encodeURIComponent(id)}/translate`, { method: 'POST' })
-    if (openThreadId.value === id) { thread.value = t; translateError.value = t.translateError || '' }
-  } catch (e) { if (openThreadId.value === id) translateError.value = e.message } finally { if (openThreadId.value === id) translating.value = false }
+    const t = await api(`${chatURL(key)}/translate`, { method: 'POST' })
+    if (chatKey.value === key) { thread.value = { ...t, key }; translateError.value = t.translateError || '' }
+  } catch (e) { if (chatKey.value === key) translateError.value = e.message } finally { if (chatKey.value === key) translating.value = false }
 }
-// Se vuelve a pedir si cambia la conversación o si le llegó otro mensaje.
-watch(() => [openThreadId.value, openedConv.value?.count], ([id]) => loadThread(id))
-function back() { go(current.value?.id || '') }
+// Se vuelve a pedir si cambia lo que se mira o si llegó otro mensaje.
+watch(() => [chatKey.value, openThreadId.value ? openedConv.value?.count : allMessages.value.length], ([key]) => loadChat(key))
+function back() { go(current.value?.id || '') } // a la línea de tiempo
+function showList() { go(current.value?.id || '', 'threads') }
 function scrollToEnd() { requestAnimationFrame(() => { const el = chatBody.value; if (el) el.scrollTop = el.scrollHeight }) }
 
 // COMO UN CHAT: ellos a la izquierda, vos a la derecha, en español. `original` muestra todos en su idioma; `flipped`
 // guarda los mensajes que se dieron vuelta a mano (uno en original con los demás en español, o al revés).
 const original = ref(readSize('correo.original', 0) === 1)
 const flipped = ref({})
-watch(openThreadId, () => { flipped.value = {}; translating.value = false })
+watch(chatKey, () => { flipped.value = {}; translating.value = false; digestPick.value = '' })
 function toggleOriginal() { original.value = !original.value; flipped.value = {}; saveSize('correo.original', original.value ? 1 : 0) }
 const isPending = (m) => !!thread.value?.pending?.includes(m.id)
 function showsOriginal(m) { return !m.spanish || (original.value !== !!flipped.value[m.id]) }
+// «Leer más», como WhatsApp: un mensaje largo (un aviso de Shopify ocupa pantallas) se ve cortado hasta tocarlo. El
+// último se ve entero: es el que se viene a leer.
+const LONG = 900
+const opened = ref({})
+watch(chatKey, () => { opened.value = {} })
+function isClamped(m) {
+  if (opened.value[m.id] || (shownText(m) || '').length <= LONG) return false
+  return chatMessages.value.indexOf(m) < chatMessages.value.length - 1
+}
 function flip(m) { flipped.value = { ...flipped.value, [m.id]: !flipped.value[m.id] } }
 const shownText = (m) => (showsOriginal(m) ? m.text : m.spanish)
 
@@ -145,16 +165,32 @@ function dayLabel(iso) {
   if (d.toDateString() === yesterday.toDateString()) return 'Ayer'
   return d.toLocaleDateString('es-CO', { weekday: 'long', day: 'numeric', month: 'long', year: d.getFullYear() === now.getFullYear() ? undefined : 'numeric' })
 }
+// Los renglones del chat: separador de día; en la línea de tiempo, el asunto cada vez que se pasa a otro hilo; y los
+// mensajes seguidos de la misma persona en el mismo hilo, con menos de 10 minutos entre uno y otro, juntos (el nombre
+// sólo en el primero), como en WhatsApp.
+const GROUP_GAP = 10 * 60 * 1000
 const items = computed(() => {
   const out = []
   let day = ''
+  let prev = null
+  let lastThread = ''
+  const many = !!thread.value?.threads
   for (const m of chatMessages.value) {
     const d = new Date(m.date).toDateString()
-    if (d !== day) { out.push({ kind: 'day', key: `d-${d}`, label: dayLabel(m.date) }); day = d }
-    out.push({ kind: 'msg', key: m.id, m })
+    if (d !== day) { out.push({ kind: 'day', key: `d-${d}`, label: dayLabel(m.date) }); day = d; prev = null }
+    if (many && m.threadId !== lastThread) {
+      const t = thread.value.threads[m.threadId] || {}
+      out.push({ kind: 'thread', key: `t-${m.id}`, threadId: m.threadId, subject: t.subject || '(sin asunto)', count: t.count })
+      lastThread = m.threadId
+      prev = null
+    }
+    const grouped = !!prev && prev.mine === m.mine && prev.name === m.name && !m.forwarded && new Date(m.date) - new Date(prev.date) < GROUP_GAP
+    out.push({ kind: 'msg', key: m.id, m, grouped })
+    prev = m
   }
   return out
 })
+const subjectOf = (id) => thread.value?.threads?.[id]?.subject || ''
 // El estado de cada mensaje. De ellos: el de Correo (sin ver, por responder, respondido); tuyos: enviado y, si después
 // escribieron ellos, «contestaron».
 function msgState(m) {
@@ -254,7 +290,10 @@ async function loadDigest(thread, refresh = false) {
 }
 // Cuando cambia el correo abierto, o llega otro mensaje a su hilo (el servidor lo dice en la vista), se pide de nuevo:
 // el servidor devuelve lo guardado si el hilo no cambió.
-watch(() => [openThreadId.value, openedConv.value?.count], ([id]) => loadDigest(id))
+// En la línea de tiempo, el desglose es el del hilo que se elija (tocando su asunto), o el del último mensaje.
+const digestPick = ref('')
+const digestThreadId = computed(() => openThreadId.value || (timelineMode.value ? (digestPick.value || chatMessages.value.at(-1)?.threadId || '') : ''))
+watch(() => [digestThreadId.value, openThreadId.value ? openedConv.value?.count : thread.value?.threads?.[digestThreadId.value]?.count], ([id]) => loadDigest(id))
 
 // «No hace falta responder»: un acuse automático o un aviso deja de figurar como por responder (y queda visto).
 async function noReply(ids, undo = false) {
@@ -384,26 +423,33 @@ onBeforeUnmount(() => {
     </aside>
 
     <main class="editor">
-      <!-- Una conversación abierta: ← vuelve a la lista. -->
-      <template v-if="openThreadId">
+      <!-- El chat: todo lo del seguimiento (por defecto) o una conversación sola (← vuelve a todo). -->
+      <template v-if="openThreadId || timelineMode">
         <div class="region-head">
-          <button type="button" class="region-action back-action" title="Volver a las conversaciones" aria-label="Volver a las conversaciones" @click="back">
+          <button v-if="openThreadId" type="button" class="region-action back-action" :title="`Volver a todo ${current?.name || ''}`" :aria-label="`Volver a todo ${current?.name || ''}`" @click="back">
             <span class="ui-icon" data-icon="back" aria-hidden="true"></span>
           </button>
-          <span class="head-title">{{ openedConv?.subject || thread?.messages?.[0]?.subject || 'Conversación' }}</span>
+          <span class="head-title" :title="openThreadId ? '' : current?.query">{{ openThreadId ? (openedConv?.subject || thread?.subject || 'Conversación') : current?.name }}</span>
           <div class="region-actions">
+          <button v-if="timelineMode" type="button" class="region-action" title="Ver las conversaciones una por una" aria-label="Ver las conversaciones una por una" @click="showList">
+            <span class="ui-icon" data-icon="channel" aria-hidden="true"></span>
+          </button>
           <button v-if="chatMessages.some((m) => m.spanish)" type="button" class="region-action" :aria-pressed="original" :title="original ? 'Ver en español' : 'Ver el original'" :aria-label="original ? 'Ver en español' : 'Ver el original'" @click="toggleOriginal">
             <span class="ui-icon" data-icon="text" aria-hidden="true"></span>
           </button>
-          <a v-if="thread?.url || openedConv?.url" class="region-action" :href="thread?.url || openedConv?.url" target="_blank" rel="noopener" title="Abrir el hilo en Gmail para contestar" aria-label="Abrir el hilo en Gmail">
+          <a v-if="openThreadId && (thread?.url || openedConv?.url)" class="region-action" :href="thread?.url || openedConv?.url" target="_blank" rel="noopener" title="Abrir el hilo en Gmail para contestar" aria-label="Abrir el hilo en Gmail">
             <span class="ui-icon" data-icon="external" aria-hidden="true"></span>
           </a>
           </div>
         </div>
-        <div v-if="openedConv || translating" class="subband">
-          <span class="grow"><template v-if="openedConv"><i class="state-dot" :class="`is-${openedConv.status}`" aria-hidden="true"></i>{{ READER_STATUS[openedConv.status]?.(openedConv) }}</template></span>
+        <div v-if="openedConv || translating || timelineMode" class="subband">
+          <span v-if="timelineMode" class="grow">
+            <template v-if="thread?.threads">{{ Object.keys(thread.threads).length }} conversaciones · {{ chatMessages.length }} mensajes</template>
+            <template v-if="current?.pending"> · <span class="is-pending-text">{{ current.pending }} por responder</span></template>
+          </span>
+          <span v-else class="grow"><template v-if="openedConv"><i class="state-dot" :class="`is-${openedConv.status}`" aria-hidden="true"></i>{{ READER_STATUS[openedConv.status]?.(openedConv) }}</template></span>
           <span v-if="translating" class="translating" :title="`Con ${thread?.translateWith}; queda guardado por mensaje`">Traduciendo {{ thread?.pending?.length }} {{ thread?.pending?.length === 1 ? 'mensaje' : 'mensajes' }}…</span>
-          <template v-if="openedConv">
+          <template v-if="openedConv && openThreadId">
           <button v-if="openedConv.status === 'pending' || openedConv.status === 'unread'" type="button" class="btn btn-ghost btn-xs" title="Un acuse automático o un aviso: deja de contar como por responder" @click="noReply(openedConv.ids)">No hace falta responder</button>
           <button v-else-if="openedConv.status === 'noreply'" type="button" class="btn btn-ghost btn-xs" @click="noReply(openedConv.ids, true)">Volver a por responder</button>
           </template>
@@ -415,17 +461,24 @@ onBeforeUnmount(() => {
           <ol v-if="thread" class="chat">
             <template v-for="it in items" :key="it.key">
               <li v-if="it.kind === 'day'" class="chat-day"><span>{{ it.label }}</span></li>
-              <li v-else :id="`msg-${it.m.id}`" class="bubble-row" :class="{ mine: it.m.mine, flash: flash === it.m.id }">
+              <!-- En la línea de tiempo, el asunto del hilo cada vez que la charla pasa a otro: tocarlo lleva su desglose
+                   al panel de la derecha; la flecha lo abre solo. -->
+              <li v-else-if="it.kind === 'thread'" class="chat-thread" :class="{ on: digestThreadId === it.threadId }">
+                <button type="button" class="chat-thread-subject" :title="`Ver el desglose de «${it.subject}»`" @click="digestPick = it.threadId">{{ it.subject }}</button>
+                <button type="button" class="region-action" title="Abrir esta conversación sola" aria-label="Abrir esta conversación sola" @click="go(current.id, it.threadId)"><span class="ui-icon" data-icon="external" aria-hidden="true"></span></button>
+              </li>
+              <li v-else :id="`msg-${it.m.id}`" class="bubble-row" :class="{ mine: it.m.mine, flash: flash === it.m.id, grouped: it.grouped }">
                 <article class="bubble">
                   <div v-if="it.m.forwarded" class="bubble-forward" :title="`Lo reenvió ${it.m.forwarded.byFull}`">
                     <span class="ui-icon" data-icon="reply" aria-hidden="true"></span>Reenviado por {{ it.m.forwarded.by }}<template v-if="it.m.forwarded.note"> · «{{ it.m.forwarded.note }}»</template>
                   </div>
-                  <div v-if="!it.m.mine" class="bubble-name" :class="`is-${nameTone(it.m)}`" :title="it.m.address">{{ it.m.name }}</div>
+                  <div v-if="!it.m.mine && !it.grouped" class="bubble-name" :class="`is-${nameTone(it.m)}`" :title="it.m.address">{{ it.m.name }}</div>
                   <button v-if="quoteOf(it.m)" type="button" class="bubble-quote" :class="`is-${quoteOf(it.m).tone}`" title="Ir al mensaje al que responde" @click="goToMessage(quoteOf(it.m).id)">
                     <b>Respondiendo a {{ quoteOf(it.m).name }}</b>
                     <span>{{ quoteOf(it.m).text }}</span>
                   </button>
-                  <div class="bubble-text" v-html="render(it.m)"></div>
+                  <div class="bubble-text" :class="{ clamped: isClamped(it.m) }" v-html="render(it.m)"></div>
+                  <button v-if="isClamped(it.m)" type="button" class="read-more" @click="opened = { ...opened, [it.m.id]: true }">Leer más</button>
                   <ul v-if="it.m.attachments?.length" class="files">
                     <li v-for="(a, i) in it.m.attachments" :key="i" class="file">
                       <a class="file-open" :href="attachURL(it.m, i)" target="_blank" rel="noopener" :title="`Abrir ${a.filename}`">
@@ -451,7 +504,10 @@ onBeforeUnmount(() => {
       <!-- Las conversaciones del seguimiento elegido. -->
       <template v-else>
         <div class="region-head">
-          <span class="head-title" :title="current?.query">{{ current?.name || 'Correo' }}</span>
+          <button v-if="current" type="button" class="region-action back-action" :title="`Volver a todo ${current.name}`" :aria-label="`Volver a todo ${current.name}`" @click="back">
+            <span class="ui-icon" data-icon="back" aria-hidden="true"></span>
+          </button>
+          <span class="head-title" :title="current?.query">{{ current ? `${current.name} · conversaciones` : 'Correo' }}</span>
           <div class="region-actions">
           <button v-if="current?.unread" type="button" class="region-action" title="Marcar todo como visto" aria-label="Marcar todo como visto" @click="markAll">
             <span class="ui-icon" data-icon="check" aria-hidden="true"></span>
@@ -494,12 +550,12 @@ onBeforeUnmount(() => {
       <div class="region-head">
         <span>Desglose</span>
         <span v-if="digest" class="count" :title="`armado con ${digest.model} el ${full(digest.at)}`">{{ digest.count }} mensajes</span>
-        <button v-if="openThreadId" type="button" class="region-action" :disabled="digestLoading" title="Volver a armar el desglose" aria-label="Volver a armar el desglose" @click="loadDigest(openThreadId, true)">
+        <button v-if="digestThreadId" type="button" class="region-action" :disabled="digestLoading" title="Volver a armar el desglose" aria-label="Volver a armar el desglose" @click="loadDigest(digestThreadId, true)">
           <span class="ui-icon" data-icon="refresh" aria-hidden="true"></span>
         </button>
       </div>
       <div class="region-body">
-        <div v-if="!openThreadId" class="empty">
+        <div v-if="!digestThreadId" class="empty">
           <div class="empty-head">
             <div class="empty-media"><span class="ui-icon" data-icon="detail" aria-hidden="true"></span></div>
             <div class="empty-title">Desglose</div>
@@ -508,7 +564,8 @@ onBeforeUnmount(() => {
         </div>
         <p v-else-if="digestLoading && !digest" class="none">Armando el desglose con Claude… (unos 20 s la primera vez; después queda guardado)</p>
         <div v-if="digestError" class="alert alert-destructive" role="alert"><span class="ui-icon alert-icon" data-icon="alert" aria-hidden="true"></span><div class="alert-desc"><p>{{ digestError }}</p></div></div>
-        <div v-if="digest && openThreadId" class="digest">
+        <div v-if="digest && digestThreadId" class="digest">
+          <p v-if="timelineMode" class="digest-of">De la conversación <b>{{ subjectOf(digestThreadId) || digest.subject }}</b> · tocá el asunto de otra en el chat para ver la suya</p>
           <p class="digest-summary">{{ digest.summary }}</p>
           <dl class="digest-state">
             <dt>En qué está</dt><dd>{{ digest.status }}</dd>
@@ -525,7 +582,7 @@ onBeforeUnmount(() => {
               <span>{{ digest.reply ? 'Sugerencia de respuesta' : 'Respuesta' }}</span>
               <div class="region-actions">
                 <button v-if="digest.reply" type="button" class="btn btn-ghost btn-xs" @click="copyReply">{{ copied ? 'Copiado' : 'Copiar' }}</button>
-                <a class="btn btn-xs" :class="digest.reply ? '' : 'btn-outline'" :href="thread?.url || openedConv?.url" target="_blank" rel="noopener" title="Abrir la conversación en Gmail para contestar">Responder en Gmail</a>
+                <a class="btn btn-xs" :class="digest.reply ? '' : 'btn-outline'" :href="thread?.threads?.[digestThreadId]?.url || thread?.url || openedConv?.url" target="_blank" rel="noopener" title="Abrir la conversación en Gmail para contestar">Responder en Gmail</a>
               </div>
             </div>
             <p class="reply-why"><b>{{ digest.reply ? 'Conviene responder:' : 'No hace falta responder:' }}</b> {{ digest.replyWhy }}</p>

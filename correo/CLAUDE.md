@@ -9,13 +9,24 @@ una búsqueda de Gmail). Al centro, las **conversaciones** del elegido, una por 
 personas están (vos incluido; los nombres al pasar el mouse), quién, el asunto y el comienzo, y a la derecha la hora del
 último de ellos con la tuya antes si respondiste («14:02 / 13:37»; al pasar el mouse, «Respondiste el…»). Sin ver: un
 punto; por responder: la hora en ámbar. Sin filtros ni contadores (Miguel, 2026-11-13: son pocos y cargaban la vista).
-Al tocar una, la **conversación entera como un chat** en el mismo centro (abajo) y **←** en la barra para volver. A la derecha, **la
+**Al entrar a un seguimiento se ve TODO lo que se habló con ellos**, de todas sus conversaciones juntas, en orden, como
+un chat de grupo (abajo); el botón de la barra lleva a la lista de conversaciones, una por hilo, y tocar una la abre sola
+(**←** vuelve). A la derecha, **la
 conversación desglosada en español** (más abajo). `make correo ONCE=1` lee una vez por consola.
 
 ## La conversación, como un chat y en español (`server/chat.go`, `server/translate.go`)
 
 Pedido de Miguel (2026-12-10): leer los trámites en inglés como un chat de WhatsApp, siempre en español.
 
+- **La línea de tiempo del seguimiento** (`#/w/<seguimiento>`, la vista por defecto; `GET /api/timeline/<seguimiento>`):
+  todos los hilos del seguimiento juntos y en orden, como un chat de grupo donde cada persona es alguien distinto (como
+  los agentes en el chat del equipo). Cuando la charla pasa a otro hilo aparece su asunto: tocarlo lleva su desglose al
+  panel derecho (por defecto, el del último mensaje) y la flecha abre esa conversación sola. Lo que responde a algo lleva
+  su cita; lo que abre una conversación nueva no cita nada. Los mensajes seguidos de la misma persona en el mismo hilo,
+  con menos de 10 minutos entre uno y otro, van juntos (el nombre una vez). Los largos se ven cortados con «Leer más»,
+  salvo el último. Entrar da por vistos los correos del seguimiento. Los hilos enteros quedan en memoria mientras Gmail
+  diga que tienen los mismos mensajes. Las otras dos vistas: `#/w/<seguimiento>/threads` (la lista) y
+  `#/w/<seguimiento>/<id>` (una sola; el aviso de macOS lleva ahí).
 - **Burbujas**: lo de ellos a la izquierda (con su nombre, un color fijo por persona), lo tuyo a la derecha (con el
   acento), un separador por día y al pie la hora y el estado: de ellos, el de Correo (sin ver, por responder,
   respondido); tuyos, ✓ enviado o ✓✓ si después escribieron ellos. Al abrirla queda abajo, en lo último.
@@ -187,5 +198,5 @@ margen de documento (24). Anchos por defecto: seguimientos 240, desglose 380.
 | el desglose en español (`claude -p`, guardado por hilo) | `server/digest.go` |
 | la conversación como chat: lo propio de cada correo, el autor, el reenvío, a qué responde, los enlaces | `server/chat.go` (con test) |
 | la traducción por mensaje (`claude -p` con haiku, guardada por mensaje, de fondo al llegar) | `server/translate.go` |
-| la API del chat (`GET /api/thread/{hilo}`, `POST …/translate`, `GET /api/attachments/{correo}/{n}`) | `server/chat_api.go` |
+| la API del chat (`GET /api/thread/{hilo}`, `GET /api/timeline/{seguimiento}`, `POST …/translate` de cada uno, `GET /api/attachments/{correo}/{n}`) | `server/chat_api.go` |
 | la interfaz | `src/App.vue`, con la base de `tools/ui` (`make style-sync`) |
