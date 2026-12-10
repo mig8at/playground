@@ -69,7 +69,8 @@ jira_title: ""
 - [x] Correr en QA los comandos de bo/examples/qa-prueba/: entidad 222 y comercio 373 en 25/26 (el pdv ecommerce del
   asesor de prueba, que en dev sí se crea, sin dirección; `apply` ya se la pone).
 - [x] Volver a correr el `apply` en QA: el comercio 373 quedó en 26/26 (1 cambio, la dirección del pdv 2273).
-- [ ] Un caso en QA con la entidad 222: ¿firma sin proyecto del pdf-mapper? Depende de: Miguel — su sí.
+- [x] Un caso en QA con la entidad 222 (canal asesor, comercio 373): listado [222] y cerró en 11 (solicitud 505620),
+  con pagaré y plan de pagos generados por las plantillas, sin proyecto del pdf-mapper.
 - [ ] Lo que el backoffice tiene y `bo` todavía no: de Usuarios, documentos, centrales y validación manual; y
   `superadmin list|create`.
 - [ ] Recetas que juntan varios: `bo merchant setup --lender <id>`, un comercio de prueba listo para originar, con sus

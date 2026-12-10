@@ -47,9 +47,18 @@ Los corrió Miguel: entidad **222**, comercio **373** con la sede 2270, la tiend
 en dev además, el ecommerce de prueba 2273. La salud dio 25/26: ese 2273 nació sin dirección. `apply` ahora se la pone
 (la URL de la primera tienda del archivo): volver a correr el `apply` de arriba lo dejó en 26/26 (un solo cambio).
 
+## El caso en QA (2026-12-10)
+
+`make harness-case CASES='Tienda Prueba Miguel' TARGET=qa CLOSE=1 LAMBDA=1`: canal asesor, el listado trajo sólo la 222
+y cerró en 11 (solicitud 505620, 53 s), con pagaré y plan de pagos en S3. La entidad firma por las plantillas: no le
+hizo falta proyecto del pdf-mapper.
+
+Dos avisos que no son de esta entidad:
+
+- «Credencial de lender ausente» en la tabla `logs`: es sólo un rastro (el flujo sigue igual) y sale en casi toda
+  CreditopX (199 solicitudes de riel 2 en QA en 30 días, y también en el caso local).
+- Loki: el correo de la notificación y del comprobante no salió porque SES no tiene verificado el correo de prueba.
+
 ## Lo que no se probó en QA
 
-- **La firma.** En local los documentos van por el mock del pdf-mapper y el harness le pone a la entidad su proyecto
-  (`lenders.pdf_mapper_project_slug`). En dev, de 87 CreditopX activas sólo una tiene proyecto: las demás firman por
-  las plantillas. El primer caso en QA dice si la entidad nueva firma.
 - **La tienda.** Existe con su token y la entidad prendida, pero no se corrió un pedido por ella.
