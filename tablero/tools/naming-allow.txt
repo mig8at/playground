@@ -224,3 +224,6 @@ storefront kam trustonic tac tacs
 # (legacy-backend, Modules/Backoffice): su contrato, no el nuestro. «Sesión» es el título de un grupo de la ayuda, texto que se ve
 json: cmd/pg/backoffice.go sin_puntos_de_venta sin_entidades lender_fuera_del_comercio lender_sin_credencial entidad_sin_claves datacredito_sin_reglas duras_sin_reglas creditopx_sin_costo_administrativo sin_disparador sin_frecuencia sin_usuarios pdv_sin_direccion sin_logo imei_sin_bloqueo imei_sin_tenant Sesión
 json: cmd/pg/backoffice_config.go configuraciones
+# bo: los rieles, el corte y la validación de identidad de una entidad (inglés o nombres propios de proveedores) y los
+# campos de la API del backoffice (LenderConfig, el simulador de reglas, las solicitudes)
+originator disbursement premium biweekly monthly ado crosscore evidente superadmin seniority inquiries ratings residence

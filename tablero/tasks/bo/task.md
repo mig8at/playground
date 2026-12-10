@@ -48,19 +48,19 @@ jira_title: ""
   banderas y `merchant health` dice el comando que arregla cada regla. Un comercio nuevo (552) quedó en 26/26 con un
   solo comando y su caso cerró en 11.
   Termina cuando arranque todo con un comando y `bin/bo connect --env local` conteste.
-- [ ] Nivel 3, configurar en detalle. Termina cuando cada uno tenga su lectura y su escritura. Los comandos:
-  - `extras set`: tenant y bloqueo de equipos;
-  - `rules show|set`: duras y de buró, por pdv;
-  - `credential show|set`;
-  - `ecommerce create|credential`;
-  - `lender update|remove`, con la vista previa de la baja;
-  - `user create`;
-  - `branch update`;
-  - `logo set`.
-- [ ] Nivel 4, operar. Termina cuando el cambio de equipo se pueda seguir y confirmar por consola. Los comandos:
-  - `device list|show`;
-  - `device-swap list|show|confirm|retry`;
-  - `superadmin list|create`.
+- [x] Lo del día a día, con el admin viejo al lado (2026-12-10): `lender create <archivo>` (una entidad de cualquier
+  riel con su ficha, la validación de identidad y las reglas copiadas de otra), `lender find|info`, `rules check`
+  (qué regla dura deja afuera a una cédula: el caso 468546 sale «✗ Score mínimo · pide 400 · tiene 300»),
+  `user create`, `request status` (mover una solicitud de riel 0 o 1, sin tocar la base: la 468516 pasó a 7),
+  `credentials health`, `risk-centrals` y `call` para cualquier ruta sin comando. El mapa admin viejo → backoffice →
+  `bo` quedó en bo/CLAUDE.md. Probado en local: la entidad 219 se creó y quedó con validación, política y 4 perfiles;
+  la 220 copió sus reglas.
+- [x] Nivel 4, el cambio de equipo: `device list|show|check|swap|confirm|retry|swaps`. Las lecturas, probadas en local
+  sobre el comercio 270; `swap`, `confirm` y `retry` sólo en seco, porque arrancar un cambio manda el código al cliente.
+- [ ] Probar `device swap` y `confirm` de punta a punta: en local, con la plataforma de bloqueo simulada de Candado y un
+  celular de prueba. Depende de: Miguel — qué plataforma y qué teléfono.
+- [ ] Lo que el backoffice tiene y `bo` todavía no: Usuarios (buscar un cliente, sus OTPs, la validación manual), las
+  tiendas de un comercio (`ecommerce`) y `superadmin list|create`.
 - [ ] Recetas que juntan varios: `bo merchant setup --lender <id>`, un comercio de prueba listo para originar, con sus
   flags y su asesor. Termina cuando reproduzca CeluTest en un solo comando.
 

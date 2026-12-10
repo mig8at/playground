@@ -153,6 +153,63 @@ Los pasos, uno por uno:
    si la entidad sigue en el comercio (`MerchantHealthService::paresPrendidos`, legacy-backend `main` fd8fa24ed): el
    550, sin Creditop X, sigue con tres reglas de la 37. No lo arregla nada del CLI.
 
+## El día a día: del admin viejo al backoffice, y su comando
+
+`bo` va a reemplazar al admin de legacy-application ([admin-panel](../knowledge/admin-panel/rules.md)) para lo que se
+hace todos los días: comercios, entidades, sus reglas, usuarios y los servicios externos. En QA (alias de dev) cada
+escritura va por la misma lógica que la pantalla, en vez de un `INSERT` o un `UPDATE` a mano en la base. Las rutas, del
+`main` de legacy-backend fd8fa24ed (`Modules/Backoffice/routes/backoffice.php`); lo probado, en local el 2026-12-10.
+
+| lo que hacés | admin viejo | backoffice | `bo` |
+|---|---|---|---|
+| un comercio nuevo, para una prueba o porque llegó uno | Comercios (`/aliados`) | Comercios → Crear, y la salud | `bo apply <archivo>` (o `merchant setup`); `merchant health` dice qué falta y con qué comando |
+| sumarle entidades a un comercio o a un pdv | Comercios: entidades y edición del pdv | Comercio → Entidades · Activaciones | `lender add` · `activation set <comercio> <entidad> <pdv…\|all> on` · `lender remove` |
+| un asesor de un comercio | Comercios: usuarios comerciales | Comercio → Usuarios | `user create <comercio> --name … --branch <pdv>` · `user list`; el de prueba, `test-advisor create` |
+| una entidad nueva de un riel | Entidades (`/entidades`) | Entidades → Nueva, y su ficha | `lender create <archivo>` ([`examples/lender.json`](examples/lender.json)) · `lender info` · `lender find` |
+| qué regla dura deja afuera a alguien | Validar usuario (el perfil de riesgo; no simula la entidad) | Entidades → Reglas → Simulador | `rules check <entidad> --document <cédula> [--all]` |
+| reglas duras y de DataCrédito de un pdv | Reglas (`/reglas`) | Comercio → Reglas | `rules show` · `branch seed` · `datacredito set` |
+| credenciales entre entidad y comercio | Integraciones | Integraciones → Credenciales · Salud | `credential show\|set` · `credentials health [<comercio>]` |
+| Ágil Data, Mareigua, Experian, TusDatos, Ábaco… | Centrales de riesgo | Integraciones → Centrales | `risk-centrals` (sólo lectura). La consulta manual de Experian del admin viejo es facturable: no está en `bo`, a propósito |
+| bloqueo de equipos (Trustonic, LB One) | Bloqueo de dispositivos | Comercio → Extras · Equipos | `extras set --device-locking on --tenant @env:VAR` · `device list\|show\|check\|swap\|confirm\|retry\|swaps` |
+| mover una solicitud de estado | Solicitudes (gestionar) | Solicitudes | `request status <solicitud> [--to <id>]`. Sólo entidades de riel 0 y 1 que no vengan de una tienda: una CreditopX la mueve el flujo |
+| cualquier otra ruta | — | — | `bo get <ruta>` para leer · `bo call PUT <ruta> --body archivo.json` para escribir, con la misma guarda |
+
+Lo que el backoffice tiene y `bo` todavía no (se llega con `get`/`call`): Usuarios (`/api/backoffice/users`: buscar un
+cliente, sus solicitudes, documentos, respuestas de centrales, OTPs, validación manual), las tiendas de un comercio
+(`merchants/{m}/ecommerce`) y el detalle de una solicitud (`applications/{id}`, con perfilamiento y actividad). Para una
+cédula en cualquier ambiente sigue siendo `bin/pg client state`, y para repetir una prueba, `bin/pg admin client-disable`.
+
+Lo que el backoffice NO tiene, entre sus áreas de `main` (applications, commands, flag-catalog, integrations, lenders,
+merchants, staff, users…): la cartera de créditos CreditopX («Créditos de consumo» del admin viejo: pagos, plazos,
+anulaciones, condonaciones). Eso sigue en el admin viejo.
+
+**Una entidad nueva por archivo** (`bo lender create`). Lleva los datos del catálogo, que piden la pantalla y
+`CreateLenderRequest` (`name`, `rt`, `country`, `url`, `logo`, `fees`, `rate`, `min_amount`, `max_amount`; en los rieles
+2 y 3, `late_payment_rate`; en el 2, `waived_installments`), y `config` con la ficha: `originator_tax_id`, `cutoff`
+(`monthly`, `biweekly` o `weekly`; se traba cuando hay créditos originados), `credit_line`, `requirements`,
+`payment_method` e `identity_validation` (proveedores en orden: `aws`, `questions`, `ado`, `crosscore`, `evidente`).
+`rules_from: <entidad>` copia la política dura y los perfiles de otra, si la nueva no tiene. Las mismas reglas que
+`apply`: sólo hace lo que falta, `--dry` dice qué haría y cierra con lo que le falta para operar (`lender info`).
+
+- La entidad nace apagada para los comercios: después va `lender add` y `activation set` en el comercio que la use.
+- ⚠ **Una entidad de consumo no guarda reglas sin un perfil «Premium Plus»** (422). La pantalla lo arma con lo más
+  estricto entre la plantilla y su primer perfil (`premium-plus.ts` del monorepo); `bo` no imita esa lógica: copiá de
+  una entidad que ya lo tenga, o agregalo en la pantalla. Medido: la 129 de local no tiene, y copiar de ella falla.
+- Lo que no se ve en la ficha (`requirements`) se manda en cada corrida.
+
+**Por qué una entidad deja afuera a alguien** (`bo rules check`). Es el simulador del editor de reglas: toma lo que está
+guardado de esa cédula (formulario y centrales) y evalúa la política dura y cada perfil, sin escribir ni consultar
+centrales. Medido el 2026-12-10 en local: el caso 468546 (score dictado 300) sale «RECHAZA» con `✗ Score mínimo · pide
+mínimo 400 · tiene 300`, y los perfiles ni se evalúan. Sirve para las CreditopX (el motor de cupo); una entidad de API
+(riel 1) decide en su lado.
+
+**El cambio de equipo** (`bo device`, CORE-654). `list` y `show` dicen qué créditos tienen equipo y qué dice AHORA la
+plataforma de bloqueo; `check` revisa el IMEI nuevo (que no sea de otro crédito vigente y que la plataforma lo acepte);
+`swap` arranca el cambio y le manda el código al cliente por WhatsApp y SMS; `confirm` lo cierra con ese código; si un paso
+con la plataforma quedó a medias, `retry … release|undo`. `swaps <comercio> <id>` muestra los pasos uno por uno. En local
+lo probé leyendo (comercio 270, cambio #16) y `swap`/`confirm` sólo con `--dry`: arrancarlo manda el código de verdad y
+toca la plataforma de bloqueo que esté conectada.
+
 ## Reglas al sumar un comando
 
 - Un comando es `sustantivo verbo` (`merchant show`, `branch create`) y vive en `boCommands` de
