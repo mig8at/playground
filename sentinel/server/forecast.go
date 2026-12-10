@@ -43,7 +43,7 @@ var forecasters = map[string]forecaster{
 	"chronos": {"chronos", "Chronos-2", "amazon/chronos-2", "chronos/venv", "chronos.py"},
 	// superado por el 209M y borrado el 2026-12-10: pedirlo lo vuelve a bajar (21 MB) a la caché de Hugging Face
 	"timestral": {"timestral", "Timestral-5M", "mistralai/Timestral-5M", "timestral/.venv", "timestral.py"},
-	// probado el 2026-12-10 contra el 209M, en su propio venv (chronos-forecasting 3.0)
+	// probado el 2026-12-10 contra el 209M (empató, 3,5 veces más lento) y borrado: pide volver a armar su venv (chronos-forecasting 3.0)
 	"chronos3": {"chronos3", "Chronos-3", "amazon/chronos-3-base", "chronos3/.venv", "chronos3.py"},
 	// el de por defecto desde el 2026-12-10, con la misma librería y el mismo venv: el script recibe el modelo en el pedido
 	"timestral-209m": {"timestral-209m", "Timestral-209M", "mistralai/Timestral-209M", "timestral/.venv", "timestral.py"},
