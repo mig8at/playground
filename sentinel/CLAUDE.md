@@ -519,6 +519,21 @@ solicitudes contra 7,7). Si algún día se integra un pronosticador, es éste: i
 modelo supera al otro, se registra y se borra»): `-forecaster chronos` pide volver a armar su venv
 (`~/.cache/my-tools/chronos/venv` con `chronos-forecasting`).
 
+**Timestral-209M contra Timestral-5M** (`-forecaster timestral-209m`, 2026-12-10): el más grande de la familia, con la
+misma librería y el mismo venv (el script recibe el modelo en el pedido). Sólo en CPU: la librería calcula en float64,
+que la GPU de la Mac no soporta. Últimos 21 días, 23 señales, 11.822 horas, las mismas bandas:
+
+| | Timestral-209M | Timestral-5M |
+|---|---|---|
+| calibración p10–p90 · p5–p95 | 84 % · 93 % | 83 % · 92 % |
+| alertas · «para mirar» | 24 · **84** | 27 · 123 |
+| de las de Sentinel, también marcó (alerta · para mirar) | 3 · 10 | 3 · 6 |
+| tiempo (21 días) · tamaño | 8 min · 0,8 GB | **50 s · 21 MB** |
+
+El 209M vio messaging-service callado el 26/11 a la 1 h (0 líneas contra 24 a 48, medido en Loki), que nadie marcó; se
+le pasó la ráfaga de 434 errores de legacy-application del domingo 6/12 a las 12 h (lo normal, 2 a 4), que el 5M vio.
+Ninguno ve un servicio callado por días ni el comercio 26 sin solicitudes de madrugada.
+
 ## Lo que ya costó
 
 - **Las horas.** En producción `created_at` está en hora de Bogotá y `NOW()` de la base en UTC (medido el 2026-11-11):

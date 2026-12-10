@@ -42,6 +42,8 @@ type forecaster struct{ name, label, model, venv, script string }
 var forecasters = map[string]forecaster{
 	"chronos":   {"chronos", "Chronos-2", "amazon/chronos-2", "chronos/venv", "chronos.py"},
 	"timestral": {"timestral", "Timestral-5M", "mistralai/Timestral-5M", "timestral/.venv", "timestral.py"},
+	// el hermano grande del 5M (2026-12-10), con la misma librería y el mismo venv: el script recibe el modelo en el pedido
+	"timestral-209m": {"timestral-209m", "Timestral-209M", "mistralai/Timestral-209M", "timestral/.venv", "timestral.py"},
 }
 
 // forecasterPython: el python del venv del pronosticador activo: el que dice el registro, o el lugar de antes.
@@ -134,7 +136,7 @@ func chronosForecast(root string, contexts, rests [][]float64) (*chronosReply, e
 		}
 		series[i] = row
 	}
-	req := map[string]any{"series": series, "horizon": 1, "quantiles": chronosQuantiles}
+	req := map[string]any{"series": series, "horizon": 1, "quantiles": chronosQuantiles, "model": active.model}
 	if len(rests) > 0 {
 		req["rest"] = rests
 	}

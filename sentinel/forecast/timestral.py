@@ -1,11 +1,14 @@
-"""Pronóstico de Timestral-5M (mistralai/Timestral-5M) para Sentinel, en modo sombra: el mismo protocolo que chronos.py.
+"""Pronóstico de Timestral (mistralai/Timestral-5M, o el que diga `model`) para Sentinel, en modo sombra: el mismo
+protocolo que chronos.py.
 
-Lee por stdin {"series": [[n, null, …], …], "rest": [[0, 1, …], …], "horizon": 1, "quantiles": [0.01, 0.5, 0.99]}
+Lee por stdin {"series": [[n, null, …], …], "rest": [[0, 1, …], …], "horizon": 1, "quantiles": [0.01, 0.5, 0.99],
+"model": "mistralai/Timestral-209M"}
 y devuelve por stdout {"q": [[[q por cuantil] por paso] por serie], "device": "cpu", "seconds": 1.2}. `rest` (opcional)
 es la covariable de fines de semana y festivos, conocida para el contexto y el horizonte.
 
 Timestral da 21 cuantiles fijos (0,01, 0,05, 0,1 … 0,95, 0,99): cada cuantil pedido tiene que ser uno de ellos.
-Corre en su propio venv (~/.cache/my-tools/timestral/.venv); el modelo (21 MB) se baja una vez de Hugging Face.
+Corre en su propio venv (~/.cache/my-tools/timestral/.venv), siempre en CPU: la librería calcula en float64, que la GPU
+de la Mac (MPS) no soporta. El modelo (21 MB el 5M, 0,8 GB el 209M) se baja una vez de Hugging Face.
 """
 import json
 import math
@@ -27,7 +30,7 @@ def main():
     series = np.array([[math.nan if x is None else float(x) for x in s] for s in req['series']], dtype=np.float32)
     rest = req.get('rest')
     began = time.time()
-    model = TimestralForecaster.from_pretrained(MODEL, device='cpu')
+    model = TimestralForecaster.from_pretrained(req.get('model') or MODEL, device='cpu')
     levels = [round(l, 4) for l in model.quantile_levels]
     idx = []
     for w in wanted:

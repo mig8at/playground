@@ -415,11 +415,11 @@
     "ideas": [
       "Transcribir las mismas grabaciones de Minutes con este y con cohere-transcribe-2.0-nano y comparar errores y velocidad"
     ],
-    "triedOn": "2026-12-11",
-    "tried": "2026-12-11, con transformers 5.27 en la GPU de la Mac (MPS, bf16; corre en el entorno de Cohere, sin instalar nada), contra cohere-transcribe-2.0-nano y el Whisper del dictado, sobre los 20 audios de Libra-TTS (256 palabras). Es el más rápido: carga en 3,4 s y transcribe en 0,078 s por audio (Cohere 0,135 s, Whisper 0,94 s). Pero se equivoca más: 36 diferencias contra 27 de Cohere y 24 de Whisper, y unas 11 son errores propios que los otros no tienen: palabras rotas («24intic», «veinticatro», «tre4»), «Banc Colombia», «Sentinela», «17,6» → «176» y «Wompi» mal en los dos audios. Lo único que hizo mejor: escribió «treinta y dos» como se dijo. Cohere sigue siendo el transcriptor. Los resultados, en news/.data/trials/reverb-granite.",
+    "triedOn": "2026-12-10",
+    "tried": "2026-12-10, con transformers 5.27 en la GPU de la Mac (MPS, bf16; corre en el entorno de Cohere, sin instalar nada), contra cohere-transcribe-2.0-nano y el Whisper del dictado, sobre los 20 audios de Libra-TTS (256 palabras). Es el más rápido: carga en 3,4 s y transcribe en 0,078 s por audio (Cohere 0,135 s, Whisper 0,94 s). Pero se equivoca más: 36 diferencias contra 27 de Cohere y 24 de Whisper, y unas 11 son errores propios que los otros no tienen: palabras rotas («24intic», «veinticatro», «tre4»), «Banc Colombia», «Sentinela», «17,6» → «176» y «Wompi» mal en los dos audios. Lo único que hizo mejor: escribió «treinta y dos» como se dijo. Cohere sigue siendo el transcriptor. Los resultados, en news/.data/trials/reverb-granite.",
     "installed": [],
     "verdict": "dropped",
-    "verdictWhy": "Casi el doble de rápido que Cohere nano, pero con unos 11 errores propios (palabras y números rotos) sobre 256 palabras; Cohere ya transcribe un dictado en menos de un segundo. Se borró (2026-12-11)."
+    "verdictWhy": "Casi el doble de rápido que Cohere nano, pero con unos 11 errores propios (palabras y números rotos) sobre 256 palabras; Cohere ya transcribe un dictado en menos de un segundo. Se borró (2026-12-10)."
   },
   {
     "id": "software-mansion/Reverb-TTS",
@@ -434,11 +434,11 @@
     "ideas": [
       "Leer el mismo texto en español con Libra-TTS y con Reverb y comparar naturalidad y velocidad en la M4 Pro"
     ],
-    "triedOn": "2026-12-11",
-    "tried": "2026-12-11, con su paquete reverb-tts 1.0.1 (PyTorch sobre MPS, pesos int8 por defecto; código revisado antes de instalarlo: baja sus pesos y el codec de Hugging Face, con la revisión fijada) en su entorno. Las mismas 10 frases que Libra con su voz de hombre en español (es_male_standard_1; en español no trae voz de mujer) y con Nina de Libra CLONADA desde 4 s de muestra. ~0,5 s por frase, ~10 veces más rápido que el tiempo real (Libra ~1 s, 5 veces); cargar en caliente tarda 7,8 s (Libra ~1 s). Se entiende igual o mejor que Libra: pasados por Cohere, 23 diferencias contra 27 de Libra (256 palabras), y lee bien los montos sin ayuda («5.000.000 de pesos» → «cinco millones», «501»), porque normaliza el texto con Verbalis. Lo que falló en los dos: «Alkosto» suena «al costo». ⚠ Licencia cc-by-nc-4.0: no comercial. Los audios, en news/.data/trials/reverb-granite.",
+    "triedOn": "2026-12-10",
+    "tried": "2026-12-10, con su paquete reverb-tts 1.0.1 (PyTorch sobre MPS, pesos int8 por defecto; código revisado antes de instalarlo: baja sus pesos y el codec de Hugging Face, con la revisión fijada) en su entorno. Las mismas 10 frases que Libra con su voz de hombre en español (es_male_standard_1; en español no trae voz de mujer) y con Nina de Libra CLONADA desde 4 s de muestra. ~0,5 s por frase, ~10 veces más rápido que el tiempo real (Libra ~1 s, 5 veces); cargar en caliente tarda 7,8 s (Libra ~1 s). Se entiende igual o mejor que Libra: pasados por Cohere, 23 diferencias contra 27 de Libra (256 palabras), y lee bien los montos sin ayuda («5.000.000 de pesos» → «cinco millones», «501»), porque normaliza el texto con Verbalis. Lo que falló en los dos: «Alkosto» suena «al costo». ⚠ Licencia cc-by-nc-4.0: no comercial. Los audios, en news/.data/trials/reverb-granite.",
     "installed": [],
     "verdict": "dropped",
-    "verdictWhy": "Más rápido que Libra, se entiende igual o mejor y lee los montos solo, pero Libra suena bien y no tiene la licencia no comercial de Reverb (cc-by-nc-4.0), y la videollamada se usa en el trabajo. Libra se queda; Reverb se borró (Miguel, 2026-12-11)."
+    "verdictWhy": "Más rápido que Libra, se entiende igual o mejor y lee los montos solo, pero Libra suena bien y no tiene la licencia no comercial de Reverb (cc-by-nc-4.0), y la videollamada se usa en el trabajo. Libra se queda; Reverb se borró (Miguel, 2026-12-10)."
   },
   {
     "id": "higurashi-ai/Haru-4B",
@@ -3067,7 +3067,7 @@
   },
   {
     "id": "mistralai/Timestral-209M",
-    "group": "specialist",
+    "group": "tried",
     "task": "time-series-forecasting",
     "params": 209312256,
     "license": "other (MIT modificada: no vale para empresas con más de US$20 millones de ingreso mensual)",
@@ -3078,8 +3078,11 @@
     "ideas": [
       "Pronosticar las solicitudes por hora de Tempo y avisar cuando el día real se sale de la banda del 90 %"
     ],
-    "try": "try",
-    "tryWhy": "Es chico, corre en CPU y la serie de solicitudes ya existe. En la Mac: La ficha dice que corre con PyTorch en CPU; son 209 M (0,8 GB). Hay versiones de 5 M, 28 M y 123 M."
+    "triedOn": "2026-12-10",
+    "installed": [
+      "hub:mistralai/Timestral-209M"
+    ],
+    "tried": "2026-12-10, en la comparación en sombra de Sentinel contra Timestral-5M (el de por defecto): misma librería y mismo venv (`go run ./sentinel/server -chronos 21 -forecaster timestral-209m`), 21 días, 23 señales, 11.822 horas, mismas bandas (alerta fuera de 1–99 %, «para mirar» fuera de 5–95 %). Sólo en CPU: la librería calcula en float64 y la GPU de la Mac (MPS) no lo soporta. Calibración igual: 84 % entre p10 y p90 y 93 % entre p5 y p95 (el 5M, 83 % y 92 %). Menos ruido: 24 alertas y 84 «para mirar» contra 27 y 123, y coincide más con Sentinel (7 alertas y 7 «para mirar» de las suyas en común, contra 6 y 4). Vio algo que nadie marcó: messaging-service callado el 26/11 a la 1 h (0 líneas; lo normal a esa hora, 24 a 48, medido en Loki). Se le pasó una ráfaga real que el 5M sí vio: 434 errores de legacy-application el domingo 6/12 a las 12 h (lo normal, 2 a 4). Ninguno de los dos ve los servicios que se callan del todo por días ni el comercio 26 sin solicitudes de madrugada. Costo: 0,8 GB contra 21 MB y ~10 veces más lento (8 min contra 50 s los 21 días; una pasada de una hora serían segundos)."
   },
   {
     "id": "jaredpalmer/kev-4b",
