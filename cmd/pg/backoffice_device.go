@@ -132,8 +132,19 @@ func boSwapView(id int, s any) {
 	if r := bo.Str(bo.Get(s, "failureReason")); r != "" {
 		fmt.Printf("    falló: %s\n", r)
 	}
+	sid := bo.Str(bo.Get(s, "id"))
+	switch bo.Str(bo.Get(s, "status")) {
+	case "release_pending":
+		fmt.Printf("    → falta liberar el equipo anterior: bo device retry %d %s release\n", id, sid)
+	case "undo_pending":
+		fmt.Printf("    → falta deshacer el equipo nuevo: bo device retry %d %s undo\n", id, sid)
+	case "pending_otp":
+		fmt.Printf("    → con el código del cliente: bo device confirm %d %s <código>\n", id, sid)
+	case "needs_attention":
+		fmt.Println("    → necesita revisión a mano: ni el reintento ni el deshacer lo cierran solos")
+	}
 	if pend := boStrs(bo.Get(s, "pendingActions")); len(pend) > 0 {
-		fmt.Printf("    pendiente: %s · bo device retry %d %s release|undo\n", strings.Join(pend, ", "), id, bo.Str(bo.Get(s, "id")))
+		fmt.Printf("    acciones pendientes: %s\n", strings.Join(pend, ", "))
 	}
 }
 

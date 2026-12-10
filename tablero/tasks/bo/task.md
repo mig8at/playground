@@ -57,8 +57,9 @@ jira_title: ""
   la 220 copió sus reglas.
 - [x] Nivel 4, el cambio de equipo: `device list|show|check|swap|confirm|retry|swaps`. Las lecturas, probadas en local
   sobre el comercio 270; `swap`, `confirm` y `retry` sólo en seco, porque arrancar un cambio manda el código al cliente.
-- [ ] Probar `device swap` y `confirm` de punta a punta: en local, con la plataforma de bloqueo simulada de Candado y un
-  celular de prueba. Depende de: Miguel — qué plataforma y qué teléfono.
+- [x] Probar `device swap` y `confirm` de punta a punta en local contra Candado: el cambio #17 de la solicitud 468529
+  cerró con sus seis pasos (un código equivocado antes dio 422), y el #19, con la liberación del anterior fallada a
+  propósito, quedó pendiente y lo cerró `device retry … release`.
 - [ ] Lo que el backoffice tiene y `bo` todavía no: Usuarios (buscar un cliente, sus OTPs, la validación manual), las
   tiendas de un comercio (`ecommerce`) y `superadmin list|create`.
 - [ ] Recetas que juntan varios: `bo merchant setup --lender <id>`, un comercio de prueba listo para originar, con sus

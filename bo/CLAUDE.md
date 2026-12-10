@@ -206,9 +206,22 @@ mínimo 400 · tiene 300`, y los perfiles ni se evalúan. Sirve para las Credito
 **El cambio de equipo** (`bo device`, CORE-654). `list` y `show` dicen qué créditos tienen equipo y qué dice AHORA la
 plataforma de bloqueo; `check` revisa el IMEI nuevo (que no sea de otro crédito vigente y que la plataforma lo acepte);
 `swap` arranca el cambio y le manda el código al cliente por WhatsApp y SMS; `confirm` lo cierra con ese código; si un paso
-con la plataforma quedó a medias, `retry … release|undo`. `swaps <comercio> <id>` muestra los pasos uno por uno. En local
-lo probé leyendo (comercio 270, cambio #16) y `swap`/`confirm` sólo con `--dry`: arrancarlo manda el código de verdad y
-toca la plataforma de bloqueo que esté conectada.
+con la plataforma quedó a medias, `retry … release|undo`. `swaps <comercio> <id>` muestra los pasos uno por uno y qué
+falta.
+
+Se prueba en local contra Candado ([`candado/CLAUDE.md`](../candado/CLAUDE.md)): el `.env` del legacy del backoffice
+local apunta `MERCHANT_GATEWAYS_HOST` al gateway real frente a la plataforma simulada (:5274) y `MESSAGING_SERVICE_HOST`
+al buzón (:5275), así que nada sale de la Mac (`bin/candado backend status` lo dice; `backend on` lo pone). El código se lee con `bin/candado messages --n 1`. Medido el 2026-12-10, crédito 468529 del
+comercio 270:
+
+    bin/bo device check 270 468529 <imei-nuevo>       # ✓ en los créditos · ✓ en la plataforma
+    bin/bo device swap 270 468529 <imei-nuevo>        # cambio #17, el código al buzón
+    bin/bo device confirm 270 17 111111               # 422 «El código no coincide»
+    bin/bo device confirm 270 17 <código>             # COMPLETED: revalidate, status_old, enroll_new, status_new, save, release_old
+
+Con `bin/candado phone <imei-actual> --tenant local-270` y `bin/candado fail-at release_old` (la falla sólo pega sobre el
+celular «en foco»), el cambio #19 quedó `RELEASE_PENDING` («el crédito ya tiene el equipo nuevo, pero no se pudo liberar
+el anterior», 502); después de `fail-at clear`, `bo device retry 270 19 release` lo cerró.
 
 ## Reglas al sumar un comando
 
