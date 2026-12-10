@@ -65,6 +65,10 @@ try{const p=await nav.abrir('http://localhost:5181/ciudad?lugar=bogota&jugadores
     const cm=d.OBRA.cambiarColor(ia,'#abc123');o.paleta.cambia=cm.ok&&d.OBRA.paleta.value[ia]==='#abc123'&&cnt()===o.paleta.pintados;const q=d.OBRA.quitarColor(ia);o.paleta.quitarPintado=q.ok;
     d.OBRA.forma.value='cuadrado';d.OBRA.grosor.value=4;await d.OBRA.guardar();${W(600)}}
    if(document.querySelector('.obra .mas.on'))document.querySelector('.obra .mas').click();}
+  // (sólo los colores que usa —2026-12-10—: lo que se guardaría de cada pared lleva en su paleta, a lo sumo, los colores que pinta)
+  {const M=await import('/src/engine/murales.js'),G=await import('/src/engine/grafiti.js'),c=M.partirDiseno(d.editor.Z,d.OBRA.en.g,d.editor.pal);let mal=0,paredes=0,conPaleta=0,colores=0;
+   for(const s of Object.values(c)){const q=G.deTexto(s.t,s.cols,s.rows),u=new Set([...q.d].filter(v=>v)).size,p=G.paletaDeTexto(s.t);paredes++;if(p!==G.GRAFITI.paleta){conPaleta++;colores+=p.length-1;if(p.length-1!==u)mal++;}}
+   o.compacta={paredes,conPaleta,colores,mal,mural:d.editor.pal.length-1};}
   await d.OBRA.listo();${W(2000)}o.fin={obra:d.obra,editor:!!d.editor,pintando:d.pintando};
   // (al reabrirla, lo pintado está)
   {${casa}${abrir}}o.reabre=d.obra?.n===n2;if(d.obra&&o.paleta?.indice>0){const i=d.OBRA.paleta.value.indexOf('#abc123');let n=0;if(i>0)for(const v of d.OBRA.en.g.d)if(v===i)n++;o.paleta.reabre={indice:i,pintados:n};}if(d.obra){await d.descartarEditor();d.OBRA.cerrar();}await d.soltarMios();return JSON.stringify(o)})()`,{tiempo:180000}));
@@ -92,6 +96,7 @@ if(C.paleta){const P=C.paleta;if(!P.selector||P.indice<1||P.despues!==P.antes+1|
  if(!(P.reabre?.indice>0)||P.reabre.pintados!==P.pintados)fallas.push('al guardar y reabrir, la paleta propia o lo pintado con ella no siguen');}
 {const Fi=C.figura;if(!Fi)fallas.push('no se probó la figura que se mueve');else{if(!Fi.creada||!(Fi.creada.w>1&&Fi.creada.h>1)||!Fi.sinPintar||!Fi.panel)fallas.push('arrastrar con Figura no deja una figura sin pintar (con su panel)');if(!Fi.mueve)fallas.push('arrastrar la figura por dentro no la mueve');
  if(!Fi.agranda)fallas.push('tirar de una esquina no agranda la figura');if(!(Fi.pinta>0)||Fi.trasEnter)fallas.push('Enter no pinta la figura');if(!Fi.clic||Fi.clic.w!==Fi.clic.punta||Fi.clic.h!==Fi.clic.punta)fallas.push('un clic con Figura no pone una del tamaño de la punta');if(!Fi.descarta)fallas.push('Esc no descarta la figura (o pinta, o sale de la obra)');}}
+if(!C.compacta||C.compacta.mal)fallas.push('una pared guarda colores que no usa');
 const Pu=C.puntas;if(!Pu||!(Pu.circulo<Pu.cuadrado&&Pu.triangulo<Pu.circulo&&Pu.triangulo>0))fallas.push('las figuras de la punta no tapan lo que deberían (cuadrado > círculo > triángulo)');
 if(C.mira!=='casa')fallas.push(`la casa no se señala (${C.mira})`);if(!C.obra||!C.panel||C.editor2d)fallas.push('«Sí, pintar» no deja la casa en la obra 3D (o abre el plano 2D)');
 else{if(C.obra.paredes!==C.pedidas)fallas.push(`la obra de la casa trae ${C.obra.paredes} paredes de ${C.pedidas}`);if(!C.acostadas?.includes('techo')||!C.acostadas?.includes('terraza'))fallas.push('la obra de la casa no trae su techo y su terraza');
@@ -104,5 +109,6 @@ for(const e of r.errores||[])fallas.push('error de la página: '+e);
 console.log(`obra · casa: ${C.obra?.paredes??'—'} paredes (${(C.acostadas||[]).join(' y ')}), trazo ${C.trazo} px, balde ${C.balde} de ${C.techo}, rueda a ${C.rueda}, gotero ${C.gotero?.toma??'—'} (vio ${C.gotero?.visto??'—'}, ΔE ${C.goteroDE??'—'}), aerosol ${C.aerosol??'—'} px · edificio: ${B.obra??'—'} de ${B.pedidas??'—'} paredes, ${B.pinta} px, ${B.huecos??'—'} huecos probados y ${B.atraviesa??'—'} atravesados`);
 console.log(`  paleta: ${C.paleta?`${C.paleta.antes-1} → ${C.paleta.despues-1} colores con #123abc, ${C.paleta.pintados} px con la punta en círculo de 9, cambiar ${C.paleta.cambia?'repinta':'—'}, al reabrir ${C.paleta.reabre?.pintados??'—'} px`:'—'} · puntas de 9: cuadrado ${C.puntas?.cuadrado??'—'}, círculo ${C.puntas?.circulo??'—'}, triángulo ${C.puntas?.triangulo??'—'} px`);
 console.log(`  figura: ${C.figura?.creada?`${C.figura.creada.w}×${C.figura.creada.h} px sin pintar, se mueve ${C.figura.mueve?'sí':'no'}, crece ${C.figura.agranda?'sí':'no'}, Enter pinta ${C.figura.pinta} px, un clic ${C.figura.clic?.w}×${C.figura.clic?.h}, Esc ${C.figura.descarta?'la descarta':'—'}`:'—'}`);
+console.log(`  sólo los colores usados: ${C.compacta?`${C.compacta.paredes} paredes, ${C.compacta.conPaleta} con paleta propia, ${C.compacta.colores} colores entre todas (el mural tiene ${C.compacta.mural})`:'—'}`);
 console.log(`fallas: ${fallas.length}`);for(const f of fallas)console.log('  '+f);
 process.exitCode=fallas.length?1:0;

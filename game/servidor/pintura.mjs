@@ -15,6 +15,7 @@
 // No arma el plano: guarda y devuelve. Quién concilia números y huellas es el motor (conciliar), del lado de quien tiene
 // el plano; acá sólo se valida la FORMA de lo que llega (número, huella, grilla, y que el texto llene esa grilla).
 import {DatabaseSync} from 'node:sqlite';
+import {mandar} from './comprimir.mjs';
 import {mkdirSync} from 'node:fs';
 import {deflateSync,inflateSync} from 'node:zlib';
 import path from 'node:path';
@@ -433,7 +434,7 @@ function murales(db,q,plano,pixeles,google=null,avisa=st=>st){const {QL,esLibre,
 // El pedido HTTP (lo usa el servidor de desarrollo, vite.config.js): GET /api/pintura?ciudad=1|3 · POST /api/pintura {ciudad, …}
 // (antes(ciudad): una promesa que deja listo el plano de esa ciudad —vite.config.js—, antes de una acción de los murales)
 export function atender(base,{antes=null}={}){return (req,res,next)=>{const u=new URL(req.url,'http://x');if(u.pathname!=='/api/pintura')return next();
- const di=(c,o)=>{res.statusCode=c;res.setHeader('content-type','application/json');res.setHeader('cache-control','no-store');res.end(o?.crudo!=null?o.crudo:JSON.stringify(o));};/* (crudo: la respuesta ya armada —la presencia, en bytes—) */
+ const di=(c,o)=>{mandar(req,res,c,o?.crudo!=null?o.crudo:JSON.stringify(o),{'content-type':'application/json','cache-control':'no-store'});};/* (comprimido si conviene: servidor/comprimir.mjs) *//* (crudo: la respuesta ya armada —la presencia, en bytes—) */
  if(req.method==='GET'&&u.searchParams.get('config'))return di(200,base.configuracion());
  if(req.method==='GET'&&u.searchParams.get('paredes')!=null){const r=base.paredes(u.searchParams.get('ciudad'),String(u.searchParams.get('paredes')).split(',').filter(Boolean),u.searchParams.get('f')||1);return di(r.error?400:200,r);}
  if(req.method==='GET'&&u.searchParams.get('indice')){const r=base.indicePintura(u.searchParams.get('ciudad'));return di(r.error?400:200,r);}

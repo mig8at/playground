@@ -11,6 +11,7 @@
 // Dónde va cada pared en el mundo no viaja: el juego la sabe (views/demo/pieles.js).
 import {deflateSync,inflateSync,crc32} from 'node:zlib';
 import {createHash} from 'node:crypto';
+import {mandar} from './comprimir.mjs';
 import {mkdirSync,writeFileSync,readFileSync,existsSync,renameSync,statSync,unlinkSync,readdirSync} from 'node:fs';
 import path from 'node:path';
 import {GRAFITI,lienzoDe,mascaraDe,reducir,deTexto,paletaDeTexto} from '../src/engine/grafiti.js';
@@ -65,7 +66,7 @@ export function crearPieles({datos,vivas=null}){const raiz=path.resolve(datos,PI
    let b=null;try{b=f&&readFileSync(f);}catch{}if(!b){res.statusCode=404;res.end('no hay ese original');return;}/* (sin existsSync: más abajo, en esta misma función, hay otro con ese nombre) */res.writeHead(200,{'Content-Type':'application/octet-stream','Content-Length':b.length,'Cache-Control':'no-store'});res.end(b);return;}
   if(!u.pathname.startsWith('/'+PIELES.carpeta+'/'))return next();
   const {createReadStream,existsSync,statSync}=await import('node:fs');let f;try{f=path.resolve(raiz,'.'+decodeURIComponent(u.pathname.slice(PIELES.carpeta.length+1)));}catch{res.statusCode=400;res.end();return;}
-  if(vivas&&f.endsWith(path.sep+'baldosas.json')){let C=null;try{C=await vivas.preparar(path.basename(path.dirname(f)));}catch(e){res.statusCode=500;res.end('las baldosas: '+String(e?.message||e));return;}if(C){const t=Buffer.from(JSON.stringify(C.I));res.writeHead(200,{'Content-Type':'application/json','Content-Length':t.length,'Cache-Control':'no-cache','Access-Control-Allow-Origin':'*'});res.end(t);return;}}
+  if(vivas&&f.endsWith(path.sep+'baldosas.json')){let C=null;try{C=await vivas.preparar(path.basename(path.dirname(f)));}catch(e){res.statusCode=500;res.end('las baldosas: '+String(e?.message||e));return;}if(C){mandar(req,res,200,JSON.stringify(C.I),{'Content-Type':'application/json','Cache-Control':'no-cache','Access-Control-Allow-Origin':'*'});return;}}/* (comprimido: servidor/comprimir.mjs) */
   if(!f.startsWith(raiz+path.sep)||!/\.(png|webp|json)$/.test(f)||!existsSync(f)||!statSync(f).isFile()){res.statusCode=404;res.end('no hay esa piel');return;}
   const indice=f.endsWith('.json');res.writeHead(200,{'Content-Type':indice?'application/json':f.endsWith('.webp')?'image/webp':'image/png','Content-Length':statSync(f).size,'Cache-Control':indice?'no-cache':'public, max-age=31536000, immutable','Access-Control-Allow-Origin':'*'});
   createReadStream(f).pipe(res);};}

@@ -50,6 +50,15 @@ export function paletaDeTexto(t){const s=String(t||'');if(!s.startsWith('p:'))re
 // (¿es la de los grafitis? —entonces no hace falta escribirla—)
 export const esPaletaBase=p=>!p||p===GRAFITI.paleta||p.length===GRAFITI.paleta.length&&p.every((h,i)=>(h||null)===(GRAFITI.paleta[i]||null));
 // Para guardar: tramos «letra del color + cuántos seguidos (en base 36)», separados por punto. pal: la paleta propia, si la hay.
+// SÓLO LOS COLORES QUE USA (2026-12-10, Miguel: «solo colores usados»): al guardar una pared, su paleta se achica a los colores que de
+// verdad pinta —una pared con dos colores de un mural de 31 no lleva los 31— y sus números se rehacen. Si todos están en la paleta de los
+// grafitis, se escribe con los números de ésa y sin prefijo (es lo más corto); si no, con una paleta propia de sólo esos. → {g, pal}
+export function compactar(g,pal=GRAFITI.paleta){pal=pal||GRAFITI.paleta;const usados=[];const ya=new Set();for(let i=0;i<g.d.length;i++){const v=g.d[i];if(v&&!ya.has(v)){ya.add(v);usados.push(v);}}
+ if(!usados.length)return {g,pal:null};const base=new Map(GRAFITI.paleta.map((h,i)=>[h&&h.toLowerCase(),i]).filter(([h])=>h)),mapa=new Map();let todos=true;
+ for(const v of usados){const k=base.get(String(pal[v]||'').toLowerCase());if(k==null){todos=false;break;}mapa.set(v,k);}
+ if(!todos){mapa.clear();usados.sort((a,b)=>a-b).forEach((v,i)=>mapa.set(v,i+1));}
+ const d=new Uint8Array(g.d.length);for(let i=0;i<d.length;i++)d[i]=g.d[i]?mapa.get(g.d[i]):0;
+ return {g:{cols:g.cols,rows:g.rows,d},pal:todos?null:[null,...usados.map(v=>String(pal[v]).toLowerCase())]};}
 export function aTexto(g,pal=null){const t=tramos(g);return esPaletaBase(pal)?t:'p:'+pal.slice(1).map(h=>h.slice(1).toLowerCase()).join('')+';'+t;}
 function tramos(g){const out=[];let i=0;const d=g.d;while(i<d.length){let j=i+1;while(j<d.length&&d[j]===d[i])j++;out.push(d[i].toString(32)+(j-i).toString(36));/* (el color, un dígito de base 32 —hasta el 15 es el mismo de antes, en base 16—) */i=j;}return out.join('.');}
 export function deTexto(t,cols,rows){const g=vacio(cols,rows);let i=0,s=String(t||'');if(s.startsWith('p:')){const k=s.indexOf(';');if(k<0)return null;s=s.slice(k+1);}/* (la paleta propia, adelante: paletaDeTexto) */for(const tr of s.split('.')){if(!tr)continue;const c=parseInt(tr[0],32),n=parseInt(tr.slice(1),36);if(!(c>=0&&c<32)||!(n>0)||i+n>g.d.length)return null;g.d.fill(c,i,i+n);i+=n;}return i===g.d.length?g:null;}

@@ -14,7 +14,7 @@
 //     PROTECCION.libera.votos votos, queda libre ya.
 //   · LOS VOTOS: uno por persona y por diseño publicado —+1 o −1, se cambia o se quita—; quien lo pintó no vota el suyo.
 import {muroExterior,cajaDe,fachadaPintable,tramosDe,componerFachada,paredesDeFachada,tapadaPor,dePenthouse} from './muros.js';
-import {lienzoDe,mascaraDe,vacio,aTexto,deTexto,huellaDePared,GRAFITI,paletaDeTexto,PALETA_MAX} from './grafiti.js';
+import {lienzoDe,mascaraDe,vacio,aTexto,deTexto,huellaDePared,GRAFITI,paletaDeTexto,PALETA_MAX,compactar} from './grafiti.js';
 import {paredesDeCasa,desplegarParedes} from './casas-muros.js';
 import {paredesPintables} from './muros.js';
 
@@ -86,7 +86,7 @@ export function lienzoDesplegado(bp,paredes,pintado={},extra=[]){/* (extra: más
 // Lo pintado en el lienzo del diseño (g: {cols, rows, d}), partido por pared y listo para guardar: {numero: {h, cols, rows, t}}.
 // Lo que cae fuera de lo pintable no se lleva.
 export function partirDiseno(Z,g,pal=null){/* (pal: la paleta del mural —va con cada pared: engine/grafiti.js aTexto—) */const out={};for(const p of Z.partes){const q=vacio(p.cols,p.rows);for(let f=0;f<p.rows;f++)for(let c=0;c<p.cols;c++){const i=(p.f0+f)*Z.cols+p.c0+c;if(Z.mascara[i])q.d[f*p.cols+c]=g.d[i];}
-  out[p.numero]={h:p.h,cols:p.cols,rows:p.rows,t:aTexto(q,pal)};}return out;}
+  const C=compactar(q,pal);/* (cada pared, sólo con los colores que usa: engine/grafiti.js compactar) */out[p.numero]={h:p.h,cols:p.cols,rows:p.rows,t:aTexto(C.g,C.pal)};}return out;}
 // LA PALETA DEL MURAL (2026-12-10, Miguel: «que cada quien cree su propia paleta»): lo guardado de cada pared, armado en el lienzo, con UNA
 // paleta para todo el mural —la de partida (la mía, o la de los grafitis), más los colores que traigan las paredes y no estén; si ya no caben
 // (PALETA_MAX), el más parecido—. → {g, pal}. Cada pared puede venir con su paleta propia o con la de siempre.
