@@ -75,10 +75,14 @@ export function crearBaldosas(X){
   const vis=[];for(const w of ws){if(w.lote!=null&&lotes&&!lotes.has(w.lote))continue;_v.subVectors(p,w.c);if(_v.dot(w.N)<=0)continue;_esf.set(w.c,w.r);if(!_fr.intersectsSphere(_esf))continue;vis.push([_v.length(),w]);}
   vis.sort((a,b)=>a[0]-b[0]);E.visibles=vis.length;cola=[];const dibujo=[];usadas=new Set();let quieren=0,faltan=0,faltanCerca=0,sinNada=0;
   const esc=(I.px||.05)/.05;/* (los cortes, según la densidad: con píxeles de la mitad, el detalle completo hasta la mitad de lejos —donde un píxel sigue siendo ~1 de pantalla—) */
-  for(const [d,w] of vis){const f=d<BALDOSAS_J.cerca*esc?1:d<BALDOSAS_J.medio*esc?4:16,niveles=I.niveles.filter(x=>x>=f);/* (de la que toca a la más gruesa) */
-   for(const x of [16,f])for(const t of deNivel(w,x))quiere(t.k,d+(x===16?0:BALDOSAS_J.finoDespues));/* (LO CERCANO PRIMERO —2026-12-08, Miguel: «sí, priorizar»—: por la distancia, y el detalle fino como si estuviera finoDespues m más lejos que su gruesa. Antes iban TODAS las gruesas de la vista y después las finas: desde una loma, lo de al lado esperaba a 500 baldosas de media ciudad) */
+  // (EL DETALLE DE CADA DISTANCIA —2026-12-10, con el píxel de 1 cm—: cada nivel sirve mientras su texel —f píxeles— no pase de uno de
+  // pantalla, que es lo que daba cerca para el de 5 cm: el nivel f, hasta cerca × f × esc m. Antes los cortes eran fijos —×1, ×4 y ×16—:
+  // a 1 cm, entre 30 y 45 m se veía más grueso que con el píxel de 5 cm. El más grueso, de ahí en adelante)
+  const G=I.niveles.at(-1),nivelDe=d=>I.niveles.find(x=>x===G||d<BALDOSAS_J.cerca*x*esc);
+  for(const [d,w] of vis){const f=nivelDe(d),niveles=I.niveles.filter(x=>x>=f);/* (de la que toca a la más gruesa) */
+   for(const x of new Set([G,f]))for(const t of deNivel(w,x))quiere(t.k,d+(x===G?0:BALDOSAS_J.finoDespues));/* (LO CERCANO PRIMERO —2026-12-08, Miguel: «sí, priorizar»—: por la distancia, y el detalle fino como si estuviera finoDespues m más lejos que su gruesa. Antes iban TODAS las gruesas de la vista y después las finas: desde una loma, lo de al lado esperaba a 500 baldosas de media ciudad) */
    const quer=deNivel(w,f);quieren+=quer.length;const fl=quer.filter(t=>!lugares.has(t.k)).length;faltan+=fl;if(f===1)faltanCerca+=fl;
-   let algo=!deNivel(w,16).length;/* (sin baldosas: nada que esperar) */
+   let algo=!deNivel(w,G).length;/* (sin baldosas: nada que esperar) */
    for(const x of niveles){const ts=deNivel(w,x);if(ts.length&&ts.every(lista)){algo=true;for(const t of ts){const k=queDibujo(w,t);if(!k)continue;dibujo.push([w,t,k]);usadas.add(k);lugares.get(k).uso=ahora;}break;}}if(!algo)sinNada++;}
   E.quieren=quieren;E.faltan=faltan;cola.sort((a,b)=>a.p-b.p);
   // (la malla: un rectángulo por baldosa)

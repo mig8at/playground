@@ -63,8 +63,9 @@ try{const PUERTO=await libre();servidor=await levantar(PUERTO);const base=`http:
  else{if(!R.pared.ok)falla('la base no guardó la pared',R.pared);
   const ver=JSON.parse(await p.evaluar(`(async()=>{const d=window.__demo,pz=${JSON.stringify(R.pared.pieza)},t0=performance.now();let aviso=null,ve=null,cuales=[];
    for(let i=0;i<${VER_MAX*20+20};i++){await new Promise(r=>setTimeout(r,50));if(aviso==null&&d.baldosas.avisos>${R.pared.a0})aviso=performance.now()-t0;
-    const I=await fetch('/pieles/1-3/baldosas.json').then(r=>r.json()),e=I.piezas[pz],B=e?String(e.b[1]).split(','):[],ni=e?Math.ceil(e.cols/I.lado):1;cuales=B.map((v,k)=>v?[k%ni,Math.floor(k/ni)]:null).filter(Boolean);
-    if(cuales.length&&cuales.some(([i,j])=>d.baldosaInfo(pz,1,i,j)?.cargada)){ve=performance.now()-t0;break;}}
+    const I=await fetch('/pieles/1-3/baldosas.json').then(r=>r.json()),e=I.piezas[pz];cuales=[];/* (en cualquier detalle: el que toca a esa distancia —con el píxel de 1 cm, a 15 m no es el ×1— —2026-12-10—) */
+    if(e)for(const f of I.niveles){const ni=Math.ceil(Math.ceil(e.cols/f)/I.lado);String(e.b[f]).split(',').forEach((v,k)=>{if(v)cuales.push([f,k%ni,Math.floor(k/ni)]);});}
+    if(cuales.length&&cuales.some(([f,i,j])=>d.baldosaInfo(pz,f,i,j)?.cargada)){ve=performance.now()-t0;break;}}
    const vis=[];d.scene.traverse(o=>{if(o.userData?.capa==='edificios:grafitis'||o.name==='grafiti-baldosas')vis.push([o.name,o.visible]);});
    return JSON.stringify({aviso,ve,baldosas:cuales.length,visibles:vis.filter(v=>v[0]==='grafiti-baldosas').map(v=>v[1])});})()`,{tiempo:30000}));
   Object.assign(R,{aviso:ver.aviso,ve:ver.ve,baldosasPared:ver.baldosas});
@@ -109,8 +110,8 @@ try{const PUERTO=await libre();servidor=await levantar(PUERTO);const base=`http:
   else{const I1=await fetch(`${base}/pieles/1-3/baldosas.json`).then(r=>r.json()),e1=I1.piezas[pz],vs=Object.values(e1.b).flatMap(v=>String(v).split(',')).filter(Boolean);
    Object.assign(R.libre,{ext:e1.ext,webp:vs.filter(v=>v.endsWith('.webp')).length,paredes:ab.res.paredes});if(e1.ext!=='webp'||!R.libre.webp)falla('lo libre no llegó a las baldosas en WebP',R.libre);
    // (en el 3D: llega por aviso)
-   const sa=JSON.parse(await p.evaluar(`(async()=>{const d=window.__demo,I=await fetch('/pieles/1-3/baldosas.json').then(r=>r.json()),e=I.piezas[${JSON.stringify(pz)}],ni=Math.ceil(e.cols/I.lado),B=String(e.b[1]).split(',');let ve=null;const t0=performance.now();
-    for(let i=0;i<80&&ve==null;i++){if(B.some((v,k)=>v&&v.endsWith('.webp')&&d.baldosaInfo(${JSON.stringify(pz)},1,k%ni,Math.floor(k/ni))?.cargada))ve=performance.now()-t0;else await new Promise(r=>setTimeout(r,100));}return JSON.stringify({ve});})()`,{tiempo:20000}));
+   const sa=JSON.parse(await p.evaluar(`(async()=>{const d=window.__demo,I=await fetch('/pieles/1-3/baldosas.json').then(r=>r.json()),e=I.piezas[${JSON.stringify(pz)}],T=[];for(const f of I.niveles){const ni=Math.ceil(Math.ceil(e.cols/f)/I.lado);String(e.b[f]).split(',').forEach((v,k)=>{if(v&&v.endsWith('.webp'))T.push([f,k%ni,Math.floor(k/ni)]);});}let ve=null;const t0=performance.now();
+    for(let i=0;i<80&&ve==null;i++){if(T.some(([f,i,j])=>d.baldosaInfo(${JSON.stringify(pz)},f,i,j)?.cargada))ve=performance.now()-t0;else await new Promise(r=>setTimeout(r,100));}return JSON.stringify({ve});})()`,{tiempo:20000}));
    R.libre.ve=sa.ve;if(sa.ve==null)falla('lo pintado libre no se ve en el 3D',sa);
    await espera(600);if(CAPTURA)writeFileSync(CAPTURA.replace(/\.png$/,'-libre.png'),Buffer.from(await p.captura(),'base64'));
    // (sin la reserva —ya soltada—, el servidor no deja)

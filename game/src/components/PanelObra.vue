@@ -7,8 +7,9 @@
 //    selecciona el color que quiere, o el hexadecimal, y agregarlo a la paleta»): los colores de este mural (paleta, hasta 31); el selector
 //    —un cuadro de saturación y brillo, la barra del matiz y el hexadecimal— agrega uno, cambia el elegido o lo quita (colores: las
 //    funciones de la obra: agregar, cambiar, quitar, usado). Lo que se agrega queda también como «mi paleta» (lib/miPaleta.js).
-//  · LA PUNTA: un cuadrado con su tamaño en píxeles de 5 cm (grosor), con el deslizador; sobre la pared, con [ y ] o Alt + la rueda.
+//  · LA PUNTA: un cuadrado con su tamaño en píxeles de 1 cm desde el 2026-12-10 (grosor; antes de 5 cm), con el deslizador; sobre la pared, con [ y ] o Alt + la rueda.
 import {ref,computed,watch} from 'vue';
+import {GRAFITI} from '../engine/grafiti.js';
 const props=defineProps({obra:{type:Object,required:true},pincel:{type:Number,default:3},grosor:{type:Number,default:1},herramienta:{type:String,default:'lapiz'},paleta:{type:Array,default:()=>[]},colores:{type:Object,default:null},tamanoMax:{type:Number,default:64}});
 const emit=defineEmits(['update:pincel','update:grosor','update:herramienta','deshacer','rehacer','borrar','grilla','listo','publicar']);
 const HERR=[['lapiz','Lápiz','B'],['borrador','Borrador','E'],['balde','Balde','G'],['mano','Girar','H']];
@@ -37,6 +38,7 @@ const bajar=e=>{arrastra=true;cuadro.value.setPointerCapture?.(e.pointerId);enCu
 function agregar(){const r=props.colores?.agregar(actual.value);aviso.value=r?.ok?(r.ya?'Ya estaba en la paleta: elegido.':''):(r?.razon||'');}
 function cambiar(){if(!(props.pincel>0))return;const r=props.colores?.cambiar(props.pincel,actual.value);aviso.value=r?.ok?'':'No se pudo cambiar.';}
 function quitar(){if(!(props.pincel>0))return;const r=props.colores?.quitar(props.pincel);aviso.value=r?.ok?'':(r?.razon||'No se pudo quitar.');}
+const medida=computed(()=>{const cm=props.grosor*GRAFITI.px*100;return cm>=100?(cm/100).toLocaleString('es-CO',{maximumFractionDigits:2})+' m':Math.round(cm*10)/10+' cm';});
 const cuantos=computed(()=>Math.max(0,props.paleta.length-1));
 </script>
 
@@ -56,7 +58,7 @@ const cuantos=computed(()=>Math.max(0,props.paleta.length-1));
    <div class="fila"><button :disabled="!(pincel>0)" title="El elegido pasa a este color; lo pintado con él también cambia" @click="cambiar">Cambiar el elegido</button><button :disabled="!(pincel>0)||cuantos<2" title="Sólo si no está pintado" @click="quitar">Quitar el elegido</button></div>
    <small v-if="aviso" class="aviso">{{ aviso }}</small>
   </div>
-  <div class="tit"><span>Punta</span><small>{{ grosor }} px · {{ grosor*5 }} cm · [ ] o Alt + rueda</small></div>
+  <div class="tit"><span>Punta</span><small>{{ grosor }} px · {{ medida }} · [ ] o Alt + rueda</small></div>
   <input class="tamano" type="range" min="1" :max="tamanoMax" :value="grosor" aria-label="Tamaño de la punta" @input="$emit('update:grosor',+$event.target.value)">
   <small class="cuenta">{{ obra.paredes }} {{ obra.paredes===1?'pared':'paredes' }} · {{ obra.n.toLocaleString('es-CO') }} píxeles pintados<template v-if="obra.estado"> · {{ obra.estado }}</template></small>
   <div class="fila"><button :disabled="!obra.n" @click="$emit('borrar')">Borrar todo</button></div>

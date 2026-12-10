@@ -127,7 +127,11 @@ export function createRecuadro(paredes,{abierta=null}={}){const M=indiceParedes(
  // lienzoDeDiseno)—. mostrar(Z | null). Su origen en el mundo: el borde izquierdo y el pie del lienzo, sobre la cara del muro.
  // mostrar(Z | [Z…] | null): una zona o varias (hasta LZ: las fachadas de lo elegido). Cada zona: {cols, rows, px, muro, u0, y0, mascara}.
  let zona=null,lista=[],mascaraTex=null;
- const mostrar=Z=>{if(Z===zona)return;zona=Z;lista=!Z?[]:(Array.isArray(Z)?Z:[Z]).slice(0,LZ);actual=lista[0]?.pared||null;U.uLienzoOn.value=lista.length?1:0;U.uLienzoPix.value.set(-1,-1,-1);U.uLzN.value=lista.length;if(!lista.length)return;
+ // (EL VELO, A LA MEDIDA DE LA CELDA —2026-12-10, el píxel de 1 cm: engine/grafiti.js—: sólo señala, y a 1 cm la máscara de varias fachadas
+// altas pasaba del lado máximo de una textura; va por celdas de GRAFITI.celda, cada una pintable si lo es su píxel del medio)
+ const celdas=new WeakMap(),aCeldas=Z=>{const k=Math.round(GRAFITI.celda/Z.px);if(!(k>1))return Z;let R=celdas.get(Z);if(R)return R;const cols=Math.ceil(Z.cols/k),rows=Math.ceil(Z.rows/k),m=new Uint8Array(cols*rows),h=k>>1;
+  for(let f=0;f<rows;f++)for(let c=0;c<cols;c++){const ff=Math.min(Z.rows-1,f*k+h),cc=Math.min(Z.cols-1,c*k+h);m[f*cols+c]=Z.mascara[ff*Z.cols+cc];}R={...Z,cols,rows,px:Z.px*k,mascara:m};celdas.set(Z,R);return R;};
+ const mostrar=Z=>{if(Z===zona)return;zona=Z;lista=!Z?[]:(Array.isArray(Z)?Z:[Z]).slice(0,LZ).map(aCeldas);actual=lista[0]?.pared||null;U.uLienzoOn.value=lista.length?1:0;U.uLienzoPix.value.set(-1,-1,-1);U.uLzN.value=lista.length;if(!lista.length)return;
   const aw=Math.max(...lista.map(z=>z.cols)),ah=lista.reduce((n,z)=>n+z.rows,0),d=new Uint8Array(aw*ah);let off=0;
   lista.forEach((Z,i)=>{const w=Z.muro,F=marcoDe(w),a=Z.u0,b=Z.y0;/* (el origen: la esquina del lienzo —Z.u0 a lo ancho, Z.y0 a lo alto— desde la de la pared; engine/grafiti.js marcoDe) */
    U.uLzO.value[i].set(F.O[0]+F.T[0]*a+F.U[0]*b,F.O[1]+F.T[1]*a+F.U[1]*b,F.O[2]+F.T[2]*a+F.U[2]*b);U.uLzT.value[i].set(...F.T);U.uLzNr.value[i].set(...F.N);U.uLzUp.value[i].set(...F.U);

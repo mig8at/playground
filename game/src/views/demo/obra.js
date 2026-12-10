@@ -18,13 +18,13 @@
 // crearObra(X): X es lo que la vista le presta —cada X.nombre se lee al usarlo—; devuelve lo que la vista usa de acá.
 import * as THREE from 'three';
 import {ref} from 'vue';
-import {GRAFITI,lienzoDe,pixelEn,marcoDe,PALETA_MAX} from '../../engine/grafiti.js';
+import {GRAFITI,lienzoDe,pixelEn,marcoDe,PALETA_MAX,POR} from '../../engine/grafiti.js';
 import {porRayo} from '../../lib/recuadro3d.js';
 import {ALTURA} from '../../engine/medidas.js';
 
 export const OBRA={cerca:.85,lejos:1.8,sale:.02,guarda:1500,deshacer:30,minDist:1.6,haciaRaton:.2,gruesos:[1,4,10],tamano:{min:1,max:Math.round(ALTURA.piso/4/GRAFITI.px)}};
 // (la punta, a lo sumo la cuarta parte del alto de un piso —2026-12-10, Miguel: «lo aumenté mucho y ni siquiera cabe en una pared… como la
-//  cuarta parte, lo máximo»—: 15 píxeles, 75 cm; antes llegaba a 64, 3,2 m, más que la pared)
+//  cuarta parte, lo máximo»—: 75 cm —75 píxeles de 1 cm; con los de 5 cm eran 15—; antes llegaba a 3,2 m, más que la pared)
 // (los bytes del color TAL CUAL —la textura es sRGB—: con THREE.Color salían en lineal y lo pintado se veía más oscuro que en la ciudad —el
 // amarillo, naranja; el rojo, vinotinto—; 2026-11-28)
 const aRGB=p=>p.map(h=>h?[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)):null);let RGB=aRGB(GRAFITI.paleta);
@@ -44,7 +44,7 @@ const paleta=ref(GRAFITI.paleta);
 const puntas=new Map();
 function puntaDe(n){let P=puntas.get(n);if(P)return P;P=[];const g0=-Math.floor((n-1)/2);for(let y=0;y<n;y++)for(let x=0;x<n;x++)P.push([g0+x,g0+y]);puntas.set(n,P);return P;}
 const tamanoEn=v=>Math.max(OBRA.tamano.min,Math.min(OBRA.tamano.max,Math.round(v)));
-const obra=ref(null),pincel=ref(3),grosor=ref(1),herramienta=ref('lapiz');let en=null,pintando=false,trazo=null,reloj=0;
+const obra=ref(null),pincel=ref(3),grosor=ref(POR)/* (la punta empieza en una celda, 5 cm —2026-12-10—) */,herramienta=ref('lapiz');let en=null,pintando=false,trazo=null,reloj=0;
 // (la lámina de una pared: en su marco —engine/grafiti.js marcoDe—, sobre su grilla)
 function laminaDe(w,parte){const L=lienzoDe(w),F=marcoDe(w),an=L.cols*L.px,al=L.rows*L.px,a=L.du+an/2,b=L.dy+al/2,s=(w.sale||0)+OBRA.sale;
  const datos=new Uint8Array(L.cols*L.rows*4),tex=new THREE.DataTexture(datos,L.cols,L.rows);tex.magFilter=tex.minFilter=THREE.NearestFilter;tex.colorSpace=THREE.SRGBColorSpace;
@@ -54,7 +54,7 @@ function laminaDe(w,parte){const L=lienzoDe(w),F=marcoDe(w),an=L.cols*L.px,al=L.
  const pos=new THREE.Vector3(F.O[0]+F.T[0]*a+F.U[0]*b+F.N[0]*s,F.O[1]+F.T[1]*a+F.U[1]*b+F.N[1]*s,F.O[2]+F.T[2]*a+F.U[2]*b+F.N[2]*s);
  const malla=new THREE.Mesh(geo,new THREE.MeshStandardMaterial({map:tex,transparent:true,alphaTest:.5,roughness:.9,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2}));malla.position.copy(pos);malla.quaternion.copy(q);malla.receiveShadow=true;malla.name='obra:'+w.numero;
  if(w.clase==='interior'){malla.material.emissive=new THREE.Color('#ffffff');malla.material.emissiveMap=tex;malla.material.emissiveIntensity=.45;}
- const rej=baldosaDe().clone();rej.repeat.set(L.cols,L.rows);rej.needsUpdate=true;
+ const rej=baldosaDe().clone();rej.repeat.set(L.cols/POR,L.rows/POR);/* (la cuadrícula, por celdas de 5 cm —con el píxel de 1 cm, una raya por píxel era puro ruido—) */rej.needsUpdate=true;
  const grilla=new THREE.Mesh(geo,new THREE.MeshBasicMaterial({map:rej,alphaMap:mascara,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-4,polygonOffsetUnits:-4}));grilla.position.copy(pos);grilla.quaternion.copy(q);grilla.renderOrder=3;grilla.name='obra-grilla';
  return {w,parte,L,F,datos,tex,mascara,rej,geo,malla,grilla};}
 const idx=(l,c,f)=>(l.parte.f0+f)*en.Z.cols+l.parte.c0+c;
@@ -92,8 +92,10 @@ function pintar(e){const b=bajo(e);if(!b){trazo=null;return;}
  if(n%paso){for(const [dx,dy] of P)if(poner(b.l,b.c+dx,b.f+dy,k))hubo=true;}
  trazo=b;if(hubo){b.l.tex.needsUpdate=true;en.sucio=true;}}
 // (el balde: lo que toca del mismo color, dentro de esa pared)
-function rellenar(b){const l=b.l,{cols,rows}=l.L,de=en.g.d[idx(l,b.c,b.f)],a=pincel.value;if(de===a)return;const pila=[[b.c,b.f]];
- while(pila.length){const [c,f]=pila.pop();if(c<0||f<0||c>=cols||f>=rows)continue;const i=idx(l,c,f);if(!en.Z.mascara[i]||en.g.d[i]!==de)continue;en.g.d[i]=a;texel(l,c,f);pila.push([c+1,f],[c-1,f],[c,f+1],[c,f-1]);}
+// (por los cuatro lados, nunca en diagonal: no se escapa por las esquinas de un trazo. Con el píxel de 1 cm una pared tiene cientos de miles:
+//  la pila es de números —c, f en uno—, no de pares)
+function rellenar(b){const l=b.l,{cols,rows}=l.L,de=en.g.d[idx(l,b.c,b.f)],a=pincel.value;if(de===a)return;let pila=new Int32Array(1024),n=0;const mete=(c,f)=>{if(n>=pila.length){const p=new Int32Array(pila.length*2);p.set(pila);pila=p;}pila[n++]=f*cols+c;};mete(b.c,b.f);
+ while(n){const q=pila[--n],c=q%cols,f=(q-c)/cols,i=idx(l,c,f);if(!en.Z.mascara[i]||en.g.d[i]!==de)continue;en.g.d[i]=a;texel(l,c,f);if(c+1<cols)mete(c+1,f);if(c>0)mete(c-1,f);if(f+1<rows)mete(c,f+1);if(f>0)mete(c,f-1);}
  l.tex.needsUpdate=true;en.sucio=true;}
 function senalar(b){const cu=en?.cursor;if(!cu)return;if(!b||herramienta.value==='mano'){cu.visible=false;return;}const l=b.l,G=herramienta.value==='lapiz'||herramienta.value==='borrador'?grosor.value:1,g0=-Math.floor((G-1)/2),px=l.L.px,u=l.L.du+(b.c+g0+G/2)*px,y=l.L.dy+(l.L.rows-(b.f+g0)-G/2)*px,s=(l.w.sale||0)+OBRA.sale+.005,F=l.F;
  cu.position.set(F.O[0]+F.T[0]*u+F.U[0]*y+F.N[0]*s,F.O[1]+F.T[1]*u+F.U[1]*y+F.N[1]*s,F.O[2]+F.T[2]*u+F.U[2]*y+F.N[2]*s);cu.quaternion.copy(l.malla.quaternion);cu.scale.set(G*px,G*px,1);

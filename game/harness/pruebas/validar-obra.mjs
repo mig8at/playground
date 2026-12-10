@@ -87,7 +87,7 @@ if(C.paleta){const P=C.paleta;if(!P.selector||P.indice<1||P.despues!==P.antes+1|
  if(!(P.pintados>0))fallas.push('con el color nuevo y la punta en círculo, el trazo no pinta');if(!P.cambia)fallas.push('cambiar el color de la paleta no repinta lo hecho con él');if(P.quitarPintado)fallas.push('se dejó quitar un color pintado');
  if(!(P.reabre?.indice>0)||P.reabre.pintados!==P.pintados)fallas.push('al guardar y reabrir, la paleta propia o lo pintado con ella no siguen');}
 if((C.herramientas||[]).join(',')!=='Lápiz,Borrador,Balde,Girar,Deshacer,Rehacer,Cuadrícula')fallas.push(`el panel no tiene sólo lápiz, borrador, balde y girar, con deshacer, rehacer y la cuadrícula (${(C.herramientas||[]).join(', ')})`);
-if(C.herramientas&&(!C.punta||C.punta.deslizador!==15||C.punta.teclas!==15))fallas.push(`la punta pasa de la cuarta parte de un piso, 15 px (deslizador ${C.punta.deslizador}, con ] ${C.punta.teclas})`);
+if(C.herramientas&&(!C.punta||C.punta.deslizador!==75||C.punta.teclas!==75))fallas.push(`la punta no llega justo a la cuarta parte de un piso, 75 cm = 75 px de 1 cm (deslizador ${C.punta.deslizador}, con ] ${C.punta.teclas})`);
 if(C.herramientas&&!C.iconos)fallas.push('las herramientas no son íconos (llevan texto, o les falta el dibujo)');
 {const K=C.contorno;if(!K?.radio)fallas.push('no se pudo dibujar el círculo sobre el techo (la prueba del contorno no mide nada)');
  else{if(!(K.aro>0))fallas.push('el círculo con el lápiz no pinta');if(!(K.adentro>0))fallas.push('el balde dentro del círculo no llena');

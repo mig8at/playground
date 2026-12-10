@@ -11,7 +11,10 @@
 import {generateBlueprint} from '../../src/engine/blueprint.js';
 import {paredesDeLaCiudad} from '../../src/engine/muros.js';
 import {lienzoDe,vacio,pintar,mascaraDe,aTexto,huellaDePared,versionDeParedes,conciliar} from '../../src/engine/grafiti.js';
-import {abrir,revisar} from '../../servidor/pintura.mjs';
+import {abrir,revisar,migrarDensidad} from '../../servidor/pintura.mjs';
+import {deTexto,paletaDeTexto,POR,GRAFITI} from '../../src/engine/grafiti.js';
+import {DatabaseSync} from 'node:sqlite';
+import {deflateSync,inflateSync} from 'node:zlib';
 
 const N=+(process.argv[2]||1),S0=+(process.argv[3]||1),TEAM=+(process.argv[4]||3);
 const fallas=new Map();const falla=(k,ej)=>{const f=fallas.get(k)||fallas.set(k,{n:0,ej:[]}).get(k);f.n++;if(f.ej.length<3)f.ej.push(ej);};
@@ -60,6 +63,21 @@ for(let s=S0;s<S0+N;s++){const P=paredesDeLaCiudad(generateBlueprint({seed:s,tea
   const C2=conciliar(Q,R.paredes);if(C2.mudadas.length||Object.keys(C2.huerfanas).length)falla('conciliar dos veces vuelve a mover',{ciudad:s});
   // (borrar)
   const nB=Object.keys(R.paredes)[0];B.guardar(clave,{cambios:{[nB]:null}});if(B.leer(clave).paredes[nB])falla('borrar no borró',{ciudad:s});B.cerrar();}}
+// LA DENSIDAD (2026-12-10: el píxel de 1 cm dentro de la celda de 5 cm): una base de antes —sin meta.densidad— se amplía al abrirla: cada
+// píxel, un cuadro de POR × POR, con su paleta; lo libre también; la segunda vez no hace nada. Y una base nueva nace ya anotada.
+let migra='—';{const db=new DatabaseSync(':memory:');db.exec(`CREATE TABLE pared(ciudad TEXT,numero TEXT,huella TEXT,cols INTEGER,rows INTEGER,datos TEXT,pixeles INTEGER,actualizada TEXT);CREATE TABLE huerfana(id INTEGER PRIMARY KEY,ciudad TEXT,numero TEXT,huella TEXT,cols INTEGER,rows INTEGER,datos TEXT,version TEXT,desde TEXT);
+  CREATE TABLE borrador(diseno INTEGER,numero TEXT,huella TEXT,cols INTEGER,rows INTEGER,datos TEXT);CREATE TABLE libre(ciudad TEXT,numero TEXT,huella TEXT,cols INTEGER,rows INTEGER,datos BLOB,actualizada TEXT)`);
+ const g=vacio(3,2);g.d.set([1,0,2,0,3,1]);const pal=[null,'#112233','#445566','#778899'],t=aTexto(g,pal),rgba=new Uint8Array(3*2*4);rgba.set([9,8,7,255],4);
+ db.prepare('INSERT INTO pared VALUES(?,?,?,?,?,?,?,?)').run('1|3','0000000001','0123456789abcdef',3,2,t,4,'x');db.prepare('INSERT INTO huerfana(ciudad,numero,huella,cols,rows,datos,desde) VALUES(?,?,?,?,?,?,?)').run('1|3','0000000002','0123456789abcdef',3,2,t,'x');
+ db.prepare('INSERT INTO borrador VALUES(?,?,?,?,?,?)').run(1,'0000000003','0123456789abcdef',3,2,aTexto(g));db.prepare('INSERT INTO libre VALUES(?,?,?,?,?,?,?)').run('1|3','0000000004','0123456789abcdef',3,2,deflateSync(Buffer.from(rgba)),'x');
+ const r=migrarDensidad(db),r2=migrarDensidad(db),k=POR,P=db.prepare('SELECT * FROM pared').get(),B=db.prepare('SELECT * FROM borrador').get(),Lb=db.prepare('SELECT * FROM libre').get(),q=deTexto(P.datos,P.cols,P.rows);
+ const igual=q&&[...Array(P.rows*P.cols)].every((_,i)=>q.d[i]===g.d[Math.floor(Math.floor(i/P.cols)/k)*3+Math.floor((i%P.cols)/k)]);
+ if(!(P.cols===3*k&&P.rows===2*k&&igual&&P.pixeles===4*k*k))falla('la base de antes no se amplía bien al abrirla (cada píxel, un cuadro)',{cols:P.cols,rows:P.rows,igual,pixeles:P.pixeles});
+ if(paletaDeTexto(P.datos).join()!==pal.join())falla('al ampliar, la pared pierde su paleta',{});if(!(B.cols===3*k&&deTexto(B.datos,B.cols,B.rows)))falla('al ampliar, el borrador no queda bien',{});
+ const R=new Uint8Array(inflateSync(Lb.datos));if(!(Lb.cols===3*k&&R.length===Lb.cols*Lb.rows*4&&R[k*4]===9&&R[(k-1)*4+3]===0&&R[(Lb.cols*(k-1)+k)*4+3]===255))falla('al ampliar, lo libre no queda bien',{cols:Lb.cols});
+ if(r2.k!==1)falla('la segunda vez vuelve a ampliar',{});const nueva=abrir(':memory:');migra=`×${r.k}: ${r.paredes} pared, ${r.huerfanas} huérfana, ${r.borradores} borrador, ${r.libres} libre; la segunda vez ×${r2.k}`;
+ const px=GRAFITI.px;if(!(Math.abs(px*POR-GRAFITI.celda)<1e-9))falla('la celda no es un número entero de píxeles',{px,celda:GRAFITI.celda});}
+console.log(`  densidad: píxel de ${GRAFITI.px*100} cm en la celda de ${GRAFITI.celda*100} cm · una base de antes se amplía ${migra}`);
 console.log(`guardado · ${N} ciudades de ${TEAM} por equipo · ${total.toLocaleString('es-CO')} paredes pintables, cada una con su huella · ${filas.toLocaleString('es-CO')} guardadas y leídas de la base · con el generador cambiado: ${mud} se mudaron de número y ${hue} quedaron huérfanas · ${Math.round((Date.now()-t0)/1000)} s`);
 for(const [k,f] of fallas)console.log(`  ${f.n}\t${k}\n        ${f.ej.map(e=>JSON.stringify(e)).join('\n        ')}`);
 console.log(`fallas: ${[...fallas.values()].reduce((a,f)=>a+f.n,0)}`);process.exit(fallas.size?1:0);

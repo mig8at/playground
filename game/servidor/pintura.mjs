@@ -20,7 +20,7 @@ import {mkdirSync} from 'node:fs';
 import {deflateSync,inflateSync} from 'node:zlib';
 import path from 'node:path';
 import {scryptSync,randomBytes,timingSafeEqual,createPublicKey,createVerify,generateKeyPairSync,createSign,createHash} from 'node:crypto';
-import {deTexto,aTexto,reducir,GRAFITI,paletaDeTexto} from '../src/engine/grafiti.js';
+import {deTexto,aTexto,reducir,GRAFITI,paletaDeTexto,POR,ampliarTexto,ampliarRGBA} from '../src/engine/grafiti.js';
 import {validarDiseno,protegido,protegidoHasta,RESERVA,DISENO} from '../src/engine/murales.js';
 import {propiedadDePared,puedePintar,razonParaNoTomar,razonDeLimite,propiedadDeEntrada} from '../src/engine/duenos.js';
 import {propiedadesDe} from '../src/engine/propiedades.js';
@@ -33,7 +33,7 @@ import {BIN,filaBin,cabezaBin} from '../src/engine/presencia-bin.js';
 // (píxeles por lado de una pared, letras del texto, paredes por pedido y bytes del pedido. Una conciliación va en UN pedido
 // —mudar y apartar son todo o nada— y la ciudad más grande tiene 26.764 paredes pintables: con 2.000 por pedido, la de 720 m
 // con 2.974 pintadas no entraba —validar-guardado, equipo 16—)
-export const LIMITE={lado:4000,texto:400000,cambios:60000,bytes:64e6};
+export const LIMITE={lado:6000,texto:6e6,cambios:60000,bytes:256e6};/* (2026-12-10: con el píxel de 1 cm, 25 veces más: un muro de 18 × 3 m son 1800 × 300 píxeles) */
 const ES={ciudad:/^\d{1,9}\|\d{1,3}$/,numero:/^\d{10}$/,huella:/^[0-9a-f]{16}$/,version:/^[0-9a-f]{16}$/};
 // La forma de una pared pintada: null si está bien, o la razón.
 export function revisar(numero,s){if(!ES.numero.test(String(numero)))return 'El número de pared no tiene 10 cifras.';if(!s||typeof s!=='object')return 'Falta lo pintado.';
@@ -50,6 +50,20 @@ function crearLibre(db){
  const esLibre=(c,n)=>!!QL.hay.get(String(c),String(n)),deLibre=r=>r&&{h:r.huella,cols:r.cols,rows:r.rows,rgba:new Uint8Array(inflateSync(r.datos))};
  return {QL,esLibre,deLibre};}
 const RAZON_LIBRE=n=>'La pared '+n+' tiene un lienzo libre: se pinta con el lienzo libre (o se borra ahí primero).';
+// LA DENSIDAD DE LO GUARDADO (2026-12-10, engine/grafiti.js GRAFITI.px: el píxel pasó de 5 cm a 1 cm, dentro de la misma celda de 5 cm): la base
+// anota a cuántos píxeles por lado de celda está lo pintado (meta.densidad; sin la fila, el de antes: 1). Si el motor pide otra, al abrir se
+// amplía todo —pared, huérfana, borrador y libre—, cada píxel en un cuadro de k × k, en una sola transacción, y se anota. Así lo ya pintado
+// sigue en su lugar, y la huella de cada pared no cambia (los cortes siguen en la celda).
+export function migrarDensidad(db,por=POR){db.exec('CREATE TABLE IF NOT EXISTS meta(clave TEXT PRIMARY KEY,valor TEXT NOT NULL) WITHOUT ROWID');
+ const r=db.prepare("SELECT valor FROM meta WHERE clave='densidad'").get(),antes=r?+r.valor:1;if(antes===por)return {k:1,paredes:0};
+ if(!(antes>0)||por%antes)throw Error(`La base está a ${antes} píxeles por celda y el motor a ${por}: no se puede ampliar.`);const k=por/antes,n={paredes:0,huerfanas:0,borradores:0,libres:0};
+ db.exec('BEGIN');try{
+  for(const x of db.prepare('SELECT ciudad,numero,cols,rows,datos,pixeles FROM pared').all()){const a=ampliarTexto(x.datos,x.cols,x.rows,k);if(!a)continue;db.prepare('UPDATE pared SET cols=?,rows=?,datos=?,pixeles=? WHERE ciudad=? AND numero=?').run(a.cols,a.rows,a.t,x.pixeles*k*k,x.ciudad,x.numero);n.paredes++;}
+  for(const x of db.prepare('SELECT id,cols,rows,datos FROM huerfana').all()){const a=ampliarTexto(x.datos,x.cols,x.rows,k);if(!a)continue;db.prepare('UPDATE huerfana SET cols=?,rows=?,datos=? WHERE id=?').run(a.cols,a.rows,a.t,x.id);n.huerfanas++;}
+  for(const x of db.prepare('SELECT diseno,numero,cols,rows,datos FROM borrador').all()){const a=ampliarTexto(x.datos,x.cols,x.rows,k);if(!a)continue;db.prepare('UPDATE borrador SET cols=?,rows=?,datos=? WHERE diseno=? AND numero=?').run(a.cols,a.rows,a.t,x.diseno,x.numero);n.borradores++;}
+  for(const x of db.prepare('SELECT ciudad,numero,cols,rows,datos FROM libre').all()){const a=ampliarRGBA(new Uint8Array(inflateSync(x.datos)),x.cols,x.rows,k);db.prepare('UPDATE libre SET cols=?,rows=?,datos=? WHERE ciudad=? AND numero=?').run(a.cols,a.rows,deflateSync(Buffer.from(a.rgba.buffer)),x.ciudad,x.numero);n.libres++;}
+  db.prepare("INSERT INTO meta(clave,valor) VALUES('densidad',?) ON CONFLICT(clave) DO UPDATE SET valor=excluded.valor").run(String(por));db.exec('COMMIT');}catch(e){db.exec('ROLLBACK');throw e;}
+ if(n.paredes+n.huerfanas+n.borradores+n.libres)console.log(`pintura: lo guardado pasó a ${por} píxeles por celda (×${k}): ${n.paredes} paredes, ${n.huerfanas} huérfanas, ${n.borradores} borradores, ${n.libres} libres`);return {k,...n};}
 export function abrir(ruta,{plano=null,google=null}={}){if(ruta!==':memory:')mkdirSync(path.dirname(ruta),{recursive:true});const db=new DatabaseSync(ruta);
  db.exec(`PRAGMA journal_mode=WAL;
   CREATE TABLE IF NOT EXISTS ciudad(clave TEXT PRIMARY KEY,version TEXT NOT NULL,paredes INTEGER NOT NULL,actualizada TEXT NOT NULL);
@@ -77,6 +91,7 @@ export function abrir(ruta,{plano=null,google=null}={}){if(ruta!==':memory:')mkd
  // le quita lo de paleta, y mientras tenga lo libre, la paleta no la pisa (borrador, publicar y guardar dicen por qué). Borrada entera en el
  // lienzo libre, la fila se va y la pared vuelve a quedar para la paleta.
  const {QL,esLibre}=crearLibre(db);
+ migrarDensidad(db);
  // (la pared publicada sabe de qué diseño es y en qué versión va: un borrador hecho sobre otra versión no se publica encima)
  for(const c of ['diseno INTEGER','version INTEGER NOT NULL DEFAULT 0'])try{db.exec('ALTER TABLE pared ADD COLUMN '+c);}catch{}
  const q={ciudad:db.prepare('SELECT version,paredes,actualizada FROM ciudad WHERE clave=?'),paredes:db.prepare('SELECT numero,huella,cols,rows,datos FROM pared WHERE ciudad=?'),una:db.prepare('SELECT numero,huella,cols,rows,datos FROM pared WHERE ciudad=? AND numero=?'),

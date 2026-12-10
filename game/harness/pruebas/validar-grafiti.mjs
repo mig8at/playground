@@ -53,7 +53,8 @@ for(let s=S0;s<S0+N;s++){const bp=generateBlueprint({seed:s,team:EQUIPO});
    for(let k=0;k<60;k++){const c=(k*37+m.lote*11)%Z.cols,f=(k*61+m.lote*7)%Z.rows,{u,y}=centroDe(Z,c,f),enHueco=m.huecos.some(h=>u>h.u0&&u<h.u1&&y>h.y0&&y<h.y1);
     if(M[f*Z.cols+c]!==(pintable(m,c,f,Z)?1:0))falla('la máscara no coincide con pintable()',{...d,c,f});if(enHueco&&M[f*Z.cols+c])falla('un píxel pintable cae en un hueco',{...d,c,f});
     const q=pixelEn(m,u,y);if(!q||q.c!==c||q.f!==f)falla('el centro de un píxel no da ese píxel',{...d,c,f});}
-   const g=vacio(Z.cols,Z.rows);let puestos=0;for(let k=0;k<40;k++){const c=(k*53+3)%Z.cols,f=(k*29+5)%Z.rows,antes=pintados(g),ok=pintar(g,c,f,1+k%15,M);if(ok)puestos++;if(ok&&!M[f*Z.cols+c])falla('pintó sobre un hueco',{...d,c,f});if(pintados(g)!==antes+(ok?1:0))falla('pintar cambió más de un píxel',d);}
+   const g=vacio(Z.cols,Z.rows),tocados=new Set();let puestos=0;for(let k=0;k<40;k++){const c=(k*53+3)%Z.cols,f=(k*29+5)%Z.rows,ok=pintar(g,c,f,1+k%15,M);if(ok){puestos++;tocados.add(f*Z.cols+c);}if(ok&&!M[f*Z.cols+c])falla('pintó sobre un hueco',{...d,c,f});}
+   if(pintados(g)!==tocados.size)falla('pintar cambió más de un píxel',d);/* (contado una vez al final —2026-12-10, con el píxel de 1 cm contar la pared entera en cada trazo se pasaba del tiempo—) */
    if(pintar(g,-1,0,3,M)||pintar(g,Z.cols,0,3,M)||pintar(g,0,Z.rows,3,M)||pintar(g,0,0,99,M))falla('pintó fuera de la grilla o con un color que no existe',d);
    const g2=deTexto(aTexto(g),Z.cols,Z.rows);if(!g2||g2.d.some((v,i)=>v!==g.d[i]))falla('guardar y leer no da el mismo grafiti',d);if(!valido(g,m).ok)falla('rechazó el grafiti de su muro',d);
    if(li<M.length){const i=M.indexOf(0),t=vacio(Z.cols,Z.rows);t.d[i]=3;if(valido(t,m).ok)falla('aceptó algo pintado sobre un hueco',d);}

@@ -2,7 +2,7 @@
 // pintar —ventanas y puertas—; se guardan en S3, por ciudad; primero valida cómo cargarlas sobre cada edificio y casa, a demanda, las de alta
 // definición»). Una PIEL es lo pintado de TODAS las fachadas de un edificio —o de una casa— en UNA imagen, como el cartón impreso de una caja:
 //  · cada pared de afuera (engine/muros.js, engine/casas-muros.js) es un rectángulo de su grilla (engine/grafiti.js lienzoDe: un píxel cada
-//    GRAFITI.px, 5 cm), acomodado en la imagen por estantes —los más altos primero, con PIELES.margen píxeles vacíos entre uno y otro, para
+//    GRAFITI.px, 1 cm desde el 2026-12-10 —antes 5 cm—), acomodado en la imagen por estantes —los más altos primero, con PIELES.margen píxeles vacíos entre uno y otro, para
 //    que de lejos no se mezclen al achicarse—; lo que no está pintado, y las ventanas y las puertas, transparente;
 //  · un PNG de paleta (los 32 colores de GRAFITI.paleta; el 0, transparente), sin dependencias: zlib y los trozos del formato a mano;
 //  · el nombre lleva su versión (un hash de los bytes): se guarda en caché para siempre —S3 + una CDN, o este servidor—, y uno nuevo es otro
@@ -63,7 +63,7 @@ export function crearPieles({datos,vivas=null}){const raiz=path.resolve(datos,PI
    try{const o=JSON.parse(t),rgba=Buffer.from(String(o.rgba||''),'base64'),codificadas=webpsDe(o.baldosas),r=vivas.pintar(String(o.ciudad),String(o.pieza),{x:o.x|0,y:o.y|0,w:o.w|0,h:o.h|0,rgba,codificadas});/* (las baldosas del editor: sólo WebP de verdad —RIFF…WEBP—) */res.setHeader('Content-Type','application/json');res.end(JSON.stringify(r));}
    catch(e){res.statusCode=400;res.end(String(e?.message||e));}return;}
   if(u.pathname===AVISOS.ruta.replace(/pintar$/,'original')&&vivas){/* (lo pintado es público: también para el lienzo libre del juego) *//* (el original sin pérdida de una pieza, para el editor: comprimido, como está en el disco —cols y rows en u32 y sus RGBA—) */const C=await vivas.preparar(carpetaCiudad(String(u.searchParams.get('ciudad')||''))),id=String(u.searchParams.get('pieza')||''),f=C&&/^[\w-]+$/.test(id)?path.join(C.dir,BALDOSAS.carpeta,'maestros',id+'.rgba.z'):null;
-   let b=null;try{b=f&&readFileSync(f);}catch{}if(!b){res.statusCode=404;res.end('no hay ese original');return;}/* (sin existsSync: más abajo, en esta misma función, hay otro con ese nombre) */res.writeHead(200,{'Content-Type':'application/octet-stream','Content-Length':b.length,'Cache-Control':'no-store'});res.end(b);return;}
+   let b=null;try{b=f&&readFileSync(f);}catch{}if(!b&&f&&C.I.piezas?.[id]){const e=C.I.piezas[id],h=Buffer.alloc(8);h.writeUInt32LE(e.cols,0);h.writeUInt32LE(e.rows,4);b=deflateSync(Buffer.concat([h,Buffer.alloc(e.cols*e.rows*4)]),{level:1});}/* (nunca pintada: vacía) */if(!b){res.statusCode=404;res.end('no hay ese original');return;}/* (sin existsSync: más abajo, en esta misma función, hay otro con ese nombre) */res.writeHead(200,{'Content-Type':'application/octet-stream','Content-Length':b.length,'Cache-Control':'no-store'});res.end(b);return;}
   if(!u.pathname.startsWith('/'+PIELES.carpeta+'/'))return next();
   const {createReadStream,existsSync,statSync}=await import('node:fs');let f;try{f=path.resolve(raiz,'.'+decodeURIComponent(u.pathname.slice(PIELES.carpeta.length+1)));}catch{res.statusCode=400;res.end();return;}
   if(vivas&&f.endsWith(path.sep+'baldosas.json')){let C=null;try{C=await vivas.preparar(path.basename(path.dirname(f)));}catch(e){res.statusCode=500;res.end('las baldosas: '+String(e?.message||e));return;}if(C){mandar(req,res,200,JSON.stringify(C.I),{'Content-Type':'application/json','Cache-Control':'no-cache','Access-Control-Allow-Origin':'*'});return;}}/* (comprimido: servidor/comprimir.mjs) */
@@ -81,7 +81,7 @@ export function crearPieles({datos,vivas=null}){const raiz=path.resolve(datos,PI
 // se escriben. El índice (baldosas.json), por pieza: su lote, su grilla, dónde va —el muro sobre el que va (c, n, y0, ancho, alto, sale,
 // plano) y dónde empieza su lienzo en él (u0 desde su borde izquierdo, vb desde su pie, en m)— y, por nivel, las versiones de sus baldosas.
 // piezas: [{id, lote, cols, rows, d: Uint8Array cols×rows (0: nada —sin pintar, ventana, puerta—), muro: {c, n, y0, ancho, alto, sale, plano}, u0, vb}]
-export const BALDOSAS={lado:128,niveles:[1,4,16],carpeta:'b',colores:255};
+export const BALDOSAS={lado:128,niveles:[1,4,16,64],carpeta:'b',colores:255};/* (×64 desde el 2026-12-10: con el píxel de 1 cm, lo lejano —64 cm— sin pedir el de 16) */
 export function escribirBaldosas(datos,clave,piezas,{px=GRAFITI.px}={}){/* (px: el tamaño de un píxel en m —otra densidad, para medirla: harness/pruebas/medir-baldosas.mjs --densidad—) */const dir=path.join(datos,PIELES.carpeta,carpetaCiudad(clave),BALDOSAS.carpeta);mkdirSync(dir,{recursive:true});
  const out={},B=BALDOSAS.lado;let archivos=0,bytes=0;const porNivel={};
  for(const P of piezas){const g={cols:P.cols,rows:P.rows,d:P.d},e={lote:String(P.lote),cols:P.cols,rows:P.rows,muro:P.muro,u0:P.u0,vb:P.vb,b:{},bytes:{}};
@@ -119,6 +119,7 @@ export async function escribirBaldosasColor(datos,clave,piezas,{px=GRAFITI.px,co
   l.forEach((t,k)=>{const buf=bufs[k],v=createHash('sha1').update(buf).digest('hex').slice(0,8);writeFileSync(path.join(dir,`${t.nombre}.${v}.${ext}`),buf);t.vs[t.idx]=v;t.e.bytes[t.f]+=buf.length;cuenta(ext,t.f,buf.length);});};
  const vss=[];
  for(const P of piezas){const g={cols:P.cols,rows:P.rows,rgba:P.rgba},e={lote:String(P.lote),cols:P.cols,rows:P.rows,muro:P.muro,u0:P.u0,vb:P.vb,b:{},bytes:{}};
+  if(!P.rgba){e.ext='png';for(const f of BALDOSAS.niveles){const n=Math.ceil(Math.ceil(P.cols/f)/B)*Math.ceil(Math.ceil(P.rows/f)/B);e.b[f]=','.repeat(Math.max(0,n-1));e.bytes[f]=0;}out[P.id]=e;continue;}/* (vacía: sin baldosas ni original) */
   if(maestros)guardarMaestro(dir,P.id,{cols:P.cols,rows:P.rows,rgba:P.rgba});
   const pal=paletaDe(P.rgba);e.ext=pal?'png':ext;(porFormato[e.ext]||(porFormato[e.ext]={piezas:0,archivos:0,bytes:0})).piezas++;
   if(pal){const gi={cols:P.cols,rows:P.rows,d:pal.d,colores:pal.paleta.length};
@@ -167,6 +168,8 @@ export function celdasCerca(x,z){const a=Math.floor(x/AVISOS.celda),b=Math.floor
 // (el original sin pérdida de una pieza: cols y rows en u32 y sus RGBA, comprimido)
 const rutaMaestro=(dir,id)=>path.join(dir,'maestros',id+'.rgba.z');
 export function guardarMaestro(dir,id,{cols,rows,rgba}){mkdirSync(path.join(dir,'maestros'),{recursive:true});const h=Buffer.alloc(8);h.writeUInt32LE(cols,0);h.writeUInt32LE(rows,4);writeFileSync(rutaMaestro(dir,id),deflateSync(Buffer.concat([h,Buffer.from(rgba.buffer,rgba.byteOffset,rgba.length)]),{level:1}));}
+// (el original, y si la pieza nunca se pintó —no tiene archivo—, uno vacío de su tamaño: e, su entrada del índice)
+export const maestroDe=(dir,id,e)=>leerMaestro(dir,id)||(e?{cols:e.cols,rows:e.rows,rgba:new Uint8Array(e.cols*e.rows*4)}:null);
 export function leerMaestro(dir,id){const f=rutaMaestro(dir,id);if(!existsSync(f))return null;const b=inflateSync(readFileSync(f));return {cols:b.readUInt32LE(0),rows:b.readUInt32LE(4),rgba:new Uint8Array(b.buffer,b.byteOffset+8,b.length-8)};}
 // (un PNG a todo color —RGBA, 8 bits—)
 export function pngRGBA(w,h,rgba){const ch=(t,d)=>{const l=Buffer.alloc(4);l.writeUInt32BE(d.length);const td=Buffer.concat([Buffer.from(t),d]),c=Buffer.alloc(4);c.writeUInt32BE(crc32(td)>>>0);return Buffer.concat([l,td,c]);};
@@ -207,13 +210,13 @@ export function crearBaldosasVivas({datos,escribe=false,piezasDe=null,pintura=nu
    for(let f=0;f<pa.rows;f++){const yy=pa.f0+f-y;if(yy<0||yy>=h)continue;for(let c=0;c<pa.cols;c++){const xx=pa.c0+c-x;if(xx<0||xx>=w||!pa.mascara[f*pa.cols+c])continue;mascara[yy*w+xx]=1;hay++;}}}
   if(!hay)return {ok:false,razon:'Esa parte no es de tus paredes.'};const res=pintar(clave,pieza,{x,y,w,h,rgba,mascara,codificadas});
   // (y lo libre de cada pared tocada, a la base —lo que vale si la pieza se rehace: otra base del plano, o sin índice—; vacía, se saca)
-  const M=leerMaestro(path.join(C.dir,BALDOSAS.carpeta),pieza);let paredes=0;
+  const M=maestroDe(path.join(C.dir,BALDOSAS.carpeta),pieza,C.I.piezas[pieza]);let paredes=0;
   for(const pa of C.porPared.values()){if(pa.pieza!==pieza||!mias.has(String(pa.numero)))continue;if(pa.c0>=x+w||pa.c0+pa.cols<=x||pa.f0>=y+h||pa.f0+pa.rows<=y)continue;
    const o=new Uint8Array(pa.cols*pa.rows*4);let algo=false;for(let f=0;f<pa.rows;f++)for(let c=0;c<pa.cols;c++){if(!pa.mascara[f*pa.cols+c])continue;const m=((pa.f0+f)*M.cols+pa.c0+c)*4;if(!M.rgba[m+3])continue;o.set(M.rgba.subarray(m,m+4),(f*pa.cols+c)*4);algo=true;}
    pintura().ponerLibre(clave,String(pa.numero),algo?{h:pa.h,cols:pa.cols,rows:pa.rows,rgba:o}:null);paredes++;}
   return {ok:true,...res,paredes};}
  function pintar(clave,id,{x,y,w,h,rgba,mascara=null,codificadas=null}){/* (mascara: w × h, sólo se pega donde es 1 —una pared dentro de su fachada no pisa a la de al lado—) */const carpeta=carpetaCiudad(clave),C=ciudad(carpeta);if(!C)throw Error('esa ciudad no tiene baldosas');const e=C.I.piezas[id];if(!e)throw Error('no hay esa pieza');
-  const M=leerMaestro(path.join(C.dir,BALDOSAS.carpeta),id);if(!M)throw Error('esa pieza no tiene original');if(!(w>0&&h>0)||rgba.length!==w*h*4)throw Error('el rectángulo no cuadra');
+  const M=maestroDe(path.join(C.dir,BALDOSAS.carpeta),id,e);if(!M)throw Error('esa pieza no tiene original');if(!(w>0&&h>0)||rgba.length!==w*h*4)throw Error('el rectángulo no cuadra');
   const r=pegar(M,{x,y,w,h,rgba,mascara});if(!r)throw Error('el rectángulo cae fuera de la pieza');
   const dir=path.join(C.dir,BALDOSAS.carpeta);guardarMaestro(dir,id,M);
   const B=BALDOSAS.lado,out=[],formato={editor:0,png:0,vacias:0};
@@ -254,10 +257,12 @@ export function crearBaldosasVivas({datos,escribe=false,piezasDe=null,pintura=nu
  const fuente=(pa,r,l)=>l&&l.h===pa.h&&l.cols===pa.cols&&l.rows===pa.rows&&l.rgba.length===pa.cols*pa.rows*4?l.rgba:rgbaDe(pa,r);
  async function preparar(carpeta){let C=ciudad(carpeta);if(!piezasDe)return C;if(preparando.has(carpeta))return preparando.get(carpeta);
   const clave=carpeta.replace('-','|'),pr=(async()=>{const Z=await piezasDe(clave);if(!Z)return C;
-   if(C&&(C.I.base==null||C.I.base===Z.version)){C.porPared??=Z.porPared;if(!C.huerfanas)barrerHuerfanas(C);return C;}/* (sin base: lo dejó una medición) */
+   if(C&&(C.I.base==null||C.I.base===Z.version)&&(C.I.px??.05)===GRAFITI.px){/* (de otra densidad —el píxel de 5 cm—: se rehace) */C.porPared??=Z.porPared;if(!C.huerfanas)barrerHuerfanas(C);return C;}/* (sin base: lo dejó una medición) */
    const guardadas=pintura?.()?.leer(clave)?.paredes||{},libres=pintura?.()?.libres?.(clave)||{},t=performance.now();
-   const piezas=Z.piezas.map(P=>{const rgba=new Uint8Array(P.cols*P.rows*4);for(const pa of P.partes){const o=fuente(pa,guardadas[pa.numero],libres[pa.numero]);
-     for(let f=0;f<pa.rows;f++)for(let c=0;c<pa.cols;c++){const l=f*pa.cols+c;if(o[l*4+3])rgba.set(o.subarray(l*4,l*4+4),((pa.f0+f)*P.cols+pa.c0+c)*4);}}
+   // (2026-12-10, con el píxel de 1 cm: sólo la pieza que tiene algo pintado lleva su imagen —todas juntas, vacías, eran unos 3 GB—; la vacía
+   // va al índice sin baldosas ni original, y su original nace al pintarla —maestroDe—)
+   const piezas=Z.piezas.map(P=>{let rgba=null;for(const pa of P.partes){const g=guardadas[pa.numero],l=libres[pa.numero];if(!g&&!l)continue;const o=fuente(pa,g,l);
+     for(let f=0;f<pa.rows;f++)for(let c=0;c<pa.cols;c++){const l=f*pa.cols+c;if(o[l*4+3]){rgba??=new Uint8Array(P.cols*P.rows*4);rgba.set(o.subarray(l*4,l*4+4),((pa.f0+f)*P.cols+pa.c0+c)*4);}}}
     return {id:P.id,lote:P.lote,cols:P.cols,rows:P.rows,rgba,muro:P.muro,u0:P.u0,vb:P.vb};});
    const I=await escribirBaldosasColor(datos,clave,piezas,{maestros:true,codificar:async()=>{throw Error('lo pintado en el juego no pasa de 255 colores');}});
    ciudades.delete(carpeta);C=ciudad(carpeta);C.I.base=Z.version;C.porPared=Z.porPared;C.msPreparar=Math.round(performance.now()-t);
