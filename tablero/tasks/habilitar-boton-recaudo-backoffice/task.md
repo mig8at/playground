@@ -15,8 +15,9 @@ jira_title: "Habilitar el botón de recaudo desde el backoffice"
   comercio, y hay DOS mecanismos (ver «Dónde se toca»).
 - [x] Confirmar con Viviana qué botón es y a quién se le apaga — contestó el 2026-12-10 (ver «Lo que dijo Viviana»):
   «Registrar pago», por **punto de venta**, el canal es el tipo de sede, lo piden los comercios y lo manejan los KAM.
-- [ ] Cerrar con Viviana las dos dudas que quedan; termina cuando contesta.
-  Depende de: Viviana Gómez — qué sede manda (la del crédito o la del asesor) y si se apaga sede por sede o por canal.
+- [ ] Cerrar con Viviana la duda que queda; termina cuando contesta.
+  Depende de: Viviana Gómez — si se apaga sede por sede o por canal. La de qué sede manda la contestó el 2026-12-10
+  16:51: manda la sede donde el cliente paga (ver «Lo que dijo Viviana»).
 - [x] El interruptor en el backoffice, en local — `feature/branch-payment-registration` en legacy-backend (6741b2a18) y
   frontend-monorepo (bde071dfe), sin push. Probado en el backoffice local: apagado y prendido en la sede 563 de Amoblando
   Pullman, escrito en la base local, la otra sede intacta (ver la pila).
@@ -41,7 +42,8 @@ jira_title: "Habilitar el botón de recaudo desde el backoffice"
 - [ ] Ver el botón esconderse en pantalla en el portal del comercio (local o qa): hace falta un usuario de comercio con el
   permiso `register creditop x payments`; en local los usuarios del comercio de prueba no lo tienen.
 - [ ] PR de legacy-application a `develop` ([#434](https://github.com/Creditop-SAS/legacy-application/pull/434), abierto el 2026-12-10) (ahí van los de ese repo; no va a lab: no es backoffice). La rama
-  `feature/branch-payment-registration` se pasó encima de `origin/develop` (2f8d3f3cc).
+  `feature/branch-payment-registration` se pasó encima de `origin/develop` (2f8d3f3cc). Con la respuesta de Viviana,
+  f2b79c16e (local, SIN push): manda la sede de quien registra el pago, y la del crédito si no tiene una propia.
 - [ ] Llevar a `knowledge/` cómo se decide si un comercio ve «Registrar pago» (permiso, lista de comercios,
   `enable_collection`): hoy ningún tema lo cuenta.
 
@@ -58,10 +60,16 @@ Se le preguntó en términos de negocio, sin nombres técnicos.
 4. **Por qué:** lo indica el comercio. No hay una regla de negocio detrás: es una preferencia de cada comercio.
 5. **Quién:** los KAM.
 
+**Segunda respuesta (Slack, 2026-12-10 16:51), a «¿qué sede manda?»:** el pago en caja es plata en efectivo que el
+cliente lleva al punto de venta; el comercio la recibe y la registra en la plataforma, y como se recibió en caja la
+plata queda en el comercio. Miguel lo cierra así: se prende o se apaga por decisión del comercio. O sea, **manda la
+sede donde el cliente paga**, no la de la venta: una sede apagada no registra ningún pago, sea de un crédito vendido ahí
+o en otra.
+
 ### Lo que queda por preguntarle
 
-1. Si un crédito se sacó en una sede y el cliente va a pagar a otra, ¿qué sede manda: la del crédito o la del asesor
-   que recibe la plata?
+1. ~~Si un crédito se sacó en una sede y el cliente va a pagar a otra, ¿qué sede manda?~~ Contestada: la sede donde
+   el cliente paga.
 2. ¿Basta con prenderlo y apagarlo sede por sede, o quieren apagarlo de una vez para todas las sedes de un canal
    (por ejemplo, todas las ecommerce del comercio)?
 
@@ -219,7 +227,8 @@ sucursales (puntos de venta). Por eso la opción de pago en caja queda por sucur
 | tabla | para qué |
 |---|---|
 | `allied_branches` | además de la columna nueva, la sección de puntos de venta del backoffice la lee y la guarda por el mismo camino que el resto de la ficha de la sucursal |
-| `user_requests` | el portal del comercio toma de `allied_branch_id` la sucursal del crédito, para saber qué interruptor mirar (PR #434) |
+| `users` · `allied_branches_by_users` | el portal toma la sede de quien registra el pago (`User::ownAlliedBranchId()`, la misma que queda en `creditop_x_payment_register.received_allied_branch_id`): ese es el interruptor que manda (PR #434) |
+| `user_requests` | si quien registra no tiene una sede propia, el portal usa la del crédito (`allied_branch_id`) |
 | `lenders_by_allieds` | `enable_collection` («Habilitar recaudo», por comercio × entidad) sigue igual. «Registrar pago» se muestra sólo si están prendidos los dos: ese y el de la sucursal |
 | `migrations` | registra que la migración corrió |
 
