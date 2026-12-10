@@ -1,8 +1,8 @@
 {
   "version": 1,
   "title": "Cómo entra y se aplica un pago CreditopX",
-  "summary": "La cascada del pago mínimo, qué se hace con el sobrante (pago total, abono o retenido), la idempotencia por transacción y cómo llega el pago por Wompi (intención, webhook, vista previa pública y su token, consulta de estado), la cuota inicial y la caja de Pullman, en los dos monolitos.",
-  "reviewedAt": "2026-12-03T13:00:41+00:00",
+  "summary": "La cascada del pago mínimo, qué se hace con el sobrante (pago total, abono o retenido), la idempotencia por transacción y cómo llega el pago por Wompi (intención, webhook, vista previa pública y su token, consulta de estado), la cuota inicial, el pago que el comercio registra en su caja (quién ve «Registrar pago») y la caja de Pullman, en los dos monolitos.",
+  "reviewedAt": "2026-12-10T18:54:33+00:00",
   "sources": [
     {
       "repo": "legacy-backend",
@@ -428,6 +428,87 @@
       "blob": "142c9f206e2c886b077e2be9dd65276888609f74",
       "sections": [
         "el-pago-minimo-va-en-cascada"
+      ]
+    },
+    {
+      "repo": "legacy-application",
+      "path": "resources/js/components/creditopx/PaymentDialog.vue",
+      "commit": "ed2a74fbfa494eb41e2b9d61c38442943f68e14d",
+      "blob": "bea844217708d61fd1bbd7856a01258a895cfaa1",
+      "sections": [
+        "el-comercio-registra-el-pago-en-su-caja"
+      ]
+    },
+    {
+      "repo": "legacy-application",
+      "path": "resources/js/pages/admin/requestsCreditopX/request-detail/RequestDetail.vue",
+      "commit": "ed2a74fbfa494eb41e2b9d61c38442943f68e14d",
+      "blob": "a3569029eb92224b0746b8389db09aec7fb50edb",
+      "sections": [
+        "el-comercio-registra-el-pago-en-su-caja"
+      ]
+    },
+    {
+      "repo": "legacy-application",
+      "path": "resources/js/pages/customer/requestsCreditopX/request-detail/RequestDetail.vue",
+      "commit": "ed2a74fbfa494eb41e2b9d61c38442943f68e14d",
+      "blob": "05a42a2bdef87d355ea0de730034234c6366e045",
+      "sections": [
+        "el-comercio-registra-el-pago-en-su-caja"
+      ]
+    },
+    {
+      "repo": "legacy-application",
+      "path": "app/Http/Controllers/Customer/CreditopXRequestHistoryController.php",
+      "commit": "ed2a74fbfa494eb41e2b9d61c38442943f68e14d",
+      "blob": "b6361bd5c14b4cfd26c5411ebefc1df3aecd9398",
+      "sections": [
+        "el-comercio-registra-el-pago-en-su-caja"
+      ]
+    },
+    {
+      "repo": "legacy-application",
+      "path": "app/Support/Users/CreditopXMerchantAccess.php",
+      "commit": "ed2a74fbfa494eb41e2b9d61c38442943f68e14d",
+      "blob": "0e96b971f3f86a3aee0e9fdd86e861966b74a79e",
+      "sections": [
+        "el-comercio-registra-el-pago-en-su-caja"
+      ]
+    },
+    {
+      "repo": "legacy-application",
+      "path": "app/Console/Commands/RegisterPaymentPermissionCommand.php",
+      "commit": "ed2a74fbfa494eb41e2b9d61c38442943f68e14d",
+      "blob": "5d18ab9d27b8ed9bbd7b89cdb2cfa74a4ccc4255",
+      "sections": [
+        "el-comercio-registra-el-pago-en-su-caja"
+      ]
+    },
+    {
+      "repo": "legacy-application",
+      "path": "routes/customer.php",
+      "commit": "ed2a74fbfa494eb41e2b9d61c38442943f68e14d",
+      "blob": "1986926bf9cd585f74de304c0a349ff2a5e5c0b3",
+      "sections": [
+        "el-comercio-registra-el-pago-en-su-caja"
+      ]
+    },
+    {
+      "repo": "legacy-application",
+      "path": "routes/admin.php",
+      "commit": "ed2a74fbfa494eb41e2b9d61c38442943f68e14d",
+      "blob": "2713adf08eaee847da71be178be627fc75bd3d2b",
+      "sections": [
+        "el-comercio-registra-el-pago-en-su-caja"
+      ]
+    },
+    {
+      "repo": "legacy-backend",
+      "path": "Modules/Backoffice/App/Services/MerchantSectionsService.php",
+      "commit": "9f0ec00577cd6e3c43ba0613bdd9c287070587b9",
+      "blob": "e18ce55f61fb01c40cbccaf29d282a757eb0407d",
+      "sections": [
+        "el-comercio-registra-el-pago-en-su-caja"
       ]
     }
   ]

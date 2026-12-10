@@ -1,7 +1,7 @@
 # Cómo entra y se aplica un pago CreditopX
 
 Qué hace el código cuando entra dinero a un crédito CreditopX: cómo se reparte, qué registros escribe y
-por qué canal llega (pasarela Wompi, caja de Pullman). Describe `legacy-backend` y `legacy-application` en las
+por qué canal llega (pasarela Wompi, el registro en la caja del comercio, caja de Pullman). Describe `legacy-backend` y `legacy-application` en las
 refs de `sources.json`. No describe la causación nocturna (está en `creditopx-portfolio-servicing`) ni
 los recordatorios (están en `weekly-collection-reminders`), ni certifica qué canal, credencial o
 interruptor está activo en un ambiente.
@@ -195,6 +195,38 @@ Al aprobarse, los dos monolitos recalculan sobre `original_amount`: costos admin
 (original − pagado) × porcentaje de la entidad en ese comercio, y `amount` = (original − pagado) +
 costos. legacy-backend, además, omite el recálculo si falta `original_amount` y registra el pago como
 tipo 7.
+
+## El comercio registra el pago en su caja
+
+Además de pagar solo en línea (Wompi, abajo), el cliente puede pagar una cuota en la **caja del comercio**: en
+CreditopX el comercio es el dueño del crédito y puede recibir la plata en el punto de venta. Un usuario del comercio la
+registra en el portal de comercio de legacy-application, con el botón «Registrar pago» del detalle del crédito (ya
+otorgado: no es parte del wizard ni de la cuota inicial). El mismo botón está en la vista del admin de Creditop.
+Sólo existe en application: legacy-backend no tiene ese registro ni el permiso que lo abre.
+
+Qué tiene que pasar para que el botón aparezca (`canRegisterPayment` en la vista admin; la misma condición en línea en
+la del comercio):
+
+- el saldo del crédito supera el residual de la entidad (5.000 si no tiene), `register_status = 1` y, en la vista
+  admin, que no sea una utilización de cupo rotativo;
+- **`enableCollection`**: el controlador lo lee de `lenders_by_allieds.enable_collection` del par comercio × entidad del
+  crédito (si no hay fila, `true`). Apagado, nadie del comercio ve el botón. Se edita en el admin viejo (switch
+  «Habilitar recaudo» de la entidad del comercio) y en el backoffice nuevo (la entidad del comercio, grupo
+  «Comportamiento», en `MerchantSectionsService`);
+- el permiso Spatie **`register creditop x payments`**: sin él no se pinta el botón del diálogo y las rutas de registro
+  y de OTP lo exigen (`can:` en `routes/customer.php` y `routes/admin.php`).
+
+Quién tiene el permiso lo decide `CreditopXMerchantAccess`: lo da a Comercial (perfil 4), Superadmin de comercio (6) y
+Admin de comercio (7) de todo comercio con una entidad CreditopX o de cupo rotativo (`response_type` 2 o 3), y los
+observers lo recalculan. La única excepción es el setting `creditop_x_allieds_without_comercial_payments`, una lista de
+`allied_id` a cuyos **Comerciales** se les quita (con él, «bajar el valor de las próximas cuotas»). Esa lista sólo la
+cambia el comando `creditopx:register-payment-permission --allied= --revoke|--grant`: no hay pantalla. Para los
+perfiles 6 y 7 un retiro no dura, porque la regla se lo devuelve.
+
+El diálogo pide monto y medio de pago; los medios salen de `CreditopXLenderPaymentMethod` de la entidad. Antes de
+registrar le manda un código al cliente para que lo confirme; se lo saltan quien tenga `register payments without otp`
+y la entidad 160 (fijo en el código). El registro aplica el pago con `processPayment` (la misma cascada de arriba);
+para la entidad 77 va por el camino pendiente de la caja de Pullman (abajo).
 
 ## Pago en caja de Pullman
 
