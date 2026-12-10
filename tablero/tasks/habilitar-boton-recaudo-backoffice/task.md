@@ -43,7 +43,7 @@ jira_title: "Habilitar el botón de recaudo desde el backoffice"
   permiso `register creditop x payments`; en local los usuarios del comercio de prueba no lo tienen.
 - [ ] PR de legacy-application a `develop` ([#434](https://github.com/Creditop-SAS/legacy-application/pull/434), abierto el 2026-12-10) (ahí van los de ese repo; no va a lab: no es backoffice). La rama
   `feature/branch-payment-registration` se pasó encima de `origin/develop` (2f8d3f3cc). Con la respuesta de Viviana,
-  f2b79c16e (local, SIN push): manda la sede de quien registra el pago, y la del crédito si no tiene una propia.
+  f2b79c16e (subido a #434 el 2026-12-10, con la descripción al día): manda la sede de quien registra el pago, y la del crédito si no tiene una propia.
 - [ ] Llevar a `knowledge/` cómo se decide si un comercio ve «Registrar pago» (permiso, lista de comercios,
   `enable_collection`): hoy ningún tema lo cuenta.
 
