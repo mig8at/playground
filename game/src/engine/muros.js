@@ -45,7 +45,7 @@ function vidrioDe(fs,w,nivel,len){if(w.pieza==='ventanal')return [VIDRIO_VENTANA
 function ocupaVano(L,fs,v,nivel,base,sube,cercaDeCalle){const c=(v.u0+v.u1)/2,m0=Math.floor(c/MOD+1e-6)*MOD,m1=m0+MOD,out=[];
  if(v.clase==='puerta'){out.push({u0:Math.min(m0,v.u0-.2),u1:Math.max(m1,v.u1+.2),y0:0,y1:sube+3,clase:'puerta'});return out;}
  // (en la planta baja de lo que no es vivienda —oficinas, hoteles, lo público— toda ventana es una vidriera: medidas.js esVidriera)
- if(v.clase==='vidriera'||nivel===0&&esVidriera(L.type,{shop:false})){out.push({u0:m0+VIDRIERA.muro,u1:m1-VIDRIERA.muro,y0:base+VIDRIERA.pie,y1:sube+3,clase:'vidriera'});return out;}/* (2026-11-28: la vidriera deja VIDRIERA.muro de pared a cada lado —fachada.js—, y esa pared se pinta) */
+ if(v.clase==='vidriera'||nivel===0&&esVidriera(L.type,{shop:false})){out.push({u0:m0+VIDRIERA.muro,u1:m1-VIDRIERA.muro,y0:base+VIDRIERA.pie,y1:base+VIDRIERA.techo,clase:'vidriera'});return out;}/* (2026-11-28: la vidriera deja VIDRIERA.muro de pared a cada lado —fachada.js—, y esa pared se pinta) */
  for(const G of vidrioDe(fs,v,nivel,v.u1-v.u0))out.push({u0:c+G[0]-CERCO,u1:c+G[1]+CERCO,y0:base+G[2]-CERCO-.08,y1:base+G[3]+CERCO+.1,clase:'ventana'});
  if(!out.length)out.push({u0:v.u0-CERCO,u1:v.u1+CERCO,y0:base+.3,y1:base+2.8,clase:'ventana'});
  // (el balcón —de la segunda planta para arriba— es una puerta con su losa y sus barandas; la doble une dos módulos)
