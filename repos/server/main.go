@@ -287,4 +287,3 @@ func (s *server) attachTerm(w http.ResponseWriter, r *http.Request) {
 	defer conn.CloseNow()
 	t.attach(r.Context(), conn)
 }
-

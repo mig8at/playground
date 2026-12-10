@@ -92,6 +92,9 @@ func guide(ctx context.Context, r Repo) Guide {
 		if dirty {
 			g.Summary += fmt.Sprintf(" Tenés %s cambiados sin commitear: no molestan para poner al día.", files(len(r.Dirty)))
 		}
+		if sharedBranches[b] {
+			g.Notes = []string{fmt.Sprintf("Para empezar una rama nueva desde acá, `git switch -c <rama>`: %s ya está al día, así que la rama nace con lo último.", b)}
+		}
 
 	case "behind":
 		g.Tone, g.Title = "ok", "Se puede poner al día"
@@ -104,6 +107,9 @@ func guide(ctx context.Context, r Repo) Guide {
 			{Title: "Avanzá la rama", Why: "`--ff-only` sólo mueve la rama hacia adelante; si hubiera que mezclar algo, se niega en vez de hacerlo.", Cmd: "git merge --ff-only " + up},
 		}
 		g.Notes = []string{"Es lo mismo que hace el botón de la fila."}
+		if sharedBranches[b] {
+			g.Notes = append(g.Notes, fmt.Sprintf("Antes de sacar una rama de %s, ponela al día: si no, la rama nace vieja y después hay que rebasarla.", b))
+		}
 
 	case "ahead":
 		g.Tone, g.Title = "ok", "Tenés commits sin subir"
@@ -111,6 +117,9 @@ func guide(ctx context.Context, r Repo) Guide {
 		g.Steps = []Step{{Title: "Mirá qué vas a subir", Why: "Lista tus commits que GitHub todavía no tiene.", Cmd: fmt.Sprintf("git log --oneline %s..HEAD", up)}}
 		g.Steps = append(g.Steps, pushStep(ctx, r, false))
 		g.Notes = pushNotes(r)
+		if n := parkNote(r); n != "" {
+			g.Notes = append(g.Notes, n)
+		}
 
 	case "diverged":
 		g.Tone, g.Title = "warn", "No se puede poner al día: tu rama y "+up+" se separaron"
@@ -140,6 +149,9 @@ func guide(ctx context.Context, r Repo) Guide {
 		}
 		g.Steps = append(g.Steps, pushStep(ctx, r, true))
 		g.Notes = pushNotes(r)
+		if n := parkNote(r); n != "" {
+			g.Notes = append(g.Notes, n)
+		}
 
 	case "blocked":
 		g.Tone, g.Title = "warn", "No se puede poner al día: tus cambios chocan con lo que llega"
@@ -210,6 +222,9 @@ func guide(ctx context.Context, r Repo) Guide {
 		}
 		g.Steps = append(g.Steps, Step{Title: "Subila", Why: fmt.Sprintf("La crea en GitHub y la deja siguiendo a origin/%s: desde ahí ya se puede poner al día y abrir el PR.", b), Cmd: "git push -u origin " + b})
 		g.Notes = pushNotes(r)
+		if n := parkNote(r); n != "" {
+			g.Notes = append(g.Notes, n)
+		}
 
 	case "gone":
 		base := localBase(r)
@@ -243,6 +258,20 @@ func pushStep(ctx context.Context, r Repo, rewritten bool) Step {
 	return Step{Title: "Subí tu rama",
 		Why: fmt.Sprintf("Tu rama sigue a %s pero se sube con su propio nombre (origin/%s): desde GitHub se abre el PR contra %s.", r.Upstream, b, strings.TrimPrefix(r.Upstream, "origin/")),
 		Cmd: "git push origin " + b}
+}
+
+// parkNote: la otra salida para una rama propia, la que Miguel usa (2026-12-10): no seguir con ella ahora y volver a la
+// base al día. Los commits quedan en su rama; lo sin commitear, en un stash con nombre.
+func parkNote(r Repo) string {
+	if sharedBranches[r.Branch] || r.Base == "" {
+		return ""
+	}
+	base := localBase(r)
+	cmd := fmt.Sprintf("git switch %s && git merge --ff-only %s", base, r.Base)
+	if len(r.Dirty) > 0 {
+		cmd = fmt.Sprintf(`git stash push -u -m "lo de %s" && `, r.Branch) + cmd
+	}
+	return fmt.Sprintf("¿No vas a seguir con %s ahora? Volvé a %s al día con `%s`: tus commits quedan en la rama y se retoman con `git switch %s`.", r.Branch, base, cmd, r.Branch)
 }
 
 func pushNotes(r Repo) []string {

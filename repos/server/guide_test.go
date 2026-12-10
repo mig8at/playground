@@ -173,3 +173,17 @@ func TestSyncStates(t *testing.T) {
 		}
 	})
 }
+
+func TestHTTPSURL(t *testing.T) {
+	for in, want := range map[string]string{
+		"git@github.com:Creditop-SAS/form-service.git":       "https://github.com/creditop-sas/form-service.git",
+		"git@github.com-mig:Creditop-SAS/legacy-backend.git": "https://github.com/creditop-sas/legacy-backend.git",
+		"ssh://git@github.com/Creditop-SAS/vtex.git":         "https://github.com/creditop-sas/vtex.git",
+		"https://github.com/mig8at/playground":               "https://github.com/mig8at/playground.git",
+		"https://gitlab.com/x/y.git":                         "",
+	} {
+		if got := httpsURL(in); got != want {
+			t.Errorf("httpsURL(%q) = %q, want %q", in, got, want)
+		}
+	}
+}

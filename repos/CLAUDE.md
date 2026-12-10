@@ -8,6 +8,20 @@ knowledge/ lea main—. Le gusta trabajar en los repos reales, en una rama que s
 son los barcos atracados, cada uno con su estado, y de ahí se zarpa con la consola). Por dentro la carpeta, el id de
 Cockpit y el `make` siguen siendo `repos`, como Vitrina es `marketplace` y Eco `wa-templates`.
 
+## ⚠ La regla de Miguel: primero la base al día (2026-12-10)
+
+Las ramas de trabajo salen de una rama base —`qa`, `lab`, `develop` o `main`, según el repo— y **la base se pone al día
+ANTES de sacar la rama**: `git switch qa && git merge --ff-only origin/qa && git switch -c <rama>`. Una rama sacada de
+una base vieja nace atrasada y después hay que rebasarla (frontend-monorepo tenía una rama 356 commits atrás de qa).
+
+Y cuando un repo quedó parado en una rama con la que no se va a seguir ahora, **no se la pierde, se la deja aparte**: lo
+sin commitear va a un stash con nombre, los commits se quedan en su rama, y el repo vuelve a su base al día. Así se
+dejaron los 7 repos que estaban en ramas viejas el 2026-12-10 (el stash de shopify dice de qué rama era). La guía del
+editor lo propone como salida en las ramas propias, y en la base recuerda ponerla al día antes de sacar una rama.
+
+⚠ Esto vale para un repo que nadie está usando. Si otra sesión de Claude trabaja en esa rama, cambiarle la rama le
+cambia los archivos debajo: antes de mover uno, mirá cuándo se tocó (`git reflog -1 --date=iso`).
+
 ## Qué muestra
 
 - **Repositorios** (la barra): los clones de `~/Desktop/CREDITOP/github` (una carpeta con `.git` que es carpeta) más
@@ -67,8 +81,10 @@ cambiar. Por eso es un botón por repo y no hay «poner todos al día».
   commit). Por eso «atrasada» es contra lo último que se trajo: el title dice cuándo fue.
 - **Traer es `git fetch --prune origin`** (el de la banda, y el primer paso de poner al día): no toca el working tree. ⚠ Por SSH esta Mac entra con la llave de la
   cuenta personal, que no ve los repos de la org («Repository not found», medido con vtex): si falla, reintenta por
-  HTTPS con la sesión de `gh`, sólo para ese comando (lo mismo que `cmd/knowledge`, más el alias `github.com-mig` de
-  legacy-backend y frontend-monorepo). Con tope de 3 min y corte si baja de 1 KB/s.
+  HTTPS con la sesión de `gh`, sólo para ese comando. ⚠ Va con la URL HTTPS directa y el dueño en minúsculas
+  (`https://github.com/creditop-sas/<repo>.git`): el `~/.gitconfig` reescribe `https://github.com/Creditop-SAS/` a SSH, y
+  el rodeo con `insteadOf` terminaba otra vez en SSH (medido con `GIT_TRACE`: 9 de 35 repos fallaban). Con tope de 3
+  min y corte si baja de 1 KB/s.
 - **La shell vive en el servidor, no en la pestaña**: recargar la interfaz (o que Cockpit recargue la app) reengancha
   la misma shell con lo último que escribió (512 KB). Cerrar la pestaña le manda SIGHUP a su grupo; apagar el
   servidor cierra la PTY y el kernel hace lo mismo (medido: no quedan shells colgadas al reiniciar). Una shell se mira

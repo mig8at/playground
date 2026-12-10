@@ -20,6 +20,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"regexp"
 	"sort"
 	"strconv"
 	"strings"
@@ -300,25 +301,36 @@ func (s *scanner) scan(ctx context.Context) Scan {
 		ScannedAt: time.Now().Format(time.RFC3339), TookMS: time.Since(start).Milliseconds()}
 }
 
-// viaGH: por SSH esta Mac puede entrar con la llave de la cuenta personal, que no ve los repos de la org («Repository
-// not found», medido el 2026-12-10 con vtex). El reintento va por HTTPS con la sesión de `gh`, sólo para ese comando y
-// sin tocar el .gitconfig ni los remotos: lo mismo que hace `make knowledge-check FETCH=1` (cmd/knowledge), más el
-// alias de host `github.com-mig` que usan legacy-backend y frontend-monorepo.
-var viaGH = []string{
-	"-c", "url.https://github.com/Creditop-SAS/.insteadOf=git@github.com:Creditop-SAS/",
-	"-c", "url.https://github.com/Creditop-SAS/.insteadOf=git@github.com-mig:Creditop-SAS/",
-	"-c", "credential.https://github.com.helper=",
-	"-c", "credential.https://github.com.helper=!gh auth git-credential",
+// Por SSH esta Mac puede entrar con la llave de la cuenta personal, que no ve los repos de la org («Repository not
+// found», medido el 2026-12-10 con 9 de 35). El reintento va por HTTPS con la sesión de `gh`, sólo para ese comando y sin
+// tocar el .gitconfig ni los remotos.
+//
+// ⚠ No sirve reescribir la URL con `-c url.https://….insteadOf=git@…`: el ~/.gitconfig de Miguel tiene la regla
+// inversa (`https://github.com/Creditop-SAS/` → SSH) y el fetch terminaba otra vez en SSH (medido con GIT_TRACE: el
+// rodeo anterior nunca salió por HTTPS). Por eso se le pasa la URL HTTPS directa con el dueño en minúsculas: GitHub no
+// distingue mayúsculas, la regla sí, y no la reescribe. El refspec deja las ramas en origin/* como un fetch normal.
+var ghCredential = []string{"-c", "credential.https://github.com.helper=", "-c", "credential.https://github.com.helper=!gh auth git-credential"}
+
+var reGitHubRemote = regexp.MustCompile(`^(?:git@github\.com[^:]*:|ssh://git@github\.com[^/]*/|https://github\.com/)([^/]+)/(.+?)(?:\.git)?/?$`)
+
+// httpsURL: la URL HTTPS de un remoto de GitHub, o "" si no es de GitHub.
+func httpsURL(remote string) string {
+	m := reGitHubRemote.FindStringSubmatch(strings.TrimSpace(remote))
+	if m == nil {
+		return ""
+	}
+	return "https://github.com/" + strings.ToLower(m[1]) + "/" + m[2] + ".git"
 }
 
 // fetch trae origin de un clone (sin tocar el working tree: sólo las ramas remotas). Con tope: una conexión muerta
 // (la Mac durmió) dejó colgado un fetch 3,5 h el 2026-11-25; git corta si baja de 1 KB/s durante 60 s.
 func fetch(ctx context.Context, clone string) error {
-	run := func(extra []string) error {
+	run := func(pre []string, from ...string) error {
 		c, cancel := context.WithTimeout(ctx, 3*time.Minute)
 		defer cancel()
-		args := append([]string{"-c", "http.lowSpeedLimit=1000", "-c", "http.lowSpeedTime=60"}, extra...)
-		cmd := exec.CommandContext(c, "git", append(args, "-C", clone, "fetch", "--prune", "--quiet", "origin")...)
+		args := append([]string{"-c", "http.lowSpeedLimit=1000", "-c", "http.lowSpeedTime=60"}, pre...)
+		args = append(args, "-C", clone, "fetch", "--prune", "--quiet")
+		cmd := exec.CommandContext(c, "git", append(args, from...)...)
 		cmd.Env = append(os.Environ(), "GIT_TERMINAL_PROMPT=0", "LC_ALL=C")
 		cmd.WaitDelay = 5 * time.Second
 		var stderr bytes.Buffer
@@ -331,10 +343,16 @@ func fetch(ctx context.Context, clone string) error {
 		}
 		return nil
 	}
-	if err := run(nil); err != nil {
-		return run(viaGH)
+	err := run(nil, "origin")
+	if err == nil {
+		return nil
 	}
-	return nil
+	remote, _ := gitOut(ctx, clone, "remote", "get-url", "origin")
+	u := httpsURL(remote)
+	if u == "" {
+		return err
+	}
+	return run(ghCredential, u, "+refs/heads/*:refs/remotes/origin/*")
 }
 
 type fetchError struct{ msg string }
