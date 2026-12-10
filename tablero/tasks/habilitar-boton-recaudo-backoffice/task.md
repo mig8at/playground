@@ -16,7 +16,8 @@ jira_title: "Habilitar el botón de recaudo desde el backoffice"
   «Registrar pago», por **punto de venta**, el canal es el tipo de sede, lo piden los comercios y lo manejan los KAM.
 - [ ] Cerrar con Viviana las dos dudas que quedan; termina cuando contesta.
   Depende de: Viviana Gómez — qué sede manda (la del crédito o la del asesor) y si se apaga sede por sede o por canal.
-- [ ] Visto bueno de Oscar al diseño «un interruptor por sede» antes de tocar los repos.
+- [ ] Visto bueno de Oscar al diseño «un interruptor por sede» antes de tocar los repos, y a la única lectura en
+  legacy-application (el botón no existe en otro lado; ver «Por qué igual se toca legacy-application»).
   Depende de: Oscar Rincón — alcance y los tres PR.
 - [ ] Llevar a `knowledge/` cómo se decide si un comercio ve «Registrar pago» (permiso, lista de comercios,
   `enable_collection`): hoy ningún tema lo cuenta.
@@ -98,13 +99,22 @@ asistida, 34 ecommerce y 61 sin tipo; ninguna `both`. Los 64.413 pagos registrad
    que nada cambie al migrar) que se lee y se escribe en la sección de sedes, como `point_of_sale_type`
    (`MerchantSectionsService` / `MerchantSectionsWriterService`, `UpdateBranchRequest`), con la auditoría del resto
    de las escrituras del backoffice. Limitado al rol de KAM si el backoffice ya distingue roles (por verificar).
-2. Portal (legacy-application): `canRegisterPayment` mira también el interruptor de la sede **al pintar**, en los dos
-   controladores que ya mandan `enableCollection`. El cambio se ve en la siguiente carga, sin desplegar.
+2. Portal (legacy-application): **sólo leer** el dato. `canRegisterPayment` mira también el interruptor de la sede
+   del crédito al pintar, en los dos controladores que ya mandan `enableCollection`. Ni pantalla ni regla ni migración
+   ahí (la tabla es compartida: application ya usa `allied_branches` y `user_requests.allied_branch_id`). El cambio se
+   ve en la siguiente carga, sin desplegar.
 3. Front del backoffice (frontend-monorepo): el interruptor en la ficha de cada sede, con el tipo de sede a la vista.
 4. Minca: lo de los comerciales (`creditop_x_allieds_without_comercial_payments`) es otra cosa —por perfil, no por
    sede— y se deja como está; se avisa a Oscar por si quieren pasarlo también al backoffice.
 
 Un PR por repo: legacy-backend, legacy-application y frontend-monorepo.
+
+**Por qué igual se toca legacy-application** (la idea, con Oscar, es apagarlo, y nada nuevo debe vivir ahí): el dato, la
+regla y la pantalla del KAM van al backoffice; pero el botón que se esconde sólo existe en el portal del comercio, que es
+legacy-application. Medido en `main` el 2026-12-10: frontend-monorepo no tiene portal de comercio (`modules/admin` es
+sólo `lender-portal`; el backoffice configura, no registra pagos), y en legacy-backend el módulo `Loans` sólo lleva el
+pago del **cliente** (Wompi, `/api/loans/payments`), no el registro en caja del asesor. Sin esa lectura, el interruptor
+no apagaría nada hasta que el portal se migre. Se le confirma a Oscar.
 
 Los caminos que se plantearon antes de la respuesta:
 
