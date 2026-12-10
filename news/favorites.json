@@ -128,6 +128,276 @@
     "installed": []
   },
   {
+    "id": "convaiinnovations/laya",
+    "group": "tried",
+    "task": "text-classification",
+    "params": 421293830,
+    "license": "apache-2.0",
+    "mac": "yes",
+    "added": "2026-11-19",
+    "what": "Un modelo de decisión: le das un estado (un texto, un correo, un ticket o un JSON) y preguntas con tipo, y devuelve las respuestas con probabilidades calibradas, en una sola pasada.",
+    "why": "~33 ms por decisión, más de 100 idiomas y probabilidades en las que se puede confiar (que un 80 % sea de verdad 80 %). Es el «Sistema 1» rápido al lado de un modelo grande que razona. Permite uso comercial.",
+    "ideas": [
+      "Clasificar los avisos de Sentinel (ruido o real) sin gastar un modelo grande",
+      "Rutear correos de Correo por tema"
+    ],
+    "tried": "2026-11-19, con las 23 alertas que Sentinel mandó del 12 al 19/11, sólo con su texto y la misma pregunta: «mirar ya», «echarle ojo» o «ruido». La vara fueron dos jueces Claude a ciegas (Opus y Sonnet), que coincidieron en 19 de 23 y en 21 de 23 si sólo se mira «mirar ya» o no; para los dos, 9 había que mirarlas ya. Laya (el modelo multilingüe, porque las alertas están en español): 8 de 19 en las 3 clases, 8 de 21 en mirar sí/no (peor que contestar siempre «no») y sólo 2 de las 9 urgentes, a 23 ms por alerta. Mandó a «echarle ojo» los errores de Welli, que mueve el 26 % de lo desembolsado, y el pico de OTP del 18/11.",
+    "verdictWhy": "Rapidísimo pero, sin ajustarlo con ejemplos propios, contesta casi al azar en este dominio; sus probabilidades rondan 0,4–0,6 para todo. No reemplaza al dictamen. Se borró (el modelo y su entorno).",
+    "triedOn": "2026-11-19",
+    "verdict": "dropped"
+  },
+  {
+    "id": "datalab-to/indra-ocr",
+    "group": "tried",
+    "task": "image-to-text",
+    "params": 1250566,
+    "license": "openrail",
+    "mac": "yes",
+    "added": "2026-11-19",
+    "what": "Lee PDFs e imágenes y los pasa a markdown, texto o JSON con las cajas de cada palabra. Lee letra manuscrita, más de 80 idiomas y páginas torcidas.",
+    "why": "Tiene ~1,25 MILLONES de parámetros y corre en CPU: unos 210 ms por página con 4 núcleos. Sus autores dicen que le gana a PaddleOCR y a Tesseract (66,7 contra 58,4 en OmniParseBench). Un OCR casi del tamaño de una foto.",
+    "ideas": [
+      "Pasar a texto un documento escaneado sin GPU ni red",
+      "Compararlo contra Unlimited-OCR (3,3 B) en la misma página"
+    ],
+    "tried": "2026-11-19, en la Mac y sin red, con cinco páginas en español de texto conocido: prosa con tildes, ñ y ¿?, una tabla de entidades con montos y fechas, letra cursiva (una fuente, no manuscrita de verdad), la prosa torcida 6° y la prosa borrosa. Error por carácter: 0 % en la tabla y en la cursiva, 0,2 % en las otras tres; su único error fue leer la «¡» invertida como «i». 70 a 100 ms por página. En capturas reales de Hugging Face y GitHub lee bien el texto en ~250 ms, pero convierte los íconos en caracteres sueltos («4 Hugging Face», «OLike») y confundió «Public» con «Publie».",
+    "triedOn": "2026-11-19",
+    "verdict": "keep",
+    "verdictWhy": "Leyó documentos en español casi perfecto, en menos de 0,1 s por página y sin GPU.",
+    "installed": [
+      "env:indra",
+      "hub:datalab-to/indra-ocr"
+    ]
+  },
+  {
+    "id": "Edge0/Audio8-TTS-Realistic-Air",
+    "group": "tried",
+    "task": "text-to-speech",
+    "params": 600000000,
+    "license": "apache-2.0",
+    "mac": "yes",
+    "added": "2026-11-19",
+    "what": "Texto a voz realista en 23 idiomas (español incluido) con clonación de voz desde una muestra, en 0,6 B. Trae su códec de audio a 44,1 kHz.",
+    "why": "Desde el 16/11 corre nativo en llama.cpp (GGUF), con clonación y streaming: el mismo llama-server que ya tenemos. ⚠ Clonar una voz pide el permiso de esa persona.",
+    "ideas": [
+      "Una voz en español para leer el dictamen de Sentinel",
+      "Voces de los personajes de Office"
+    ],
+    "tried": "2026-11-19, en la Mac (GPU, con Transformers; el camino de llama.cpp pide compilar un parche), cuatro frases en español con la voz por defecto, sin clonar: un saludo, un monto en palabras, una pregunta y una hora. Whisper large-v3-turbo oyó las cuatro exactas (sólo escribe en cifras «4.500» y «237.000»). Tarda un poco más que el audio: 5,1 a 10,9 s para frases de 4,2 a 8,9 s. Baja 2,6 GB (modelo y códec).",
+    "triedOn": "2026-11-19",
+    "verdict": "keep",
+    "verdictWhy": "Habla bien en español: Whisper oyó exactas las cuatro frases. Un poco más lento que el tiempo real.",
+    "installed": [
+      "env:audio8"
+    ]
+  },
+  {
+    "id": "mistralai/Timestral-5M",
+    "group": "tried",
+    "task": "time-series-forecasting",
+    "params": 5000000,
+    "license": "propia de Mistral (other)",
+    "mac": "yes",
+    "added": "2026-11-19",
+    "what": "Pronóstico de series de tiempo sin entrenar, como Chronos, en 5 MILLONES de parámetros. Es el más chico de la familia Timestral de Mistral (5 M, 28 M, 123 M y 209 M).",
+    "why": "Chronos-2 tiene 120 M; éste, 24 veces menos. Si pronostica parecido, se podría correr en cada pasada de Sentinel sin notarlo. Mistral lo evalúa en GIFT-Eval.",
+    "ideas": [
+      "Ponerlo contra Chronos-2 en la misma comparación de Sentinel (-chronos)"
+    ],
+    "triedOn": "2026-11-19",
+    "verdict": "keep",
+    "verdictWhy": "Igual de útil que Chronos-2 en Sentinel, mejor calibrado, menos ruido y sin la alerta falsa del festivo; 24 veces más chico.",
+    "usedBy": "Sentinel -chronos -forecaster timestral",
+    "installed": [
+      "env:timestral",
+      "hub:mistralai/Timestral-5M"
+    ],
+    "tried": "2026-11-19, en la comparación en sombra de Sentinel, los mismos 7 días, 22 señales y 3.894 horas que Chronos-2, con las mismas bandas (alerta fuera de 1–99 %, «para mirar» fuera de 5–95 %) y la covariable de fines de semana y festivos. Calibración: 81 % de las horas entre p10 y p90 (debería 80) y 90 % entre p5 y p95 (debería 90); Chronos-2, 72 % y 85 %. Alertas: 10 cada uno; «para mirar», 49 contra 68. Los dos ven las ráfagas de errores de preapprovals-service (224 el 18/11 a las 17 h, 36 el 19/11 a las 3 h) y el pico de errores del front (109 el 18/11). Timestral NO dio la alerta falsa del festivo del 16/11 a las 8 h que dio Chronos, pero marcó la madrugada de ese festivo (2 solicitudes contra 7,7). Ninguno ve los servicios que se callan. 12 s en CPU contra 26 s de Chronos en la GPU."
+  },
+  {
+    "id": "thejagstudio/tessera-small",
+    "group": "tried",
+    "task": "text-to-image",
+    "params": 47600000,
+    "license": "cc-by-nc-4.0 (no comercial)",
+    "mac": "yes",
+    "added": "2026-11-19",
+    "what": "Dibuja pixel art de 16×16 desde unas palabras («pato de goma», «gato astronauta»). Cada píxel es una «palabra» de una paleta de 512 colores, y los 256 se destapan a la vez en unos 16 pasos.",
+    "why": "Un modelo de lenguaje por difusión que pinta: 47,6 M de parámetros, sin VAE ni espacio latente, y corre en el navegador con WebGPU (115 MB en ONNX). Hay demos que hacen emojis para Slack con él.",
+    "ideas": [
+      "Íconos de pixel art para las herramientas de my-tools",
+      "Emojis propios para el chat del equipo",
+      "Armar mapas de juegos retro: Tessera hace las piezas y el piso se dibuja aparte"
+    ],
+    "triedOn": "2026-11-19",
+    "verdict": "keep",
+    "installed": [
+      "env:tessera"
+    ],
+    "verdictWhy": "Sprites limpios y reconocibles en ~1,8 s cada cuatro, en CPU y sin red. Licencia no comercial: para lo personal.",
+    "tried": "2026-11-19, en la Mac con la versión ONNX (cfahlgren1/tessera-small-onnx, 117 MB) y onnxruntime en CPU, 13 ideas con 4 versiones cada una: credit card, piggy bank, motorcycle, smartphone, golden coin, warning sign, robot, rubber duck, coffee cup, shopping cart, rocket, hourglass y «moneda de oro» en español. Todas reconocibles y con el estilo de pixel art de 16×16; las cuatro versiones varían poco entre sí. «Moneda de oro» salió bien aunque CLIP es inglés. ~1,8 s por idea (4 sprites), 4 s la primera; carga en 0,3 s. La tarjeta de crédito fue la más floja (una salió como un balde). Segunda prueba, objetos y espacios abiertos: casa, carro rojo, castillo y árbol salen muy bien; un paisaje lo vuelve UN objeto («forest landscape» → un árbol nevado, «beach with palm tree» → una palmera en una isla, «mountains and lake» → una montaña); «city street at night» no sale. En español es débil: «una casa con jardín» salió como un mueble y «un carro azul», naranja. Sirve para íconos y piezas sueltas; una escena se arma juntando sprites. Tercera: un pueblito de 24×14 casillas armado con 12 piezas generadas en 6 s (dos casas, árboles, pinos, arbustos, flores, cerca, farol, buzón, pozo, perro y carros) sobre un piso dibujado a mano (pasto, camino y calle): se ve como un mapa de juego retro."
+  },
+  {
+    "id": "Cactus-Compute/whistle",
+    "group": "tried",
+    "task": "automatic-speech-recognition",
+    "params": null,
+    "license": "apache-2.0",
+    "mac": "yes",
+    "added": "2026-11-19",
+    "what": "Transcribe voz con tiempos por palabra y saca embeddings de voz, en siete idiomas (español incluido), en un modelo de 16,9 MB.",
+    "why": "Whisper large-v3-turbo del chat pesa 574 MB; éste, 34 veces menos. Tiene demo en el navegador.",
+    "ideas": [
+      "Ponerlo contra el Whisper del dictado del chat con audios en español"
+    ],
+    "triedOn": "2026-11-19",
+    "verdict": "dropped",
+    "installed": [],
+    "verdictWhy": "18 veces más rápido que el Whisper del chat, pero con 8,5 % de errores contra 0 % en español; para un dictado pesa acertar. Borrado.",
+    "tried": "2026-11-19, contra el Whisper del dictado del chat (whisper.cpp, large-v3-turbo q5, 574 MB) con 10 audios en español de texto conocido (4 de Audio8 y 6 con voces de macOS: montos, Credifamilia, Medellín, horas). Whistle: 12 errores en 141 palabras (8,5 %), 0,05 s por audio (más 7,6 s la primera vez, al bajar y cargar el motor). Whisper: 0 errores, 0,92 s por audio contando cargar el modelo en cada llamada, como lo usa el chat. Los errores de Whistle: tildes perdidas («pagare», «cedula»), «Credit Familia», «Imagínate» por «Mañana», «que es obvacío» por «quedó vacío», «vendido» por «vendió». La telemetría de cactus-compute se apagó con CACTUS_TELEMETRY=0 y DO_NOT_TRACK=1."
+  },
+  {
+    "id": "prism-ml/Ternary-Bonsai-2-27B-gguf",
+    "group": "tried",
+    "task": "image-text-to-text",
+    "params": 27000000000,
+    "license": "apache-2.0",
+    "mac": "yes",
+    "added": "2026-11-19",
+    "what": "Un modelo de 27 B (razona, programa, usa herramientas y ve imágenes) con todos sus pesos en tres valores (−1, 0, 1): 1,72 bits por peso, 5,95 GB en vez de 54 GB, en GGUF para llama.cpp con Metal.",
+    "why": "Sus autores dicen que conserva el 98 % de la capacidad del original y que da ~47 tokens por segundo en una MacBook M5 Max. Un modelo de clase 27 B que entra en la Mac y en el llama-server que ya tenemos; hay una demo que lo corre en el navegador con WebGPU.",
+    "ideas": [
+      "Un modelo de fondo local, sin red, para cuando el Bedrock no contesta",
+      "Compararlo contra el modelo de fondo en el dictamen de Sentinel"
+    ],
+    "triedOn": "2026-11-19",
+    "verdict": "dropped",
+    "installed": [],
+    "verdictWhy": "En esta Mac va a 13–18 palabras por segundo; razonando tarda minutos por respuesta y sin razonar se equivoca en cuentas y fechas. No sirve de modelo de fondo. Borrado (7,6 GB).",
+    "tried": "2026-11-19, la versión Q2_0 (7,6 GB, la que corre en el llama-server de Homebrew sin el fork de sus autores) con Metal. Velocidad: 13 palabras por segundo razonando y 16–18 sin razonar (sus autores miden 47 en una M5 Max). Razonando ignoró el modo «medium» y pasó 10 minutos y ~8.000 palabras en la primera pregunta sin contestar. Sin razonar, 2 de 4 verificables: extrajo bien un JSON de un mensaje en español y escribió una función de Luhn que pasa las pruebas, pero calculó mal una cuota (231.093 contra 232.564: 1,018^24 da 1,5344, no 1,5397) y dijo que el 1/1/2027 es sábado (es viernes). El resumen en español salió bien escrito pero perdió un matiz."
+  },
+  {
+    "id": "bigai/GS1-2B",
+    "group": "tried",
+    "task": "text-classification",
+    "params": 2000000000,
+    "license": "apache-2.0",
+    "mac": "yes",
+    "added": "2026-11-19",
+    "what": "Una familia de modelos de decisión (0,8 B, 2 B y 4 B): le das candidatos definidos en el momento y devuelve una distribución de probabilidad entre ellos, sin generar texto. Para rutear agentes, verificar, extraer y controlar.",
+    "why": "La misma idea que Laya y d1-2B, pero con licencia Apache 2.0 y tres tamaños. Ya son cuatro grupos sacando «modelos de decisión»: se está volviendo una categoría.",
+    "ideas": [
+      "Ponerlo contra Laya en la misma clasificación de avisos de Sentinel"
+    ],
+    "tried": "2026-11-19, con las 23 alertas que Sentinel mandó del 12 al 19/11, sólo con su texto y la misma pregunta: «mirar ya», «echarle ojo» o «ruido». La vara fueron dos jueces Claude a ciegas (Opus y Sonnet), que coincidieron en 19 de 23 y en 21 de 23 si sólo se mira «mirar ya» o no; para los dos, 9 había que mirarlas ya. GS1-2B (en la GPU de la Mac): 8 de las 19 en las 3 clases, 15 de 21 en mirar sí/no, y atrapó 8 de las 9 urgentes, a ~0,53 s por alerta. Casi no usa «echarle ojo»: manda a «mirar» errores chicos (Crédito 365, Prami) y a «ruido» los silencios. La que se le escapó la dio por ruido con 0,89: customer-profiling sin escribir una línea (lo normal, 1.082 por hora) justo después de un despliegue.",
+    "verdictWhy": "Mejor que Laya y atrapa casi todo lo urgente, pero no sirve para callar avisos: descarta con 0,89 de confianza una caída real después de un despliegue, y sobre-alerta lo chico. El dictamen de Claude sigue; GS1 se borró (8,6 GB más su entorno).",
+    "triedOn": "2026-11-19",
+    "verdict": "dropped"
+  },
+  {
+    "id": "apple/Sharp",
+    "group": "tried",
+    "task": "image-to-3d",
+    "params": null,
+    "license": "apple-amlr (investigación)",
+    "mac": "yes",
+    "added": "2026-11-19",
+    "what": "De UNA foto saca una escena 3D (Gaussian splats) en menos de un segundo, en una sola pasada, para moverse un poco alrededor de lo fotografiado.",
+    "why": "De Apple y corre en la GPU de la Mac (MPS) según la ficha; sólo el render a video pide CUDA. 2,8 GB.",
+    "ideas": [
+      "Volver 3D una foto tuya y verla en un visor de splats"
+    ],
+    "tried": "2026-11-19, con la foto de la taza de su propio paper (538×362), en la GPU de la Mac (MPS): 6,4 s de inferencia y 23 s en total contando cargar el modelo de 2,6 GB; salen 1.179.648 gaussianas en un .ply de 63 MB. El render fotorrealista (gsplat) pide CUDA, así que se dibujó con puntos desde varios ángulos: girando 15° la taza queda delante de los corchos y la mesa en perspectiva, con huecos donde la foto no muestra nada. La foto no traía distancia focal y Sharp asumió 30 mm.",
+    "triedOn": "2026-11-19",
+    "verdict": "dropped",
+    "verdictWhy": "Anda en la GPU de la Mac y la escena sale de verdad en 3D, pero el render fotorrealista pide CUDA y no tiene un uso en el día a día. Se borró (Miguel, 2026-11-19)."
+  },
+  {
+    "id": "baidu/Unlimited-SVG",
+    "group": "tried",
+    "task": "image-text-to-text",
+    "params": 3336106240,
+    "license": "mit",
+    "mac": "yes",
+    "added": "2026-12-10",
+    "what": "Vuelve a dibujar cualquier imagen como un SVG estructurado y editable, aunque pase de 10.000 tokens.",
+    "why": "Parte de DeepSeek-OCR: comprime una imagen de 2048×2048 en 1.024 tokens de visión y activa sólo ~0,5 B por token, así que un SVG largo sale rápido en un modelo chico. La guía oficial pide una GPU NVIDIA, pero la comunidad lo pasó a la Mac: dennny123/Unlimited-SVG-mlx-8bit (3,9 GB; su ficha mide ~125 tokens/s y ~5 GB de memoria en un Mac mini M4 de 16 GB) y a GGUF (Xylolabs, desde 1,6 GB, con un parche de llama.cpp). Baidu todavía no publicó benchmarks.",
+    "ideas": [
+      "Pasar a SVG los íconos o capturas de una interfaz para el visor",
+      "Probar la versión MLX contra HiVG-3B con los mismos íconos"
+    ],
+    "triedOn": "2026-12-10",
+    "installed": [
+      "hub:dennny123/Unlimited-SVG-mlx-8bit",
+      "env:unlimited-svg"
+    ],
+    "tried": "2026-12-10, con la versión MLX de 8 bits de la comunidad (dennny123/Unlimited-SVG-mlx-8bit, con su infer_mlx.py; mlx-vlm 0.8.4) sobre un dibujo de un zorro de 406×448 px que pasó Miguel: 17,6 s, 3.119 tokens a ~245 tokens/s y 5,3 GB de memoria como máximo. Dio un SVG válido de 7,8 KB con 40 trazos, 4 degradados y 9 grupos: la silueta, la cola con su punta blanca, las orejas, las sombras del pelaje y el contorno negro salen casi iguales. Lo que cambia: el ojo de atrás queda más chico y redondo, el pelo del cuello sale como un trazo dentado que no está en el original y las patas quedan más oscuras y gruesas. Sirve como borrador editable, no como copia exacta. El resultado, en news/.data/trials/unlimited-svg.",
+    "verdict": "keep",
+    "verdictWhy": "Pasa un dibujo a un SVG editable y muy parecido en ~18 s, en la Mac y sin GPU NVIDIA; los detalles finos se corrigen a mano. Queda instalado (Miguel, 2026-12-10)."
+  },
+  {
+    "id": "FluidVoice-Labs/fluid-speech-pro",
+    "group": "tried",
+    "task": "automatic-speech-recognition",
+    "params": 627057286,
+    "license": "cc-by-4.0",
+    "mac": "yes",
+    "added": "2026-12-10",
+    "what": "Transcribe 25 idiomas europeos, español incluido, con puntuación, mayúsculas y marcas de tiempo; detecta el idioma solo.",
+    "why": "Es Parakeet TDT 0.6B v3 con un bloque extra: según el autor, #2 abierto del Open ASR Leaderboard (6,06 de WER promedio) y en español baja de 3,71 a 3,38. Trae un modo «limpio» que saca muletillas y repeticiones.",
+    "ideas": [
+      "Transcribir en español una grabación de Minutes y compararla con lo que usa hoy",
+      "Probar el modo limpio para dictado"
+    ],
+    "triedOn": "2026-12-10",
+    "tried": "2026-12-10, la versión MLX (FluidVoice-Labs/fluid-speech-pro-mlx) con su cargador fluid_speech_mlx.py sobre parakeet-mlx 0.8 (parakeet-mlx solo la rechaza: le falta un bloque), pesos completos, mismos 20 audios que Cohere y Whisper. Errores propios: 3 («Finlandina» por Finandina, «One Pie» por Wompi y «Daily» envuelto en marcas <unk>), contra 1 de Whisper y 1 de Cohere. Es el más rápido: carga en 0,9 s y transcribe en 0,12 s por audio, o sea ~1 s un dictado suelto, como Whisper. Sin vocabulario propio, los nombres de marcas le cuestan más que a los otros dos.",
+    "installed": [
+      "hub:FluidVoice-Labs/fluid-speech-pro-mlx",
+      "env:asr-test"
+    ]
+  },
+  {
+    "id": "CohereLabs/cohere-transcribe-2.0-nano",
+    "group": "tried",
+    "task": "automatic-speech-recognition",
+    "params": 456018823,
+    "license": "apache-2.0",
+    "mac": "yes",
+    "added": "2026-12-10",
+    "what": "Transcriptor de 450 M para 14 idiomas, español incluido, con marcas de tiempo por palabra cada 10 ms, detección de idioma y modo literal o limpio. También alinea un texto ya escrito con su audio.",
+    "why": "Con un cuarto de los parámetros le gana a la versión anterior de Cohere en los 14 idiomas; según el autor, 5,77 de WER en inglés (Open ASR) y 4,51 en FLEURS de 14 idiomas, y casi nunca inventa texto sobre silencio (0,61% contra 48,71% de la anterior en HushBench).",
+    "ideas": [
+      "Alinear palabra por palabra la transcripción de una reunión con su audio",
+      "Compararlo con Fluid Speech Pro en el mismo audio en español"
+    ],
+    "triedOn": "2026-12-10",
+    "tried": "2026-12-10, con transformers 5.27 en la GPU de la Mac (MPS), `language='es'`, contra el Whisper del dictado del chat (large-v3-turbo q5_0 con su vocabulario) y fluid-speech-pro, sobre los 20 audios de Libra-TTS (254 palabras). Errores propios, sin contar formato («nueve»/«9», «gigas»/«GB») ni lo que fallaron los tres por la voz o por sonar igual («al costo» por Alkosto): 1 («Wumpy» por Wompi), igual que Whisper (1: se comió «de pesos»). Escribe «Daily», «Finandina» y «Bancolombia» bien sin vocabulario. 0,13 s por audio con el modelo cargado; cargarlo tarda 2,7 s, así que para un dictado suelto (cargar y transcribir) es más lento que Whisper (0,94 s todo junto), y para algo largo o un servidor que lo deje cargado, unas 7 veces más rápido.",
+    "installed": [
+      "hub:CohereLabs/cohere-transcribe-2.0-nano",
+      "env:asr-test"
+    ]
+  },
+  {
+    "id": "Ekam/Libra-TTS",
+    "group": "tried",
+    "task": "text-to-speech",
+    "params": 307149568,
+    "license": "apache-2.0",
+    "mac": "yes",
+    "added": "2026-12-10",
+    "what": "Lee texto en voz alta en 16 idiomas, español incluido, con 8 voces y 12 estilos (de cálido a susurro); lee números, fechas y monedas sin preprocesar.",
+    "why": "Es una destilación de Qwen3-TTS a 0,3 B: según el autor, 1,77% de error promedio en diez idiomas contra 2,75% del Qwen3-TTS 1.7B, y 7,7 veces más rápido que el tiempo real frase a frase en un MacBook Pro.",
+    "ideas": [
+      "Que Cockpit lea los avisos en español con una voz local"
+    ],
+    "triedOn": "2026-12-10",
+    "tried": "2026-12-10, con su paquete libra-tts 0.1.1 en MLX (código revisado antes de instalarlo: sólo baja el modelo de Hugging Face). 10 frases en español con montos, fechas, direcciones y nombres propios, con las voces Jon y Nina, y `lang='es'` (sin eso lee el texto latino como inglés). Carga en 0,8 s con el modelo bajado; ~1 s por frase de 5 s, 5,3 veces más rápido que el tiempo real. Las 20 se entienden: tres transcriptores distintos escriben cada frase casi igual. Lo que falla son los números con puntos a la colombiana: «5.000.000 de pesos» lo lee «cinco mil», «$5.000.000» como «5.200 dólares» y «1.250.000» sale mezclado; «5 millones» o «cinco millones» los lee bien. En una corrida leyó «501» como «51» y en otra bien. Para usarlo hay que pasar los montos a palabras antes. Los audios, en news/.data/trials/voice-asr.",
+    "installed": [
+      "hub:Ekam/Libra-TTS",
+      "env:libra-tts"
+    ]
+  },
+  {
     "id": "higurashi-ai/Haru-4B",
     "group": "voice",
     "task": "audio-to-audio",
@@ -217,25 +487,6 @@
       "Medir cuánto de un PR o una descripción escribió un modelo",
       "Ver cómo cambia un texto al pasarlo por un chatbot"
     ]
-  },
-  {
-    "id": "convaiinnovations/laya",
-    "group": "tried",
-    "task": "text-classification",
-    "params": 421293830,
-    "license": "apache-2.0",
-    "mac": "yes",
-    "added": "2026-11-19",
-    "what": "Un modelo de decisión: le das un estado (un texto, un correo, un ticket o un JSON) y preguntas con tipo, y devuelve las respuestas con probabilidades calibradas, en una sola pasada.",
-    "why": "~33 ms por decisión, más de 100 idiomas y probabilidades en las que se puede confiar (que un 80 % sea de verdad 80 %). Es el «Sistema 1» rápido al lado de un modelo grande que razona. Permite uso comercial.",
-    "ideas": [
-      "Clasificar los avisos de Sentinel (ruido o real) sin gastar un modelo grande",
-      "Rutear correos de Correo por tema"
-    ],
-    "tried": "2026-11-19, con las 23 alertas que Sentinel mandó del 12 al 19/11, sólo con su texto y la misma pregunta: «mirar ya», «echarle ojo» o «ruido». La vara fueron dos jueces Claude a ciegas (Opus y Sonnet), que coincidieron en 19 de 23 y en 21 de 23 si sólo se mira «mirar ya» o no; para los dos, 9 había que mirarlas ya. Laya (el modelo multilingüe, porque las alertas están en español): 8 de 19 en las 3 clases, 8 de 21 en mirar sí/no (peor que contestar siempre «no») y sólo 2 de las 9 urgentes, a 23 ms por alerta. Mandó a «echarle ojo» los errores de Welli, que mueve el 26 % de lo desembolsado, y el pico de OTP del 18/11.",
-    "verdictWhy": "Rapidísimo pero, sin ajustarlo con ejemplos propios, contesta casi al azar en este dominio; sus probabilidades rondan 0,4–0,6 para todo. No reemplaza al dictamen. Se borró (el modelo y su entorno).",
-    "triedOn": "2026-11-19",
-    "verdict": "dropped"
   },
   {
     "id": "desert-ant-labs/ear",
@@ -597,29 +848,6 @@
     ]
   },
   {
-    "id": "datalab-to/indra-ocr",
-    "group": "tried",
-    "task": "image-to-text",
-    "params": 1250566,
-    "license": "openrail",
-    "mac": "yes",
-    "added": "2026-11-19",
-    "what": "Lee PDFs e imágenes y los pasa a markdown, texto o JSON con las cajas de cada palabra. Lee letra manuscrita, más de 80 idiomas y páginas torcidas.",
-    "why": "Tiene ~1,25 MILLONES de parámetros y corre en CPU: unos 210 ms por página con 4 núcleos. Sus autores dicen que le gana a PaddleOCR y a Tesseract (66,7 contra 58,4 en OmniParseBench). Un OCR casi del tamaño de una foto.",
-    "ideas": [
-      "Pasar a texto un documento escaneado sin GPU ni red",
-      "Compararlo contra Unlimited-OCR (3,3 B) en la misma página"
-    ],
-    "tried": "2026-11-19, en la Mac y sin red, con cinco páginas en español de texto conocido: prosa con tildes, ñ y ¿?, una tabla de entidades con montos y fechas, letra cursiva (una fuente, no manuscrita de verdad), la prosa torcida 6° y la prosa borrosa. Error por carácter: 0 % en la tabla y en la cursiva, 0,2 % en las otras tres; su único error fue leer la «¡» invertida como «i». 70 a 100 ms por página. En capturas reales de Hugging Face y GitHub lee bien el texto en ~250 ms, pero convierte los íconos en caracteres sueltos («4 Hugging Face», «OLike») y confundió «Public» con «Publie».",
-    "triedOn": "2026-11-19",
-    "verdict": "keep",
-    "verdictWhy": "Leyó documentos en español casi perfecto, en menos de 0,1 s por página y sin GPU.",
-    "installed": [
-      "env:indra",
-      "hub:datalab-to/indra-ocr"
-    ]
-  },
-  {
     "id": "Zyphra/ZONOS3-Mini",
     "group": "voice",
     "task": "text-to-speech",
@@ -749,28 +977,6 @@
     ]
   },
   {
-    "id": "Edge0/Audio8-TTS-Realistic-Air",
-    "group": "tried",
-    "task": "text-to-speech",
-    "params": 600000000,
-    "license": "apache-2.0",
-    "mac": "yes",
-    "added": "2026-11-19",
-    "what": "Texto a voz realista en 23 idiomas (español incluido) con clonación de voz desde una muestra, en 0,6 B. Trae su códec de audio a 44,1 kHz.",
-    "why": "Desde el 16/11 corre nativo en llama.cpp (GGUF), con clonación y streaming: el mismo llama-server que ya tenemos. ⚠ Clonar una voz pide el permiso de esa persona.",
-    "ideas": [
-      "Una voz en español para leer el dictamen de Sentinel",
-      "Voces de los personajes de Office"
-    ],
-    "tried": "2026-11-19, en la Mac (GPU, con Transformers; el camino de llama.cpp pide compilar un parche), cuatro frases en español con la voz por defecto, sin clonar: un saludo, un monto en palabras, una pregunta y una hora. Whisper large-v3-turbo oyó las cuatro exactas (sólo escribe en cifras «4.500» y «237.000»). Tarda un poco más que el audio: 5,1 a 10,9 s para frases de 4,2 a 8,9 s. Baja 2,6 GB (modelo y códec).",
-    "triedOn": "2026-11-19",
-    "verdict": "keep",
-    "verdictWhy": "Habla bien en español: Whisper oyó exactas las cuatro frases. Un poco más lento que el tiempo real.",
-    "installed": [
-      "env:audio8"
-    ]
-  },
-  {
     "id": "Edge0/Audio8-ASR-Infinite",
     "group": "specialist",
     "task": "automatic-speech-recognition",
@@ -825,29 +1031,6 @@
     "ideas": [
       "Ver qué preguntas sabe contestar de un punto"
     ]
-  },
-  {
-    "id": "mistralai/Timestral-5M",
-    "group": "tried",
-    "task": "time-series-forecasting",
-    "params": 5000000,
-    "license": "propia de Mistral (other)",
-    "mac": "yes",
-    "added": "2026-11-19",
-    "what": "Pronóstico de series de tiempo sin entrenar, como Chronos, en 5 MILLONES de parámetros. Es el más chico de la familia Timestral de Mistral (5 M, 28 M, 123 M y 209 M).",
-    "why": "Chronos-2 tiene 120 M; éste, 24 veces menos. Si pronostica parecido, se podría correr en cada pasada de Sentinel sin notarlo. Mistral lo evalúa en GIFT-Eval.",
-    "ideas": [
-      "Ponerlo contra Chronos-2 en la misma comparación de Sentinel (-chronos)"
-    ],
-    "triedOn": "2026-11-19",
-    "verdict": "keep",
-    "verdictWhy": "Igual de útil que Chronos-2 en Sentinel, mejor calibrado, menos ruido y sin la alerta falsa del festivo; 24 veces más chico.",
-    "usedBy": "Sentinel -chronos -forecaster timestral",
-    "installed": [
-      "env:timestral",
-      "hub:mistralai/Timestral-5M"
-    ],
-    "tried": "2026-11-19, en la comparación en sombra de Sentinel, los mismos 7 días, 22 señales y 3.894 horas que Chronos-2, con las mismas bandas (alerta fuera de 1–99 %, «para mirar» fuera de 5–95 %) y la covariable de fines de semana y festivos. Calibración: 81 % de las horas entre p10 y p90 (debería 80) y 90 % entre p5 y p95 (debería 90); Chronos-2, 72 % y 85 %. Alertas: 10 cada uno; «para mirar», 49 contra 68. Los dos ven las ráfagas de errores de preapprovals-service (224 el 18/11 a las 17 h, 36 el 19/11 a las 3 h) y el pico de errores del front (109 el 18/11). Timestral NO dio la alerta falsa del festivo del 16/11 a las 8 h que dio Chronos, pero marcó la madrugada de ese festivo (2 solicitudes contra 7,7). Ninguno ve los servicios que se callan. 12 s en CPU contra 26 s de Chronos en la GPU."
   },
   {
     "id": "google/timesfm-3.0-pytorch",
@@ -964,29 +1147,6 @@
     ]
   },
   {
-    "id": "thejagstudio/tessera-small",
-    "group": "tried",
-    "task": "text-to-image",
-    "params": 47600000,
-    "license": "cc-by-nc-4.0 (no comercial)",
-    "mac": "yes",
-    "added": "2026-11-19",
-    "what": "Dibuja pixel art de 16×16 desde unas palabras («pato de goma», «gato astronauta»). Cada píxel es una «palabra» de una paleta de 512 colores, y los 256 se destapan a la vez en unos 16 pasos.",
-    "why": "Un modelo de lenguaje por difusión que pinta: 47,6 M de parámetros, sin VAE ni espacio latente, y corre en el navegador con WebGPU (115 MB en ONNX). Hay demos que hacen emojis para Slack con él.",
-    "ideas": [
-      "Íconos de pixel art para las herramientas de my-tools",
-      "Emojis propios para el chat del equipo",
-      "Armar mapas de juegos retro: Tessera hace las piezas y el piso se dibuja aparte"
-    ],
-    "triedOn": "2026-11-19",
-    "verdict": "keep",
-    "installed": [
-      "env:tessera"
-    ],
-    "verdictWhy": "Sprites limpios y reconocibles en ~1,8 s cada cuatro, en CPU y sin red. Licencia no comercial: para lo personal.",
-    "tried": "2026-11-19, en la Mac con la versión ONNX (cfahlgren1/tessera-small-onnx, 117 MB) y onnxruntime en CPU, 13 ideas con 4 versiones cada una: credit card, piggy bank, motorcycle, smartphone, golden coin, warning sign, robot, rubber duck, coffee cup, shopping cart, rocket, hourglass y «moneda de oro» en español. Todas reconocibles y con el estilo de pixel art de 16×16; las cuatro versiones varían poco entre sí. «Moneda de oro» salió bien aunque CLIP es inglés. ~1,8 s por idea (4 sprites), 4 s la primera; carga en 0,3 s. La tarjeta de crédito fue la más floja (una salió como un balde). Segunda prueba, objetos y espacios abiertos: casa, carro rojo, castillo y árbol salen muy bien; un paisaje lo vuelve UN objeto («forest landscape» → un árbol nevado, «beach with palm tree» → una palmera en una isla, «mountains and lake» → una montaña); «city street at night» no sale. En español es débil: «una casa con jardín» salió como un mueble y «un carro azul», naranja. Sirve para íconos y piezas sueltas; una escena se arma juntando sprites. Tercera: un pueblito de 24×14 casillas armado con 12 piezas generadas en 6 s (dos casas, árboles, pinos, arbustos, flores, cerca, farol, buzón, pozo, perro y carros) sobre un piso dibujado a mano (pasto, camino y calle): se ve como un mapa de juego retro."
-  },
-  {
     "id": "microsoft/TRELLIS.2-4B",
     "group": "create",
     "task": "image-to-3d",
@@ -1100,25 +1260,6 @@
     ]
   },
   {
-    "id": "Cactus-Compute/whistle",
-    "group": "tried",
-    "task": "automatic-speech-recognition",
-    "params": null,
-    "license": "apache-2.0",
-    "mac": "yes",
-    "added": "2026-11-19",
-    "what": "Transcribe voz con tiempos por palabra y saca embeddings de voz, en siete idiomas (español incluido), en un modelo de 16,9 MB.",
-    "why": "Whisper large-v3-turbo del chat pesa 574 MB; éste, 34 veces menos. Tiene demo en el navegador.",
-    "ideas": [
-      "Ponerlo contra el Whisper del dictado del chat con audios en español"
-    ],
-    "triedOn": "2026-11-19",
-    "verdict": "dropped",
-    "installed": [],
-    "verdictWhy": "18 veces más rápido que el Whisper del chat, pero con 8,5 % de errores contra 0 % en español; para un dictado pesa acertar. Borrado.",
-    "tried": "2026-11-19, contra el Whisper del dictado del chat (whisper.cpp, large-v3-turbo q5, 574 MB) con 10 audios en español de texto conocido (4 de Audio8 y 6 con voces de macOS: montos, Credifamilia, Medellín, horas). Whistle: 12 errores en 141 palabras (8,5 %), 0,05 s por audio (más 7,6 s la primera vez, al bajar y cargar el motor). Whisper: 0 errores, 0,92 s por audio contando cargar el modelo en cada llamada, como lo usa el chat. Los errores de Whistle: tildes perdidas («pagare», «cedula»), «Credit Familia», «Imagínate» por «Mañana», «que es obvacío» por «quedó vacío», «vendido» por «vendió». La telemetría de cactus-compute se apagó con CACTUS_TELEMETRY=0 y DO_NOT_TRACK=1."
-  },
-  {
     "id": "nvidia/Nemotron-3.5-Parse",
     "group": "specialist",
     "task": "image-text-to-text",
@@ -1145,26 +1286,6 @@
     "ideas": [
       "Ver su demo"
     ]
-  },
-  {
-    "id": "prism-ml/Ternary-Bonsai-2-27B-gguf",
-    "group": "tried",
-    "task": "image-text-to-text",
-    "params": 27000000000,
-    "license": "apache-2.0",
-    "mac": "yes",
-    "added": "2026-11-19",
-    "what": "Un modelo de 27 B (razona, programa, usa herramientas y ve imágenes) con todos sus pesos en tres valores (−1, 0, 1): 1,72 bits por peso, 5,95 GB en vez de 54 GB, en GGUF para llama.cpp con Metal.",
-    "why": "Sus autores dicen que conserva el 98 % de la capacidad del original y que da ~47 tokens por segundo en una MacBook M5 Max. Un modelo de clase 27 B que entra en la Mac y en el llama-server que ya tenemos; hay una demo que lo corre en el navegador con WebGPU.",
-    "ideas": [
-      "Un modelo de fondo local, sin red, para cuando el Bedrock no contesta",
-      "Compararlo contra el modelo de fondo en el dictamen de Sentinel"
-    ],
-    "triedOn": "2026-11-19",
-    "verdict": "dropped",
-    "installed": [],
-    "verdictWhy": "En esta Mac va a 13–18 palabras por segundo; razonando tarda minutos por respuesta y sin razonar se equivoca en cuentas y fechas. No sirve de modelo de fondo. Borrado (7,6 GB).",
-    "tried": "2026-11-19, la versión Q2_0 (7,6 GB, la que corre en el llama-server de Homebrew sin el fork de sus autores) con Metal. Velocidad: 13 palabras por segundo razonando y 16–18 sin razonar (sus autores miden 47 en una M5 Max). Razonando ignoró el modo «medium» y pasó 10 minutos y ~8.000 palabras en la primera pregunta sin contestar. Sin razonar, 2 de 4 verificables: extrajo bien un JSON de un mensaje en español y escribió una función de Luhn que pasa las pruebas, pero calculó mal una cuota (231.093 contra 232.564: 1,018^24 da 1,5344, no 1,5397) y dijo que el 1/1/2027 es sábado (es viernes). El resumen en español salió bien escrito pero perdió un matiz."
   },
   {
     "id": "MuyaoYuan/LoCo-7B",
@@ -1435,24 +1556,6 @@
     ]
   },
   {
-    "id": "bigai/GS1-2B",
-    "group": "tried",
-    "task": "text-classification",
-    "params": 2000000000,
-    "license": "apache-2.0",
-    "mac": "yes",
-    "added": "2026-11-19",
-    "what": "Una familia de modelos de decisión (0,8 B, 2 B y 4 B): le das candidatos definidos en el momento y devuelve una distribución de probabilidad entre ellos, sin generar texto. Para rutear agentes, verificar, extraer y controlar.",
-    "why": "La misma idea que Laya y d1-2B, pero con licencia Apache 2.0 y tres tamaños. Ya son cuatro grupos sacando «modelos de decisión»: se está volviendo una categoría.",
-    "ideas": [
-      "Ponerlo contra Laya en la misma clasificación de avisos de Sentinel"
-    ],
-    "tried": "2026-11-19, con las 23 alertas que Sentinel mandó del 12 al 19/11, sólo con su texto y la misma pregunta: «mirar ya», «echarle ojo» o «ruido». La vara fueron dos jueces Claude a ciegas (Opus y Sonnet), que coincidieron en 19 de 23 y en 21 de 23 si sólo se mira «mirar ya» o no; para los dos, 9 había que mirarlas ya. GS1-2B (en la GPU de la Mac): 8 de las 19 en las 3 clases, 15 de 21 en mirar sí/no, y atrapó 8 de las 9 urgentes, a ~0,53 s por alerta. Casi no usa «echarle ojo»: manda a «mirar» errores chicos (Crédito 365, Prami) y a «ruido» los silencios. La que se le escapó la dio por ruido con 0,89: customer-profiling sin escribir una línea (lo normal, 1.082 por hora) justo después de un despliegue.",
-    "verdictWhy": "Mejor que Laya y atrapa casi todo lo urgente, pero no sirve para callar avisos: descarta con 0,89 de confianza una caída real después de un despliegue, y sobre-alerta lo chico. El dictamen de Claude sigue; GS1 se borró (8,6 GB más su entorno).",
-    "triedOn": "2026-11-19",
-    "verdict": "dropped"
-  },
-  {
     "id": "nvidia/Nemotron-Labs-Sigma-3B",
     "group": "odd",
     "task": "text-generation",
@@ -1716,47 +1819,6 @@
     "ideas": []
   },
   {
-    "id": "apple/Sharp",
-    "group": "tried",
-    "task": "image-to-3d",
-    "params": null,
-    "license": "apple-amlr (investigación)",
-    "mac": "yes",
-    "added": "2026-11-19",
-    "what": "De UNA foto saca una escena 3D (Gaussian splats) en menos de un segundo, en una sola pasada, para moverse un poco alrededor de lo fotografiado.",
-    "why": "De Apple y corre en la GPU de la Mac (MPS) según la ficha; sólo el render a video pide CUDA. 2,8 GB.",
-    "ideas": [
-      "Volver 3D una foto tuya y verla en un visor de splats"
-    ],
-    "tried": "2026-11-19, con la foto de la taza de su propio paper (538×362), en la GPU de la Mac (MPS): 6,4 s de inferencia y 23 s en total contando cargar el modelo de 2,6 GB; salen 1.179.648 gaussianas en un .ply de 63 MB. El render fotorrealista (gsplat) pide CUDA, así que se dibujó con puntos desde varios ángulos: girando 15° la taza queda delante de los corchos y la mesa en perspectiva, con huecos donde la foto no muestra nada. La foto no traía distancia focal y Sharp asumió 30 mm.",
-    "triedOn": "2026-11-19",
-    "verdict": "dropped",
-    "verdictWhy": "Anda en la GPU de la Mac y la escena sale de verdad en 3D, pero el render fotorrealista pide CUDA y no tiene un uso en el día a día. Se borró (Miguel, 2026-11-19)."
-  },
-  {
-    "id": "baidu/Unlimited-SVG",
-    "group": "tried",
-    "task": "image-text-to-text",
-    "params": 3336106240,
-    "license": "mit",
-    "mac": "yes",
-    "added": "2026-12-10",
-    "what": "Vuelve a dibujar cualquier imagen como un SVG estructurado y editable, aunque pase de 10.000 tokens.",
-    "why": "Parte de DeepSeek-OCR: comprime una imagen de 2048×2048 en 1.024 tokens de visión y activa sólo ~0,5 B por token, así que un SVG largo sale rápido en un modelo chico. La guía oficial pide una GPU NVIDIA, pero la comunidad lo pasó a la Mac: dennny123/Unlimited-SVG-mlx-8bit (3,9 GB; su ficha mide ~125 tokens/s y ~5 GB de memoria en un Mac mini M4 de 16 GB) y a GGUF (Xylolabs, desde 1,6 GB, con un parche de llama.cpp). Baidu todavía no publicó benchmarks.",
-    "ideas": [
-      "Pasar a SVG los íconos o capturas de una interfaz para el visor",
-      "Probar la versión MLX contra HiVG-3B con los mismos íconos"
-    ],
-    "triedOn": "2026-12-10",
-    "installed": [
-      "hub:dennny123/Unlimited-SVG-mlx-8bit",
-      "env:unlimited-svg"
-    ],
-    "tried": "2026-12-10, con la versión MLX de 8 bits de la comunidad (dennny123/Unlimited-SVG-mlx-8bit, con su infer_mlx.py; mlx-vlm 0.8.4) sobre un dibujo de un zorro de 406×448 px que pasó Miguel: 17,6 s, 3.119 tokens a ~245 tokens/s y 5,3 GB de memoria como máximo. Dio un SVG válido de 7,8 KB con 40 trazos, 4 degradados y 9 grupos: la silueta, la cola con su punta blanca, las orejas, las sombras del pelaje y el contorno negro salen casi iguales. Lo que cambia: el ojo de atrás queda más chico y redondo, el pelo del cuello sale como un trazo dentado que no está en el original y las patas quedan más oscuras y gruesas. Sirve como borrador editable, no como copia exacta. El resultado, en news/.data/trials/unlimited-svg.",
-    "verdict": "keep",
-    "verdictWhy": "Pasa un dibujo a un SVG editable y muy parecido en ~18 s, en la Mac y sin GPU NVIDIA; los detalles finos se corrigen a mano. Queda instalado (Miguel, 2026-12-10)."
-  },
-  {
     "id": "tencent/HY-Motion-1.0",
     "group": "create",
     "task": "text-to-3d",
@@ -1883,40 +1945,6 @@
     ]
   },
   {
-    "id": "FluidVoice-Labs/fluid-speech-pro",
-    "group": "specialist",
-    "task": "automatic-speech-recognition",
-    "params": 627057286,
-    "license": "cc-by-4.0",
-    "mac": "yes",
-    "added": "2026-12-10",
-    "what": "Transcribe 25 idiomas europeos, español incluido, con puntuación, mayúsculas y marcas de tiempo; detecta el idioma solo.",
-    "why": "Es Parakeet TDT 0.6B v3 con un bloque extra: según el autor, #2 abierto del Open ASR Leaderboard (6,06 de WER promedio) y en español baja de 3,71 a 3,38. Trae un modo «limpio» que saca muletillas y repeticiones.",
-    "ideas": [
-      "Transcribir en español una grabación de Minutes y compararla con lo que usa hoy",
-      "Probar el modo limpio para dictado"
-    ],
-    "try": "try",
-    "tryWhy": "Corre por MLX en la Mac, habla español y es de los más precisos por debajo de 1 B. En la Mac: La ficha publica versiones oficiales MLX (parakeet-mlx), GGUF y Core ML; son 0,63 B, unos 1,3 GB en bf16."
-  },
-  {
-    "id": "CohereLabs/cohere-transcribe-2.0-nano",
-    "group": "specialist",
-    "task": "automatic-speech-recognition",
-    "params": 456018823,
-    "license": "apache-2.0",
-    "mac": "yes",
-    "added": "2026-12-10",
-    "what": "Transcriptor de 450 M para 14 idiomas, español incluido, con marcas de tiempo por palabra cada 10 ms, detección de idioma y modo literal o limpio. También alinea un texto ya escrito con su audio.",
-    "why": "Con un cuarto de los parámetros le gana a la versión anterior de Cohere en los 14 idiomas; según el autor, 5,77 de WER en inglés (Open ASR) y 4,51 en FLEURS de 14 idiomas, y casi nunca inventa texto sobre silencio (0,61% contra 48,71% de la anterior en HushBench).",
-    "ideas": [
-      "Alinear palabra por palabra la transcripción de una reunión con su audio",
-      "Compararlo con Fluid Speech Pro en el mismo audio en español"
-    ],
-    "try": "try",
-    "tryWhy": "Chico, con MLX comunitario, español y alineación forzada: sirve para Minutes. En la Mac: Hay versiones comunitarias MLX (mlx-community/cohere-transcribe-2.0-nano-8bit), GGUF y Core ML; el bf16 pesa 0,93 GB."
-  },
-  {
     "id": "sahilmahendrakar/Earlybird-29M",
     "group": "odd",
     "task": "automatic-speech-recognition",
@@ -1931,22 +1959,6 @@
     ],
     "try": "try",
     "tryWhy": "Raro, diminuto y corre en la CPU; sólo entiende inglés. En la Mac: Son 16,8 MB a 4 bits y la ficha dice que va al doble del tiempo real en un solo hilo de CPU."
-  },
-  {
-    "id": "Ekam/Libra-TTS",
-    "group": "voice",
-    "task": "text-to-speech",
-    "params": 307149568,
-    "license": "apache-2.0",
-    "mac": "yes",
-    "added": "2026-12-10",
-    "what": "Lee texto en voz alta en 16 idiomas, español incluido, con 8 voces y 12 estilos (de cálido a susurro); lee números, fechas y monedas sin preprocesar.",
-    "why": "Es una destilación de Qwen3-TTS a 0,3 B: según el autor, 1,77% de error promedio en diez idiomas contra 2,75% del Qwen3-TTS 1.7B, y 7,7 veces más rápido que el tiempo real frase a frase en un MacBook Pro.",
-    "ideas": [
-      "Que Cockpit lea los avisos en español con una voz local"
-    ],
-    "try": "try",
-    "tryWhy": "MLX oficial, español y apache: el candidato más directo para voz local. En la Mac: La ficha trae instalación para Apple silicon con MLX y mide la velocidad en un MacBook Pro."
   },
   {
     "id": "herimor/voxtream3",
