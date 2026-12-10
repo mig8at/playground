@@ -1752,7 +1752,9 @@
       "hub:dennny123/Unlimited-SVG-mlx-8bit",
       "env:unlimited-svg"
     ],
-    "tried": "2026-12-10, con la versión MLX de 8 bits de la comunidad (dennny123/Unlimited-SVG-mlx-8bit, con su infer_mlx.py; mlx-vlm 0.8.4) sobre un dibujo de un zorro de 406×448 px que pasó Miguel: 17,6 s, 3.119 tokens a ~245 tokens/s y 5,3 GB de memoria como máximo. Dio un SVG válido de 7,8 KB con 40 trazos, 4 degradados y 9 grupos: la silueta, la cola con su punta blanca, las orejas, las sombras del pelaje y el contorno negro salen casi iguales. Lo que cambia: el ojo de atrás queda más chico y redondo, el pelo del cuello sale como un trazo dentado que no está en el original y las patas quedan más oscuras y gruesas. Sirve como borrador editable, no como copia exacta. El resultado, en news/.data/trials/unlimited-svg."
+    "tried": "2026-12-10, con la versión MLX de 8 bits de la comunidad (dennny123/Unlimited-SVG-mlx-8bit, con su infer_mlx.py; mlx-vlm 0.8.4) sobre un dibujo de un zorro de 406×448 px que pasó Miguel: 17,6 s, 3.119 tokens a ~245 tokens/s y 5,3 GB de memoria como máximo. Dio un SVG válido de 7,8 KB con 40 trazos, 4 degradados y 9 grupos: la silueta, la cola con su punta blanca, las orejas, las sombras del pelaje y el contorno negro salen casi iguales. Lo que cambia: el ojo de atrás queda más chico y redondo, el pelo del cuello sale como un trazo dentado que no está en el original y las patas quedan más oscuras y gruesas. Sirve como borrador editable, no como copia exacta. El resultado, en news/.data/trials/unlimited-svg.",
+    "verdict": "keep",
+    "verdictWhy": "Pasa un dibujo a un SVG editable y muy parecido en ~18 s, en la Mac y sin GPU NVIDIA; los detalles finos se corrigen a mano. Queda instalado (Miguel, 2026-12-10)."
   },
   {
     "id": "tencent/HY-Motion-1.0",
