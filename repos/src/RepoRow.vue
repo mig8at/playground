@@ -1,6 +1,6 @@
 <!-- Una fila de la barra: el repo, su base y lo que hay sin subir. Un clic la elige: a la derecha los cambios de su
      rama y abajo su consola. Sin botones (Miguel, 2026-12-10: «lo maneja un CLI por detrás; el botón sólo genera
-     ruido»): el punto y los números en naranja dicen lo que importa. -->
+     ruido»): el punto (verde lleno o hueco) y los números ↑ dicen lo que importa. -->
 <template>
   <div class="nav-row repo-row" :class="{ on: selected, expanded: expanded && (work.total || work.old) }" role="button" tabindex="0" :title="tooltip"
        @click="$emit('select')" @keydown.enter="$emit('select')">
@@ -42,8 +42,8 @@
       <span v-else-if="result" class="repo-result" :class="result.result" :title="result.detail">{{ resultText }}</span>
     </span>
     <span class="pills">
-      <!-- Los commits sin subir, en naranja; lo que falta traer, tenue. Lo sin commitear no lleva marca: lo dice el punto
-           naranja (Miguel, 2026-12-10), y el title de la fila lo detalla. -->
+      <!-- Los commits sin subir, en verde; lo que falta traer, tenue. Lo sin commitear no lleva marca: lo dice el punto
+           hueco (Miguel, 2026-12-10), y el title de la fila lo detalla. -->
       <span v-if="repo.behind" class="pill" :title="`${repo.behind} commits de ${repo.upstream} que faltan acá`">↓{{ repo.behind }}</span>
       <span v-if="repo.ahead" class="pill unpushed" :title="`${repo.ahead} commits sin subir a ${repo.upstream}`">↑{{ repo.ahead }}</span>
     </span>
@@ -80,9 +80,9 @@ const dirtyText = computed(() => {
   return [r.changed && `${r.changed} modificados`, r.untracked && `${r.untracked} nuevos sin seguir`, r.conflicts && `${r.conflicts} en conflicto`].filter(Boolean).join(' · ')
 })
 
-/* El punto dice cómo va TU trabajo en el repo (Miguel, 2026-12-10): naranja, hay algo tuyo que no está en un PR al día
- * (sin commitear, sin subir, una rama sin PR); verde, tus PRs abiertos tienen todo; gris, nada tuyo (al final de la
- * lista). Un conflicto o un error lo ponen rojo. */
+/* El punto dice cómo va TU trabajo en el repo (Miguel, 2026-12-10): verde hueco, hay algo tuyo que no está en un PR al
+ * día (sin commitear, sin subir, una rama sin PR); verde lleno, tus PRs abiertos tienen todo; gris, nada tuyo (al final
+ * de la lista). Un conflicto o un error lo ponen rojo. */
 const tone = computed(() => {
   const s = props.repo.sync
   if (s === 'conflict' || s === 'error') return 'bad'

@@ -25,21 +25,21 @@ cambia los archivos debajo: antes de mover uno, mirá cuándo se tocó (`git ref
 ## Qué muestra
 
 - **Repositorios** (la barra): los clones de `~/Desktop/CREDITOP/github` (una carpeta con `.git` que es carpeta) más
-  my-tools. Cada uno con su base (o el commit, si está suelto), `↑N` en naranja si hay commits sin subir y `↓N` tenue
+  my-tools. Cada uno con su base (o el commit, si está suelto), `↑N` en verde si hay commits sin subir y `↓N` tenue
   si a su upstream le faltan commits acá. **Sin botones ni marca de «sin commitear»** (Miguel, 2026-12-10: «la
-  herramienta la maneja un CLI por detrás; eso sólo genera ruido»; lo sin commitear ya lo dice el punto naranja).
+  herramienta la maneja un CLI por detrás; eso sólo genera ruido»; lo sin commitear ya lo dice el punto hueco).
   El title de la fila dice el resto, también cuántos archivos hay sin commitear: contra
   qué rama de integración se mide (origin/qa si existe; si no develop, main, master), cuánto le falta de ella y cuándo
   se trajo de GitHub por última vez.
 - **El orden: arriba los repos donde más trabajás** (Miguel, 2026-12-10): primero los que tienen algo tuyo en curso y
   después los demás, sin separador; en cada grupo, por cuántos PRs abriste en los últimos 6 meses.
   Medido ese día: playground 376, legacy-backend 148, frontend-monorepo 101, legacy-application 30, infrastructure 16.
-- **El punto dice cómo va tu trabajo en el repo** (Miguel, 2026-12-10: «que los colores indiquen algo más simple»):
-  **naranja**, hay algo tuyo que todavía no está en un PR al día —archivos sin commitear, commits sin subir, una rama
-  sin PR o con commits que su PR no tiene—; **verde**, tenés PRs abiertos y GitHub tiene todo; **gris**, nada tuyo (van
-  al final). Sólo un conflicto o un error lo ponen rojo. El mismo criterio pinta el punto de cada rama. *(Ese mismo día
-  el punto fue antes el color de la base —qa naranja, develop azul— y después «verde con PR, naranja sin PR»; quedó
-  esto.)*
+- **El punto dice cómo va tu trabajo en el repo, con un solo color** (Miguel, 2026-12-10): **verde hueco** (sólo el
+  anillo), hay algo tuyo que todavía no está en un PR al día —archivos sin commitear, commits sin subir, una rama sin
+  PR o con commits que su PR no tiene—; **verde lleno**, todo está en tus PRs y sólo espera que los mergeen; **gris**,
+  nada tuyo (van al final). Sólo un conflicto o un error lo ponen rojo. El mismo criterio pinta el punto de cada rama.
+  *(Ese mismo día el punto fue antes el color de la base —qa naranja, develop azul—, después «verde con PR, naranja sin
+  PR» y después «naranja si hay algo local»; quedó esto.)*
 - **Tus PRs salen de GitHub** (`server/prs.go`), aparte del escaneo y en caché, también en disco
   (`~/.cache/my-tools/repos-prs.json`): los abiertos con su rama, una consulta GraphQL (~1 s) cada 5 min y al tocar
   «Traer de GitHub»; la cuenta por repo, `gh search prs` (~18 s, pagina) cada 12 h. Si GitHub no contesta, queda lo
@@ -84,8 +84,8 @@ cambia los archivos debajo: antes de mover uno, mirá cuándo se tocó (`git ref
     línea «32 ya están en qa»; Miguel la sacó el mismo día por ruido). En caché por commit: ~0,3 s por rama la primera vez, los títulos de la base ~70 ms. No se
     reconoce un squash cuyo título no coincida con ninguno de la rama. Con eso, en legacy-backend (qa) queda 1 rama de
     33, y en frontend-monorepo (qa) 2 de 14.
-  - Cada rama lleva su punto: verde con PR abierto y todo subido (con su número, que abre el PR), naranja sin PR o con
-    algo sin subir. `↑N` en naranja es lo que falta subir: sus commits que `origin/<rama>` no tiene, o todos los suyos
+  - Cada rama lleva su punto: verde lleno con PR abierto y todo subido (con su número, que abre el PR), verde hueco sin
+    PR o con algo sin subir. `↑N` en verde es lo que falta subir: sus commits que `origin/<rama>` no tiene, o todos los suyos
     si la rama nunca se subió. ⚠ Se mide contra `origin/<rama>` y no contra su upstream: una rama sacada con `--track
     origin/main` sigue a main y su «ahead» son sus commits, subidos o no (medido el 2026-12-10 en legacy-application:
     ahead 11, 0 sin subir). A la derecha, la edad de su último commit.

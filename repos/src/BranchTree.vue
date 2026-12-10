@@ -4,8 +4,8 @@
      mergeadas no se muestran ni se cuentan (Miguel, 2026-12-10: «sólo genera ruido»).
      Un clic en una rama muestra sus cambios a la derecha (el árbol del repo) sin cambiar de rama; la que se está mirando
      queda resaltada. Pasarse a ella es el ícono de la barra derecha, que deja `git switch` en la consola.
-     Cada rama lleva un punto: verde si tiene un PR abierto con todo subido (con su número), naranja si no tiene PR o
-     le falta subir algo; ese algo es el número naranja (Miguel, 2026-12-10).
+     Cada rama lleva un punto: verde lleno si tiene un PR abierto con todo subido (con su número), verde hueco si no
+     tiene PR o le falta subir algo; ese algo es el número ↑ (Miguel, 2026-12-10).
      Al final, tus PRs abiertos de este repo que no cuelgan de una rama de acá (otra base, o sin rama local): un clic
      abre el PR en GitHub. -->
 <template>
@@ -41,7 +41,7 @@ const emit = defineEmits(['pick'])
 
 function pick(b) { emit('pick', b.name) }
 
-/* Verde: tiene PR y GitHub tiene todo; naranja: sin PR, o con commits que todavía no subiste (Miguel, 2026-12-10). El
+/* Lleno: tiene PR y GitHub tiene todo; hueco: sin PR, o con commits que todavía no subiste (Miguel, 2026-12-10). El
  * número es lo que falta subir: los commits sin subir, o todos los suyos si la rama nunca se subió. */
 const isLocal = (b) => !b.pr || b.unpushed > 0 || b.unpublished
 const toPush = (b) => (b.unpublished ? b.pending : b.unpushed || 0)

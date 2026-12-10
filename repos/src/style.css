@@ -30,8 +30,8 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: var(--backgr
 .nav-row.muted:hover { background: none }
 .nav-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
 
-/* Las bolitas del grafo (el repo y cada rama): relleno suave y anillo del color de su estado, como los nodos de un
-   grafo de git (Miguel, 2026-12-10, con una imagen de referencia). El color va en --node. */
+/* Las bolitas del grafo (el repo y cada rama), como los nodos de un grafo de git (Miguel, 2026-12-10, con una imagen
+   de referencia): un anillo del color de --node y, abajo, si va lleno o hueco según el estado. */
 .dot, .branch-dot { --node: var(--fg-3); flex: none; border-radius: 50%;
   background: color-mix(in oklab, var(--node) 40%, var(--region-bg, var(--sidebar))); box-shadow: inset 0 0 0 1.5px var(--node) }
 .dot { position: relative; z-index: 1; width: 11px; height: 11px }
@@ -112,7 +112,7 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: var(--backgr
 .region-body { --tree-line: color-mix(in oklab, var(--fg-3) 80%, transparent); --tree-w: 1.5px; --elbow: 14px;
   --dot-x: calc(var(--space-2) + 14px - var(--space-1) + var(--space-2) + 5.5px - var(--tree-w) / 2) }
 .repo-row { position: relative }
-.repo-row.expanded::after { content: ''; position: absolute; left: var(--dot-x); top: 50%; bottom: 0;
+.repo-row.expanded::after { content: ''; position: absolute; left: var(--dot-x); top: calc(50% + 5.5px); bottom: 0;
   border-left: var(--tree-w) solid var(--tree-line) }
 .branch-tree { list-style: none; margin: 0 0 4px; padding: 0 0 0 calc(var(--space-1) + var(--dot-x)) }
 .branch-node { position: relative; display: flex; align-items: center; gap: 5px; min-height: 24px;
@@ -152,10 +152,12 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: var(--backgr
 .nav-row.on .base-chip { color: var(--accent-foreground) }
 
 /* El punto de la fila y el de cada rama: cómo va tu trabajo (RepoRow.vue, BranchTree.vue). Verde, PRs abiertos con todo
-   subido; naranja, algo local (sin commitear, sin subir o sin PR), y en naranja también sus números; gris, nada tuyo. */
-.pill.unpushed { color: oklch(0.72 0.16 55); background: color-mix(in oklab, oklch(0.72 0.16 55) 14%, transparent) }
-.dot.work-pr, .branch-dot.has-pr { --node: var(--status-ok) }
-.dot.work-local, .branch-dot.no-pr { --node: oklch(0.72 0.16 55) }
+   subido (lleno); algo local, hueco (sin commitear, sin subir o sin PR), y sus números en verde; gris, nada tuyo. */
+.pill.unpushed { color: var(--status-ok); background: color-mix(in oklab, var(--status-ok) 12%, transparent) }
+/* Un solo color (Miguel, 2026-12-10): verde LLENO, todo está en el PR y sólo espera que lo mergeen; verde HUECO, sólo
+   el anillo, hay algo local (sin commitear, sin subir, o una rama sin PR); gris, nada tuyo. */
+.dot.work-pr, .branch-dot.has-pr { --node: var(--status-ok); background: var(--node) }
+.dot.work-local, .branch-dot.no-pr { --node: var(--status-ok); background: transparent }
 .dot.work-none { --node: color-mix(in oklab, var(--fg-3) 60%, transparent) }
 .branch-dot { width: 9px; height: 9px }
 .pr-tag { flex: none; font-family: var(--font-mono); font-size: var(--text-xs); color: var(--status-ok); text-decoration: none }
