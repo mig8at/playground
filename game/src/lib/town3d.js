@@ -380,7 +380,9 @@ export function buildTown(bp,ctx){SIN_DECO=!!bp.entrega;
       if(!columns.has(key)){columns.add(key);const r2=endS<0?ry:ry+Math.PI/2,ox=-Math.sin(r2),oz=-Math.cos(r2);// R(r2)·(0,−1)
        items.push({piece:'Roof_SlateCornice_Corner',x:cxq-ox,y:L.h,z:czq-oz,ry:r2,tint});}}}}
    // Ritmo vertical (2026-12-07, mejoras-3d/edificios.md §12): pilastras finas en juntas cada 6 m sobre pisos altos de fachadas anchas
-   if(LOWPOLY.on&&other<0&&L.floors>=2&&['molduras','parisino','hotel','clasico','oficinas','moderno'].includes(fs.spec?.estilo)){
+   // (SIN PILASTRAS NI COLUMNAS DE ESQUINA —2026-12-10, Miguel: «tabiques innecesarios, sobresalientes sobre el techo y sobre la pared en la
+   // mitad… mejor tener la pared lo más plana posible: la pintura va adherida a la pared y lo que se tiene que ver es el arte»—)
+   if(false&&LOWPOLY.on&&other<0&&L.floors>=2&&['molduras','parisino','hotel','clasico','oficinas','moderno'].includes(fs.spec?.estilo)){
     if(sameLot(x-tx,y-tz,id)&&lotAtCell(x-tx+dx,y-tz+dy)<0){
      const px=ex-tx*S/2,pz=ez-tz*S/2,pk='pr'+px.toFixed(1)+','+pz.toFixed(1)+','+dx+','+dy;
      if(!columns.has(pk)){columns.add(pk);
@@ -390,7 +392,7 @@ export function buildTown(bp,ctx){SIN_DECO=!!bp.entrega;
        items.push({piece:PILASTRA_RITMO,x:px,y:f*FLOOR,z:pz,ry,tint,parte:'fachada',piso:f});}}}}
    // Esquinas hacia afuera: una columna por piso donde la fachada dobla.
    // (si la casilla vecina a lo largo de la fachada no es de un edificio, la fachada dobla ahí)
-   if(!f0)for(const s of [-1,1]){const ax=x+tx*s,ay=y+tz*s;if(lotAtCell(ax,ay)>=0)continue;const px=ex+tx*s*S/2,pz=ez+tz*s*S/2,key=px.toFixed(2)+','+pz.toFixed(2);
+   if(false&&!f0)for(const s of [-1,1]){const ax=x+tx*s,ay=y+tz*s;if(lotAtCell(ax,ay)>=0)continue;const px=ex+tx*s*S/2,pz=ez+tz*s*S/2,key=px.toFixed(2)+','+pz.toFixed(2);
     if(columns.has(key))continue;columns.add(key);
     // De abajo, del medio y de arriba; la de ladrillo, girada hacia adentro de la esquina (su pieza crece hacia −x, −z).
     const ox=Math.sign(dx+tx*s),oz=Math.sign(dy+tz*s),cry=ox>0?(oz>0?0:Math.PI/2):(oz<0?Math.PI:-Math.PI/2);
