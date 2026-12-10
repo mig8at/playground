@@ -197,6 +197,47 @@ FROM lenders_by_allieds lba JOIN lenders l ON l.id = lba.lender_id GROUP BY 1;
 La prueba de punta a punta (pendiente): en dev, un comercio con CreditopX y un crédito con saldo; apagar el interruptor
 en el backoffice y ver que «Registrar pago» desaparece en el portal con el asesor de prueba del comercio, sin desplegar.
 
+## Evidencia: dónde quedó el cambio
+
+No se creó ninguna tabla. El cambio es **una columna nueva en una tabla que ya existía**: `allied_branches`, la de las
+sucursales (puntos de venta). Por eso la opción de pago en caja queda por sucursal.
+
+**La tabla que se cambió**
+
+| tabla | cambio |
+|---|---|
+| `allied_branches` | columna nueva `enable_payment_registration`, `tinyint(1) NOT NULL DEFAULT 1`: 1 = la sucursal recibe pagos en caja; 0 = no los recibe |
+
+- Migración `2026_12_10_120000_add_enable_payment_registration_to_allied_branches_table` (legacy-backend), con
+  `ALGORITHM=INSTANT` y `lock_wait_timeout = 5`.
+- Base compartida (dev, qa, staging y lab): se corrió el 2026-12-10, sólo esa y con `--path`. Las 1838 sucursales
+  quedaron en 1, así que al crearla nada cambió para nadie; la fila quedó en `migrations`.
+- Producción: falta. Va a mano (Oscar o Laura) cuando lab pase a main.
+
+**Las tablas que se usan sin cambiarlas**
+
+| tabla | para qué |
+|---|---|
+| `allied_branches` | además de la columna nueva, la sección de puntos de venta del backoffice la lee y la guarda por el mismo camino que el resto de la ficha de la sucursal |
+| `user_requests` | el portal del comercio toma de `allied_branch_id` la sucursal del crédito, para saber qué interruptor mirar (PR #434) |
+| `lenders_by_allieds` | `enable_collection` («Habilitar recaudo», por comercio × entidad) sigue igual. «Registrar pago» se muestra sólo si están prendidos los dos: ese y el de la sucursal |
+| `migrations` | registra que la migración corrió |
+
+**Por qué es por sucursal.** El dato vive en la fila de cada sucursal y se escribe sólo en la que se edita. En el
+backoffice de dev (2026-12-10, comercio AP Pruebas 94):
+- se apagó la sucursal 656: quedó en 0 y la 389, del mismo comercio, siguió en 1;
+- se volvió a prender: ninguna sucursal de la tabla quedó en 0.
+
+Las mediciones están en la pila de la tarea.
+
+**Dónde está cada parte**
+
+| repo | PR | estado | qué lleva |
+|---|---|---|---|
+| legacy-backend | [#2312](https://github.com/Creditop-SAS/legacy-backend/pull/2312) | mergeado a `lab` | la migración, el modelo `AlliedBranch` y la API de puntos de venta del backoffice (`enablePaymentRegistration`, lectura y escritura) |
+| frontend-monorepo | [#1723](https://github.com/Creditop-SAS/frontend-monorepo/pull/1723) | mergeado a `lab` | la tarjeta «Pagos en caja» en la ficha del punto de venta y en la de la tienda en línea |
+| legacy-application | [#434](https://github.com/Creditop-SAS/legacy-application/pull/434) | abierto, a `develop` | el portal del comercio lee la columna: en 0, esconde «Registrar pago» y rechaza el registro |
+
 ## Referencias
 
 - Pedido: Oscar Rincón por Slack (2026-12-10); contexto de Viviana Gómez por Slack el mismo día. Sin issue de Jira.
