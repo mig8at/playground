@@ -168,19 +168,37 @@ function msgState(m) {
   return { unread: { label: 'Sin ver', tone: 'unread' }, pending: { label: 'Por responder', tone: 'pending' },
     replied: { label: 'Respondido', tone: 'replied' }, noreply: { label: 'No hace falta responder', tone: 'noreply' } }[s] || null
 }
-function nameTone(m) {
-  if (m.mine) return 'me'
+// UN COLOR POR PERSONA, como los agentes en el chat del equipo (chat/src/App.vue, AGENT_COLORS): los mismos ocho y la
+// inicial en la misma tinta oscura (de 4,64:1 a 7,40:1 en los ocho). Cada nombre tiene su color fijo; dentro de un
+// chat, dos personas no comparten color: en orden de nombre, la que choca toma el siguiente libre.
+const PERSON_COLORS = ['#e8735a', '#d99a2b', '#4fae6e', '#2fa3c4', '#5b7fe6', '#9a68dd', '#cf5aa8', '#3fb3a3']
+function baseColor(name) {
   let h = 0
-  for (const ch of (m.name || '')) h = (h * 31 + ch.codePointAt(0)) >>> 0
-  return `t${(h % 4) + 1}`
+  for (const ch of String(name || '')) h = (h * 31 + ch.codePointAt(0)) >>> 0
+  return h % PERSON_COLORS.length
 }
+const chatColors = computed(() => {
+  const names = [...new Set(chatMessages.value.filter((m) => !m.mine).map((m) => m.name))].sort()
+  const used = new Set()
+  const out = {}
+  for (const n of names) {
+    let i = baseColor(n)
+    for (let k = 0; k < PERSON_COLORS.length && used.has(i); k++) i = (i + 1) % PERSON_COLORS.length
+    used.add(i)
+    out[n] = PERSON_COLORS[i]
+  }
+  return out
+})
+const colorOf = (name) => chatColors.value[name] || PERSON_COLORS[baseColor(name)]
+// El color de quien escribió un mensaje, como variable de CSS (--who): la inicial, el nombre y el filo de su cita.
+const whoStyle = (m) => (m.mine ? null : { '--who': colorOf(m.name) })
 
 // «Respondiendo a…»: la cita corta del mensaje al que contesta; tocarla lleva a ese mensaje.
 function quoteOf(m) {
   const t = m.replyTo && byId.value[m.replyTo]
   if (!t) return null
   const text = cleanText(shownText(t)).replace(/[*_`]+/g, '').replace(/\s+/g, ' ').trim()
-  return { id: t.id, name: t.mine ? 'Vos' : t.name, tone: nameTone(t), text: text.length > 140 ? `${text.slice(0, 140)}…` : text }
+  return { id: t.id, name: t.mine ? 'Vos' : t.name, mine: t.mine, style: whoStyle(t), text: text.length > 140 ? `${text.slice(0, 140)}…` : text }
 }
 const flash = ref('')
 function goToMessage(id) {
@@ -342,14 +360,9 @@ async function removeWatch(w) {
   try { take(await api(`/api/watches?id=${encodeURIComponent(w.id)}`, { method: 'DELETE' })); go(watches.value[0]?.id || ''); toast('Seguimiento quitado', { icon: 'check', description: w.name }) } catch (e) { apiError.value = e.message }
 }
 
-// LA LISTA DE LA IZQUIERDA, como la de WhatsApp: la inicial (un color fijo por nombre), lo último que se dijo y, al
+// LA LISTA DE LA IZQUIERDA, como la de WhatsApp: la inicial (un color fijo por nombre, colorOf), lo último que se dijo y, al
 // pasar el mouse, de qué trata cada conversación.
 function initialOf(name) { return (name || '?').replace(/^[^\p{L}\p{N}]+/u, '').charAt(0).toUpperCase() || '?' }
-function toneOf(name) {
-  let h = 0
-  for (const ch of (name || '')) h = (h * 31 + ch.codePointAt(0)) >>> 0
-  return `t${(h % 4) + 1}`
-}
 const lastOf = (w) => (w.messages || []).reduce((a, m) => (!a || new Date(m.date) > new Date(a.date) ? m : a), null)
 const convCount = (w) => new Set((w.messages || []).map((m) => m.threadId)).size
 // Lo último en español, del desglose guardado («Danny: confirma que la app quedó enviada»); si no hay, quién y el asunto.
@@ -462,7 +475,7 @@ onBeforeUnmount(() => {
              una tarjeta dice de qué trata cada conversación (del desglose guardado). -->
         <button v-for="w in watches" :key="w.id" type="button" class="chat-row" :class="{ on: current?.id === w.id, unread: w.unread }"
           @click="go(w.id)" @mouseenter="showCard(w, $event)" @mouseleave="hideCard" @focus="showCard(w, $event)" @blur="hideCard">
-          <span class="avatar" :class="`is-${toneOf(w.name)}`" aria-hidden="true">{{ initialOf(w.name) }}</span>
+          <span class="avatar" :style="{ '--who': colorOf(w.name) }" aria-hidden="true">{{ initialOf(w.name) }}</span>
           <span class="chat-row-main">
             <span class="chat-row-top">
               <b class="chat-row-name">{{ w.name }}</b>
@@ -477,7 +490,7 @@ onBeforeUnmount(() => {
         </button>
         <p v-if="data && !watches.length" class="none">Sin seguimientos: agregá uno con +.</p>
         <div v-if="card" class="hover-card" role="tooltip" :style="{ top: `${card.top}px`, left: `${card.left}px` }">
-          <div class="hover-card-head"><span class="avatar" :class="`is-${toneOf(card.w.name)}`" aria-hidden="true">{{ initialOf(card.w.name) }}</span><b>{{ card.w.name }}</b><span>{{ convCount(card.w) }} {{ convCount(card.w) === 1 ? 'conversación' : 'conversaciones' }}</span></div>
+          <div class="hover-card-head"><span class="avatar" :style="{ '--who': colorOf(card.w.name) }" aria-hidden="true">{{ initialOf(card.w.name) }}</span><b>{{ card.w.name }}</b><span>{{ convCount(card.w) }} {{ convCount(card.w) === 1 ? 'conversación' : 'conversaciones' }}</span></div>
           <template v-if="card.w.about?.length">
             <section v-for="a in card.w.about.slice(0, 3)" :key="a.threadId" class="hover-card-conv">
               <b>{{ a.subject }}</b>
@@ -495,7 +508,7 @@ onBeforeUnmount(() => {
       <!-- El chat: todo lo que se habló con el seguimiento, de todas sus conversaciones, en orden. -->
       <template v-if="current">
         <div class="region-head">
-          <span class="avatar head-avatar" :class="`is-${toneOf(current.name)}`" aria-hidden="true">{{ initialOf(current.name) }}</span>
+          <span class="avatar head-avatar" :style="{ '--who': colorOf(current.name) }" aria-hidden="true">{{ initialOf(current.name) }}</span>
           <span class="head-title" :title="current.query">{{ current.name }}</span>
           <div class="region-actions">
           <button v-if="chatMessages.some((m) => m.spanish)" type="button" class="region-action" :aria-pressed="original" :title="original ? 'Ver en español' : 'Ver el original'" :aria-label="original ? 'Ver en español' : 'Ver el original'" @click="toggleOriginal">
@@ -537,13 +550,13 @@ onBeforeUnmount(() => {
               </li>
               <li v-else :id="`msg-${it.m.id}`" class="bubble-row" :class="{ mine: it.m.mine, flash: flash === it.m.id, grouped: it.grouped }">
                 <!-- La inicial de quien escribe, como en los grupos de WhatsApp: sólo de ellos y en el primero de una tanda. -->
-                <span v-if="!it.m.mine" class="avatar bubble-avatar" :class="[`is-${nameTone(it.m)}`, { blank: it.grouped }]" :title="it.grouped ? '' : `${it.m.name} · ${it.m.address}`" aria-hidden="true">{{ it.grouped ? '' : initialOf(it.m.name) }}</span>
+                <span v-if="!it.m.mine" class="avatar bubble-avatar" :class="{ blank: it.grouped }" :style="whoStyle(it.m)" :title="it.grouped ? '' : `${it.m.name} · ${it.m.address}`" aria-hidden="true">{{ it.grouped ? '' : initialOf(it.m.name) }}</span>
                 <article class="bubble">
                   <div v-if="it.m.forwarded" class="bubble-forward" :title="`Lo reenvió ${it.m.forwarded.byFull}`">
                     <span class="ui-icon" data-icon="reply" aria-hidden="true"></span>Reenviado por {{ it.m.forwarded.by }}<template v-if="it.m.forwarded.note"> · «{{ it.m.forwarded.note }}»</template>
                   </div>
-                  <div v-if="!it.m.mine && !it.grouped" class="bubble-name" :class="`is-${nameTone(it.m)}`" :title="it.m.address">{{ it.m.name }}</div>
-                  <button v-if="quoteOf(it.m)" type="button" class="bubble-quote" :class="`is-${quoteOf(it.m).tone}`" title="Ir al mensaje al que responde" @click="goToMessage(quoteOf(it.m).id)">
+                  <div v-if="!it.m.mine && !it.grouped" class="bubble-name" :style="whoStyle(it.m)" :title="it.m.address">{{ it.m.name }}</div>
+                  <button v-if="quoteOf(it.m)" type="button" class="bubble-quote" :class="{ 'is-me': quoteOf(it.m).mine }" :style="quoteOf(it.m).style" title="Ir al mensaje al que responde" @click="goToMessage(quoteOf(it.m).id)">
                     <b>Respondiendo a {{ quoteOf(it.m).name }}</b>
                     <span>{{ quoteOf(it.m).text }}</span>
                   </button>
