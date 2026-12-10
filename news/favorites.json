@@ -3010,5 +3010,660 @@
     ],
     "try": "look",
     "tryWhy": "Muy curioso; sin cuantizar no sobra memoria. En la Mac: 8,8 B en bf16 son ~17,5 GB, al límite; no hay versión cuantizada publicada (la base Qwen3-VL sí corre en mlx-vlm)."
+  },
+  {
+    "id": "google/embeddinggemma-2",
+    "group": "tiny",
+    "task": "feature-extraction",
+    "params": 744371512,
+    "license": "apache-2.0",
+    "mac": "yes",
+    "added": "2026-12-10",
+    "what": "Un buscador semántico chiquito que pone texto, código, imágenes, video y audio en el mismo espacio de 768 números, así una frase encuentra una foto o un audio.",
+    "why": "Es multimodal en 740 M y se carga por partes: sólo texto son 270 M, sumar imagen o audio es opcional. Los vectores se recortan a 128 números perdiendo poco: según Google, MTEB multilingüe baja de 61,36 a 57,89 con 6 veces menos espacio.",
+    "ideas": [
+      "Buscar en las capturas y audios de Minutes con una frase, todo en la Mac"
+    ],
+    "try": "try",
+    "tryWhy": "Corre en CPU o MPS y sirve para buscar en lo que ya hay en la máquina. En la Mac: 740 M de parámetros (1,5 GB en bf16) y la ficha lo pensó para laptops y teléfonos; con sólo texto carga 270 M."
+  },
+  {
+    "id": "mistralai/Timestral-209M",
+    "group": "specialist",
+    "task": "time-series-forecasting",
+    "params": 209312256,
+    "license": "other (MIT modificada: no vale para empresas con más de US$20 millones de ingreso mensual)",
+    "mac": "yes",
+    "added": "2026-12-10",
+    "what": "El modelo de series de tiempo de Mistral: le das una historia de números (hasta 32.768 pasos) y pronostica hasta 1.024 pasos sin entrenarlo, con 21 cuantiles de incertidumbre.",
+    "why": "Acepta varias series a la vez y covariables conocidas a futuro (feriados, campañas). Según Mistral, es el mejor sin entrenar en GIFT-Eval, TIME y fev-bench: MASE 0,658 en GIFT-Eval contra 0,667 de TimesFM-3 y 0,698 de Chronos-2.",
+    "ideas": [
+      "Pronosticar las solicitudes por hora de Tempo y avisar cuando el día real se sale de la banda del 90 %"
+    ],
+    "try": "try",
+    "tryWhy": "Es chico, corre en CPU y la serie de solicitudes ya existe. En la Mac: La ficha dice que corre con PyTorch en CPU; son 209 M (0,8 GB). Hay versiones de 5 M, 28 M y 123 M."
+  },
+  {
+    "id": "jaredpalmer/kev-4b",
+    "group": "specialist",
+    "task": "text-classification",
+    "license": "apache-2.0",
+    "mac": "yes",
+    "added": "2026-12-10",
+    "what": "Un «modelo de decisión»: le das un documento y preguntas con sus opciones (elegir, sí/no, puntaje) y devuelve una probabilidad por opción en una sola pasada, sin escribir texto.",
+    "why": "Las etiquetas van en el pedido, no en el entrenamiento, y las probabilidades vienen calibradas (una temperatura fija, T = 2,41) para mandar a revisión humana lo dudoso. Usa la misma API que el System One de TypeSafe.",
+    "ideas": [
+      "Clasificar correos o tickets de soporte por equipo y urgencia, y mandar a mano los de baja confianza"
+    ],
+    "try": "try",
+    "tryWhy": "Corre en la Mac por MLX y contesta la pregunta típica de ruteo sin parsear texto. En la Mac: La ficha dice que en Apple silicon lo sirve por MLX sola, y que entra en una Mac de 32 GB; son un LoRA de 33,8 M y una cabeza sobre Qwen3.5-4B (~8 GB en bf16)."
+  },
+  {
+    "id": "AlexWortega/openjev",
+    "group": "tiny",
+    "task": "text-classification",
+    "license": "mit",
+    "mac": "yes",
+    "added": "2026-12-10",
+    "what": "Qwen3.5 convertido en un juez de «¿esto se sigue de aquello?»: lee una premisa y una afirmación y dice si la confirma, la contradice o ninguna. Con eso solo rerankea, juzga respuestas y detecta alucinaciones.",
+    "why": "Una sola operación, sin entrenar por tarea, sirve para muchas cosas. Según el autor, el de 4 B detecta respuestas inventadas con AUROC 0,937 en HaluBench y 0,932 en RAGTruth, y el de 0,8 B ya da 0,870.",
+    "ideas": [
+      "Revisar si una respuesta de un agente sale de su contexto (por ejemplo, las de knowledge) antes de mostrarla"
+    ],
+    "try": "try",
+    "tryWhy": "El de 0,8 B corre en CPU y la tarea (¿está respaldado?) es útil acá. En la Mac: Se carga con transformers como clasificador común; trae versiones de 0,8 B, 2 B y 4 B, todas chicas para la Mac."
+  },
+  {
+    "id": "harshatheg/Qwen-2.5-1B-RLCD",
+    "group": "odd",
+    "task": "other",
+    "license": "apache-2.0",
+    "mac": "yes",
+    "added": "2026-12-10",
+    "what": "Un truco para llenar un JSON con campos cerrados (sí/no, una lista de opciones): lee el documento una vez y evalúa todos los campos a la vez, mirando sólo las palabras permitidas.",
+    "why": "En vez de escribir el JSON letra por letra, comparte la memoria del documento entre los campos y lee las probabilidades. Según el autor, en una M4 Max baja la latencia de 5,6 a 7 veces, siempre con un JSON válido y una confianza por campo. Trae un ejemplo de fraude fintech.",
+    "ideas": [
+      "Medir contra el JSON normal en la Mac con el ejemplo de fraude que trae"
+    ],
+    "try": "try",
+    "tryWhy": "Está hecho para MLX y es la misma idea de las cabezas de decisión, pero sin entrenar nada. En la Mac: Es un motor en MLX hecho para Apple silicon; usa Qwen2.5-1.5B-Instruct en 4 bits."
+  },
+  {
+    "id": "Edge0/Edge0-35B-A3B-preview",
+    "group": "odd",
+    "task": "text-generation",
+    "params": 34660610688,
+    "license": "apache-2.0",
+    "mac": "yes",
+    "added": "2026-12-10",
+    "what": "Un modelo de 35 B que vive en el disco: va trayendo del SSD sólo los expertos que necesita cada palabra, y así corre en 3 GiB de memoria.",
+    "why": "Una cabeza chica adivina qué expertos va a usar la capa siguiente una palabra antes, y esa adivinanza es el ruteo, así la lectura del disco empieza a tiempo. Un LoRA recupera lo que se pierde. Según el paper, 20 palabras por segundo en una máquina de 24 GB, cerca del original en fp16.",
+    "ideas": [
+      "Correr un 35 B dejando la memoria libre para el resto de las herramientas"
+    ],
+    "try": "try",
+    "tryWhy": "Es justo el problema de esta Mac de 24 GB y trae motor para macOS. En la Mac: Trae motor nativo para macOS; según el autor, el modelo de 35 B corre en 3 GiB de memoria activa a 4 bits."
+  },
+  {
+    "id": "IFM/K2-Horizon-7B",
+    "group": "specialist",
+    "task": "text-generation",
+    "params": 8999178240,
+    "license": "apache-2.0",
+    "mac": "unknown",
+    "added": "2026-12-10",
+    "what": "Un modelo de 7 B totalmente abierto (datos, código y puntos intermedios) con 512 mil tokens de contexto, y un adaptador aparte (Uno) que le enseña a escribir varias palabras a la vez sin cambiar sus respuestas.",
+    "why": "Uno pega pesos de difusión livianos (un LoRA) sobre el modelo normal: el resultado sigue siendo el del modelo autorregresivo pero sale más rápido. Según el paper, hasta 3 veces, y el de 8 B le gana a DiffusionGemma de 26 B y a Mercury 2 en herramientas, código y contexto largo.",
+    "ideas": [
+      "Estudiar cómo cambia una capacidad entre los puntos intermedios del entrenamiento"
+    ],
+    "try": "look",
+    "tryWhy": "Es la idea más nueva del grupo, pero no hay versión para la Mac. En la Mac: Son 9 B en bf16 (18 GB), al borde de lo que entra; no hay versión cuantizada oficial y el adaptador de difusión usa su propio código."
+  },
+  {
+    "id": "inclusionAI/Ling-3.0-tiny",
+    "group": "tiny",
+    "task": "text-generation",
+    "params": 7893392800,
+    "license": "mit",
+    "mac": "yes",
+    "added": "2026-12-10",
+    "what": "Un modelo de 7,9 B que usa sólo 1,3 B por palabra, con razonamiento que se prende o apaga por pedido.",
+    "why": "Mezcla tres capas de atención lineal (Kimi Delta Attention) por cada capa de atención completa, más 128 expertos: el contexto largo cuesta poco. Corre en la misma clase de Mac que esta (M4 Pro), según el autor.",
+    "ideas": [
+      "Usarlo como modelo de fondo local rápido en vez de uno denso de 8 B"
+    ],
+    "try": "try",
+    "tryWhy": "Lo midieron en una M4 Pro y entra holgado. En la Mac: La ficha lo validó en MacBook y Mac mini: 86–90 tokens/s en una M4 Pro con 8,34 GiB de pico en FP8."
+  },
+  {
+    "id": "LiquidAI/LFM2.5-24B-A2B",
+    "group": "odd",
+    "task": "text-generation",
+    "params": 23971585280,
+    "license": "other (lfm1.0: comercial gratis sólo bajo US$10 millones de ingreso anual)",
+    "mac": "yes",
+    "added": "2026-12-10",
+    "what": "Un modelo de 24 B que usa 2,45 B por palabra y siempre piensa antes de contestar, hecho para agentes privados en el equipo.",
+    "why": "Treinta de sus 40 capas son convoluciones cortas en vez de atención, más 64 expertos. Según Liquid, en el benchmark de agentes LiveClaw saca 48,09 contra 38,19 de Qwen3.6-35B-A3B, que es más grande.",
+    "ideas": [
+      "Probarlo como agente con herramientas por consola contra lo que usa hoy Wally"
+    ],
+    "try": "try",
+    "tryWhy": "Tiene versión oficial MLX que entra y corre rápido en Apple silicon. En la Mac: Liquid publica versiones oficiales MLX en 4 bits (13,6 GB) y GGUF; la ficha da 184 tokens/s en una M5 Max."
+  },
+  {
+    "id": "IndexTeam/Index-Translate-2B",
+    "group": "tiny",
+    "task": "translation",
+    "params": 2274069824,
+    "license": "apache-2.0",
+    "mac": "yes",
+    "added": "2026-12-10",
+    "what": "Un traductor de 2 B para 150 idiomas que respeta glosarios, formato (JSON, markdown, variables) y tono, y traduce texto dentro de imágenes sin OCR aparte.",
+    "why": "Sigue instrucciones duras al traducir: términos fijos y estructura intacta. Según el autor, le gana a Hy-MT2-1.8B en todas las métricas principales que reportan los dos, con 3,97 % de salidas en el idioma equivocado en idiomas raros.",
+    "ideas": [
+      "Traducir textos de interfaz con variables tipo {nombre} sin romperlas"
+    ],
+    "try": "try",
+    "tryWhy": "Es chico, tiene GGUF oficial y lo de respetar variables se prueba rápido. En la Mac: Hay GGUF oficial (Q4_K_M y otros) para llama.cpp; son 2,3 B."
+  },
+  {
+    "id": "perplexity-ai/pplx-embed-v2-late-0.6b",
+    "group": "tiny",
+    "task": "feature-extraction",
+    "params": 594321600,
+    "license": "mit",
+    "mac": "yes",
+    "added": "2026-12-10",
+    "what": "Un buscador que guarda un vector chico (128 números) por cada palabra o pedazo de imagen, y compara pregunta y documento pieza por pieza; busca en texto y en páginas escaneadas.",
+    "why": "El de 0,6 B comparte espacio con el de 9 B: se puede preguntar con el chico a un índice hecho con el grande. Los dos salen destilados de un maestro de 18 B. Según Perplexity, 62,3 % nDCG@10 en ViDoRe v3 con imágenes, contra 65,2 % del de 9 B.",
+    "ideas": [
+      "Buscar en PDFs escaneados (contratos, plantillas de firma) sin pasar por OCR"
+    ],
+    "try": "try",
+    "tryWhy": "Es chico y busca directo sobre imágenes de documentos. En la Mac: Son 0,6 B (2,4 GB) y se carga con sentence-transformers sin código propio; no hay prueba en Mac en la ficha, pero el tamaño entra de sobra."
+  },
+  {
+    "id": "google/cellgemma-e4b",
+    "group": "specialist",
+    "task": "text-generation",
+    "params": 7730531370,
+    "license": "apache-2.0",
+    "mac": "unknown",
+    "added": "2026-12-10",
+    "what": "Gemma convertido en biólogo: le das el perfil de genes de una célula y un tratamiento (un fármaco, un CRISPR) y predice qué genes suben y bajan.",
+    "why": "Cada uno de 20 mil genes humanos es una sola palabra del vocabulario, y el modelo sólo predice lo que se aparta del efecto promedio. Un solo modelo cubre diez conjuntos de datos de fármacos, CRISPR y citocinas.",
+    "ideas": [
+      "Ninguna para el trabajo; ver cómo un modelo de lenguaje aprende un «idioma» de genes"
+    ],
+    "try": "look",
+    "tryWhy": "Es una rareza científica; no hay uso acá. En la Mac: Son 7,7 B en bf16 (15,6 GB), entra; usa la arquitectura Gemma 4 E4B pero con vocabulario propio y decodificadores aparte, sin prueba en Mac en la ficha."
+  },
+  {
+    "id": "PerceptronAI/Isaac-0.5",
+    "group": "gpu",
+    "task": "robotics",
+    "params": 35723506864,
+    "license": "apache-2.0",
+    "mac": "no",
+    "added": "2026-12-10",
+    "what": "Un modelo abierto para robots que ve video, entiende la escena, estima cuánto falta de la tarea y genera las acciones del brazo, todo en uno.",
+    "why": "Trae una ley de escala de datos: según Perceptron, con un millón de horas de video general hacen falta unas 28 horas de teleoperación en vez de 5.900, 210 veces menos. Entrenado con más de 35 robots y 100.000 horas de experiencia.",
+    "ideas": [
+      "Ninguna"
+    ],
+    "try": "look",
+    "tryWhy": "Importante para robótica, pero no corre acá. En la Mac: Son 36 B (143 GB en el repo) y se usa sólo con su propio código; no entra en 24 GB."
+  },
+  {
+    "id": "LoyalAI/Underdog-Saluki-27B-1.0",
+    "group": "odd",
+    "task": "text-generation",
+    "params": 26895998464,
+    "license": "cc-by-nc-4.0 (no comercial)",
+    "mac": "yes",
+    "added": "2026-12-10",
+    "what": "Qwen3.8-27B comprimido a unos 2 bits (7,89 GB en vez de 54 GB), ajustado para que no pierda el uso de herramientas.",
+    "why": "La compresión suele romper el llamado a herramientas; acá lo cuidaron. Según el autor, saca 88 en su benchmark de herramientas contra 84 del original y conserva 96 % en promedio en 9 benchmarks.",
+    "ideas": [
+      "Comparar en la Mac un 27 B a 2 bits contra un 8 B a 4 bits con las mismas llamadas a herramientas"
+    ],
+    "try": "try",
+    "tryWhy": "Entra en la Mac y deja ver cuánto aguanta un modelo grande muy comprimido. En la Mac: Es un GGUF de 7,89 GB para llama.cpp sin parches; entra de sobra."
+  },
+  {
+    "id": "PaddlePaddle/PaddleOCR-VL-1.8",
+    "group": "specialist",
+    "task": "image-text-to-text",
+    "params": 958588736,
+    "license": "apache-2.0",
+    "mac": "yes",
+    "added": "2026-12-10",
+    "what": "Lee documentos enteros (texto, tablas, fórmulas, orden de lectura) con un detector de bloques y un lector de 0,9 B, también en fotos de páginas torcidas.",
+    "why": "El detector nuevo (PP-DocLayoutV4) predice cuadriláteros y estima la deformación de la página para enderezarla antes de leer. Según el autor: 97,44 en OmniDocBench v1.6 y 4,34 páginas por segundo en una A100.",
+    "ideas": [
+      "Pasarle fotos de cédulas, extractos y desprendibles de pago y comparar contra el OCR que se usa hoy"
+    ],
+    "try": "try",
+    "tryWhy": "Es chico, tiene MLX listo y documentos torcidos es justo lo que llega de los clientes. En la Mac: Hay versiones de mlx-community (4 a 8 bits y bf16) y GGUF en Hugging Face; el bf16 entero pesa ~1,9 GB."
+  },
+  {
+    "id": "ibm-granite/granite-vision-5.0-4b",
+    "group": "specialist",
+    "task": "image-text-to-text",
+    "params": 3997203904,
+    "license": "apache-2.0",
+    "mac": "yes",
+    "added": "2026-12-10",
+    "what": "Un modelo de 4 B que saca datos de gráficos (a CSV), convierte tablas complicadas a HTML y llena los campos de un esquema JSON desde facturas, recibos y formularios.",
+    "why": "Viene pensado para ir detrás de un conversor de documentos (Docling): el conversor parte la página y este extrae lo difícil. Lo novedoso es pedirle los campos con un esquema JSON y que devuelva sólo eso.",
+    "ideas": [
+      "Darle un esquema JSON de desprendible de nómina o certificado laboral y ver qué campos acierta"
+    ],
+    "try": "try",
+    "tryWhy": "Corre en MLX y la extracción por esquema calza con documentos de originación. En la Mac: La ficha trae el uso con MLX-VLM en Apple silicon, e IBM publica un GGUF oficial; el bf16 pesa ~8 GB."
+  },
+  {
+    "id": "LiquidAI/d1-3B",
+    "group": "odd",
+    "task": "image-text-to-text",
+    "params": 3123483888,
+    "license": "lfm1.0 (licencia propia de Liquid)",
+    "mac": "yes",
+    "added": "2026-12-10",
+    "what": "Un «modelo de decisiones»: le das un estado (texto, JSON o imágenes) y preguntas tipadas (sí/no, elegir, puntuar) y devuelve probabilidades para cada opción sin escribir una sola palabra.",
+    "why": "Contesta todas las preguntas en una sola pasada y con probabilidades calibradas, en vez de generar texto y parsearlo. Según el autor: 48,57 en Decision Index 0.2.1, por encima de un Decider de 35B-A3B (47,11). Cloudflare/clef hace lo mismo con 27 B.",
+    "ideas": [
+      "Clasificar avisos de Sentinel o correos (¿urgente?, ¿de qué tema?) en una pasada y ver si las probabilidades sirven de umbral"
+    ],
+    "try": "try",
+    "tryWhy": "Corre con MPS en milisegundos y es una forma distinta de usar un modelo para triage. En la Mac: La ficha mide 30 ms por decisión en un Apple M5 Pro con PyTorch en mps; el bf16 pesa ~6,3 GB."
+  },
+  {
+    "id": "openbmb/MiniCPM-V-4.7-35B-A3B",
+    "group": "specialist",
+    "task": "image-text-to-text",
+    "params": 35212875824,
+    "license": "apache-2.0",
+    "mac": "yes",
+    "added": "2026-12-10",
+    "what": "Un modelo de visión (imagen, varias imágenes y video) de 35 B con 3 B activos, el primer MoE de la familia MiniCPM-V.",
+    "why": "Agenda por adelantado qué expertos va a necesitar (Lookahead Expert Scheduling) para traerlos a tiempo y así correr un MoE grande con poca memoria. Según el autor: más de 13 tokens por segundo con 3 GB en un iPhone. Además comprime los tokens de imagen adentro del codificador.",
+    "ideas": [
+      "Probar el fork con LES en la Mac y medir memoria y velocidad contra el MLX 4 bits"
+    ],
+    "try": "look",
+    "tryWhy": "La técnica es lo interesante; correrlo así pide compilar un fork aparte. En la Mac: El autor lo corre con 3 GB de memoria en un iPhone 17 Pro Max con su fork de llama.cpp (llama.cpp-omni, LES); también hay GGUF oficial y un MLX 4 bits, aunque ese pasa los 18 GB."
+  },
+  {
+    "id": "huawei-bayerlab/marigold-v2-0",
+    "group": "detect",
+    "task": "depth-estimation",
+    "license": "apache-2.0",
+    "mac": "unknown",
+    "added": "2026-12-10",
+    "what": "Estima la profundidad de una foto (qué está cerca y qué lejos) usando un generador de imágenes reentrenado; una variante ve la geometría detrás de un vidrio.",
+    "why": "Es la segunda versión de Marigold, ahora sobre un transformer de difusión grande (SIGGRAPH Asia 2026). Lo raro es la variante «layered», que predice lo que hay detrás de superficies transparentes.",
+    "ideas": [
+      "Ninguna"
+    ],
+    "try": "skip",
+    "tryWhy": "Pide ~17 GB de GPU y el código no dice que ande en MPS. En la Mac: La ficha sólo habla de memoria de GPU (17 GB a 1024², 29 GB a 2048²) y no menciona Apple silicon; parte de Qwen-Image-Edit-2509."
+  },
+  {
+    "id": "nvidia/PixelUMM",
+    "group": "gpu",
+    "task": "any-to-any",
+    "params": 15199672064,
+    "license": "nvidia-one-way-noncommercial-license (no comercial)",
+    "mac": "no",
+    "added": "2026-12-10",
+    "what": "Un solo modelo que entiende y genera imágenes y video trabajando directo sobre los píxeles, sin un codificador de visión aparte.",
+    "why": "Corta la imagen en parches de 16×16 píxeles y el video en «tubos» de espacio-tiempo, y los conecta al modelo de lenguaje con una sola capa lineal; entiende y genera con la misma representación.",
+    "ideas": [
+      "Ninguna acá"
+    ],
+    "try": "look",
+    "tryWhy": "Idea de arquitectura interesante, pero no corre en la Mac. En la Mac: La ficha exige Linux, GPU NVIDIA, PyTorch con CUDA y FlashAttention."
+  },
+  {
+    "id": "ibm-granite/granite-speech-5.0-470m-turboctc",
+    "group": "voice",
+    "task": "automatic-speech-recognition",
+    "params": 472993792,
+    "license": "apache-2.0",
+    "mac": "yes",
+    "added": "2026-12-10",
+    "what": "Transcripción rápida en 7 idiomas, español incluido, con puntuación y mayúsculas, en 470 M de parámetros.",
+    "why": "No genera palabra por palabra (CTC, decodificación codiciosa), así que es muy rápido; la versión multilingüe mejoró el inglés (5,51 % WER contra 5,78 %, del autor). Soporta español: es candidato directo contra cohere-transcribe-2.0-nano.",
+    "ideas": [
+      "Transcribir las mismas grabaciones de Minutes con este y con cohere-transcribe-2.0-nano y comparar errores y velocidad"
+    ],
+    "try": "try",
+    "tryWhy": "Español, MLX listo y chico: es el que más chance tiene de ganarle a Cohere nano en velocidad. En la Mac: La ficha trae el uso con mlx-audio para Apple Silicon y con audio.cpp sobre Metal; pesa ~0,9 GB."
+  },
+  {
+    "id": "moondream/parakeet-ultra",
+    "group": "voice",
+    "task": "automatic-speech-recognition",
+    "params": 627270663,
+    "license": "cc-by-4.0",
+    "mac": "unknown",
+    "added": "2026-12-10",
+    "what": "Parakeet TDT 0.6B v3 reentrenado: misma arquitectura y tamaño, menos errores en 25 idiomas europeos, con ruido y en audio largo.",
+    "why": "Según el autor, en FLEURS baja de 11,62 % a 9,55 % de WER promedio y en español de 3,12 % a 2,72 %. Soporta español.",
+    "ideas": [
+      "Si Photon anda en la Mac, compararlo con cohere-transcribe-2.0-nano en español"
+    ],
+    "try": "look",
+    "tryWhy": "Buen español, pero no está claro cómo correrlo en Apple silicon sin su hermana ternaria. En la Mac: La ficha lo corre con Photon y mide sólo en NVIDIA; la versión para Apple silicon es su hermana ternaria Parakeet Redux."
+  },
+  {
+    "id": "nvidia/NVIDIA-Nemotron-3.5-Transcribe-30B-A4B",
+    "group": "gpu",
+    "task": "automatic-speech-recognition",
+    "params": 33697781029,
+    "license": "openmdw-1.1",
+    "mac": "no",
+    "added": "2026-12-10",
+    "what": "Un modelo de lenguaje con oídos que transcribe hasta una hora de audio en 40 idiomas, separa quién habló, pone marcas de tiempo, traduce y contesta preguntas sobre el audio.",
+    "why": "Mezcla de expertos con ~4,3 B activos; todo se pide por instrucción (estilo de transcripción, etiquetas de hablante, borrar datos personales). La ficha marca el español como «Leading».",
+    "ideas": [
+      "Ninguna acá"
+    ],
+    "try": "skip",
+    "tryWhy": "No entra en 24 GB y no hay versión para Apple silicon. En la Mac: El bf16 pesa ~67 GB y las versiones chicas son FP8 y NVFP4, formatos de NVIDIA servidos con vLLM."
+  },
+  {
+    "id": "software-mansion/Reverb-TTS",
+    "group": "voice",
+    "task": "text-to-speech",
+    "params": 297000000,
+    "license": "cc-by-nc-4.0 (no comercial)",
+    "mac": "yes",
+    "added": "2026-12-10",
+    "what": "Clona una voz con 3 a 20 segundos de muestra y habla en 7 idiomas, español incluido, con 297 M de parámetros.",
+    "why": "Sale de OmniVoice podado (de 28 a 24 capas, vocabulario de 151 mil a 62 mil) y destilado. Según el autor: 0,96 % de WER en el set MiniMax del Open TTS Leaderboard, el más bajo. Soporta español: candidato contra Libra-TTS, medido en la misma máquina que Miguel.",
+    "ideas": [
+      "Leer el mismo texto en español con Libra-TTS y con Reverb y comparar naturalidad y velocidad en la M4 Pro"
+    ],
+    "try": "try",
+    "tryWhy": "Español, medido en M4 Pro y chico; la licencia no comercial alcanza para uso personal. En la Mac: La ficha mide 21,6× tiempo real en un Apple M4 Pro con su programa ExecuTorch MLX (12,3× con PyTorch en bf16)."
+  },
+  {
+    "id": "LiquidAI/LFM3-Audio-2B",
+    "group": "voice",
+    "task": "any-to-any",
+    "params": 2002332928,
+    "license": "lfm1.0 (licencia propia de Liquid)",
+    "mac": "yes",
+    "added": "2026-12-10",
+    "what": "Un modelo de audio de 2 B que transcribe, habla, traduce voz en 18 idiomas (español incluido), entiende sonidos y convierte pedidos hablados en llamadas a herramientas.",
+    "why": "Todo en uno y local: codificador de audio y tokenizador (LiquidCodec) propios. Soporta español para transcribir y sintetizar; la charla por voz es sólo en inglés.",
+    "ideas": [
+      "Probarlo como transcriptor y como voz en español contra cohere-transcribe-2.0-nano y Libra-TTS; y dictarle comandos a bin/cockpit"
+    ],
+    "try": "try",
+    "tryWhy": "Corre en MLX y es el único de la tanda que hace las dos cosas en español en un solo modelo. En la Mac: Liquid publica GGUF para llama.cpp y un MLX de 4 bits para Apple Silicon; el bf16 pesa ~4,2 GB."
+  },
+  {
+    "id": "arbazsiddiqui/voxlock",
+    "group": "voice",
+    "task": "audio-to-audio",
+    "params": 27258122,
+    "license": "apache-2.0",
+    "mac": "yes",
+    "added": "2026-12-10",
+    "what": "Deja sólo la voz de quien llama y borra a las otras personas que hablan en la habitación, antes de que el transcriptor las escuche.",
+    "why": "Saca la muestra de voz de la propia llamada, sin pedir inscripción. Según el paper del autor: 4,95 % de WER contra 23,21 % sin procesar en el benchmark de Krisp, a la par de los filtros pagos, con 24 ms de latencia.",
+    "ideas": [
+      "Pasar una grabación de Minutes con ruido de oficina por VoxLock antes de transcribir y ver si baja el error"
+    ],
+    "try": "try",
+    "tryWhy": "Es diminuto, corre en CPU y ataca un problema real de transcribir reuniones y llamadas. En la Mac: Son 27 M de parámetros en ONNX (fp32, fp16, int8) que corren en CPU; el paper dice 77 % de un hilo en vivo."
+  },
+  {
+    "id": "nineninesix/tyger",
+    "group": "voice",
+    "task": "automatic-speech-recognition",
+    "params": 651988520,
+    "license": "openmdw-1.1",
+    "mac": "unknown",
+    "added": "2026-12-10",
+    "what": "Los oídos de un agente de voz: transcribe y además decide en cada momento si escuchar, esperar, hablar o decir «ajá».",
+    "why": "Sobre el ASR de Nemotron 3.5 en streaming le suma una GRU de 14 M que mira el micrófono y lo que el agente está diciendo a la vez, para saber cuándo terminó la persona o cuándo interrumpe. Sólo inglés.",
+    "ideas": [
+      "Ninguna acá: es sólo inglés"
+    ],
+    "try": "look",
+    "tryWhy": "La idea de turnos es buena, pero es inglés y pide Docker. En la Mac: La ficha lo corre por su imagen Docker (tyger-s2s) y no menciona Apple silicon; son 2,6 GB en FP32."
+  },
+  {
+    "id": "MiniMaxAI/MiniMax-Music3",
+    "group": "music",
+    "task": "text-to-audio",
+    "license": "other (MiniMax-Music3 Community License)",
+    "mac": "no",
+    "added": "2026-12-10",
+    "what": "Genera canciones completas de hasta cinco minutos, con voz cantada, a partir de la letra y una descripción musical.",
+    "why": "Un modelo de 8 B arma la estructura de la canción (intro, estrofa, estribillo) y otro de 0,6 B el detalle de cada instante, con flow matching para el sonido. Se controla con etiquetas de sección y una ficha de género, tonalidad y BPM.",
+    "ideas": [
+      "Ninguna acá"
+    ],
+    "try": "skip",
+    "tryWhy": "No entra en la Mac. En la Mac: El repositorio pesa ~57 GB y se sirve con SGLang-Omni."
+  },
+  {
+    "id": "speridlabs/iris-3b",
+    "group": "create",
+    "task": "text-to-image",
+    "params": 2987511888,
+    "license": "apache-2.0",
+    "mac": "unknown",
+    "added": "2026-12-10",
+    "what": "Un generador de imágenes de 3 B que pinta cada píxel directo, sin VAE ni espacio latente. El mismo modelo, reajustado, estima profundidad y restaura y amplía fotos.",
+    "why": "El paper es honesto: buscaban que trabajar en píxeles ayudara en tareas de detalle y no encontraron una mejora significativa; igual, iguala a Qwen-Image en OneIG a 1024 px. Trae un turbo de 4 pasos (~0,7 s por imagen en una H100, según el autor) y profundidad con AbsRel 0,071.",
+    "ideas": [
+      "Correr el turbo (6 GB) en MPS y, si anda, probar el de profundidad sobre fotos propias"
+    ],
+    "try": "try",
+    "tryWhy": "Es chico y en PyTorch puro: el mejor candidato del grupo para la Mac, a confirmar que MPS lo aguante. En la Mac: Es PyTorch puro: en bf16 son ~6 GB más el codificador Qwen3-VL-4B (~8 GB), entraría, pero la ficha pide GPU NVIDIA y no habla de MPS."
+  },
+  {
+    "id": "ZhengmingYu/DMAD",
+    "group": "create",
+    "task": "text-to-video",
+    "license": "other (minimax-h3-community-license-agreement)",
+    "mac": "yes",
+    "added": "2026-12-10",
+    "what": "Alumnos destilados que hacen en 1 a 8 pasos lo que su maestro hace en 50: video con audio (MiniMax-H3), video (Wan2.1) e imágenes (SDXL, hasta en un paso).",
+    "why": "Cambia el modelo auxiliar de la destilación DMD por un clasificador de dos cabezas que aprende directo cuánto se aleja el alumno. Del paper: FID 1,04 en un paso en ImageNet-64 y, en MiniMax-H3, la gente prefirió su alumno de 4 pasos al de DMD2 el 79,1% de las veces.",
+    "ideas": [
+      "Comparar en la Mac el SDXL de 1 paso contra el SDXL base de 30 pasos, con la misma semilla (los pesos vienen en .bin: cargarlos con weights_only)"
+    ],
+    "try": "try",
+    "tryWhy": "SDXL en un paso entra holgado y muestra la destilación funcionando sin gastar. En la Mac: Los alumnos de SDXL son un UNet de 5,1 GB que la ficha carga en el pipeline estándar de SDXL de diffusers, que corre en MPS; los de video piden GPU."
+  },
+  {
+    "id": "Gazingstars123/Anima-2.9B",
+    "group": "create",
+    "task": "text-to-image",
+    "license": "circlestone-labs-non-commercial-license (no comercial)",
+    "mac": "yes",
+    "added": "2026-12-10",
+    "what": "Un generador de anime e ilustración que una persona agrandó de 28 a 40 capas (~2,9 B) copiando capas vecinas, y siguió entrenando con 1,7 millones de imágenes.",
+    "why": "Las capas nuevas arrancan con la salida en cero, así que al empezar el modelo es idéntico al original y sólo se entrenan las nuevas: el método de LLaMA Pro, que la ficha cita, llevado a imágenes. Entrenado con Muon en 8 RTX 5080, parte en su propia PC.",
+    "ideas": [
+      "Misma semilla y mismo prompt contra el Anima base, para ver qué agregaron las 12 capas nuevas"
+    ],
+    "try": "try",
+    "tryWhy": "Entra holgado y anda en ComfyUI; es la forma más barata de ver una expansión por capas. En la Mac: La ficha dice que ComfyUI lo soporta oficialmente, y ComfyUI corre en Apple silicon con MPS; el archivo pesa 5,8 GB."
+  },
+  {
+    "id": "Qwen/Qwen-Image-2.1",
+    "group": "create",
+    "task": "text-to-image",
+    "params": 7115124736,
+    "license": "qwen-research (no comercial)",
+    "mac": "unknown",
+    "added": "2026-12-10",
+    "what": "Genera y edita imágenes con un solo modelo de 7 B: también imágenes con fondo transparente (RGBA), recortar un sujeto de una foto y editar con hasta 10 imágenes de referencia.",
+    "why": "La transparencia viene de fábrica en el mismo modelo que edita; las ediciones se marcan con círculos, trazos pintados o máscaras, y reusa la caché del texto y las referencias entre pasos para gastar menos. Imágenes de 2048×2048 en 40 pasos.",
+    "ideas": [
+      "Pedir íconos o stickers con fondo transparente para las interfaces de Cockpit",
+      "Comparar con Ming-Image-Design en un afiche con mucho texto"
+    ],
+    "try": "look",
+    "tryWhy": "Pesa casi el doble de lo que entra; la puerta a la Mac es la turbo cuantizada de Viggle. En la Mac: En bf16 suma ~32 GB (transformador 14,2 + codificador Qwen3-VL-8B 17,5); hay versiones de la comunidad de 4 a 9 GB por pieza para ComfyUI, pero ninguna ficha dice que anden en Apple silicon."
+  },
+  {
+    "id": "Viggle/Qwen-Image-2.1-viggle-turbo",
+    "group": "create",
+    "task": "text-to-image",
+    "params": 7115124736,
+    "license": "qwen-research (no comercial)",
+    "mac": "unknown",
+    "added": "2026-12-10",
+    "what": "Qwen-Image-2.1 destilado por Viggle: genera y edita en 6 pasos en vez de 40, sin guía (CFG).",
+    "why": "Según Viggle, unas 5× más rápido de punta a punta y difícil de distinguir del base en los ejemplos oficiales. Tiene un modo de 9 pasos que apaga el LoRA en los dos últimos y deja terminar al modelo base, para recuperar detalle y texto chico. La ficha admite que 6 pasos está cerca del techo: cada mejora costó algo en otro lado.",
+    "ideas": [
+      "Probar el GGUF Q4_K_M en ComfyUI sobre MPS y medir cuánto tarda una imagen de 1024"
+    ],
+    "try": "look",
+    "tryWhy": "Es la forma más probable de tener Qwen-Image-2.1 en la Mac, pero nadie lo midió ahí. En la Mac: Trae el transformador cuantizado en GGUF Q4_K_M (4,3 GB) para ComfyUI, pero falta el codificador de texto (6 a 9 GB) y la ficha sólo mide en GPU: sus flujos por defecto llegan a ~26 GB."
+  },
+  {
+    "id": "black-forest-labs/flux-3-image-klein",
+    "group": "gpu",
+    "task": "image-to-image",
+    "params": 5548681984,
+    "license": "other (flux-kommunity-license)",
+    "mac": "no",
+    "added": "2026-12-10",
+    "what": "El modelo chico («klein») de FLUX.3 de Black Forest Labs, para generar y editar imágenes.",
+    "why": "La ficha está detrás de un acuerdo, así que sólo se sabe lo de la API: 5,5 B de parámetros, etiquetado para generación y edición, con variantes en fp8 y NVFP4. Fue de lo más votado de la tanda.",
+    "ideas": [
+      "Volver cuando aparezca una versión cuantizada o MLX de la comunidad"
+    ],
+    "try": "look",
+    "tryWhy": "Con la ficha cerrada no se ve qué trae de nuevo; tampoco entra tal cual. En la Mac: En bf16 suma ~20 GB (11,1 del modelo + 8,9 del codificador de texto), por encima del margen; las variantes que trae (fp8r y nvfp4) son formatos de NVIDIA."
+  },
+  {
+    "id": "OpenMOSS-Team/MOSS-Image-SFT",
+    "group": "gpu",
+    "task": "text-to-image",
+    "params": 5082308624,
+    "license": "apache-2.0",
+    "mac": "no",
+    "added": "2026-12-10",
+    "what": "Un generador de 5 B entrenado desde cero para imágenes con mucho texto (inglés y chino) y diagramación precisa: entiende texto libre, etiquetas o un JSON que dice dónde va cada cosa.",
+    "why": "Del resumen del paper: 96,3% de cobertura de texto en su banco de texto largo (LLTB), lo mejor entre modelos abiertos, más un mejorador de prompts agéntico que traduce el pedido a contenido y layout. Apache 2.0, con la base y el SFT publicados.",
+    "ideas": [
+      "Escribir el JSON de layout de una pantalla del wizard y ver si respeta dónde va cada texto"
+    ],
+    "try": "look",
+    "tryWhy": "Interesa el control por JSON, pero no entra en la Mac. En la Mac: En bf16 suma ~27 GB (10,2 del transformador + 16,8 del codificador de texto), sin versión cuantizada, y la ficha pide GPU NVIDIA."
+  },
+  {
+    "id": "inclusionAI/Ming-Image-0.1-Design",
+    "group": "gpu",
+    "task": "text-to-image",
+    "params": 6154901056,
+    "license": "mit",
+    "mac": "no",
+    "added": "2026-12-10",
+    "what": "Un generador de 6 B para diseño: interfaces, infografías y afiches con mucho texto, con salida transparente (RGBA).",
+    "why": "Apunta a diseño de UI/UX, con su propia tabla de posiciones, y viene con «skills» para pasar un diseño a PPT editable. Recomienda sólo 12 pasos y CFG 1. MIT.",
+    "ideas": [
+      "Mirar su galería de interfaces contra lo que dan MOSS-Image y Qwen-Image-2.1"
+    ],
+    "try": "look",
+    "tryWhy": "Toca de cerca el trabajo de UI, pero pide 80 GB. En la Mac: Suma ~53 GB con el modelo multimodal que lee el pedido (34 GB), y la ficha validó una GPU de 80 GB."
+  },
+  {
+    "id": "nvidia/Nemotron-Labs-Image-30B-A3B",
+    "group": "gpu",
+    "task": "text-to-image",
+    "params": 32634904896,
+    "license": "nvidia-license (no comercial)",
+    "mac": "no",
+    "added": "2026-12-10",
+    "what": "Un generador de imágenes autorregresivo (escribe la imagen como tokens, igual que texto) que parte de un modelo de lenguaje, Nemotron 3 Nano: 30 B con 3 B activos.",
+    "why": "Es la pieza raster de «Pixel as Code»: un sistema donde la imagen y lo editable (SVG, HTML, gráficos) comparten el mismo ciclo de generar, renderizar y revisar. Ajustado al final con GRPO. Según NVIDIA, el sistema completo saca 86,0 en BizGenEval contra 83,2 de GPT Image 2.",
+    "ideas": [
+      "Leer cómo el sistema revisa lo que renderiza antes de entregar: sirve para cualquier agente que arma páginas"
+    ],
+    "try": "look",
+    "tryWhy": "No corre acá; vale por la idea de generar, renderizar y revisar. En la Mac: 133 GB de pesos; la ficha usa cuatro H100 de 80 GB con vLLM."
+  },
+  {
+    "id": "IFM/PAN2",
+    "group": "gpu",
+    "task": "image-text-to-video",
+    "params": 29201996992,
+    "license": "apache-2.0",
+    "mac": "no",
+    "added": "2026-12-10",
+    "what": "Un «modelo del mundo»: le das una imagen y acciones en texto y simula en video, hasta 20 s, qué pasaría.",
+    "why": "Un LLM escribe el próximo estado del mundo como descripción estructurada y un difusor de 29 B entrenado desde cero lo pinta. Del paper: 84,5% en su prueba de seis dimensiones de inteligencia física y 34,0% de planes completos; sin cualquiera de las dos mitades, 0%.",
+    "ideas": [
+      "Ver en su galería cómo un agente simula cada plan antes de elegir"
+    ],
+    "try": "look",
+    "tryWhy": "No corre acá, pero la idea de imaginar antes de actuar es nueva y abierta (Apache 2.0). En la Mac: El transformador solo son 67 GB en bf16 y la ficha usa CUDA con flash-attn 4."
+  },
+  {
+    "id": "sand-ai/MAGI-2-preview",
+    "group": "gpu",
+    "task": "image-text-to-video",
+    "params": 114000000000,
+    "license": "apache-2.0",
+    "mac": "no",
+    "added": "2026-12-10",
+    "what": "Genera video de 10 s con su sonido a la vez, desde texto o texto más una imagen, y un segundo modelo lo lleva a 1080p.",
+    "why": "Es una mezcla de expertos de 114 B que activa sólo 6 B por token (MagiMoE): según Sand AI, un camino más barato para escalar video. Apache 2.0.",
+    "ideas": [],
+    "try": "skip",
+    "tryWhy": "Pide un rack de GPUs; alcanza con saber que existe. En la Mac: Son ~307 GB y la ficha pide 8 GPUs Hopper."
+  },
+  {
+    "id": "FrancisRing/Prism",
+    "group": "gpu",
+    "task": "image-to-video",
+    "license": "mit",
+    "mac": "no",
+    "added": "2026-12-10",
+    "what": "Genera video con audio a resolución nativa 2K; lo nuevo es cómo entrenarlo sin que la atención se vuelva impagable.",
+    "why": "Atención dispersa dinámica: parte el video en zonas y a cada una le da bloques de forma distinta según cuánto cambia la imagen y cuánto influye el sonido ahí. Del paper: entrena 2,5× más rápido que con atención completa y con mejor calidad.",
+    "ideas": [],
+    "try": "skip",
+    "tryWhy": "Es para entrenar en clúster; interesa sólo la idea. En la Mac: Cada checkpoint pesa 65 GB y la ficha pide CUDA con FlashAttention."
+  },
+  {
+    "id": "Veda-Sparse/Minimax-H3-T2VA-Veda-8NFE-600Step-Preview",
+    "group": "gpu",
+    "task": "text-to-video",
+    "license": "other (minimax-h3-community)",
+    "mac": "no",
+    "added": "2026-12-10",
+    "what": "Un predictor chico (0,28 GB) que le dice a MiniMax-H3 qué 10% de la atención importa, para saltear el resto.",
+    "why": "No toca los pesos del modelo, así que sirve con cualquier LoRA. Según el autor, hasta 6,8× en atención y 3,1× de punta a punta; el paper midió 5,1× en videos de 10 s a 720p con Waver-12B.",
+    "ideas": [],
+    "try": "skip",
+    "tryWhy": "Acelera un modelo que acá no corre. En la Mac: Es un predictor que se enchufa a MiniMax-H3, que no entra, y usa un kernel de GPU."
+  },
+  {
+    "id": "Lightricks/LTX-2.5-22b-IC-LoRA-Alpha-Gen",
+    "group": "gpu",
+    "task": "video-to-video",
+    "license": "other (ltx-2.x-community-license)",
+    "mac": "no",
+    "added": "2026-12-10",
+    "what": "Un adaptador que convierte el generador de video LTX-2.5 en un recortador: saca la máscara de transparencia (alfa) de un video, sin prompt.",
+    "why": "La ficha está restringida; por sus ejemplos apunta a los casos difíciles de recortar: pelo a contraluz, pelo de perro, humo, fuego, cortinas translúcidas y agua. Usar un generador como recortador es la idea rara.",
+    "ideas": [],
+    "try": "skip",
+    "tryWhy": "Pide el LTX-2.5 entero; queda como curiosidad. En la Mac: Es un adaptador de 1,3 GB sobre LTX-2.5 de 22 B (~44 GB en bf16), sin versión cuantizada en la ficha."
   }
 ]

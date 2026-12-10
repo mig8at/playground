@@ -50,7 +50,9 @@
       "hardware": "datacenter",
       "machine": "TPU de Google.",
       "cheap": "Alpaca (Stanford, 2023) lo hizo sobre LLaMA 7B por menos de 600 dólares: las 52.000 instrucciones las generó un modelo de OpenAI (menos de 500) y el ajuste fueron 3 horas en 8 A100 (menos de 100).",
-      "models": []
+      "models": [
+        "ibm-granite/granite-vision-5.0-4b"
+      ]
     },
     {
       "id": "mixture-of-experts",
@@ -76,7 +78,14 @@
         "thinkingmachines/TML-d24-varloop-research",
         "thinkingmachines/Inkling-2-Mini",
         "Qwen/Qwen4-35B-A3B",
-        "baidu/Unlimited-SVG"
+        "baidu/Unlimited-SVG",
+        "Edge0/Edge0-35B-A3B-preview",
+        "inclusionAI/Ling-3.0-tiny",
+        "LiquidAI/LFM2.5-24B-A2B",
+        "openbmb/MiniCPM-V-4.7-35B-A3B",
+        "nvidia/NVIDIA-Nemotron-3.5-Transcribe-30B-A4B",
+        "nvidia/Nemotron-Labs-Image-30B-A3B",
+        "sand-ai/MAGI-2-preview"
       ]
     },
     {
@@ -138,7 +147,12 @@
       "mac": "MLX trae el ajuste LoRA para Apple Silicon (mlx_lm.lora): se entrena con un JSONL de ejemplos en la Mac.",
       "models": [
         "WLuLi/AlphaAnything",
-        "speridlabs/idol-turbo"
+        "speridlabs/idol-turbo",
+        "jaredpalmer/kev-4b",
+        "Edge0/Edge0-35B-A3B-preview",
+        "IFM/K2-Horizon-7B",
+        "Viggle/Qwen-Image-2.1-viggle-turbo",
+        "Lightricks/LTX-2.5-22b-IC-LoRA-Alpha-Gen"
       ]
     },
     {
@@ -211,7 +225,8 @@
       "models": [
         "apple/dStreamer",
         "ai-forever/OrbitLM-1.8B-Thinking",
-        "ibm-granite/granite-docling-v2-2b"
+        "ibm-granite/granite-docling-v2-2b",
+        "nvidia/Nemotron-Labs-Image-30B-A3B"
       ]
     },
     {
@@ -269,7 +284,12 @@
         "llamaindex/OCRia-nano",
         "davanstrien/ocr-decision-0.8b",
         "qvac/VisionPsy2-490M",
-        "Nanbeige/Nanbeige4.3-3B"
+        "Nanbeige/Nanbeige4.3-3B",
+        "perplexity-ai/pplx-embed-v2-late-0.6b",
+        "software-mansion/Reverb-TTS",
+        "speridlabs/iris-3b",
+        "ZhengmingYu/DMAD",
+        "Viggle/Qwen-Image-2.1-viggle-turbo"
       ]
     },
     {
@@ -301,7 +321,11 @@
         "tencent/OmniEVIE-4B",
         "thinkingmachines/Inkling-2-Mini",
         "sensenova/SenseNova-Loop-9B",
-        "SyzygyResearch/Majorana-1"
+        "SyzygyResearch/Majorana-1",
+        "Edge0/Edge0-35B-A3B-preview",
+        "LoyalAI/Underdog-Saluki-27B-1.0",
+        "openbmb/MiniCPM-V-4.7-35B-A3B",
+        "Viggle/Qwen-Image-2.1-viggle-turbo"
       ],
       "ours": "Qwen3-VL-4B en Q4_K_M acierta 39 de 42 en bin/point; Qwen3-Embedding en Q8_0 sostiene knowledge-search a ~0,34 s por búsqueda."
     },
@@ -347,7 +371,8 @@
       "mac": "llama-server --model-draft <modelo chico>.",
       "models": [
         "apple/dStreamer",
-        "CaryPalmer/Kintsugi-27B"
+        "CaryPalmer/Kintsugi-27B",
+        "IFM/K2-Horizon-7B"
       ],
       "ours": "2026-11-19, en la Mac (24 GB), Qwen3.5-9B Q4_K_M con llama.cpp, temperatura 0, 500 palabras por pedido; sin acelerar: 36,5 tok/s escribiendo código, 36,3 en prosa y 35,5 editando un texto (cambiar una palabra y devolverlo entero). Con un borrador Qwen3.5-0,8B: edición 46,1 (×1,30) pero código 26,6 (×0,73) y prosa 11,5 (×0,32, aceptó 226 de 1.090). En la Mac el borrador comparte el mismo ancho de banda de memoria que el modelo grande: sólo paga cuando acierta casi siempre. En la prosa la salida cambió desde el carácter 333 (lo mismo con MTP): verificar varias palabras juntas hace las cuentas en otro orden y un empate se inclinó para el otro lado; en código y edición salió idéntica."
     },
@@ -371,7 +396,8 @@
         "sahilmahendrakar/Earlybird-29M",
         "lvladikov/Kandinsky-ImageSR-2.0-Prune-2.7B",
         "ibm-granite/granite-docling-v2-2b",
-        "qvac/VisionPsy2-490M"
+        "qvac/VisionPsy2-490M",
+        "software-mansion/Reverb-TTS"
       ],
       "ours": "Es el dictado del chat: 0 errores en 141 palabras en español, a 0,88 s por dictado; le ganó a Whistle y empató con Parakeet."
     },
@@ -415,7 +441,8 @@
       "models": [
         "Qwen/Qwen3-Embedding-0.6B",
         "tencent/OmniEVIE-4B",
-        "ibm-granite/granite-embedding-748m-vision-r2"
+        "ibm-granite/granite-embedding-748m-vision-r2",
+        "google/embeddinggemma-2"
       ]
     },
     {
@@ -461,7 +488,8 @@
         "mistralai/Timestral-5M",
         "amazon/chronos-2",
         "google/timesfm-3.0-pytorch",
-        "amazon/chronos-3-base"
+        "amazon/chronos-3-base",
+        "mistralai/Timestral-209M"
       ],
       "ours": "En Sentinel, Timestral calibró mejor que Chronos (81/90 % contra 72/85 % en sus bandas) y dio 49 avisos contra 68: quedó de default."
     },
@@ -616,7 +644,8 @@
       "mac": "Las arquitecturas híbridas que salieron de esta línea (capas lineales más algunas de atención, como la de Qwen3.5, sobre la que está hecho GS1) ya tienen versiones GGUF para la Mac.",
       "models": [
         "MinimaLabs/KLM-1.6-Chat",
-        "MemTensor/MemT-1.0-Nano"
+        "MemTensor/MemT-1.0-Nano",
+        "inclusionAI/Ling-3.0-tiny"
       ]
     },
     {
@@ -638,7 +667,8 @@
       "models": [
         "tomaarsen/TinyCLIP-39M-PixelArt",
         "jc-builds/CalorieCLIP",
-        "laion/clap2-large-audioxl-s1B"
+        "laion/clap2-large-audioxl-s1B",
+        "google/embeddinggemma-2"
       ]
     },
     {
@@ -658,7 +688,8 @@
       "machine": "Nació en el speedrun de NanoGPT de la comunidad, en 8 GPU H100.",
       "cheap": "El speedrun de NanoGPT es una carrera abierta: quien entrena GPT-2 (124 M) hasta la misma pérdida en menos tiempo, en 8 H100, gana el récord; Muon salió de ahí.",
       "models": [
-        "wushuang98/Direct3D-V3"
+        "wushuang98/Direct3D-V3",
+        "Gazingstars123/Anima-2.9B"
       ]
     },
     {
@@ -752,7 +783,9 @@
       "hardware": "datacenter",
       "machine": "Medido sobre Chinchilla 70 B en un montaje distribuido.",
       "mac": "llama.cpp hace lo mismo: --spec-draft-sampling probabilistic.",
-      "models": []
+      "models": [
+        "openbmb/MiniCPM-V-4.7-35B-A3B"
+      ]
     },
     {
       "id": "medusa",
@@ -844,7 +877,12 @@
       "machine": "El resumen no dice con qué se entrenó.",
       "models": [
         "LiquidAI/d1-Omni-2B",
-        "FunAudioLLM/Qwen-Audio-3.1-Jev-Tiny"
+        "FunAudioLLM/Qwen-Audio-3.1-Jev-Tiny",
+        "jaredpalmer/kev-4b",
+        "AlexWortega/openjev",
+        "harshatheg/Qwen-2.5-1B-RLCD",
+        "LiquidAI/d1-3B",
+        "nineninesix/tyger"
       ]
     },
     {
@@ -1027,7 +1065,8 @@
       "machine": "El resumen no dice con qué se entrenó.",
       "models": [
         "Rhine-AI/basil-1b",
-        "black-forest-labs/flung-8b"
+        "black-forest-labs/flung-8b",
+        "IFM/K2-Horizon-7B"
       ]
     },
     {
@@ -1065,7 +1104,8 @@
       "hardware": "unknown",
       "machine": "El resumen no dice con qué se entrenó.",
       "models": [
-        "tencent/OmniEVIE-4B"
+        "tencent/OmniEVIE-4B",
+        "perplexity-ai/pplx-embed-v2-late-0.6b"
       ]
     },
     {
@@ -1104,6 +1144,140 @@
       "machine": "El resumen no dice con qué se entrenó.",
       "models": [
         "Qwen/Qwen4-35B-A3B"
+      ]
+    },
+    {
+      "id": "moe-expert-streaming",
+      "name": "Expertos desde el disco con ruteo adivinado",
+      "stage": "efficiency",
+      "year": 2026,
+      "who": "Yu Lin y otros",
+      "paper": {
+        "title": "The Other Half of the Memory Wall: Serving 35B MoEs from SSD with Trained Routing Prediction",
+        "url": "https://arxiv.org/abs/2609.18063"
+      },
+      "problem": "Un MoE de 35 B ocupa 19,5 GB a 4 bits: la dispersión baja el cálculo por palabra, pero no los bytes que hay que tener en memoria, y leer del disco llega tarde porque los expertos de la capa siguiente se eligen recién al terminar la anterior.",
+      "idea": "Una cabeza por capa predice el ruteo de la capa siguiente una palabra antes, y esa predicción se usa como el ruteo mismo, así lo que se trae del SSD es justo lo que se usa. Un LoRA sin fusionar recupera la calidad perdida por cuantizar y cambiar el ruteo.",
+      "evidence": "En una sola máquina de 24 GB sirve un MoE de 35 B a 20 tokens/s dentro de 3 GiB de memoria activa, a pocos puntos del original en fp16 en cinco benchmarks públicos.",
+      "hardware": "unknown",
+      "machine": "El resumen no dice con qué se entrenó.",
+      "models": [
+        "Edge0/Edge0-35B-A3B-preview"
+      ]
+    },
+    {
+      "id": "diffusion-augmented-ar",
+      "name": "Difusión para acelerar sin cambiar las respuestas",
+      "stage": "efficiency",
+      "year": 2026,
+      "who": "Subham Sekhar Sahoo y otros",
+      "paper": {
+        "title": "Unlocking Lossless Speedups in LLMs via Discrete Diffusion",
+        "url": "https://arxiv.org/abs/2609.04010"
+      },
+      "problem": "Escribir de a una palabra es lento; los modelos de difusión escriben varias a la vez pero pierden calidad, y la decodificación especulativa necesita un modelo borrador aparte.",
+      "idea": "Separar los pesos en dos: los del modelo normal (siguiente palabra) y unos pesos de difusión livianos, entrenados con una destilación corta, que sacan varias palabras en paralelo de la MISMA distribución del modelo normal. Un muestreador (Ψ-Spec) garantiza que no se pierde calidad.",
+      "evidence": "Hasta 3 veces más rápido que el modelo base y más rendimiento que los mejores métodos especulativos en todos los tamaños de lote; el Uno de 8 B supera a DiffusionGemma de 26 B y a Mercury 2 en herramientas, código y contexto largo.",
+      "hardware": "unknown",
+      "machine": "El resumen no dice con qué se entrenó.",
+      "models": [
+        "IFM/K2-Horizon-7B"
+      ]
+    },
+    {
+      "id": "self-enrolled-speaker-extraction",
+      "name": "Aislar la voz de quien llama con una muestra sacada de la misma llamada",
+      "stage": "use",
+      "year": 2026,
+      "who": "Arbaz Siddiqui",
+      "paper": {
+        "title": "VoxLock (arXiv 2610.40727)",
+        "url": "https://arxiv.org/abs/2610.40727"
+      },
+      "problem": "Un transcriptor escribe todo lo que oye cerca del micrófono, también a otras personas que no son quien llama.",
+      "idea": "Ajustar un modelo de extracción de hablante objetivo para que tome la muestra de voz de la propia llamada, sin inscripción previa, y limpiar el audio antes de transcribir.",
+      "evidence": "En el benchmark de Krisp (265 grabaciones) baja el WER de 23,21 % a 4,95 %; en reuniones AMI, de 42,95 % a 10,63 %; corre en vivo con el 77 % de un hilo de CPU y 24 ms de latencia.",
+      "hardware": "unknown",
+      "machine": "El resumen no dice con qué se entrenó.",
+      "models": [
+        "arbazsiddiqui/voxlock"
+      ]
+    },
+    {
+      "id": "pixel-space-diffusion",
+      "name": "Generar imágenes píxel por píxel, sin VAE",
+      "stage": "architecture",
+      "year": 2026,
+      "who": "Hanqiu Li Cai y otros",
+      "paper": {
+        "title": "Iris-3B: Going Beyond the Latent with Pixel-Space Diffusion Training, Conversion and Fine-Tuning",
+        "url": "https://arxiv.org/abs/2610.09450"
+      },
+      "problem": "Casi todos los generadores trabajan en un espacio comprimido (latente) y un VAE lo pasa a imagen; esa compresión pierde detalle fino.",
+      "idea": "Que el transformador saque directamente los píxeles, con una cabeza que convierte cada parche en píxeles, y entrenarlo desde cero subiendo la resolución de a poco.",
+      "evidence": "Un modelo de 3 B en píxeles iguala a Qwen-Image en OneIG a 1024²; pero, reajustado para profundidad y restauración, no mostró una mejora significativa frente a un modelo latente.",
+      "hardware": "unknown",
+      "machine": "El resumen no dice con qué se entrenó.",
+      "models": [
+        "speridlabs/iris-3b"
+      ]
+    },
+    {
+      "id": "sparse-video-attention",
+      "name": "Atención dispersa para video: calcular sólo lo que importa",
+      "stage": "efficiency",
+      "year": 2026,
+      "who": "Shihao Han y otros",
+      "paper": {
+        "title": "Veda: Scalable Video Diffusion via Distilled Sparse Attention",
+        "url": "https://arxiv.org/abs/2605.30325"
+      },
+      "problem": "En video largo y de alta resolución la atención cuesta el cuadrado del largo y se come casi todo el tiempo de generación.",
+      "idea": "Aprender, destilándolo de la atención completa, qué bloques de la atención pesan de verdad, y saltear el resto con un kernel que convierte esa dispersión en tiempo ahorrado.",
+      "evidence": "En Waver-T2V-12B, para videos de 10 s a 720p: 5,1× más rápido de punta a punta y 10,5× en la atención, que baja de 92% a 50% del costo.",
+      "hardware": "unknown",
+      "machine": "El resumen no dice con qué se entrenó.",
+      "models": [
+        "FrancisRing/Prism",
+        "Veda-Sparse/Minimax-H3-T2VA-Veda-8NFE-600Step-Preview"
+      ]
+    },
+    {
+      "id": "world-model-simulation",
+      "name": "Modelos del mundo: imaginar el resultado antes de actuar",
+      "stage": "architecture",
+      "year": 2026,
+      "who": "PAN Team y otros",
+      "paper": {
+        "title": "PAN 2: Joint Conceptual and Perceptual Modeling Enables World Simulation and Simulative Reasoning",
+        "url": "https://arxiv.org/abs/2611.38268"
+      },
+      "problem": "Un agente que sólo razona en abstracto no puede comprobar qué pasaría en el mundo físico si hace algo.",
+      "idea": "Un LLM predice el próximo estado como descripción estructurada y un modelo de difusión lo convierte en video que se puede contrastar con lo real; el agente simula cada plan y elige el mejor.",
+      "evidence": "84,5% en su prueba de seis dimensiones de inteligencia física y 34,0% de planes completos (75,1% de pasos); sin el LLM o sin el difusor, los planes completos caen a 0%.",
+      "hardware": "unknown",
+      "machine": "El resumen no dice con qué se entrenó.",
+      "models": [
+        "IFM/PAN2"
+      ]
+    },
+    {
+      "id": "block-expansion",
+      "name": "Agrandar un modelo sumándole capas copiadas",
+      "stage": "training",
+      "year": 2024,
+      "who": "Chengyue Wu y otros",
+      "paper": {
+        "title": "LLaMA Pro: Progressive LLaMA with Block Expansion",
+        "url": "https://arxiv.org/abs/2401.02415"
+      },
+      "problem": "Al seguir entrenando un modelo con datos nuevos se olvida de lo que ya sabía.",
+      "idea": "Insertar bloques nuevos entre los existentes y entrenar sólo esos con el corpus nuevo, dejando quietos los originales.",
+      "evidence": "De LLaMA2-7B salió LLaMA Pro-8.3B, que suma programación y matemática sin olvido catastrófico.",
+      "hardware": "unknown",
+      "machine": "El resumen no dice con qué se entrenó.",
+      "models": [
+        "Gazingstars123/Anima-2.9B"
       ]
     }
   ],
