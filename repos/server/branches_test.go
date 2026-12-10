@@ -108,3 +108,36 @@ func TestBranchesMineAndMerged(t *testing.T) {
 		t.Fatalf("terminadas %+v", r.Done)
 	}
 }
+
+// TestBranchesUnpushed: lo que GitHub todavía no tiene de cada rama. Una subida con -u y un commit más (1 sin subir),
+// una subida sin -u y otro commit (se mide contra origin/<rama>), y una que nunca se subió.
+func TestBranchesUnpushed(t *testing.T) {
+	l := newLab(t)
+	l.git(l.mine, "switch", "-q", "-c", "fix/tracked")
+	l.commit(l.mine, "t.txt", "t1\n")
+	l.git(l.mine, "push", "-q", "-u", "origin", "fix/tracked")
+	l.commit(l.mine, "t.txt", "t1\nt2\n")
+	l.git(l.mine, "switch", "-q", "-c", "fix/no-u", "main")
+	l.commit(l.mine, "u.txt", "u1\n")
+	l.git(l.mine, "push", "-q", "origin", "fix/no-u")
+	l.commit(l.mine, "u.txt", "u1\nu2\n")
+	l.commit(l.mine, "u.txt", "u1\nu2\nu3\n")
+	// sigue a origin/main (como las que se sacan con --track) y está subida entera: nada sin subir
+	l.git(l.mine, "switch", "-q", "-c", "fix/tracks-main", "--track", "origin/main")
+	l.commit(l.mine, "m.txt", "m\n")
+	l.git(l.mine, "push", "-q", "origin", "fix/tracks-main")
+	l.git(l.mine, "switch", "-q", "-c", "fix/never", "main")
+	l.commit(l.mine, "n.txt", "n\n")
+	l.git(l.mine, "switch", "-q", "main")
+
+	r := Repo{Name: "mine", Path: l.mine}
+	status(context.Background(), &r)
+	branches(context.Background(), &r, identity{Names: []string{"t"}})
+	got := map[string]Branch{}
+	for _, b := range r.Branches {
+		got[b.Name] = b
+	}
+	if got["fix/tracks-main"].Unpushed != 0 || got["fix/tracks-main"].Unpublished || got["fix/tracked"].Unpushed != 1 || got["fix/no-u"].Unpushed != 2 || !got["fix/never"].Unpublished || got["fix/tracked"].Unpublished {
+		t.Fatalf("sin subir: %+v", got)
+	}
+}

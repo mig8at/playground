@@ -25,18 +25,21 @@ cambia los archivos debajo: antes de mover uno, mirá cuándo se tocó (`git ref
 ## Qué muestra
 
 - **Repositorios** (la barra): los clones de `~/Desktop/CREDITOP/github` (una carpeta con `.git` que es carpeta) más
-  my-tools. Cada uno con su rama (o el commit, si está suelto), `↓N` si su upstream tiene commits que faltan acá
-  (ámbar), `↑N` si hay commits sin subir y `●N` si tiene archivos cambiados. El title de la fila dice el resto: contra
+  my-tools. Cada uno con su base (o el commit, si está suelto), `↑N` en naranja si hay commits sin subir y `↓N` tenue
+  si a su upstream le faltan commits acá. **Sin botones ni marca de «sin commitear»** (Miguel, 2026-12-10: «la
+  herramienta la maneja un CLI por detrás; eso sólo genera ruido»; lo sin commitear ya lo dice el punto naranja).
+  El title de la fila dice el resto, también cuántos archivos hay sin commitear: contra
   qué rama de integración se mide (origin/qa si existe; si no develop, main, master), cuánto le falta de ella y cuándo
   se trajo de GitHub por última vez.
 - **El orden: arriba los repos donde más trabajás** (Miguel, 2026-12-10): primero los que tienen algo tuyo en curso y
-  después, bajo «Sin PRs ni ramas tuyas», los demás; en cada grupo, por cuántos PRs abriste en los últimos 6 meses.
+  después los demás, sin separador; en cada grupo, por cuántos PRs abriste en los últimos 6 meses.
   Medido ese día: playground 376, legacy-backend 148, frontend-monorepo 101, legacy-application 30, infrastructure 16.
-- **El punto dice cómo va tu trabajo en el repo**: **verde**, tenés un PR abierto; **naranja**, ramas tuyas sin mergear
-  que todavía no tienen PR; **gris**, nada tuyo (van al final). Sólo un conflicto o un error lo ponen rojo. Si se puede
-  poner al día lo dicen el ícono de la derecha y las marcas ↓ ↑ ●, no el punto. *(Un rato antes, ese mismo día, el
-  punto era el color de la base —qa naranja, develop azul—; se cambió por esto, y el chip de la base quedó neutro para
-  que el naranja no diga dos cosas.)*
+- **El punto dice cómo va tu trabajo en el repo** (Miguel, 2026-12-10: «que los colores indiquen algo más simple»):
+  **naranja**, hay algo tuyo que todavía no está en un PR al día —archivos sin commitear, commits sin subir, una rama
+  sin PR o con commits que su PR no tiene—; **verde**, tenés PRs abiertos y GitHub tiene todo; **gris**, nada tuyo (van
+  al final). Sólo un conflicto o un error lo ponen rojo. El mismo criterio pinta el punto de cada rama. *(Ese mismo día
+  el punto fue antes el color de la base —qa naranja, develop azul— y después «verde con PR, naranja sin PR»; quedó
+  esto.)*
 - **Tus PRs salen de GitHub** (`server/prs.go`), aparte del escaneo y en caché, también en disco
   (`~/.cache/my-tools/repos-prs.json`): los abiertos con su rama, una consulta GraphQL (~1 s) cada 5 min y al tocar
   «Traer de GitHub»; la cuenta por repo, `gh search prs` (~18 s, pagina) cada 12 h. Si GitHub no contesta, queda lo
@@ -62,10 +65,9 @@ cambia los archivos debajo: antes de mover uno, mirá cuándo se tocó (`git ref
   la base contra la que tiene menos commits propios (una rama de qa tiene contra main sus commits y los de qa que main
   no tiene). El title de la rama dice cuál regla fue.
   - **Plegadas por defecto, como los archivos de una carpeta** (Miguel, 2026-12-10: «que se colapse para que quede
-    más limpio y que por defecto esté todo colapsado»): la flecha a la izquierda del punto las abre, y al lado del
-    nombre va la cuenta de tu trabajo abierto (tus ramas sin mergear más tus PRs abiertos sin rama acá; los PRs de más
-    de 2 meses no cuentan y el title los nombra), que también pliega. Lo abierto queda abierto entre visitas
-    (`repos.expanded` en el localStorage) y mientras filtrás se abren todas. La cuenta sale de `src/work.js`.
+    más limpio y que por defecto esté todo colapsado»): la flecha a la izquierda del punto las abre; sólo la llevan los
+    repos con ramas tuyas o PRs abiertos. Sin cuenta al lado del nombre: la flecha ya dice que hay algo adentro. Lo
+    abierto queda abierto entre visitas (`repos.expanded` en el localStorage) y mientras filtrás se abren todas.
   - **Sólo se listan las TUYAS y SIN MERGEAR** (Miguel, 2026-12-10: «sólo ramas de mi persona… que no se hayan
     mergeado a la rama padre»). Tuya: al menos uno de sus commits sin mergear lleva una de tus firmas (`me` en
     `bases.json`: «Miguel Ochoa» y «mig-creditop», con miguel@, miguel.ochoa@ y el noreply de GitHub). Las de otros no
@@ -73,12 +75,15 @@ cambia los archivos debajo: antes de mover uno, mirá cuándo se tocó (`git ref
   - **Mergeada** es que cada commit suyo ya está en la base: con el mismo hash; con otro (rebase, cherry-pick, squash de
     uno: `git cherry`); o **con su mismo título** —el squash de GitHub le agrega « (#N)», o lista los commits en el
     cuerpo («* título»)—. Medido el 2026-12-10: `fix/CORE-845-delegated-origination-no-fga-on-card` entró por el PR
-    #1562 con cambios y `git cherry` la daba por pendiente. Las mergeadas se cuentan en una línea («32 ya están en qa»,
-    el title las nombra). En caché por commit: ~0,3 s por rama la primera vez, los títulos de la base ~70 ms. No se
+    #1562 con cambios y `git cherry` la daba por pendiente. Las mergeadas no se muestran ni se cuentan (hubo una
+    línea «32 ya están en qa»; Miguel la sacó el mismo día por ruido). En caché por commit: ~0,3 s por rama la primera vez, los títulos de la base ~70 ms. No se
     reconoce un squash cuyo título no coincida con ninguno de la rama. Con eso, en legacy-backend (qa) queda 1 rama de
     33, y en frontend-monorepo (qa) 2 de 14.
-  - Cada rama lleva su punto: verde con PR abierto (y su número, que abre el PR), naranja sin PR. `↑N` son sus commits
-    que no están en la base; a la derecha, la edad de su último commit.
+  - Cada rama lleva su punto: verde con PR abierto y todo subido (con su número, que abre el PR), naranja sin PR o con
+    algo sin subir. `↑N` en naranja es lo que falta subir: sus commits que `origin/<rama>` no tiene, o todos los suyos
+    si la rama nunca se subió. ⚠ Se mide contra `origin/<rama>` y no contra su upstream: una rama sacada con `--track
+    origin/main` sigue a main y su «ahead» son sus commits, subidos o no (medido el 2026-12-10 en legacy-application:
+    ahead 11, 0 sin subir). A la derecha, la edad de su último commit.
   - Debajo, **tus PRs abiertos que no cuelgan de una rama del árbol** (van a otra base, `→ develop`, o la rama no está
     en esta Mac); un clic abre el PR. Los que no se mueven hace más de 2 meses van plegados en una línea («9 PRs
     abiertos sin movimiento hace más de 2 meses», el 2026-12-10 en frontend-monorepo) que se despliega con un clic.
@@ -96,18 +101,9 @@ cambia los archivos debajo: antes de mover uno, mirá cuándo se tocó (`git ref
 - **El editor: el diff del archivo que toques** (`src/DiffView.vue`, `GET /api/file`): lo que sale en rojo y lo que
   entra en verde, con los números de antes y de ahora; un archivo sin cambios se ve entero. Sólo se sirven archivos de
   la rama (la ruta se valida contra su árbol), hasta 2 MB.
-- **A la derecha, un solo ícono que dice si se puede poner al día**, según `sync` (`server/git.go`):
-
-  | ícono | estado | clic |
-  |---|---|---|
-  | ↓ ámbar | `behind`: sólo le faltan commits y nada tuyo choca | la avanza |
-  | ↓ tenue | `current`: al día | trae y vuelve a mirar |
-  | ↑ azul | `ahead` (commits sin subir) · `unpublished` (nunca se subió) | la guía para subir |
-  | ⚠ ámbar | `diverged` · `blocked` (tus cambios chocan con lo que llega) · `gone` (la rama remota se borró) · `detached` | la guía |
-  | ⚠ rojo | `conflict` (conflicto o rebase/mezcla a medias) · `error` | la guía |
-
-  El clic que abre la guía trae antes de GitHub, para que hable de lo que hay ahora. En la banda, «Traer de GitHub» trae
-  todos sin mover ninguna rama.
+- **Poner al día un repo ya no tiene botón** (Miguel, 2026-12-10). Lo sigue haciendo el servidor, que es lo que usaría
+  un CLI: `POST /api/update` (abajo) y el estado `sync` de cada repo (`behind`, `diverged`, `blocked`, `conflict`…,
+  `server/git.go`). En la banda, «Traer de GitHub» trae todos sin mover ninguna rama.
 - **NO se muestran las copias** (los worktrees: una carpeta de github/ cuyo `.git` es un archivo, o los que abre una
   sesión de Claude). Decisión de Miguel (2026-12-10): ensucian la lista y no se trabajan desde acá.
 - **NI los clones de knowledge** (`~/Desktop/CREDITOP/main-clones`): no se trabajan, sólo contextualizan a knowledge/.
@@ -121,12 +117,12 @@ cambia los archivos debajo: antes de mover uno, mirá cuándo se tocó (`git ref
   comando de cada paso para pegar en la consola sin Enter (Miguel sabe poco de git y quiere entender qué se hace). El
   servidor la sigue sirviendo (`server/guide.go`, `GET /api/guide`, con su prueba) y `src/GuideView.vue` sigue en el
   repo, pero la interfaz ya no la usa: el editor es del diff. Para volver a ponerla, un lugar natural es una pestaña
-  del editor o el clic en el ícono ⚠ de la fila.
+  del editor.
 
 ## Poner al día (POST /api/update)
 
 Trae origin y, si la rama sigue a una remota y **sólo** le faltan commits, la avanza con `git merge --ff-only @{u}`: lo
-mismo que un `git pull` que no puede mezclar ni reescribir nada. Si no, no la mueve y dice por qué, en la fila:
+mismo que un `git pull` que no puede mezclar ni reescribir nada. Si no, no la mueve y dice por qué:
 
 | caso | qué hace |
 |---|---|

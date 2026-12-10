@@ -18,12 +18,10 @@
         <input v-model="query" class="input input-sm" placeholder="Filtrar por repo o rama" aria-label="Filtrar por repo o rama" />
       </div>
       <div class="region-body">
-        <template v-for="(r, i) in repos" :key="r.path">
-          <!-- los repos sin nada tuyo (ni PR ni ramas) van al final, debajo de esta línea -->
-          <div v-if="!r.work && (i === 0 || repos[i - 1].work)" class="repos-idle-label">Sin PRs ni ramas tuyas</div>
+        <template v-for="r in repos" :key="r.path">
           <RepoRow :repo="r" :selected="selected === r.path" :expanded="isExpanded(r)" @toggle="toggleExpanded(r.path)"
                    :updating="updating.has(r.path) || fetching === '*'" :result="results[r.path]"
-                   @select="choose(r.path)" @guide="choose(r.path, true)" @update="updateRepo(r.path)" @base="(b) => switchBase(r.path, b)" />
+                   @select="choose(r.path)" @base="(b) => switchBase(r.path, b)" />
           <BranchTree v-if="isExpanded(r)" :repo="r" :active="view.path === r.path ? view.branch : ''" @pick="(b) => pickBranch(r.path, b)" />
         </template>
         <div v-if="!repos.length" class="nav-row muted"><span class="nav-name">{{ loading ? 'Leyendo…' : query ? 'Ninguno coincide' : 'No hay repos' }}</span></div>
@@ -172,31 +170,6 @@ async function fetchRepo(path) {
   } finally {
     fetching.value = ''
     await load(true)
-  }
-}
-
-// Poner al día: trae de GitHub y, si la rama sólo está atrás, avanza (el servidor nunca mezcla ni reescribe).
-const RESULT_TEXT = { updated: 'al día', current: 'ya estaba al día', skipped: 'no se movió', error: 'falló' }
-async function updateRepo(path) {
-  if (updating.value.has(path)) return
-  updating.value = new Set([...updating.value, path])
-  const name = path.split('/').pop()
-  try {
-    const r = await fetch('/api/update', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Repos': '1' }, body: JSON.stringify({ path }) })
-    const d = await r.json()
-    if (!r.ok) throw new Error(d.error || r.status)
-    const u = d.results?.[name] || { result: 'error', detail: 'el servidor no devolvió nada' }
-    results.value = { ...results.value, [path]: u }
-    fetchNote.value = { bad: u.result === 'error', text: `${name}: ${u.detail || RESULT_TEXT[u.result]}` }
-  } catch (e) {
-    results.value = { ...results.value, [path]: { result: 'error', detail: e.message } }
-    fetchNote.value = { bad: true, text: `${name}: no se pudo poner al día (${e.message})` }
-  } finally {
-    const next = new Set(updating.value)
-    next.delete(path)
-    updating.value = next
-    await load(true)
-    if (path === selected.value) loadChanges(true)
   }
 }
 

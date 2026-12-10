@@ -1,21 +1,22 @@
 <!-- Las ramas de trabajo que salieron de la base del repo (qa, lab, develop, main…), colgadas de su fila como
      subcarpetas, con las líneas del árbol (Miguel, 2026-12-10: «si el repo está en qa, que me salgan las ramas en las
-     que estoy trabajando a partir de qa»). Sólo las que tienen algo que todavía no entró a la base, más aquella en la
-     que está el repo; las terminadas se cuentan en la última línea, sin listarlas, para no meter ruido.
+     que estoy trabajando a partir de qa»). Sólo las tuyas que tienen algo que todavía no entró a la base; las ya
+     mergeadas no se muestran ni se cuentan (Miguel, 2026-12-10: «sólo genera ruido»).
      Un clic en una rama muestra sus cambios a la derecha (el árbol del repo) sin cambiar de rama; la que se está mirando
      queda resaltada. Pasarse a ella es el ícono de la barra derecha, que deja `git switch` en la consola.
-     Cada rama lleva un punto: verde si tiene un PR abierto (con su número), naranja si todavía no (Miguel, 2026-12-10).
+     Cada rama lleva un punto: verde si tiene un PR abierto con todo subido (con su número), naranja si no tiene PR o
+     le falta subir algo; ese algo es el número naranja (Miguel, 2026-12-10).
      Al final, tus PRs abiertos de este repo que no cuelgan de una rama de acá (otra base, o sin rama local): un clic
      abre el PR en GitHub. -->
 <template>
-  <ul v-if="repo.branches?.length || repo.done?.length || loosePRs.length" class="branch-tree" :aria-label="`Ramas de ${repo.name} que salieron de ${repo.trunk}`">
+  <ul v-if="repo.branches?.length || loosePRs.length" class="branch-tree" :aria-label="`Ramas de ${repo.name} que salieron de ${repo.trunk}`">
     <li v-for="b in repo.branches" :key="b.name" class="branch-node" :class="{ current: b.current, viewing: b.name === active }" role="button" tabindex="0"
         :title="tip(b)" @click="pick(b)" @keydown.enter="pick(b)">
-      <span class="branch-dot" :class="b.pr ? 'has-pr' : 'no-pr'" aria-hidden="true"></span>
+      <span class="branch-dot" :class="isLocal(b) ? 'no-pr' : 'has-pr'" aria-hidden="true"></span>
       <span class="branch-name mono">{{ b.name }}</span>
       <a v-if="b.pr" class="pr-tag" :href="b.pr.url" target="_blank" rel="noopener" :title="`PR #${b.pr.number} abierto → ${b.pr.base}: ${b.pr.title}`" @click.stop>#{{ b.pr.number }}</a>
       <span v-if="b.gone" class="branch-gone" title="la rama de GitHub ya no existe: casi siempre, se mergeó y se borró">borrada</span>
-      <span v-if="b.pending" class="pill" :title="`${b.pending} ${b.pending === 1 ? 'commit suyo que no está' : 'commits suyos que no están'} en ${repo.trunk}`">↑{{ b.pending }}</span>
+      <span v-if="toPush(b)" class="pill unpushed" :title="pushTip(b)">↑{{ toPush(b) }}</span>
       <span class="branch-age">{{ ago(b.date) }}</span>
     </li>
     <li v-for="pr in shownPRs" :key="'pr' + pr.number" class="branch-node" role="link" tabindex="0" :title="prTip(pr)"
@@ -28,7 +29,6 @@
     </li>
     <li v-if="oldPRs.length && !showOld" class="branch-node done old-prs" role="button" tabindex="0" :title="oldTip"
         @click="showOld = true" @keydown.enter="showOld = true">{{ oldPRs.length }} {{ oldPRs.length === 1 ? 'PR abierto' : 'PRs abiertos' }} sin movimiento hace más de 2 meses</li>
-    <li v-if="repo.done?.length" class="branch-node done" :title="doneTip">{{ repo.done.length }} ya {{ repo.done.length === 1 ? 'está' : 'están' }} en {{ repo.trunk }}</li>
   </ul>
 </template>
 
@@ -40,6 +40,15 @@ const props = defineProps({ repo: { type: Object, required: true }, active: { ty
 const emit = defineEmits(['pick'])
 
 function pick(b) { emit('pick', b.name) }
+
+/* Verde: tiene PR y GitHub tiene todo; naranja: sin PR, o con commits que todavía no subiste (Miguel, 2026-12-10). El
+ * número es lo que falta subir: los commits sin subir, o todos los suyos si la rama nunca se subió. */
+const isLocal = (b) => !b.pr || b.unpushed > 0 || b.unpublished
+const toPush = (b) => (b.unpublished ? b.pending : b.unpushed || 0)
+function pushTip(b) {
+  return b.unpublished ? `la rama nunca se subió: ${b.pending} ${b.pending === 1 ? 'commit' : 'commits'} sólo en esta Mac`
+    : `${b.unpushed} ${b.unpushed === 1 ? 'commit' : 'commits'} sin subir a GitHub`
+}
 
 function ago(iso) {
   const min = Math.round((Date.now() - new Date(iso)) / 60000)
@@ -81,5 +90,4 @@ function prTip(pr) {
 }
 function openPR(pr) { window.open(pr.url, '_blank', 'noopener') }
 
-const doneTip = computed(() => [`Todo lo suyo ya entró a ${props.repo.trunk}:`, ...props.repo.done.map((d) => `  ${d.name}`), '', `Se pueden borrar: git branch -d <rama> (git avisa si tienen algo que no esté en ${props.repo.trunk}).`].join('\n'))
 </script>

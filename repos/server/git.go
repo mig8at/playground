@@ -75,8 +75,8 @@ type Repo struct {
 	Bases    []string `json:"bases,omitempty"`
 	Branches []Branch `json:"branches,omitempty"`
 	Done     []Done   `json:"done,omitempty"` // las de esa base que ya entraron: sólo se cuentan
-	// PRs: tus PRs abiertos en este repo (prs.go); PRCount, cuántos abriste en 6 meses (ordena la lista); Work: "pr" ·
-	// "local" (ramas tuyas sin PR) · "" (nada tuyo): el color del punto.
+	// PRs: tus PRs abiertos en este repo (prs.go); PRCount, cuántos abriste en 6 meses (ordena la lista); Work: "local"
+	// (algo tuyo sin subir o sin PR) · "pr" (PRs abiertos con todo subido) · "" (nada tuyo): el color del punto.
 	PRs     []PR   `json:"prs,omitempty"`
 	PRCount int    `json:"pr_count"`
 	Work    string `json:"work"`

@@ -1,24 +1,18 @@
-<!-- Una fila de la barra: el repo, su rama y lo que hay que saber de un vistazo —atrasado, adelantado, con cambios—.
-     Un clic la elige: el editor muestra su estado y abajo se abre (o se trae) su consola. A la derecha, un solo ícono
-     que dice si se puede poner al día (Miguel, 2026-12-10):
-       ↓ ámbar   se puede: un clic la avanza          ↓ tenue   al día: un clic trae y vuelve a mirar
-       ↑         hay commits por subir: un clic abre la guía
-       ⚠         no se puede (se separó, tus cambios chocan, conflicto, sin rama…): un clic abre la guía en el editor -->
+<!-- Una fila de la barra: el repo, su base y lo que hay sin subir. Un clic la elige: a la derecha los cambios de su
+     rama y abajo su consola. Sin botones (Miguel, 2026-12-10: «lo maneja un CLI por detrás; el botón sólo genera
+     ruido»): el punto y los números en naranja dicen lo que importa. -->
 <template>
   <div class="nav-row repo-row" :class="{ on: selected }" role="button" tabindex="0" :title="tooltip"
        @click="$emit('select')" @keydown.enter="$emit('select')">
     <!-- Las ramas del repo se pliegan como los archivos de una carpeta (Miguel, 2026-12-10): plegadas por defecto, la
-         flecha (o la cuenta) las abre. La cuenta son tus ramas sin mergear más tus PRs abiertos sin rama acá. -->
-    <button v-if="work.total || work.old || repo.done?.length" type="button" class="repo-toggle" :aria-expanded="expanded"
+         flecha las abre. Sin cuenta al lado: la flecha ya dice que hay algo adentro. -->
+    <button v-if="work.total || work.old" type="button" class="repo-toggle" :aria-expanded="expanded"
             :title="expanded ? 'Plegar las ramas' : 'Ver las ramas'" :aria-label="`${expanded ? 'Plegar' : 'Ver'} las ramas de ${repo.name}`"
             @click.stop="$emit('toggle')"><span class="ui-icon" data-icon="chevron" aria-hidden="true"></span></button>
     <span v-else class="repo-toggle" aria-hidden="true"></span>
     <span class="dot" :class="tone" :title="workText" aria-hidden="true"></span>
     <span class="repo-text">
-      <span class="repo-name-line">
-        <span class="repo-name">{{ repo.name }}</span>
-        <span v-if="work.total" class="branch-count" :title="workCountText" @click.stop="$emit('toggle')">{{ work.total }}</span>
-      </span>
+      <span class="repo-name">{{ repo.name }}</span>
       <!-- La base del repo (la rama de la que se sacan las de trabajo), con su selector: el círculo lleno es la elegida
            (Miguel, 2026-12-10). Elegir otra CAMBIA el repo a esa base y la pone al día (POST /api/base), sin perder
            nada: si algo lo traba, no lo toca y lo dice en la fila. -->
@@ -48,13 +42,10 @@
       <span v-else-if="result" class="repo-result" :class="result.result" :title="result.detail">{{ resultText }}</span>
     </span>
     <span class="pills">
-      <span v-if="repo.behind" class="pill warn" :title="`${repo.behind} commits de ${repo.upstream} que faltan acá`">↓{{ repo.behind }}</span>
-      <span v-if="repo.ahead" class="pill" :title="`${repo.ahead} commits sin subir a ${repo.upstream}`">↑{{ repo.ahead }}</span>
-      <span v-if="dirty" class="pill info" :title="dirtyText">●{{ dirty }}</span>
-    </span>
-    <span class="repo-actions">
-      <button type="button" class="region-action" :class="action.tone" :disabled="updating" :title="action.title" :aria-label="`${action.label} ${repo.name}`"
-              @click.stop="$emit(action.emit)"><span class="ui-icon" :class="{ spin: updating }" :data-icon="updating ? 'refresh' : action.icon" aria-hidden="true"></span></button>
+      <!-- Los commits sin subir, en naranja; lo que falta traer, tenue. Lo sin commitear no lleva marca: lo dice el punto
+           naranja (Miguel, 2026-12-10), y el title de la fila lo detalla. -->
+      <span v-if="repo.behind" class="pill" :title="`${repo.behind} commits de ${repo.upstream} que faltan acá`">↓{{ repo.behind }}</span>
+      <span v-if="repo.ahead" class="pill unpushed" :title="`${repo.ahead} commits sin subir a ${repo.upstream}`">↑{{ repo.ahead }}</span>
     </span>
   </div>
 </template>
@@ -64,17 +55,9 @@ import { computed, onBeforeUnmount, ref } from 'vue'
 import { openWork } from './work.js'
 
 const props = defineProps({ repo: { type: Object, required: true }, selected: Boolean, updating: Boolean, result: Object, expanded: Boolean })
-const emit = defineEmits(['select', 'update', 'guide', 'base', 'toggle'])
+const emit = defineEmits(['select', 'base', 'toggle'])
 
 const work = computed(() => openWork(props.repo))
-const workCountText = computed(() => {
-  const w = work.value
-  const parts = []
-  if (w.branches) parts.push(`${w.branches} ${w.branches === 1 ? 'rama tuya' : 'ramas tuyas'} sin mergear`)
-  if (w.prs) parts.push(`${w.prs} ${w.prs === 1 ? 'PR abierto' : 'PRs abiertos'} sin rama acá`)
-  if (w.old) parts.push(`(y ${w.old} ${w.old === 1 ? 'PR viejo' : 'PRs viejos'}, sin movimiento hace más de 2 meses)`)
-  return parts.join(' · ') + `\nclic: ${props.expanded ? 'plegarlas' : 'verlas'}`
-})
 
 // El selector de base: se abre con el chip y se cierra con cualquier otro clic.
 const open = ref(false)
@@ -97,28 +80,9 @@ const dirtyText = computed(() => {
   return [r.changed && `${r.changed} modificados`, r.untracked && `${r.untracked} nuevos sin seguir`, r.conflicts && `${r.conflicts} en conflicto`].filter(Boolean).join(' · ')
 })
 
-// Por qué no se puede, en una línea (el title del ícono; el detalle, en la guía del editor).
-const BLOCKED = {
-  diverged: 'tu rama y GitHub se separaron (tenés commits propios y te faltan otros)',
-  blocked: 'archivos que cambiaste sin commitear también cambian en lo que llega',
-  conflict: 'hay un conflicto sin resolver',
-  detached: 'está en un commit suelto, sin rama',
-  gone: 'la rama de GitHub ya no existe (¿se mergeó?)',
-  error: 'no se pudo leer el repo',
-}
-
-// El ícono de la derecha según si se puede poner al día.
-const action = computed(() => {
-  const r = props.repo
-  if (r.sync === 'behind') return { icon: 'bottom', tone: 'due', emit: 'update', label: 'Poner al día', title: `Poner al día: avanzar ${r.branch} ${r.behind} commits hasta ${r.upstream} (nunca mezcla ni borra nada)` }
-  if (r.sync === 'ahead' || r.sync === 'unpublished') return { icon: 'upload', tone: 'push', emit: 'guide', label: 'Cómo subir', title: r.sync === 'ahead' ? `Tenés ${r.ahead} commits sin subir: no hay nada que traer. Clic: cómo subirlos` : 'La rama nunca se subió. Clic: cómo subirla' }
-  if (BLOCKED[r.sync]) return { icon: 'alert', tone: r.sync === 'conflict' || r.sync === 'error' ? 'stop' : 'due', emit: 'guide', label: 'Por qué no se puede poner al día', title: `No se puede poner al día: ${BLOCKED[r.sync]}. Clic: el paso a paso` }
-  return { icon: 'bottom', tone: '', emit: 'update', label: 'Traer y revisar', title: 'Al día. Clic: traer de GitHub y volver a mirar (si llegó algo, avanza)' }
-})
-
-/* El punto dice cómo va TU trabajo en el repo (Miguel, 2026-12-10): verde, un PR tuyo abierto; naranja, ramas tuyas
- * sin mergear que todavía no tienen PR; gris, nada tuyo (esos van al final de la lista). Un conflicto o un error lo
- * ponen rojo. Si se puede poner al día lo dicen el ícono de la derecha y las marcas ↓ ↑ ●. */
+/* El punto dice cómo va TU trabajo en el repo (Miguel, 2026-12-10): naranja, hay algo tuyo que no está en un PR al día
+ * (sin commitear, sin subir, una rama sin PR); verde, tus PRs abiertos tienen todo; gris, nada tuyo (al final de la
+ * lista). Un conflicto o un error lo ponen rojo. */
 const tone = computed(() => {
   const s = props.repo.sync
   if (s === 'conflict' || s === 'error') return 'bad'
@@ -127,8 +91,8 @@ const tone = computed(() => {
 const workText = computed(() => {
   const r = props.repo
   const n = r.prs?.length || 0
-  if (r.work === 'pr') return `${n} ${n === 1 ? 'PR tuyo abierto' : 'PRs tuyos abiertos'}`
-  if (r.work === 'local') return 'ramas tuyas sin PR todavía'
+  if (r.work === 'pr') return `${n} ${n === 1 ? 'PR tuyo abierto' : 'PRs tuyos abiertos'}, con todo subido`
+  if (r.work === 'local') return 'trabajo local: algo sin commitear, sin subir o sin PR'
   return 'nada tuyo en curso'
 })
 

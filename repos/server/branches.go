@@ -23,7 +23,17 @@ type Branch struct {
 	Date     string `json:"date"`               // su último commit
 	How      string `json:"how"`                // cómo se supo su base: upstream · name · history
 	PR       *PR    `json:"pr,omitempty"`       // su PR abierto, si tiene
+	// Unpushed: sus commits que GitHub no tiene, contra origin/<rama> (no contra su upstream: una rama sacada con
+	// --track origin/main sigue a main, y su «ahead» son sus commits, estén subidos o no; medido el 2026-12-10 con
+	// feature/branch-payment-registration de legacy-application: ahead 11 de main, 0 sin subir). Unpublished: la rama
+	// no está en GitHub. Con cualquiera de los dos, o sin PR, la rama va en naranja.
+	Unpushed    int  `json:"unpushed,omitempty"`
+	Unpublished bool `json:"unpublished,omitempty"`
 }
+
+// local: hay trabajo de esta rama que todavía no está en un PR al día (Miguel, 2026-12-10: el naranja es «se está
+// trabajando todavía en local»; el verde, un PR abierto con todo subido).
+func (b Branch) local() bool { return b.PR == nil || b.Unpushed > 0 || b.Unpublished }
 
 // Done son las ramas de la base cuyo trabajo ya entró a ella (no se listan: Miguel, «que no genere ruido»).
 type Done struct {
@@ -159,6 +169,11 @@ func branches(ctx context.Context, r *Repo, me identity) {
 		}
 		if !mine {
 			continue
+		}
+		if n, err := gitOut(ctx, r.Path, "rev-list", "--count", "refs/remotes/origin/"+rw.Name+".."+rw.sha); err == nil {
+			rw.Branch.Unpushed, _ = strconv.Atoi(n)
+		} else {
+			rw.Branch.Unpublished = true
 		}
 		r.Branches = append(r.Branches, rw.Branch)
 	}

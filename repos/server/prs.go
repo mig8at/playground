@@ -206,7 +206,7 @@ func prKey(remote string) string {
 }
 
 /* applyPRs le pone a cada repo sus PRs abiertos (a cada rama del árbol, el suyo), cuántos abriste, y su estado de
- * trabajo (Work): "pr" si hay un PR abierto, "local" si hay ramas tuyas sin mergear y sin PR, "" si nada. Y los ordena:
+ * trabajo (Work): "local" si hay algo tuyo sin subir o sin PR, "pr" si tus PRs abiertos tienen todo, "" si nada. Y los ordena:
  * primero los que tienen algo tuyo, por cuántos PRs abriste; al final, los demás. */
 func applyPRs(repos []Repo, snap prSnapshot) {
 	for i := range repos {
@@ -224,11 +224,18 @@ func applyPRs(repos []Repo, snap prSnapshot) {
 				}
 			}
 		}
+		/* El color (Miguel, 2026-12-10, «que los colores indiquen algo más simple»): naranja si hay algo tuyo que no
+		 * está en un PR al día —archivos sin commitear, commits sin subir, una rama sin PR o con commits que su PR no
+		 * tiene—; verde si tenés PRs abiertos y todo está subido; gris si no hay nada tuyo. */
+		local := r.Changed+r.Untracked > 0 || r.Ahead > 0
+		for _, b := range r.Branches {
+			local = local || b.local()
+		}
 		switch {
+		case local:
+			r.Work = "local"
 		case len(r.PRs) > 0:
 			r.Work = "pr"
-		case len(r.Branches) > 0:
-			r.Work = "local"
 		}
 	}
 	sort.SliceStable(repos, func(i, j int) bool {
