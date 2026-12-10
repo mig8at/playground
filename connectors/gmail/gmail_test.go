@@ -53,3 +53,33 @@ func TestHTMLOnlyMailBecomesReadableText(t *testing.T) {
 		t.Fatalf("se perdió el texto: %q", got)
 	}
 }
+
+func TestAttachmentsSkipInlineImagesAndHeadersAreRead(t *testing.T) {
+	type hdr = struct {
+		Name  string `json:"name"`
+		Value string `json:"value"`
+	}
+	r := rawMessage{ID: "m2", InternalDate: "1794595059000"}
+	r.Payload.MimeType = "multipart/mixed"
+	r.Payload.Headers = []hdr{{"Message-ID", "<b@x>"}, {"In-Reply-To", "<a@x>"}, {"References", "<z@x> <a@x>"}}
+	body := part{MimeType: "text/plain"}
+	body.Body.Data = b64("Adjunto el contrato")
+	pdf := part{PartID: "1", MimeType: "application/pdf", Filename: "MPA.pdf"}
+	pdf.Body.AttachmentID, pdf.Body.Size = "att-1", 271451
+	logo := part{PartID: "2", MimeType: "image/png", Filename: "logo.png", Headers: []hdr{{"Content-ID", "<logo>"}, {"Content-Disposition", "inline"}}}
+	logo.Body.AttachmentID = "att-2"
+	txt := part{PartID: "3", MimeType: "text/plain", Filename: "notas.txt"}
+	txt.Body.Data = b64("no soy el cuerpo")
+	r.Payload.Parts = []part{body, pdf, logo, txt}
+
+	m := parse(r, true)
+	if m.Body != "Adjunto el contrato" {
+		t.Errorf("un .txt adjunto no es el cuerpo: %q", m.Body)
+	}
+	if m.MessageID != "<b@x>" || m.InReplyTo != "<a@x>" || len(m.References) != 2 {
+		t.Errorf("cabeceras de respuesta: %+v", m)
+	}
+	if len(m.Attachments) != 2 || m.Attachments[0].Filename != "MPA.pdf" || m.Attachments[0].Size != 271451 || m.Attachments[1].Filename != "notas.txt" {
+		t.Errorf("adjuntos (sin el logo incrustado): %+v", m.Attachments)
+	}
+}

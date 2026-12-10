@@ -26,8 +26,9 @@ import (
 )
 
 type app struct {
-	store  *store
-	digest *digester
+	store     *store
+	digest    *digester
+	translate *translator
 
 	mu        sync.Mutex
 	client    *gmail.Client
@@ -114,6 +115,10 @@ func (a *app) read(notify bool) error {
 		}
 		a.store.setThreads(threads)
 		for _, m := range a.store.update(w.ID, w.Query, msgs, time.Now()) {
+			// Lo nuevo se traduce de fondo: al abrir la conversación ya está en español.
+			if a.translate != nil {
+				a.translate.enqueue(m.ThreadID)
+			}
 			if notify {
 				if err := notice(w, m, threads[m.ThreadID]); err != nil {
 					log.Printf("correo: el aviso de %s no salió: %v", m.ID, err)
@@ -281,7 +286,8 @@ func main() {
 	if err != nil {
 		log.Fatal(err)
 	}
-	a := &app{store: st, digest: newDigester(filepath.Join(root, "correo", ".data")), bodies: map[string]gmail.Message{}}
+	data := filepath.Join(root, "correo", ".data")
+	a := &app{store: st, digest: newDigester(data), translate: newTranslator(data), bodies: map[string]gmail.Message{}}
 	if *once {
 		exitOn(a.pass(false))
 		o := a.overview(*every)
@@ -314,6 +320,7 @@ func main() {
 	if err != nil {
 		log.Fatal(err)
 	}
+	go a.translate.work(a.gmailClient)
 	go func() {
 		for {
 			if err := a.pass(true); err != nil {
@@ -337,41 +344,18 @@ func main() {
 		}
 		writeJSON(w, http.StatusOK, m)
 	})
-	// GET /api/thread/{hilo} — la conversación entera, en orden: cada mensaje con su texto (sin lo citado de la
-	// respuesta anterior) y si lo escribiste vos.
+	// GET /api/thread/{hilo} — la conversación como chat (chat.go): cada mensaje con lo que dijo quien lo escribió, a
+	// qué responde, sus adjuntos, el reenvío desenvuelto y la traducción guardada; `pending` son los ids que todavía no
+	// tienen traducción. POST /api/thread/{hilo}/translate los traduce (unos segundos) y devuelve lo mismo, completo.
 	mux.HandleFunc("GET /api/thread/{thread}", func(w http.ResponseWriter, r *http.Request) {
-		id := r.PathValue("thread")
-		if !threadIDRe.MatchString(id) {
-			fail(w, http.StatusBadRequest, fmt.Errorf("id de hilo inválido"))
-			return
-		}
-		c, err := a.gmailClient()
-		if err != nil {
-			fail(w, http.StatusBadGateway, err)
-			return
-		}
-		ctx, cancel := ctxTimeout(time.Minute)
-		defer cancel()
-		msgs, err := c.ThreadFull(ctx, id)
-		if err != nil {
-			fail(w, http.StatusBadGateway, err)
-			return
-		}
-		type turn struct {
-			gmail.Message
-			Mine bool `json:"mine"`
-		}
-		me := strings.ToLower(c.Email())
-		out := make([]turn, 0, len(msgs))
-		for _, m := range msgs {
-			m.Body = strings.TrimSpace(cleanQuoted(m.Body))
-			if m.Body == "" {
-				m.Body = m.Snippet
-			}
-			out = append(out, turn{Message: m, Mine: me != "" && strings.Contains(strings.ToLower(m.From), me)})
-		}
-		writeJSON(w, http.StatusOK, map[string]any{"threadId": id, "url": threadURL(c.Email(), id), "messages": out})
+		a.serveThread(w, r.PathValue("thread"), false)
 	})
+	mux.HandleFunc("POST /api/thread/{thread}/translate", func(w http.ResponseWriter, r *http.Request) {
+		a.serveThread(w, r.PathValue("thread"), true)
+	})
+	// GET /api/attachments/{correo}/{n}[?download=1] — el adjunto n del correo, por `messages.attachments.get` (el
+	// mismo permiso de sólo lectura). Se abre en el navegador; con download=1, se baja.
+	mux.HandleFunc("GET /api/attachments/{message}/{n}", a.serveAttachment)
 	// GET /api/digest/{hilo}[?refresh=1] — el desglose del hilo en español (digest.go): el guardado si el hilo no
 	// cambió; si no, lo arma Gemini (unos segundos).
 	mux.HandleFunc("GET /api/digest/{thread}", func(w http.ResponseWriter, r *http.Request) {

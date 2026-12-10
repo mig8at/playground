@@ -289,16 +289,36 @@ type Message struct {
 	Snippet  string    `json:"snippet"`
 	Body     string    `json:"body,omitempty"` // texto; sólo con Get(…, true)
 	Labels   []string  `json:"labels,omitempty"`
+	// Para armar la conversación: el Message-ID del correo y a cuál responde (In-Reply-To, References). Sólo con el
+	// cuerpo (format=full); con metadata no se piden.
+	MessageID   string       `json:"messageId,omitempty"`
+	InReplyTo   string       `json:"inReplyTo,omitempty"`
+	References  []string     `json:"references,omitempty"`
+	Attachments []Attachment `json:"attachments,omitempty"` // sólo con el cuerpo
+}
+
+// Attachment es un archivo adjunto: se baja con Client.Attachment(id del mensaje, ID). Las imágenes incrustadas en el
+// HTML (con Content-ID y sin nombre) no cuentan: son el logo de la firma, no algo que te mandaron.
+type Attachment struct {
+	ID       string `json:"id"`
+	PartID   string `json:"partId"`
+	Filename string `json:"filename"`
+	MimeType string `json:"mimeType"`
+	Size     int    `json:"size"`
 }
 
 type part struct {
+	PartID   string `json:"partId"`
 	MimeType string `json:"mimeType"`
+	Filename string `json:"filename"`
 	Headers  []struct {
 		Name  string `json:"name"`
 		Value string `json:"value"`
 	} `json:"headers"`
 	Body struct {
-		Data string `json:"data"`
+		Data         string `json:"data"`
+		AttachmentID string `json:"attachmentId"`
+		Size         int    `json:"size"`
 	} `json:"body"`
 	Parts []part `json:"parts"`
 }
@@ -314,7 +334,7 @@ type rawMessage struct {
 
 // Get lee un mensaje. Con `body`, también su texto (el text/plain, o el HTML pasado a texto).
 func (c *Client) Get(ctx context.Context, id string, body bool) (Message, error) {
-	v := url.Values{"format": {"metadata"}, "metadataHeaders": {"From", "To", "Cc", "Subject", "Date"}}
+	v := url.Values{"format": {"metadata"}, "metadataHeaders": {"From", "To", "Cc", "Subject", "Date", "Message-ID", "In-Reply-To", "References"}}
 	if body {
 		v = url.Values{"format": {"full"}}
 	}
@@ -337,6 +357,12 @@ func parse(r rawMessage, body bool) Message {
 			m.Cc = h.Value
 		case "subject":
 			m.Subject = h.Value
+		case "message-id":
+			m.MessageID = strings.TrimSpace(h.Value)
+		case "in-reply-to":
+			m.InReplyTo = strings.TrimSpace(h.Value)
+		case "references":
+			m.References = strings.Fields(h.Value)
 		}
 	}
 	var ms int64
@@ -349,13 +375,80 @@ func parse(r rawMessage, body bool) Message {
 		} else {
 			m.Body = htmlToText(find(r.Payload, "text/html"))
 		}
+		m.Attachments = attachments(r.Payload, nil)
 	}
 	return m
 }
 
+// attachments junta los adjuntos de verdad: partes con nombre de archivo y un attachmentId (o datos en línea).
+func attachments(p part, out []Attachment) []Attachment {
+	if p.Filename != "" && (p.Body.AttachmentID != "" || p.Body.Data != "") && !inlineImage(p) {
+		out = append(out, Attachment{ID: p.Body.AttachmentID, PartID: p.PartID, Filename: p.Filename, MimeType: p.MimeType, Size: p.Body.Size})
+	}
+	for _, sub := range p.Parts {
+		out = attachments(sub, out)
+	}
+	return out
+}
+
+// inlineImage: una imagen incrustada en el cuerpo (Content-Disposition: inline con Content-ID), como un logo.
+func inlineImage(p part) bool {
+	var disp, cid string
+	for _, h := range p.Headers {
+		switch strings.ToLower(h.Name) {
+		case "content-disposition":
+			disp = strings.ToLower(h.Value)
+		case "content-id":
+			cid = h.Value
+		}
+	}
+	return strings.HasPrefix(p.MimeType, "image/") && cid != "" && !strings.HasPrefix(disp, "attachment")
+}
+
+// Attachment baja un adjunto (Gmail `messages.attachments.get`, con el mismo permiso de sólo lectura). Si el adjunto
+// vino en línea (sin attachmentId), lo saca del mensaje por su partId.
+func (c *Client) Attachment(ctx context.Context, messageID string, a Attachment) ([]byte, error) {
+	var data string
+	if a.ID != "" {
+		var r struct {
+			Data string `json:"data"`
+		}
+		if err := c.getJSON(ctx, "/messages/"+url.PathEscape(messageID)+"/attachments/"+url.PathEscape(a.ID), nil, &r); err != nil {
+			return nil, err
+		}
+		data = r.Data
+	} else {
+		var r rawMessage
+		if err := c.getJSON(ctx, "/messages/"+url.PathEscape(messageID), url.Values{"format": {"full"}}, &r); err != nil {
+			return nil, err
+		}
+		data = partData(r.Payload, a.PartID)
+		if data == "" {
+			return nil, errors.New("el adjunto no está en el mensaje")
+		}
+	}
+	b, err := base64.URLEncoding.DecodeString(data)
+	if err != nil {
+		b, err = base64.RawURLEncoding.DecodeString(data)
+	}
+	return b, err
+}
+
+func partData(p part, id string) string {
+	if p.PartID == id {
+		return p.Body.Data
+	}
+	for _, sub := range p.Parts {
+		if d := partData(sub, id); d != "" {
+			return d
+		}
+	}
+	return ""
+}
+
 // find devuelve el primer cuerpo del tipo pedido, recorriendo las partes.
 func find(p part, mime string) string {
-	if p.MimeType == mime && p.Body.Data != "" {
+	if p.MimeType == mime && p.Body.Data != "" && p.Filename == "" { // un .txt adjunto no es el cuerpo
 		b, err := base64.URLEncoding.DecodeString(p.Body.Data)
 		if err != nil {
 			b, _ = base64.RawURLEncoding.DecodeString(p.Body.Data)
@@ -381,7 +474,7 @@ func (c *Client) ThreadFull(ctx context.Context, id string) ([]Message, error) {
 }
 
 func (c *Client) thread(ctx context.Context, id string, body bool) ([]Message, error) {
-	v := url.Values{"format": {"metadata"}, "metadataHeaders": {"From", "To", "Cc", "Subject", "Date"}}
+	v := url.Values{"format": {"metadata"}, "metadataHeaders": {"From", "To", "Cc", "Subject", "Date", "Message-ID", "In-Reply-To", "References"}}
 	if body {
 		v = url.Values{"format": {"full"}}
 	}

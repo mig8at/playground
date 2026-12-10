@@ -123,25 +123,11 @@ func (d *digester) get(c *gmail.Client, thread string, force bool) (Digest, erro
 	return g, nil
 }
 
-// Lo citado de una respuesta («> …», «On … wrote:» y lo que sigue) se saca: ya está en el mensaje anterior del hilo.
-var (
-	quoteHeadRe = regexp.MustCompile(`(?m)^(On .{5,200} wrote:|El .{5,200} escribió:|-----Original Message-----)\s*$`)
-	quotedRe    = regexp.MustCompile(`(?m)^>.*$\n?`)
-)
-
 // maxBody: lo que se manda de cada mensaje. Un hilo reenviado puede traer meses de historia adentro.
 const maxBody = 6000
 
-// cleanQuoted saca lo citado de una respuesta, sin cortar el largo: es lo que se muestra en la conversación.
-func cleanQuoted(s string) string {
-	if loc := quoteHeadRe.FindStringIndex(s); loc != nil {
-		s = s[:loc[0]]
-	}
-	return quotedRe.ReplaceAllString(s, "")
-}
-
 func cleanBody(s string) string {
-	s = strings.TrimSpace(cleanQuoted(s))
+	s = ownRaw(s) // sólo lo que dijo quien escribió (chat.go): sin lo citado, la firma ni el historial del ticket
 	if r := []rune(s); len(r) > maxBody {
 		s = string(r[:maxBody]) + "\n[… sigue]"
 	}
@@ -178,7 +164,7 @@ func digest(thread string, msgs []gmail.Message, me string) (Digest, error) {
 		turns[i] = Turn{ID: m.ID, From: m.From, Mine: mine, Date: m.Date}
 		fmt.Fprintf(&b, "=== Mensaje %d · de %s (%s) · %s ===\n%s\n\n", i, m.From, who, m.Date.Format("2006-01-02 15:04"), cleanBody(m.Body))
 	}
-	raw, model, err := askClaude(b.String())
+	raw, model, err := askClaude(b.String(), claudeModel())
 	if err != nil {
 		return Digest{}, err
 	}
@@ -261,7 +247,7 @@ func claudeBinary() (string, error) {
 // askClaude corre `claude -p` con el texto por stdin y devuelve lo que contestó. Desde una carpeta neutra (sin el
 // CLAUDE.md ni los hooks de my-tools), sin herramientas ni MCP, y sin las variables de una sesión de Claude Code
 // anfitriona (como hace Jarvis: con ellas el hijo se cree parte de esa sesión y falla la autenticación).
-func askClaude(prompt string) (string, string, error) {
+func askClaude(prompt, model string) (string, string, error) {
 	bin, err := claudeBinary()
 	if err != nil {
 		return "", "", err
@@ -270,7 +256,6 @@ func askClaude(prompt string) (string, string, error) {
 	_ = os.MkdirAll(dir, 0o700)
 	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Minute)
 	defer cancel()
-	model := claudeModel()
 	cmd := exec.CommandContext(ctx, bin, "-p", "--output-format", "json", "--model", model,
 		"--tools", "", "--strict-mcp-config", "--disable-slash-commands")
 	cmd.Dir = dir
