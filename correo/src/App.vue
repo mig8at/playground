@@ -82,6 +82,12 @@ async function loadChat(key) {
   } catch (e) { openError.value = e.message } finally { threadLoading.value = false }
 }
 let digestPoll = null
+// Tocar un mensaje (no un enlace ni un botón, ni al seleccionar texto) lleva el desglose de su conversación a la derecha.
+function pickThread(m, ev) {
+  if (ev.target.closest('a, button') || String(window.getSelection?.() || '')) return
+  digestPick.value = m.threadId
+  auxTab.value = 'digest'
+}
 
 // LO QUE ESPERA ALGO TUYO: los mensajes de ellos que te piden algo y nadie contestó (lo juzga el desglose; server/
 // chat_api.go). Van con el borde naranja; el contador de la subbanda lleva de uno en uno, y «Ya está» los apaga.
@@ -149,26 +155,18 @@ function dayLabel(iso) {
   if (d.toDateString() === yesterday.toDateString()) return 'Ayer'
   return d.toLocaleDateString('es-CO', { weekday: 'long', day: 'numeric', month: 'long', year: d.getFullYear() === now.getFullYear() ? undefined : 'numeric' })
 }
-// Los renglones del chat: separador de día; en la línea de tiempo, el asunto cada vez que se pasa a otro hilo; y los
-// mensajes seguidos de la misma persona en el mismo hilo, con menos de 10 minutos entre uno y otro, juntos (el nombre
-// sólo en el primero), como en WhatsApp.
+// Los renglones del chat: separador de día y los mensajes seguidos de la misma persona en el mismo hilo, con menos de
+// 10 minutos entre uno y otro, juntos (el nombre sólo en el primero), como en WhatsApp. Sin el asunto de cada hilo: era
+// ruido (Miguel, 2026-12-10); el de un mensaje se ve al tocarlo, en el desglose de la derecha.
 const GROUP_GAP = 10 * 60 * 1000
 const items = computed(() => {
   const out = []
   let day = ''
   let prev = null
-  let lastThread = ''
-  const many = !!thread.value?.threads
   for (const m of chatMessages.value) {
     const d = new Date(m.date).toDateString()
     if (d !== day) { out.push({ kind: 'day', key: `d-${d}`, label: dayLabel(m.date) }); day = d; prev = null }
-    if (many && m.threadId !== lastThread) {
-      const t = thread.value.threads[m.threadId] || {}
-      out.push({ kind: 'thread', key: `t-${m.id}`, threadId: m.threadId, subject: t.subject || '(sin asunto)', count: t.count })
-      lastThread = m.threadId
-      prev = null
-    }
-    const grouped = !!prev && prev.mine === m.mine && prev.name === m.name && !m.forwarded && new Date(m.date) - new Date(prev.date) < GROUP_GAP
+    const grouped = !!prev && prev.threadId === m.threadId && prev.mine === m.mine && prev.name === m.name && !m.forwarded && new Date(m.date) - new Date(prev.date) < GROUP_GAP
     out.push({ kind: 'msg', key: m.id, m, grouped })
     prev = m
   }
@@ -563,14 +561,10 @@ onBeforeUnmount(() => {
           <ol v-if="thread" class="chat">
             <template v-for="it in items" :key="it.key">
               <li v-if="it.kind === 'day'" class="chat-day"><span>{{ it.label }}</span></li>
-              <!-- El asunto de la conversación cada vez que la charla pasa a otra: tocarlo lleva su desglose a la derecha. -->
-              <li v-else-if="it.kind === 'thread'" class="chat-thread" :class="{ on: digestThreadId === it.threadId }">
-                <button type="button" class="chat-thread-subject" :title="`Ver el desglose de «${it.subject}»`" @click="digestPick = it.threadId; auxTab = 'digest'">{{ it.subject }}</button>
-              </li>
               <li v-else :id="`msg-${it.m.id}`" class="bubble-row" :class="{ mine: it.m.mine, flash: flash === it.m.id, grouped: it.grouped, waiting: it.m.attention }">
                 <!-- La inicial de quien escribe, como en los grupos de WhatsApp: sólo de ellos y en el primero de una tanda. -->
                 <span v-if="!it.m.mine" class="avatar bubble-avatar" :class="{ blank: it.grouped }" :style="whoStyle(it.m)" :title="it.grouped ? '' : `${it.m.name} · ${it.m.address}`" aria-hidden="true">{{ it.grouped ? '' : initialOf(it.m.name) }}</span>
-                <article class="bubble" :title="it.m.attention || null">
+                <article class="bubble" :title="it.m.attention || null" @click="pickThread(it.m, $event)">
                   <div v-if="it.m.forwarded" class="bubble-forward" :title="`Lo reenvió ${it.m.forwarded.byFull}`">
                     <span class="ui-icon" data-icon="reply" aria-hidden="true"></span>Reenviado por {{ it.m.forwarded.by }}<template v-if="it.m.forwarded.note"> · «{{ it.m.forwarded.note }}»</template>
                   </div>
@@ -641,13 +635,13 @@ onBeforeUnmount(() => {
           <div class="empty-head">
             <div class="empty-media"><span class="ui-icon" data-icon="detail" aria-hidden="true"></span></div>
             <div class="empty-title">Desglose</div>
-            <div class="empty-desc">Tocá el asunto de una conversación en el chat: acá queda en español el resumen, en qué está, qué te toca y cada mensaje en puntos.</div>
+            <div class="empty-desc">Tocá un mensaje en el chat: acá queda en español el resumen, en qué está, qué te toca y cada mensaje en puntos.</div>
           </div>
         </div>
         <p v-else-if="digestLoading && !digest" class="none">Armando el desglose con Claude… (unos 20 s la primera vez; después queda guardado)</p>
         <div v-if="digestError" class="alert alert-destructive" role="alert"><span class="ui-icon alert-icon" data-icon="alert" aria-hidden="true"></span><div class="alert-desc"><p>{{ digestError }}</p></div></div>
         <div v-if="digest && digestThreadId" class="digest">
-          <p class="digest-of">De la conversación <b>{{ subjectOf(digestThreadId) || digest.subject }}</b> · tocá el asunto de otra en el chat para ver la suya</p>
+          <p class="digest-of">De la conversación <b>{{ subjectOf(digestThreadId) || digest.subject }}</b> · tocá un mensaje de otra en el chat para ver la suya</p>
           <p class="digest-summary">{{ digest.summary }}</p>
           <dl class="digest-state">
             <dt>En qué está</dt><dd>{{ digest.status }}</dd>

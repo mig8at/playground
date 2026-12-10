@@ -20,8 +20,9 @@ Pedido de Miguel (2026-12-10): leer los trámites en inglés como un chat de Wha
 
 - **El chat del seguimiento** (`#/w/<seguimiento>`; `GET /api/timeline/<seguimiento>`):
   todos los hilos del seguimiento juntos y en orden, como un chat de grupo donde cada persona es alguien distinto (como
-  los agentes en el chat del equipo). Cuando la charla pasa a otro hilo aparece su asunto: tocarlo lleva su desglose al
-  panel derecho (por defecto, el del último mensaje), con «Marcar que no hace falta responder» si está por responder. Lo que responde a algo lleva
+  los agentes en el chat del equipo). Sin el asunto de cada hilo en el chat (Miguel, 2026-12-10: era ruido, el borde
+  ya dice qué necesita atención): **tocar un mensaje lleva el desglose de su conversación al panel derecho** (por
+  defecto, el del último mensaje), con «Marcar que no hace falta responder» si está por responder. Lo que responde a algo lleva
   su cita; lo que abre una conversación nueva no cita nada. Los mensajes seguidos de la misma persona en el mismo hilo,
   con menos de 10 minutos entre uno y otro, van juntos (el nombre una vez). Los largos se ven cortados con «Leer más»,
   salvo el último. Entrar da por vistos los correos del seguimiento. Los hilos enteros quedan en memoria mientras Gmail
