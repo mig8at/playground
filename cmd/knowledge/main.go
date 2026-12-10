@@ -20,7 +20,7 @@ import (
 func main() { os.Exit(run(os.Args[1:])) }
 func run(args []string) int {
 	if len(args) == 0 {
-		fmt.Fprintln(os.Stderr, "uso: knowledge map|search|read|check|touch|fetch [--json] [--root <repo>] <consulta|referencia|repo:ruta…|repo:a..b>")
+		fmt.Fprintln(os.Stderr, "uso: knowledge map|search|read|check|touch|affects|fetch [--json] [--root <repo>] [--files f.json --sections s.json] <consulta|referencia|repo:ruta…|repo:a..b>")
 		return 2
 	}
 	fs := flag.NewFlagSet("knowledge", flag.ContinueOnError)
@@ -29,6 +29,8 @@ func run(args []string) int {
 	meaningOnly := fs.Bool("meaning", false, "search: sólo por significado (para comparar)")
 	verbose := fs.Bool("v", false, "search: decir cómo buscó y cuánto tardó")
 	root := fs.String("root", ".", "raíz de my-tools")
+	filesPath := fs.String("files", "", "affects: las fuentes cambiadas de una corrida (el files.json que arma drift.py)")
+	sectionsPath := fs.String("sections", "", "affects: sus secciones con la prosa y sus fuentes (lo arma drift.py)")
 	if err := fs.Parse(args[1:]); err != nil {
 		return 2
 	}
@@ -162,6 +164,52 @@ func run(args []string) int {
 			fmt.Fprintln(os.Stderr, err)
 			return 1
 		}
+	case "affects":
+		/* Qué secciones de una corrida toca de verdad el cambio de sus fuentes (la deriva por símbolo y por nombres,
+		 * knowledge/symbols.go). Lo usa el paquete del triaje: lo que no toca se salta el triaje y va directo a la
+		 * segunda mirada. Sin red: lee los objetos de los clones de main. */
+		if *filesPath == "" || *sectionsPath == "" {
+			fmt.Fprintln(os.Stderr, "faltan --files y --sections (los arma drift.py paquete)")
+			return 2
+		}
+		var files []knowledge.DriftSource
+		var sections map[string]knowledge.DriftSection
+		for path, v := range map[string]any{*filesPath: &files, *sectionsPath: &sections} {
+			raw, err := os.ReadFile(path)
+			if err == nil {
+				err = json.Unmarshal(raw, v)
+			}
+			if err != nil {
+				fmt.Fprintln(os.Stderr, path+":", err)
+				return 1
+			}
+		}
+		sources := map[string]knowledge.DriftSource{}
+		for _, f := range files {
+			sources[f.Repo+":"+f.Path] = f
+		}
+		read := func(dir, obj string) (string, bool) {
+			out, err := exec.Command("git", "-C", dir, "cat-file", "-p", obj).Output()
+			return string(out), err == nil
+		}
+		res := knowledge.SectionsDrift(l, sources, sections, read)
+		if *asJSON {
+			printJSON(res)
+			return 0
+		}
+		ids := make([]string, 0, len(res))
+		for id := range res {
+			ids = append(ids, id)
+		}
+		sort.Strings(ids)
+		skip := 0
+		for _, id := range ids {
+			if !res[id].Affected {
+				skip++
+				fmt.Printf("  no toca · %s\n      %s\n", id, res[id].Why)
+			}
+		}
+		fmt.Printf("%d sección(es) · %d no las toca el cambio de sus fuentes\n", len(res), skip)
 	case "touch":
 		/* Las secciones que respaldan estos archivos. Cada argumento es `repo:ruta` (un archivo) o
 		 * `repo:a..b` (lo que cambió entre dos refs del clon: «¿qué releo después de este merge?»). */

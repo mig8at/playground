@@ -3,17 +3,48 @@
 **Lo corre solo Knowledge** (`knowledge-flow/`, desde el 2026-11-18): mira main cada 30 minutos y, cuando una fuente
 cambia, hace estos pasos con el modelo de segundo plano, verifica, aplica y commitea. A mano sigue sirviendo igual.
 
-`make knowledge-drift STEP=paquete|codigo|final|aplicar` (`drift.py`). knowledge/ es la biblioteca local del día a
+`make knowledge-drift STEP=paquete|codigo|final|aplicar|calibrate` (`drift.py`). knowledge/ es la biblioteca local del día a
 día. Sus fuentes guardan el commit exacto, así que no hay que buscar el blob en la historia. El método avanza **de lo
 barato a lo caro**: el modelo lee código sólo donde la prosa probablemente quedó mal.
 
 | paso | quién | qué |
 |---|---|---|
 | `paquete` | comando | fetch de los clones de `main_clones` (`tools/repos.json`; `--no-fetch` si ya lo hizo quien llama), `knowledge-check`, fuentes cambiadas o perdidas → el diff neto de cada archivo y las secciones; y los paquetes del triaje |
-| triaje | agentes | un agente por paquete con `prompts/triage.md` → `triaje/resultado-N.json` |
+| triaje | agentes | un agente por paquete con `prompts/triage.md` → `triaje/resultado-N.json`. Lo que la deriva por símbolo ya descartó llega hecho en `triaje/resultado-symbols.json` |
 | `codigo` | comando + agentes | paquetes de lo que el triaje no descartó, con el diff bajo demanda, y la segunda mirada a ciegas sobre lo descartado (`prompts/code.md`, `prompts/second-look.md`) |
 | `final` | comando | junta código, segunda mirada y `overrides.json`: las correcciones a mano, que mandan |
 | `aplicar` | comando | escribe `rules.md` y `sources.json` (commit y blob al día, sigue los renombres; `reemplazos.json` para un archivo borrado que otro reemplazó) |
+
+## La deriva por símbolo: lo que el cambio no toca se salta el triaje (2026-12-10)
+
+Una fuente se fija por archivo, pero un archivo cambia por mil razones que no tocan lo que una sección explica (otra
+ruta del mismo archivo de rutas, otro método de la clase, otra clave de la configuración). Desde la idea de CodeWiki
+(News › Repos), `paquete` corre `knowledge affects --files … --sections …` (`knowledge/symbols.go`, sin red ni modelo, ~8 s):
+
+- **Qué mira.** Por cada fuente cambiada, saca las líneas que cambiaron (sin contar el formato) y el símbolo donde caen
+  (clase, método, función o tipo, con su docblock; PHP, TS/JS y Go). Junta los nombres que traen: identificadores,
+  rutas y claves entre comillas.
+- **Qué compara.** Esos nombres contra lo que la sección nombra: lo que escribe entre comillas invertidas, más las
+  palabras de su prosa que no son de todos los días (`GenericWords`: las que aparecen en más del 15 % de las secciones).
+- **Cuándo descarta.** Sólo cuando la sección nombra cosas del archivo y ninguna de las que cambiaron. Un cambio en un
+  método no toca la clase si la sección nombra otros métodos de ella; si nombra la clase sola, sí. Una fuente borrada,
+  ilegible o de la que la sección no nombra nada, siempre toca.
+- **Qué pasa con lo descartado.** Queda «no_toca» con su porqué en `triaje/resultado-symbols.json` y `affects.json`, y
+  **sigue a la segunda mirada a ciegas** como cualquier descartada: la red de seguridad no cambió. Si el comando falla,
+  todo va al triaje como antes.
+
+⚠ **Los comentarios cuentan.** En dos «contradice» reales el único cambio fue el docblock, que en estos repos dice qué
+hace el código.
+
+**Medido** sobre 49 corridas (1.529 secciones con su triaje y su veredicto final). No se perdió ninguna «contradice» del
+triaje (237) ni ninguna «cambia» final (265), y salieron del triaje 278 de las 1.203 «no_toca» (23 %).
+- El umbral de palabras comunes se sostiene del 8 % al 20 %. Con el 5 % se pierde una sección: la delataba una palabra
+  de la prosa («el token»).
+- Nombrar sólo lo que va entre comillas invertidas sacaba un tercio, pero perdía siete «contradice».
+- La vara es el triaje del modelo, no una verdad independiente.
+
+Antes de tocar `symbols.go` o `GenericShare`: `make knowledge-drift STEP=calibrate` (~30 s, sin red ni modelo; sale 1 si
+algo se perdería; `GENERIC_SHARE=0.1 make …` prueba otro umbral). Las pruebas del detector: `TestAffects` y `TestSectionsDrift`.
 
 ## ⚠ Local primero: medir knowledge son segundos, no minutos
 

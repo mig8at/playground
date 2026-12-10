@@ -235,6 +235,25 @@ def step_paquete(args):
                 if key not in it["files"]:
                     it["files"].append(key)
     save(d, "secciones.json", items)
+    # LA DERIVA POR SÍMBOLO Y POR NOMBRES (knowledge/symbols.go, 2026-12-10): un archivo cambia por mil razones que no
+    # tocan lo que una sección explica. `knowledge affects` cruza las líneas que cambiaron, el símbolo donde caen y sus
+    # nombres con lo que la sección nombra; lo que no la toca se salta el triaje con su «no_toca» puesto y su porqué, y
+    # sigue a la segunda mirada a ciegas como cualquier descartada. Medido sobre 49 corridas: no perdía ninguna
+    # «contradice» ni ninguna «cambia» final y sacaba del triaje el 24 % de lo que el triaje descartaba. Si el comando
+    # falla, todo va al triaje como antes.
+    os.makedirs(os.path.join(d, "triaje"), exist_ok=True)
+    try:
+        aff = json.loads(sh(["go", "run", "./cmd/knowledge", "affects", "--json", "--files", os.path.join(d, "files.json"),
+                             "--sections", os.path.join(d, "secciones.json")], cwd=MY_TOOLS) or "{}")
+    except json.JSONDecodeError:
+        aff = {}
+    save(d, "affects.json", aff)
+    skip = sorted(k for k in items if k in aff and not aff[k]["affected"])
+    if skip:
+        save(os.path.join(d, "triaje"), "resultado-symbols.json",
+             [dict(id=k, veredicto="no_toca", por_que="deriva por símbolo: " + aff[k]["why"], mirar="", fuente="simbolo") for k in skip])
+        print(f"  deriva por símbolo: {len(skip)} de {len(items)} secciones no las toca el cambio (van a la segunda mirada, sin triaje)")
+    items = {k: v for k, v in items.items() if k not in skip}
     # El triaje compara la prosa con el CAMBIO NETO de cada archivo: del commit con que se escribió la sección a main.
     # Si varios PRs encadenados tocaron lo mismo, el diff ya trae sólo el resultado; los PRs no se consultan (Miguel,
     # 2026-11-24: eran lo más pesado del paquete y una forma indirecta de mirar lo que el diff dice directo).
@@ -256,7 +275,6 @@ def step_paquete(args):
     pr_len = lambda p: min(len((bodies.get(p) or {}).get("body") or ""), PR_BODY_CAP) + 200
     size = lambda t: (sum(len(items[k]["prose"]) for k in by_topic[t]) + sum(len(diffs[f]) for f in files_of(t))
                       + sum(pr_len(p) for p in {p["pr"] for f in files_of(t) for p in by_key[f]["prs"]}))
-    os.makedirs(os.path.join(d, "triaje"), exist_ok=True)
     # Con 4 grupos fijos, la corrida #20 de Knowledge (2026-11-24, 53 temas) armó grupos de 235 a 350 mil
     # caracteres y ~400 ítems, y Bedrock cortó la invocación: se arman los que hagan falta para los dos topes.
     big = args.big or big_model()
@@ -288,7 +306,7 @@ def step_paquete(args):
         o += [f"\n## {f}\n{diffs[f]}" for f in used]
         open(os.path.join(d, "triaje", f"grupo-{g}.md"), "w").write("\n".join(o))
         print(f"  triaje/grupo-{g}.md · {sum(len(by_topic[t]) for t in topics)} ítems · ~{len(chr(10).join(o)) // 4:,} tokens")
-    print(f"corrida {d}: {len(files)} fuentes · {len(items)} secciones")
+    print(f"corrida {d}: {len(files)} fuentes · {len(items) + len(skip)} secciones · {len(items)} al triaje")
 
 
 # ── codigo ──────────────────────────────────────────────────────────────────────────────────────────
@@ -365,6 +383,45 @@ def step_final(args):
             print(f"  ⚠ {i} cambia sin texto nuevo")
 
 
+# ── calibrate ───────────────────────────────────────────────────────────────────────────────────────
+
+def step_calibrate(args):
+    """La deriva por símbolo contra las corridas reales de Knowledge (su triaje y su veredicto final). Se corre antes de
+    tocar knowledge/symbols.go o GenericShare (`GENERIC_SHARE=0.1` prueba otro umbral). Sale 1 si alguna «contradice»
+    del triaje o «cambia» final hubiera quedado como «no la toca»."""
+    runs = args.run or os.path.join(MY_TOOLS, "knowledge-flow", ".data", "runs")
+    exe = os.path.join(WORK, "knowledge-calibrate")
+    os.makedirs(WORK, exist_ok=True)
+    subprocess.run(["go", "build", "-o", exe, "./cmd/knowledge"], cwd=MY_TOOLS, check=True)
+    dirs = sorted(d for d in (os.path.join(runs, n, "drift") for n in os.listdir(runs))
+                  if os.path.exists(os.path.join(d, "triaje.json")))
+
+    def one(d):
+        out = subprocess.run([exe, "affects", "--json", "--root", MY_TOOLS, "--files", os.path.join(d, "files.json"),
+                              "--sections", os.path.join(d, "secciones.json")], capture_output=True, text=True).stdout
+        return d, json.loads(out or "{}")
+    tally, lost = collections.defaultdict(lambda: [0, 0]), []
+    with ThreadPoolExecutor(4) as ex:
+        for d, aff in ex.map(one, dirs):
+            n = os.path.basename(os.path.dirname(d))
+            final = json.load(open(os.path.join(d, "final.json"))) if os.path.exists(os.path.join(d, "final.json")) else {}
+            pairs = [("triaje " + x["veredicto"], x["id"], x["veredicto"] == "contradice") for x in load(d, "triaje.json")]
+            pairs += [("final " + x["veredicto"], k, x["veredicto"] in ("cambia", "nueva")) for k, x in final.items()]
+            for label, k, bad in pairs:
+                if k not in aff:
+                    continue
+                touched = aff[k]["affected"]
+                tally[label][0 if touched else 1] += 1
+                if bad and not touched:
+                    lost.append(f"{n} {k} ({label})")
+    print(f"{len(dirs)} corridas")
+    for label in sorted(tally):
+        print(f"  {label:22} la toca {tally[label][0]:5} · no la toca {tally[label][1]:5}")
+    for x in lost:
+        print("  ✗ se habría perdido:", x)
+    sys.exit(1 if lost else 0)
+
+
 # ── aplicar ─────────────────────────────────────────────────────────────────────────────────────────
 
 def step_aplicar(args):
@@ -424,7 +481,7 @@ def step_aplicar(args):
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
-    ap.add_argument("paso", choices=["paquete", "codigo", "final", "aplicar"])
+    ap.add_argument("paso", choices=["paquete", "codigo", "final", "aplicar", "calibrate"])
     ap.add_argument("--run")
     ap.add_argument("--big", action="store_true", help="paquetes grandes para un modelo de ventana enorme (solo, si el elegido es AI Studio)")
     ap.add_argument("--no-fetch", action="store_true", help="no traer main: ya lo hizo quien llama (la mirada de Knowledge)")

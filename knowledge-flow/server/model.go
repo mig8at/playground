@@ -424,6 +424,13 @@ func (f *flow) stepTriage(ctx context.Context, r *Run, st *Step) error {
 	}
 	c := countBy(dir, "veredicto")
 	st.Summary = fmt.Sprintf("%d descartados (no tocan lo que dice el tema) · %d pasan a leer código", c["no_toca"], c["contradice"]+c["no_se_sabe"])
+	/* las que descartó la deriva por símbolo sin preguntarle al modelo (drift.py, `knowledge affects`) */
+	if raw, err := os.ReadFile(filepath.Join(dir, "resultado-symbols.json")); err == nil {
+		var list []any
+		if json.Unmarshal(raw, &list) == nil && len(list) > 0 {
+			st.Summary += fmt.Sprintf(" · %d de los descartados, por símbolo y sin modelo", len(list))
+		}
+	}
 	return nil
 }
 

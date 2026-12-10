@@ -87,6 +87,15 @@ solo a los 15 minutos sin uso, `lib/llamaserve`) y la pregunta se compara contra
 - `--words` busca sólo por palabras; `--meaning`, sólo por significado; `-v` dice cómo buscó y cuánto tardó.
 - El silencio sigue sin probar nada: el significado acerca el tema, no verifica el mecanismo.
 
+## Qué secciones toca un cambio: `knowledge affects` (2026-12-10)
+
+`knowledge check` dice qué FUENTE cambió; no qué sección. `go run ./cmd/knowledge affects --files … --sections …` (los arma `drift.py paquete`) lo dice
+por sección: cruza lo que cambió en cada archivo con lo que la sección nombra (`symbols.go`). Lo usa Knowledge para no
+preguntarle al modelo por lo que el cambio no toca. Cómo decide y lo medido:
+[`tools/knowledge-drift/CLAUDE.md`](../tools/knowledge-drift/CLAUDE.md) §«La deriva por símbolo». Consecuencia para
+quien escribe: **una sección que nombra las clases, métodos, rutas y claves que explica** (entre comillas invertidas) se
+vigila con precisión; una que no nombra nada del archivo se manda entera al triaje cada vez que el archivo cambia.
+
 ## Uso y cierre
 
 `make resume` y `make agent` sugieren solos las secciones que respaldan los archivos de las ramas de

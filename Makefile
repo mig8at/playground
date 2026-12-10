@@ -1010,8 +1010,8 @@ knowledge-check: ## @dia contrastar fuentes con el main de los clones sólo-main
 	@$(if $(FETCH),go run ./cmd/knowledge fetch &&) go run ./cmd/knowledge check $(if $(JSON),--json)
 knowledge-index: ## @dia ¿CREDITOP.md (el índice de knowledge/ por paso del recorrido) sigue al día? Comprueba que cada tema#ancla exista y lista los temas que no nombra. Sale 1 con un enlace roto
 	@python3 tools/knowledge-index/check.py
-knowledge-drift: ## @dia poner knowledge/ al día contra main con el método jerárquico, de lo barato a lo caro. STEP=paquete|codigo|final|aplicar · [GROUPS=8]. Los pasos de modelo arman paquetes + instrucciones (prompts/): tools/knowledge-drift/CLAUDE.md
-	@test -n "$(STEP)" || { echo "falta STEP=paquete|codigo|final|aplicar  ·  el recorrido: tools/knowledge-drift/CLAUDE.md"; exit 2; }
+knowledge-drift: ## @dia poner knowledge/ al día contra main con el método jerárquico, de lo barato a lo caro. STEP=paquete|codigo|final|aplicar|calibrate (la deriva por símbolo contra las corridas de Knowledge) · [GROUPS=8]. Los pasos de modelo arman paquetes + instrucciones (prompts/): tools/knowledge-drift/CLAUDE.md
+	@test -n "$(STEP)" || { echo "falta STEP=paquete|codigo|final|aplicar|calibrate  ·  el recorrido: tools/knowledge-drift/CLAUDE.md"; exit 2; }
 	@python3 tools/knowledge-drift/drift.py $(STEP) $(if $(GROUPS),--groups $(GROUPS)) $(if $(RUN),--run '$(RUN)')
 meetings-fetch: ## @dia baja las notas de reuniones que falten (Gemini en Drive, Read AI en Gmail) a knowledge/meetings/raw/ (fuera de git), por reunión y fecha, con su índice. Después se cura a mano knowledge/meetings/weekly-ct.md
 	@python3 tools/meetings/fetch.py "$(CURDIR)"
