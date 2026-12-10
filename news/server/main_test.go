@@ -110,3 +110,13 @@ func TestFieldsFileIsValid(t *testing.T) {
 		t.Fatal("aceptó un favorito con un área que no existe")
 	}
 }
+
+func TestReposFileIsValid(t *testing.T) {
+	r, err := loadRepos("../repos.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(r.Categories) == 0 || len(r.Repos) == 0 {
+		t.Fatal("repos.json sin categorías o sin repos")
+	}
+}

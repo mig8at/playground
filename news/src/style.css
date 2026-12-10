@@ -297,3 +297,10 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: var(--backgr
 .field-papers a:hover b { text-decoration: underline }
 .field-papers b { font-weight: 600 }
 .field-why { color: var(--fg-3); font-size: var(--text-xs); line-height: 1.5 }
+
+/* los repos: la práctica que vale copiar va resaltada debajo de qué es, porque es lo que se busca al recorrerlos */
+.repo-practice { margin-top: 4px; padding: 6px 8px; border-left: 2px solid var(--primary); background: var(--hover); border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
+  color: var(--foreground); font-size: var(--text-xs); line-height: 1.5 }
+.repo-cat-summary { margin: 0 0 var(--space-2); color: var(--fg-2); font-size: var(--text-base); line-height: 1.5; max-width: 80ch }
+.fav.repo .tag { flex: none }
+.doc-text.muted { color: var(--fg-3); font-size: var(--text-xs) }

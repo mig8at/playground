@@ -18,8 +18,8 @@ papers son los de sus días, pero la tendencia es la del día en que se trae (Hu
 
 Usa las regiones de `tools/ui` y nada propio para dividir la pantalla:
 
-- **El sidebar son cinco vistas** (`sidebar en-bloques` y `.view`, como el del chat): **Semana** (las semanas y, con
-  su encabezado de grupo, los temas), **Favoritos**, **Áreas**, **Instalados** e **Investigación**. Cada una se pliega con su
+- **El sidebar son seis vistas** (`sidebar en-bloques` y `.view`, como el del chat): **Semana** (las semanas y, con
+  su encabezado de grupo, los temas), **Favoritos**, **Áreas**, **Repos**, **Instalados** e **Investigación**. Cada una se pliega con su
   encabezado y scrollea sola; cada abierta toma el alto de lo que tiene y, si no entra todo, se achica con un piso de
   cuatro filas (Semana, la navegación, es la que menos cede; Instalados, hasta el 28 %). Lo que no entra se desvanece
   abajo en vez de cortar una fila por la mitad. En Instalados cada fila va en dos renglones: el nombre entero y, debajo,
@@ -99,7 +99,7 @@ opciones hay (Miguel, 2026-12-10: «modelos fuera de nuestro rubro, como genéti
 clasificaditos, con los papers»). Se busca lo que Claude no hace bien solo: generar imagen, video, 3D o música, mover
 un robot, pronosticar el tiempo.
 
-- **En el sidebar, «Áreas»** (entre Favoritos e Instalados): «Todas» (una tarjeta por área con su resumen) y cada
+- **En el sidebar, «Áreas»** (entre Favoritos y Repos): «Todas» (una tarjeta por área con su resumen) y cada
   área (`#/fields/<id>`): dónde está hoy, **«Si quisiéramos…»** (una meta concreta, con qué se haría y qué hace falta,
   y los modelos como chips que abren su ficha), sus **modelos** (tarjetas como las de Favoritos, con «sólo los que
   corren acá») y sus **papers**, del más nuevo al más viejo, cada uno con qué propone y por qué importa, enlazado a
@@ -116,6 +116,29 @@ un robot, pronosticar el tiempo.
   (lo marcan como investigación biológica). Se puede intentar en otra sesión o con otro modelo.
 - **Para sumar o renovar un área**: la misma forma en `fields.json` y sus modelos en `favorites.json` con `field`;
   `go test ./news/server` lo valida.
+
+## Los repos (`#/repos`)
+
+Repos de GitHub para copiarles una práctica o integrarlos en las herramientas (Miguel, 2026-12-10: «repos
+interesantes de trabajo con IA: validación de PRs, de producto, QA, el modus operandi de los repos nuevos con buenas
+prácticas; skills; un CLI para aprovechar el motor de Blender… validalo y documentalo, aparte»).
+
+- **En el sidebar, «Repos»** (entre Áreas e Instalados): «Todos» y seis categorías: Revisar PRs, Prácticas con
+  agentes, QA, Validar producto, Herramientas para agentes y Motores creativos por consola. Cada categoría dice dónde
+  está el tema hoy; arriba, chips para filtrar por **la herramienta de my-tools con la que encaja** (Goldfish, Harness,
+  Tablero, Knowledge, Skills, «Herramienta nueva»…). Cada tarjeta trae qué es y, resaltada, **la práctica que vale
+  copiar aunque no se use el repo**; primero lo que vale probar, después por estrellas. La ficha suma por qué, dónde
+  encajaría en cada herramienta y qué se validó.
+- **Viven en `news/repos.json`** (en git, escrito por Claude). `GET /api/repos` lo sirve y `TestReposFileIsValid`
+  falla con un repo sin «dueño/repo», repetido, de una categoría que no existe, sin la práctica o sin qué se validó, o
+  que encaja con una herramienta que no está en `repoTools` (`server/repos.go`; la interfaz tiene sus nombres en
+  `REPO_TOOL`).
+- **Validados**: los buscaron tres agentes (web y `gh search`) y leyeron cada README; después se revalidó cada uno
+  contra la API de GitHub (existe, no está archivado, estrellas y último cambio). Lo archivado o sin cambios en más de
+  6 meses se descartó. Las estrellas y la fecha son de ese día: no se renuevan solas. Las cifras de rendimiento que
+  publica cada repo son SU afirmación (lo dice `checked`).
+- **88 del 2026-12-10.** El «Blender chico por CLI» que Miguel vio en TikTok es casi seguro `wrong-nebula/sculta`
+  (motor 3D en Rust de ~1,7 MB, con CLI, MCP y WASM, creado el 2026-12-02): coincide por descripción, tamaño y fecha.
 
 ## La investigación: cómo mejoran los modelos (`#/research`)
 
@@ -190,5 +213,6 @@ nombre y lo dice antes de borrar: sale del registro `models/registry.json`, el m
 | los favoritos: el archivo y su ruta | `favorites.json` · `server/favorites.go` |
 | la investigación: las ideas, los linajes y su ruta | `research.json` · `server/research.go` |
 | las áreas fuera del rubro y su ruta | `fields.json` · `server/fields.go` |
+| los repos y su ruta | `repos.json` · `server/repos.go` |
 | los instalados: la API, sobre `lib/models` y el registro | `server/installed.go` (las pruebas, en `lib/models`) |
 | la interfaz | `src/App.vue` · `src/style.css`, con la base de `tools/ui` (`make style-sync`); los colores de cada tema son propios (`--t-*`) |

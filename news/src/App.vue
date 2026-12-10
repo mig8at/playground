@@ -39,8 +39,8 @@ const installedBytes = ref(0)
 // `|| []`: una máquina sin modelos mandaba null y la interfaz dejaba de pintarse al leerle `.length`
 // CADA SECCIÓN DICE SU ERROR. Antes los tres pedidos terminaban en un catch vacío: un favorites.json a medio escribir
 // (que la API rechaza con un mensaje claro) o un registro roto se veían como «cero favoritos» o «ningún modelo».
-const sectionError = ref({ favorites: '', research: '', installed: '', fields: '' })
-const sectionLoaded = ref({ favorites: false, research: false, installed: false, fields: false })
+const sectionError = ref({ favorites: '', research: '', installed: '', fields: '', repos: '' })
+const sectionLoaded = ref({ favorites: false, research: false, installed: false, fields: false, repos: false })
 const section = (name, promise, apply) => promise.then((r) => { apply(r); sectionError.value[name] = ''; sectionLoaded.value[name] = true })
   .catch((e) => { sectionError.value[name] = e.message || 'no contestó' })
 const loadInstalled = () => section('installed', api('/api/installed'), (r) => { installed.value = r.installed || []; installedBytes.value = r.bytes || 0; setMachine(r.machine) })
@@ -57,7 +57,8 @@ const loadResearch = () => section('research', api('/api/research'), (r) => { re
 // Lo que no cambia solo (favoritos, investigación, instalados) se pide al abrir, al volver a la ventana y después de
 // borrar: no en cada vuelta del sondeo, que antes hacía medir todo el disco una vez por minuto.
 const loadFields = () => section('fields', api('/api/fields'), (r) => { fields.value = r.fields || [] })
-const loadSections = () => { loadFavorites(); loadResearch(); loadInstalled(); loadFields() }
+const loadRepos = () => section('repos', api('/api/repos'), (r) => { repos.value = r })
+const loadSections = () => { loadFavorites(); loadResearch(); loadInstalled(); loadFields(); loadRepos() }
 const KIND_ICON = { hub: 'download', gguf: 'server', env: 'code', whisper: 'mic' }
 // Borrar se confirma en la misma fila (el primer toque pregunta, el segundo borra): los diálogos del navegador no
 // siempre aparecen dentro de la ventana de Cockpit.
@@ -87,6 +88,7 @@ async function load() {
   try {
     if (routeKey() === 'favorites') view.value = 'favorites'
     if (fieldRoute()) { view.value = 'fields'; fieldId.value = fieldRoute() }
+    if (repoRoute()) { view.value = 'repos'; repoCat.value = repoRoute() }
     const rv = routeView()
     if (rv) view.value = rv
     const list = await api('/api/weeks')
@@ -203,6 +205,40 @@ const openField = (id) => {
   if (location.hash !== hash) history.replaceState(null, '', hash)
 }
 const paperURL = (id) => `https://huggingface.co/papers/${id}`
+
+// ── los repos ──
+// Repos de GitHub para copiarles una práctica o integrarlos: revisar PRs, prácticas con agentes, QA, validar producto,
+// herramientas para agentes y motores creativos por consola. Cada uno validado contra la API de GitHub y su README, con
+// dónde encajaría en my-tools. Los escribe Claude en news/repos.json. Rutas: #/repos y #/repos/<categoría>.
+const repos = ref({ categories: [], repos: [] })
+const repoCat = ref('all')
+const repoTool = ref('all')
+const repoRoute = () => { const k = routeKey(); return k === 'repos' ? 'all' : k.startsWith('repos/') ? k.slice(6) : '' }
+const repoCategory = computed(() => repos.value.categories.find((c) => c.id === repoCat.value) || null)
+const REPO_TOOL = { goldfish: 'Goldfish', harness: 'Harness', jarvis: 'Jarvis', tablero: 'Tablero', knowledge: 'Knowledge', sentinel: 'Sentinel',
+  cockpit: 'Cockpit', skills: 'Skills', news: 'News', minutes: 'Minutes', 'pdf-studio': 'PDF Studio', point: 'point', wally: 'Wally', chat: 'Chat', visor: 'Visor', tempo: 'Tempo', new: 'Herramienta nueva' }
+const repoMatches = (r) => (repoCat.value === 'all' || r.category === repoCat.value) && (repoTool.value === 'all' || r.fit.some((f) => f.tool === repoTool.value))
+  && (!q.value || `${r.id} ${r.what} ${r.practice} ${r.language}`.toLowerCase().includes(q.value))
+// dentro de cada categoría: primero lo que vale probar, después por estrellas
+const TRY_ORDER = { try: 0, look: 1, skip: 2 }
+const repoSections = computed(() => repos.value.categories.filter((c) => repoCat.value === 'all' || c.id === repoCat.value)
+  .map((c) => ({ ...c, items: repos.value.repos.filter((r) => r.category === c.id && repoMatches(r)).sort((a, b) => TRY_ORDER[a.try] - TRY_ORDER[b.try] || b.stars - a.stars) }))
+  .filter((c) => c.items.length))
+const repoCount = (cat) => repos.value.repos.filter((r) => cat === 'all' || r.category === cat).length
+const repoToolCount = (t) => repos.value.repos.filter((r) => (repoCat.value === 'all' || r.category === repoCat.value) && (t === 'all' || r.fit.some((f) => f.tool === t))).length
+const repoToolsShown = computed(() => Object.keys(REPO_TOOL).filter((t) => repoToolCount(t)))
+const repoName = (r) => r.id.split('/')[1]
+const repoOrg = (r) => r.id.split('/')[0]
+const repoCatName = (id) => repos.value.categories.find((c) => c.id === id)?.name || id
+const stars = (n) => (n >= 1000 ? `${(n / 1000).toFixed(n >= 10000 ? 0 : 1).replace('.', ',')} k` : `${n}`)
+const selectedRepoId = ref('')
+const selectedRepo = computed(() => (view.value === 'repos' ? repos.value.repos.find((r) => r.id === selectedRepoId.value) : null))
+const openRepos = (cat) => {
+  repoCat.value = cat; view.value = 'repos'
+  const hash = cat === 'all' ? '#/repos' : `#/repos/${cat}`
+  if (location.hash !== hash) history.replaceState(null, '', hash)
+}
+const pickRepo = (r) => { selectedRepoId.value = r.id; if (!shown.value.aux) toggle('aux', auxOpen) }
 
 // ── la investigación: cómo mejoran los modelos ──
 // Las ideas que mejoraron modelos (con su evidencia y la máquina que hizo falta) y los linajes: familias de modelos con
@@ -326,7 +362,7 @@ const notices = computed(() => {
         : 'Tocá «Actualizar» para pedirlo de nuevo; si no, se reintenta solo en la próxima actualización (cada 6 h). Mientras, quedan los textos de la vez anterior.' })
   }
   for (const w of data.value?.fetchWarnings || []) out.push({ kind: 'warn', text: `La semana quedó incompleta: ${w}`, fix: 'Tocá «Actualizar» para volver a leer.' })
-  for (const [k, e] of Object.entries(sectionError.value)) if (e) out.push({ kind: 'error', text: `No se pudo leer ${({ favorites: 'los favoritos', research: 'la investigación', installed: 'lo instalado', fields: 'las áreas' })[k]}: ${e}` })
+  for (const [k, e] of Object.entries(sectionError.value)) if (e) out.push({ kind: 'error', text: `No se pudo leer ${({ favorites: 'los favoritos', research: 'la investigación', installed: 'lo instalado', fields: 'las áreas', repos: 'los repos' })[k]}: ${e}` })
   // MLX fuera de Apple Silicon no es algo que falte instalar: no va como aviso (lo dice la ficha de cada modelo)
   for (const e of machineInfo.value?.engines || []) if (e.id !== 'mlx' && e.ready === false && e.hint && favorites.value.some((f) => f.here?.engine?.name === e.name)) out.push({ kind: 'info', text: `Falta ${e.name} en ${machine.value.label}: ${favorites.value.filter((f) => f.here?.engine?.name === e.name).length} favoritos lo piden`, fix: e.hint })
   const unknown = favorites.value.filter((f) => hereOf(f).status === 'unknown').length
@@ -391,9 +427,10 @@ const onVisible = () => { if (!document.hidden) { loadSections(); load() } }
 const onHash = () => {
   if (routeKey() === 'favorites') { view.value = 'favorites'; return }
   if (fieldRoute()) { view.value = 'fields'; fieldId.value = fieldRoute(); return }
+  if (repoRoute()) { view.value = 'repos'; repoCat.value = repoRoute(); return }
   const rv = routeView()
   if (rv) { view.value = rv; return }
-  if (view.value === 'favorites' || view.value === 'fields' || isResearch(view.value)) view.value = 'cover'
+  if (['favorites', 'fields', 'repos'].includes(view.value) || isResearch(view.value)) view.value = 'cover'
   data.value = null; load()
 }
 onMounted(() => {
@@ -425,7 +462,7 @@ onBeforeUnmount(() => { maximizeBinding?.destroy?.(); document.removeEventListen
           <span v-if="data" class="count" :title="weekLabel">{{ data.number ? `W${data.number}` : '' }}</span><div class="region-actions"><button type="button" class="region-action" :disabled="refreshing" title="Actualizar la semana ahora (lo hace sola cada 6 horas)" aria-label="Actualizar la semana" @click="refreshNow"><span class="ui-icon" data-icon="refresh" aria-hidden="true"></span></button></div>
         </div>
         <div v-if="isViewOpen('week')" class="region-body">
-        <a v-for="w in weeks" :key="w.key" class="nav-row" :class="{ on: data?.key === w.key && view !== 'favorites' && view !== 'fields' && !isResearch(view) }" :href="`#/${w.key}`" @click="(view === 'favorites' || view === 'fields' || isResearch(view)) && (view = 'cover')">
+        <a v-for="w in weeks" :key="w.key" class="nav-row" :class="{ on: data?.key === w.key && !['favorites', 'fields', 'repos'].includes(view) && !isResearch(view) }" :href="`#/${w.key}`" @click="(['favorites', 'fields', 'repos'].includes(view) || isResearch(view)) && (view = 'cover')">
           <span class="ui-icon" data-icon="clock" aria-hidden="true"></span><span class="nav-name">Semana {{ w.number }}</span><span class="count">{{ day(w.from) }} al {{ day(w.to) }}</span>
         </a>
         <div v-if="!weeks.length" class="nav-row muted"><span class="ui-icon" data-icon="clock" aria-hidden="true"></span><span class="nav-name">{{ refreshing ? 'Juntando la primera semana…' : 'Todavía no hay semanas' }}</span></div>
@@ -467,6 +504,22 @@ onBeforeUnmount(() => { maximizeBinding?.destroy?.(); document.removeEventListen
         </button>
         <button v-for="a in fields" :key="a.id" type="button" class="nav-row sub" :class="{ on: view === 'fields' && fieldId === a.id }" @click="openField(a.id)">
           <span class="ui-icon" :data-icon="a.icon" aria-hidden="true"></span><span class="nav-name">{{ a.name }}</span><span class="count">{{ fieldFavs(a.id).length || '' }}</span>
+        </button>
+        </div>
+      </section>
+      <section class="view wb-bloque" :class="{ open: isViewOpen('repos') }">
+        <div class="region-head">
+          <button type="button" class="view-tog" :aria-expanded="isViewOpen('repos')" @click="toggleView('repos')">
+            <span class="ui-icon chev" data-icon="chevron" aria-hidden="true"></span><span>Repos</span>
+          </button>
+          <span class="count" title="repos de GitHub para copiarles una práctica o integrarlos">{{ repos.repos.length || '' }}</span>
+        </div>
+        <div v-if="isViewOpen('repos')" class="region-body">
+        <button type="button" class="nav-row" :class="{ on: view === 'repos' && repoCat === 'all' }" @click="openRepos('all')">
+          <span class="ui-icon" data-icon="code" aria-hidden="true"></span><span class="nav-name">Todos</span><span class="count">{{ repoCount('all') || '' }}</span>
+        </button>
+        <button v-for="c in repos.categories" :key="c.id" type="button" class="nav-row sub" :class="{ on: view === 'repos' && repoCat === c.id }" @click="openRepos(c.id)">
+          <span class="ui-icon" :data-icon="c.icon" aria-hidden="true"></span><span class="nav-name">{{ c.name }}</span><span class="count">{{ repoCount(c.id) || '' }}</span>
         </button>
         </div>
       </section>
@@ -523,8 +576,8 @@ onBeforeUnmount(() => { maximizeBinding?.destroy?.(); document.removeEventListen
 
     <main class="editor">
       <div class="region-head">
-        <span>{{ view === 'fields' ? (field ? `Áreas · ${field.name}` : 'Áreas fuera del rubro') : view === 'favorites' ? 'Favoritos' : view === 'papers' ? 'Papers de la semana' : view === 'ideas' ? 'Cómo mejoran los modelos' : view === 'lineages' ? 'Evolución' : view === 'cheap' ? 'Hecho con poco' : data ? `Semana ${data.number} · ${weekLabel}` : 'News' }}</span>
-        <input v-model="search" class="search" type="search" :placeholder="isResearch(view) ? 'Buscar una idea' : view === 'fields' ? 'Buscar un modelo, un paper o una meta' : 'Buscar un modelo o una tarea'" aria-label="Buscar">
+        <span>{{ view === 'repos' ? (repoCategory ? `Repos · ${repoCategory.name}` : 'Repos') : view === 'fields' ? (field ? `Áreas · ${field.name}` : 'Áreas fuera del rubro') : view === 'favorites' ? 'Favoritos' : view === 'papers' ? 'Papers de la semana' : view === 'ideas' ? 'Cómo mejoran los modelos' : view === 'lineages' ? 'Evolución' : view === 'cheap' ? 'Hecho con poco' : data ? `Semana ${data.number} · ${weekLabel}` : 'News' }}</span>
+        <input v-model="search" class="search" type="search" :placeholder="isResearch(view) ? 'Buscar una idea' : view === 'fields' ? 'Buscar un modelo, un paper o una meta' : view === 'repos' ? 'Buscar un repo o una práctica' : 'Buscar un modelo o una tarea'" aria-label="Buscar">
       </div>
       <div class="region-body">
         <!-- la investigación: las ideas -->
@@ -583,6 +636,31 @@ onBeforeUnmount(() => { maximizeBinding?.destroy?.(); document.removeEventListen
               </button>
             </div>
           </section>
+        </div>
+
+        <!-- los repos -->
+        <div v-else-if="view === 'repos'" class="cover">
+          <p v-if="!repoCategory" class="fav-intro">Repos de GitHub para copiarles una práctica o integrarlos en las herramientas. Cada uno validado contra GitHub y su README; lo resaltado es la idea que vale copiar aunque no se use el repo.</p>
+          <p v-else class="field-summary">{{ repoCategory.summary }} <span class="row-num">al {{ day(repoCategory.updated) }}</span></p>
+          <p v-if="sectionError.repos" class="section-error">No se pudieron leer los repos: {{ sectionError.repos }}</p>
+          <div class="chips" role="group" aria-label="Con qué herramienta encaja">
+            <button type="button" class="chip" :class="{ on: repoTool === 'all' }" @click="repoTool = 'all'">Todos <span>{{ repoToolCount('all') }}</span></button>
+            <button v-for="t in repoToolsShown" :key="t" type="button" class="chip" :class="{ on: repoTool === t }" @click="repoTool = t">{{ REPO_TOOL[t] }} <span>{{ repoToolCount(t) }}</span></button>
+          </div>
+          <section v-for="c in repoSections" :key="c.id">
+            <h2 class="section-title">{{ c.name }} <span>{{ c.items.length }}</span></h2>
+            <p v-if="!repoCategory" class="repo-cat-summary">{{ c.summary }}</p>
+            <div class="favs">
+              <button v-for="r in c.items" :key="r.id" type="button" class="fav repo" :class="{ on: selectedRepoId === r.id }" @click="pickRepo(r)">
+                <span class="model-top"><span class="model-icon"><span class="ui-icon" data-icon="code" aria-hidden="true"></span></span><span class="model-name">{{ repoName(r) }}</span><span class="tag" :class="{ try: r.try === 'try' }" :title="r.tryWhy">{{ TRY[r.try] }}</span></span>
+                <span class="model-org">{{ repoOrg(r) }} · ★ {{ stars(r.stars) }} · {{ r.language || '—' }} · {{ day(r.pushed) }}</span>
+                <span class="fav-what">{{ r.what }}</span>
+                <span class="repo-practice">{{ r.practice }}</span>
+                <span v-if="r.fit.length" class="fav-tags"><span v-for="f in r.fit" :key="f.tool" class="in-use" :title="f.how">{{ REPO_TOOL[f.tool] }}</span></span>
+              </button>
+            </div>
+          </section>
+          <p v-if="!repoSections.length" class="empty-line">{{ repos.repos.length ? 'Ningún repo coincide.' : 'Todavía no hay repos (news/repos.json).' }}</p>
         </div>
 
         <!-- las áreas: todas -->
@@ -795,7 +873,7 @@ onBeforeUnmount(() => { maximizeBinding?.destroy?.(); document.removeEventListen
 
     <aside v-show="shown.aux" class="auxiliarybar" aria-label="La ficha del modelo">
       <div class="rsz rsz-edge-left" v-resize="auxResize"></div>
-      <div class="region-head"><span>Ficha</span><a v-if="selectedIdea" class="region-action" :href="selectedIdea.paper.url" target="_blank" rel="noopener" title="Abrir el paper" aria-label="Abrir el paper"><span class="ui-icon" data-icon="external" aria-hidden="true"></span></a><a v-else-if="selectedFav || (selected && view !== 'favorites' && !isResearch(view))" class="region-action" :href="hf(selectedFav?.id || selected.id)" target="_blank" rel="noopener" title="Abrir en Hugging Face" aria-label="Abrir en Hugging Face"><span class="ui-icon" data-icon="external" aria-hidden="true"></span></a></div>
+      <div class="region-head"><span>Ficha</span><a v-if="selectedIdea" class="region-action" :href="selectedIdea.paper.url" target="_blank" rel="noopener" title="Abrir el paper" aria-label="Abrir el paper"><span class="ui-icon" data-icon="external" aria-hidden="true"></span></a><a v-else-if="selectedRepo" class="region-action" :href="`https://github.com/${selectedRepo.id}`" target="_blank" rel="noopener" title="Abrir en GitHub" aria-label="Abrir en GitHub"><span class="ui-icon" data-icon="external" aria-hidden="true"></span></a><a v-else-if="selectedFav || (selected && view !== 'favorites' && !isResearch(view))" class="region-action" :href="hf(selectedFav?.id || selected.id)" target="_blank" rel="noopener" title="Abrir en Hugging Face" aria-label="Abrir en Hugging Face"><span class="ui-icon" data-icon="external" aria-hidden="true"></span></a></div>
       <div v-if="selectedIdea" class="region-body doc">
         <div class="doc-name">{{ selectedIdea.name }}</div>
         <div class="doc-org">{{ selectedIdea.who }} · {{ selectedIdea.year }}</div>
@@ -834,6 +912,31 @@ onBeforeUnmount(() => { maximizeBinding?.destroy?.(); document.removeEventListen
         </template>
       </div>
       <div v-else-if="isResearch(view)" class="region-body"><p class="empty-line pad">Elegí una idea para ver su ficha.</p></div>
+      <div v-else-if="selectedRepo" class="region-body doc">
+        <div class="doc-name">{{ repoName(selectedRepo) }}</div>
+        <div class="doc-org">{{ repoOrg(selectedRepo) }}</div>
+        <dl>
+          <dt>Categoría</dt><dd><a href="#" @click.prevent="openRepos(selectedRepo.category)">{{ repoCatName(selectedRepo.category) }}</a></dd>
+          <dt>Estrellas</dt><dd>{{ selectedRepo.stars.toLocaleString('es-CO') }}</dd>
+          <dt>Lenguaje</dt><dd>{{ selectedRepo.language || '—' }}</dd>
+          <dt>Licencia</dt><dd>{{ selectedRepo.license || 'sin licencia' }}</dd>
+          <dt>Último cambio</dt><dd>{{ day(selectedRepo.pushed) }} {{ selectedRepo.pushed.slice(0, 4) }}</dd>
+          <dt>¿Probarlo?</dt><dd><span class="tag" :class="{ try: selectedRepo.try === 'try' }">{{ TRY[selectedRepo.try] }}</span><span class="here-why">{{ selectedRepo.tryWhy }}</span></dd>
+        </dl>
+        <div class="doc-section">Qué es</div>
+        <p class="doc-text">{{ selectedRepo.what }}</p>
+        <div class="doc-section">La práctica que vale copiar</div>
+        <p class="doc-text">{{ selectedRepo.practice }}</p>
+        <div class="doc-section">Por qué</div>
+        <p class="doc-text">{{ selectedRepo.why }}</p>
+        <template v-if="selectedRepo.fit.length">
+          <div class="doc-section">Dónde encajaría</div>
+          <ul class="doc-list"><li v-for="f in selectedRepo.fit" :key="f.tool"><b>{{ REPO_TOOL[f.tool] }}</b>: {{ f.how }}</li></ul>
+        </template>
+        <div class="doc-section">Qué se validó</div>
+        <p class="doc-text muted">{{ selectedRepo.checked }}</p>
+      </div>
+      <div v-else-if="view === 'repos'" class="region-body"><p class="empty-line pad">Elegí un repo para ver su ficha.</p></div>
       <div v-else-if="selectedFav" class="region-body doc">
         <div class="doc-name">{{ favName(selectedFav) }}</div>
         <div class="doc-org">{{ favOrg(selectedFav) }}</div>

@@ -1,0 +1,1978 @@
+{
+  "categories": [
+    {
+      "id": "pr-review",
+      "name": "Revisar PRs",
+      "icon": "compare",
+      "summary": "La revisión con IA pasó de un comentario por PR a una canalización: un revisor lee con herramientas de sólo lectura, un segundo paso verifica cada hallazgo contra el código y descarta lo que no se sostiene, y se ordena por severidad. En 2026 llegaron benchmarks abiertos (ReviewBench de GitHub, Code Review Bench de Martian) y los proyectos publican precisión y recall en lugar de demos. Se repite: un revisor fresco sin la memoria de la sesión, las partes que no pueden fallar (qué archivos, en qué línea) hechas con código, y una persona que decide qué se publica.",
+      "updated": "2026-12-10"
+    },
+    {
+      "id": "practices",
+      "name": "Prácticas con agentes",
+      "icon": "paper",
+      "summary": "El trabajo con agentes se ordena con documentos en el repo: AGENTS.md o CLAUDE.md como README para agentes, specs con criterios revisadas antes del código y tareas en markdown dentro de git. En 2026 el foco pasó de escribir esas instrucciones a medirlas: skills comparadas contra el mismo modelo sin ellas, y cambios a CLAUDE.md propuestos desde transcripciones reales con evidencia. Se repite: revisar el plan antes que el código, contexto chico y compactado a propósito, y lecciones guardadas con su fuente.",
+      "updated": "2026-12-10"
+    },
+    {
+      "id": "qa",
+      "name": "QA",
+      "icon": "check",
+      "summary": "En 2026 las pruebas con IA van por dos caminos. En uno, el agente explora la app y deja código Playwright común, que corre sin IA: son los Test Agents de Playwright (planner, generator, healer). En el otro, el paso en lenguaje natural se ejecuta cada vez y se guarda en caché lo que acertó (Stagehand, Bug0, Midscene). Se repite que la página llega al modelo como árbol de accesibilidad con refs (e21, @e1) y no como captura, y que para agentes de código se prefiere CLI más skill antes que MCP, porque gasta menos contexto. En APIs se sigue probando desde el esquema (Schemathesis, EvoMaster) o desde tráfico grabado (Keploy).",
+      "updated": "2026-12-10"
+    },
+    {
+      "id": "product",
+      "name": "Validar producto",
+      "icon": "eye",
+      "summary": "Validar producto se movió al spec: Spec Kit y OpenSpec guardan requisitos con escenarios en Markdown y traen comandos que comparan lo construido contra el spec (converge, verify). La idea fuerte de 2026 es separar a quien escribe el código de quien escribe o juzga la prueba: qikly, el plugin atdd y ai-judge, este con una puerta humana antes de abrir defectos. Para apps con LLM, las evals simulan usuarios y juzgan por criterios (Scenario), y la observabilidad deja describir en lenguaje natural lo que hay que vigilar (Laminar Signals). Para reproducir lo que vio un usuario se sigue grabando el DOM (rrweb).",
+      "updated": "2026-12-10"
+    },
+    {
+      "id": "agent-tools",
+      "name": "Herramientas para agentes",
+      "icon": "console",
+      "summary": "En 2026 el trabajo con agentes de código se arma con piezas chicas que viven en disco y en hooks: el plan, la memoria y las lecciones van a archivos que el agente relee, y los hooks frenan lo destructivo antes de que corra. Se repite la idea de sacar del contexto lo que no hace falta (la salida de las herramientas a un índice local, CLIs en vez de MCP con esquemas grandes) y la de medir si una skill sirve, corriendo con y sin ella. Las colecciones gigantes de skills (ECC, oh-my-claudecode) son lo más popular, pero las ideas que se copian salen de repos chicos y enfocados.",
+      "updated": "2026-12-10"
+    },
+    {
+      "id": "creative-cli",
+      "name": "Motores creativos por consola",
+      "icon": "box",
+      "summary": "Los motores pesados (Blender, Godot, Unity, Ableton, Figma) ya tienen su MCP, casi siempre como un add-on dentro de la app abierta. Lo nuevo de 2026 son los motores hechos para el agente: binarios chicos sin interfaz que reciben un lenguaje declarativo, devuelven JSON y una imagen del resultado para que el agente se mire y se corrija (Sculta en 3D, vork en render, HyperFrames y FableCut en video). El patrón que se repite es el ciclo escribir → renderizar → mirar → corregir, con chequeos estructurales que el agente lee en vez de confiar en su propia descripción.",
+      "updated": "2026-12-10"
+    }
+  ],
+  "repos": [
+    {
+      "id": "The-PR-Agent/pr-agent",
+      "category": "pr-review",
+      "what": "El revisor de PRs abierto más antiguo, que Qodo dejó en manos de la comunidad. Corre como GitHub Action, CLI o webhook, con comandos /review, /describe, /improve y /ask, y habla con cualquier modelo vía LiteLLM (Bedrock incluido).",
+      "practice": "Las categorías y el comportamiento de la revisión viven en un archivo de configuración, no enterrados en el prompt; y tiene una estrategia explícita de compresión para que un PR grande entre en una sola llamada.",
+      "why": "Es la referencia del tema desde 2023 y sigue activo. Sirve de vara: ver cómo resuelve los PRs grandes y qué categorías revisa antes de inventar algo propio.",
+      "fit": [
+        {
+          "tool": "goldfish",
+          "how": "Comparar su estrategia de compresión de PRs grandes con lo que hace goldfish-impact, y pasar las categorías de revisión de goldfish a un archivo de configuración."
+        }
+      ],
+      "stars": 17002,
+      "license": "MIT",
+      "pushed": "2026-12-07",
+      "language": "Python",
+      "checked": "API (estrellas, pushed_at, licencia, no archivado). README leído: GitHub Action, CLI, proveedores y LiteLLM confirmados; aviso de que /help_docs está apagado desde v0.36.1 por una exposición de credenciales. El repo qodo-ai/pr-agent redirige acá. No se leyó la doc de compresión. Revalidado el 2026-12-10 contra la API de GitHub: existe, no está archivado, estrellas y último cambio al día.",
+      "try": "look",
+      "tryWhy": "Referencia madura; conocer su enfoque alcanza, goldfish ya cubre el caso local."
+    },
+    {
+      "id": "anthropics/claude-code-action",
+      "category": "pr-review",
+      "what": "La Action oficial de Anthropic que corre Claude Code en PRs e issues: responde a menciones @claude, revisa cambios e implementa arreglos, en el runner propio y con Bedrock, Vertex o Foundry.",
+      "practice": "La salida del agente puede ser JSON validado que se vuelve output del workflow (para encadenar pasos), y la guía trae recetas de revisión sólo cuando cambian rutas críticas o con un checklist del equipo.",
+      "why": "Si goldfish alguna vez corre en CI de los repos reales, este es el camino nativo, y ya habla con Bedrock, que es lo que usa Creditop.",
+      "fit": [
+        {
+          "tool": "goldfish",
+          "how": "Correr goldfish-check como job en CI con el veredicto en JSON como output; disparo sólo si el diff toca rutas sensibles (migraciones, reglas de crédito)."
+        },
+        {
+          "tool": "skills",
+          "how": "Sus recetas de revisión por ruta sirven de molde para un subagente que revise sólo archivos críticos."
+        }
+      ],
+      "stars": 10270,
+      "license": "MIT",
+      "pushed": "2026-12-10",
+      "language": "TypeScript",
+      "checked": "API (estrellas, pushed_at, licencia, no archivado). README leído: modos, Bedrock/Vertex/Foundry, structured outputs y guía de soluciones confirmados. No se leyeron docs/solutions.md ni docs/security.md. Revalidado el 2026-12-10 contra la API de GitHub: existe, no está archivado, estrellas y último cambio al día.",
+      "try": "look",
+      "tryWhy": "Ponerlo en un repo de la empresa es decisión del equipo; por ahora, conocer sus recetas."
+    },
+    {
+      "id": "openai/codex-action",
+      "category": "pr-review",
+      "what": "Action de OpenAI que corre Codex en un workflow con privilegios controlados: instala la CLI y la conecta a la API por un proxy.",
+      "practice": "Separar al revisor de quien publica: el job del modelo tiene sólo permiso de lectura, checkout sin credenciales persistidas y un perfil sin red; un segundo job, con permiso de escritura, toma el mensaje final y lo comenta.",
+      "why": "Es el patrón de seguridad más claro para un revisor automático: el modelo nunca tiene el token que escribe en GitHub.",
+      "fit": [
+        {
+          "tool": "goldfish",
+          "how": "Si goldfish publica algo alguna vez, que el paso que razona no tenga red ni token de escritura y que otro paso publique, tras la aprobación de Miguel."
+        }
+      ],
+      "stars": 1324,
+      "license": "Apache-2.0",
+      "pushed": "2026-12-07",
+      "language": "JavaScript",
+      "checked": "API (estrellas, pushed_at, licencia, no archivado). README leído: el ejemplo de dos jobs (codex con contents: read y permission-profile :workspace sin red; post_feedback con pull-requests: write) está en el README. No se leyó docs/security.md. Revalidado el 2026-12-10 contra la API de GitHub: existe, no está archivado, estrellas y último cambio al día.",
+      "try": "look",
+      "tryWhy": "La idea vale más que la herramienta; no se usa Codex."
+    },
+    {
+      "id": "alibaba/open-code-review",
+      "category": "pr-review",
+      "what": "CLI de revisión de código que Alibaba usó internamente y abrió en 2026. Lee el diff, revisa por subagentes con herramientas (leer archivos, buscar en el repo) y deja comentarios por línea; trae skills para Claude Code y su propio benchmark (AACR-Bench).",
+      "practice": "Lo que no puede fallar lo hace código, no el modelo: qué archivos se revisan, cómo se agrupan en paquetes (cada uno un subagente con contexto aislado), qué reglas aplican a cada archivo por plantilla, y módulos aparte que corrigen la ubicación del comentario y lo revisan.",
+      "why": "Nombra exactamente los fallos de un revisor hecho sólo con skills: se saltea archivos en diffs grandes, la línea del hallazgo se corre y la calidad cambia con cualquier ajuste del prompt.",
+      "fit": [
+        {
+          "tool": "goldfish",
+          "how": "Verificar por código que cada archivo del diff fue mirado, y elegir las reglas por tipo de archivo (migración, PHP, Vue) con una tabla en vez de pedirlo en el prompt."
+        },
+        {
+          "tool": "skills",
+          "how": "Sus skills open-code-review y open-code-review-delegate muestran cómo una skill delega en una CLI determinista."
+        }
+      ],
+      "stars": 59175,
+      "license": "Apache-2.0",
+      "pushed": "2026-12-10",
+      "language": "Go",
+      "checked": "API (estrellas, pushed_at, licencia, no archivado). README leído: arquitectura híbrida, empaquetado de archivos, reglas por plantilla, módulos de posición y reflexión, skills y AACR-Bench confirmados. Las cifras de uso interno («decenas de miles de desarrolladores») son del README y no se pueden comprobar. Revalidado el 2026-12-10 contra la API de GitHub: existe, no está archivado, estrellas y último cambio al día.",
+      "try": "try",
+      "tryWhy": "Tiene modo skill para Claude Code; correrlo en una rama propia y comparar con goldfish dice rápido si le gana."
+    },
+    {
+      "id": "Agent-Field/pr-af",
+      "category": "pr-review",
+      "what": "Revisor agéntico de PRs sobre AgentField: arma un plan de revisión por PR, lanza revisores especializados y publica comentarios por línea con evidencia. Se autohospeda con Docker y se dispara por CLI o HTTP.",
+      "practice": "La revisión no es un guion fijo: según el diff genera 'lentes' (semántica, mecánica, sistémica), un revisor efímero por lente, y cada hallazgo trae evidencia y un 'riesgo compuesto' que lo cruza con otros hallazgos.",
+      "why": "Es el que más se esfuerza en adaptar la revisión al PR y publica sus corridas del benchmark de Martian para reproducirlas.",
+      "fit": [
+        {
+          "tool": "goldfish",
+          "how": "Copiar el campo de riesgo compuesto: un hallazgo chico más otro chico (sin autorización + consulta cruda) pueden sumar uno grave."
+        }
+      ],
+      "stars": 679,
+      "license": "sin licencia",
+      "pushed": "2026-12-07",
+      "language": "Go",
+      "checked": "API (estrellas, pushed_at, licencia, no archivado). README leído: pipeline dinámico y formato de hallazgos confirmados. La API no reporta licencia y el repo no tiene archivo LICENSE, aunque el README muestra una insignia Apache 2.0. Su puesto #1 en el benchmark de Martian (recall 0,706 en 38 PRs) es afirmación propia; no se verificó contra el sitio del benchmark. Revalidado el 2026-12-10 contra la API de GitHub: existe, no está archivado, estrellas y último cambio al día.",
+      "try": "look",
+      "tryWhy": "Sin licencia clara no se copia código; la idea de las lentes sí."
+    },
+    {
+      "id": "garrytan/gstack",
+      "category": "pr-review",
+      "what": "Conjunto de skills para Claude Code y Codex: /review sobre el diff, /qa en un navegador real, un guard de comandos destructivos y /gstack-ship, que corre un panel de revisores, los tests y abre un PR con su evidencia.",
+      "practice": "Cada skill se mide contra el mismo modelo sin la skill y se publican las pérdidas. El panel de revisión suma un revisor de otro modelo; en su propia evaluación, ese revisor extra por sí solo agregó recall frente a dos lecturas simples.",
+      "why": "Es lo más parecido a goldfish más el sistema de skills y hooks de Miguel, con números propios y sus límites escritos (sesgo de localía, costo varias veces mayor).",
+      "fit": [
+        {
+          "tool": "goldfish",
+          "how": "Agregar un segundo revisor de otro modelo (Gemini por AI Studio, que ya tiene) y medir si atrapa lo que goldfish solo deja pasar."
+        },
+        {
+          "tool": "skills",
+          "how": "Comparar su guard de comandos destructivos con el hook destructive-tests: él lo midió repitiendo comandos reales que corrieron agentes."
+        }
+      ],
+      "stars": 143358,
+      "license": "MIT",
+      "pushed": "2026-12-10",
+      "language": "TypeScript",
+      "checked": "API (estrellas, pushed_at, licencia, no archivado). README leído: skills, guard y sección «Measured» con cifras (panel 78,9% vs 42,2% de bugs plantados en Opus 5.5, sobre 30 PRs del propio gstack) y sus advertencias. No se reprodujo ninguna medición. Revalidado el 2026-12-10 contra la API de GitHub: existe, no está archivado, estrellas y último cambio al día.",
+      "try": "try",
+      "tryWhy": "Probar /review sobre una rama ya revisada por goldfish y comparar los hallazgos cuesta una tarde."
+    },
+    {
+      "id": "openqodex/openqodex",
+      "category": "pr-review",
+      "what": "Revisor abierto que corre antes de cada push o en el CI propio: scanners sin modelo sobre las líneas cambiadas, revisores frescos y verificadores, y un recibo con el veredicto y reportes en md, json y sarif.",
+      "practice": "Los revisores son procesos aparte de Claude Code o Codex, sin la memoria de la sesión; un script comprueba que cada línea que un revisor cita como evidencia exista en el código, y verificadores confirman o refutan cada hallazgo. El agente pregunta cuáles arreglar.",
+      "why": "Hace con código lo que goldfish pide por instrucción: que la evidencia citada exista. Corre en la máquina y opta por repo.",
+      "fit": [
+        {
+          "tool": "goldfish",
+          "how": "Agregar a goldfish un chequeo mecánico de que cada cita archivo:línea de un hallazgo coincide con el código de la rama, y descartar los que no."
+        },
+        {
+          "tool": "skills",
+          "how": "Su push gate que sólo avisa (y bloquea sólo por severidad configurada) es un buen molde para un hook."
+        }
+      ],
+      "stars": 1614,
+      "license": "Apache-2.0",
+      "pushed": "2026-12-10",
+      "language": "TypeScript",
+      "checked": "API (estrellas, pushed_at, licencia, no archivado). README leído: revisores frescos, verificación de citas, verificadores, scanners en líneas cambiadas, osv.dev y la puerta de push confirmados. Tiene versión hospedada paga; no se leyó su benchmark. Revalidado el 2026-12-10 contra la API de GitHub: existe, no está archivado, estrellas y último cambio al día.",
+      "try": "try",
+      "tryWhy": "Local, opt-in por repo y con Claude Code; probarlo en una rama de my-tools es barato."
+    },
+    {
+      "id": "kenn-io/roborev",
+      "category": "pr-review",
+      "what": "Revisión continua: un hook post-commit revisa cada commit en segundo plano con el agente que ya tenés, y un hook de agente devuelve los hallazgos abiertos a la sesión activa.",
+      "practice": "Revisar mientras el contexto está fresco, no al final: cada commit dispara una revisión, y un paso de 'compact' re-verifica los hallazgos contra el código actual, descarta falsos positivos y junta los relacionados.",
+      "why": "Mueve la revisión de goldfish más temprano, cuando arreglar es barato, sin servidor.",
+      "fit": [
+        {
+          "tool": "goldfish",
+          "how": "Una variante liviana de goldfish por commit en las ramas de los repos reales, dejando goldfish-check entero para antes del PR."
+        },
+        {
+          "tool": "skills",
+          "how": "Su hook que reinyecta hallazgos pendientes en la sesión se puede imitar con un hook de SessionStart."
+        }
+      ],
+      "stars": 1846,
+      "license": "MIT",
+      "pushed": "2026-12-10",
+      "language": "Go",
+      "checked": "API (estrellas, pushed_at, licencia, no archivado). README leído: hooks post-commit y de agente, fix/refine, compact y búsqueda de historial confirmados. No se midió cuánto gasta revisar cada commit. Revalidado el 2026-12-10 contra la API de GitHub: existe, no está archivado, estrellas y último cambio al día.",
+      "try": "look",
+      "tryWhy": "Revisar cada commit gasta el asiento del plan; copiar la idea de compact y del hook primero."
+    },
+    {
+      "id": "nexpeakcore/deepseek-harness-pr-review",
+      "category": "pr-review",
+      "what": "Revisor sin interfaz que verifica la descripción de un PR afirmación por afirmación contra el código, compara documentación con la realidad y marca qué requisitos toca el cambio.",
+      "practice": "Partir la descripción en afirmaciones numeradas y verificar cada una con archivo:línea; si el PR no tiene descripción, reconstruir la intención desde commits, rama, etiquetas e issue y devolverla como la descripción que faltaba; clasificar la documentación como MATCH, STALE, WRONG o FABRICATED.",
+      "why": "Es casi el contrato de goldfish (descripción más diff) llevado a afirmaciones verificables, y la clasificación de documentos encaja con cómo se valida knowledge/.",
+      "fit": [
+        {
+          "tool": "goldfish",
+          "how": "Que goldfish numere cada afirmación de la descripción del PR y diga CONFIRMA, CONTRADICE o SIN EVIDENCIA con archivo:línea, como main-verifier."
+        },
+        {
+          "tool": "knowledge",
+          "how": "Usar las cuatro etiquetas (MATCH/STALE/WRONG/FABRICATED) en make knowledge-check."
+        }
+      ],
+      "stars": 43,
+      "license": "MIT",
+      "pushed": "2026-10-20",
+      "language": "Python",
+      "checked": "API (estrellas, pushed_at, licencia, no archivado). README leído: verificación por afirmación, reconstrucción de intención, chequeo de docs e impacto en requisitos confirmados. Repo chico (43 estrellas) y atado a DeepSeek Harness; no se comprobó su calidad. Revalidado el 2026-12-10 contra la API de GitHub: existe, no está archivado, estrellas y último cambio al día.",
+      "try": "look",
+      "tryWhy": "Corre sobre DeepSeek, al que no va nada interno; vale copiar el formato, no usarlo."
+    },
+    {
+      "id": "taovc/pr-cockpit",
+      "category": "pr-review",
+      "what": "App de escritorio para revisar la cola de PRs de un repo con Claude o Codex en local: revisa, re-chequea y arregla en worktrees aislados, y sólo publica lo que la persona marca.",
+      "practice": "Una casilla por hallazgo para publicarlo, vista previa antes de enviar, y los hallazgos que caen en líneas cambiadas van como comentario en línea y el resto a un resumen en vez de perderse. Re-revisión que conserva las notas de la persona.",
+      "why": "Es el paso que goldfish no da a propósito (no comenta en GitHub): si un día hace falta, este es el diseño con la persona en el medio.",
+      "fit": [
+        {
+          "tool": "goldfish",
+          "how": "Para goldfish-run sobre PRs de otros: elegir hallazgos con casilla y mandar sólo esos, inline si caen en líneas cambiadas."
+        },
+        {
+          "tool": "cockpit",
+          "how": "La vista de cola de PRs con estado de revisión y de arreglo podría ser una pantalla de Cockpit."
+        }
+      ],
+      "stars": 484,
+      "license": "MIT",
+      "pushed": "2026-11-25",
+      "language": "TypeScript",
+      "checked": "API (estrellas, pushed_at, licencia, no archivado). README leído: worktree de sólo lectura, hallazgos estructurados, compuerta humana y publicación por gh api confirmados. Los paquetes no están firmados (lo dice el README). Revalidado el 2026-12-10 contra la API de GitHub: existe, no está archivado, estrellas y último cambio al día.",
+      "try": "look",
+      "tryWhy": "Instalar un binario sin firmar no conviene; el diseño de la compuerta sí."
+    },
+    {
+      "id": "IvoryCanvas/QAMap",
+      "category": "pr-review",
+      "what": "CLI que, sin llamar a ningún modelo, arma un brief local de tamaño limitado para que Claude Code o Codex empiece a revisar un PR desde ahí.",
+      "practice": "Darle al revisor el contexto ya armado: el diff numerado, los tests y llamadores que nombran cada función cambiada, la historia de las líneas borradas y cambios fáciles de pasar por alto (un throw borrado, un campo que se lee y nunca se asigna).",
+      "why": "Ataca el costo de goldfish (explorar el repo) y es honesto con sus números: en 42 PRs bajó los tokens 44%, y el propio README dice que la preferencia del juez no es significativa.",
+      "fit": [
+        {
+          "tool": "goldfish",
+          "how": "Agregar a lo que recibe goldfish los llamadores y tests de cada función tocada en los dos monolitos, calculados por git grep antes de llamar al modelo."
+        }
+      ],
+      "stars": 23,
+      "license": "MIT",
+      "pushed": "2026-11-30",
+      "language": "TypeScript",
+      "checked": "API (estrellas, pushed_at, licencia, no archivado). README leído: contenido del brief, cero llamadas a modelos, resultados y sus límites confirmados. Repo chico (23 estrellas). Revalidado el 2026-12-10 contra la API de GitHub: existe, no está archivado, estrellas y último cambio al día.",
+      "try": "try",
+      "tryWhy": "Es sólo lectura del repo y sin red; probar el brief sobre una rama de legacy-backend dice si le sirve a goldfish."
+    },
+    {
+      "id": "wyeworks/accountable-review",
+      "category": "pr-review",
+      "what": "Skills para Claude Code y Codex que convierten un PR en un 'mapa de revisión' publicado en HTML: qué cambió, cómo funciona el comportamiento nuevo y qué código existente queda afectado.",
+      "practice": "Revisar comportamientos, no archivos: el mapa es la agenda mínima de lo que hay que juzgar antes de aprobar, con el código que lo decide, e incluye código que NO cambió pero cambia de significado (una consulta con un llamador nuevo, una política que ahora gobierna otro flujo).",
+      "why": "Ataca la 'deuda de comprensión': entender el sistema después de un cambio grande hecho por un agente, que es justo lo que Miguel necesita al revisar PRs ajenos.",
+      "fit": [
+        {
+          "tool": "goldfish",
+          "how": "Que goldfish liste el código no tocado que gana un llamador nuevo o cambia de significado con el PR."
+        },
+        {
+          "tool": "tablero",
+          "how": "Un mapa así en los artifacts de la tarea ayuda a explicar el PR en la daily o a quien lo revisa."
+        }
+      ],
+      "stars": 43,
+      "license": "MIT",
+      "pushed": "2026-11-23",
+      "language": "HTML",
+      "checked": "API (estrellas, pushed_at, licencia, no archivado). README leído: mapa de revisión, las dos skills, la sección del código que no cambió y lenguajes soportados (Rails y Rust; Elixir y React en desarrollo; PHP no figura). Revalidado el 2026-12-10 contra la API de GitHub: existe, no está archivado, estrellas y último cambio al día.",
+      "try": "look",
+      "tryWhy": "No soporta Laravel; la idea del código no tocado se copia sin usar el repo."
+    },
+    {
+      "id": "laude-institute/rev-engine",
+      "category": "pr-review",
+      "what": "Revisor que corre como GitHub Action: se pide con /review en el PR y devuelve una sola revisión con comentarios en las líneas y un resumen que abre con la recomendación de merge.",
+      "practice": "Las reglas del proyecto (AGENTS.md, CONTRIBUTING.md) se leen de la rama base, así un PR no puede reescribir las reglas con las que se lo revisa; el texto del PR se trata como entrada no confiable; /review recheck mira sólo los commits nuevos desde la última revisión.",
+      "why": "Tres reglas de seguridad simples que goldfish puede adoptar ya, de un revisor que dice liderar ReviewBench.",
+      "fit": [
+        {
+          "tool": "goldfish",
+          "how": "Leer CLAUDE.md y las reglas desde main, no desde la rama revisada; y un modo recheck que sólo mire lo pusheado desde la última corrida."
+        }
+      ],
+      "stars": 32,
+      "license": "Apache-2.0",
+      "pushed": "2026-12-08",
+      "language": "TypeScript",
+      "checked": "API (estrellas, pushed_at, licencia, no archivado). README leído: revisar → verificar → ordenar, reglas desde la base, sección de seguridad y recheck confirmados. El #1 en ReviewBench (59,6% F1, 16 oct 2026) viene de su insignia; el README dice que es trabajo temprano. Revalidado el 2026-12-10 contra la API de GitHub: existe, no está archivado, estrellas y último cambio al día.",
+      "try": "look",
+      "tryWhy": "Es una Action para repos ajenos; lo útil son sus reglas, que se copian en goldfish."
+    },
+    {
+      "id": "review-bench/ReviewBench",
+      "category": "pr-review",
+      "what": "El benchmark abierto de GitHub para revisores de código con IA: 219 PRs reales con hallazgos dorados revisados por personas, un set de prueba de 25 y una CLI para puntuar en privado con el juez que elijas.",
+      "practice": "Medir un revisor contra hallazgos dorados, separando precisión y recall, con severidad y categoría, y versionando el juez y el emparejador para que los resultados se puedan comparar en el tiempo.",
+      "why": "Hoy nadie mide a goldfish. Con este método se puede armar un set chico propio y saber si un cambio de prompt mejora o empeora.",
+      "fit": [
+        {
+          "tool": "goldfish",
+          "how": "Armar un set dorado con PRs de Creditop cuyos bugs se conocen (los que después se arreglaron) y puntuar goldfish con su CLI de juez."
+        },
+        {
+          "tool": "harness",
+          "how": "La misma idea de golden set versionado sirve para los casos del harness."
+        }
+      ],
+      "stars": 128,
+      "license": "MIT",
+      "pushed": "2026-12-10",
+      "language": "TypeScript",
+      "checked": "API (estrellas, pushed_at, licencia, no archivado). README leído: 219 tareas, set de prueba de 25, espejos de repos, metodología, contrato de agente y CLI de juez confirmados. El post de GitHub (enero 2026) se vio en búsqueda, no se leyó entero. Revalidado el 2026-12-10 contra la API de GitHub: existe, no está archivado, estrellas y último cambio al día.",
+      "try": "look",
+      "tryWhy": "Correr el benchmark entero no aporta; su método para medir sí."
+    },
+    {
+      "id": "withmartian/code-review-benchmark",
+      "category": "pr-review",
+      "what": "Benchmark abierto de Martian para revisores de código: un set offline de 50 PRs de cinco proyectos con 173 comentarios dorados y un set online que se actualiza solo.",
+      "practice": "Un set fijo se filtra al entrenamiento, así que se cruza con uno online que mira cómo responden los desarrolladores a los comentarios en repos reales; el juez usa tres modelos y perfiles de puntaje por categoría.",
+      "why": "Completa a ReviewBench con la métrica que más se parece al uso real: si el comentario llevó a un cambio.",
+      "fit": [
+        {
+          "tool": "goldfish",
+          "how": "Registrar en la tarea si cada hallazgo de goldfish terminó en un cambio de la rama; eso es su 'benchmark online' propio."
+        }
+      ],
+      "stars": 313,
+      "license": "MIT",
+      "pushed": "2026-12-09",
+      "language": "Python",
+      "checked": "API (estrellas, pushed_at, licencia, no archivado). README leído: set offline, comentarios dorados, juez con tres modelos, perfiles de puntaje y benchmark online confirmados. Revalidado el 2026-12-10 contra la API de GitHub: existe, no está archivado, estrellas y último cambio al día.",
+      "try": "skip",
+      "tryWhy": "No hace falta correrlo; alcanza con la idea de medir la aceptación de los hallazgos."
+    },
+    {
+      "id": "rigour-labs/rigour",
+      "category": "pr-review",
+      "what": "Herramienta que revisa una rama contra la base y, antes de que el agente edite un archivo, le da las reglas del repo y lecciones de revisiones pasadas para ese archivo.",
+      "practice": "Los comentarios de revisión se vuelven lecciones candidatas y una persona decide cuáles quedan; antes de editar, el agente recibe hasta tres, cada una con su fuente ('learned in PR #12'); un arreglo o un revert posterior sobre las mismas líneas vuelve como evidencia.",
+      "why": "Cierra el círculo entre revisar y la próxima edición, que es lo que knowledge/traps.md hace a mano.",
+      "fit": [
+        {
+          "tool": "knowledge",
+          "how": "Indexar traps.md por archivo y entregarle al agente las trampas del archivo que va a tocar, con su fuente, desde un hook PreToolUse de Edit."
+        },
+        {
+          "tool": "goldfish",
+          "how": "Lo que goldfish encuentra y Miguel acepta podría proponerse como trampa candidata."
+        }
+      ],
+      "stars": 31,
+      "license": "MIT",
+      "pushed": "2026-12-10",
+      "language": "TypeScript",
+      "checked": "API (estrellas, pushed_at, licencia, no archivado). README leído: briefing antes de editar, lecciones con fuente, resultados después del merge y base de equipo en PostgreSQL confirmados. Repo chico (31 estrellas). Revalidado el 2026-12-10 contra la API de GitHub: existe, no está archivado, estrellas y último cambio al día.",
+      "try": "look",
+      "tryWhy": "La idea (lecciones por archivo antes de editar) se arma con un hook propio; no hace falta su base de datos."
+    },
+    {
+      "id": "github/spec-kit",
+      "category": "practices",
+      "what": "Toolkit de GitHub que da a los agentes procesos con plantillas: desarrollo guiado por specs, arreglo de bugs y evaluación de ideas, con extensiones, presets y hooks.",
+      "practice": "Una 'constitución' por proyecto con los principios; por feature, spec → plan → tareas → implementar, revisando cada resultado antes del paso siguiente, y 'converge' repite implementar hasta que el resultado coincide con la spec. El proceso de bugs pide causa evaluada, arreglo acotado y verificación registrada. También: `/speckit-converge` compara el código contra el spec, el plan y las tareas, y agrega como tareas nuevas lo que falta construir; se repite hasta «Converged». También trae flujos de bug (assess, fix, test) y de evaluación de una idea antes de invertir.",
+      "why": "Es el estándar de facto del desarrollo guiado por specs; sus plantillas son buena vara para el task.md del tablero.",
+      "fit": [
+        {
+          "tool": "tablero",
+          "how": "Comparar sus plantillas de spec y de bug con task.md y sus S#: sobre todo el paso 'converge' contra make task-verify."
+        },
+        {
+          "tool": "goldfish",
+          "how": "Usar converge.md como molde del prompt que compara descripción del PR contra lo que el diff realmente hace."
+        }
+      ],
+      "stars": 154958,
+      "license": "MIT",
+      "pushed": "2026-12-10",
+      "language": "Python",
+      "checked": "API (estrellas, pushed_at, licencia, no archivado). README leído: procesos, capacidades y el flujo constitution/specify/plan/tasks/implement/converge confirmados. Revalidado el 2026-12-10 contra la API de GitHub: existe, no está archivado, estrellas y último cambio al día.",
+      "try": "look",
+      "tryWhy": "El tablero ya tiene su método; leer las plantillas alcanza."
+    },
+    {
+      "id": "Fission-AI/OpenSpec",
+      "category": "practices",
+      "what": "Desarrollo guiado por specs pensado para código existente: cada cambio es una carpeta con propuesta, specs, diseño y tareas, que se archiva al terminar.",
+      "practice": "Los requisitos van en markdown con escenarios WHEN/THEN; al archivar un cambio sus requisitos (ADDED, etc.) se funden en las specs vivas del repo. El propio repo se construye con OpenSpec y deja ver sus cambios en curso. También: el spec se cambia por deltas (ADDED, MODIFIED, REMOVED Requirements) dentro de la carpeta del cambio, y al archivar se integran al spec vivo: queda la historia de por qué cambió cada requisito. Tiene un `verify-change` en el flujo extendido.",
+      "why": "Resuelve qué pasa con la spec después del merge, que es el paso 5 del ciclo de Miguel (revisar el conocimiento al mergear).",
+      "fit": [
+        {
+          "tool": "tablero",
+          "how": "Escribir los S# como escenarios WHEN/THEN, que se traducen directo a casos del harness."
+        },
+        {
+          "tool": "knowledge",
+          "how": "Al archivar una tarea, fundir lo que quedó vigente en el tema de knowledge/, como su archive."
+        }
+      ],
+      "stars": 76857,
+      "license": "MIT",
+      "pushed": "2026-12-10",
+      "language": "TypeScript",
+      "checked": "API (estrellas, pushed_at, licencia, no archivado). README leído: flujo explore/propose/apply/archive, formato de specs y 'stores' (beta) confirmados. Revalidado el 2026-12-10 contra la API de GitHub: existe, no está archivado, estrellas y último cambio al día.",
+      "try": "look",
+      "tryWhy": "Copiar el formato de escenarios y el archivo; no hace falta la CLI."
+    },
+    {
+      "id": "agentsmd/agents.md",
+      "category": "practices",
+      "what": "La especificación y el sitio de AGENTS.md, el formato abierto de instrucciones para agentes de código: un README para agentes.",
+      "practice": "Un lugar predecible en la raíz con lo que el agente necesita y un humano no: comandos de entorno, cómo correr los tests y reglas de PR.",
+      "why": "Es la referencia que leen Codex, Cursor y otros. Miguel usa CLAUDE.md; conviene saber que el resto de las herramientas busca este nombre.",
+      "fit": [
+        {
+          "tool": "skills",
+          "how": "Un AGENTS.md que apunte a CLAUDE.md (o un enlace) para que Codex, Gemini CLI o herramientas como QAMap lo encuentren."
+        }
+      ],
+      "stars": 25950,
+      "license": "MIT",
+      "pushed": "2026-09-10",
+      "language": "TypeScript",
+      "checked": "API (estrellas, pushed_at, licencia, no archivado). README leído (corto, con ejemplo). Último push 2026-09-10: tres meses, dentro del límite. Revalidado el 2026-12-10 contra la API de GitHub: existe, no está archivado, estrellas y último cambio al día.",
+      "try": "skip",
+      "tryWhy": "Ya tiene algo más completo con CLAUDE.md por carpeta; sólo conocer el estándar."
+    },
+    {
+      "id": "MrLesk/Backlog.md",
+      "category": "practices",
+      "what": "Gestor de tareas y kanban en markdown dentro del repo, con CLI, tablero en terminal y web, pensado para trabajar con agentes.",
+      "practice": "Tres puntos de revisión: la spec (tareas con criterios de aceptación), el plan (el agente lo escribe en la tarea antes de codear) y el código (una tarea = una ventana de contexto = un PR). Las tareas quedan en git como registro, y el repo se escribe casi entero con agentes a través de sí mismo.",
+      "why": "Es el tablero de Miguel en versión pública; la regla una tarea = un contexto = un PR y la Definition of Done reutilizable son fáciles de copiar.",
+      "fit": [
+        {
+          "tool": "tablero",
+          "how": "Una Definition of Done reutilizable que se agregue sola a cada tarea nueva, y la sección del plan que el agente escribe antes de codear."
+        }
+      ],
+      "stars": 7667,
+      "license": "MIT",
+      "pushed": "2026-12-10",
+      "language": "TypeScript",
+      "checked": "API (estrellas, pushed_at, licencia, no archivado). README leído: tres puntos de revisión, criterios de aceptación, DoD, dependencias y que el repo se construye con agentes confirmados. Revalidado el 2026-12-10 contra la API de GitHub: existe, no está archivado, estrellas y último cambio al día.",
+      "try": "look",
+      "tryWhy": "El tablero ya cubre esto; vale mirar su DoD y su carpeta backlog/ como ejemplo real."
+    },
+    {
+      "id": "humanlayer/advanced-context-engineering-for-coding-agents",
+      "category": "practices",
+      "what": "Ensayo de HumanLayer (con notas de benchmarks) sobre cómo trabajan con Claude Code en codebases grandes.",
+      "practice": "'Compactación intencional frecuente': trabajar en fases investigar → planear → implementar, cada una arrancando con contexto limpio desde un artefacto escrito, con el uso de contexto entre 40% y 60% y la revisión humana puesta en la investigación y el plan, no en el código. También: «Compactación intencional frecuente»: trabajar en fases (investigar → planear → implementar), cerrar cada una en un documento corto y arrancar la siguiente con contexto limpio a partir de ese documento, en vez de una conversación larga. Revisar el plan importa más que revisar el código.",
+      "why": "Le pone nombre y método a lo que hace make resume, y explica dónde rinde más la revisión humana.",
+      "fit": [
+        {
+          "tool": "tablero",
+          "how": "Separar en la tarea un artefacto de investigación y uno de plan, cada uno escrito para arrancar una sesión limpia."
+        },
+        {
+          "tool": "skills",
+          "how": "Usar subagentes para investigar y devolver sólo la conclusión, como el ensayo describe."
+        }
+      ],
+      "stars": 2869,
+      "license": "sin licencia",
+      "pushed": "2026-10-16",
+      "language": "sin lenguaje (documentos)",
+      "checked": "API (estrellas, pushed_at, licencia, no archivado). No tiene README: se leyó ace-fca.md (el ensayo). Sin licencia según la API. Hay notas de benchmarks que no se leyeron. Revalidado el 2026-12-10 contra la API de GitHub: existe, no está archivado, estrellas y último cambio al día.",
+      "try": "look",
+      "tryWhy": "Es un texto; leerlo lleva media hora."
+    },
+    {
+      "id": "lopopolo/harness-engineering",
+      "category": "practices",
+      "what": "Antología y guía de Ryan Lopopolo sobre 'harness engineering': mejorar lo que produce un agente cambiando el entorno, no el modelo.",
+      "practice": "El modelo queda fijo; se mejoran el contexto y las herramientas. Los requisitos no funcionales y las decisiones locales se vuelven contexto recuperable, ejemplos y restricciones ejecutables, y las lecciones de correcciones y fallas se acumulan como checks para la próxima corrida.",
+      "why": "Es el marco teórico de lo que ya es my-tools (knowledge, hooks, harness) y ayuda a decidir qué convertir en check ejecutable.",
+      "fit": [
+        {
+          "tool": "knowledge",
+          "how": "Pasar trampas de traps.md a checks o hooks cuando se puedan ejecutar, no sólo leer."
+        }
+      ],
+      "stars": 2783,
+      "license": "CC-BY-4.0",
+      "pushed": "2026-07-18",
+      "language": "Python",
+      "checked": "API (estrellas, pushed_at, licencia, no archivado). README leído (resumen y enlaces). Último push 2026-07-18, casi cinco meses: dentro del límite. Licencia CC-BY-4.0. Revalidado el 2026-12-10 contra la API de GitHub: existe, no está archivado, estrellas y último cambio al día.",
+      "try": "look",
+      "tryWhy": "Lectura de fondo; no hay nada que instalar."
+    },
+    {
+      "id": "garrytan/gstack-evals",
+      "category": "practices",
+      "what": "El repo donde gstack mide si sus skills y hooks mejoran a un agente frente al mismo modelo sin gstack, con experimentos preregistrados y tope de gasto.",
+      "practice": "Cada skill tiene un brazo de control sin ella; se publican también los nulos y se borran las skills que pierden (/cso se borró). Mide si el modelo de verdad ejecuta el procedimiento: Opus 5.5 no abrió ninguna skill sin que se la pidieran en 363 intentos.",
+      "why": "Miguel tiene muchas skills y hooks y ninguno medido; este es el método más serio visto para hacerlo.",
+      "fit": [
+        {
+          "tool": "skills",
+          "how": "Medir si las skills de my-tools se abren solas y si mejoran el resultado frente a no tenerlas; borrar las que no."
+        },
+        {
+          "tool": "goldfish",
+          "how": "Seguir falsos bloqueos al lado del recall, como hacen ellos con /review."
+        }
+      ],
+      "stars": 36,
+      "license": "MIT",
+      "pushed": "2026-12-09",
+      "language": "TypeScript",
+      "checked": "API (estrellas, pushed_at, licencia, no archivado). README leído: hallazgos, tabla de resultados y método confirmados. Repo chico (36 estrellas) pero activo. No se reprodujo ningún experimento. Revalidado el 2026-12-10 contra la API de GitHub: existe, no está archivado, estrellas y último cambio al día.",
+      "try": "look",
+      "tryWhy": "Copiar el método (brazo de control, preregistro, borrar lo que pierde); no hace falta correr su suite."
+    },
+    {
+      "id": "kunchenguid/backpass",
+      "category": "practices",
+      "what": "CLI que lee las transcripciones locales de las sesiones de varios agentes y propone ediciones a AGENTS.md, CLAUDE.md y skills.",
+      "practice": "Cada edición propuesta trae citas textuales de sesiones reales, y agregar, reescribir o quitar algo exige evidencia de al menos dos sesiones distintas; pasos chicos con presupuesto de tokens, y el análisis nunca escribe: una persona acepta o rechaza.",
+      "why": "El CLAUDE.md de my-tools es grande; esto dice con evidencia qué reglas se usan, cuáles faltan y cuáles se repiten como corrección.",
+      "fit": [
+        {
+          "tool": "skills",
+          "how": "Correrlo sobre las transcripciones de my-tools para proponer recortes y agregados a CLAUDE.md y a las skills, con Miguel aprobando."
+        },
+        {
+          "tool": "knowledge",
+          "how": "Lo que aparece corregido en dos sesiones es candidato a trampa."
+        }
+      ],
+      "stars": 1559,
+      "license": "MIT",
+      "pushed": "2026-12-08",
+      "language": "JavaScript",
+      "checked": "API (estrellas, pushed_at, licencia, no archivado). README leído: lectura local de transcripciones, redacción de secretos, regla de dos sesiones y compuerta humana confirmados. No se comprobó qué agente usa para analizar. Revalidado el 2026-12-10 contra la API de GitHub: existe, no está archivado, estrellas y último cambio al día.",
+      "try": "try",
+      "tryWhy": "Local y no escribe sin aprobación; las transcripciones tienen datos internos, así que sólo con Claude por Bedrock."
+    },
+    {
+      "id": "agent0ai/dox",
+      "category": "practices",
+      "what": "Un AGENTS.md para copiar que le enseña al agente a mantener un árbol de AGENTS.md por área del proyecto.",
+      "practice": "La raíz lleva el índice y las reglas generales; cada área, sus reglas locales. Antes de editar, el agente baja desde la raíz hasta el área que va a tocar; después de un cambio relevante, actualiza los AGENTS.md afectados.",
+      "why": "Valida el diseño que ya tiene my-tools (un CLAUDE.md por herramienta con tabla de 'al tocar… leé') y suma la regla de actualizar al terminar.",
+      "fit": [
+        {
+          "tool": "skills",
+          "how": "Agregar al cierre de sesión un chequeo de que el CLAUDE.md del área tocada sigue al día."
+        }
+      ],
+      "stars": 1547,
+      "license": "MIT",
+      "pushed": "2026-09-01",
+      "language": "sin lenguaje (documentos)",
+      "checked": "API (estrellas, pushed_at, licencia, no archivado). README leído (corto). Último push 2026-09-01, tres meses. Revalidado el 2026-12-10 contra la API de GitHub: existe, no está archivado, estrellas y último cambio al día.",
+      "try": "skip",
+      "tryWhy": "my-tools ya lo hace; sólo confirma el patrón."
+    },
+    {
+      "id": "Ikalus1988/MisakaNet",
+      "category": "practices",
+      "what": "Memoria de fallas para agentes de código: cada lección es un markdown en git, con nivel de evidencia, buscable por un servidor MCP.",
+      "practice": "Las lecciones se revisan como código y se gradúan: E0 entrada, E1 revisada, E2 reproducida, E3 verificada en CI, E4 reuso observado por dos clientes distintos. Búsqueda BM25 sin base vectorial, y un error sin coincidencia se vuelve una entrada nueva.",
+      "why": "Es traps.md con niveles de evidencia y búsqueda por síntoma; los niveles ayudan a saber cuánto confiar en cada trampa.",
+      "fit": [
+        {
+          "tool": "knowledge",
+          "how": "Agregar a cada trampa de traps.md un nivel de evidencia (reproducida, con test, anclada con make traps) y buscar por el texto del error con BM25."
+        }
+      ],
+      "stars": 570,
+      "license": "Apache-2.0",
+      "pushed": "2026-12-10",
+      "language": "Python",
+      "checked": "API (estrellas, pushed_at, licencia, no archivado). README leído: formato, niveles E0–E4, BM25 y MCP confirmados. Revalidado el 2026-12-10 contra la API de GitHub: existe, no está archivado, estrellas y último cambio al día.",
+      "try": "look",
+      "tryWhy": "Su corpus público no sirve para Creditop y no se mandan errores internos a su MCP; copiar los niveles."
+    },
+    {
+      "id": "michaelshimeles/rstack",
+      "category": "practices",
+      "what": "Siete skills y un AGENTS.md que llevan un cambio desde una rama limpia hasta un PR revisado.",
+      "practice": "El AGENTS.md elige los pasos según la tarea: worktree aislado desde origin/main tras revisar PRs abiertos que se solapen; 'evidence-driven testing', que registra la falla antes del arreglo y el éxito después; y un loop de revisión con bot hasta 5/5 o hasta un tope, informando el puntaje real.",
+      "why": "La evidencia antes y después es justo lo que una descripción de PR de Creditop debería llevar (qué se midió y qué dio).",
+      "fit": [
+        {
+          "tool": "goldfish",
+          "how": "Exigir en la descripción del PR la medición de antes y la de después, y marcarlo si falta."
+        },
+        {
+          "tool": "tablero",
+          "how": "Registrar el antes/después de cada S# en la pila de la tarea."
+        }
+      ],
+      "stars": 1622,
+      "license": "sin licencia",
+      "pushed": "2026-12-08",
+      "language": "Python",
+      "checked": "API (estrellas, pushed_at, licencia, no archivado). README leído: flujo aislar/construir/probar/entregar y skills confirmados. Sin licencia según la API ni archivo LICENSE. Revalidado el 2026-12-10 contra la API de GitHub: existe, no está archivado, estrellas y último cambio al día.",
+      "try": "look",
+      "tryWhy": "Sin licencia no se copia texto; la estructura del AGENTS.md sí se imita."
+    },
+    {
+      "id": "backnotprop/plannotator",
+      "category": "practices",
+      "what": "Superficie local en el navegador para anotar planes, specs, HTML y diffs que proponen los agentes y mandarles la devolución.",
+      "practice": "Cuando el agente propone un plan o termina, se abre una vista donde se marca y comenta, y eso vuelve al agente; una bandeja donde los agentes dejan preguntas y archivos sin mantener la sesión abierta. Para un diff grande, una revisión guiada por capítulos, lo más importante primero.",
+      "why": "Mismo problema que Cockpit: estar al tanto de varios agentes sin mirar cada terminal.",
+      "fit": [
+        {
+          "tool": "cockpit",
+          "how": "Una bandeja de preguntas de los agentes con respuesta en un clic que vuelve a la sesión que preguntó."
+        }
+      ],
+      "stars": 17138,
+      "license": "Apache-2.0",
+      "pushed": "2026-12-10",
+      "language": "TypeScript",
+      "checked": "API (estrellas, pushed_at, licencia, no archivado). README leído: anotación de planes, revisión de código, bandeja y soporte de agentes confirmados. Revalidado el 2026-12-10 contra la API de GitHub: existe, no está archivado, estrellas y último cambio al día.",
+      "try": "look",
+      "tryWhy": "Cockpit ya cubre gran parte; mirar su bandeja como diseño."
+    },
+    {
+      "id": "tomasz-tomczyk/crit",
+      "category": "practices",
+      "what": "Un binario local para revisar en el navegador los planes, diffs y apps corriendo que produce un agente; los comentarios vuelven al agente.",
+      "practice": "Una UI de revisión distinta por tipo de salida (plan en markdown, diff, app vía proxy, Excalidraw); se comenta una línea, el agente la recibe y se repite hasta aprobar. El 'story mode' ordena un diff grande en capítulos antes de la lectura línea por línea.",
+      "why": "Revisar el plan antes del código con comentarios por línea, en vez de un párrafo en el chat.",
+      "fit": [
+        {
+          "tool": "tablero",
+          "how": "Abrir el task.md con su plan en crit y que los comentarios por línea vuelvan a la sesión antes de tocar un repo real."
+        },
+        {
+          "tool": "cockpit",
+          "how": "Su proxy que agrega una capa de comentarios a una app corriendo sirve para revisar UIs de my-tools."
+        }
+      ],
+      "stars": 1400,
+      "license": "MIT",
+      "pushed": "2026-12-10",
+      "language": "Go",
+      "checked": "API (estrellas, pushed_at, licencia, no archivado). README leído: tipos de salida, integración con Claude Code y story mode confirmados. Revalidado el 2026-12-10 contra la API de GitHub: existe, no está archivado, estrellas y último cambio al día.",
+      "try": "try",
+      "tryWhy": "Binario local con plugin de Claude Code; probarlo en el próximo plan cuesta poco."
+    },
+    {
+      "id": "BayramAnnakov/claude-reflect",
+      "category": "practices",
+      "what": "Plugin para Claude Code que captura las correcciones de la persona y las convierte en reglas de CLAUDE.md y en comandos.",
+      "practice": "Un hook detecta las correcciones ('no, usá X') y las encola; /reflect las propone para CLAUDE.md con revisión manual; otro comando busca tareas repetidas en el historial y propone convertirlas en comandos.",
+      "why": "Miguel deja muchas decisiones en la memoria y en CLAUDE.md a mano; esto las caza en el momento.",
+      "fit": [
+        {
+          "tool": "skills",
+          "how": "Un hook UserPromptSubmit que detecte correcciones y las deje en una cola para revisar al cierre de sesión."
+        }
+      ],
+      "stars": 2020,
+      "license": "MIT",
+      "pushed": "2026-10-03",
+      "language": "Python",
+      "checked": "API (estrellas, pushed_at, licencia, no archivado). README leído: captura de correcciones, /reflect y /reflect-skills confirmados. Último push 2026-10-03, dos meses. Revalidado el 2026-12-10 contra la API de GitHub: existe, no está archivado, estrellas y último cambio al día.",
+      "try": "look",
+      "tryWhy": "backpass hace lo mismo con más evidencia; mirar su hook de captura."
+    },
+    {
+      "id": "microsoft/playwright",
+      "category": "qa",
+      "what": "El framework de pruebas web. Desde la 1.56 trae tres Test Agents: planner explora la app y escribe un plan en Markdown, generator lo vuelve archivos de prueba y healer corre la suite y repara lo que falla.",
+      "practice": "Partir la prueba en plan legible (specs/*.md), código generado y reparación, con un «seed test» que deja el ambiente listo y sirve de ejemplo. El healer deja la prueba saltada (skip) cuando cree que la funcionalidad está rota, en vez de forzar el verde. Cada test generado cita su spec y su seed en un comentario.",
+      "why": "El harness ya usa Playwright: los agentes se instalan para Claude Code con un comando (`npx playwright init-agents --loop=claude`) y dejan pruebas que corren sin IA.",
+      "fit": [
+        {
+          "tool": "harness",
+          "how": "Un seed por comercio o canal (asesor, autogestión, QR) y que el planner escriba el plan del recorrido del wizard en Markdown; el generator lo vuelve spec de Playwright y el healer lo mantiene cuando cambia una pantalla."
+        },
+        {
+          "tool": "tablero",
+          "how": "Los planes en specs/*.md son el mismo formato que los criterios de «hecho»: se podría enlazar cada `S#` a su prueba generada."
+        }
+      ],
+      "stars": 102271,
+      "license": "Apache-2.0",
+      "pushed": "2026-12-10",
+      "language": "TypeScript",
+      "checked": "API: estrellas, fecha, licencia, no archivado. README (CLI y MCP para agentes) y docs/src/test-agents-js.md en main (planner, generator, healer, seed test, init-agents --loop=claude, el healer que salta pruebas). No lo corrí. Revalidado el 2026-12-10 contra la API de GitHub: existe, no está archivado, estrellas y último cambio al día.",
+      "try": "try",
+      "tryWhy": "Es la base que ya usa el harness; probar los tres agentes en un recorrido corto del wizard cuesta poco."
+    },
+    {
+      "id": "microsoft/playwright-mcp",
+      "category": "qa",
+      "what": "Servidor MCP que le da a un agente el control del navegador con Playwright, leyendo la página como árbol de accesibilidad en vez de capturas.",
+      "practice": "Darle al modelo datos estructurados (roles, nombres, refs) y no píxeles: acciones deterministas y sin modelo de visión. Su propio README dice cuándo NO usarlo: para agentes de código conviene la CLI con skills; el MCP queda para lazos largos con estado, como pruebas que se reparan o exploración.",
+      "why": "Es la referencia del tema. Además puede conectarse a un perfil de Chrome ya abierto con la extensión de Playwright, que es lo que Jarvis hace por su cuenta.",
+      "fit": [
+        {
+          "tool": "jarvis",
+          "how": "Comparar el modo extensión (`--cdp-endpoint extension://chrome/...`) con la extensión propia de Jarvis; la opción `--codegen typescript` deja el script de Playwright de cada acción, como hace Jarvis con sus flujos."
+        }
+      ],
+      "stars": 40881,
+      "license": "Apache-2.0",
+      "pushed": "2026-12-10",
+      "language": "TypeScript",
+      "checked": "API: estrellas, fecha, licencia. README: árbol de accesibilidad, comparación MCP contra CLI, opciones --isolated, --codegen, --caps (vision, pdf, devtools) y conexión a un perfil con extensión. No lo corrí. Revalidado el 2026-12-10 contra la API de GitHub: existe, no está archivado, estrellas y último cambio al día.",
+      "try": "look",
+      "tryWhy": "Conviene conocer sus opciones, pero para Claude Code el mismo equipo recomienda la CLI."
+    },
+    {
+      "id": "microsoft/playwright-cli",
+      "category": "qa",
+      "what": "CLI de Playwright pensada para agentes de código: abre sesiones de navegador, saca snapshots con refs, actúa sobre ellas y graba acciones como código Playwright.",
+      "practice": "Una CLI con skill instalada en .claude/skills gasta menos contexto que un MCP: no carga esquemas de herramientas ni árboles enteros. Las sesiones tienen nombre (`-s`, `PLAYWRIGHT_CLI_SESSION`) y hay un tablero con todas las sesiones activas y su vista en vivo. También: microsoft recomienda CLI + skill por sobre MCP para agentes de código: no carga esquemas de herramientas ni árboles de accesibilidad enteros al contexto. Las sesiones se nombran (`-s=nombre` o `PLAYWRIGHT_CLI_SESSION`) y `playwright-cli show` abre un tablero para ver y tomar las sesiones que corren en segundo plano.",
+      "why": "Es el mismo principio de my-tools (CLI primero, para agentes) aplicado al navegador, y viene del equipo de Playwright.",
+      "fit": [
+        {
+          "tool": "harness",
+          "how": "Usar `recording-start`/`recording-stop` para pasar un recorrido manual del wizard a código, y `snapshot --depth` para depurar una pantalla sin capturas."
+        },
+        {
+          "tool": "jarvis",
+          "how": "Las sesiones con nombre y el tablero de sesiones son el modelo para mostrar en Cockpit qué navegador está manejando cada agente."
+        },
+        {
+          "tool": "skills",
+          "how": "`playwright-cli install --skills` deja una skill lista en .claude/skills: comparar con cómo se escriben las de my-tools."
+        }
+      ],
+      "stars": 15818,
+      "license": "Apache-2.0",
+      "pushed": "2026-12-10",
+      "language": "TypeScript",
+      "checked": "API: estrellas, fecha, licencia. README: instalación de skills, sesiones, snapshot con refs y profundidad, grabación a código, video y trazas, tablero de sesiones. No lo corrí. Revalidado el 2026-12-10 contra la API de GitHub: existe, no está archivado, estrellas y último cambio al día.",
+      "try": "try",
+      "tryWhy": "Es lo más cercano a cómo trabaja Claude en my-tools; se prueba en minutos contra una app local."
+    },
+    {
+      "id": "vercel-labs/agent-browser",
+      "category": "qa",
+      "what": "CLI nativa en Rust para que un agente maneje un navegador comando por comando: snapshot con refs (@e1), click sobre una ref y lectura del resultado.",
+      "practice": "La skill instalada es un esqueleto que le dice al agente que pida las instrucciones a la propia CLI (`agent-browser skills get core`), así nunca se desfasan de la versión instalada. Un click falla, en vez de dar éxito, si el elemento está tapado, oculto o deshabilitado.",
+      "why": "Las dos prácticas sirven para cualquier herramienta de my-tools que tenga CLI y skill.",
+      "fit": [
+        {
+          "tool": "skills",
+          "how": "Que las skills de bin/pg, bin/bo o bin/jarvis sean un esqueleto que lea `<cli> help` o `skills get`, para que la documentación salga del binario y no se desactualice."
+        },
+        {
+          "tool": "jarvis",
+          "how": "Fallar en voz alta cuando un click cae sobre un banner o un elemento tapado, en vez de dar el paso por hecho."
+        }
+      ],
+      "stars": 56047,
+      "license": "Apache-2.0",
+      "pushed": "2026-12-10",
+      "language": "Rust",
+      "checked": "API: estrellas, fecha, licencia. README: snapshot con refs, regla de refs vencidas tras un cambio del DOM, click que falla si el elemento está tapado, skill-esqueleto que lee de la CLI, conexión a un Chrome abierto por CDP, servidor MCP opcional. No lo corrí. Revalidado el 2026-12-10 contra la API de GitHub: existe, no está archivado, estrellas y último cambio al día.",
+      "try": "look",
+      "tryWhy": "La idea de la skill-esqueleto se copia sin instalar nada; la herramienta se solapa con playwright-cli."
+    },
+    {
+      "id": "ChromeDevTools/chrome-devtools-mcp",
+      "category": "qa",
+      "what": "MCP y CLI del equipo de Chrome DevTools: el agente maneja un Chrome real y además lee la red, la consola con stack traces mapeados y trazas de rendimiento.",
+      "practice": "Darle al agente lo que ve un desarrollador en DevTools (pedidos de red, consola, rendimiento), no sólo la página. Trae skills por tarea: accesibilidad, cookies y sesión, LCP, fugas de memoria.",
+      "why": "Para depurar por qué una pantalla del wizard falla, la red y la consola dicen más que la captura.",
+      "fit": [
+        {
+          "tool": "harness",
+          "how": "Cuando el caminador con Chromium se traba, pedir la red y la consola de esa pantalla al agente en vez de sólo la captura."
+        },
+        {
+          "tool": "skills",
+          "how": "Copiar el formato de skills chicas por síntoma (cookie-debugging, troubleshooting) para las trampas de my-tools."
+        }
+      ],
+      "stars": 63284,
+      "license": "Apache-2.0",
+      "pushed": "2026-12-10",
+      "language": "TypeScript",
+      "checked": "API: estrellas, fecha, licencia. README: red, consola, trazas de rendimiento, CLI, lista de skills. Ojo: manda estadísticas de uso a Google por defecto (`--no-usage-statistics` para apagarlo) y puede consultar CrUX con las URLs (`--no-performance-crux`). No lo corrí. Revalidado el 2026-12-10 contra la API de GitHub: existe, no está archivado, estrellas y último cambio al día.",
+      "try": "look",
+      "tryWhy": "Útil para depurar; antes de usarlo con datos internos hay que apagar la telemetría."
+    },
+    {
+      "id": "browserbase/stagehand",
+      "category": "qa",
+      "what": "SDK (TypeScript, Python, Go) que mezcla código Playwright con tres primitivas en lenguaje natural: act, extract con esquema y observe.",
+      "practice": "observe() devuelve selectores reales y el código escribe las credenciales en ellos, así la contraseña nunca llega al modelo. extract() valida contra un esquema (zod). La sesión queda en un userDataDir para no volver a loguear.",
+      "why": "Resuelve con código el problema que Jarvis resuelve con reglas: credenciales fuera del modelo y datos estructurados de un panel.",
+      "fit": [
+        {
+          "tool": "jarvis",
+          "how": "Patrón observe-luego-llenar para cualquier paso con secretos: el modelo encuentra el campo, el código pone el valor desde el Llavero."
+        },
+        {
+          "tool": "harness",
+          "how": "extract con esquema para leer el listado de entidades o el plan de pagos del wizard como datos y no como texto."
+        }
+      ],
+      "stars": 26298,
+      "license": "MIT",
+      "pushed": "2026-12-10",
+      "language": "TypeScript",
+      "checked": "API: estrellas, fecha, licencia. README: act, extract, observe, el comentario de que observe deja las credenciales fuera del modelo, navegador local con userDataDir. La caché de acciones del README es del servicio de Browserbase (cloud), no local. No lo corrí. Revalidado el 2026-12-10 contra la API de GitHub: existe, no está archivado, estrellas y último cambio al día.",
+      "try": "look",
+      "tryWhy": "Copiar el patrón de credenciales y extract con esquema; correrlo agrega otra dependencia de modelo."
+    },
+    {
+      "id": "web-infra-dev/midscene",
+      "category": "qa",
+      "what": "Agente de interfaz por visión para pruebas de punta a punta en web, Android, iOS y escritorio: mira la pantalla, actúa y verifica lo que se ve.",
+      "practice": "Tres niveles de control en la misma prueba: aiAct para un objetivo de varios pasos, aiTap/aiInput para un paso fijo (más barato y predecible) y aiAssert/aiQuery para verificar sin tocar. Las pruebas también se escriben en YAML. Acepta cualquier endpoint compatible con OpenAI, también uno local.",
+      "why": "Verifica lo que el cliente ve, no el DOM, y puede correr con un modelo de visión local como el Qwen3-VL que ya está en la Mac.",
+      "fit": [
+        {
+          "tool": "harness",
+          "how": "Asserts visuales en las pantallas del wizard que el DOM no explica (documentos, PDF embebidos, el QR)."
+        },
+        {
+          "tool": "new",
+          "how": "Probar el flujo del teléfono de Candado o una app móvil con el mismo agente, por ADB o WebDriverAgent."
+        }
+      ],
+      "stars": 15924,
+      "license": "MIT",
+      "pushed": "2026-12-10",
+      "language": "TypeScript",
+      "checked": "API: estrellas, fecha, licencia. README: niveles aiAct / aiTap / aiAssert, YAML de Midscene Test, integración con Playwright, plataformas y modelos autoalojados. La tabla de costos por modelo es del README y no la verifiqué. No lo corrí. Revalidado el 2026-12-10 contra la API de GitHub: existe, no está archivado, estrellas y último cambio al día.",
+      "try": "try",
+      "tryWhy": "Encaja con el modelo de visión local que ya hay; vale una prueba en una pantalla del wizard."
+    },
+    {
+      "id": "bug0inc/qa-agent",
+      "category": "qa",
+      "what": "Librería de Playwright para pruebas de regresión con pasos en lenguaje natural, caché de pasos en Redis, reparación automática y verificación con varios modelos.",
+      "practice": "Caché primero: un paso que funcionó se repite sin IA y sólo se llama al modelo cuando falla (y ahí se repara). Los asserts los juzgan Claude y Gemini en paralelo y un tercer modelo arbitra si no coinciden; se puede fallar ante el desacuerdo.",
+      "why": "El consenso de dos modelos con árbitro es una forma barata de no creerle a un solo juez.",
+      "fit": [
+        {
+          "tool": "goldfish",
+          "how": "Un segundo modelo que revise lo mismo y un árbitro cuando discrepan, o marcar el desacuerdo como hallazgo."
+        },
+        {
+          "tool": "harness",
+          "how": "Caché del paso que acertó y repetirlo sin modelo, para el autorrelleno del camino visual."
+        }
+      ],
+      "stars": 1349,
+      "license": "NOASSERTION",
+      "pushed": "2026-09-25",
+      "language": "TypeScript",
+      "checked": "API: estrellas, fecha, lenguaje; la API da NOASSERTION y el README dice FSL-1.1 con Apache 2.0 a futuro (fuente disponible, no abierta del todo). README: caché en Redis por userFlow y paso, auto-heal, consenso Claude + Gemini con árbitro, modo CUA. No lo corrí. Revalidado el 2026-12-10 contra la API de GitHub: existe, no está archivado, estrellas y último cambio al día.",
+      "try": "look",
+      "tryWhy": "La licencia limita el uso; las dos ideas se copian sin el repo."
+    },
+    {
+      "id": "test-zeus-ai/testzeus-hercules",
+      "category": "qa",
+      "what": "Agente de pruebas de punta a punta (v2, reescrito): casos en JSON o Gherkin, interfaz de tester local, CLI con junit y MCP para agentes de código; incluye axe-core y escáner de seguridad.",
+      "practice": "Cada caso se vuelve un plan con acciones y criterios de éxito por paso que se revisa antes de correr. Una corrida que pasó se exporta a una prueba de Playwright con locators reales (`hercules export --check` la corre una vez). La instalación por agente prohíbe poner llaves en comandos, archivos o chat. Puede usar un modelo local.",
+      "why": "Junta plan revisable, evidencia por paso y exportar a código: la misma forma que tiene el harness con su panel.",
+      "fit": [
+        {
+          "tool": "harness",
+          "how": "Exportar a spec de Playwright un recorrido que pasó en el panel, y revisar el plan (criterios por paso) antes de correr un caso largo."
+        },
+        {
+          "tool": "skills",
+          "how": "Su prompt de instalación para agentes («nunca me pidas la llave, pedime que la cargue en mi terminal») es la regla del vault-guard escrita como instrucción."
+        }
+      ],
+      "stars": 1281,
+      "license": "Apache-2.0",
+      "pushed": "2026-12-10",
+      "language": "Python",
+      "checked": "API: estrellas, fecha, licencia (pasó a Apache 2.0 el 2026-12-02, según su último commit). README: v2.0.3, tres modos de uso, plan revisable, export a código, Gherkin, axe-core, macOS/Linux con Python 3.13+. No lo corrí. Revalidado el 2026-12-10 contra la API de GitHub: existe, no está archivado, estrellas y último cambio al día.",
+      "try": "look",
+      "tryWhy": "La v2 es de hace días; mejor copiarle el plan revisable y el export que adoptarlo ya."
+    },
+    {
+      "id": "lackeyjb/playwright-skill",
+      "category": "qa",
+      "what": "Skill (y plugin de Claude Code) para que el agente escriba y corra programas de Playwright a medida: bucles, varias pestañas, intercepción de red, video.",
+      "practice": "Divulgación progresiva: un SKILL.md corto y la referencia completa sólo cuando hace falta. El README dice cuándo NO usarla (para navegar, la CLI oficial; para snapshots, el MCP): esta es para cuando el script es lo que se quiere guardar.",
+      "why": "Es un ejemplo chico y mantenido de cómo escribir una skill de navegador para Claude Code.",
+      "fit": [
+        {
+          "tool": "skills",
+          "how": "Copiar la estructura de plugin (.claude-plugin + skills/) y la sección «cuándo usar otra cosa» en las skills del harness."
+        }
+      ],
+      "stars": 3360,
+      "license": "MIT",
+      "pushed": "2026-12-01",
+      "language": "JavaScript",
+      "checked": "API: estrellas, fecha, licencia. README: estructura de plugin, divulgación progresiva, comparación con playwright-cli y playwright-mcp. No lo corrí. Revalidado el 2026-12-10 contra la API de GitHub: existe, no está archivado, estrellas y último cambio al día.",
+      "try": "look",
+      "tryWhy": "Sirve como molde de skill, no como herramienta nueva."
+    },
+    {
+      "id": "currents-dev/playwright-best-practices-skill",
+      "category": "qa",
+      "what": "Skill con 57 documentos de referencia sobre cómo escribir, depurar y mantener pruebas de Playwright en TypeScript, organizados por actividad.",
+      "practice": "La skill dirige al agente a la referencia según lo que está haciendo (pruebas flaky, fixtures, auth, red), sin cargar todo de una vez.",
+      "why": "Las specs del harness son Playwright en TypeScript: es guía lista para el agente que las escribe.",
+      "fit": [
+        {
+          "tool": "harness",
+          "how": "Instalarla para que Claude siga las mismas prácticas de locators, waits y fixtures al tocar las suites."
+        },
+        {
+          "tool": "skills",
+          "how": "Ejemplo de skill-índice: un mapa de actividades que apunta a documentos chicos."
+        }
+      ],
+      "stars": 453,
+      "license": "MIT",
+      "pushed": "2026-12-06",
+      "language": "Markdown",
+      "checked": "API: estrellas, fecha, licencia; la API no da lenguaje (es sólo Markdown). README: 57 documentos en 8 categorías y cuándo se activa. No leí cada documento. Revalidado el 2026-12-10 contra la API de GitHub: existe, no está archivado, estrellas y último cambio al día.",
+      "try": "try",
+      "tryWhy": "Instalarla es copiar archivos de texto, sin código que correr."
+    },
+    {
+      "id": "keploy/keploy",
+      "category": "qa",
+      "what": "Graba el tráfico real de una app (pedidos de API, consultas a la base, colas) con eBPF y lo repite como pruebas con mocks, sin tocar el código.",
+      "practice": "La prueba sale del tráfico grabado y la base se virtualiza: se repite sin levantar MySQL ni servicios externos. Congela la hora del sistema para que la repetición sea determinista.",
+      "why": "El tramo de centrales y preaprobación depende de servicios externos y mocks; grabar una corrida buena y repetirla daría pruebas de regresión sin la red.",
+      "fit": [
+        {
+          "tool": "harness",
+          "how": "Grabar una solicitud completa en local (legacy-backend con sus llamadas a la base y a los mocks) y repetirla como regresión tras cada cambio."
+        }
+      ],
+      "stars": 20184,
+      "license": "Apache-2.0",
+      "pushed": "2026-12-10",
+      "language": "Go",
+      "checked": "API: estrellas, fecha, licencia. README: grabación con eBPF, mocks de base y colas, congelado de hora, CI. eBPF es de Linux: en la Mac correría dentro de Docker; no lo comprobé. La parte «expandir cobertura con IA» apunta a su servicio en la nube. No lo corrí. Revalidado el 2026-12-10 contra la API de GitHub: existe, no está archivado, estrellas y último cambio al día.",
+      "try": "look",
+      "tryWhy": "Idea fuerte, pero la captura por eBPF en Mac con Docker es incierta."
+    },
+    {
+      "id": "schemathesis/schemathesis",
+      "category": "qa",
+      "what": "Prueba APIs OpenAPI, GraphQL y gRPC generando entradas desde el esquema, aprendiendo de las respuestas y encadenando operaciones.",
+      "practice": "Pruebas con estado: deduce los enlaces entre operaciones del esquema (crear, leer, borrar) sin cablearlos. Cada fallo trae el comando para reproducirlo y se puede fallar en CI sólo por fallos nuevos (baseline). Los diccionarios de fuzz aceptan payloads generados por un LLM.",
+      "why": "Encuentra 500s y respuestas fuera de contrato sin escribir casos; su README avisa que crea y borra datos, así que va contra local.",
+      "fit": [
+        {
+          "tool": "harness",
+          "how": "Correrlo contra la API local de legacy-backend o un microservicio con OpenAPI (si lo tiene) y guardar los fallos nuevos como bloques de la tarea."
+        },
+        {
+          "tool": "sentinel",
+          "how": "La idea del baseline: alertar sólo por fallos que no estaban ayer."
+        }
+      ],
+      "stars": 3880,
+      "license": "MIT",
+      "pushed": "2026-12-10",
+      "language": "Python",
+      "checked": "API: estrellas, fecha, licencia. README: pruebas con estado, pruebas adaptativas, diccionarios con payloads de LLM, reporte HTML con comando de reproducción, baseline. No comprobé qué servicios de Creditop publican OpenAPI. No lo corrí. Revalidado el 2026-12-10 contra la API de GitHub: existe, no está archivado, estrellas y último cambio al día.",
+      "try": "try",
+      "tryWhy": "Se corre con uvx contra local en minutos, si hay un esquema."
+    },
+    {
+      "id": "WebFuzzing/EvoMaster",
+      "category": "qa",
+      "what": "Genera pruebas de sistema para APIs REST, GraphQL y RPC con algoritmos evolutivos y análisis dinámico, y las deja como suites (JUnit, Python, JavaScript) para regresión.",
+      "practice": "La «IA» aquí es búsqueda evolutiva, no un LLM: evoluciona casos para maximizar cobertura y fallos, y el resultado es código de prueba común. Detecta más de 30 tipos de fallos, entre ellos BOLA y SQLi.",
+      "why": "Es la referencia académica del fuzzing de APIs; útil para saber qué existe además de los LLM.",
+      "fit": [],
+      "stars": 815,
+      "license": "LGPL-3.0",
+      "pushed": "2026-12-10",
+      "language": "Kotlin",
+      "checked": "API: estrellas, fecha, licencia. README: algoritmo evolutivo, tipos de fallos, salida como suites, instalación por pip. No lo corrí. Revalidado el 2026-12-10 contra la API de GitHub: existe, no está archivado, estrellas y último cambio al día.",
+      "try": "skip",
+      "tryWhy": "Schemathesis cubre lo mismo con menos esfuerzo; queda como referencia."
+    },
+    {
+      "id": "argos-ci/argos",
+      "category": "qa",
+      "what": "Plataforma de pruebas visuales: compara capturas en cada PR y deja revisar los cambios a personas o agentes.",
+      "practice": "Revisar el producto, no sólo el código: cada PR muestra las diferencias de pantalla para aprobar o rechazar, incluido lo generado por IA.",
+      "why": "Sirve para saber cómo se hace hoy la regresión visual; el README es mínimo y la autoalojada no está soportada según su documentación.",
+      "fit": [],
+      "stars": 677,
+      "license": "MIT",
+      "pushed": "2026-12-10",
+      "language": "TypeScript",
+      "checked": "API: estrellas, fecha, licencia. README casi vacío; la doc (argos-ci.com/docs) dice que se revisa por personas o agentes y que el autoalojamiento no está soportado oficialmente. No lo corrí. Revalidado el 2026-12-10 contra la API de GitHub: existe, no está archivado, estrellas y último cambio al día.",
+      "try": "skip",
+      "tryWhy": "Es un servicio en la nube; para my-tools alcanza con `make ui-shot`."
+    },
+    {
+      "id": "gal-a/qikly",
+      "category": "product",
+      "what": "Siembra fallas en una copia del código para ver qué no detectan las pruebas, y escribe pruebas para esos huecos desde criterios de aceptación que el agente que programa nunca ve.",
+      "practice": "Quitarle la «hoja de respuestas» al que programa: las pruebas salen de criterios que el agente de código no lee, y aprende la regla sólo por la prueba que falla. Antes, mutación para medir qué no se prueba (`--score`, sin llave ni costo).",
+      "why": "Ataca el error de que el mismo modelo escriba el código y sus pruebas, que es como trabaja hoy una sesión de Claude en un repo real.",
+      "fit": [
+        {
+          "tool": "tablero",
+          "how": "Que los `S#` de una tarea los convierta en prueba un subagente que no ve la implementación, y no la misma sesión que programó."
+        },
+        {
+          "tool": "goldfish",
+          "how": "Agregar a la revisión fría la pregunta de qué criterios no tienen prueba que los rompa."
+        }
+      ],
+      "stars": 38,
+      "license": "Apache-2.0",
+      "pushed": "2026-12-09",
+      "language": "Python",
+      "checked": "API: estrellas, fecha, licencia. README: --score con mutación, --scaffold y --tasks, el agente que no ve los criterios, corre con pytest, servidor MCP. El estudio de 50 librerías es del autor y no lo verifiqué. Trabaja sobre Python: no comprobé si sirve para PHP o TypeScript. Revalidado el 2026-12-10 contra la API de GitHub: existe, no está archivado, estrellas y último cambio al día.",
+      "try": "look",
+      "tryWhy": "Repo chico y sólo Python; la práctica se copia con subagentes de Claude Code."
+    },
+    {
+      "id": "suneelasree/ai-judge",
+      "category": "product",
+      "what": "Toma una historia de Jira o un Markdown, revisa que los criterios de aceptación se puedan probar, diseña casos, los ejecuta en Chrome con un agente y juzga con capturas; los defectos van a Jira sólo si una persona los aprueba.",
+      "practice": "Una puerta antes de gastar: sin criterios de aceptación se detiene sin llamar al modelo, y si uno no se puede probar devuelve preguntas al dueño de la historia. Los secretos (`AIJUDGE_SECRET_*`) los escribe el agente sin verlos. Puerta humana antes de crear issues.",
+      "why": "Es casi el recorrido que Miguel hace a mano: historia, criterios, prueba en el navegador, evidencia y Jira.",
+      "fit": [
+        {
+          "tool": "tablero",
+          "how": "La puerta de criterios: `make agent` podría negarse a arrancar si la tarea no tiene `## Specs` comprobables, y devolver las preguntas."
+        },
+        {
+          "tool": "harness",
+          "how": "Un caso por criterio con captura por paso y estado passed/failed/blocked/skipped, consolidado en un reporte."
+        },
+        {
+          "tool": "jarvis",
+          "how": "Secretos que el agente teclea sin verlos, con valores del Llavero."
+        }
+      ],
+      "stars": 8,
+      "license": "MIT",
+      "pushed": "2026-10-08",
+      "language": "TypeScript",
+      "checked": "API: estrellas, fecha, licencia. README: siete etapas, puerta de criterios sin llamada al modelo, secretos por variable de entorno, puerta humana antes de Jira, Jira Cloud y Server. Repo muy chico (8 estrellas). No lo corrí. Revalidado el 2026-12-10 contra la API de GitHub: existe, no está archivado, estrellas y último cambio al día.",
+      "try": "look",
+      "tryWhy": "Poca adopción; la forma del recorrido es lo valioso y se copia."
+    },
+    {
+      "id": "swingerman/engineer",
+      "category": "product",
+      "what": "Kit de metodología para Claude Code en tres plugins (engineer, atdd, crap-analyzer): criterios de aceptación, spec en Gherkin, plan, implementación, verificación y mutación, con puntos de control.",
+      "practice": "Cada punto de control lo cierran herramientas, no reglas en el prompt: un script verifica que el paso anterior dejó su handoff completo antes de seguir. Un subagente `spec-guardian` frena detalles de implementación dentro de los Given/When/Then. Verifica un agente distinto del que implementó. Hooks: avisar si se escribe código sin spec, recordar las dos suites al parar.",
+      "why": "Es la versión ordenada de lo que my-tools hace con hooks y subagentes (goldfish, main-verifier, closeout).",
+      "fit": [
+        {
+          "tool": "skills",
+          "how": "Un hook PreToolUse que avise si se edita un repo real sin `## Specs` en la tarea, y un spec-guardian que revise que los `S#` hablen del negocio y no del código."
+        },
+        {
+          "tool": "goldfish",
+          "how": "Separar explícitamente al verificador del implementador, como su paso 7."
+        },
+        {
+          "tool": "tablero",
+          "how": "Handoff con criterios de salida por paso, chequeado por script antes de pasar al siguiente."
+        }
+      ],
+      "stars": 168,
+      "license": "MIT",
+      "pushed": "2026-11-11",
+      "language": "Python",
+      "checked": "API: estrellas, fecha, licencia. README: ocho puntos de control, scripts dae_*.py que los gatean, spec-guardian, hooks PreToolUse y Stop, mutación diferencial. Las búsquedas lo llamaban swingerman/atdd; la API redirige a swingerman/engineer. No lo corrí. Revalidado el 2026-12-10 contra la API de GitHub: existe, no está archivado, estrellas y último cambio al día.",
+      "try": "look",
+      "tryWhy": "Leer sus hooks y agentes y copiar los que falten; adoptarlo entero choca con el tablero."
+    },
+    {
+      "id": "OneRedOak/claude-code-workflows",
+      "category": "product",
+      "what": "Flujos de Claude Code de un fundador: revisión de código, de seguridad y de diseño. La de diseño usa Playwright MCP para recorrer la interfaz en vivo.",
+      "practice": "El agente de revisión de diseño sigue fases fijas: interacción, responsive en 1440, 768 y 375 px, pulido visual, accesibilidad WCAG 2.1 AA, robustez y consola. Describe problemas y su impacto, no soluciones («problemas antes que recetas»), clasifica con una matriz (Blocker, etc.) y respalda con capturas.",
+      "why": "Es un prompt de revisión de UI listo para adaptar a las herramientas de Cockpit.",
+      "fit": [
+        {
+          "tool": "skills",
+          "how": "Un subagente `design-review` con esas fases y la matriz, usando `make ui-shot` en vez de Playwright MCP."
+        },
+        {
+          "tool": "cockpit",
+          "how": "Revisar cada app de Cockpit en los tres anchos tras un cambio de UI."
+        }
+      ],
+      "stars": 3928,
+      "license": "MIT",
+      "pushed": "2026-10-09",
+      "language": "Markdown",
+      "checked": "API: estrellas, fecha, licencia; la API no da lenguaje (son plantillas). README y design-review/design-review-agent.md (fases, viewports, matriz, «problems over prescriptions»). No lo corrí. Revalidado el 2026-12-10 contra la API de GitHub: existe, no está archivado, estrellas y último cambio al día.",
+      "try": "try",
+      "tryWhy": "Es un archivo de agente: se adapta y se prueba en una tarde."
+    },
+    {
+      "id": "langwatch/scenario",
+      "category": "product",
+      "what": "Framework para probar agentes con simulaciones: un agente hace de usuario, otro juzga contra criterios, y el guion permite controlar y verificar en cualquier turno.",
+      "practice": "Probar un agente conversacional con un usuario simulado y un juez con criterios escritos en lenguaje natural, dentro de pytest o vitest. El guion mezcla turnos libres con asserts de código (por ejemplo, que llamó a una herramienta). Tiene caché para repetir corridas.",
+      "why": "Sirve para probar los agentes que Miguel arma (Wally, el agente de soporte por WhatsApp) sin conversar a mano.",
+      "fit": [
+        {
+          "tool": "new",
+          "how": "Una suite de simulaciones para el agente de soporte de modificación de datos (CORE-258): usuario simulado que pide cambiar su celular y juez que verifica que pidió OTP."
+        },
+        {
+          "tool": "harness",
+          "how": "Un usuario simulado que responde el wizard con un perfil (independiente, sin buró) y un juez que verifica el desenlace."
+        }
+      ],
+      "stars": 1046,
+      "license": "Apache-2.0",
+      "pushed": "2026-12-07",
+      "language": "TypeScript",
+      "checked": "API: estrellas, fecha, licencia. README: UserSimulatorAgent, JudgeAgent con criteria, guion, decorador de caché, Python, TypeScript y Go. La visualización en vivo necesita su plataforma (LangWatch). No lo corrí. Revalidado el 2026-12-10 contra la API de GitHub: existe, no está archivado, estrellas y último cambio al día.",
+      "try": "try",
+      "tryWhy": "Corre local con pytest o vitest y cualquier modelo; encaja con agentes que ya existen."
+    },
+    {
+      "id": "promptfoo/promptfoo",
+      "category": "product",
+      "what": "CLI para evaluar prompts, agentes y RAG con casos declarativos, comparar modelos y hacer red teaming; corre local y en CI.",
+      "practice": "Los prompts se prueban como código: un archivo de casos con asserts, una tabla que compara modelos lado a lado y el chequeo en CI. Las evals corren locales y los prompts no salen de la máquina salvo hacia el proveedor.",
+      "why": "Varias herramientas de my-tools dependen de un prompt (goldfish, la daily, knowledge-flow, Wally); hoy un cambio de prompt no tiene regresión.",
+      "fit": [
+        {
+          "tool": "goldfish",
+          "how": "Un set de PRs viejos con los hallazgos esperados, para medir si un cambio de prompt o de modelo empeora la revisión."
+        },
+        {
+          "tool": "news",
+          "how": "Comparar el modelo de fondo (Gemini por la web contra Claude por Bedrock) en las mismas tareas antes de cambiar el default."
+        }
+      ],
+      "stars": 28237,
+      "license": "MIT",
+      "pushed": "2026-12-10",
+      "language": "TypeScript",
+      "checked": "API: estrellas, fecha, licencia. README: evals, red teaming, comparación de modelos, CI, evals locales; ahora es parte de OpenAI y sigue MIT. No lo corrí. Revalidado el 2026-12-10 contra la API de GitHub: existe, no está archivado, estrellas y último cambio al día.",
+      "try": "try",
+      "tryWhy": "Instalar y armar un primer set de casos para goldfish es de una tarde."
+    },
+    {
+      "id": "langfuse/langfuse",
+      "category": "product",
+      "what": "Plataforma abierta de observabilidad y evals para llamadas a modelos y agentes: trazas, prompts versionados, datasets, evaluadores y gateway.",
+      "practice": "Todo lo de una llamada a un modelo en un solo lugar y sobre OpenTelemetry: la traza, el prompt versionado que la generó y la nota de un evaluador. Agrupa trazas de producción en temas (intención, resultado, problemas) y ahora versiona skills (SKILL.md).",
+      "why": "Es la referencia para observar herramientas que llaman modelos; se autoaloja con Docker Compose.",
+      "fit": [
+        {
+          "tool": "cockpit",
+          "how": "Mostrar las llamadas de `bin/pg model ask` como trazas con su costo y su prompt, en vez de sólo el resultado."
+        },
+        {
+          "tool": "skills",
+          "how": "Versionar las skills con etiquetas, como hace su Skill Management."
+        }
+      ],
+      "stars": 38472,
+      "license": "NOASSERTION",
+      "pushed": "2026-12-10",
+      "language": "TypeScript",
+      "checked": "API: estrellas, fecha; la API da NOASSERTION y el README muestra licencia MIT con partes empresariales aparte. README: trazas, Topics (beta), prompts, Skill Management (beta), evals, gateway, autoalojado. No lo corrí. Revalidado el 2026-12-10 contra la API de GitHub: existe, no está archivado, estrellas y último cambio al día.",
+      "try": "look",
+      "tryWhy": "Montarlo es infraestructura; primero conviene saber qué se quiere observar."
+    },
+    {
+      "id": "lmnr-ai/lmnr",
+      "category": "product",
+      "what": "Observabilidad para agentes: trazas sobre OpenTelemetry, evals, y «Signals», reglas en lenguaje natural que se evalúan sobre cada corrida y avisan por Slack.",
+      "practice": "Describir en una frase lo que se quiere detectar («el agente se quedó en un bucle») y que un modelo lo busque en cada corrida. Los agentes de código consultan las trazas con SQL por MCP o CLI.",
+      "why": "Las reglas en lenguaje natural son lo que Sentinel y Tempo podrían ofrecer además de las reglas de código.",
+      "fit": [
+        {
+          "tool": "sentinel",
+          "how": "Una señal escrita en español («una entidad dejó de aprobar en la tarde») que un modelo evalúa sobre los datos del día."
+        },
+        {
+          "tool": "tempo",
+          "how": "Reglas de aviso en lenguaje natural, además de `rule add --when first-sale`."
+        }
+      ],
+      "stars": 3568,
+      "license": "Apache-2.0",
+      "pushed": "2026-12-10",
+      "language": "TypeScript",
+      "checked": "API: estrellas, fecha, licencia. README: trazas, Signals con aviso a Slack, evals, MCP/CLI con SQL, autoalojado con Docker Compose. No lo corrí. Revalidado el 2026-12-10 contra la API de GitHub: existe, no está archivado, estrellas y último cambio al día.",
+      "try": "look",
+      "tryWhy": "La idea de Signals se copia; la plataforma no hace falta."
+    },
+    {
+      "id": "UKGovernmentBEIS/inspect_ai",
+      "category": "product",
+      "what": "Framework de evaluación de modelos del UK AI Security Institute: tareas, herramientas, diálogo de varios turnos y evaluación con modelo, con más de 200 evals ya armadas.",
+      "practice": "Publica su documentación para agentes de código en llms.txt (índice, guía y referencia completa en Markdown): un agente aprende la herramienta leyendo un archivo.",
+      "why": "Es la referencia seria de evals; la práctica de llms.txt sirve para que un agente aprenda una herramienta de my-tools.",
+      "fit": [
+        {
+          "tool": "knowledge",
+          "how": "Publicar un llms.txt de knowledge/ (índice y guía concatenada) para que un agente lo lea de una vez."
+        }
+      ],
+      "stars": 3496,
+      "license": "MIT",
+      "pushed": "2026-12-10",
+      "language": "Python",
+      "checked": "API: estrellas, fecha, licencia. README: componentes, evals armadas y los tres archivos llms*.txt. No lo corrí. Revalidado el 2026-12-10 contra la API de GitHub: existe, no está archivado, estrellas y último cambio al día.",
+      "try": "skip",
+      "tryWhy": "Es para evaluar modelos, no apps; se conoce y se copia llms.txt."
+    },
+    {
+      "id": "confident-ai/deepeval",
+      "category": "product",
+      "what": "Framework de evaluación de LLM al estilo pytest: métricas listas o propias para agentes, RAG y chat, sobre trayectorias completas o pasos sueltos.",
+      "practice": "Métricas DAG: un juez con modelo armado como grafo de decisiones deterministas, en vez de un puntaje libre. G-Eval para criterios propios.",
+      "why": "Una forma de que el juicio de un modelo sea repetible: decisiones chicas en árbol en vez de una nota de 1 a 10.",
+      "fit": [
+        {
+          "tool": "goldfish",
+          "how": "Armar el veredicto como un árbol de preguntas sí/no (¿la descripción dice qué se midió?, ¿cita rutas?) en vez de una opinión libre."
+        }
+      ],
+      "stars": 20177,
+      "license": "Apache-2.0",
+      "pushed": "2026-12-10",
+      "language": "Python",
+      "checked": "API: estrellas, fecha, licencia. README: pytest, métricas de agentes, G-Eval, DAG; la parte en producción es su servicio Confident AI. No lo corrí. Revalidado el 2026-12-10 contra la API de GitHub: existe, no está archivado, estrellas y último cambio al día.",
+      "try": "look",
+      "tryWhy": "Copiar la idea DAG; promptfoo encaja mejor para correr evals."
+    },
+    {
+      "id": "rrweb-io/rrweb",
+      "category": "product",
+      "what": "Graba y repite sesiones web: guarda una foto del DOM y luego cada cambio e interacción, y las reproduce en un reproductor.",
+      "practice": "Grabar el DOM y sus mutaciones (no video) permite repetir exactamente lo que vio la persona y buscar en ello. En su hoja de ruta figura un formato de repetición eficiente en tokens para IA, todavía en curso.",
+      "why": "Es la referencia abierta del replay por DOM; entenderla ayuda a pasarle a un modelo lo que vio un cliente.",
+      "fit": [
+        {
+          "tool": "harness",
+          "how": "Grabar las corridas del caminador con Chromium como eventos rrweb para repetirlas en el panel en vez de video."
+        },
+        {
+          "tool": "new",
+          "how": "Una herramienta que pase un replay de PostHog a texto para un modelo («qué vio el cliente»)."
+        }
+      ],
+      "stars": 20545,
+      "license": "MIT",
+      "pushed": "2026-12-10",
+      "language": "TypeScript",
+      "checked": "API: estrellas, fecha, licencia. README: snapshot, record, replay, player, plugins de XHR y fetch en la hoja de ruta, formato para IA marcado «in progress». No lo corrí. Revalidado el 2026-12-10 contra la API de GitHub: existe, no está archivado, estrellas y último cambio al día.",
+      "try": "look",
+      "tryWhy": "Saber cómo está hecho; el replay ya llega por PostHog."
+    },
+    {
+      "id": "openreplay/openreplay",
+      "category": "product",
+      "what": "Replay de sesiones, analítica de producto y cobrowsing autoalojados, con DevTools (red, consola, errores) junto al video.",
+      "practice": "Limpiar datos al momento de capturar: enmascarar por selector CSS, redactar campos y payloads de red antes de que salgan del navegador. Su extensión Spot captura un bug con consola, red y ambiente en un solo paquete.",
+      "why": "Muestra cómo grabar con datos sensibles, que en crédito es la regla.",
+      "fit": [],
+      "stars": 13267,
+      "license": "NOASSERTION",
+      "pushed": "2026-12-10",
+      "language": "TypeScript",
+      "checked": "API: estrellas, fecha; la API da NOASSERTION y el README muestra AGPLv3. README: autoalojado, sanitización al capturar, DevTools, Spot, cobrowsing. No lo corrí. Revalidado el 2026-12-10 contra la API de GitHub: existe, no está archivado, estrellas y último cambio al día.",
+      "try": "skip",
+      "tryWhy": "PostHog ya cubre el replay en Creditop; sólo la idea de sanitizar al capturar."
+    },
+    {
+      "id": "dequelabs/axe-core",
+      "category": "product",
+      "what": "Motor de reglas de accesibilidad (WCAG 2.0 a 2.2) para pruebas automáticas de interfaces web.",
+      "practice": "No dar falsos positivos: lo que no puede decidir lo devuelve como «incomplete» para revisión humana, en vez de inventar un fallo. Tiene un servidor MCP oficial (Axe MCP Server) para agentes.",
+      "why": "Es la vara de accesibilidad que usan Hercules, chrome-devtools-mcp y otros; se suma a una prueba de Playwright con una línea.",
+      "fit": [
+        {
+          "tool": "harness",
+          "how": "Un chequeo axe en cada pantalla del wizard caminada con Chromium, reportando sólo violaciones nuevas."
+        },
+        {
+          "tool": "cockpit",
+          "how": "Correrlo en `make ui-shot` para las apps de my-tools."
+        }
+      ],
+      "stars": 8004,
+      "license": "MPL-2.0",
+      "pushed": "2026-12-10",
+      "language": "HTML",
+      "checked": "API: estrellas, fecha, licencia. README: reglas por nivel WCAG, «incomplete» para revisión manual, cero falsos positivos como principio, mención del Axe MCP Server. El 57% de problemas detectados es cifra del README. No lo corrí. Revalidado el 2026-12-10 contra la API de GitHub: existe, no está archivado, estrellas y último cambio al día.",
+      "try": "try",
+      "tryWhy": "Agregarlo a una prueba existente cuesta una línea y da resultados al primer día."
+    },
+    {
+      "id": "Dicklesworthstone/destructive_command_guard",
+      "category": "agent-tools",
+      "what": "dcg: un hook en Rust que bloquea comandos destructivos de shell, git y sistema de archivos antes de que el agente los corra. Trae paquetes de reglas por tecnología (bases de datos, Docker, nube, Terraform) y revisa también los heredocs y los `python -c`.",
+      "practice": "El bloqueo se explica (`dcg explain --format json '<comando>'` dice qué regla lo frenó) y el permiso para saltarlo lo da la persona en SU terminal: un código de un solo uso (`dcg allow-once <código>`) o una entrada en la lista permitida con su motivo. La salida para el agente va a stdout y la decoración a stderr.",
+      "why": "Miguel ya tiene hooks propios (destructive-tests, index-guard) por incidentes reales. dcg muestra cómo darles explicación legible por máquina, permisos de una vez sin que el agente pueda concederse nada, y cómo atrapar lo que viene escondido en un `bash -c` o un heredoc.",
+      "fit": [
+        {
+          "tool": "skills",
+          "how": "Copiar a los hooks de my-tools el `explain` en JSON y el código de un solo uso que confirma Miguel en su terminal, en vez de una variable de entorno que el agente podría exportar."
+        }
+      ],
+      "stars": 6425,
+      "license": "NOASSERTION",
+      "pushed": "2026-12-09",
+      "language": "Rust",
+      "checked": "API: estrellas, fecha, lenguaje, no archivado; la licencia es propia (la API dice NOASSERTION, el README dice «custom»). README: soporte de Claude Code, explain mode, allow-once, allowlist con motivo, escaneo de heredocs y la separación stdout/stderr. No corrí el binario. Revalidado el 2026-12-10 contra la API de GitHub: existe, no está archivado, estrellas y último cambio al día.",
+      "try": "look",
+      "tryWhy": "La idea vale más que instalarlo: sus hooks ya cubren los casos de Creditop, y se le pueden copiar el explain y el permiso de una vez."
+    },
+    {
+      "id": "mksglu/context-mode",
+      "category": "agent-tools",
+      "what": "Un plugin local para Claude Code y otros agentes que corre las herramientas en un sandbox, guarda la salida completa en un índice SQLite FTS5 por proyecto y le da al agente sólo la parte que pide.",
+      "practice": "La salida grande no entra al contexto: queda en un índice local y el agente la busca. Y el «Code Mode»: en vez de leer los datos, el agente escribe un script corto que los procesa y sólo lo que el script imprime llega al contexto.",
+      "why": "Las herramientas de Miguel devuelven mucho (Loki, SQL, el harness, los logs de Cockpit). El patrón de «guardar entero, devolver resumen y buscar después» sirve para que esas salidas no se coman la sesión, aunque no se instale el plugin.",
+      "fit": [
+        {
+          "tool": "harness",
+          "how": "Que las corridas largas escriban el detalle a un archivo o índice y devuelvan al agente un resumen con la ruta, como ya hace bien `bin/pg logs` con su conteo."
+        },
+        {
+          "tool": "skills",
+          "how": "Un hook PostToolUse que corte las salidas largas y las deje buscables, en vez de pegarlas al contexto."
+        }
+      ],
+      "stars": 35790,
+      "license": "NOASSERTION",
+      "pushed": "2026-12-10",
+      "language": "JavaScript",
+      "checked": "API: estrellas, fecha, lenguaje. Licencia: la API dice NOASSERTION; el README dice Elastic License 2.0 (código visible, no open source estricto). README: sandbox local, SQLite FTS5 en ~/.context-mode, Code Mode, sin telemetría. La cifra de reducción la da el propio proyecto y no la verifiqué. Revalidado el 2026-12-10 contra la API de GitHub: existe, no está archivado, estrellas y último cambio al día.",
+      "try": "try",
+      "tryWhy": "Se prueba en una sesión sin tocar my-tools y muestra rápido si las salidas de bin/pg y del harness están gastando contexto."
+    },
+    {
+      "id": "EveryInc/compound-engineering-plugin",
+      "category": "agent-tools",
+      "what": "Un plugin de 39 skills que ordena el trabajo en un ciclo: brainstorm, plan, trabajo con revisión, y «compound»: escribir lo aprendido para que la próxima tarea lo lea.",
+      "practice": "`/ce-compound` escribe cada lección en `docs/solutions/` y `/ce-plan` la busca y la usa como base al planear la tarea siguiente. El paso de registrar lo aprendido es parte del ciclo, no una tarea aparte.",
+      "why": "Es casi el ciclo de my-tools (tarea → knowledge/ → trampas), pero con el regreso automático: el plan nuevo consulta lo aprendido sin que nadie se acuerde de buscarlo.",
+      "fit": [
+        {
+          "tool": "knowledge",
+          "how": "Que `make agent` o el arranque de una tarea busquen en knowledge/ y en traps.md por los temas del plan y los traigan solos, como hace ce-plan con docs/solutions."
+        },
+        {
+          "tool": "tablero",
+          "how": "Un paso de cierre que proponga la lección para knowledge/ con sus fuentes, en lugar de dejarla sólo en la pila de la tarea."
+        }
+      ],
+      "stars": 26402,
+      "license": "MIT",
+      "pushed": "2026-12-08",
+      "language": "TypeScript",
+      "checked": "API: estrellas, fecha, licencia, lenguaje. README: 39 skills, el ciclo de cuatro pasos, `/ce-compound` → `docs/solutions/` leído por `/ce-plan`, carpeta configurable con `docs_root`. No miré el código de las skills. Revalidado el 2026-12-10 contra la API de GitHub: existe, no está archivado, estrellas y último cambio al día.",
+      "try": "look",
+      "tryWhy": "Leer `docs/guides/ce-compound.md` y copiar el mecanismo de regreso; instalarlo duplicaría lo que my-tools ya tiene."
+    },
+    {
+      "id": "OthmanAdi/planning-with-files",
+      "category": "agent-tools",
+      "what": "Una skill con hooks que obliga al agente a llevar el plan, los hallazgos y el avance en tres archivos Markdown (`task_plan.md`, `findings.md`, `progress.md`) y a retomarlos después de /clear, una compactación o una caída.",
+      "practice": "El plan vive en disco y no en el contexto: un hook lo vuelve a inyectar cada turno, y un «gate» en el Stop no deja terminar al agente mientras el plan no diga que todas las fases están completas.",
+      "why": "my-tools ya tiene `task.md`, la pila y `make resume`. Lo que le falta es la compuerta: que la sesión no se dé por cerrada si los `S#` de la tarea no están verificados.",
+      "fit": [
+        {
+          "tool": "tablero",
+          "how": "Un hook de Stop que corra `make task-verify N=…` y avise (o frene) si quedan specs sin veredicto, igual que el gate de completitud de este repo."
+        }
+      ],
+      "stars": 28473,
+      "license": "MIT",
+      "pushed": "2026-12-09",
+      "language": "Shell",
+      "checked": "API: estrellas, fecha, licencia, lenguaje. README: los tres archivos, la reinyección por turno, el gate de Stop y la recuperación tras /clear. Las cifras de mejora son mediciones del propio proyecto, no las verifiqué. Revalidado el 2026-12-10 contra la API de GitHub: existe, no está archivado, estrellas y último cambio al día.",
+      "try": "look",
+      "tryWhy": "Copiar la compuerta del Stop al closeout del tablero; el resto ya lo tiene."
+    },
+    {
+      "id": "gastownhall/beads",
+      "category": "agent-tools",
+      "what": "bd: un gestor de tareas para agentes por consola, sobre Dolt (SQL versionado), con dependencias entre tareas y salida JSON.",
+      "practice": "Las tareas forman un grafo de dependencias y `bd ready` devuelve sólo lo que se puede tomar ya; el agente reclama una con `bd update --claim` y al cerrarla se liberan las que esperaban. Los ids son hashes (`bd-a1b2`) para que dos agentes no choquen al crear. También: reemplaza los planes en markdown por un grafo con dependencias: 'bd ready' devuelve sólo lo que se puede tomar ahora, el agente lo reclama, y al cerrarlo se liberan las que esperaban.",
+      "why": "El tablero de Miguel es de tareas grandes con plan y bitácora; beads muestra el otro extremo: tareas chicas que un agente toma, reclama y cierra solo, útil si varias sesiones trabajan en paralelo sobre my-tools.",
+      "fit": [
+        {
+          "tool": "tablero",
+          "how": "Un «¿qué está libre?» por consola (`make tasks READY=1`) con reclamo explícito, para que dos sesiones no tomen el mismo pendiente."
+        }
+      ],
+      "stars": 29561,
+      "license": "MIT",
+      "pushed": "2026-12-10",
+      "language": "Go",
+      "checked": "API: estrellas, fecha, licencia, lenguaje. README: Dolt, grafo de dependencias, `bd ready`, `--claim`, ids por hash, JSON, `bd setup claude` que instala hooks. No lo instalé. Revalidado el 2026-12-10 contra la API de GitHub: existe, no está archivado, estrellas y último cambio al día.",
+      "try": "look",
+      "tryWhy": "Conocer el modelo de reclamo y «listo para tomar»; reemplazar el tablero no tiene sentido."
+    },
+    {
+      "id": "Graphify-Labs/graphify",
+      "category": "agent-tools",
+      "what": "Una skill (`/graphify`) que convierte un repo, con sus documentos y esquemas SQL, en un grafo de conocimiento consultable, con un HTML navegable y un reporte.",
+      "practice": "Cada arista del grafo lleva su origen: `EXTRACTED` si se leyó explícita en la fuente, `INFERRED` si la dedujo la herramienta. El código se parsea con tree-sitter, sin modelo; sólo los documentos pasan por un modelo.",
+      "why": "Es la misma disciplina de knowledge/ (lo verificado contra main vs. lo supuesto), pero marcada en cada relación. Y el parseo determinista sin modelo sirve para mapear los dos monolitos sin gastar tokens.",
+      "fit": [
+        {
+          "tool": "knowledge",
+          "how": "Marcar en cada afirmación de un tema si sale literal de una fuente de main o es deducida, como las aristas EXTRACTED/INFERRED."
+        },
+        {
+          "tool": "new",
+          "how": "Un mapa de llamadas de legacy-backend y legacy-application por AST para ubicar dónde se decide algo antes de delegarle a main-verifier."
+        }
+      ],
+      "stars": 159465,
+      "license": "Apache-2.0",
+      "pushed": "2026-12-09",
+      "language": "Python",
+      "checked": "API: estrellas, fecha, licencia, lenguaje. README: tree-sitter local sin LLM para código, aristas EXTRACTED/INFERRED, sin vector store, salida graph.html y GRAPH_REPORT.md. Tiene una versión paga aparte. No lo corrí sobre los monolitos. Revalidado el 2026-12-10 contra la API de GitHub: existe, no está archivado, estrellas y último cambio al día.",
+      "try": "try",
+      "tryWhy": "Correrlo sobre un clon sólo-main de legacy-backend es barato (local, sin modelo para el código) y dice rápido si el mapa ayuda."
+    },
+    {
+      "id": "DeusData/codebase-memory-mcp",
+      "category": "agent-tools",
+      "what": "Un servidor MCP local, en C, que arma un grafo persistente de código, documentación, configuración e infraestructura, con 17 herramientas y consultas también por CLI.",
+      "practice": "Además de responder «dónde está X», usa el grafo para elegir qué pruebas correr según lo que cambió (selección de pruebas por impacto), y sigue un despliegue hasta su código fuente.",
+      "why": "Las preguntas de Miguel cruzan repos (monolitos, microservicios, infraestructura). Un grafo que cruza código e infra contesta «qué toca este cambio» y «qué suite lo prueba».",
+      "fit": [
+        {
+          "tool": "harness",
+          "how": "Elegir qué casos o suites correr según los archivos tocados en una rama, en vez de correr todo o elegir a mano."
+        },
+        {
+          "tool": "goldfish",
+          "how": "Darle al revisor el radio de impacto del diff (qué llama a lo que cambió) sin darle la sesión."
+        }
+      ],
+      "stars": 49890,
+      "license": "MIT",
+      "pushed": "2026-12-10",
+      "language": "C",
+      "checked": "API: estrellas, fecha, licencia, lenguaje. README: MCP de 17 herramientas, grafo local, sin servicio ni API key para indexar, selección de pruebas según el cambio, visor CBM Lens en beta. No lo instalé ni medí sobre PHP. Revalidado el 2026-12-10 contra la API de GitHub: existe, no está archivado, estrellas y último cambio al día.",
+      "try": "look",
+      "tryWhy": "Interesa la idea de selección de pruebas por impacto; habría que ver primero qué tan bien parsea PHP/Laravel."
+    },
+    {
+      "id": "mattpocock/sandcastle",
+      "category": "agent-tools",
+      "what": "Una librería TypeScript que corre a Claude Code (u otro agente) dentro de un sandbox —Docker, Podman, Seatbelt en macOS o proveedores en la nube— y trae sus commits de vuelta al repo.",
+      "practice": "En vez de aprobar cada comando o aprobar todo, se encierra al agente: adentro corre sin preguntar y afuera no ve las llaves, los otros repos ni los procesos. Eso permite encadenar agentes: uno escribe y otro, en su propio sandbox, revisa.",
+      "why": "Goldfish revisa «sin contexto» por diseño; correrlo en un sandbox lo haría también «sin acceso», y el mismo esquema sirve para dejar trabajando un agente sobre una rama sin que toque los .env.",
+      "fit": [
+        {
+          "tool": "goldfish",
+          "how": "Correr la revisión en un sandbox Seatbelt que sólo ve el diff y la descripción, sin red ni credenciales."
+        },
+        {
+          "tool": "new",
+          "how": "Un lanzador de tareas largas en rama propia que devuelve commits para revisar, sin aprobar comando por comando."
+        }
+      ],
+      "stars": 9495,
+      "license": "MIT",
+      "pushed": "2026-12-10",
+      "language": "TypeScript",
+      "checked": "API: estrellas, fecha, licencia, lenguaje. README y docs/guide/why-sandcastle.md: sandbox, proveedores (incluye Seatbelt en macOS), commits que vuelven al host, cadenas escritor → revisor. No lo corrí. Revalidado el 2026-12-10 contra la API de GitHub: existe, no está archivado, estrellas y último cambio al día.",
+      "try": "try",
+      "tryWhy": "Con Seatbelt anda en la Mac sin Docker extra y es la forma más directa de endurecer Goldfish."
+    },
+    {
+      "id": "NVIDIA/SkillEvaluator",
+      "category": "agent-tools",
+      "what": "Una CLI para evaluar skills y plugins de agentes en tres niveles: reglas estáticas sin modelo, detección de skills que se pisan entre sí y evaluación con el agente real, midiendo el resultado con y sin la skill.",
+      "practice": "Una skill se juzga por su efecto: se corren las mismas tareas con y sin ella y se compara. Antes de eso, un `harness-check` sin API key dice si el agente la va a cargar, y se puede poner como compuerta en CI.",
+      "why": "Miguel tiene varias skills (harness-*, jarvis, goldfish, tablero-*) y ninguna medición de si cambian el comportamiento o si se pisan entre ellas.",
+      "fit": [
+        {
+          "tool": "skills",
+          "how": "Correr `skillevaluator validate --tiers 1` y `harness-check` sobre `.claude/skills` para ver descripciones que se solapan o que no disparan."
+        }
+      ],
+      "stars": 4926,
+      "license": "Apache-2.0",
+      "pushed": "2026-12-10",
+      "language": "Python",
+      "checked": "API: estrellas, fecha, licencia, lenguaje. README: tres niveles, reglas estáticas sin clave, harness-check, comparación con y sin la skill, plantilla de CI. El nivel con agente real pide una clave de NVIDIA Build. Comparé con microsoft/waza (CLI de evaluación de skills con escenarios y graders, MIT, 1536 estrellas) y quedó este por el chequeo sin clave. Revalidado el 2026-12-10 contra la API de GitHub: existe, no está archivado, estrellas y último cambio al día.",
+      "try": "try",
+      "tryWhy": "El primer nivel corre local sin clave sobre las skills que ya existen."
+    },
+    {
+      "id": "entireio/cli",
+      "category": "agent-tools",
+      "what": "La CLI de Entire: instala hooks en el agente y en git para guardar cada sesión como un checkpoint ligado a los commits, y además ofrece hosting de git y revisión con agentes (Trails).",
+      "practice": "La sesión del agente se guarda junto al commit que produjo, así se puede buscar después «cómo se escribió este código». `entire enable` funciona en cualquier repo sin cuenta. También: cada sesión del agente queda como checkpoint enlazado a sus commits, y una rama se puede retomar restaurando sus sesiones; en vez de revisar un diff, un 'trail' muestra hallazgos de agentes-evaluadores (riesgo, drift, seguridad) que corren en cada push.",
+      "why": "La bitácora de Miguel y la pila de cada tarea guardan lo que se hizo; ligar cada commit a la sesión que lo generó es la pieza que hoy no tiene.",
+      "fit": [
+        {
+          "tool": "tablero",
+          "how": "Guardar en la pila de la tarea el id de la sesión de Claude que produjo cada commit (un hook post-commit), sin usar el servicio de Entire."
+        },
+        {
+          "tool": "goldfish",
+          "how": "La idea de evaluadores por push (riesgo, drift) como chequeos chicos de goldfish."
+        }
+      ],
+      "stars": 5404,
+      "license": "MIT",
+      "pushed": "2026-12-10",
+      "language": "Go",
+      "checked": "API: estrellas, fecha, licencia, lenguaje. README: captura de sesiones como checkpoints con hooks de git, `entire enable` sin cuenta, el resto (hosting, Trails) pide cuenta. No lo instalé; no verifiqué dónde guarda los checkpoints sin cuenta. Revalidado el 2026-12-10 contra la API de GitHub: existe, no está archivado, estrellas y último cambio al día.",
+      "try": "look",
+      "tryWhy": "La idea se copia con un hook propio; el producto empuja hacia su forja de git."
+    },
+    {
+      "id": "matt1398/claude-devtools",
+      "category": "agent-tools",
+      "what": "Una app que lee los transcripts y logs que Claude Code ya guarda en `~/.claude/` y reconstruye cada sesión: rutas y contenido leído, diffs, búsquedas, subagentes y tokens por turno.",
+      "practice": "No instrumenta nada: todo sale de los archivos de sesión que ya existen en disco. Atribuye los tokens de cada turno por categoría y muestra cuándo hubo compactación.",
+      "why": "Cockpit muestra lo que hace Claude en vivo; esto muestra después qué se leyó, qué gastó contexto y qué hicieron los subagentes, sin agregar hooks.",
+      "fit": [
+        {
+          "tool": "cockpit",
+          "how": "Una vista «sesión» en el panel Claude que lea los mismos JSONL de ~/.claude y diga en qué se fue el contexto."
+        }
+      ],
+      "stars": 4062,
+      "license": "MIT",
+      "pushed": "2026-11-28",
+      "language": "TypeScript",
+      "checked": "API: estrellas, fecha, licencia, lenguaje. README: lee ~/.claude, tabla de lo que oculta la terminal vs lo que muestra, atribución de tokens en 7 categorías, árboles de subagentes. No lo abrí. Revalidado el 2026-12-10 contra la API de GitHub: existe, no está archivado, estrellas y último cambio al día.",
+      "try": "look",
+      "tryWhy": "Mirar cómo parsea los JSONL de sesión antes de construir algo parecido en Cockpit."
+    },
+    {
+      "id": "nizos/tdd-guard",
+      "category": "agent-tools",
+      "what": "Un plugin de hooks para Claude Code que bloquea la implementación si no hay una prueba fallando que la pida, y frena el código que va más allá de lo que la prueba exige.",
+      "practice": "El hook no usa reglas fijas: le pregunta a un modelo validador (elegible, más rápido o más capaz) si la edición está justificada por el estado de las pruebas, y si no, la bloquea explicando qué falta.",
+      "why": "Muestra cómo un hook puede juzgar con un modelo y no sólo con regex, útil para reglas de my-tools difíciles de escribir como patrón (por ejemplo, «esto se verificó en los dos monolitos»).",
+      "fit": [
+        {
+          "tool": "skills",
+          "how": "Un hook validador con modelo para lo que hoy es regla escrita en CLAUDE.md y no se puede expresar como patrón."
+        }
+      ],
+      "stars": 2399,
+      "license": "MIT",
+      "pushed": "2026-12-06",
+      "language": "TypeScript",
+      "checked": "API: estrellas, fecha, licencia, lenguaje. README: bloqueo sin prueba fallando, modelo validador configurable, soporte de PHPUnit, y el aviso de que evolucionó a nizos/probity (no lo miré). Revalidado el 2026-12-10 contra la API de GitHub: existe, no está archivado, estrellas y último cambio al día.",
+      "try": "skip",
+      "tryWhy": "TDD estricto no es el flujo de Miguel; vale conocer el patrón del hook que consulta a un modelo."
+    },
+    {
+      "id": "anthropics/claude-plugins-official",
+      "category": "agent-tools",
+      "what": "El repositorio de los plugins propios de Anthropic para Claude Code y el marketplace `claude-plugins-official`.",
+      "practice": "La estructura estándar de un plugin (`.claude-plugin/plugin.json`, `skills/`, `agents/`, `commands/`, `.mcp.json`) y una regla de mantenimiento: el nombre de un plugin es inmutable, y si hay que renombrarlo se declara en un mapa `renames` para que las instalaciones migren solas.",
+      "why": "Si Miguel empaqueta sus skills y agentes (goldfish, main-verifier, harness-*) como plugin, éste es el molde de referencia.",
+      "fit": [
+        {
+          "tool": "skills",
+          "how": "Empaquetar skills, subagentes y hooks de my-tools como un plugin con esa estructura, para instalarlos igual en otra máquina o pasarlos al equipo."
+        }
+      ],
+      "stars": 49575,
+      "license": "Apache-2.0",
+      "pushed": "2026-12-10",
+      "language": "Python",
+      "checked": "API: estrellas, fecha, licencia, lenguaje. README: sólo aloja plugins de Anthropic, los de terceros se envían por claude.ai/directory, estructura de plugin, nombres inmutables y `renames`. Revalidado el 2026-12-10 contra la API de GitHub: existe, no está archivado, estrellas y último cambio al día.",
+      "try": "look",
+      "tryWhy": "Referencia de formato; mirar `plugins/example-plugin` cuando haga falta empaquetar."
+    },
+    {
+      "id": "hesreallyhim/awesome-claude-code",
+      "category": "agent-tools",
+      "what": "La lista curada más grande de recursos para Claude Code: skills, agentes, hooks, statuslines, herramientas y plugins.",
+      "practice": "Una lista curada a mano con criterio de entrada, mantenida al día; sirve como fuente para descubrir repos chicos que no salen en las búsquedas por estrellas.",
+      "why": "Es la fuente natural para que la sección «Repos» de News descubra cosas nuevas cada semana.",
+      "fit": [
+        {
+          "tool": "news",
+          "how": "Usarla como una de las fuentes de la sección Repos: mirar qué entró a la lista desde la última corrida."
+        }
+      ],
+      "stars": 59788,
+      "license": "NOASSERTION",
+      "pushed": "2026-12-10",
+      "language": "Python",
+      "checked": "API: estrellas, fecha, lenguaje; licencia sin SPDX (NOASSERTION). README: es una lista larga por categorías. No revisé entrada por entrada. Revalidado el 2026-12-10 contra la API de GitHub: existe, no está archivado, estrellas y último cambio al día.",
+      "try": "look",
+      "tryWhy": "Fuente para News, no algo que instalar."
+    },
+    {
+      "id": "wrong-nebula/sculta",
+      "category": "creative-cli",
+      "what": "Sculta: un motor de modelado 3D en Rust puro, de pocos MB, hecho para agentes como alternativa a Blender sin interfaz. Tiene CLI, MCP y versión WASM; exporta GLB, STEP, STL, 3MF, OBJ y renderiza vistas PNG sin GPU.",
+      "practice": "En vez de que el agente escriba `bpy` frágil con índices de vértices, escribe un lenguaje declarativo de tubería (`box | bevel | shell | cut`) con selectores semánticos (`top_rim`, `sides`). Los booleanos son estrictos por defecto, hay snapshots transaccionales y un `lint` que revisa la pieza y no agrega texto si está limpia. El MCP son 4 herramientas.",
+      "why": "Es, muy probablemente, lo que Miguel vio en TikTok: su descripción dice literalmente «alternativa independiente a Blender headless», pesa 1,2 MB según la descripción (~1,7 MB nativo según el README), se creó el 2026-12-02 y juntó más de 17.000 estrellas en ocho días. Además, su diseño es una lección para cualquier CLI de agente: lenguaje declarativo, selectores con nombre y verificación que calla cuando todo está bien.",
+      "fit": [
+        {
+          "tool": "new",
+          "how": "Una herramienta para modelar piezas 3D desde Claude Code sin instalar Blender (por ejemplo para FUGA o impresiones), con la imagen de 4 vistas para que el agente se revise."
+        },
+        {
+          "tool": "skills",
+          "how": "Copiar la idea del lint que no emite nada cuando la salida está bien a las CLIs de my-tools que devuelven mucho."
+        }
+      ],
+      "stars": 17203,
+      "license": "GPL-3.0",
+      "pushed": "2026-12-10",
+      "language": "Rust",
+      "checked": "API: estrellas, fecha, licencia GPL-3.0, lenguaje, creado 2026-12-02. README: lenguaje Sculta-Pipe, selectores semánticos, booleanos estrictos, snapshots, lint, render 4 vistas sin GPU, formatos de exportación, MCP de 4 herramientas. Las comparaciones de velocidad y tokens contra Blender las mide el propio proyecto y no las verifiqué. No pude confirmar que sea el video de TikTok: es la coincidencia más fuerte por descripción, tamaño y fecha. Revalidado el 2026-12-10 contra la API de GitHub: existe, no está archivado, estrellas y último cambio al día.",
+      "try": "try",
+      "tryWhy": "Corre con `npx` (WASM) sin instalar nada pesado y es lo que Miguel quería encontrar."
+    },
+    {
+      "id": "voyager-so/vork",
+      "category": "creative-cli",
+      "what": "Un motor de 3D, efectos y motion graphics para agentes, en Rust sobre Vulkan y Metal: el agente escribe la escena como código, renderiza una vista previa en la GPU, mira el cuadro y lo corrige.",
+      "practice": "Está hecho para el ciclo del agente: una sesión que queda viva (`vork session`) re-renderiza la mayoría de los cambios sin recargar la escena, `vork help` está escrito para agentes, y cuando rechaza algo el mensaje nombra el arreglo.",
+      "why": "Es la otra candidata a «Blender más chico para agentes», enfocada en render y video más que en modelado. Y la regla de «un rechazo nombra su arreglo» sirve para todos los errores de bin/pg y del harness.",
+      "fit": [
+        {
+          "tool": "harness",
+          "how": "Que cada error del harness diga el comando que lo arregla, como los rechazos de vork."
+        },
+        {
+          "tool": "new",
+          "how": "Animaciones o videos explicativos del flujo de crédito hechos desde código, versionables."
+        }
+      ],
+      "stars": 2556,
+      "license": "NOASSERTION",
+      "pushed": "2026-12-10",
+      "language": "Rust",
+      "checked": "API: estrellas, fecha, lenguaje, creado 2026-11-05; licencia sin SPDX (NOASSERTION), no leí el archivo LICENSE. README: ciclo escribir-renderizar-mirar-corregir, `vork session`, `vork help` para agentes, rechazos que nombran el arreglo, Apple Silicon. Los benchmarks contra Blender y Remotion son del proyecto, no verificados. Revalidado el 2026-12-10 contra la API de GitHub: existe, no está archivado, estrellas y último cambio al día.",
+      "try": "look",
+      "tryWhy": "Revisar la licencia antes de usarlo; la idea de los mensajes de error se copia ya."
+    },
+    {
+      "id": "ahujasid/mcp-for-blender",
+      "category": "creative-cli",
+      "what": "El MCP de Blender más usado (antes `blender-mcp`): un add-on que abre un servidor dentro de Blender y deja que Claude cree y modifique la escena abierta.",
+      "practice": "El instalador detecta los clientes MCP de la máquina, agrega sólo su entrada y deja un `.bak` de cada archivo de configuración que toca.",
+      "why": "Es la referencia del tema: casi todos los demás MCP de Blender salen de acá. Trabaja sobre el Blender abierto, o sea con interfaz.",
+      "fit": [],
+      "stars": 38224,
+      "license": "GPL-3.0",
+      "pushed": "2026-12-08",
+      "language": "Python",
+      "checked": "API: estrellas, fecha, licencia, lenguaje. README: renombre de paquete, add-on que levanta el servidor al abrir Blender, instalador que respalda la configuración. No lo instalé. Revalidado el 2026-12-10 contra la API de GitHub: existe, no está archivado, estrellas y último cambio al día.",
+      "try": "skip",
+      "tryWhy": "Pide Blender abierto; para trabajar sin interfaz conviene Sculta o un modo headless."
+    },
+    {
+      "id": "sandraschi/blender-mcp",
+      "category": "creative-cli",
+      "what": "Un MCP de Blender que por defecto lanza Blender sin interfaz (`blender --background`) y sólo si hay un add-on puente conectado trabaja sobre la ventana abierta.",
+      "practice": "Headless por defecto y la interfaz como opción: el servidor cae al modo sin ventana si no hay puente, y cada herramienta puede forzar el modo headless para trabajos en lote.",
+      "why": "Es la forma de usar el Blender completo sin abrirlo, para lo que Sculta no cubre (materiales, animación, edición de video de Blender).",
+      "fit": [],
+      "stars": 74,
+      "license": "MIT",
+      "pushed": "2026-12-08",
+      "language": "Python",
+      "checked": "API: estrellas, fecha, licencia, lenguaje. README: tabla de modos headless/puente/override por herramienta. Pocas estrellas: es de una sola persona. No lo corrí. Revalidado el 2026-12-10 contra la API de GitHub: existe, no está archivado, estrellas y último cambio al día.",
+      "try": "skip",
+      "tryWhy": "Conocer el patrón «headless con interfaz opcional»; poco respaldo para depender de él."
+    },
+    {
+      "id": "renezander030/blender-cli",
+      "category": "creative-cli",
+      "what": "Una CLI de un solo archivo que corre en Blender sin interfaz el Python que escribe el agente y devuelve un único JSON limpio, separado del ruido que Blender imprime.",
+      "practice": "Una frontera determinista entre el agente y una app ruidosa: JSON adentro, JSON afuera. Cada render reporta sus ajustes de color, `--seed` da los mismos píxeles, `export --max-bytes` falla si el archivo se pasa del presupuesto y `exec --check` avisa del código que rompe en Blender 5.",
+      "why": "Las ideas sirven para cualquier CLI que envuelva algo ruidoso (Laravel, sail, Docker): un solo JSON final, presupuestos que fallan y un chequeo previo del código del agente.",
+      "fit": [
+        {
+          "tool": "harness",
+          "how": "Que las recetas de código (`make harness-recipe`) devuelvan un único JSON separado de la salida de artisan, con un `--check` previo."
+        }
+      ],
+      "stars": 9,
+      "license": "MIT",
+      "pushed": "2026-11-30",
+      "language": "JavaScript",
+      "checked": "API: estrellas, fecha, licencia, lenguaje. README: JSON único, `--seed`, `--max-bytes`, `exec --check`, suite de 129 chequeos en Blender 4.3.2 y 5.2.0 según el README. Muy pocas estrellas: lo incluyo por la idea, no por adopción. Revalidado el 2026-12-10 contra la API de GitHub: existe, no está archivado, estrellas y último cambio al día.",
+      "try": "look",
+      "tryWhy": "Copiar el diseño de la frontera JSON; no hace falta usarlo."
+    },
+    {
+      "id": "EL4CTEO/blender-skills",
+      "category": "creative-cli",
+      "what": "28 skills de Blender (modelado, UV, materiales, rigging, animación, exportación, QA) para Claude Code y otros agentes; funcionan con un MCP de Blender o corriendo Blender en segundo plano.",
+      "practice": "Una skill de entrada (`blender-core`) que enruta a las demás y fija las reglas de la API de la versión, y cada script de cada skill está probado en un Blender real.",
+      "why": "Muestra cómo organizar muchas skills de un mismo dominio con una puerta de entrada, como las harness-* de Miguel.",
+      "fit": [
+        {
+          "tool": "skills",
+          "how": "Una skill «harness-core» que enrute a las harness-* según la pregunta, en vez de depender de que cada descripción dispare sola."
+        }
+      ],
+      "stars": 5590,
+      "license": "MIT",
+      "pushed": "2026-12-07",
+      "language": "Python",
+      "checked": "API: estrellas, fecha, licencia, lenguaje. README: 28 skills, `blender-core` como entrada, requisito Blender 5.2+, modo con o sin MCP. No verifiqué que cada script esté probado. Revalidado el 2026-12-10 contra la API de GitHub: existe, no está archivado, estrellas y último cambio al día.",
+      "try": "look",
+      "tryWhy": "Ver la estructura de enrutamiento; Blender no es el foco."
+    },
+    {
+      "id": "kajisho5/ffmpeg-skill",
+      "category": "creative-cli",
+      "what": "Una skill con 41 herramientas sobre ffmpeg/ffprobe (cortar, unir, subtítulos, quitar silencios, reencuadrar, normalizar volumen) para Claude Code, también como MCP. Local, sin claves.",
+      "practice": "Un flujo fijo «medir → editar sin pérdida si se puede → chequear → verificar»: las herramientas miden la fuente y el archivo escrito, así el agente comprueba duración, tamaño y audio antes de decir que terminó. El MCP anuncia 12 herramientas por defecto para no llenar el contexto, y un contrato legible por máquina describe todas. Se niega a escribir encima de un archivo de entrada.",
+      "why": "Minutes ya graba pantalla y audio; cortar, subtitular o normalizar esas grabaciones sale de acá. Y lo de «el MCP expone pocas herramientas, el resto por nombre» aplica a cualquier MCP de my-tools.",
+      "fit": [
+        {
+          "tool": "new",
+          "how": "Recortes y subtítulos de las grabaciones de Minutes (por ejemplo, el tramo de una reunión donde se decidió algo) desde Claude."
+        },
+        {
+          "tool": "skills",
+          "how": "Copiar el «verificar el archivo escrito antes de reportar éxito» a las herramientas que generan documentos o capturas."
+        }
+      ],
+      "stars": 15717,
+      "license": "MIT",
+      "pushed": "2026-12-10",
+      "language": "Python",
+      "checked": "API: estrellas, fecha, licencia, lenguaje. README: 41 herramientas, 12 por defecto en el MCP con `FFMPEG_SKILL_MCP_FULL=1` para todas, flujo probe-edit-check-verify, protección de las fuentes, página de revisión local. No lo corrí. Revalidado el 2026-12-10 contra la API de GitHub: existe, no está archivado, estrellas y último cambio al día.",
+      "try": "try",
+      "tryWhy": "Corre con `npx`, local, y tiene un uso concreto con las grabaciones de Minutes."
+    },
+    {
+      "id": "heygen-com/hyperframes",
+      "category": "creative-cli",
+      "what": "El editor de video de HeyGen para personas y agentes; por debajo, un framework Apache-2.0 que convierte HTML, CSS, JavaScript y animaciones en MP4 deterministas, con CLI y skills.",
+      "practice": "El video es una página web: el agente escribe HTML que ya sabe escribir y el motor lo renderiza cuadro por cuadro de forma determinista, así un cambio («título más grande») toca sólo eso.",
+      "why": "Para videos cortos de demostración (un recorrido del wizard, una herramienta de Cockpit) se escribe con lo que Claude ya domina, sin aprender un editor.",
+      "fit": [
+        {
+          "tool": "new",
+          "how": "Videos de demostración de una herramienta o de un flujo de crédito generados desde HTML y versionados en el repo."
+        }
+      ],
+      "stars": 98329,
+      "license": "Apache-2.0",
+      "pushed": "2026-12-10",
+      "language": "TypeScript",
+      "checked": "API: estrellas, fecha, licencia, lenguaje. README: framework HTML → MP4 determinista, CLI y skills para Claude Code, sin React; el Studio web pide cuenta de HeyGen. No lo corrí. Revalidado el 2026-12-10 contra la API de GitHub: existe, no está archivado, estrellas y último cambio al día.",
+      "try": "look",
+      "tryWhy": "Útil cuando haga falta un video; no hay un uso inmediato."
+    },
+    {
+      "id": "ronak-create/FableCut",
+      "category": "creative-cli",
+      "what": "Un editor de video tipo Premiere que corre en el navegador sin dependencias de npm y expone toda la línea de tiempo como un solo JSON, editable por la interfaz, por MCP o por REST.",
+      "practice": "El archivo del proyecto es la interfaz. Persona y agente editan a la vez: los cambios se mezclan propiedad por propiedad y si chocan gana la persona; lo que hizo el agente es su propio paso de deshacer; y una reescritura completa se rechaza si el proyecto cambió desde que el agente lo leyó.",
+      "why": "Es el mejor ejemplo de cómo un humano y un agente comparten un documento sin pisarse, el mismo problema de Cockpit y del tablero cuando Claude escribe en una tarea que Miguel tiene abierta.",
+      "fit": [
+        {
+          "tool": "tablero",
+          "how": "Que una escritura de Claude sobre `task.md` se rechace si el archivo cambió desde que lo leyó, y que su cambio se pueda deshacer aparte."
+        },
+        {
+          "tool": "cockpit",
+          "how": "Mostrar los cambios del agente como un paso propio, deshacible, en las apps que editan documentos."
+        }
+      ],
+      "stars": 849,
+      "license": "MIT",
+      "pushed": "2026-12-10",
+      "language": "JavaScript",
+      "checked": "API: estrellas, fecha, licencia, lenguaje. README: línea de tiempo en JSON, recarga por SSE, mezcla por propiedad, deshacer separado del agente, versiones automáticas, rechazo de reescritura con base vieja. No lo corrí. Revalidado el 2026-12-10 contra la API de GitHub: existe, no está archivado, estrellas y último cambio al día.",
+      "try": "look",
+      "tryWhy": "La lección es de diseño colaborativo, no de video."
+    },
+    {
+      "id": "GLips/Figma-Context-MCP",
+      "category": "creative-cli",
+      "what": "Framelink: un MCP que le da al agente los datos de diseño de un archivo, frame o grupo de Figma a partir de un link.",
+      "practice": "No pasa la respuesta cruda de la API de Figma: la simplifica y deja sólo la información de layout y estilo relevante antes de dársela al modelo, porque menos contexto da implementaciones más fieles.",
+      "why": "Miguel ya tiene el visor (Figma → HTML). Este repo es la referencia de qué recortar de la API de Figma para un modelo.",
+      "fit": [
+        {
+          "tool": "new",
+          "how": "Comparar su simplificación con la del visor de Figma de my-tools (`connectors/figma`) para lo que se le pasa a Claude al implementar una pantalla."
+        }
+      ],
+      "stars": 16426,
+      "license": "MIT",
+      "pushed": "2026-12-08",
+      "language": "TypeScript",
+      "checked": "API: estrellas, fecha, licencia, lenguaje. README: link a frame, simplificación de la respuesta antes de dársela al modelo, token de Figma requerido. No miré el código de la simplificación. Revalidado el 2026-12-10 contra la API de GitHub: existe, no está archivado, estrellas y último cambio al día.",
+      "try": "look",
+      "tryWhy": "Leer cómo simplifica para mejorar el visor; el visor ya cubre el uso."
+    },
+    {
+      "id": "jdilla1277/agentcad",
+      "category": "creative-cli",
+      "what": "Una CLI y MCP de CAD para agentes: el agente escribe scripts de build123d y agentcad los ejecuta, exporta STEP y mallas, renderiza PNG, mide, valida y compara versiones.",
+      "practice": "Contrato de salida estricto: la respuesta final de cada comando es JSON en stdout y el progreso va a stderr, y el README le advierte al agente que no mezcle los dos con `2>&1`. Además, reintentar un build no crea versiones duplicadas.",
+      "why": "Es la regla que conviene que cumplan todas las CLIs de my-tools que leen agentes (bin/pg, bin/bo, bin/sentinel): JSON limpio por un lado, texto humano por el otro.",
+      "fit": [
+        {
+          "tool": "skills",
+          "how": "Revisar que `bin/pg … --json` y similares nunca mezclen progreso con el JSON y documentarlo así en sus CLAUDE.md."
+        }
+      ],
+      "stars": 241,
+      "license": "Apache-2.0",
+      "pushed": "2026-12-10",
+      "language": "Python",
+      "checked": "API: estrellas, fecha, licencia, lenguaje. README: build123d por defecto, CadQuery como compatibilidad, JSON en stdout y diagnósticos en stderr, validación, diff, vista en navegador, reintentos sin duplicar (changelog v0.7.2). Las mejoras que reporta son mediciones propias. build123d (la librería base, Apache-2.0, 4051 estrellas) es la referencia de CAD por código en Python. Revalidado el 2026-12-10 contra la API de GitHub: existe, no está archivado, estrellas y último cambio al día.",
+      "try": "look",
+      "tryWhy": "Copiar el contrato stdout/stderr; CAD no es un uso de Miguel hoy."
+    },
+    {
+      "id": "instruktlabs/kiln",
+      "category": "creative-cli",
+      "what": "Una herramienta para crear y revisar assets 3D con el agente: el agente escribe JavaScript con los helpers de geometría y materiales de Kiln, que lo ejecuta, devuelve vistas renderizadas y chequeos estructurales, y exporta GLB.",
+      "practice": "El resultado no es sólo el archivo: vuelve con imágenes renderizadas y chequeos estructurales para que el agente revise lo que hizo, y se guarda el código fuente editable para refinar después en vez de regenerar.",
+      "why": "Es el ciclo «escribir → ver → chequear» en 3D, y la decisión de guardar la fuente editable en lugar del resultado aplica también a las plantillas PDF de PDF Mapper Studio.",
+      "fit": [
+        {
+          "tool": "new",
+          "how": "Assets 3D para FUGA o prototipos visuales, editables como código."
+        }
+      ],
+      "stars": 364,
+      "license": "MIT",
+      "pushed": "2026-12-01",
+      "language": "JavaScript",
+      "checked": "API: estrellas, fecha, licencia, lenguaje. README: MCP, CLI y SDK local, vistas renderizadas y chequeos estructurales, export GLB, sin API key propia. No lo corrí. Revalidado el 2026-12-10 contra la API de GitHub: existe, no está archivado, estrellas y último cambio al día.",
+      "try": "look",
+      "tryWhy": "Alternativa a Sculta orientada a escenas; mirarla si Sculta no alcanza."
+    },
+    {
+      "id": "Leonxlnx/earshot",
+      "category": "creative-cli",
+      "what": "Efectos de sonido para agentes que no pueden oír: el agente pide en palabras, earshot elige de un catálogo de 922 diseños y renderiza una toma nueva en código, sin modelo de audio y en CPU. CLI, MCP y plugin de Claude Code.",
+      "practice": "Cuando el catálogo no tiene lo pedido, lo dice claro en vez de inventar, y `earshot build` lo arma de partes y lo escucha con un modelo de escucha para decir qué tan bien encaja y qué falta. Cada salida trae medidas (duración, pico, LUFS) que el agente puede leer.",
+      "why": "Es un buen ejemplo de «decir que no hay» en vez de devolver lo más parecido, la misma honestidad que piden las reglas de my-tools («menos se lee igual que no existe»).",
+      "fit": [
+        {
+          "tool": "cockpit",
+          "how": "Sonidos propios para los avisos importantes de Cockpit, generados y medidos desde Claude."
+        }
+      ],
+      "stars": 6867,
+      "license": "MIT",
+      "pushed": "2026-11-22",
+      "language": "Python",
+      "checked": "API: estrellas, fecha, licencia, lenguaje. README: catálogo de 922 diseños en 384 familias, `make` y `build`, escucha con un modelo, CPU, instalación desde GitHub porque el nombre en PyPI es de otro proyecto. No lo corrí. Revalidado el 2026-12-10 contra la API de GitHub: existe, no está archivado, estrellas y último cambio al día.",
+      "try": "look",
+      "tryWhy": "Simpático para Cockpit, pero no urgente."
+    },
+    {
+      "id": "yizhiyanhua-ai/fireworks-tech-graph",
+      "category": "creative-cli",
+      "what": "Una skill para Claude Code y Codex que convierte una descripción en diagramas técnicos SVG y PNG (arquitectura, UML, flujos de agentes), con 11 estilos y animación a GIF.",
+      "practice": "Chequea la geometría y el texto antes de escribir: con `\"text_policy\": \"strict\"` rechaza un diagrama si algún texto queda cortado, y al exportar PNG relee el archivo para confirmar sus dimensiones. `doctor` dice qué dependencias faltan.",
+      "why": "knowledge/ y las tareas explican flujos (los pasos de una solicitud, los rieles) que se entienden mejor con un diagrama, y éste se puede generar y validar sin abrir un editor.",
+      "fit": [
+        {
+          "tool": "knowledge",
+          "how": "Diagramas SVG versionados para los temas de recorrido (quién decide en cada paso), generados desde texto y chequeados."
+        }
+      ],
+      "stars": 12166,
+      "license": "MIT",
+      "pushed": "2026-11-26",
+      "language": "Python",
+      "checked": "API: estrellas, fecha, licencia, lenguaje. README: SVG/PNG/GIF/HTML, 11 estilos, política estricta de texto, exportación PNG que relee dimensiones, `version` y `doctor`. No lo corrí. Revalidado el 2026-12-10 contra la API de GitHub: existe, no está archivado, estrellas y último cambio al día.",
+      "try": "try",
+      "tryWhy": "Es una skill sin servicios externos y tiene uso directo en knowledge/."
+    },
+    {
+      "id": "academa-labs/manimgx",
+      "category": "creative-cli",
+      "what": "Un motor de animación matemática y 3D compatible con la API de Manim, con el núcleo en Rust y GPU, pensado para que lo maneje un agente.",
+      "practice": "Se instala con un prompt: el README le dice al agente «seguí https://manimgx.academa.ai/llms.txt», y ese archivo tiene todo lo que el agente necesita para instalar y usar el motor.",
+      "why": "El `llms.txt` como manual para el agente es una idea simple para las herramientas de my-tools que Claude tiene que aprender a usar.",
+      "fit": [
+        {
+          "tool": "skills",
+          "how": "Un `llms.txt` por herramienta de my-tools que el agente lea en vez de un CLAUDE.md pensado para personas."
+        }
+      ],
+      "stars": 3059,
+      "license": "MIT",
+      "pushed": "2026-12-07",
+      "language": "Python",
+      "checked": "API: estrellas, fecha, licencia, lenguaje. README: compatibilidad con la API de Manim CE, instalación por prompt con llms.txt, pip con Python 3.13+. Las comparaciones de velocidad son del proyecto, no verificadas. Revalidado el 2026-12-10 contra la API de GitHub: existe, no está archivado, estrellas y último cambio al día.",
+      "try": "skip",
+      "tryWhy": "Animación matemática no es un uso de Miguel; queda la idea del llms.txt."
+    },
+    {
+      "id": "hi-godot/godot-ai",
+      "category": "creative-cli",
+      "what": "Un MCP que conecta Claude Code y otros clientes a un editor de Godot abierto, con 46 herramientas para escenas, nodos, scripts, señales, UI, materiales y animación.",
+      "practice": "El dock del add-on genera el comando de conexión de cada cliente fijando versión, puertos y dominios de herramientas, y al actualizar vuelve a fijar las entradas que administra.",
+      "why": "Es el MCP de Godot más mantenido en 2026, por si FUGA o un prototipo de juego pasan a Godot.",
+      "fit": [],
+      "stars": 4024,
+      "license": "MIT",
+      "pushed": "2026-12-10",
+      "language": "GDScript",
+      "checked": "API: estrellas, fecha, licencia, lenguaje. README: 46 herramientas, Godot 4.7+, dock que configura 26 clientes; los números de uso salen de su telemetría. Pide el editor abierto. Otros MCP de motores revisados: CoplayDev/unity-mcp (MIT, 16578 estrellas) y ahujasid/ableton-mcp (MIT, 3537). Revalidado el 2026-12-10 contra la API de GitHub: existe, no está archivado, estrellas y último cambio al día.",
+      "try": "skip",
+      "tryWhy": "Sólo si aparece un proyecto en Godot."
+    }
+  ]
+}
