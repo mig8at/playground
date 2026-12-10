@@ -403,6 +403,46 @@
     "usedBy": "la voz de la videollamada del chat"
   },
   {
+    "id": "ibm-granite/granite-speech-5.0-470m-turboctc",
+    "group": "tried",
+    "task": "automatic-speech-recognition",
+    "params": 472993792,
+    "license": "apache-2.0",
+    "mac": "yes",
+    "added": "2026-12-10",
+    "what": "Transcripción rápida en 7 idiomas, español incluido, con puntuación y mayúsculas, en 470 M de parámetros.",
+    "why": "No genera palabra por palabra (CTC, decodificación codiciosa), así que es muy rápido; la versión multilingüe mejoró el inglés (5,51 % WER contra 5,78 %, del autor). Soporta español: es candidato directo contra cohere-transcribe-2.0-nano.",
+    "ideas": [
+      "Transcribir las mismas grabaciones de Minutes con este y con cohere-transcribe-2.0-nano y comparar errores y velocidad"
+    ],
+    "triedOn": "2026-12-11",
+    "tried": "2026-12-11, con transformers 5.27 en la GPU de la Mac (MPS, bf16; corre en el entorno de Cohere, sin instalar nada), contra cohere-transcribe-2.0-nano y el Whisper del dictado, sobre los 20 audios de Libra-TTS (256 palabras). Es el más rápido: carga en 3,4 s y transcribe en 0,078 s por audio (Cohere 0,135 s, Whisper 0,94 s). Pero se equivoca más: 36 diferencias contra 27 de Cohere y 24 de Whisper, y unas 11 son errores propios que los otros no tienen: palabras rotas («24intic», «veinticatro», «tre4»), «Banc Colombia», «Sentinela», «17,6» → «176» y «Wompi» mal en los dos audios. Lo único que hizo mejor: escribió «treinta y dos» como se dijo. Cohere sigue siendo el transcriptor. Los resultados, en news/.data/trials/reverb-granite.",
+    "installed": [
+      "hub:ibm-granite/granite-speech-5.0-470m-turboctc"
+    ]
+  },
+  {
+    "id": "software-mansion/Reverb-TTS",
+    "group": "tried",
+    "task": "text-to-speech",
+    "params": 297000000,
+    "license": "cc-by-nc-4.0 (no comercial)",
+    "mac": "yes",
+    "added": "2026-12-10",
+    "what": "Clona una voz con 3 a 20 segundos de muestra y habla en 7 idiomas, español incluido, con 297 M de parámetros.",
+    "why": "Sale de OmniVoice podado (de 28 a 24 capas, vocabulario de 151 mil a 62 mil) y destilado. Según el autor: 0,96 % de WER en el set MiniMax del Open TTS Leaderboard, el más bajo. Soporta español: candidato contra Libra-TTS, medido en la misma máquina que Miguel.",
+    "ideas": [
+      "Leer el mismo texto en español con Libra-TTS y con Reverb y comparar naturalidad y velocidad en la M4 Pro"
+    ],
+    "triedOn": "2026-12-11",
+    "tried": "2026-12-11, con su paquete reverb-tts 1.0.1 (PyTorch sobre MPS, pesos int8 por defecto; código revisado antes de instalarlo: baja sus pesos y el codec de Hugging Face, con la revisión fijada) en su entorno. Las mismas 10 frases que Libra con su voz de hombre en español (es_male_standard_1; en español no trae voz de mujer) y con Nina de Libra CLONADA desde 4 s de muestra. ~0,5 s por frase, ~10 veces más rápido que el tiempo real (Libra ~1 s, 5 veces); cargar en caliente tarda 7,8 s (Libra ~1 s). Se entiende igual o mejor que Libra: pasados por Cohere, 23 diferencias contra 27 de Libra (256 palabras), y lee bien los montos sin ayuda («5.000.000 de pesos» → «cinco millones», «501»), porque normaliza el texto con Verbalis. Lo que falló en los dos: «Alkosto» suena «al costo». ⚠ Licencia cc-by-nc-4.0: no comercial. Los audios, en news/.data/trials/reverb-granite.",
+    "installed": [
+      "hub:software-mansion/Reverb-TTS",
+      "hub:eustlb/higgs-audio-v2-tokenizer",
+      "env:reverb-tts"
+    ]
+  },
+  {
     "id": "higurashi-ai/Haru-4B",
     "group": "voice",
     "task": "audio-to-audio",
@@ -3328,22 +3368,6 @@
     "tryWhy": "Idea de arquitectura interesante, pero no corre en la Mac. En la Mac: La ficha exige Linux, GPU NVIDIA, PyTorch con CUDA y FlashAttention."
   },
   {
-    "id": "ibm-granite/granite-speech-5.0-470m-turboctc",
-    "group": "voice",
-    "task": "automatic-speech-recognition",
-    "params": 472993792,
-    "license": "apache-2.0",
-    "mac": "yes",
-    "added": "2026-12-10",
-    "what": "Transcripción rápida en 7 idiomas, español incluido, con puntuación y mayúsculas, en 470 M de parámetros.",
-    "why": "No genera palabra por palabra (CTC, decodificación codiciosa), así que es muy rápido; la versión multilingüe mejoró el inglés (5,51 % WER contra 5,78 %, del autor). Soporta español: es candidato directo contra cohere-transcribe-2.0-nano.",
-    "ideas": [
-      "Transcribir las mismas grabaciones de Minutes con este y con cohere-transcribe-2.0-nano y comparar errores y velocidad"
-    ],
-    "try": "try",
-    "tryWhy": "Español, MLX listo y chico: es el que más chance tiene de ganarle a Cohere nano en velocidad. En la Mac: La ficha trae el uso con mlx-audio para Apple Silicon y con audio.cpp sobre Metal; pesa ~0,9 GB."
-  },
-  {
     "id": "moondream/parakeet-ultra",
     "group": "voice",
     "task": "automatic-speech-recognition",
@@ -3374,22 +3398,6 @@
     ],
     "try": "skip",
     "tryWhy": "No entra en 24 GB y no hay versión para Apple silicon. En la Mac: El bf16 pesa ~67 GB y las versiones chicas son FP8 y NVFP4, formatos de NVIDIA servidos con vLLM."
-  },
-  {
-    "id": "software-mansion/Reverb-TTS",
-    "group": "voice",
-    "task": "text-to-speech",
-    "params": 297000000,
-    "license": "cc-by-nc-4.0 (no comercial)",
-    "mac": "yes",
-    "added": "2026-12-10",
-    "what": "Clona una voz con 3 a 20 segundos de muestra y habla en 7 idiomas, español incluido, con 297 M de parámetros.",
-    "why": "Sale de OmniVoice podado (de 28 a 24 capas, vocabulario de 151 mil a 62 mil) y destilado. Según el autor: 0,96 % de WER en el set MiniMax del Open TTS Leaderboard, el más bajo. Soporta español: candidato contra Libra-TTS, medido en la misma máquina que Miguel.",
-    "ideas": [
-      "Leer el mismo texto en español con Libra-TTS y con Reverb y comparar naturalidad y velocidad en la M4 Pro"
-    ],
-    "try": "try",
-    "tryWhy": "Español, medido en M4 Pro y chico; la licencia no comercial alcanza para uso personal. En la Mac: La ficha mide 21,6× tiempo real en un Apple M4 Pro con su programa ExecuTorch MLX (12,3× con PyTorch en bf16)."
   },
   {
     "id": "LiquidAI/LFM3-Audio-2B",
