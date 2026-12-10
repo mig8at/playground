@@ -567,11 +567,10 @@
       "Pasarle la referencia PDF de una entidad y ver si las cajas de los campos le sirven a PDF Mapper Studio"
     ],
     "triedOn": "2026-12-10",
-    "installed": [
-      "hub:ibm-granite/granite-docling-v2-2b-mlx",
-      "env:mlx-vlm"
-    ],
-    "tried": "2026-12-10, con una vara de documentos: seis páginas de las referencias de prueba del PDF Mapper Studio (pagaré, plan de pagos, vinculación en dos páginas, y dos de los términos de Finandina), pasadas a imagen y ensuciadas como un escaneo (gris, 0,8° torcidas, algo borrosas, con ruido y JPEG), contra su texto real. Se mide el texto (F1 de palabras) y lo que el estudio necesita encontrar: 54 [Marcadores], 25 blancos ____ y 26 casillas. Con el mismo pedido, Qwen3-VL-4B (el de point) sacó 99,2 %, 52/54, 24/25 y 26/26 en 10–30 s por página; el OCR de Apple, 98,3 %, 35/54, 0/25 y 5/26 en 0,4 s; Indra-OCR, 98,3 %, 46/54, 5/25 y 14/26 en ~0,9 s. Granite Docling v2 2B (MLX oficial, prompt «<doclang>»): el mejor texto, 99,4 %, y 49/54 marcadores y 21/25 blancos, pero 5/26 casillas: «( ) Con codeudor» queda como texto suelto, sin la casilla marcada como tal. 6–14 s por página, 3,2 GB. Devuelve la estructura (títulos, tablas, la caja de cada elemento), que para pasar un PDF a markdown es lo mejor de los cuatro."
+    "installed": [],
+    "tried": "2026-12-10, con una vara de documentos: seis páginas de las referencias de prueba del PDF Mapper Studio (pagaré, plan de pagos, vinculación en dos páginas, y dos de los términos de Finandina), pasadas a imagen y ensuciadas como un escaneo (gris, 0,8° torcidas, algo borrosas, con ruido y JPEG), contra su texto real. Se mide el texto (F1 de palabras) y lo que el estudio necesita encontrar: 54 [Marcadores], 25 blancos ____ y 26 casillas. Con el mismo pedido, Qwen3-VL-4B (el de point) sacó 99,2 %, 52/54, 24/25 y 26/26 en 10–30 s por página; el OCR de Apple, 98,3 %, 35/54, 0/25 y 5/26 en 0,4 s; Indra-OCR, 98,3 %, 46/54, 5/25 y 14/26 en ~0,9 s. Granite Docling v2 2B (MLX oficial, prompt «<doclang>»): el mejor texto, 99,4 %, y 49/54 marcadores y 21/25 blancos, pero 5/26 casillas: «( ) Con codeudor» queda como texto suelto, sin la casilla marcada como tal. 6–14 s por página, 3,2 GB. Devuelve la estructura (títulos, tablas, la caja de cada elemento), que para pasar un PDF a markdown es lo mejor de los cuatro.",
+    "verdict": "dropped",
+    "verdictWhy": "El mejor texto, pero no reconoce las casillas, y Qwen3-VL-4B (ya instalado) encuentra más de lo que el estudio necesita. Se borró (Miguel, 2026-12-10)."
   },
   {
     "id": "PaddlePaddle/PaddleOCR-VL-1.8",
@@ -587,11 +586,10 @@
       "Pasarle fotos de cédulas, extractos y desprendibles de pago y comparar contra el OCR que se usa hoy"
     ],
     "triedOn": "2026-12-10",
-    "installed": [
-      "hub:mlx-community/PaddleOCR-VL-1.8-8bit",
-      "env:mlx-vlm"
-    ],
-    "tried": "2026-12-10, con una vara de documentos: seis páginas de las referencias de prueba del PDF Mapper Studio (pagaré, plan de pagos, vinculación en dos páginas, y dos de los términos de Finandina), pasadas a imagen y ensuciadas como un escaneo (gris, 0,8° torcidas, algo borrosas, con ruido y JPEG), contra su texto real. Se mide el texto (F1 de palabras) y lo que el estudio necesita encontrar: 54 [Marcadores], 25 blancos ____ y 26 casillas. Con el mismo pedido, Qwen3-VL-4B (el de point) sacó 99,2 %, 52/54, 24/25 y 26/26 en 10–30 s por página; el OCR de Apple, 98,3 %, 35/54, 0/25 y 5/26 en 0,4 s; Indra-OCR, 98,3 %, 46/54, 5/25 y 14/26 en ~0,9 s. PaddleOCR-VL (MLX 8 bits, mlx-vlm 0.8.4, prompt «OCR:»): 98,6 %, 45/54, 24/25 y 26/26 en 2–4 s por página (42 s de carga). Conserva los blancos y las casillas como Qwen, 5 veces más rápido, pero en el plan de pagos sacó los corchetes de la fila modelo ([Plan.Fecha] → Plan.Fecha) y juntó columnas. Lee, no extrae campos: no tiene pedido para eso."
+    "installed": [],
+    "tried": "2026-12-10, con una vara de documentos: seis páginas de las referencias de prueba del PDF Mapper Studio (pagaré, plan de pagos, vinculación en dos páginas, y dos de los términos de Finandina), pasadas a imagen y ensuciadas como un escaneo (gris, 0,8° torcidas, algo borrosas, con ruido y JPEG), contra su texto real. Se mide el texto (F1 de palabras) y lo que el estudio necesita encontrar: 54 [Marcadores], 25 blancos ____ y 26 casillas. Con el mismo pedido, Qwen3-VL-4B (el de point) sacó 99,2 %, 52/54, 24/25 y 26/26 en 10–30 s por página; el OCR de Apple, 98,3 %, 35/54, 0/25 y 5/26 en 0,4 s; Indra-OCR, 98,3 %, 46/54, 5/25 y 14/26 en ~0,9 s. PaddleOCR-VL (MLX 8 bits, mlx-vlm 0.8.4, prompt «OCR:»): 98,6 %, 45/54, 24/25 y 26/26 en 2–4 s por página (42 s de carga). Conserva los blancos y las casillas como Qwen, 5 veces más rápido, pero en el plan de pagos sacó los corchetes de la fila modelo ([Plan.Fecha] → Plan.Fecha) y juntó columnas. Lee, no extrae campos: no tiene pedido para eso.",
+    "verdict": "dropped",
+    "verdictWhy": "Cinco veces más rápido que Qwen3-VL-4B, pero pierde los corchetes en las tablas y no extrae campos. Para documentos sigue Qwen3-VL (ya instalado); se borró (Miguel, 2026-12-10)."
   },
   {
     "id": "higurashi-ai/Haru-4B",
