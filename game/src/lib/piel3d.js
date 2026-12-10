@@ -12,8 +12,12 @@
 //    otra aunque en la textura sean vecinas—. Puro en lo que calcula (sin dibujar nada); una vez por diseño.
 import * as THREE from 'three';
 import {geometriaAuto} from './autos3d.js';
+import {GRAFITI,POR} from '../engine/grafiti.js';
 
-export const PIEL={px:.05,tapado:.3,sep:1,afuera:.25,ras:.02};
+// (EL PÍXEL DE 1 CM —2026-12-10, Miguel: «pasa los carros también a 1 cm»—: como en las paredes —engine/grafiti.js—, cada carta cuenta CELDAS
+// de 5 cm —las mismas de antes— partidas en POR × POR píxeles, y entre carta y carta va una celda: la textura es la de antes ampliada, y lo
+// pintado a 5 cm pasa a 1 cm sin ambigüedad —calcas3d, ampliar—. Lo que tiene algo encima se mira píxel por píxel, sin el Raycaster —abajo—.)
+export const PIEL={px:GRAFITI.px,celda:GRAFITI.celda,tapado:.3,sep:1,afuera:.25,ras:.02,cubeta:.05};
 const EJES={x:['z','y'],y:['x','z'],z:['x','y']},cache=new Map();
 export function pielDeAuto(id){if(cache.has(id))return cache.get(id);
  const src=geometriaAuto(id,0).pintura,P=src.attributes.position,n=P.count/3,px=PIEL.px,V=i=>new THREE.Vector3().fromBufferAttribute(P,i),tris=[];
@@ -22,7 +26,7 @@ export function pielDeAuto(id){if(cache.has(id))return cache.get(id);
  // (las cartas: por eje y signo, de afuera hacia adentro; el lugar ya ocupado es de una cara de más afuera)
  const cartas=[];
  for(const eje of 'xyz')for(const signo of [1,-1]){if(eje==='y'&&signo<0)continue;const G=tris.filter(t=>t.eje===eje&&t.signo===signo).sort((p,q)=>q.hondo-p.hondo);if(!G.length)continue;
-  const [U,W]=EJES[eje],us=G.flatMap(t=>[t.a[U],t.b[U],t.c[U]]),vs=G.flatMap(t=>[t.a[W],t.b[W],t.c[W]]),u0=Math.min(...us),v0=Math.min(...vs),cols=Math.max(1,Math.ceil((Math.max(...us)-u0)/px-1e-6)),rows=Math.max(1,Math.ceil((Math.max(...vs)-v0)/px-1e-6)),occ=new Uint8Array(cols*rows),lugar=new Float32Array(cols*rows*3);
+  const [U,W]=EJES[eje],us=G.flatMap(t=>[t.a[U],t.b[U],t.c[U]]),vs=G.flatMap(t=>[t.a[W],t.b[W],t.c[W]]),u0=Math.min(...us),v0=Math.min(...vs),cols=Math.max(1,Math.ceil((Math.max(...us)-u0)/PIEL.celda-1e-6))*POR,rows=Math.max(1,Math.ceil((Math.max(...vs)-v0)/PIEL.celda-1e-6))*POR,occ=new Uint8Array(cols*rows),lugar=new Float32Array(cols*rows*3);
   const k=cartas.length;let usados=0;
   for(const t of G){const p=[[t.a[U],t.a[W]],[t.b[U],t.b[W]],[t.c[U],t.c[W]]],d=(p[1][1]-p[2][1])*(p[0][0]-p[2][0])+(p[2][0]-p[1][0])*(p[0][1]-p[2][1]);if(Math.abs(d)<1e-12)continue;
    const i0=Math.max(0,Math.floor((Math.min(p[0][0],p[1][0],p[2][0])-u0)/px)),i1=Math.min(cols-1,Math.floor((Math.max(p[0][0],p[1][0],p[2][0])-u0)/px)),j0=Math.max(0,Math.floor((Math.min(p[0][1],p[1][1],p[2][1])-v0)/px)),j1=Math.min(rows-1,Math.floor((Math.max(p[0][1],p[1][1],p[2][1])-v0)/px)),celdas=[];let tapados=0;
@@ -33,10 +37,20 @@ export function pielDeAuto(id){if(cache.has(id))return cache.get(id);
  // (LO QUE TIENE ALGO ENCIMA NO SE PINTA: un píxel de la carrocería bajo una luz, el parachoques, un espejo o un vidrio no se vería. De cada
  // píxel, un rayo que entra derecho desde PIEL.afuera m afuera: si topa con otra pieza más de PIEL.ras m antes de llegar, se saca. Lo pegado
  // a la carrocería —las juntas de las puertas, la franja del taxi— queda: se pinta debajo)
- {const G0=geometriaAuto(id,0),mat=new THREE.MeshBasicMaterial({side:THREE.DoubleSide}),tapan=[G0.fijo,G0.vidrio,src].filter(g=>g?.attributes?.position?.count).map(g=>{const m=new THREE.Mesh(g,mat);m.updateMatrixWorld();return m;}),ray=new THREE.Raycaster(),o=new THREE.Vector3(),d=new THREE.Vector3();
-  for(const c of cartas){d.set(0,0,0);d[c.eje]=-c.signo;for(let q=0;q<c.occ.length;q++){if(!c.occ[q])continue;o.set(c.lugar[q*3],c.lugar[q*3+1],c.lugar[q*3+2]).addScaledVector(d,-PIEL.afuera);ray.set(o,d);ray.far=PIEL.afuera-PIEL.ras;if(ray.intersectObjects(tapan,false).length){c.occ[q]=0;c.usados--;}}}mat.dispose();}
+ // (2026-12-10, con el píxel de 1 cm —25 veces más rayos—: todos los de una carta van derechos por su eje, así que no hace falta el Raycaster:
+ // los triángulos de lo que tapa, vistos desde ese eje, en una cuadrícula de PIEL.cubeta m; cada píxel prueba sólo los de su cubeta —si su
+ // punto cae adentro y a qué hondura—. Da lo mismo que el rayo de PIEL.afuera m que se cortaba PIEL.ras m antes de llegar)
+ {const G0=geometriaAuto(id,0),geos=[G0.fijo,G0.vidrio,src].filter(g=>g?.attributes?.position?.count),T=[];
+  for(const g of geos){const P2=g.attributes.position,ix=g.index;const n3=ix?ix.count:P2.count;for(let k=0;k<n3;k+=3){const q=[0,1,2].map(m=>{const v=ix?ix.getX(k+m):k+m;return [P2.getX(v),P2.getY(v),P2.getZ(v)];});T.push(q);}}
+  const AX={x:0,y:1,z:2},CB=PIEL.cubeta;
+  for(const c of cartas){const e=AX[c.eje],a=AX[c.U],b=AX[c.W],sg=c.signo,cub=new Map();
+   for(let t=0;t<T.length;t++){const q=T[t],ua=Math.min(q[0][a],q[1][a],q[2][a]),ub=Math.max(q[0][a],q[1][a],q[2][a]),va=Math.min(q[0][b],q[1][b],q[2][b]),vb=Math.max(q[0][b],q[1][b],q[2][b]);
+    for(let X=Math.floor(ua/CB);X<=Math.floor(ub/CB);X++)for(let Y=Math.floor(va/CB);Y<=Math.floor(vb/CB);Y++){const k=X*100003+Y;(cub.get(k)||cub.set(k,[]).get(k)).push(t);}}
+   const tapa=(u,w,h)=>{const L=cub.get(Math.floor(u/CB)*100003+Math.floor(w/CB));if(!L)return false;for(const t of L){const q=T[t],x0=q[0][a],y0=q[0][b],x1=q[1][a],y1=q[1][b],x2=q[2][a],y2=q[2][b],D=(y1-y2)*(x0-x2)+(x2-x1)*(y0-y2);if(Math.abs(D)<1e-14)continue;
+     const l0=((y1-y2)*(u-x2)+(x2-x1)*(w-y2))/D,l1=((y2-y0)*(u-x2)+(x0-x2)*(w-y2))/D,l2=1-l0-l1;if(l0<-1e-7||l1<-1e-7||l2<-1e-7)continue;const z=l0*q[0][e]+l1*q[1][e]+l2*q[2][e],dz=sg*(z-h);if(dz>=PIEL.ras&&dz<=PIEL.afuera)return true;}return false;};
+   for(let k=0;k<c.occ.length;k++){if(!c.occ[k])continue;const P3=[c.lugar[k*3],c.lugar[k*3+1],c.lugar[k*3+2]];if(tapa(P3[a],P3[b],P3[e])){c.occ[k]=0;c.usados--;}}}}
  // (la textura: las cartas una al lado de la otra; la columna 0 queda vacía —ahí apuntan las caras de adentro: transparente—)
- let x=1;for(const c of cartas){c.ox=x;x+=c.cols+PIEL.sep;}const cols=x,rows=Math.max(1,...cartas.map(c=>c.rows)),mascara=new Uint8Array(cols*rows),carta=new Uint8Array(cols*rows);
+ let x=POR;for(const c of cartas){c.ox=x;x+=c.cols+PIEL.sep*POR;}/* (la columna vacía y la separación, de una celda) */const cols=x,rows=Math.max(1,...cartas.map(c=>c.rows)),mascara=new Uint8Array(cols*rows),carta=new Uint8Array(cols*rows);
  cartas.forEach((c,k)=>{for(let j=0;j<c.rows;j++)for(let i=0;i<c.cols;i++)if(c.occ[j*c.cols+i]){const q=(c.oy+j)*cols+c.ox+i;mascara[q]=1;carta[q]=k+1;}});
  const pos=new Float32Array(n*9),uv=new Float32Array(n*6);let afuera=0;
  tris.forEach((t,i)=>{[t.a,t.b,t.c].forEach((v,k)=>{pos.set([v.x,v.y,v.z],i*9+k*3);const c=t.carta>=0?cartas[t.carta]:null;uv.set(c?[((v[c.U]-c.u0)/px+c.ox)/cols,((v[c.W]-c.v0)/px+c.oy)/rows]:[.5/cols,.5/rows],i*6+k*2);});if(t.carta>=0)afuera+=t.area;});

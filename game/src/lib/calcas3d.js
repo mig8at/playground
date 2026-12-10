@@ -6,21 +6,25 @@
 // auto —se le pone su lugar y su rumbo— y mira hacia +z, como los autos.
 import * as THREE from 'three';
 import {pielDeAuto} from './piel3d.js';
-import {GRAFITI,vacio,pintar as pintarPixel,aTexto,deTexto,pintados} from '../engine/grafiti.js';
+import {GRAFITI,vacio,pintar as pintarPixel,aTexto,deTexto,pintados,ampliar,POR} from '../engine/grafiti.js';
 
 // (los bytes del color tal cual —la textura es sRGB—: con THREE.Color salían en lineal y lo pintado se veía más oscuro; 2026-11-28)
 const RGB=GRAFITI.paleta.map(h=>h?[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)):null);
 export const CALCAS={verde:'#2ee88a',parte:'carroceria',grilla:8};
 // (P: {carroceria: grafiti o su texto}; se completa con uno vacío y queda con el objeto —lo que se pinta lo cambia ahí mismo—)
 export function calcasAuto(id,P,{grilla=true}={}){const S=pielDeAuto(id),{cols,rows}=S,group=new THREE.Group();group.name='calcas';
- let g=P[CALCAS.parte];g=typeof g==='string'?deTexto(g,cols,rows):g;if(!g||g.cols!==cols||g.rows!==rows)g=vacio(cols,rows);P[CALCAS.parte]=g;
+ // (lo guardado a 5 cm —de antes del 2026-12-10— no llena la grilla de 1 cm: se lee a la de la celda y se amplía, cada píxel un cuadro de
+ // POR × POR; al guardar otra vez queda a 1 cm)
+ let g=P[CALCAS.parte];if(typeof g==='string'){const t=g;g=deTexto(t,cols,rows);if(!g&&cols%POR===0&&rows%POR===0){const v=deTexto(t,cols/POR,rows/POR);if(v)g=ampliar(v,POR);}}if(!g||g.cols!==cols||g.rows!==rows)g=vacio(cols,rows);P[CALCAS.parte]=g;
  const datos=new Uint8Array(cols*rows*4),tex=new THREE.DataTexture(datos,cols,rows);tex.magFilter=tex.minFilter=THREE.NearestFilter;tex.colorSpace=THREE.SRGBColorSpace;
  const malla=new THREE.Mesh(S.geo,new THREE.MeshStandardMaterial({map:tex,transparent:true,alphaTest:.5,roughness:.5,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2}));malla.castShadow=false;group.add(malla);
  // (un solo lienzo: toda la carrocería; la fila f va de abajo hacia arriba, como la textura)
  const lz={p:{id:CALCAS.parte,nombre:'Carrocería'},L:{cols,rows,px:S.px},M:S.mascara,carta:S.carta,g,tex,datos,malla,grilla:null},lienzos=[lz];malla.userData.lz=lz;
  if(grilla){// (la cuadrícula: el borde de cada píxel que es carrocería, a CALCAS.grilla px de lienzo por píxel)
-  const K=CALCAS.grilla,cv=document.createElement('canvas');cv.width=cols*K;cv.height=rows*K;const x=cv.getContext('2d');x.clearRect(0,0,cv.width,cv.height);x.strokeStyle='rgba(24,160,106,.6)';x.lineWidth=1;
-  for(let f=0;f<rows;f++)for(let c=0;c<cols;c++)if(S.mascara[f*cols+c])x.strokeRect(c*K+.5,(rows-1-f)*K+.5,K-1,K-1);
+  // (por celdas de 5 cm —2026-12-10—: una raya por píxel de 1 cm era ruido, y la imagen, 25 veces más grande)
+  const K=CALCAS.grilla,cc=Math.ceil(cols/POR),cr=Math.ceil(rows/POR),cv=document.createElement('canvas');cv.width=cc*K;cv.height=cr*K;const x=cv.getContext('2d');x.clearRect(0,0,cv.width,cv.height);x.strokeStyle='rgba(24,160,106,.6)';x.lineWidth=1;
+  const hay=(C,F)=>{for(let f=F*POR;f<Math.min(rows,F*POR+POR);f++)for(let c=C*POR;c<Math.min(cols,C*POR+POR);c++)if(S.mascara[f*cols+c])return true;return false;};
+  for(let F=0;F<cr;F++)for(let C=0;C<cc;C++)if(hay(C,F))x.strokeRect(C*K+.5,(cr-1-F)*K+.5,K-1,K-1);
   const gt=new THREE.CanvasTexture(cv);gt.magFilter=THREE.LinearFilter;gt.anisotropy=4;lz.grilla=new THREE.Mesh(S.geo,new THREE.MeshBasicMaterial({map:gt,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-4,polygonOffsetUnits:-4}));lz.grilla.renderOrder=3;lz.grilla.visible=false;group.add(lz.grilla);}
  function texel(_,c,f){const k=g.d[f*cols+c],i=(f*cols+c)*4,rgb=k?RGB[k]:null;if(rgb){datos[i]=rgb[0];datos[i+1]=rgb[1];datos[i+2]=rgb[2];datos[i+3]=255;}else datos[i]=datos[i+1]=datos[i+2]=datos[i+3]=0;}
  function refrescar(){for(let f=0;f<rows;f++)for(let c=0;c<cols;c++)texel(lz,c,f);tex.needsUpdate=true;}

@@ -7,6 +7,7 @@ import {ref} from 'vue';
 import {geometriaAuto,materialVidrio as materialVidrioAuto,materialPintura as materialPinturaAuto,materialFijo as materialFijoAuto} from '../../lib/autos3d.js';
 import {calcasAuto,almacen} from '../../lib/calcas3d.js';
 import {carroDe} from '../../engine/concesionario.js';
+import {POR} from '../../engine/grafiti.js';
 
 export function crearTaller(X){
 // EL TALLER: PINTAR TU CARRO EN LA CIUDAD (2026-11-27, Miguel: «al hacer clic pasa a primer plano y te deja seleccionar las áreas a pintar y se
@@ -16,7 +17,7 @@ export function crearTaller(X){
 // de los grafitis. Lo pintado se guarda en este navegador POR CARRO —por su placa, como cada pared— (los buses del tráfico se pintaban igual hasta el 2026-12-05) y se ve
 // encima de él en la calle, de cerca (en los niveles 0 y 1: de lejos, la carrocería simplificada ya no lo calza).
 const TALLER={llave:'mycity:vehiculos:pintura',dist:1.15,minDist:6};
-const taller=ref(null),pinturasVeh=almacen(TALLER.llave);let enTaller=null,pincelTaller=ref(3),grosorTaller=ref(4),pintandoTaller=false;
+const taller=ref(null),pinturasVeh=almacen(TALLER.llave);let enTaller=null,pincelTaller=ref(3),grosorTaller=ref(4*POR)/* (20 cm, como antes 4 píxeles de 5 cm) */,pintandoTaller=false;
 const calcasCiudad=new Map();let grupoCalcas=null;// clave → {c (calcas), x (tu carro exhibido)}; en su grupo, colgado de la escena —en el del mundo, lo que arma la ciudad después le cambia los materiales y pierden la textura—
 const claveVeh=m=>`carro:${m.mio.id}`;
 // (un vehículo solo, entero —nivel 0, con lo pintado encima—, donde está: para el taller y para la vista de la pregunta)
@@ -50,7 +51,7 @@ function bajoTaller(e){const E=enTaller;if(!E)return null;const r=X.renderer.dom
 // (un trazo es una línea: del píxel anterior al de ahora, en el mismo lienzo, se pintan todos los del medio —el ratón salta varios entre dos eventos—)
 let trazoTaller=null;
 function pintarTaller(e){const b=bajoTaller(e);if(!b){trazoTaller=null;return;}const C=enTaller.C,k=pincelTaller.value,a=trazoTaller?.carta===b.carta?trazoTaller:b;/* (el trazo sigue sólo dentro de la misma cara de la piel) */let hubo=false;
- const n=Math.max(Math.abs(b.c-a.c),Math.abs(b.f-a.f));const g=grosorTaller.value,g0=-Math.floor((g-1)/2);for(let i=0;i<=n;i++){const t=n?i/n:0,c=Math.round(a.c+(b.c-a.c)*t),f=Math.round(a.f+(b.f-a.f)*t);for(let dy=0;dy<g;dy++)for(let dx=0;dx<g;dx++)if(C.pintarEn(b.lz,c+g0+dx,f+g0+dy,k,b.carta))hubo=true;}/* (el pincel: un cuadrado de grosorTaller píxeles) */
+ const n=Math.max(Math.abs(b.c-a.c),Math.abs(b.f-a.f));const g=grosorTaller.value,g0=-Math.floor((g-1)/2),paso=Math.max(1,Math.floor(g/4));/* (con el píxel de 1 cm, el pincel ancho no se estampa en cada píxel del trazo —como en la obra—) */for(let i=0;i<=n;i+=(i+paso>n&&i<n?n-i:paso)){const t=n?i/n:0,c=Math.round(a.c+(b.c-a.c)*t),f=Math.round(a.f+(b.f-a.f)*t);for(let dy=0;dy<g;dy++)for(let dx=0;dx<g;dx++)if(C.pintarEn(b.lz,c+g0+dx,f+g0+dy,k,b.carta))hubo=true;}/* (el pincel: un cuadrado de grosorTaller píxeles) */
  trazoTaller=b;if(hubo){taller.value.n=C.cuantos();pinturasVeh.poner(enTaller.clave,C.texto);}}
 // (lo pintado, en la calle: las calcomanías de cada vehículo con algo guardado, que lo siguen —sin grilla—)
 function armarCalcasCiudad(){for(const {c} of calcasCiudad.values()){c.group.parent?.remove(c.group);c.dispose();}calcasCiudad.clear();if(!X.world)return;

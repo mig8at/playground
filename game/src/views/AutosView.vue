@@ -16,7 +16,7 @@ import {useRoute} from 'vue-router';
 import * as THREE from 'three';
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
 import {DISENOS,NIVELES,AUTOS_DETALLE,geometriaAuto,pixelesAuto,nivelAuto,disenoDe,materialVidrio,materialPintura,materialFijo,VIDRIO} from '../lib/autos3d.js';
-import {GRAFITI} from '../engine/grafiti.js';
+import {GRAFITI,POR} from '../engine/grafiti.js';
 import {calcasAuto,almacen} from '../lib/calcas3d.js';
 
 const route=useRoute();
@@ -39,7 +39,7 @@ function pintarEn(lz,c,f,color){if(!calcas?.pintarEn(lz,c,f,color))return false;
 // (el puntero: en el modo pintar, el clic izquierdo pinta lo que tiene debajo)
 const ray=new THREE.Raycaster(),ndc=new THREE.Vector2();let pintandoAhora=false;
 function bajoPuntero(e){const r=renderer.domElement.getBoundingClientRect();ndc.set((e.clientX-r.left)/r.width*2-1,-(e.clientY-r.top)/r.height*2+1);ray.setFromCamera(ndc,cam);return calcas?.bajo(ray)||null;}
-function alPuntero(e){if(!pintando.value)return;if(e.type==='pointerdown'&&e.button===0)pintandoAhora=true;if(e.type==='pointerup'||e.type==='pointerleave')pintandoAhora=false;if(!pintandoAhora||(e.type!=='pointerdown'&&e.type!=='pointermove'))return;const b=bajoPuntero(e);if(b)pintarEn(b.lz,b.c,b.f,pincel.value);}
+function alPuntero(e){if(!pintando.value)return;if(e.type==='pointerdown'&&e.button===0)pintandoAhora=true;if(e.type==='pointerup'||e.type==='pointerleave')pintandoAhora=false;if(!pintandoAhora||(e.type!=='pointerdown'&&e.type!=='pointermove'))return;const b=bajoPuntero(e);if(!b)return;/* (la celda de 5 cm entera —2026-12-10, con el píxel de 1 cm: uno solo no se veía—) */const c0=b.c-b.c%POR,f0=b.f-b.f%POR;let hubo=false;for(let dy=0;dy<POR;dy++)for(let dx=0;dx<POR;dx++)if(calcas?.pintarEn(b.lz,c0+dx,f0+dy,pincel.value,b.carta))hubo=true;if(hubo){contar();guardar();}}
 function borrarTodo(){calcas?.borrar();contar();guardar();}
 const CAP=48;
 
