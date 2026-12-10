@@ -11,6 +11,7 @@
 package main
 
 import (
+	"bytes"
 	"encoding/json"
 	"flag"
 	"fmt"
@@ -186,45 +187,150 @@ func replace(root string, reg *models.Registry, roots models.Roots, args []strin
 }
 
 // markFavorites deja el reemplazo en el historial de News (news/favorites.json): el perdedor descartado, el ganador
-// en uso. Si alguno no está entre los favoritos, no lo inventa.
+// en uso. Si alguno no está entre los favoritos, no lo inventa. Toca sólo esos dos: el resto del archivo queda igual,
+// byte por byte, y en ellos las claves siguen en su orden (antes pasaba todo por un mapa de Go, que las ordena, y cada
+// reemplazo reescribía las 3.600 líneas; 2026-12-10).
 func markFavorites(root, oldM, newM, tool, why, today string) error {
 	p := filepath.Join(root, "news", "favorites.json")
 	raw, err := os.ReadFile(p)
 	if err != nil {
 		return err
 	}
-	var favs []map[string]any
+	var favs []json.RawMessage
 	if err := json.Unmarshal(raw, &favs); err != nil {
 		return err
 	}
-	for _, f := range favs {
-		switch f["id"] {
+	changed := false
+	for i, entry := range favs {
+		f, err := parseObject(entry)
+		if err != nil {
+			return err
+		}
+		var id string
+		_ = json.Unmarshal(f.vals["id"], &id)
+		switch id {
 		case oldM:
-			f["verdict"], f["installed"] = "dropped", []string{}
 			reason := strings.TrimSpace(why)
 			if reason != "" && !strings.HasSuffix(reason, ".") {
 				reason += "."
 			}
-			f["verdictWhy"] = strings.Join(strings.Fields(fmt.Sprintf("Superado por %s el %s en %s. %s Borrado de %s.", newM, today, tool, reason, machine.Detect().Label)), " ")
-			delete(f, "usedBy")
-			if f["triedOn"] == nil {
-				f["triedOn"] = today
-			}
+			f.set("verdict", "dropped")
+			f.set("installed", []string{})
+			f.set("verdictWhy", strings.Join(strings.Fields(fmt.Sprintf("Superado por %s el %s en %s. %s Borrado de %s.", newM, today, tool, reason, machine.Detect().Label)), " "))
+			f.remove("usedBy")
 		case newM:
-			f["verdict"], f["usedBy"] = "keep", tool
-			if f["triedOn"] == nil {
-				f["triedOn"] = today
-			}
+			f.set("verdict", "keep")
+			f.set("usedBy", tool)
 			if why != "" {
-				f["verdictWhy"] = why
+				f.set("verdictWhy", why)
 			}
+		default:
+			continue
+		}
+		if _, ok := f.vals["triedOn"]; !ok {
+			f.set("triedOn", today)
+		}
+		if favs[i], err = f.marshal(); err != nil {
+			return err
+		}
+		changed = true
+	}
+	if !changed {
+		return nil
+	}
+	// Se arma el arreglo con cada entrada tal como estaba (o la nueva) y se indenta como lo deja News (dos espacios,
+	// sin escapar los acentos): json.Indent no toca el contenido de las cadenas.
+	var flat bytes.Buffer
+	flat.WriteByte('[')
+	for i, e := range favs {
+		if i > 0 {
+			flat.WriteByte(',')
+		}
+		if err := json.Compact(&flat, e); err != nil {
+			return err
 		}
 	}
-	out, err := json.MarshalIndent(favs, "", "  ")
-	if err != nil {
+	flat.WriteByte(']')
+	var out bytes.Buffer
+	if err := json.Indent(&out, flat.Bytes(), "", "  "); err != nil {
 		return err
 	}
-	return os.WriteFile(p, append(out, '\n'), 0o644)
+	out.WriteByte('\n')
+	return os.WriteFile(p, out.Bytes(), 0o644)
+}
+
+// object: un objeto JSON con sus claves en el orden en que llegaron y cada valor tal cual (sin volver a escribirlo).
+type object struct {
+	keys []string
+	vals map[string]json.RawMessage
+}
+
+func parseObject(raw json.RawMessage) (*object, error) {
+	dec := json.NewDecoder(bytes.NewReader(raw))
+	if t, err := dec.Token(); err != nil || t != json.Delim('{') {
+		return nil, fmt.Errorf("favorites.json: se esperaba un objeto")
+	}
+	o := &object{vals: map[string]json.RawMessage{}}
+	for dec.More() {
+		t, err := dec.Token()
+		if err != nil {
+			return nil, err
+		}
+		k, _ := t.(string)
+		var v json.RawMessage
+		if err := dec.Decode(&v); err != nil {
+			return nil, err
+		}
+		if _, dup := o.vals[k]; !dup {
+			o.keys = append(o.keys, k)
+		}
+		o.vals[k] = v
+	}
+	return o, nil
+}
+
+// set cambia el valor de una clave en su lugar, o la agrega al final si no estaba.
+func (o *object) set(k string, v any) {
+	var b bytes.Buffer
+	enc := json.NewEncoder(&b)
+	enc.SetEscapeHTML(false) // «<» y «&» quedan como están, como los escribe News
+	_ = enc.Encode(v)
+	if _, ok := o.vals[k]; !ok {
+		o.keys = append(o.keys, k)
+	}
+	o.vals[k] = bytes.TrimSpace(b.Bytes())
+}
+
+func (o *object) remove(k string) {
+	if _, ok := o.vals[k]; !ok {
+		return
+	}
+	delete(o.vals, k)
+	for i, x := range o.keys {
+		if x == k {
+			o.keys = append(o.keys[:i], o.keys[i+1:]...)
+			break
+		}
+	}
+}
+
+func (o *object) marshal() (json.RawMessage, error) {
+	var b bytes.Buffer
+	b.WriteByte('{')
+	for i, k := range o.keys {
+		if i > 0 {
+			b.WriteByte(',')
+		}
+		key, err := json.Marshal(k)
+		if err != nil {
+			return nil, err
+		}
+		b.Write(key)
+		b.WriteByte(':')
+		b.Write(o.vals[k])
+	}
+	b.WriteByte('}')
+	return b.Bytes(), nil
 }
 
 func tools(uses []models.Use) string {
