@@ -1,22 +1,18 @@
 <script setup>
 // EL PANEL DE LA OBRA (2026-11-28, Miguel: «que la misma persona pinte sobre el 3D… que vaya viendo cómo va quedando la casa»): pintar una
-// casa, un edificio o un apartamento directo sobre el 3D (views/demo/obra.js). Las herramientas —lápiz, aerosol, borrador, balde, gotero,
-// girar—, deshacer y rehacer, la cuadrícula, «Listo» y «Publicar» (sin plano 2D desde el 2026-12-10). No sabe del 3D: muestra `obra` y
+// casa, un edificio o un apartamento directo sobre el 3D (views/demo/obra.js). Las herramientas —lápiz, borrador, balde y girar (sin aerosol,
+// gotero ni figuras desde el 2026-12-10)—, deshacer y rehacer, la cuadrícula, «Listo» y «Publicar» (sin plano 2D desde el 2026-12-10). No sabe del 3D: muestra `obra` y
 // avisa lo que se toca.
 //  · LA PALETA DEL MURAL (2026-12-10, Miguel: «que cada quien cree su propia paleta de colores… ese cuadrito de muchos colores donde uno
 //    selecciona el color que quiere, o el hexadecimal, y agregarlo a la paleta»): los colores de este mural (paleta, hasta 31); el selector
 //    —un cuadro de saturación y brillo, la barra del matiz y el hexadecimal— agrega uno, cambia el elegido o lo quita (colores: las
 //    funciones de la obra: agregar, cambiar, quitar, usado). Lo que se agrega queda también como «mi paleta» (lib/miPaleta.js).
-//  · LA PUNTA (2026-12-10, «en vez de grueso de lápiz, una figura… el cuadrado, el círculo y el triángulo, y darle un tamaño»): su figura
-//    (forma) y su tamaño en píxeles de 5 cm (grosor), con el deslizador; sobre la pared, con [ y ] o Alt + la rueda.
-//  · LA FIGURA (2026-12-10, «que se puedan mover y redimensionar las figuras sobre la pared»): la herramienta Figura deja una figura
-//    encima de la pared que se mueve y se agranda antes de pintarla (views/demo/obra.js); mientras está, su tamaño y «Aplicar» / «Cancelar».
+//  · LA PUNTA: un cuadrado con su tamaño en píxeles de 5 cm (grosor), con el deslizador; sobre la pared, con [ y ] o Alt + la rueda.
 import {ref,computed,watch} from 'vue';
-const props=defineProps({obra:{type:Object,required:true},pincel:{type:Number,default:3},grosor:{type:Number,default:1},herramienta:{type:String,default:'lapiz'},forma:{type:String,default:'cuadrado'},paleta:{type:Array,default:()=>[]},colores:{type:Object,default:null},tamanoMax:{type:Number,default:64}});
-const emit=defineEmits(['update:pincel','update:grosor','update:herramienta','update:forma','deshacer','rehacer','borrar','grilla','listo','publicar','aplicar-figura','cancelar-figura']);
-const HERR=[['lapiz','Lápiz','B'],['figura','Figura','F'],['aerosol','Aerosol','R'],['borrador','Borrador','E'],['balde','Balde','G'],['gotero','Gotero','I'],['mano','Girar','H']];
-const FORMAS=[['cuadrado','Cuadrado'],['circulo','Círculo'],['triangulo','Triángulo']];
-const elegir=i=>{emit('update:pincel',i);if(props.herramienta!=='balde'&&props.herramienta!=='aerosol')emit('update:herramienta','lapiz');};
+const props=defineProps({obra:{type:Object,required:true},pincel:{type:Number,default:3},grosor:{type:Number,default:1},herramienta:{type:String,default:'lapiz'},paleta:{type:Array,default:()=>[]},colores:{type:Object,default:null},tamanoMax:{type:Number,default:64}});
+const emit=defineEmits(['update:pincel','update:grosor','update:herramienta','deshacer','rehacer','borrar','grilla','listo','publicar']);
+const HERR=[['lapiz','Lápiz','B'],['borrador','Borrador','E'],['balde','Balde','G'],['mano','Girar','H']];
+const elegir=i=>{emit('update:pincel',i);if(props.herramienta!=='balde')emit('update:herramienta','lapiz');};
 
 // (el selector: matiz 0–360, saturación y brillo 0–1; el hexadecimal sigue a los tres y al revés)
 const abierto=ref(false),h=ref(0),s=ref(1),v=ref(1),hexTxt=ref('#e2433b'),aviso=ref('');
@@ -39,7 +35,7 @@ const cuantos=computed(()=>Math.max(0,props.paleta.length-1));
 
 <template>
  <aside class="obra" aria-label="Pintar sobre el 3D"><div class="cab"><b>{{ obra.nombre[0].toUpperCase()+obra.nombre.slice(1) }}</b>
-   <p>Pinta encima: clic o arrastra sobre una pared. El gotero toma el color de lo que toques, también de la ciudad, y lo agrega a tu paleta. La rueda acerca hacia el ratón; fuera de la pared, o con el botón derecho, se gira.</p></div>
+   <p>Pinta encima: clic o arrastra sobre una pared. La rueda acerca hacia el ratón; fuera de la pared, o con el botón derecho, se gira.</p></div>
   <div class="herr"><button v-for="[id,t,k] in HERR" :key="id" :class="{on:herramienta===id}" :title="t+' ('+k+')'" @click="$emit('update:herramienta',id)">{{ t }}</button></div>
   <div class="tit"><span>Paleta del mural · {{ cuantos }}/31</span><button class="mas" :class="{on:abierto}" title="Elegir un color: el cuadro, la barra o el hexadecimal" @click="abrir">{{ abierto?'Cerrar':'+ Color' }}</button></div>
   <div class="paleta"><button v-for="(c,i) in paleta" v-show="i>0&&c" :key="i+c" :class="{on:pincel===i}" :style="{background:c}" :title="c" @click="elegir(i)"></button></div>
@@ -52,12 +48,7 @@ const cuantos=computed(()=>Math.max(0,props.paleta.length-1));
    <div class="fila"><button :disabled="!(pincel>0)" title="El elegido pasa a este color; lo pintado con él también cambia" @click="cambiar">Cambiar el elegido</button><button :disabled="!(pincel>0)||cuantos<2" title="Sólo si no está pintado" @click="quitar">Quitar el elegido</button></div>
    <small v-if="aviso" class="aviso">{{ aviso }}</small>
   </div>
-  <div v-if="herramienta==='figura'" class="figura"><template v-if="obra.figura"><b>Figura · {{ obra.figura.w }} × {{ obra.figura.h }} px</b><small>Arrastra por dentro para moverla y por una esquina para el tamaño (Mayús: sin deformarla).</small>
-    <div class="fila"><button class="si" title="Pintarla (Enter)" @click="$emit('aplicar-figura')">Aplicar · Enter</button><button title="Descartarla (Esc)" @click="$emit('cancelar-figura')">Cancelar · Esc</button></div></template>
-   <small v-else>Arrastra sobre una pared para dibujar la figura —o haz clic para ponerla del tamaño de la punta—; después la mueves, la agrandas y la aplicas.</small></div>
-  <div class="tit"><span>{{ herramienta==='figura'?'Figura':'Punta' }}</span><small>{{ grosor }} px · {{ grosor*5 }} cm · [ ] o Alt + rueda</small></div>
-  <div class="formas"><button v-for="[id,t] in FORMAS" :key="id" :class="{on:forma===id}" :title="t" @click="$emit('update:forma',id)">
-    <svg viewBox="0 0 20 20"><rect v-if="id==='cuadrado'" x="3" y="3" width="14" height="14" rx="1"/><circle v-else-if="id==='circulo'" cx="10" cy="10" r="7.5"/><path v-else d="M10 2.5L18 17H2z"/></svg>{{ t }}</button></div>
+  <div class="tit"><span>Punta</span><small>{{ grosor }} px · {{ grosor*5 }} cm · [ ] o Alt + rueda</small></div>
   <input class="tamano" type="range" min="1" :max="tamanoMax" :value="grosor" aria-label="Tamaño de la punta" @input="$emit('update:grosor',+$event.target.value)">
   <div class="fila"><button :disabled="!obra.deshacer" title="Deshacer (Ctrl+Z)" @click="$emit('deshacer')">↶ Deshacer</button><button :disabled="!obra.rehacer" title="Rehacer (Ctrl+Y)" @click="$emit('rehacer')">↷ Rehacer</button><button :class="{on:obra.grilla}" title="Cuadrícula (#)" @click="$emit('grilla')">#</button></div>
   <small class="cuenta">{{ obra.paredes }} {{ obra.paredes===1?'pared':'paredes' }} · {{ obra.n.toLocaleString('es-CO') }} píxeles pintados<template v-if="obra.estado"> · {{ obra.estado }}</template></small>
@@ -81,9 +72,7 @@ const cuantos=computed(()=>Math.max(0,props.paleta.length-1));
 .obra .hex{display:flex;align-items:center;gap:8px}.obra .muestra{width:28px;height:28px;border-radius:7px;border:1px solid rgba(255,255,255,.3);flex:none}
 .obra .hex input{flex:1;min-width:0;background:rgba(255,255,255,.08);border:1px solid var(--borde);color:var(--tx1,#fff);border-radius:8px;padding:6px 9px;font:600 13px ui-monospace,monospace}
 .obra .aviso{font-size:12px;color:#ffd38a}
-.obra .formas{display:grid;grid-template-columns:repeat(3,1fr);gap:4px}.obra .formas button{display:flex;align-items:center;justify-content:center;gap:5px;padding:6px 2px;font-size:12px}.obra .formas svg{width:15px;height:15px;fill:currentColor}
 .obra .tamano{width:100%;accent-color:#2ee88a}
-.obra .figura{display:grid;gap:6px;padding:9px;border:1px solid rgba(46,232,138,.4);border-radius:10px;background:rgba(46,232,138,.07)}.obra .figura b{font-size:13px;color:#c9ffe3}.obra .figura small{font-size:12px;color:var(--tx3);line-height:1.35}.obra .figura .si{background:#2ee88a;color:#0f2a1d;border-color:#2ee88a}
 .obra .fila{display:flex;gap:6px}.obra .fila button{flex:1}
 .obra .cuenta{font-size:12px;color:var(--tx3)}
 .obra .botones{display:flex;gap:8px}.obra .botones button{flex:1;border-radius:9px;padding:8px;font-size:14px}.obra .botones .si,.obra .selector .si{background:#2ee88a;color:#0f2a1d;border-color:#2ee88a}

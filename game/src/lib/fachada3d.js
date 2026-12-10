@@ -151,7 +151,8 @@ function piezaBase(nombre,M,arquetipo=null){const out=[],X0=M.__x||[-1,1],X=/Doo
   out.push(caja(gx0,gx1,gy0,gy1,-.1,-.09,'MI_Glass'));return out;}
  // sin vidrio: el muro liso (con su zócalo en la planta baja, o el remate de arriba)
  muro(out,x0,x1,y0,y1,pared,null);
- if(/BottomTrim|FirstFloor_Wall/.test(nombre))zocalo(x0,x1,y0,A.zocalo);
+ /* (sin zócalo en el muro —2026-12-10, Miguel: se veía como «viguitas» por tramos y tapaba lo pintable de la planta baja—: el muro va liso
+ hasta el suelo; queda el de debajo de la vidriera, que es parte de ella) */
  if(/TopTrim/.test(nombre))out.push(caja(x0,x1,y1-.25,y1,-.2,A.saliente,mol));
  return out;}
 

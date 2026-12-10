@@ -67,7 +67,10 @@ export function huecosDeLinea(L,horiz,linea,nivel){const out=[];for(const m of L
   /* (2026-11-24: lo que no se pinta, ajustado a la pieza —huecosDeModulo—: hasta el borde del marco, no la caja con CERCO) */
   for(const v of huecosDeModulo(m))pon(c0+v[0]*sg,c0+v[1]*sg,v[2],v[3],m.tipo==='puerta_doble'||m.tipo==='porton'?'puerta':m.escalera?'escalera':m.tipo);}
  return out;}
-function huecosDeFachada(L,F){const fs=estiloDe(L),out=[{u0:0,u1:F.ancho,y0:0,y1:F.sube+ZOCALO_ALTO,clase:'zocalo'}];
+// (SIN ZÓCALO —2026-12-10, Miguel: «en la parte de abajo, en el primer piso, no se puede pintar… que todo se pueda pintar excepto ventanas y
+// puertas, desde el piso hacia arriba»; y las «viguitas» que dejaba en la pared: el zócalo, dibujado por tramos entre puertas—: la planta
+// baja se pinta desde el suelo. Sólo queda sin pintar, en un edificio subido, lo que está debajo de su piso —donde va la escalinata—)
+function huecosDeFachada(L,F){const fs=estiloDe(L),out=F.sube>.01?[{u0:0,u1:F.ancho,y0:0,y1:F.sube,clase:'zocalo'}]:[];
  if(L.modulos){const {horiz,inv,linea,o}=F.eje;
   for(const P of F.pisos)for(const q of huecosDeLinea(L,horiz,linea,P.nivel)){if(q.t1<=o+.01||q.t0>=o+F.ancho-.01)continue;/* (de otro tramo de la misma línea) */const a=q.t0-o,b=q.t1-o,suelo=P.nivel===0&&(q.clase==='puerta'||q.clase==='vidriera');out.push({u0:inv?F.ancho-b:a,u1:inv?F.ancho-a:b,y0:suelo?0:P.base+q.y0,y1:P.base+q.y1,clase:q.clase});}}
  // (un plano de antes, sin L.modulos: lo de siempre, tomando la pieza mayor)
