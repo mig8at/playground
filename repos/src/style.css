@@ -1,0 +1,75 @@
+/* EL VOCABULARIO VISUAL DE REPOS.
+ *
+ * Las mismas capas que las demás herramientas: Tailwind (utilidades, sin preflight), el tema compartido y la base
+ * (`workbench.css`). Abajo, lo propio: las filas de repos con su rama y sus marcas, y la consola.
+ */
+@import "tailwindcss/theme.css" layer(theme);
+@import "tailwindcss/utilities.css" layer(utilities);
+@import "./theme.css";
+@import "./workbench.css";
+
+html, body { margin: 0; height: 100%; overflow: hidden; background: var(--background); color: var(--foreground);
+  font-family: var(--font-sans); font-size: var(--text-base) }
+#app { height: 100% }
+.mono { font-family: var(--font-mono); font-size: var(--text-sm) }
+.muted { color: var(--fg-3) }
+.bad-text { color: var(--status-bad) }
+
+/* la izquierda: el filtro con sus dos acciones, y las dos vistas (repos y copias) que se reparten el alto */
+.sidebar { display: flex; flex-direction: column }
+.side-search { display: flex; align-items: center; gap: var(--space-1); padding: var(--space-2) var(--space-2) var(--space-2) var(--space-3) }
+.side-search .input { flex: 1; min-width: 0 }
+.view-tog .chev { transition: transform .15s }
+.view-tog .chev.open { transform: rotate(90deg) }
+.region-head .count.warn { color: var(--status-warn) }
+.spin { animation: spinner 1s linear infinite }
+
+.nav-row { box-sizing: border-box; display: flex; align-items: center; gap: var(--space-2); width: calc(100% - 2 * var(--space-1)); margin: 0 var(--space-1);
+  padding: 5px var(--space-2); border: 0; border-radius: var(--radius-sm); background: none; color: var(--fg-2); font: inherit; text-align: left; cursor: pointer }
+.nav-row:hover { background: var(--hover); color: var(--foreground) }
+.nav-row.on { background: var(--accent); color: var(--accent-foreground); box-shadow: inset 2px 0 0 var(--primary) }
+.nav-row.muted { cursor: default; color: var(--fg-3) }
+.nav-row.muted:hover { background: none }
+.nav-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
+
+.dot { flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--fg-3) }
+.dot.ok { background: var(--status-ok) }
+.dot.warn { background: var(--status-warn) }
+.dot.bad { background: var(--status-bad) }
+.dot.off { background: transparent; box-shadow: inset 0 0 0 1px var(--fg-3) }
+
+.repo-text { flex: 1; min-width: 0; display: flex; flex-direction: column; line-height: 1.3 }
+.repo-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--foreground) }
+.repo-branch { display: flex; align-items: center; gap: 3px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  font-size: var(--text-xs); color: var(--fg-3) }
+.repo-branch.detached { font-style: italic }
+.branch-icon { flex: none; width: 11px; height: 11px }
+.repo-row.missing .repo-name { color: var(--fg-3); text-decoration: line-through }
+.nav-row.on .repo-name, .nav-row.on .repo-branch { color: var(--accent-foreground) }
+
+/* las marcas: atrasada (ámbar), sin subir, con cambios; contorno, sin relleno (una píldora es una de las dos) */
+.pills { flex: none; display: flex; gap: 3px }
+.pill { font-family: var(--font-mono); font-size: var(--text-xs); line-height: 16px; padding: 0 4px; border-radius: var(--radius-sm);
+  color: var(--fg-2); box-shadow: inset 0 0 0 1px var(--border) }
+.pill.warn { color: var(--status-warn); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--status-warn) 45%, transparent) }
+.pill.info { color: var(--primary-ink) }
+.pill.claude { font-family: var(--font-sans); color: var(--primary-ink); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--primary-ink) 40%, transparent) }
+
+/* las acciones de la fila aparecen al pasar (o con el foco), sin correr el resto: van encima del final */
+.row-actions { flex: none; display: none; gap: 2px }
+.repo-row:hover .row-actions, .repo-row:focus-within .row-actions { display: flex }
+.repo-row:hover .pills, .repo-row:focus-within .pills { display: none }
+
+.editor-empty { flex: 1 }
+
+/* abajo: la consola. Cada pestaña es una shell; la activa ocupa todo el cuerpo */
+.term-panel .tab .ui-icon { width: 13px; height: 13px }
+.term-panel .tab.dead .tab-label { color: var(--fg-3); font-style: italic }
+.term-stack { position: relative; flex: 1; min-height: 0 }
+.term-host { position: absolute; inset: var(--space-1) 0 0 var(--space-3) }
+.term-host .xterm { height: 100% }
+.term-host .xterm-viewport { background: transparent !important; scrollbar-width: thin }
+.term-empty { display: grid; place-items: center; height: 100% }
+.workbench.panel-max > .editor { display: none }
+
+.statusbar .layout-controls { margin-left: auto }

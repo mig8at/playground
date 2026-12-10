@@ -155,6 +155,10 @@ pdf-studio: ## @dia abre PDF Mapper Studio (:5260 · servidor :5261): armar la p
 wa-templates: ## @dia abre Eco (:5264 · API :5265): los templates de WhatsApp de Twilio por grupo: cada cuenta con su número, y adentro sus templates en árbol por el prefijo del nombre; cada uno como le llega al cliente en WhatsApp y en qué quedó la aprobación de Meta. Sólo lee de Twilio
 	@cd wa-templates && npm run dev
 
+.PHONY: repos
+repos: ## @dia abre Repos (:5280 · API :5281): tus repos de ~/Desktop/CREDITOP/github y my-tools con su rama, si están atrasados o con cambios, y abajo sus copias (los worktrees, también los de las sesiones de Claude); los clones de knowledge (main-clones) no se listan. Abajo, una consola de verdad con pestañas que arranca en my-tools. Leer no sale a la red: «Traer» corre git fetch
+	@cd repos && npm run dev
+
 .PHONY: captura-panel
 captura-panel: ## @dia deja Captura como un PANEL flotante y movible (siempre encima, recuerda dónde lo dejaste): 📷 abre el selector de `make captura` y al terminar el panel vuelve · Abc la ORTOGRAFÍA de `make captura SPELL=1` (seleccionás un texto y «Corregir») · 📁 abre captura/shots/ · ✕ lo cierra. Se queda corriendo aunque cierres la terminal; un `make captura` suelto no lo cierra. [OUT=<carpeta>] [NO_CLIP=1] [NO_SOUND=1] [DEBUG=1 tres fotos de la pantalla con el panel]
 	@captura/build.sh
