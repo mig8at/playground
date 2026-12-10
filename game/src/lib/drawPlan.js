@@ -496,8 +496,7 @@ export function drawElevation(canvas,L,{width=560,lado=null,paquete='liso',pinta
  if(F.esquinas&&F.esquinas!=='no'){g.fillStyle=mold;let k=0;for(let y=sube+.55;y<alto-.45;y+=.6,k++){const w=k%2?.36:.26;g.fillRect(X(0),Y(y+.48),w*m,.42*m);g.fillRect(X(ancho-w),Y(y+.48),w*m,.42*m);}}
  const medido={ancho,alto:+alto.toFixed(1),ventanas:0,corridas:0,sobreMuro:0,vano:[]};let abajo=null;
  for(let i=0;i<L.floors;i++){const lv=L.levels[i],base=sube+i*H,vs=lv.windows.filter(enLado).map(w=>({...w,t:tramo(w)})),ps=i===0?lv.doors.filter(d=>d.street&&enLado(d)).map(d=>({...d,t:tramo(d)})):[];
-  // la banda entre pisos
-  if(i>0&&F.banda){g.fillStyle=mold;g.fillRect(X(0),Y(base+.12),ancho*m,.2*m);}
+  /* (sin la banda entre pisos —2026-12-10, como en el 3D: lib/town3d.js—) */
   let vidrio=0;
   for(const w of vs){const [a,b]=w.t,[p,q]=VANO[w.shop?'vidriera':w.pieza==='ventanal'?'ventanal':'comun'],mk=Math.max(1.5,m*.09);
    g.fillStyle=marco;g.fillRect(X(a)-mk,Y(base+q)-mk,(b-a)*m+2*mk,(q-p)*m+2*mk);

@@ -236,7 +236,9 @@ export function buildTown(bp,ctx){SIN_DECO=!!bp.entrega;
   // ---------- Fachadas: cada lado de casilla que da afuera, en tres módulos de 2 m ----------
   // (LA IMPOSTA EN TODOS —2026-12-03, mejoras-3d/edificios.md §5—: la banda entre la planta baja y el cuerpo salía sólo en tres estilos; ahora
   // en todo edificio de dos pisos o más, con la de su estilo o la de ladrillo —lib/fachada3d.js la hace biselada y debajo de la losa—)
-  const banda=fs.band||(L.floors>=2?'Brick_Ornament_Horizontal':null);
+  // (SIN IMPOSTA —2026-12-10, Miguel: «quitar la banda oscura entre la planta baja y el primer piso»: volaba 22 cm y su cara de abajo, en
+  // sombra, se leía como una franja oscura sobre lo pintable—: ningún edificio la lleva)
+  const banda=null;
   // (el frontón: la mitad de los de cornisa de piedra, fijo por lote; va en la casilla del medio de cada lado a la calle)
   const fronton=fs.cornice==='Cornice_Trim_Center'&&hash(id*29,7,seed+401)<.5,porLado=new Map();
   for(const [x,y] of cells)for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]]){if(sameLot(x+dx,y+dy,id)||lotAtCell(x+dx,y+dy)>=0)continue;const kl=dx+','+dy+','+(dx?x:y);(porLado.get(kl)||porLado.set(kl,[]).get(kl)).push(dx?y:x);}
