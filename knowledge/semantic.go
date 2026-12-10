@@ -1,7 +1,7 @@
 package knowledge
 
 // La búsqueda por significado (2026-11-19, Miguel: «dale, integralo»). Cada sección se convierte en un vector con un
-// modelo de embeddings (Qwen3-Embedding-0.6B en local, por cmd/knowledge) y se guarda en un índice en la caché; una
+// modelo de embeddings (EmbeddingGemma 2 en local desde el 2026-12-10, antes Qwen3-Embedding-0.6B; por cmd/knowledge) y se guarda en un índice en la caché; una
 // pregunta se compara contra todas. La biblioteca no sabe de servidores: recibe la función que convierte textos en
 // vectores. El resultado se mezcla con la búsqueda por palabras (Search) por rango recíproco, así la palabra exacta
 // sigue pesando: medido el 2026-11-18, por palabras 4 de 20 preguntas y por significado 19 de 20.
@@ -21,9 +21,11 @@ import (
 // Embedder convierte textos en vectores (uno por texto, en el mismo orden).
 type Embedder func(texts []string) ([][]float32, error)
 
-// QueryInstruction: lo que se le antepone a una pregunta (los modelos Qwen3-Embedding piden la instrucción en la
-// pregunta y no en los documentos).
-const QueryInstruction = "Instruct: Given a question about a credit platform, retrieve the documentation section that answers it\nQuery: "
+// QueryInstruction: lo que se le antepone a una pregunta. EmbeddingGemma 2 pide el formato de su ficha para buscar
+// documentos: «task: search result | query: …» en la pregunta y «title: … | text: …» en el documento (sectionText).
+// Medido el 2026-12-10 contra Qwen3-Embedding-0.6B (que pedía «Instruct: … Query: …» sólo en la pregunta): empate con
+// los títulos de las tareas y 14 contra 10 primeros con 24 preguntas escritas a mano (news/favorites.json).
+const QueryInstruction = "task: search result | query: "
 
 type indexEntry struct {
 	Hash string `json:"hash"`
@@ -36,7 +38,7 @@ type index struct {
 }
 
 func sectionText(t Topic, s Section) string {
-	text := t.Title + "\n" + s.Title + "\n" + s.Text
+	text := "title: " + t.Title + " | text: " + s.Title + "\n" + s.Text
 	if r := []rune(text); len(r) > 2400 {
 		text = string(r[:2400])
 	}

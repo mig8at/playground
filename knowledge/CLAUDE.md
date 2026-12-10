@@ -64,7 +64,7 @@ del mecanismo respaldado por código; el lector actual exige fuentes Git para lo
 ## La búsqueda: por significado y por palabras (`make knowledge-search Q='…'`)
 
 Desde el 2026-11-19 `knowledge search` busca por **significado**: cada sección se convierte en un vector con
-Qwen3-Embedding-0.6B (en la Mac, en un llama-server propio en :5250 que se levanta con la primera búsqueda y se apaga
+EmbeddingGemma 2 (desde el 2026-12-10; antes Qwen3-Embedding-0.6B) (en la Mac, en un llama-server propio en :5250 que se levanta con la primera búsqueda y se apaga
 solo a los 15 minutos sin uso, `lib/llamaserve`) y la pregunta se compara contra todas. El índice vive en
 `~/.cache/my-tools/knowledge-embed/index.json` y sólo recalcula las secciones que cambiaron. El modelo sale del registro
 (`models/registry.json`, el uso de «knowledge»).
@@ -75,8 +75,15 @@ solo a los 15 minutos sin uso, `lib/llamaserve`) y la pregunta se compara contra
   primeros): en 37 títulos de tareas que declaran `knowledge:`, por palabras 16, por significado 24 y así 23; en 20
   preguntas escritas a mano, 4, 19 y 19; en 30 identificadores exactos, 30, 12 y 30. Mezclar a la par siempre empeoraba
   las preguntas: las palabras comunes («cliente», «ecommerce») suben temas genéricos.
-- **Cuánto tarda:** ~0,34 s por búsqueda con el servidor arriba; la primera de todas, ~30 s (levanta el servidor y arma
-  el índice de ~340 secciones). Si el modelo no está o no contesta, busca sólo por palabras y lo dice en stderr.
+- **EmbeddingGemma 2 contra Qwen3-Embedding-0.6B** (2026-12-10, 433 secciones, el tema esperado primero · entre los 3
+  primeros): con los títulos de las 49 tareas que declaran `knowledge:`, empate (19 · 34 contra 20 · 31); con 24 preguntas
+  escritas a mano sin las palabras de los títulos, 14 · 20 contra 10 · 19. Pesa la mitad (310 MB) y arma el índice en
+  la mitad de tiempo. Pide su formato: «task: search result | query: …» en la pregunta (`QueryInstruction`) y
+  «title: … | text: …» en la sección (`sectionText`), con pooling `mean`. ⚠ Lee «celular» como el número de teléfono:
+  «¿qué pasa si el cliente deja de pagar el celular?» no trae el bloqueo de equipos; «¿qué pasa si al cliente le bloquean el equipo por no pagar?», sí. Las preguntas las
+  escribió la misma sesión que midió; la prueba está en `news/.data/trials/point-embed/`.
+- **Cuánto tarda:** ~0,3 s por búsqueda con el servidor arriba; la primera de todas, ~20 s (levanta el servidor y arma
+  el índice de ~430 secciones). Si el modelo no está o no contesta, busca sólo por palabras y lo dice en stderr.
 - `--words` busca sólo por palabras; `--meaning`, sólo por significado; `-v` dice cómo buscó y cuánto tardó.
 - El silencio sigue sin probar nada: el significado acerca el tema, no verifica el mecanismo.
 

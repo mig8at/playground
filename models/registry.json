@@ -33,13 +33,13 @@
     },
     {
       "tool": "knowledge",
-      "model": "Qwen/Qwen3-Embedding-0.6B",
+      "model": "google/embeddinggemma-2",
       "files": [
-        "gguf:Qwen3-Embedding-0.6B"
+        "gguf:embeddinggemma-2"
       ],
       "what": "knowledge-search: la búsqueda por significado",
       "source": "cmd/knowledge/semantic.go",
-      "since": "2026-11-19"
+      "since": "2026-12-10"
     },
     {
       "tool": "minutes",
