@@ -51,7 +51,7 @@ jira_title: "Habilitar el botón de recaudo desde el backoffice"
 - [x] Probarlo en dev de punta a punta — 2026-12-11: apagada la sede 390 de AP Pruebas en el backoffice de dev, el
   crédito 505634 (vendido en la 2192, prendida) dejó de mostrar «Registrar Pago» a un usuario que cobra en la 390;
   prendida otra vez, vuelve (ver la pila y las capturas `dev-*.png` en artifacts).
-- [ ] Terminar el plan de prueba de [artifacts/duncan-test-plan.md](artifacts/duncan-test-plan.md): casos 1 a 5 en dev
+- [x ] Terminar el plan de prueba de [artifacts/duncan-test-plan.md](artifacts/duncan-test-plan.md): casos 1 a 5 en dev
   el 2026-12-11. El 7 (registrar un pago con todo prendido) tropezó con dos errores viejos del pago de CrediPullman, no
   de esta tarea: [#440](https://github.com/Creditop-SAS/legacy-application/pull/440) (mergeado) cambió la página de error
   por un aviso, y [#441](https://github.com/Creditop-SAS/legacy-application/pull/441) (mergeado y en dev) pide el
