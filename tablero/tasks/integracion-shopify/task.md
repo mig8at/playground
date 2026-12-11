@@ -56,9 +56,9 @@ correo: [shopify]
       de decir «Enviado»). Depende de: Shopify (revisores).
 - [x] Repetir en producción, con la v0.0.3, rechazar, cancelar y reembolsar en `creditop-dev-store`, en COP y modo de
       prueba (2026-12-11, con Jarvis): las tres pasaron y quedaron en los logs.
-- [ ] Grabar un screencast nuevo en inglés (o con subtítulos en inglés) con la configuración y los cuatro flujos: aprobar,
-      rechazar, cancelar y reembolsar. El de YouTube (`fxemwD2ZvIw`, 23-nov) muestra sólo la configuración, aprobar y
-      reembolsar. Termina con el enlace nuevo en «Screencast URL». Depende de: Miguel — grabarlo.
+- [ ] Subir a YouTube (canal «Creditop Apps», oculto) el screencast nuevo en inglés y poner su enlace en «Screencast URL»:
+      `artifacts/screencast-revision-shopify-2026-12-11.mp4` (2:01, los cuatro flujos con franjas en inglés). Termina con
+      el enlace nuevo guardado en la publicación. Depende de: Miguel — su sí para publicarlo en YouTube.
 - [x] Escribir la respuesta corta a cada hallazgo para el hilo de App Review: `artifacts/app-review-reply-2026-12-11.md`
       (en inglés, con los cuatro flujos probados). Se pega al reenviar, donde el formulario deje una nota.
 - [ ] Volver a enviar la app a revisión desde el 2026-12-12, cuando estén los tres de arriba: Partner Dashboard → Distribución de la aplicación → Creditop →
