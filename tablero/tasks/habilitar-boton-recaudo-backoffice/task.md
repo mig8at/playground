@@ -5,7 +5,7 @@ stage: evaluation
 created: "2026-12-10T10:02:14-05:00"
 knowledge: [creditopx-payment-application, admin-panel]
 jira: []
-ramas: legacy-backend:branch-payment-registration, legacy-backend:branch-payment-registration-lab, frontend-monorepo:branch-payment-registration, frontend-monorepo:branch-payment-registration-lab, legacy-application:branch-payment-registration
+ramas: legacy-backend:branch-payment-registration, legacy-backend:branch-payment-registration-lab, frontend-monorepo:branch-payment-registration, frontend-monorepo:branch-payment-registration-lab, frontend-monorepo:branch-payment-registration-help-text, legacy-application:branch-payment-registration
 jira_title: "Habilitar el botón de recaudo desde el backoffice"
 ---
 
@@ -42,8 +42,10 @@ jira_title: "Habilitar el botón de recaudo desde el backoffice"
 - [x] Ver el botón esconderse en pantalla en el portal del comercio — 2026-12-10, en local con la rama de #434: apagada
   la Sede Chapinero desde el backoffice local, «Registrar Pago» desaparece y el registro enviado igual se rechaza sin
   guardar; prendida, vuelve (ver la pila).
-- [ ] El texto de ayuda del interruptor en el backoffice (frontend-monorepo, lab) dice «para los créditos de este punto
-  de venta»: ahora manda la sede donde se cobra. Cambiarlo en un PR chico a lab.
+- [ ] El texto de ayuda del interruptor en el backoffice decía «para los créditos de este punto de venta»: ahora manda
+  la sede donde se cobra. PR a lab abierto el 2026-12-10:
+  [#1730](https://github.com/Creditop-SAS/frontend-monorepo/pull/1730) (sólo texto; Goldfish: impacto bajo, la
+  descripción ajustada). Termina cuando se mergea.
 - [ ] PR de legacy-application a `develop` ([#434](https://github.com/Creditop-SAS/legacy-application/pull/434), abierto el 2026-12-10) (ahí van los de ese repo; no va a lab: no es backoffice). La rama
   `feature/branch-payment-registration` se pasó encima de `origin/develop` (2f8d3f3cc). Con la respuesta de Viviana,
   f2b79c16e (subido a #434 el 2026-12-10, con la descripción al día): manda la sede de quien registra el pago, y la del crédito si no tiene una propia.
