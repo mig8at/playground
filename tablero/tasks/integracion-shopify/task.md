@@ -66,7 +66,8 @@ correo: [shopify]
       formulario deje una nota para los revisores, y enviar. Lo previo está todo: la v0.0.3 en producción, la lista de IPs,
       los cuatro flujos probados el 2026-12-11 en COP y modo de prueba, las instrucciones cortas guardadas (2397/2800) y el
       screencast nuevo. Miguel hace la verificación de Cloudflare y elige la cuenta si lo pide, y confirma antes del clic
-      de enviar. Termina con la página de revisión en «Enviado» otra vez. Depende de: Miguel — su confirmación para enviar.
+      de enviar. Si el 12 todavía no aparece el botón («después de 12 dic» puede querer decir desde el 13), se vuelve a mirar
+      el 13. Termina con la página de revisión en «Enviado» otra vez. Depende de: Miguel — su confirmación para enviar.
 - [ ] Vigilar el 2026-12-13 que la configuración de `creditop-dev-store` siga conectada a `e1a675cc3`: la desinstalación del
       2026-12-11 puede disparar `shop/redact` a las 48 h aunque la app se reinstaló. Termina con la app abriendo «Conectada a
       la sucursal e1a675cc3» después del 13 (si se borró, volver a conectarla antes de que el revisor la use).
