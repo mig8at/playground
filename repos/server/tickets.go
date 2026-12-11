@@ -221,6 +221,7 @@ type jiraStore struct {
 	at      map[string]time.Time
 	running bool
 	err     string
+	details map[string]cachedIssue // el issue entero, para la pestaña de Jira
 }
 
 const jiraTTL = 10 * time.Minute
@@ -315,4 +316,71 @@ func (t *tickets) apply(repos []Repo) {
 		}
 		t.jira.want(keys)
 	}
+}
+
+// IssueView: lo que muestra la pestaña de Jira de la barra derecha (Miguel, 2026-12-11: «al hacer clic en la rama,
+// una pestaña con la tarea de Jira y su descripción»).
+type IssueView struct {
+	atlassian.IssueDetail
+	URL string `json:"url"`
+}
+
+var reIssueKey = regexp.MustCompile(`^[A-Z][A-Z0-9]+-[0-9]+$`)
+
+// detail: el issue con su descripción, en caché 10 min (se pide al abrir la pestaña, no en el escaneo).
+func (s *jiraStore) detail(ctx context.Context, key string) (IssueView, error) {
+	s.mu.Lock()
+	if d, ok := s.details[key]; ok && time.Since(d.at) < jiraTTL {
+		s.mu.Unlock()
+		return d.view, nil
+	}
+	s.mu.Unlock()
+	found, err := s.client.SearchIssuesDetailed(ctx, "key = "+key)
+	if err != nil {
+		return IssueView{}, err
+	}
+	if len(found) == 0 {
+		return IssueView{}, os.ErrNotExist
+	}
+	v := IssueView{IssueDetail: found[0], URL: s.site + "/browse/" + key}
+	s.mu.Lock()
+	if s.details == nil {
+		s.details = map[string]cachedIssue{}
+	}
+	s.details[key] = cachedIssue{view: v, at: time.Now()}
+	s.mu.Unlock()
+	return v, nil
+}
+
+type cachedIssue struct {
+	view IssueView
+	at   time.Time
+}
+
+// TaskDoc: el documento de una tarea del tablero, sin el frontmatter (la pestaña de la tarea cuando la rama no tiene
+// issue de Jira).
+type TaskDoc struct {
+	TaskRef
+	Body string `json:"body"`
+}
+
+var reTaskSlug = regexp.MustCompile(`^[a-z0-9][a-z0-9-]*$`)
+
+func taskDoc(dir, slug string) (TaskDoc, error) {
+	if !reTaskSlug.MatchString(slug) {
+		return TaskDoc{}, os.ErrNotExist
+	}
+	path := filepath.Join(dir, slug, "task.md")
+	raw, err := os.ReadFile(path)
+	if err != nil {
+		return TaskDoc{}, err
+	}
+	t, _ := readTask(path)
+	body := string(raw)
+	if strings.HasPrefix(body, "---\n") {
+		if i := strings.Index(body[4:], "\n---\n"); i >= 0 {
+			body = body[4+i+5:]
+		}
+	}
+	return TaskDoc{TaskRef: TaskRef{Slug: slug, ID: t.ID, Title: t.Title}, Body: strings.TrimSpace(body)}, nil
 }

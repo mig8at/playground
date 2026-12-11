@@ -41,10 +41,22 @@
 
     <aside v-show="auxShown" class="auxiliarybar" aria-label="Cambios">
       <div class="rsz rsz-edge-left" v-resize="auxResize"></div>
-      <div class="region-head">
-        <span class="aux-title" :title="changesTip">{{ changes ? changesTitle : 'Cambios' }}</span>
-        <span v-if="changes?.files?.length" class="aux-stat mono" :title="`${changes.files.length} archivos`"><span class="plus">+{{ changes.add }}</span> <span class="minus">−{{ changes.del }}</span></span>
-        <div class="region-actions">
+      <!-- Con tarea, la banda son dos pestañas: los cambios y el issue de Jira (o la tarea del tablero) de la rama
+           (Miguel, 2026-12-11). Las acciones de la banda son de los cambios: sólo salen en esa pestaña. -->
+      <div :class="hasTicket ? 'tabs' : 'region-head'" :role="hasTicket ? 'tablist' : null">
+        <template v-if="hasTicket">
+          <button type="button" class="tab" role="tab" :aria-selected="auxTab === 'changes'" :title="changesTip" @click="setAuxTab('changes')">
+            Cambios<span v-if="changes?.files?.length" class="count">{{ changes.files.length }}</span>
+          </button>
+          <button type="button" class="tab" role="tab" :aria-selected="auxTab === 'ticket'" :title="ticketTip" @click="setAuxTab('ticket')">
+            <span :class="{ mono: viewBranch.jira }">{{ ticketLabel }}</span>
+          </button>
+        </template>
+        <template v-else>
+          <span class="aux-title" :title="changesTip">{{ changes ? changesTitle : 'Cambios' }}</span>
+          <span v-if="changes?.files?.length" class="aux-stat mono" :title="`${changes.files.length} archivos`"><span class="plus">+{{ changes.add }}</span> <span class="minus">−{{ changes.del }}</span></span>
+        </template>
+        <div v-show="showChanges" class="region-actions">
           <button v-if="viewPR" type="button" class="region-action" :class="{ danger: closeAsk }" :disabled="closing" :title="`Cerrar el PR #${viewPR.number} sin borrar la rama: primero pregunta, cierra con el segundo toque`" :aria-label="`Cerrar el PR #${viewPR.number}`" @click="askClose"><span class="ui-icon" data-icon="ban" aria-hidden="true"></span></button>
           <button v-if="canDelete" type="button" class="region-action" :class="{ danger: delPlan }" :disabled="deleting" :title="`Borrar ${changes.branch}: primero dice qué borra, y borra con el segundo toque`" :aria-label="`Borrar ${changes.branch}`" @click="askDelete"><span class="ui-icon" data-icon="trash" aria-hidden="true"></span></button>
           <button type="button" class="region-action" :aria-pressed="onlyChanged" :title="onlyChanged ? 'Ver todo el árbol del repo' : 'Ver sólo lo que cambió'" aria-label="Sólo lo que cambió" @click="toggleOnlyChanged"><span class="ui-icon" data-icon="collapse" aria-hidden="true"></span></button>
@@ -53,7 +65,8 @@
       </div>
       <!-- La caneca pregunta en la línea antes de borrar (Miguel, 2026-12-10): qué se va a borrar y si se pierde algo
            que main no tiene. Borra con «Borrar» o con un segundo toque a la caneca. -->
-      <div v-if="delPlan || closeAsk || delNote" class="aux-confirm" :class="{ warn: delPlan && !delPlan.in_main }" role="status">
+      <TicketView v-if="!showChanges" :branch="viewBranch" />
+      <div v-if="showChanges && (delPlan || closeAsk || delNote)" class="aux-confirm" :class="{ warn: delPlan && !delPlan.in_main }" role="status">
         <template v-if="closeAsk && viewPR">
           <span class="aux-confirm-text">Cerrar el PR #{{ viewPR.number }} → {{ viewPR.base }}: {{ viewPR.title }}. La rama queda, acá y en GitHub; borrarla es la caneca.</span>
           <span class="aux-confirm-actions">
@@ -70,8 +83,8 @@
         </template>
         <span v-else class="aux-confirm-text">{{ delNote }}</span>
       </div>
-      <ChangesTree v-if="changes" :changes="changes" :file="openFile" :only-changed="onlyChanged" @open="openFileView" />
-      <div v-else class="region-body editor-empty">
+      <ChangesTree v-if="showChanges && changes" :changes="changes" :file="openFile" :only-changed="onlyChanged" @open="openFileView" />
+      <div v-else-if="showChanges" class="region-body editor-empty">
         <span v-if="changesError" class="bad-text">{{ changesError }}</span>
         <span v-else class="muted">{{ changesLoading ? 'Leyendo los cambios…' : current ? (current.branch ? '' : 'El repo está en un commit suelto: elegí una rama') : 'Elegí un repo o una rama' }}</span>
       </div>
@@ -123,6 +136,7 @@ import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import RepoRow from './RepoRow.vue'
 import BranchTree from './BranchTree.vue'
 import ChangesTree from './ChangesTree.vue'
+import TicketView from './TicketView.vue'
 import DiffView from './DiffView.vue'
 import Terminal from './Terminal.vue'
 import { vResize, readSize, saveSize, readPref, savePref, cssSize, bindThemeToggle } from './workbench.js'
@@ -328,6 +342,22 @@ const delText = computed(() => {
 })
 /* El círculo tachado, antes de la caneca (Miguel, 2026-12-10: «si está como PR abierto, el circulito tachado para
  * cancelar el PR antes de borrar la rama»): cierra tu PR abierto de esa rama y la deja. Pregunta en la misma línea. */
+// La rama que se mira, con su issue de Jira o su tarea del tablero (server/tickets.go): si tiene, la barra derecha
+// suma la pestaña de la tarea. La pestaña elegida queda entre ramas y entre visitas.
+const viewBranch = computed(() => (viewRepo.value?.branches || []).find((b) => b.name === view.value.branch) || null)
+const hasTicket = computed(() => !!(viewBranch.value?.jira || viewBranch.value?.task))
+const auxTab = ref(readPref('repos.aux-tab', 'changes'))
+const setAuxTab = (t) => { auxTab.value = t; savePref('repos.aux-tab', t) }
+const showChanges = computed(() => !hasTicket.value || auxTab.value === 'changes')
+const ticketLabel = computed(() => {
+  const b = viewBranch.value
+  return b?.jira ? b.jira.key : b?.task ? `Tarea ${b.task.id || ''}`.trim() : ''
+})
+const ticketTip = computed(() => {
+  const b = viewBranch.value
+  if (b?.jira) return b.jira.summary ? `${b.jira.key} · ${b.jira.summary}` : `El issue ${b.jira.key} de Jira`
+  return b?.task ? `La tarea del tablero: ${b.task.title}` : ''
+})
 const viewPR = computed(() => (viewRepo.value?.prs || []).find((pr) => pr.head === view.value.branch) || null)
 const closeAsk = ref(false)
 const closing = ref(false)

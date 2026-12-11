@@ -76,3 +76,18 @@ func TestApplyTickets(t *testing.T) {
 		t.Errorf("un patrón con repo no debe tomar otro repo: %+v", repos[2].Branches[0].Task)
 	}
 }
+
+func TestTaskDoc(t *testing.T) {
+	dir := t.TempDir()
+	os.MkdirAll(filepath.Join(dir, "recaudo"), 0o755)
+	os.WriteFile(filepath.Join(dir, "recaudo", "task.md"), []byte("---\nid: 151\ntitle: \"Recaudo\"\nramas: x-y-z\n---\n\n## Pendientes\n\n- [ ] algo\n"), 0o644)
+	d, err := taskDoc(dir, "recaudo")
+	if err != nil || d.ID != 151 || d.Title != "Recaudo" || d.Body != "## Pendientes\n\n- [ ] algo" {
+		t.Fatalf("taskDoc = %+v, %v", d, err)
+	}
+	for _, bad := range []string{"../etc", "Recaudo", "", "a/b"} {
+		if _, err := taskDoc(dir, bad); err == nil {
+			t.Errorf("taskDoc(%q) debía negarse", bad)
+		}
+	}
+}

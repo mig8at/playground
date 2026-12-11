@@ -28,6 +28,7 @@ import (
 	"os"
 	"os/signal"
 	"path/filepath"
+	"strings"
 	"sync"
 	"syscall"
 	"time"
@@ -103,6 +104,8 @@ func (s *server) routes() http.Handler {
 	mux.HandleFunc("DELETE /api/branch", s.deleteBranchHandler)
 	mux.HandleFunc("POST /api/pr/close", s.postClosePR)
 	mux.HandleFunc("GET /api/file", s.getFile)
+	mux.HandleFunc("GET /api/jira", s.getJira)
+	mux.HandleFunc("GET /api/task", s.getTask)
 	mux.HandleFunc("GET /api/terms", s.getTerms)
 	mux.HandleFunc("POST /api/terms", s.postTerm)
 	mux.HandleFunc("DELETE /api/terms/{id}", s.deleteTerm)
@@ -323,6 +326,44 @@ func (s *server) postBase(w http.ResponseWriter, r *http.Request) {
 	s.last = nil
 	s.mu.Unlock()
 	writeJSON(w, http.StatusOK, map[string]any{"result": u})
+}
+
+// getJira: el issue de Jira de una rama, con su descripción (?key=CORE-654). La pestaña de la barra derecha.
+func (s *server) getJira(w http.ResponseWriter, r *http.Request) {
+	key := strings.ToUpper(r.URL.Query().Get("key"))
+	if !reIssueKey.MatchString(key) {
+		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "no es una clave de Jira"})
+		return
+	}
+	if s.scanner.tickets == nil || s.scanner.tickets.jira == nil {
+		writeJSON(w, http.StatusServiceUnavailable, map[string]string{"error": "faltan las credenciales de Atlassian en connectors/.env"})
+		return
+	}
+	ctx, cancel := context.WithTimeout(r.Context(), 20*time.Second)
+	defer cancel()
+	v, err := s.scanner.tickets.jira.detail(ctx, key)
+	switch {
+	case errors.Is(err, os.ErrNotExist):
+		writeJSON(w, http.StatusNotFound, map[string]string{"error": key + " no existe en Jira, o no lo podés ver"})
+	case err != nil:
+		writeJSON(w, http.StatusBadGateway, map[string]string{"error": "Jira no contestó: " + err.Error()})
+	default:
+		writeJSON(w, http.StatusOK, v)
+	}
+}
+
+// getTask: el documento de una tarea del tablero (?slug=…), para la pestaña de una rama sin issue de Jira.
+func (s *server) getTask(w http.ResponseWriter, r *http.Request) {
+	if s.scanner.tickets == nil {
+		writeJSON(w, http.StatusServiceUnavailable, map[string]string{"error": "no hay tablero"})
+		return
+	}
+	d, err := taskDoc(s.scanner.tickets.tasksDir, r.URL.Query().Get("slug"))
+	if err != nil {
+		writeJSON(w, http.StatusNotFound, map[string]string{"error": "no existe esa tarea del tablero"})
+		return
+	}
+	writeJSON(w, http.StatusOK, d)
 }
 
 // branchPlan: lo que borraría la caneca de una rama (?path=&branch=), o por qué no se puede.

@@ -232,3 +232,18 @@ a.pill.unpushed:hover { text-decoration: underline }
 button.repo-toggle:hover { color: var(--foreground) }
 .repo-toggle .ui-icon { width: 12px; height: 12px; transition: transform .12s }
 .repo-toggle[aria-expanded="true"] .ui-icon { transform: rotate(90deg) }
+
+/* La pestaña de la tarea (TicketView.vue): el issue de Jira o la tarea del tablero de la rama que se mira. */
+.ticket-view { padding: var(--space-3) var(--gutter); overflow-y: auto }
+.ticket-empty { padding: var(--space-2) 0 }
+.ticket-head { display: flex; align-items: center; gap: var(--space-2); font-size: var(--text-xs) }
+.ticket-key { color: var(--primary-ink); text-decoration: none }
+.ticket-key:hover { text-decoration: underline }
+.ticket-status { color: var(--fg-3) }
+.ticket-title { margin: var(--space-2) 0 var(--space-3); font-size: var(--text-base); font-weight: 600; line-height: 1.35; color: var(--foreground) }
+.ticket-meta { display: grid; grid-template-columns: auto 1fr; gap: 2px var(--space-3); margin: 0 0 var(--space-3); font-size: var(--text-xs) }
+.ticket-meta dt { color: var(--fg-3) }
+.ticket-meta dd { margin: 0; min-width: 0; color: var(--fg-2); overflow-wrap: anywhere }
+.ticket-meta a { color: inherit }
+.ticket-body { padding-top: var(--space-3); border-top: 1px solid var(--border); white-space: pre-wrap; overflow-wrap: anywhere;
+  font-size: var(--text-sm); line-height: 1.55; color: var(--fg-2) }

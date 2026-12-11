@@ -32,7 +32,7 @@
 </template>
 
 <script setup>
-import { prTone, prWhy } from './work.js'
+import { openTask, prTone, prWhy, taskURL } from './work.js'
 
 const props = defineProps({ repo: { type: Object, required: true }, active: { type: String, default: '' } })
 const emit = defineEmits(['pick'])
@@ -58,16 +58,6 @@ function jiraTip(b) {
   return lines.join('\n')
 }
 const taskTip = (t) => `tarea ${t.id || ''} del tablero: ${t.title}\nsin issue de Jira · abre la tarea`
-const TABLERO = 'http://localhost:5191/'
-const taskRoute = (t) => `#/tareas/${t.slug}`
-const taskURL = (t) => TABLERO + taskRoute(t)
-// Dentro de Cockpit, la tarea se abre en la app del tablero (le pide a la carcasa que la traiga); fuera, en otra
-// pestaña.
-function openTask(e, t) {
-  if (window.parent === window) { window.open(taskURL(t), '_blank', 'noopener'); e.preventDefault(); return }
-  e.preventDefault()
-  try { window.parent.postMessage({ cockpit: true, type: 'open', app: 'tablero', route: taskRoute(t) }, '*') } catch { /* sin Cockpit */ }
-}
 
 function ago(iso) {
   const min = Math.round((Date.now() - new Date(iso)) / 60000)
