@@ -66,4 +66,4 @@ ni el token completo (taparlo o pegarlo fuera de cámara).
 7. **Refund** — Orders → el pedido aprobado → Refund → confirmar. *"Expected: refund goes from pending to Refunded to
    Creditop."*
 
-Termina con el enlace nuevo (YouTube no listado) en «Screencast URL»; Drive y Vimeo no los acepta el campo.
+Subido el 2026-12-11, oculto, al canal «Creditop Apps»: https://youtu.be/giqq_ADAAU4. Va en «Screencast URL»; Drive y Vimeo no los acepta el campo.
