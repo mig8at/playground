@@ -32,7 +32,7 @@ for(const d of DISENOS){const S=pielDeAuto(d.id),g=geometriaAuto(d.id,0),mat=new
  for(let n=0;n<Math.min(MUESTRA,pint.length);n++){const i=pint[Math.floor(azar()*pint.length)],c=i%S.cols,f=Math.floor(i/S.cols),px=c+.5,py=f+.5,K=S.carta[i]-1,cart=S.cartas[K];let lugar=null;
   for(const {t,u} of porCarta[K]){const dd=(u[1][1]-u[2][1])*(u[0][0]-u[2][0])+(u[2][0]-u[1][0])*(u[0][1]-u[2][1]);if(Math.abs(dd)<1e-12)continue;const l1=((u[1][1]-u[2][1])*(px-u[2][0])+(u[2][0]-u[1][0])*(py-u[2][1]))/dd,l2=((u[2][1]-u[0][1])*(px-u[2][0])+(u[0][0]-u[2][0])*(py-u[2][1]))/dd;
    if(l1<-1e-4||l2<-1e-4||l1+l2>1+1e-4)continue;A.fromBufferAttribute(pos,t*3);B.fromBufferAttribute(pos,t*3+1);C.fromBufferAttribute(pos,t*3+2);const q=A.clone().multiplyScalar(l1).addScaledVector(B,l2).addScaledVector(C,1-l1-l2);if(!lugar||cart.signo*q[cart.eje]>cart.signo*lugar[cart.eje])lugar=q;/* (si dos caras comparten el píxel, la de más afuera: la que se ve) */}
-  if(!lugar){sinLugar++;continue;}med.probados++;const dir=new THREE.Vector3();dir[cart.eje]=-cart.signo;ray.set(lugar.clone().addScaledVector(dir,-AFUERA),dir);ray.far=AFUERA+.3;const h=ray.intersectObjects(mallas,false)[0];
+  if(!lugar){sinLugar++;continue;}med.probados++;const dir=new THREE.Vector3();dir[cart.eje]=-cart.signo;ray.far=AFUERA+.3;let h=null;/* (2026-12-10, con el píxel de 1 cm: un centro que cae justo en la arista entre dos caras puede no dar con ninguna por redondeo —el rayo rasante—; se prueba también corrido medio milímetro) */for(const [du,dw] of [[0,0],[5e-4,0],[-5e-4,0],[0,5e-4],[0,-5e-4]]){const o=lugar.clone().addScaledVector(dir,-AFUERA);o[cart.eje==='x'?'z':'x']+=du;o[cart.eje==='y'?'z':'y']+=dw;ray.set(o,dir);h=ray.intersectObjects(mallas,false)[0];if(h)break;}
   if(!h){falla('un píxel que no cae sobre el auto',{diseno:d.id,c,f});continue;}const hondo=h.distance-AFUERA;
   if(h.object.userData.k==='pintura'){if(Math.abs(hondo)>RAS)falla('un píxel tapado por otra parte de la carrocería',{diseno:d.id,c,f,m:+hondo.toFixed(3)});}
   else if(hondo<-RAS)falla('un píxel que cae sobre otra cosa ('+h.object.userData.k+')',{diseno:d.id,c,f,m:+hondo.toFixed(3)});/* (lo pegado a la carrocería —a RAS— se pinta encima) */}
@@ -42,6 +42,14 @@ for(const d of DISENOS){const S=pielDeAuto(d.id),g=geometriaAuto(d.id,0),mat=new
  const fuera=S.mascara.findIndex(x=>!x);if(pintar(G,fuera%S.cols,Math.floor(fuera/S.cols),3,S.mascara))falla('se puede pintar fuera de la carrocería',{diseno:d.id});
  const R=deTexto(aTexto(G),S.cols,S.rows);if(!R||R.d.some((x,k)=>x!==G.d[k]))falla('lo pintado no vuelve igual',{diseno:d.id});
  filas.push(`${d.nombre} ${S.pintables} px (${Math.round(cubre*100)} %)`);}
+// (EL PÍXEL DE 1 CM —2026-12-10—: la piel es la de 5 cm ampliada —celdas de POR × POR—, y lo guardado a 5 cm en un navegador se lee ampliado:
+// cada píxel viejo, un cuadro, en su lugar)
+let migra='—';{const {calcasAuto,CALCAS}=await import('../../src/lib/calcas3d.js'),{POR}=await import('../../src/engine/grafiti.js'),S=pielDeAuto('sedan');
+ if(S.cols%POR||S.rows%POR)falla('la piel no es un número entero de celdas',{cols:S.cols,rows:S.rows});
+ const oc=S.cols/POR,or=S.rows/POR,v=vacio(oc,or);let k0=-1;for(let f=0;f<or&&k0<0;f++)for(let c=0;c<oc;c++){const i=(f*POR+2)*S.cols+c*POR+2;if(S.mascara[i]){k0=f*oc+c;break;}}
+ if(k0>=0){v.d[k0]=3;const P={[CALCAS.parte]:aTexto(v)},C=calcasAuto('sedan',P,{grilla:false}),g=P[CALCAS.parte],F=Math.floor(k0/oc),Cc=k0%oc;let n=0;for(let y=0;y<POR;y++)for(let x=0;x<POR;x++)if(g.d[(F*POR+y)*S.cols+Cc*POR+x]===3)n++;
+  const fuera=[...g.d].filter(x=>x===3).length-n;if(g.cols!==S.cols||!(n>=1)||fuera)falla('lo pintado a 5 cm no se lee ampliado en la piel de 1 cm',{n,fuera});migra=`un píxel de 5 cm guardado → ${n} de 1 cm en su celda`;C.dispose();}}
+console.log(`  densidad: píxel de ${PIEL.px*100} cm en celdas de ${PIEL.celda*100} cm · ${migra}`);
 console.log(`pintura de autos · la piel: ${med.pixeles} píxeles pintables en ${DISENOS.length} diseños (${med.probados} probados con su rayo) · ${filas.join(' · ')}`);
 console.log(`fallas: ${[...fallas.values()].reduce((a,f)=>a+f.n,0)}`);for(const [k,f] of fallas)console.log(`  ${f.n}\t${k}\n${f.ej.map(e=>'        '+JSON.stringify(e)).join('\n')}`);
 process.exit(fallas.size?1:0);

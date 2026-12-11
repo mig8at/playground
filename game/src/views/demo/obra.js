@@ -18,13 +18,14 @@
 // crearObra(X): X es lo que la vista le presta —cada X.nombre se lee al usarlo—; devuelve lo que la vista usa de acá.
 import * as THREE from 'three';
 import {ref} from 'vue';
-import {GRAFITI,lienzoDe,pixelEn,marcoDe,PALETA_MAX} from '../../engine/grafiti.js';
+import {GRAFITI,lienzoDe,pixelEn,marcoDe,PALETA_MAX,POR} from '../../engine/grafiti.js';
 import {porRayo} from '../../lib/recuadro3d.js';
 import {ALTURA} from '../../engine/medidas.js';
+import {BALDOSA,claveBaldosa} from '../../engine/cupo.js';
 
 export const OBRA={cerca:.85,lejos:1.8,sale:.02,guarda:1500,deshacer:30,minDist:1.6,haciaRaton:.2,gruesos:[1,4,10],tamano:{min:1,max:Math.round(ALTURA.piso/4/GRAFITI.px)}};
 // (la punta, a lo sumo la cuarta parte del alto de un piso —2026-12-10, Miguel: «lo aumenté mucho y ni siquiera cabe en una pared… como la
-//  cuarta parte, lo máximo»—: 15 píxeles, 75 cm; antes llegaba a 64, 3,2 m, más que la pared)
+//  cuarta parte, lo máximo»—: 75 cm —75 píxeles de 1 cm; con los de 5 cm eran 15—; antes llegaba a 3,2 m, más que la pared)
 // (los bytes del color TAL CUAL —la textura es sRGB—: con THREE.Color salían en lineal y lo pintado se veía más oscuro que en la ciudad —el
 // amarillo, naranja; el rojo, vinotinto—; 2026-11-28)
 const aRGB=p=>p.map(h=>h?[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)):null);let RGB=aRGB(GRAFITI.paleta);
@@ -44,7 +45,7 @@ const paleta=ref(GRAFITI.paleta);
 const puntas=new Map();
 function puntaDe(n){let P=puntas.get(n);if(P)return P;P=[];const g0=-Math.floor((n-1)/2);for(let y=0;y<n;y++)for(let x=0;x<n;x++)P.push([g0+x,g0+y]);puntas.set(n,P);return P;}
 const tamanoEn=v=>Math.max(OBRA.tamano.min,Math.min(OBRA.tamano.max,Math.round(v)));
-const obra=ref(null),pincel=ref(3),grosor=ref(1),herramienta=ref('lapiz');let en=null,pintando=false,trazo=null,reloj=0;
+const obra=ref(null),pincel=ref(3),grosor=ref(POR)/* (la punta empieza en una celda, 5 cm —2026-12-10—) */,herramienta=ref('lapiz');let en=null,pintando=false,trazo=null,reloj=0;
 // (la lámina de una pared: en su marco —engine/grafiti.js marcoDe—, sobre su grilla)
 function laminaDe(w,parte){const L=lienzoDe(w),F=marcoDe(w),an=L.cols*L.px,al=L.rows*L.px,a=L.du+an/2,b=L.dy+al/2,s=(w.sale||0)+OBRA.sale;
  const datos=new Uint8Array(L.cols*L.rows*4),tex=new THREE.DataTexture(datos,L.cols,L.rows);tex.magFilter=tex.minFilter=THREE.NearestFilter;tex.colorSpace=THREE.SRGBColorSpace;
@@ -54,13 +55,42 @@ function laminaDe(w,parte){const L=lienzoDe(w),F=marcoDe(w),an=L.cols*L.px,al=L.
  const pos=new THREE.Vector3(F.O[0]+F.T[0]*a+F.U[0]*b+F.N[0]*s,F.O[1]+F.T[1]*a+F.U[1]*b+F.N[1]*s,F.O[2]+F.T[2]*a+F.U[2]*b+F.N[2]*s);
  const malla=new THREE.Mesh(geo,new THREE.MeshStandardMaterial({map:tex,transparent:true,alphaTest:.5,roughness:.9,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2}));malla.position.copy(pos);malla.quaternion.copy(q);malla.receiveShadow=true;malla.name='obra:'+w.numero;
  if(w.clase==='interior'){malla.material.emissive=new THREE.Color('#ffffff');malla.material.emissiveMap=tex;malla.material.emissiveIntensity=.45;}
- const rej=baldosaDe().clone();rej.repeat.set(L.cols,L.rows);rej.needsUpdate=true;
+ const rej=baldosaDe().clone();rej.repeat.set(L.cols/POR,L.rows/POR);/* (la cuadrícula, por celdas de 5 cm —con el píxel de 1 cm, una raya por píxel era puro ruido—) */rej.needsUpdate=true;
  const grilla=new THREE.Mesh(geo,new THREE.MeshBasicMaterial({map:rej,alphaMap:mascara,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-4,polygonOffsetUnits:-4}));grilla.position.copy(pos);grilla.quaternion.copy(q);grilla.renderOrder=3;grilla.name='obra-grilla';
- return {w,parte,L,F,datos,tex,mascara,rej,geo,malla,grilla};}
+ const bald=baldosasDe(w,L,geo,pos,q,mascara);
+ return {w,parte,L,F,datos,tex,mascara,rej,geo,malla,grilla,bald};}
+// (LAS BALDOSAS —2026-12-10, Miguel: «en la grilla verde muestra el pixelito, pero podría haber una grilla más grande con líneas rojas que
+// especifiquen que ahí van las baldosas»—: dónde corta el servidor la piel de la fachada —servidor/pieles.mjs, cuadros de BALDOSAS.lado
+// píxeles desde la esquina de arriba a la izquierda de la PIEZA, la fachada entera—, que es lo que viaja a quien mira cuando cambia. Va con la
+// cuadrícula. X.enPieza —views/demo/pintar.js— dice dónde cae la pared en su pieza; una pared de cuarto no va en baldosas: sin líneas.
+// La imagen, a un cuarto —una línea de 4 cm—)
+const BALDOSA_LINEA={escala:4,color:'rgba(255,64,64,.9)',usada:'rgba(255,64,64,.11)'};
+function baldosasDe(w,L,geo,pos,q,mascara){const u=X.enPieza?.(w),B=X.ladoBaldosa?.()||BALDOSA.lado;if(!u)return null;const k=BALDOSA_LINEA.escala,W=Math.max(1,Math.ceil(L.cols/k)),H=Math.max(1,Math.ceil(L.rows/k)),cv=document.createElement('canvas');cv.width=W;cv.height=H;
+ const D={cv,x:cv.getContext('2d'),u,B,k,W,H,L,mias:''},hay=dibujarBaldosas(D,null);if(!hay)return null;const t=new THREE.CanvasTexture(cv);D.t=t;t.magFilter=THREE.NearestFilter;t.colorSpace=THREE.SRGBColorSpace;
+ const m=new THREE.Mesh(geo,new THREE.MeshBasicMaterial({map:t,alphaMap:mascara,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-5,polygonOffsetUnits:-5})/* (como la cuadrícula: no cruza ventanas ni puertas) */);m.position.copy(pos);m.quaternion.copy(q);m.renderOrder=3;m.name='obra-baldosas';m.userData.lineas=hay;m.userData.D=D;return m;}
+// (las líneas, y en rojo suave las baldosas que usa esta obra —las que cuentan para el cupo, engine/cupo.js—; mias: Set de claves)
+function dibujarBaldosas(D,mias){const {x,u,B,k,W,H,L}=D;x.clearRect(0,0,W,H);
+ if(mias?.size){x.fillStyle=BALDOSA_LINEA.usada;for(let i=Math.floor(u.c0/B);i*B<u.c0+L.cols;i++)for(let j=Math.floor(u.f0/B);j*B<u.f0+L.rows;j++){if(!mias.has(claveBaldosa(u.pieza,i,j)))continue;
+  const c0=Math.max(0,i*B-u.c0),c1=Math.min(L.cols,(i+1)*B-u.c0),f0=Math.max(0,j*B-u.f0),f1=Math.min(L.rows,(j+1)*B-u.f0);x.fillRect(Math.round(c0/k),Math.round(f0/k),Math.max(1,Math.round((c1-c0)/k)),Math.max(1,Math.round((f1-f0)/k)));}}
+ x.fillStyle=BALDOSA_LINEA.color;let hay=0;
+ for(let c=(B-u.c0%B)%B;c<=L.cols;c+=B){x.fillRect(Math.min(W-1,Math.round(c/k)),0,1,H);hay++;}
+ for(let f=(B-u.f0%B)%B;f<=L.rows;f+=B){x.fillRect(0,Math.min(H-1,Math.round(f/k)),W,1);hay++;}
+ if(D.t)D.t.needsUpdate=true;return hay;}
 const idx=(l,c,f)=>(l.parte.f0+f)*en.Z.cols+l.parte.c0+c;
 function texel(l,c,f){const k=en.g.d[idx(l,c,f)],i=((l.L.rows-1-f)*l.L.cols+c)*4,rgb=k?RGB[k]:null,d=l.datos;if(rgb){d[i]=rgb[0];d[i+1]=rgb[1];d[i+2]=rgb[2];d[i+3]=255;}else d[i]=d[i+1]=d[i+2]=d[i+3]=0;}
 function refrescar(){if(!en)return;for(const l of en.laminas){for(let f=0;f<l.L.rows;f++)for(let c=0;c<l.L.cols;c++)texel(l,c,f);l.tex.needsUpdate=true;}contar();}
-function contar(){if(!en||!obra.value)return;let n=0;const d=en.g.d;for(let i=0;i<d.length;i++)if(d[i])n++;obra.value.n=n;obra.value.deshacer=en.pila.length;obra.value.rehacer=en.futuro.length;}
+function contar(){if(!en||!obra.value)return;let n=0;const d=en.g.d;for(let i=0;i<d.length;i++)if(d[i])n++;obra.value.n=n;obra.value.deshacer=en.pila.length;obra.value.rehacer=en.futuro.length;contarBaldosas();}
+// (EL CUPO —2026-12-10, engine/cupo.js—: las baldosas que toca esta obra —de sus paredes de afuera—, más las de lo suyo ya publicado en
+// otras obras —en.cupo, del servidor—; en la obra, «usas X de Y». Lo de adentro no cuenta. El que manda es el servidor, al publicar)
+function baldosasDeLaObra(){const out=new Set(),Z=en.Z,d=en.g.d;
+ for(const l of en.laminas){const D=l.bald?.userData.D;if(!D)continue;const {u,B}=D,{cols,rows}=l.L;
+  for(let f=0;f<rows;f++){const j=Math.floor((u.f0+f)/B),o=(l.parte.f0+f)*Z.cols+l.parte.c0;let c=0;while(c<cols){if(!d[o+c]){c++;continue;}const i=Math.floor((u.c0+c)/B);out.add(claveBaldosa(u.pieza,i,j));c=(i+1)*B-u.c0;}}}
+ return out;}
+function contarBaldosas(){if(!en||!obra.value||!en.laminas.some(l=>l.bald))return;const mias=baldosasDeLaObra(),k=[...mias].sort().join(',');
+ if(k!==en.clavesMias){en.clavesMias=k;for(const l of en.laminas)if(l.bald)dibujarBaldosas(l.bald.userData.D,mias);}
+ const C=en.cupo,todas=new Set([...(C?.usadas||[]),...mias]);obra.value.baldosas={obra:mias.size,usadas:todas.size,cupo:C?.cupo??null,precio:C?.precio??null,saldo:C?.saldo??null};}
+async function pedirCupo(){const E0=en,r=await X.cupo?.({diseno:X.editor.value?.diseno});if(!en||en!==E0||!r?.ok)return;en.cupo={...r,usadas:new Set(r.usadas)};contarBaldosas();}
+async function comprarCupo(n=1){if(!en)return null;const r=await X.comprarCupo?.({cantidad:n});if(!en)return r;if(r?.ok){en.cupo={...(en.cupo||{}),cupo:r.cupo,saldo:r.saldo};if(obra.value)obra.value.estado=`Compraste ${r.compradas} ${r.compradas===1?'baldosa':'baldosas'}: tu cupo es de ${r.cupo}.`;}else if(obra.value)obra.value.estado=r?.razon||'No se pudo comprar.';contarBaldosas();return r;}
 // ABRIR: con el diseño ya abierto (pintar.js pintarTodo dejó X.editor), lo elegido se aísla y se arman sus láminas. q: lo de la pregunta
 // ({tipo:'casa', casa} · {tipo:'depto', D} · {lote}); ws: las paredes del diseño.
 function abrir(q,ws){const E=X.editor.value;if(!E||en)return false;
@@ -71,12 +101,12 @@ function abrir(q,ws){const E=X.editor.value;if(!E||en)return false;
  paleta.value=(E.pal||GRAFITI.paleta).slice();RGB=aRGB(paleta.value);if(pincel.value>=paleta.value.length)pincel.value=1;
  const porN=new Map(ws.map(w=>[w.numero,w])),g={cols:E.Z.cols,rows:E.Z.rows,d:new Uint8Array(E.Z.cols*E.Z.rows)};if(E.inicial?.d?.length===g.d.length)g.d.set(E.inicial.d);
  en={Z:E.Z,g,ws:[],laminas:[],porNumero:new Map(),grupo:new THREE.Group(),pila:[],futuro:[],centro:{x:X.orbita.cx,y:X.orbita.cy,z:X.orbita.cz},dist0:X.orbita.dist,sucio:false};en.grupo.name='obra';
- for(const p of E.Z.partes){const w=porN.get(p.numero);if(!w)continue;const l=laminaDe(w,p);en.laminas.push(l);en.porNumero.set(w.numero,l);en.ws.push(w);en.grupo.add(l.malla,l.grilla);}
+ for(const p of E.Z.partes){const w=porN.get(p.numero);if(!w)continue;const l=laminaDe(w,p);en.laminas.push(l);en.porNumero.set(w.numero,l);en.ws.push(w);en.grupo.add(l.malla,l.grilla);if(l.bald)en.grupo.add(l.bald);}
  // (el píxel señalado: un cuadro blanco del grueso del pincel)
  en.cursor=new THREE.Mesh(new THREE.PlaneGeometry(1,1),new THREE.MeshBasicMaterial({color:'#ffffff',transparent:true,opacity:.7,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-6,polygonOffsetUnits:-6}));en.cursor.renderOrder=4;en.cursor.visible=false;en.grupo.add(en.cursor);
  {const borde=new THREE.LineSegments(new THREE.EdgesGeometry(en.cursor.geometry),new THREE.LineBasicMaterial({color:'#000000',transparent:true,opacity:.55,depthWrite:false}));borde.renderOrder=5;en.cursor.add(borde);}/* (el borde: el puntico se ve también sobre su mismo color) */
  est.group.add(en.grupo);X.recuadro?.setOcultas(new Set(en.ws.map(w=>w.numero)));
- obra.value={nombre:X.edificio.value?.nombre||'Tu obra',paredes:en.ws.length,n:0,grilla:true,estado:E.estado,deshacer:0,rehacer:0,titulo:E.titulo};refrescar();return true;}
+ obra.value={nombre:X.edificio.value?.nombre||'Tu obra',paredes:en.ws.length,n:0,grilla:true,estado:E.estado,deshacer:0,rehacer:0,titulo:E.titulo,baldosas:null};refrescar();pedirCupo();return true;}
 // (lo que hay bajo el puntero: la pared, su lámina y el píxel —f de arriba abajo—, si se puede pintar)
 const _ray=new THREE.Raycaster(),_ndc=new THREE.Vector2();
 function bajo(e){if(!en)return null;const r=X.renderer.domElement.getBoundingClientRect();_ndc.set((e.clientX-r.left)/r.width*2-1,-(e.clientY-r.top)/r.height*2+1);_ray.setFromCamera(_ndc,X.camera);
@@ -92,8 +122,10 @@ function pintar(e){const b=bajo(e);if(!b){trazo=null;return;}
  if(n%paso){for(const [dx,dy] of P)if(poner(b.l,b.c+dx,b.f+dy,k))hubo=true;}
  trazo=b;if(hubo){b.l.tex.needsUpdate=true;en.sucio=true;}}
 // (el balde: lo que toca del mismo color, dentro de esa pared)
-function rellenar(b){const l=b.l,{cols,rows}=l.L,de=en.g.d[idx(l,b.c,b.f)],a=pincel.value;if(de===a)return;const pila=[[b.c,b.f]];
- while(pila.length){const [c,f]=pila.pop();if(c<0||f<0||c>=cols||f>=rows)continue;const i=idx(l,c,f);if(!en.Z.mascara[i]||en.g.d[i]!==de)continue;en.g.d[i]=a;texel(l,c,f);pila.push([c+1,f],[c-1,f],[c,f+1],[c,f-1]);}
+// (por los cuatro lados, nunca en diagonal: no se escapa por las esquinas de un trazo. Con el píxel de 1 cm una pared tiene cientos de miles:
+//  la pila es de números —c, f en uno—, no de pares)
+function rellenar(b){const l=b.l,{cols,rows}=l.L,de=en.g.d[idx(l,b.c,b.f)],a=pincel.value;if(de===a)return;let pila=new Int32Array(1024),n=0;const mete=(c,f)=>{if(n>=pila.length){const p=new Int32Array(pila.length*2);p.set(pila);pila=p;}pila[n++]=f*cols+c;};mete(b.c,b.f);
+ while(n){const q=pila[--n],c=q%cols,f=(q-c)/cols,i=idx(l,c,f);if(!en.Z.mascara[i]||en.g.d[i]!==de)continue;en.g.d[i]=a;texel(l,c,f);if(c+1<cols)mete(c+1,f);if(c>0)mete(c-1,f);if(f+1<rows)mete(c,f+1);if(f>0)mete(c,f-1);}
  l.tex.needsUpdate=true;en.sucio=true;}
 function senalar(b){const cu=en?.cursor;if(!cu)return;if(!b||herramienta.value==='mano'){cu.visible=false;return;}const l=b.l,G=herramienta.value==='lapiz'||herramienta.value==='borrador'?grosor.value:1,g0=-Math.floor((G-1)/2),px=l.L.px,u=l.L.du+(b.c+g0+G/2)*px,y=l.L.dy+(l.L.rows-(b.f+g0)-G/2)*px,s=(l.w.sale||0)+OBRA.sale+.005,F=l.F;
  cu.position.set(F.O[0]+F.T[0]*u+F.U[0]*y+F.N[0]*s,F.O[1]+F.T[1]*u+F.U[1]*y+F.N[1]*s,F.O[2]+F.T[2]*u+F.U[2]*y+F.N[2]*s);cu.quaternion.copy(l.malla.quaternion);cu.scale.set(G*px,G*px,1);
@@ -113,9 +145,9 @@ function cambiarColor(i,hex){hex=String(hex||'').toLowerCase();if(!(i>0&&i<palet
 function quitarColor(i){if(!en||!(i>0&&i<paleta.value.length)||paleta.value.length<=2)return {ok:false};const d=en.g.d;for(let k=0;k<d.length;k++)if(d[k]===i)return {ok:false,razon:'Ese color está pintado en el mural: bórralo primero o cámbialo por otro.'};
  for(let k=0;k<d.length;k++)if(d[k]>i)d[k]--;/* (los de después se corren uno) */en.pila=[];en.futuro=[];/* (deshacer traería números de la paleta vieja) */const p=paleta.value.filter((_,k)=>k!==i);if(pincel.value>=i)pincel.value=Math.max(1,pincel.value-1);ponerPaleta(p);return {ok:true};}
 const usado=i=>{if(!en)return false;const d=en.g.d;for(let k=0;k<d.length;k++)if(d[k]===i)return true;return false;};
-function verGrilla(v=!obra.value.grilla){if(!en)return;obra.value.grilla=v;for(const l of en.laminas)l.grilla.visible=v;}
+function verGrilla(v=!obra.value.grilla){if(!en)return;obra.value.grilla=v;for(const l of en.laminas){l.grilla.visible=v;if(l.bald)l.bald.visible=v;}}
 // (cerrar: se llevan las láminas, vuelve lo proyectado y se sale del estudio a caminar)
-function cerrar(){if(!en)return;clearTimeout(reloj);const E=en;en=null;pintando=false;trazo=null;E.grupo.parent?.remove(E.grupo);for(const l of E.laminas){l.tex.dispose();l.mascara.dispose();l.rej.dispose();l.geo.dispose();l.malla.material.dispose();l.grilla.material.dispose();}E.cursor.geometry.dispose();E.cursor.material.dispose();for(const c of E.cursor.children){c.geometry.dispose();c.material.dispose();}
+function cerrar(){if(!en)return;clearTimeout(reloj);const E=en;en=null;pintando=false;trazo=null;E.grupo.parent?.remove(E.grupo);for(const l of E.laminas){l.tex.dispose();l.mascara.dispose();l.rej.dispose();l.geo.dispose();l.malla.material.dispose();l.grilla.material.dispose();if(l.bald){l.bald.material.map.dispose();l.bald.material.dispose();}}E.cursor.geometry.dispose();E.cursor.material.dispose();for(const c of E.cursor.children){c.geometry.dispose();c.material.dispose();}
  X.recuadro?.setOcultas(null);obra.value=null;X.correrVista?.();X.renderer.domElement.style.cursor='';X.setPintando(false);if(X.edificio.value)X.salirEdificio();}
 async function listo(){if(!en)return;const g=en.g,t=obra.value?.titulo;clearTimeout(reloj);await X.salirEditor(g,t);cerrar();}
 async function publicar(){if(!en)return;clearTimeout(reloj);await X.publicarEditor(en.g,obra.value?.titulo);if(!X.editor.value)cerrar();else if(obra.value)obra.value.estado=X.editor.value.estado;}
@@ -139,6 +171,6 @@ const alTecla=e=>{if(!en)return false;if(e.type!=='keydown')return true;if(e.tar
  if(e.code==='Escape')listo();else if((e.ctrlKey||e.metaKey)&&e.code==='KeyZ'){e.preventDefault();e.shiftKey?rehacer():deshacer();}else if((e.ctrlKey||e.metaKey)&&e.code==='KeyY'){e.preventDefault();rehacer();}
  else if(e.key==='['||e.key===']'){grosor.value=tamanoEn(grosor.value*(e.key===']'?1.25:.8)+(e.key===']'?.5:-.5));}
  else if(TECLAS[e.code]&&!e.ctrlKey&&!e.metaKey)herramienta.value=TECLAS[e.code];else if(e.key==='#')verGrilla();return true;};
- return {OBRA_TAMANO:OBRA.tamano.max,obra,paleta,agregarColor,cambiarColor,quitarColor,usado,PALETA_MAX,puntaDe,pincel,grosor,herramienta,abrir,cerrar,listo,publicar,guardar,deshacer,rehacer,borrarTodo,verGrilla,alBajar,alMover,alSoltar,rueda,alTecla,get activa(){return activa();},get en(){return en;},bajo,
+ return {comprarCupo,pedirCupo,OBRA_TAMANO:OBRA.tamano.max,obra,paleta,agregarColor,cambiarColor,quitarColor,usado,PALETA_MAX,puntaDe,pincel,grosor,herramienta,abrir,cerrar,listo,publicar,guardar,deshacer,rehacer,borrarTodo,verGrilla,alBajar,alMover,alSoltar,rueda,alTecla,get activa(){return activa();},get en(){return en;},bajo,
   // (para las pruebas: pintar un píxel de una pared por su número —c, f de su grilla, f de arriba abajo—)
   pintarEn(numero,c,f,k){const l=en?.porNumero.get(numero);if(!l)return false;const r=poner(l,c,f,k);if(r){l.tex.needsUpdate=true;}return r;}};}

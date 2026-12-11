@@ -7,40 +7,23 @@
 //  · Calle: cuarenta autos por una calle que se pierde a lo lejos, vistos desde los ojos de alguien parado en el andén: cada uno en su nivel, y
 //    los triángulos de todos contra los que serían si fueran enteros.
 // El nivel se puede fijar a mano, y «Colores por nivel» pinta cada auto del color de su nivel. /autos?diseno=sedan&modo=calle
-// PINTAR (2026-11-26, Miguel: «aplicar pixel art sobre el bus o sobre el carro, quitando las ventanas, como con los edificios»): en Uno, el
-// botón Pintar muestra la grilla de cada lienzo del diseño (lib/autos3d.js lienzosAuto: costados, capó, techo, baúl…; los píxeles que no
-// se pueden pintar, en rojo tenue) y el clic pinta con el color elegido de la paleta de los grafitis (engine/grafiti.js); con el botón
-// derecho se gira. Lo pintado va encima de la carrocería como una calcomanía, píxel por píxel, y se guarda en este navegador por diseño.
+// (SIN PINTAR desde el 2026-12-10, Miguel: «el modelo es netamente del concesionario, no tiene nada que ver con pintar… cuando lo compre,
+// tiene la opción de pintarlo»: se pinta sólo tu carro, en el taller de la ciudad —views/demo/taller.js—; esta mesa es para ver los diseños
+// y sus niveles de detalle. Hasta ese día tenía un botón Pintar, con la paleta de los grafitis, por diseño)
 import {ref,reactive,computed,onMounted,onBeforeUnmount,watch} from 'vue';
 import {useRoute} from 'vue-router';
 import * as THREE from 'three';
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
 import {DISENOS,NIVELES,AUTOS_DETALLE,geometriaAuto,pixelesAuto,nivelAuto,disenoDe,materialVidrio,materialPintura,materialFijo,VIDRIO} from '../lib/autos3d.js';
-import {GRAFITI} from '../engine/grafiti.js';
-import {calcasAuto,almacen} from '../lib/calcas3d.js';
 
 const route=useRoute();
-const diseno=ref(disenoDe(route.query.diseno).id),modo=ref(['uno','todos','calle'].includes(route.query.modo)?route.query.modo:'uno'),distancia=ref(Number(route.query.distancia)||8),forzado=ref(-1),porNivel=ref(false),color=ref(''),vidrios=ref('cerca'),sentado=ref(false),pintando=ref(false),pincel=ref(3),nPintados=ref(0),nLienzos=ref(0);
+const diseno=ref(disenoDe(route.query.diseno).id),modo=ref(['uno','todos','calle'].includes(route.query.modo)?route.query.modo:'uno'),distancia=ref(Number(route.query.distancia)||8),forzado=ref(-1),porNivel=ref(false),color=ref(''),vidrios=ref('cerca'),sentado=ref(false);
 const COLORES=['#d64541','#2e6fbf','#e9e4d8','#2d3436','#f1c40f','#3e8f4f','#8e44ad','#c9ccd1'],TINTE=['#3ad16b','#f0d53a','#f08a2a','#e0403a'].map(c=>new THREE.Color(c));
 const host=ref(null),cifras=reactive({px:0,nivel:0,tris:0,trisEnteros:0,autos:0,porNivel:[0,0,0,0],dist:0,ms:0});
 const tabla=computed(()=>DISENOS.map(d=>({id:d.id,nombre:d.nombre,tris:[...Array(NIVELES)].map((_,n)=>geometriaAuto(d.id,n).tris)})));
 const elegido=computed(()=>tabla.value.find(t=>t.id===diseno.value));
 const umbrales=computed(()=>{const d=disenoDe(diseno.value),h=host.value?.clientHeight||720;return AUTOS_DETALLE.px.map(px=>d.alto*h/(2*Math.tan(36*Math.PI/180)*px));});
-let renderer,scene,cam,controls,frame=0,ro=null,mallas=new Map(),autos=[],antes=new Map(),matVidrio=null,calcas=null,lienzos=[];
-// LO PINTADO: por diseño, {lienzo: texto de grafiti}; se guarda en este navegador (lib/calcas3d.js almacen). Las calcomanías del diseño
-// elegido —lo pintado, un texel por píxel, y la grilla, encima de la carrocería— son las de lib/calcas3d.js, las mismas del taller de la ciudad.
-const guardado=almacen('mycity:autos:pintura');let pinturaVista={};
-function guardar(){if(calcas)guardado.poner(calcas.id,calcas.texto);}
-function armarCalcas(){if(calcas){scene.remove(calcas.group);calcas.dispose();calcas=null;}lienzos=[];if(modo.value!=='uno')return;
- const a=autos[0],id=a.d.id;pinturaVista={...(guardado.de(id)||{})};calcas=calcasAuto(id,pinturaVista);calcas.id=id;calcas.group.position.set(a.x,0,a.z);calcas.group.rotation.y=a.yaw;scene.add(calcas.group);
- lienzos=calcas.lienzos;calcas.marcar(pintando.value?'pintar':'nada',new Set(lienzos.map(l=>l.p.id)));contar();}
-const contar=()=>{nPintados.value=calcas?calcas.cuantos():0;nLienzos.value=lienzos.length;};
-function pintarEn(lz,c,f,color){if(!calcas?.pintarEn(lz,c,f,color))return false;contar();guardar();return true;}
-// (el puntero: en el modo pintar, el clic izquierdo pinta lo que tiene debajo)
-const ray=new THREE.Raycaster(),ndc=new THREE.Vector2();let pintandoAhora=false;
-function bajoPuntero(e){const r=renderer.domElement.getBoundingClientRect();ndc.set((e.clientX-r.left)/r.width*2-1,-(e.clientY-r.top)/r.height*2+1);ray.setFromCamera(ndc,cam);return calcas?.bajo(ray)||null;}
-function alPuntero(e){if(!pintando.value)return;if(e.type==='pointerdown'&&e.button===0)pintandoAhora=true;if(e.type==='pointerup'||e.type==='pointerleave')pintandoAhora=false;if(!pintandoAhora||(e.type!=='pointerdown'&&e.type!=='pointermove'))return;const b=bajoPuntero(e);if(b)pintarEn(b.lz,b.c,b.f,pincel.value);}
-function borrarTodo(){calcas?.borrar();contar();guardar();}
+let renderer,scene,cam,controls,frame=0,ro=null,mallas=new Map(),autos=[],antes=new Map(),matVidrio=null;
 const CAP=48;
 
 function armarMallas(){matVidrio=materialVidrio();const mPin=materialPintura(),mFij=materialFijo();for(const d of DISENOS)for(let n=0;n<NIVELES;n++){const g=geometriaAuto(d.id,n),
@@ -70,10 +53,9 @@ function dibujar(){const t0=performance.now(),h=renderer.domElement.clientHeight
   const g=geometriaAuto(a.d.id,n);tris+=g.tris;ent+=geometriaAuto(a.d.id,0).tris;pn[n]++;if(autos.length===1||a===autos[0]){cifras.px=px;cifras.nivel=n;cifras.dist=dist;}}
  for(const m of mallas.values()){m.pin.instanceMatrix.needsUpdate=true;m.fij.instanceMatrix.needsUpdate=true;m.vid.instanceMatrix.needsUpdate=true;if(m.pin.instanceColor)m.pin.instanceColor.needsUpdate=true;}
  Object.assign(cifras,{tris,trisEnteros:ent,autos:autos.length,porNivel:pn,ms:performance.now()-t0});}
-function bucle(){frame=requestAnimationFrame(bucle);controls.update();if(calcas)calcas.group.visible=cifras.nivel<=1;/* (de lejos —la cabina cerrada o la caja— la calcomanía ya no calza) */if(modo.value==='uno'&&!sentado.value){const t=controls.target,d=cam.position.distanceTo(t);if(Math.abs(d-distancia.value)>.05&&!arrastrando)distancia.value=+d.toFixed(1);}dibujar();renderer.render(scene,cam);}
+function bucle(){frame=requestAnimationFrame(bucle);controls.update();if(modo.value==='uno'&&!sentado.value){const t=controls.target,d=cam.position.distanceTo(t);if(Math.abs(d-distancia.value)>.05&&!arrastrando)distancia.value=+d.toFixed(1);}dibujar();renderer.render(scene,cam);}
 let arrastrando=false;
-watch([modo,diseno,color],()=>{sentado.value=false;armarAutos();ponerCamara();armarCalcas();});
-watch(pintando,v=>{calcas?.marcar(v?'pintar':'nada',new Set(lienzos.map(l=>l.p.id)));controls.mouseButtons.LEFT=v?null:THREE.MOUSE.ROTATE;controls.mouseButtons.RIGHT=v?THREE.MOUSE.ROTATE:THREE.MOUSE.PAN;forzado.value=v?0:-1;if(v&&modo.value!=='uno')modo.value='uno';});
+watch([modo,diseno,color],()=>{sentado.value=false;armarAutos();ponerCamara();});
 watch(vidrios,v=>matVidrio?.userData.modo(v));
 // (sentarse: la cámara en los ojos del conductor, mirando hacia adelante; otra vez, se levanta)
 function sentarse(){if(modo.value!=='uno')return;const a=autos[0],g=geometriaAuto(a.d.id,0),o=g.ojos[0];if(!o)return;sentado.value=!sentado.value;
@@ -85,9 +67,8 @@ onMounted(()=>{renderer=new THREE.WebGLRenderer({antialias:true});renderer.setPi
  scene=new THREE.Scene();scene.background=new THREE.Color('#bcd3e6');scene.fog=new THREE.Fog('#bcd3e6',180,600);
  scene.add(new THREE.HemisphereLight('#eaf3ff','#5d5a4c',1.5));const sol=new THREE.DirectionalLight('#fff3dd',2.2);sol.position.set(30,50,-20);sol.castShadow=true;sol.shadow.mapSize.set(2048,2048);Object.assign(sol.shadow.camera,{left:-30,right:30,top:30,bottom:-30,far:150});scene.add(sol,sol.target);
  cam=new THREE.PerspectiveCamera(72,1,.05,1500);cam.position.set(6,3,6);controls=new OrbitControls(cam,renderer.domElement);controls.enableDamping=true;controls.maxPolarAngle=Math.PI*.49;
- suelo();armarMallas();armarAutos();medir();ponerCamara();armarCalcas();bucle();ro=new ResizeObserver(medir);ro.observe(host.value);
- for(const t of ['pointerdown','pointermove','pointerup','pointerleave'])renderer.domElement.addEventListener(t,alPuntero);
- if(import.meta.env.DEV)window.__autos={get cam(){return cam;},get controls(){return controls;},cifras,diseno,modo,distancia,forzado,porNivel,color,vidrios,sentarse,sentado,pintando,pincel,get lienzos(){return lienzos;},pintarEn,borrarTodo,nPintados,dibujar,render:()=>renderer.render(scene,cam)};});
+ suelo();armarMallas();armarAutos();medir();ponerCamara();bucle();ro=new ResizeObserver(medir);ro.observe(host.value);
+ if(import.meta.env.DEV)window.__autos={get cam(){return cam;},get controls(){return controls;},cifras,diseno,modo,distancia,forzado,porNivel,color,vidrios,sentarse,sentado,dibujar,render:()=>renderer.render(scene,cam)};});
 onBeforeUnmount(()=>{cancelAnimationFrame(frame);ro?.disconnect();controls?.dispose();renderer?.dispose();});
 const fmt=n=>Math.round(n).toLocaleString('es-CO');
 </script>
@@ -104,12 +85,7 @@ const fmt=n=>Math.round(n).toLocaleString('es-CO');
    <label v-if="modo!=='calle'">Distancia <b>{{ distancia.toFixed(1) }} m</b><input type="range" min="2" max="250" step="0.5" v-model.number="distancia"></label>
    <div class="botones"><span class="et">Nivel</span><button :class="{on:forzado<0}" @click="forzado=-1">Auto</button><button v-for="n in 4" :key="n" :class="{on:forzado===n-1}" @click="forzado=n-1">{{ n-1 }}</button></div>
    <div class="botones"><span class="et">Vidrios</span><button v-for="v in [['cerca','Por cercanía'],['claros','Claros'],['opacos','Opacos']]" :key="v[0]" :class="{on:vidrios===v[0]}" @click="vidrios=v[0]">{{ v[1] }}</button></div>
-   <div v-if="modo==='uno'" class="botones"><button :class="{on:sentado}" @click="sentarse">{{ sentado?'Levantarse':'Sentarse adelante' }}</button><button :class="{on:pintando}" @click="pintando=!pintando">{{ pintando?'Dejar de pintar':'Pintar' }}</button></div>
-   <div v-if="pintando" class="pintar">
-    <div class="paleta"><button v-for="(c,i) in GRAFITI.paleta" :key="i" :class="{on:pincel===i,borra:!c}" :style="c?{background:c}:{}" :title="c?c:'Borrar'" @click="pincel=i">{{ c?'':'×' }}</button></div>
-    <p class="nota">Clic izquierdo pinta, derecho gira. {{ nPintados }} píxeles pintados en {{ nLienzos }} lienzos (las ventanas, las ruedas y las luces no se pintan).</p>
-    <div class="botones"><button @click="borrarTodo">Borrar todo</button></div>
-   </div>
+   <div v-if="modo==='uno'" class="botones"><button :class="{on:sentado}" @click="sentarse">{{ sentado?'Levantarse':'Sentarse adelante' }}</button></div>
    <label class="chk"><input type="checkbox" v-model="porNivel"> Colores por nivel <span class="tintes"><i style="background:#3ad16b">0</i><i style="background:#f0d53a">1</i><i style="background:#f08a2a">2</i><i style="background:#e0403a">3</i></span></label>
    <ul class="leyenda">
     <li v-if="modo!=='calle'">mide <b>{{ cifras.px.toFixed(0) }} px</b> de alto a <b>{{ cifras.dist.toFixed(1) }} m</b> · nivel <b>{{ cifras.nivel }}</b></li>
@@ -137,6 +113,5 @@ label{display:block;margin:10px 0;font-size:13px;color:#cfc8b8}label b{color:#ff
 .tintes{display:inline-flex;gap:3px;margin-left:4px}.tintes i{font-style:normal;font-size:10px;color:#111;width:16px;text-align:center;border-radius:3px}
 .leyenda{list-style:none;padding:0;margin:10px 0 6px;display:grid;gap:5px;font-size:13px}
 .tabla{width:100%;border-collapse:collapse;font-size:12px;margin:6px 0}.tabla th,.tabla td{padding:2px 4px;text-align:right;border-bottom:1px solid rgba(255,255,255,.08)}.tabla td:first-child,.tabla th:first-child{text-align:left}.tabla tr.on td{color:#ffb547;font-weight:700}
-.paleta{display:grid;grid-template-columns:repeat(8,1fr);gap:4px;margin:6px 0}.paleta button{height:22px;border-radius:5px;border:1px solid rgba(255,255,255,.25);cursor:pointer;color:#fff;font:700 13px system-ui;background:transparent}.paleta button.on{outline:2px solid #ffb547;outline-offset:1px}.nota{font-size:12px;color:#a9a294;margin:4px 0}
 .pie{margin:8px 0 0;color:#8e887c;font-size:12px}.pie a{color:#ffd27a}
 </style>

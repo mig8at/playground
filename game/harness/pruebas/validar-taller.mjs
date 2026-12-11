@@ -46,7 +46,19 @@ try{const p=await nav.abrir('http://localhost:5181/ciudad?lugar=bogota&jugadores
   const ev=(t,pt,el)=>el.dispatchEvent(new PointerEvent(t,{clientX:pt.x,clientY:pt.y,button:0,buttons:t==='pointerup'?0:1,bubbles:true,pointerId:1,pointerType:'mouse'}));
   const a=aPantalla(0),b=aPantalla(1);ev('pointerdown',a,cv);for(let k=1;k<=6;k++)ev('pointermove',{x:a.x+(b.x-a.x)*k/6,y:a.y+(b.y-a.y)*k/6},window);ev('pointerup',b,window);
   const caras=new Set();lz.g.d.forEach((v,i)=>{if(v)caras.add(lz.carta[i]);});out.pinta={total:d.taller.n,caras:caras.size,largo:Math.round(largo/lz.L.px),piel:lz.L.cols+'×'+lz.L.rows,pintables:C.piel.pintables};
-  const tecla=c=>window.dispatchEvent(new KeyboardEvent('keydown',{code:c,bubbles:true}));tecla('Escape');await cuadro();await new Promise(r=>setTimeout(r,600));
+  const tecla=(c,o={})=>window.dispatchEvent(new KeyboardEvent('keydown',{code:c,bubbles:true,...o}));
+  // (LA MISMA DINÁMICA QUE LA OBRA —2026-12-10, Miguel: «funcionaría igual que los edificios y casas»—: el panel de la obra en modo taller
+  // —siete íconos, sin «Publicar», la paleta del carro—; Ctrl+Z / Ctrl+Y; «+ Color» con el hexadecimal agrega a la paleta del carro y lo
+  // pintado con él se guarda con su paleta; G y un clic, el balde llena la cara)
+  {const btns=()=>[...document.querySelectorAll('.obra button')],n1=d.taller.n;
+   out.panel={hay:!!document.querySelector('.obra'),herr:[...document.querySelectorAll('.obra .herr button')].map(b=>b.getAttribute('aria-label')).join(','),publicar:btns().some(b=>/Publicar/.test(b.textContent)),titulo:document.querySelector('.obra .tit span')?.textContent||''};
+   tecla('KeyZ',{ctrlKey:true});await cuadro();const nz=d.taller.n;tecla('KeyY',{ctrlKey:true});await cuadro();out.deshacer={antes:n1,deshecho:nz,rehecho:d.taller.n};
+   btns().find(b=>b.textContent.includes('+ Color'))?.click();await cuadro();const hx=document.querySelector('.obra .hex input');if(hx){hx.value='#123abc';hx.dispatchEvent(new Event('input',{bubbles:true}));}await cuadro();
+   btns().find(b=>b.textContent.includes('Agregar a mi paleta'))?.click();await cuadro();const sel=document.querySelector('.obra .paleta button.on');out.color={elegido:sel?getComputedStyle(sel).backgroundColor:null};
+   const a2=aPantalla(.2),b2=aPantalla(.5);const sube=p=>({x:p.x,y:p.y-18});ev('pointerdown',sube(a2),cv);for(let k=1;k<=6;k++)ev('pointermove',sube({x:a2.x+(b2.x-a2.x)*k/6,y:a2.y+(b2.y-a2.y)*k/6}),window);ev('pointerup',sube(b2),window);await cuadro();
+   await new Promise(r=>setTimeout(r,700));let G={};try{G=JSON.parse(localStorage.getItem('mycity:vehiculos:pintura')||'{}');}catch{}out.color.guardado=String(G['carro:'+x.id]?.carroceria||'').slice(0,200).includes('123abc');
+   tecla('KeyG');await cuadro();const n2=d.taller.n;/* (un punto de la carrocería sin pintar: el primero de estos que cambie algo) */for(const fz of [.65,.4,.8,.3])for(const dy of [-40,-28,25,40]){if(d.taller.n!==n2)break;const pb=aPantalla(fz),q={x:pb.x,y:pb.y+dy};ev('pointerdown',q,cv);ev('pointerup',q,window);await cuadro();}out.balde={antes:n2,despues:d.taller.n,herramienta:d.herramientaTaller?.value};tecla('KeyB');}
+  tecla('Escape');await cuadro();await new Promise(r=>setTimeout(r,600));
   out.sale={taller:!!d.taller,mundo:d.scene.children.includes(d.mundo.group),corrida:!!d.camera.view?.enabled};
   let guardado={};try{guardado=JSON.parse(localStorage.getItem('mycity:vehiculos:pintura')||'{}');}catch{}const clave='carro:'+x.id;out.guarda={clave:guardado[clave]?clave:null,lienzos:guardado[clave]?Object.keys(guardado[clave]):[]};
   const e=d.calcasCiudad.get(clave);out.calle={hay:!!e,textura:!!e?.c.lienzos[0]?.malla.material.map,enLaEscena:!!e?.c.group.parent?.parent,separado:e?+Math.hypot(e.c.group.position.x-x.x,e.c.group.position.z-x.z).toFixed(3):null};}}}
@@ -59,6 +71,10 @@ if(r.abre?.sinCarro)fallas.push('no hay un carro tuyo para probar el taller');el
  const P=r.pinta;if(P.total<P.largo*.6*2)fallas.push(`el trazo de punta a punta pintó ${P.total} píxeles (largo ${P.largo}, pincel de 4): el puntero no pinta o deja huecos`);if(P.caras!==1)fallas.push(`el trazo pintó en ${P.caras} caras de la piel: el pincel salta de una cara a otra`);
  const S=r.sale;if(S.taller)fallas.push('Esc no sale del taller');if(!S.mundo)fallas.push('al salir la ciudad no vuelve a la escena');if(S.corrida)fallas.push('al salir la vista sigue corrida');
  if(!r.guarda.clave||!r.guarda.lienzos.includes('carroceria'))fallas.push('lo pintado no queda guardado por la placa de tu carro');
+ {const Q=r.panel||{};if(!Q.hay)fallas.push('el taller no usa el panel de la obra');else{if(Q.herr!=='Lápiz,Borrador,Balde,Girar,Deshacer,Rehacer,Cuadrícula')fallas.push(`el panel del taller no tiene las herramientas de la obra (${Q.herr})`);if(Q.publicar)fallas.push('el panel del taller tiene «Publicar»');if(!/Paleta del carro/.test(Q.titulo))fallas.push(`la paleta no dice que es del carro (${Q.titulo})`);}
+  const D=r.deshacer||{};if(!(D.deshecho<D.antes&&D.rehecho===D.antes))fallas.push(`Ctrl+Z / Ctrl+Y no deshacen y rehacen el trazo (${JSON.stringify(D)})`);
+  const K=r.color||{};if(K.elegido!=='rgb(18, 58, 188)')fallas.push(`«+ Color» con #123abc no lo agrega ni lo elige en la paleta del carro (${K.elegido})`);if(!K.guardado)fallas.push('lo pintado con el color nuevo no se guarda con la paleta del carro');
+  const B2=r.balde||{};if(!(B2.despues-B2.antes>1000))fallas.push(`la G y un clic no llenan con el balde (${JSON.stringify(B2)})`);}
  const K=r.calle;if(!K?.hay)fallas.push('en la calle tu carro no lleva lo pintado');else{if(!K.textura)fallas.push('la calcomanía perdió su textura');if(!K.enLaEscena)fallas.push('la calcomanía no está en la escena');if(K.separado>.01)fallas.push(`la calcomanía no está sobre tu carro (${K.separado} m)`);}}
 {const A=r.adentro||{};for(const [k,o] of Object.entries({apto:'apartamento',local:'local',casa:'casa'})){const C=A[k];if(!C||C.sinLugar){fallas.push(`no hay un ${o} para probar los interiores`);continue;}
   const e=C.espera,bien=C.tipo==='depto'&&C.D&&(e.unidad!=null?C.D.unidad===e.unidad:e.casa!=null?C.D.casa===e.casa:C.D.cuarto===e.cuarto&&C.D.lote===e.lote);if(!bien)fallas.push(`adentro del ${o}, Mayús marca otra cosa (${C.tipo} ${JSON.stringify(C.D)})`);

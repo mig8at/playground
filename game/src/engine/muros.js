@@ -117,7 +117,7 @@ export function paredesDeFachada(L,lado){const F=muroExterior(L,lado),px=GRAFITI
   // (2026-11-24, Miguel: «más espacio para el pixel art… paredes libres útiles»): en un departamento abierto no hay tabiques entre
   // sus zonas —duplex.js—: su frente se corta sólo en los bordes de la UNIDAD (hasta el 2026-11-24 también en cada vano: ver abajo)
   const abiertoEn=q=>q.unit!=null&&q.abierto,tocaF=q=>horiz?(Math.abs(q.y-linea)<.3||Math.abs(q.y+q.h-linea)<.3):(Math.abs(q.x-linea)<.3||Math.abs(q.x+q.w-linea)<.3);
-  const aU=t=>{const u=inv?F.ancho-t:t;return u>0&&u<F.ancho?Math.round(u/px)*px:null;},unidades=new Map();
+  const aU=t=>{const u=inv?F.ancho-t:t;return u>0&&u<F.ancho?Math.round(u/GRAFITI.celda)*GRAFITI.celda:null;},unidades=new Map();
   for(const q of [...(lv.rooms||[]),...(lv.corridor||[]),...(lv.core?[lv.core]:[])]){if(q.x==null||q.w==null)continue;if(!tocaF(q))continue;
    if(abiertoEn(q)){const ts=horiz?[q.x-r.x,q.x+q.w-r.x]:[q.y-r.y,q.y+q.h-r.y],U=unidades.get(q.unit)||{a:1e9,b:-1e9};U.a=Math.min(U.a,...ts);U.b=Math.max(U.b,...ts);unidades.set(q.unit,U);continue;}
    for(const t of horiz?[q.x-r.x,q.x+q.w-r.x]:[q.y-r.y,q.y+q.h-r.y]){const u=aU(t);if(u!=null)cortes.add(u);}}

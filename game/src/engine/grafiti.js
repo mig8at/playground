@@ -3,8 +3,8 @@
 // exteriores como interiores, para que las personas puedan decorar sus apartamentos o casas; y la grilla, más densa»).
 //
 // Un MURO (engine/muros.js) es un rectángulo de `ancho` × `alto` metros con sus HUECOS (las ventanas y las puertas, con
-// su marco). Acá se vuelve una GRILLA de píxeles de GRAFITI.px de lado (5 cm: un piso de 3 m son 60 píxeles de alto), los
-// que entran enteros, centrados. Se puede pintar todo píxel cuyo centro no cae en un hueco. No dibuja ni guarda: da las
+// su marco). Acá se vuelve una GRILLA de píxeles de GRAFITI.px de lado (1 cm desde el 2026-12-10: un piso de 3 m son 300 píxeles de
+// alto; antes 5 cm), los que entran enteros en las CELDAS de GRAFITI.celda (5 cm), centrados. Se puede pintar todo píxel cuyo centro no cae en un hueco. No dibuja ni guarda: da las
 // cuentas, para que el editor del plano 2D, el 3D y un servidor que reciba lo que pinta alguien usen lo mismo.
 //   Un grafiti: {cols, rows, d}: d es un Uint8Array con un número por píxel, de izquierda a derecha y de ARRIBA hacia
 //   abajo; 0 es sin pintar y 1…15, el color de ese lugar de la PALETA. Para guardarlo o mandarlo: aTexto / deTexto (por
@@ -12,14 +12,26 @@
 // (marco: lo que se aparta de un hueco; 2026-11-24, «que la grilla vaya hasta el borde del marco»: medio píxel —antes 8 cm, encima del
 // cerco que ya traía el hueco—: un píxel se pinta si cae entero fuera del hueco, sin tocar el marco de la ventana)
 import {PALETA} from './medidas.js';
-export const GRAFITI={px:.05,marco:.025,paleta:[null,'#16181b','#ffffff','#e2433b','#f07f2c','#f2c230','#2f9e6b','#3fb6c4','#2f6fbf','#6a3fa0','#c2408a','#8a5a3a','#9aa3a8','#5d6266','#9ed27a','#f4c7c3',
+// LA DENSIDAD (2026-12-10, Miguel: «para apreciar el pixel art toca desde lejos… la gente va a caminar por la carretera… la densidad de píxel
+// deberíamos aumentarla a un centímetro… si alguien quiere hacer estilo pixel art, pues aumenta el grosor del lápiz»): el píxel es de 1 cm
+// (px) dentro de la CELDA de 5 cm (celda), que sigue siendo la de antes: lo que entra de un muro y a dónde se redondean sus cortes —y por eso
+// su huella— no cambian, y lo pintado a 5 cm pasa a 1 cm sin ambigüedad: cada píxel viejo, un cuadro de 5 × 5 (ampliar; el servidor lo hace
+// solo al abrir su base —servidor/pintura.mjs, DENSIDAD—).
+export const GRAFITI={px:.01,celda:.05,marco:.005,paleta:[null,'#16181b','#ffffff','#e2433b','#f07f2c','#f2c230','#2f9e6b','#3fb6c4','#2f6fbf','#6a3fa0','#c2408a','#8a5a3a','#9aa3a8','#5d6266','#9ed27a','#f4c7c3',
  // LOS COLORES DE LA CIUDAD (2026-11-28, Miguel: sí al gotero del mundo): las 13 paredes y lo fijo —marcos, madera, techos— de PALETA
  // (medidas.js), para pintar con el color de lo que hay —tapar, empalmar con la pared, camuflar—. Van al final: lo ya pintado conserva sus
  // números. 32 lugares en total, uno por dígito de base 32 (aTexto).
  ...Object.values(PALETA.pared).map(p=>p[1]),PALETA.fijo.marco,PALETA.fijo.puerta,PALETA.fijo.techo]};
 
 // La grilla de un muro: cuántos píxeles tiene y lo que sobra a cada lado (du, dy), en metros.
-export function lienzoDe(m){const px=GRAFITI.px,cols=Math.floor(m.ancho/px+1e-6),rows=Math.floor(m.alto/px+1e-6);return {cols,rows,px,du:(m.ancho-cols*px)/2,dy:(m.alto-rows*px)/2};}
+// (las celdas que entran enteras, y cada una partida en POR × POR píxeles)
+export const POR=Math.round(GRAFITI.celda/GRAFITI.px);
+export function lienzoDe(m){const px=GRAFITI.px,ce=GRAFITI.celda,cc=Math.floor(m.ancho/ce+1e-6),cr=Math.floor(m.alto/ce+1e-6);return {cols:cc*POR,rows:cr*POR,px,du:(m.ancho-cc*ce)/2,dy:(m.alto-cr*ce)/2};}
+// Lo pintado a otra densidad, k veces más fino: cada píxel, un cuadro de k × k (la grilla, el texto con su paleta, o RGBA).
+export function ampliar(g,k){if(!(k>1))return g;const out=vacio(g.cols*k,g.rows*k);for(let f=0;f<g.rows;f++){const fila=g.d.subarray(f*g.cols,(f+1)*g.cols),o=f*k*out.cols;for(let c=0;c<g.cols;c++){const v=fila[c];if(v)for(let x=0;x<k;x++)out.d[o+c*k+x]=v;}for(let y=1;y<k;y++)out.d.copyWithin(o+y*out.cols,o,o+out.cols);}return out;}
+export function ampliarTexto(t,cols,rows,k){const g=deTexto(t,cols,rows);if(!g)return null;const pal=paletaDeTexto(t);return {cols:cols*k,rows:rows*k,t:aTexto(ampliar(g,k),pal===GRAFITI.paleta?null:pal)};}
+export function ampliarRGBA(rgba,cols,rows,k){const C=cols*k,out=new Uint8Array(C*rows*k*4),v=new Uint32Array(rgba.buffer.slice(rgba.byteOffset,rgba.byteOffset+rgba.length)),o32=new Uint32Array(out.buffer);
+ for(let f=0;f<rows;f++){const o=f*k*C;for(let c=0;c<cols;c++){const x=v[f*cols+c];if(x)for(let i=0;i<k;i++)o32[o+c*k+i]=x;}for(let y=1;y<k;y++)o32.copyWithin(o+y*C,o,o+C);}return {cols:C,rows:rows*k,rgba:out};}
 export const vacio=(cols,rows)=>({cols,rows,d:new Uint8Array(cols*rows)});
 // El centro de un píxel, en metros del muro (u desde su borde izquierdo, y desde abajo).
 export const centroDe=(L,c,f)=>({u:L.du+(c+.5)*L.px,y:L.dy+(L.rows-1-f+.5)*L.px});

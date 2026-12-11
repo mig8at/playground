@@ -24,7 +24,7 @@ const googleDe=()=>{let id=process.env.MYCITY_GOOGLE_CLIENT_ID||'';if(!id)try{id
  return id?{clientId:id}:process.env.MYCITY_GOOGLE_SIMULADO==='1'?googleSimulado():null;};
 
 // crearServidor({dist, rutas}) → un http.Server (sin escuchar): lo usa también la prueba (harness/pruebas/validar-produccion.mjs)
-export function crearServidor({dist=path.join(RAIZ,'dist'),rutas=crearRutas({raiz:RAIZ,cargar:p=>import(pathToFileURL(path.join(RAIZ,p)).href),google:googleDe})}={}){
+export function crearServidor({dist=path.join(RAIZ,'dist'),rutas=crearRutas({raiz:RAIZ,cargar:p=>import(pathToFileURL(path.join(RAIZ,p)).href),google:googleDe,pagos:process.env.MYCITY_PAGOS_SIMULADO==='1'?{simulado:true}:null/* (en producción no se venden monedas mientras no haya un medio de pago de verdad; el simulado, sólo si se pide) */})}={}){
  const DIST=path.resolve(dist),INDICE=path.join(DIST,'index.html');
  const archivo=(res,f,cache)=>{const st=statSync(f);res.writeHead(200,{'Content-Type':TIPOS[path.extname(f).toLowerCase()]||'application/octet-stream','Content-Length':st.size,'Cache-Control':cache});createReadStream(f).pipe(res);};
  const estatico=(req,res)=>{if(req.method!=='GET'&&req.method!=='HEAD'){res.statusCode=405;res.end();return;}

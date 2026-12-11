@@ -7,10 +7,18 @@
 //    selecciona el color que quiere, o el hexadecimal, y agregarlo a la paleta»): los colores de este mural (paleta, hasta 31); el selector
 //    —un cuadro de saturación y brillo, la barra del matiz y el hexadecimal— agrega uno, cambia el elegido o lo quita (colores: las
 //    funciones de la obra: agregar, cambiar, quitar, usado). Lo que se agrega queda también como «mi paleta» (lib/miPaleta.js).
-//  · LA PUNTA: un cuadrado con su tamaño en píxeles de 5 cm (grosor), con el deslizador; sobre la pared, con [ y ] o Alt + la rueda.
+//  · LA PUNTA: un cuadrado con su tamaño en píxeles de 1 cm desde el 2026-12-10 (grosor; antes de 5 cm), con el deslizador; sobre la pared, con [ y ] o Alt + la rueda.
 import {ref,computed,watch} from 'vue';
-const props=defineProps({obra:{type:Object,required:true},pincel:{type:Number,default:3},grosor:{type:Number,default:1},herramienta:{type:String,default:'lapiz'},paleta:{type:Array,default:()=>[]},colores:{type:Object,default:null},tamanoMax:{type:Number,default:64}});
-const emit=defineEmits(['update:pincel','update:grosor','update:herramienta','deshacer','rehacer','borrar','grilla','listo','publicar']);
+import {GRAFITI} from '../engine/grafiti.js';
+import {dinero} from '../engine/moneda.js';
+// (EL CUPO DE BALDOSAS —2026-12-10, engine/cupo.js—: obra.baldosas = {obra, usadas, cupo, precio, saldo}: cuántas usa esta obra, cuántas
+// con lo suyo ya publicado, de cuántas; si se pasa, cuántas faltan y el botón para comprarlas; si no, una más)
+const B=computed(()=>props.obra?.baldosas||null),faltan=computed(()=>B.value?.cupo!=null?Math.max(0,B.value.usadas-B.value.cupo):0),aComprar=computed(()=>Math.max(1,faltan.value));
+const props=defineProps({obra:{type:Object,required:true},pincel:{type:Number,default:3},grosor:{type:Number,default:1},herramienta:{type:String,default:'lapiz'},paleta:{type:Array,default:()=>[]},colores:{type:Object,default:null},tamanoMax:{type:Number,default:64},modo:{type:String,default:'obra'}});
+// (modo 'taller' —2026-12-10, Miguel: «la misma dinámica»—: el mismo panel para pintar tu carro —views/demo/taller.js—: la paleta es la del
+// carro, sin «Publicar» —lo del carro se guarda en este navegador— ni paredes)
+const esTaller=computed(()=>props.modo==='taller');
+const emit=defineEmits(['update:pincel','update:grosor','update:herramienta','deshacer','rehacer','borrar','grilla','listo','publicar','comprar']);
 const HERR=[['lapiz','Lápiz','B'],['borrador','Borrador','E'],['balde','Balde','G'],['mano','Girar','H']];
 // (los íconos —2026-12-10, Miguel: «usa mejor iconos, eso para aprovechar el espacio»—: trazos de 24×24, con el nombre en el título)
 const ICONO={lapiz:'M4 20l1.2-4.6L15.8 4.8a2 2 0 0 1 2.8 0l.6.6a2 2 0 0 1 0 2.8L8.6 18.8zM13.5 7l3.5 3.5',
@@ -37,15 +45,17 @@ const bajar=e=>{arrastra=true;cuadro.value.setPointerCapture?.(e.pointerId);enCu
 function agregar(){const r=props.colores?.agregar(actual.value);aviso.value=r?.ok?(r.ya?'Ya estaba en la paleta: elegido.':''):(r?.razon||'');}
 function cambiar(){if(!(props.pincel>0))return;const r=props.colores?.cambiar(props.pincel,actual.value);aviso.value=r?.ok?'':'No se pudo cambiar.';}
 function quitar(){if(!(props.pincel>0))return;const r=props.colores?.quitar(props.pincel);aviso.value=r?.ok?'':(r?.razon||'No se pudo quitar.');}
+const medida=computed(()=>{const cm=props.grosor*GRAFITI.px*100;return cm>=100?(cm/100).toLocaleString('es-CO',{maximumFractionDigits:2})+' m':Math.round(cm*10)/10+' cm';});
 const cuantos=computed(()=>Math.max(0,props.paleta.length-1));
 </script>
 
 <template>
  <aside class="obra" aria-label="Pintar sobre el 3D"><div class="cab"><b>{{ obra.nombre[0].toUpperCase()+obra.nombre.slice(1) }}</b>
-   <p>Pinta encima: clic o arrastra sobre una pared. La rueda acerca hacia el ratón; fuera de la pared, o con el botón derecho, se gira.</p></div>
+   <p v-if="esTaller">Pinta encima: clic o arrastra sobre la carrocería; las ventanas, las ruedas y las luces no se pintan. Fuera del carro, o con la mano, se gira.</p>
+   <p v-else>Pinta encima: clic o arrastra sobre una pared. La rueda acerca hacia el ratón; fuera de la pared, o con el botón derecho, se gira.</p></div>
   <div class="herr"><button v-for="[id,t,k] in HERR" :key="id" :class="{on:herramienta===id}" :title="t+' ('+k+')'" :aria-label="t" @click="$emit('update:herramienta',id)"><svg viewBox="0 0 24 24"><path :d="ICONO[id]"/></svg></button>
    <i class="sep"></i><button :disabled="!obra.deshacer" title="Deshacer (Ctrl+Z)" aria-label="Deshacer" @click="$emit('deshacer')"><svg viewBox="0 0 24 24"><path :d="ICONO.deshacer"/></svg></button><button :disabled="!obra.rehacer" title="Rehacer (Ctrl+Y)" aria-label="Rehacer" @click="$emit('rehacer')"><svg viewBox="0 0 24 24"><path :d="ICONO.rehacer"/></svg></button><button :class="{on:obra.grilla}" title="Cuadrícula (#)" aria-label="Cuadrícula" @click="$emit('grilla')"><svg viewBox="0 0 24 24"><path :d="ICONO.grilla"/></svg></button></div>
-  <div class="tit"><span>Paleta del mural · {{ cuantos }}/31</span><button class="mas" :class="{on:abierto}" title="Elegir un color: el cuadro, la barra o el hexadecimal" @click="abrir">{{ abierto?'Cerrar':'+ Color' }}</button></div>
+  <div class="tit"><span>Paleta del {{ esTaller?'carro':'mural' }} · {{ cuantos }}/31</span><button class="mas" :class="{on:abierto}" title="Elegir un color: el cuadro, la barra o el hexadecimal" @click="abrir">{{ abierto?'Cerrar':'+ Color' }}</button></div>
   <div class="paleta"><button v-for="(c,i) in paleta" v-show="i>0&&c" :key="i+c" :class="{on:pincel===i}" :style="{background:c}" :title="c" @click="elegir(i)"></button></div>
   <div v-if="abierto" class="selector">
    <div ref="cuadro" class="cuadro" :style="{background:`linear-gradient(to top,#000,transparent),linear-gradient(to right,#fff,hsl(${h}deg 100% 50%))`}" @pointerdown="bajar" @pointermove="mover" @pointerup="soltar">
@@ -56,11 +66,13 @@ const cuantos=computed(()=>Math.max(0,props.paleta.length-1));
    <div class="fila"><button :disabled="!(pincel>0)" title="El elegido pasa a este color; lo pintado con él también cambia" @click="cambiar">Cambiar el elegido</button><button :disabled="!(pincel>0)||cuantos<2" title="Sólo si no está pintado" @click="quitar">Quitar el elegido</button></div>
    <small v-if="aviso" class="aviso">{{ aviso }}</small>
   </div>
-  <div class="tit"><span>Punta</span><small>{{ grosor }} px · {{ grosor*5 }} cm · [ ] o Alt + rueda</small></div>
+  <div class="tit"><span>Punta</span><small>{{ grosor }} px · {{ medida }} · [ ] o Alt + rueda</small></div>
   <input class="tamano" type="range" min="1" :max="tamanoMax" :value="grosor" aria-label="Tamaño de la punta" @input="$emit('update:grosor',+$event.target.value)">
-  <small class="cuenta">{{ obra.paredes }} {{ obra.paredes===1?'pared':'paredes' }} · {{ obra.n.toLocaleString('es-CO') }} píxeles pintados<template v-if="obra.estado"> · {{ obra.estado }}</template></small>
+  <small class="cuenta"><template v-if="!esTaller">{{ obra.paredes }} {{ obra.paredes===1?'pared':'paredes' }} · </template>{{ obra.n.toLocaleString('es-CO') }} píxeles pintados<template v-if="obra.estado"> · {{ obra.estado }}</template></small>
+  <div v-if="B" class="cupo" :class="{pasa:faltan>0}"><span>Baldosas: <b>{{ B.usadas }}</b><template v-if="B.cupo!=null"> de {{ B.cupo }}</template><small v-if="B.obra!==B.usadas"> ({{ B.obra }} de esta obra)</small></span>
+   <button v-if="B.cupo!=null&&B.precio" :title="`Cada baldosa de más cuesta ${dinero(B.precio)}`+(B.saldo!=null?` · tienes ${dinero(B.saldo)}`:'')" @click="$emit('comprar',aComprar)">{{ faltan>0?`Comprar ${aComprar}`:'Comprar 1 más' }} · {{ dinero(aComprar*B.precio) }}</button></div>
   <div class="fila"><button :disabled="!obra.n" @click="$emit('borrar')">Borrar todo</button></div>
-  <div class="botones"><button :disabled="!obra.n" @click="$emit('publicar')">Publicar</button><button class="si" @click="$emit('listo')">Listo</button></div></aside>
+  <div class="botones"><button v-if="!esTaller" :disabled="!obra.n" @click="$emit('publicar')">Publicar</button><button class="si" @click="$emit('listo')">Listo</button></div></aside>
 </template>
 
 <style scoped>
@@ -83,5 +95,6 @@ const cuantos=computed(()=>Math.max(0,props.paleta.length-1));
 .obra .tamano{width:100%;accent-color:#2ee88a}
 .obra .fila{display:flex;gap:6px}.obra .fila button{flex:1}
 .obra .cuenta{font-size:12px;color:var(--tx3)}
+.obra .cupo{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:12px;color:var(--tx2);padding:6px 8px;border:1px solid rgba(255,64,64,.35);border-radius:8px;background:rgba(255,64,64,.06)}.obra .cupo small{color:var(--tx3)}.obra .cupo button{padding:4px 8px;font-size:12px}.obra .cupo.pasa{border-color:#ff4040;background:rgba(255,64,64,.16)}.obra .cupo.pasa b{color:#ff8a8a}
 .obra .botones{display:flex;gap:8px}.obra .botones button{flex:1;border-radius:9px;padding:8px;font-size:14px}.obra .botones .si,.obra .selector .si{background:#2ee88a;color:#0f2a1d;border-color:#2ee88a}
 </style>

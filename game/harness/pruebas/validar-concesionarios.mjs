@@ -38,7 +38,7 @@ for(let s=S0;s<S0+N;s++){for(const parks of [false,true]){const bp0=generateBlue
   // distinta a cada uno, no deja pasar el límite del jugador, ni sin plata, ni un modelo o un color que no existe; cuando se acaban las placas, no vende)
   const Cc=claveCiudad(s,3),Bs=abrir(':memory:',{plano:c=>c===Cc?{bp:bp0,paredes:new Map()}:null}),compra=(u,ref,color)=>Bs.carro({ciudad:Cc,usuario:u,ref,color});
   const a=compra('ana','brio-rayo','rojo'),b=compra('ana','tamba-uno','azul'),c2=compra('ana','tamba-uno','rojo'),pobre=compra('beto','condor-s','negro'),pobre2=compra('beto','condor-s','negro');
-  if(!a.ok||!b.ok||Bs.murales(Cc,'ana').saldo!==MONEDA.inicial-52000-15500)falla('la compra del servidor no cobra bien',{semilla:s,a,b,saldo:Bs.murales(Cc,'ana').saldo});
+  if(!a.ok||!b.ok||Bs.murales(Cc,'ana').saldo!==MONEDA.inicial+MONEDA.diaria-52000-15500)/* (con las monedas del día —2026-12-10—: se gastan primero) */falla('la compra del servidor no cobra bien',{semilla:s,a,b,saldo:Bs.murales(Cc,'ana').saldo});
   if(a.placa===b.placa||!/^[A-Z]{3}\d{3}$/.test(a.placa||''))falla('las placas no son distintas o no tienen la forma',{semilla:s,a:a.placa,b:b.placa});
   if(c2.ok||!/límite/.test(c2.razon||''))falla('se pasó del límite de carros por jugador',{semilla:s,c2});if(pobre2.ok&&MONEDA.inicial-58000<58000)falla('deja comprar un carro sin plata',{semilla:s,pobre2,saldo:Bs.murales(Cc,'beto').saldo});
   if(compra('caro','no-existe','rojo').ok||compra('caro','brio-rayo','fucsia').ok)falla('deja comprar un modelo o un color que no existe',{semilla:s});
