@@ -185,6 +185,18 @@ $('newPerson').onclick = async () => {
   try { await freshPerson(); say(''); }
   catch (e) { say(`No pude armar otra persona: ${e.message}`, 'bad'); }
 };
+// Copiar la persona: los campos de arriba, una línea por dato, para pegarlos donde haga falta (sigue andando con la persona
+// bloqueada por una solicitud en curso: son los datos de esa solicitud).
+const PERSON_LABELS = { doc: 'Cédula', firstName: 'Nombre', lastName: 'Apellido', phone: 'Celular', email: 'Correo', amount: 'Monto', issueDate: 'Expedición' };
+$('personCopy').onclick = async () => {
+  const text = PERSON.map((k) => [PERSON_LABELS[k], $(k).value.trim()]).filter(([, v]) => v).map(([l, v]) => `${l}: ${v}`).join('\n');
+  if (!text) { say('No hay datos de la persona para copiar.', 'warn'); return; }
+  try {
+    await navigator.clipboard.writeText(text);
+    const b = $('personCopy'); b.textContent = '✓';
+    setTimeout(() => { b.textContent = '⧉'; }, 1200);
+  } catch (e) { say(`No pude copiar: ${e.message}`, 'bad'); }
+};
 // NUEVA SOLICITUD: persona nueva (cédula, celular y correo sin cliente activo), centrales dictadas y la pestaña al inicio del
 // flujo con el monto. No da de baja ni borra a nadie: el cliente y la solicitud anteriores quedan en la base.
 $('ready').onclick = async () => {

@@ -32,6 +32,7 @@ button:disabled { opacity: .5; cursor: default }
 .otp span { font: 600 18px/1 ui-monospace, monospace; letter-spacing: 2px }
 .otp button.icon { margin-left: 0 }
 .otp button.icon:first-of-type { margin-left: auto }
+header button.icon + button.icon { margin-left: 0 }
 .req { font-size: 12px; color: var(--fg2) }
 .req .row { display: flex; justify-content: space-between; gap: 8px; padding: 2px 0 }
 .req ul { margin: 6px 0 0; padding-left: 16px }
