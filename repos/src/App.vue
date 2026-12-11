@@ -45,6 +45,7 @@
         <span class="aux-title" :title="changesTip">{{ changes ? changesTitle : 'Cambios' }}</span>
         <span v-if="changes?.files?.length" class="aux-stat mono" :title="`${changes.files.length} archivos`"><span class="plus">+{{ changes.add }}</span> <span class="minus">−{{ changes.del }}</span></span>
         <div class="region-actions">
+          <button v-if="viewPR" type="button" class="region-action" :class="{ danger: closeAsk }" :disabled="closing" :title="`Cerrar el PR #${viewPR.number} sin borrar la rama: primero pregunta, cierra con el segundo toque`" :aria-label="`Cerrar el PR #${viewPR.number}`" @click="askClose"><span class="ui-icon" data-icon="ban" aria-hidden="true"></span></button>
           <button v-if="canDelete" type="button" class="region-action" :class="{ danger: delPlan }" :disabled="deleting" :title="`Borrar ${changes.branch}: primero dice qué borra, y borra con el segundo toque`" :aria-label="`Borrar ${changes.branch}`" @click="askDelete"><span class="ui-icon" data-icon="trash" aria-hidden="true"></span></button>
           <button type="button" class="region-action" :aria-pressed="onlyChanged" :title="onlyChanged ? 'Ver todo el árbol del repo' : 'Ver sólo lo que cambió'" aria-label="Sólo lo que cambió" @click="toggleOnlyChanged"><span class="ui-icon" data-icon="collapse" aria-hidden="true"></span></button>
           <button type="button" class="region-action" :disabled="changesLoading" title="Volver a leer los cambios" aria-label="Volver a leer los cambios" @click="loadChanges(true)"><span class="ui-icon" :class="{ spin: changesLoading }" data-icon="refresh" aria-hidden="true"></span></button>
@@ -52,8 +53,15 @@
       </div>
       <!-- La caneca pregunta en la línea antes de borrar (Miguel, 2026-12-10): qué se va a borrar y si se pierde algo
            que main no tiene. Borra con «Borrar» o con un segundo toque a la caneca. -->
-      <div v-if="delPlan || delNote" class="aux-confirm" :class="{ warn: delPlan && !delPlan.in_main }" role="status">
-        <template v-if="delPlan">
+      <div v-if="delPlan || closeAsk || delNote" class="aux-confirm" :class="{ warn: delPlan && !delPlan.in_main }" role="status">
+        <template v-if="closeAsk && viewPR">
+          <span class="aux-confirm-text">Cerrar el PR #{{ viewPR.number }} → {{ viewPR.base }}: {{ viewPR.title }}. La rama queda, acá y en GitHub; borrarla es la caneca.</span>
+          <span class="aux-confirm-actions">
+            <button type="button" class="btn btn-sm btn-destructive" :disabled="closing" @click="doClose">{{ closing ? 'Cerrando…' : 'Cerrar PR' }}</button>
+            <button type="button" class="btn btn-sm btn-outline" :disabled="closing" @click="closeAsk = false">Cancelar</button>
+          </span>
+        </template>
+        <template v-else-if="delPlan">
           <span class="aux-confirm-text">{{ delText }}</span>
           <span class="aux-confirm-actions">
             <button type="button" class="btn btn-sm btn-destructive" :disabled="deleting" @click="doDelete">{{ deleting ? 'Borrando…' : 'Borrar' }}</button>
@@ -317,10 +325,36 @@ const delText = computed(() => {
   const lost = p.in_main ? 'Todo lo suyo ya está en main.' : `⚠ Tiene cambios que no están en main (${p.own} ${p.own === 1 ? 'commit propio' : 'commits propios'}): quedan sólo en el respaldo.`
   return `Borrar ${p.branch}: ${list}. ${lost}`
 })
+/* El círculo tachado, antes de la caneca (Miguel, 2026-12-10: «si está como PR abierto, el circulito tachado para
+ * cancelar el PR antes de borrar la rama»): cierra tu PR abierto de esa rama y la deja. Pregunta en la misma línea. */
+const viewPR = computed(() => (viewRepo.value?.prs || []).find((pr) => pr.head === view.value.branch) || null)
+const closeAsk = ref(false)
+const closing = ref(false)
+function askClose() {
+  if (closeAsk.value) return doClose()
+  delPlan.value = null
+  delNote.value = ''
+  closeAsk.value = true
+}
+async function doClose() {
+  const pr = viewPR.value
+  if (!pr || closing.value) return
+  closing.value = true
+  try {
+    const r = await fetch('/api/pr/close', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Repos': '1' }, body: JSON.stringify({ path: view.value.path, branch: view.value.branch }) })
+    const d = await r.json()
+    if (!r.ok) throw new Error(d.error || r.status)
+    closeAsk.value = false
+    note(`PR #${pr.number} cerrado; la rama queda.`)
+    await load(true)
+  } catch (e) { closeAsk.value = false; note(`No se pudo cerrar el PR #${pr.number}: ${e.message}`) } finally { closing.value = false }
+}
+
 // Otra rama u otro repo: la pregunta pendiente ya no es de lo que se ve.
-watch(() => `${view.value.path}|${view.value.branch}`, () => { delPlan.value = null })
+watch(() => `${view.value.path}|${view.value.branch}`, () => { delPlan.value = null; closeAsk.value = false })
 async function askDelete() {
   if (delPlan.value) return doDelete()
+  closeAsk.value = false
   const { path, branch } = view.value
   try {
     const r = await fetch(`/api/branch?path=${encodeURIComponent(path)}&branch=${encodeURIComponent(branch)}`)

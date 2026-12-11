@@ -1,6 +1,7 @@
 package main
 
 import (
+	"context"
 	"strings"
 	"testing"
 )
@@ -36,5 +37,27 @@ func TestApplyPRs(t *testing.T) {
 	}
 	if repos[4].PRCount != 0 || len(repos[4].PRs) != 0 {
 		t.Fatalf("my-tools tomó PRs de otro repo: %+v", repos[4])
+	}
+}
+
+// TestClosePR: el círculo tachado cierra sólo el PR de esa rama, en Creditop-SAS, y no toca nada más.
+func TestClosePR(t *testing.T) {
+	prs := []PR{{Number: 3, Head: "feat/a"}, {Number: 4, Head: "feat/b"}}
+	if _, ok := openPRFor(prs, "feat/c"); ok {
+		t.Fatal("feat/c no tiene PR")
+	}
+	pr, _ := openPRFor(prs, "feat/b")
+	var calls []string
+	orig := ghRun
+	ghRun = func(_ context.Context, args ...string) error {
+		calls = append(calls, strings.Join(args, " "))
+		return nil
+	}
+	defer func() { ghRun = orig }()
+	if err := closePR(context.Background(), "git@github.com:Creditop-SAS/demo.git", pr); err != nil || len(calls) != 1 || calls[0] != "pr close 4 -R creditop-sas/demo" {
+		t.Fatalf("cerrar: %v %v", err, calls)
+	}
+	if err := closePR(context.Background(), "git@github.com:mig8at/playground.git", pr); err == nil || len(calls) != 1 {
+		t.Fatal("fuera de Creditop-SAS no se cierra")
 	}
 }

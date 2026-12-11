@@ -3,10 +3,12 @@ package main
 import (
 	"context"
 	"encoding/json"
+	"fmt"
 	"os"
 	"os/exec"
 	"path/filepath"
 	"sort"
+	"strconv"
 	"strings"
 	"sync"
 	"time"
@@ -374,4 +376,24 @@ func applyPRs(repos []Repo, snap prSnapshot) {
 		}
 		return strings.ToLower(a.Name) < strings.ToLower(b.Name)
 	})
+}
+
+// openPRFor: tu PR abierto cuya rama es branch (los abiertos son sólo los tuyos: la consulta es author:@me).
+func openPRFor(prs []PR, branch string) (PR, bool) {
+	for _, pr := range prs {
+		if pr.Head == branch {
+			return pr, true
+		}
+	}
+	return PR{}, false
+}
+
+// closePR: cierra un PR tuyo sin tocar su rama (Miguel, 2026-12-10: «el circulito tachado, para cancelar el PR antes
+// de borrar la rama»). La rama, la local y la de GitHub, quedan: borrarla es la caneca.
+func closePR(ctx context.Context, remote string, pr PR) error {
+	repo := prKey(remote)
+	if repo == "" {
+		return fmt.Errorf("not a Creditop-SAS repo")
+	}
+	return ghRun(ctx, "pr", "close", strconv.Itoa(pr.Number), "-R", prOwner+"/"+repo)
 }

@@ -44,6 +44,7 @@ Write:
   repos prune [<repo>…] [--apply]       your branches whose content is already in main: lists the local branch, the
                                         GitHub branch and the open PR it would delete; --apply deletes them (backup
                                         first). Run "repos fetch" before, so main is current
+  repos close <repo> <branch> [--apply]  close your open PR of that branch; the branch stays. Shows it; --apply closes
   repos delete <repo> <branch> [--apply] one branch of yours, in main or not: its local branch, its GitHub branch and
                                         its open PR (closed). Shows what it would delete; --apply deletes (backup first)
 
@@ -189,6 +190,11 @@ func runCLI(cmd string, args []string, asJSON bool) (cliOut, error) {
 		return cliUpdate(ctx, pos[0])
 	case "prune":
 		return cliPrune(ctx, pos, flags["apply"] != "")
+	case "close":
+		if len(pos) != 2 {
+			return cliOut{}, usage("close takes a repo and a branch")
+		}
+		return cliClose(ctx, pos[0], pos[1], flags["apply"] != "")
 	case "delete":
 		if len(pos) != 2 {
 			return cliOut{}, usage("delete takes a repo and a branch")
@@ -763,4 +769,28 @@ func cliDelete(ctx context.Context, name, branch string, apply bool) (cliOut, er
 		code = 1
 	}
 	return cliOut{data: it, text: b.String(), code: code}, nil
+}
+
+func cliClose(ctx context.Context, name, branch string, apply bool) (cliOut, error) {
+	s := cliScanner()
+	sc := s.scan(ctx)
+	r, err := findRepo(sc, name)
+	if err != nil {
+		return cliOut{}, err
+	}
+	var prs []PR
+	if s.prs != nil {
+		prs = s.prs.snap.Open[prKey(r.Remote)]
+	}
+	pr, ok := openPRFor(prs, branch)
+	if !ok {
+		return cliOut{data: map[string]string{"error": "no open PR of yours"}, text: fmt.Sprintf("%s %s has no open PR of yours\n", r.Name, branch), code: 1}, nil
+	}
+	if !apply {
+		return cliOut{data: pr, text: fmt.Sprintf("would close PR #%d → %s: %s\nthe branch stays\nnothing closed: repos close %s %s --apply\n", pr.Number, pr.Base, pr.Title, r.Name, branch)}, nil
+	}
+	if err := closePR(ctx, r.Remote, pr); err != nil {
+		return cliOut{data: map[string]string{"error": err.Error()}, text: fmt.Sprintf("could not close PR #%d: %v\n", pr.Number, err), code: 1}, nil
+	}
+	return cliOut{data: pr, text: fmt.Sprintf("PR #%d closed; the branch stays\n", pr.Number)}, nil
 }

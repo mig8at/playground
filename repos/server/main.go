@@ -100,6 +100,7 @@ func (s *server) routes() http.Handler {
 	mux.HandleFunc("GET /api/changes", s.getChanges)
 	mux.HandleFunc("GET /api/branch", s.getBranchPlan)
 	mux.HandleFunc("DELETE /api/branch", s.deleteBranchHandler)
+	mux.HandleFunc("POST /api/pr/close", s.postClosePR)
 	mux.HandleFunc("GET /api/file", s.getFile)
 	mux.HandleFunc("GET /api/terms", s.getTerms)
 	mux.HandleFunc("POST /api/terms", s.postTerm)
@@ -366,6 +367,38 @@ func (s *server) deleteBranchHandler(w http.ResponseWriter, r *http.Request) {
 		go s.scanner.prs.refreshOpen()
 	}
 	writeJSON(w, http.StatusOK, it)
+}
+
+// postClosePR: el círculo tachado. Cierra tu PR abierto de esa rama; la rama queda.
+func (s *server) postClosePR(w http.ResponseWriter, r *http.Request) {
+	var body struct {
+		Path   string `json:"path"`
+		Branch string `json:"branch"`
+	}
+	_ = json.NewDecoder(r.Body).Decode(&body)
+	if body.Path == "" || len(s.targets(body.Path)) == 0 {
+		writeJSON(w, http.StatusNotFound, map[string]string{"error": "no es uno de los repos de la lista"})
+		return
+	}
+	remote := remoteURL(r.Context(), body.Path)
+	var prs []PR
+	if s.scanner.prs != nil {
+		prs = s.scanner.prs.get().Open[prKey(remote)]
+	}
+	pr, ok := openPRFor(prs, body.Branch)
+	if !ok {
+		writeJSON(w, http.StatusConflict, map[string]string{"error": "no tiene un PR tuyo abierto"})
+		return
+	}
+	if err := closePR(r.Context(), remote, pr); err != nil {
+		writeJSON(w, http.StatusBadGateway, map[string]string{"error": err.Error()})
+		return
+	}
+	s.scanner.prs.refreshOpen()
+	s.mu.Lock()
+	s.last = nil
+	s.mu.Unlock()
+	writeJSON(w, http.StatusOK, pr)
 }
 
 // getChanges: los archivos que cambió una rama (o lo sin commitear, si el repo está en su base) y el árbol del repo.

@@ -111,6 +111,11 @@ cambia los archivos debajo: antes de mover uno, mirá cuándo se tocó (`git ref
     `server/prune.go`), pero la rama no tiene que estar en main: se niega con una base, una rama en la que está el repo o
     una copia, una local con commits de otros, y si no hay nada tuyo. El servidor vuelve a decidir al borrar.
     `GET /api/branch` (qué borraría) · `DELETE /api/branch` (con `X-Repos: 1`) · por consola `bin/repos delete`.
+  - **El círculo tachado, antes de la caneca, cierra el PR y deja la rama** (Miguel, 2026-12-10: «si está como PR
+    abierto, el circulito tachado para cancelar el PR antes de borrar la rama»). Sale sólo si la rama tiene un PR tuyo
+    abierto; pregunta en la misma línea y cierra con «Cerrar PR» o un segundo toque (`gh pr close`). La rama, local y
+    en GitHub, queda. `POST /api/pr/close` · por consola `bin/repos close`. El ícono («ban» de Lucide) no está en la
+    base: va en `src/style.css`.
 - **Un clic en un repo** lo elige: a la derecha, los cambios de la rama en la que está, y abajo su consola (la que ya
   estaba abierta ahí, o una nueva). Sin ícono de consola aparte (Miguel, 2026-12-10: lo usa él solo).
 - **A la derecha, el árbol del repo con lo que cambió** (`server/changes.go`, `src/ChangesTree.vue`; Miguel,
@@ -157,6 +162,7 @@ binario que el servidor; `bin/repos` lo compila a `~/.cache/my-tools/repos`). An
 | `fetch [<repo>…]` | `git fetch` (todos si no decís cuál); no mueve ninguna rama |
 | `update <repo>` | trae y avanza la rama si sólo está atrás (nunca mezcla ni reescribe) |
 | `base <repo> <base>` | pasa el repo a esa base y la avanza; se niega sin tocar nada si algo se perdería |
+| `close <repo> <rama> [--apply]` | cierra tu PR abierto de esa rama y deja la rama; sin `--apply` sólo dice cuál. Es el círculo tachado |
 | `delete <repo> <rama> [--apply]` | una rama tuya, esté o no en main: dice qué borraría (la local, la de GitHub, su PR) y si tiene algo que main no; `--apply` la borra con respaldo. Es la caneca de la barra derecha |
 | `prune [<repo>…] [--apply]` | tus ramas cuyo contenido ya está en main: la local, la de GitHub y su PR abierto. Sin `--apply` sólo lista; con `--apply` las borra (antes, `fetch`) |
 
