@@ -1,0 +1,14 @@
+{
+  "merchant": {"name": "Champions Motos", "country": "Colombia", "industry": "Automotriz", "size": "Mediano", "nit": "900555333",
+               "description": "Venta de motos (copia de prueba en QA del comercio 366 de producción)"},
+  "lenders": [
+    {"lender": 223, "self_management": true}
+  ],
+  "branches": [
+    {"name": "Palmira", "type": "physical", "city": "Palmira", "address": "Cl 30 # 28-10", "whatsapp": "+573004445588"}
+  ],
+  "test_advisor": true,
+  "flags": {"collect_expedition_date": true, "collect_employment_info": true},
+  "datacredito": {"frequency": "always", "trigger": "derived"},
+  "extras": {"device_locking": false}
+}
