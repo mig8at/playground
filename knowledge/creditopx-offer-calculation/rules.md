@@ -111,6 +111,23 @@ porque la cobra el comercio. Al firmar, `StoreInitialFeeRegisterService` registr
 sólo con `response_type` 2, `initial_fee` mayor que 0 y sin pago en línea aprobado; con
 `initial_fee` en 0, o en la rotativa, no queda registro de cómo se cobró.
 
+## El campo del listado pide el mínimo más alto de todas las entidades
+
+El campo «Cuota inicial» del listado es uno solo para todas las tarjetas, y su mínimo no es el de la entidad que se
+elige. `useInitialFee` recorre todas las opciones del listado: a las que, con el monto pedido, tienen cuota inicial
+mayor que 0, les calcula su mínima (`calculateMinimumInitialFee`, la de los dos pisos de arriba), y se queda con la
+**mayor** (`Math.max(...fees)`). `InitialFeeForm` marca el campo como válido sólo si el valor llega a ese máximo
+(«La cuota inicial minima es …», sin tilde), y avisa la validez a la pantalla.
+
+Al elegir, `continueWithLender` decide por entidad si exige cuota (`financialData.initialFee > 0`, con el campo
+ofrecido), pero la compara con esa validez global: si la elegida exige cuota y el campo no llegó al máximo de todas,
+la elección se corta con el evento `lender_selection_failed` y `INVALID_INITIAL_FEE`, y la pantalla lleva al campo.
+Así, una cuota que cubre de sobra la mínima de la entidad elegida no alcanza si otra tarjeta del listado pide más: por
+ejemplo, sobre 3.000.000, una CreditopX con 20 % de política pide 600.001 (con 5 de costo fijo) y otra con tope de
+2.000.000 pide 1.000.000 por el excedente; el campo exige 1.000.000 aunque se elija la primera, y el cliente termina
+financiando menos de lo que podía. El evento guarda el mínimo global, no el de la entidad, así que no distingue este
+caso de una cuota de verdad insuficiente. Las ofertas de calculadora (renting, RTO) no pasan por esta validación.
+
 ## Valor a financiar, FGA y cuota
 
 Los costos administrativos se calculan sobre el monto solicitado completo, no sobre el reducido. El

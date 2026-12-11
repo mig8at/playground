@@ -2,7 +2,7 @@
   "version": 1,
   "title": "Oferta de CreditopX en la tarjeta: cupo, cuota inicial y cuota",
   "summary": "Cómo calcula el asistente la oferta de una entidad CreditopX o rotativa (CalculateLoanFinancialsUc): de dónde llegan cupo, FGA, tasa y porcentaje, la cuota inicial como el mayor entre excedente y política, qué pasa con la cuota escrita o sin campo al elegir y liquidar, el valor a financiar sin FGA, los plazos por categoría y tramo, y en qué difiere el plan de pagos del backend.",
-  "reviewedAt": "2026-12-10T22:04:28+00:00",
+  "reviewedAt": "2026-12-11T17:38:18+00:00",
   "sources": [
     {
       "repo": "frontend-monorepo",
@@ -15,7 +15,8 @@
         "cuando-se-resta-la-cuota-inicial",
         "la-cuota-inicial-escrita-y-la-que-no-se-escribe",
         "valor-a-financiar-fga-y-cuota",
-        "fga-seguro-de-garantia-y-fianza-tres-garantias-que-no-son-lo-mismo"
+        "fga-seguro-de-garantia-y-fianza-tres-garantias-que-no-son-lo-mismo",
+        "el-campo-del-listado-pide-el-minimo-mas-alto-de-todas-las-entidades"
       ]
     },
     {
@@ -90,7 +91,8 @@
       "commit": "f70415baf46d83a1550b590c6a1e6015969c0d41",
       "blob": "7edf1194119b8544e379ca381d94551ec18c9805",
       "sections": [
-        "la-cuota-inicial-escrita-y-la-que-no-se-escribe"
+        "la-cuota-inicial-escrita-y-la-que-no-se-escribe",
+        "el-campo-del-listado-pide-el-minimo-mas-alto-de-todas-las-entidades"
       ]
     },
     {
@@ -302,6 +304,24 @@
       "blob": "5dac6518c5145703118d71896ba83b391bbe4925",
       "sections": [
         "plazos-que-ofrece-la-tarjeta"
+      ]
+    },
+    {
+      "repo": "frontend-monorepo",
+      "path": "modules/loan-request-wizard/lenders-marketplace/src/components/available-lenders/hooks/useInitialFee.ts",
+      "commit": "f70415baf46d83a1550b590c6a1e6015969c0d41",
+      "blob": "2c0f0585064d56df560c5ff0008553bd21260ff3",
+      "sections": [
+        "el-campo-del-listado-pide-el-minimo-mas-alto-de-todas-las-entidades"
+      ]
+    },
+    {
+      "repo": "frontend-monorepo",
+      "path": "modules/loan-request-wizard/lenders-marketplace/src/components/forms/InitialFeeForm.tsx",
+      "commit": "f70415baf46d83a1550b590c6a1e6015969c0d41",
+      "blob": "6973f6911ae72e5114a3c49573f3df7a6a8a41fb",
+      "sections": [
+        "el-campo-del-listado-pide-el-minimo-mas-alto-de-todas-las-entidades"
       ]
     }
   ]
