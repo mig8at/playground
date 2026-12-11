@@ -259,7 +259,7 @@ Las mediciones están en la pila de la tarea.
 | frontend-monorepo | [#1723](https://github.com/Creditop-SAS/frontend-monorepo/pull/1723) | mergeado a `lab` | la tarjeta «Pagos en caja» en la ficha del punto de venta y en la de la tienda en línea |
 | legacy-application | [#434](https://github.com/Creditop-SAS/legacy-application/pull/434) | mergeado a `develop` | el portal del comercio lee la columna de la sede de quien cobra: en 0, esconde «Registrar pago» y rechaza el registro |
 | legacy-application | [#438](https://github.com/Creditop-SAS/legacy-application/pull/438) | mergeado a `develop` | el admin (detalle, listado, registro) y el cupo rotativo también respetan el punto de venta |
-| legacy-application | [#440](https://github.com/Creditop-SAS/legacy-application/pull/440) | abierto, a `develop` | arreglo aparte: el pago de CrediPullman exige el método de pago en vez de reventar |
+| legacy-application | [#440](https://github.com/Creditop-SAS/legacy-application/pull/440) | mergeado a `develop` | arreglo aparte: el pago de CrediPullman exige el método de pago en vez de reventar |
 | frontend-monorepo | [#1730](https://github.com/Creditop-SAS/frontend-monorepo/pull/1730) | mergeado a `lab` | el texto de ayuda del interruptor: manda la sede donde se cobra |
 
 ## Referencias
