@@ -6,6 +6,7 @@
 //	generated          PreToolUse (Write|Edit) · frena editar a mano un archivo GENERADO
 //	destructive-tests  PreToolUse (Bash) · frena lo que puede recrear una base desde legacy-backend
 //	index-guard        PreToolUse (Bash) · frena el `git add -A` y el commit sin rutas: el índice es de todas las sesiones
+//	worktree-guard     PreToolUse (Bash) · en los repos de Creditop, ni copias (worktrees) ni cambiar de rama sobre trabajo abierto
 //	vault-guard        PreToolUse (Bash|Read|Grep) · que una sesión no vea los valores del llavero personal
 //	brand-name         PreToolUse (Write|Edit|Bash) · la compañía se escribe «Creditop», nunca con la «O» mayúscula
 //	task-lint          PostToolUse (Write|Edit) · valida una tarea del tablero apenas se escribe
@@ -59,6 +60,8 @@ func Run(name string, env Env) int {
 		return DestructiveTests(env)
 	case "index-guard":
 		return IndexGuardHook(env)
+	case "worktree-guard":
+		return WorktreeGuard(env)
 	case "vault-guard":
 		return VaultGuard(env)
 	case "brand-name":

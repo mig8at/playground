@@ -24,6 +24,9 @@
     "PreToolUse  · index-guard (Bash): frena `git add -A|-u|.` sin rutas, `git commit -a` y el `git commit` sin rutas",
     "              (salvo que el mismo comando stagee rutas antes): el índice de git es UNO para todas las sesiones",
     "              que comparten este worktree. Salida: I_CHECKED_THE_INDEX=1, después de mirar el índice.",
+    "PreToolUse  · worktree-guard (Bash): en los repos de Creditop (~/Desktop/CREDITOP/github) frena `git worktree add`",
+    "              y cambiar de rama si el repo tiene trabajo sin commitear o sin subir: se trabaja en el repo real,",
+    "              una rama a la vez. Salida: I_ASKED_MIGUEL=1, cuando Miguel eligió qué hacer con ese trabajo.",
     "PreToolUse  · vault-guard (Bash|Read|Grep): niega `pg vault get|env --reveal` y todo lo que nombre la llave",
     "              personal: una sesión de Claude usa las llaves con `pg vault run`, sin ver los valores.",
     "PreToolUse  · brand-name (Write|Edit|MultiEdit|NotebookEdit|Bash): frena escribir el nombre de la compañía con la «O» mayúscula; va «Creditop». Deja pasar buscarlo (grep) y corregirlo (s/…/Creditop/)",
@@ -86,6 +89,14 @@
             "args": [
               "index-guard"
             ]
+          },
+          {
+            "type": "command",
+            "command": "${CLAUDE_PROJECT_DIR}/.claude/hooks/run",
+            "args": [
+              "worktree-guard"
+            ],
+            "timeout": 15
           }
         ]
       },

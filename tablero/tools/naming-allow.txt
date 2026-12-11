@@ -230,3 +230,5 @@ json: cmd/pg/backoffice_config.go configuraciones
 # bo: los rieles, el corte y la validación de identidad de una entidad (inglés o nombres propios de proveedores) y los
 # campos de la API del backoffice (LenderConfig, el simulador de reglas, las solicitudes)
 originator disbursement premium biweekly monthly ado crosscore evidente superadmin seniority inquiries ratings residence woocommerce
+# worktree-guard: «unpushed» (commits que GitHub no tiene) y «develop», el nombre de una rama base
+unpushed develop

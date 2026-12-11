@@ -289,6 +289,14 @@ de una tarea (sus citas a canon pasaron a knowledge el 2026-11-18). De una tarea
   sirve hoy: los `.env`, la bitácora y las cachés están fuera de git, y desde un worktree fallan en silencio.)*
 - **Los repos reales** (`legacy-backend`, `frontend-monorepo`, `legacy-application`) trabajan en ramas y
   stashes locales. **No armes PRs ni pushees ahí sin pedir permiso explícito.**
+- ⛔ **En los repos de Creditop se trabaja en el repo real, una rama a la vez: nada de copias (worktrees)**
+  (Miguel, 2026-12-10: «quiero trabajar sobre el repo limpio, en una rama que sale de qa, y así tengo todo en un
+  solo lugar»). La rama sale de la base al día, en la carpeta del repo. **Si el repo ya tiene trabajo abierto** (sin
+  commitear, o una rama con commits sin subir), es de otro chat: no le cambies la rama. Decíselo a Miguel —qué rama y
+  qué tiene— y que elija: terminarlo en ese chat (commitear y publicar), o guardarlo en un stash con nombre y recién
+  ahí pasar a la base. El hook `worktree-guard` frena `git worktree add` y el cambio de rama sobre trabajo abierto;
+  cuando Miguel ya eligió, el comando lleva `I_ASKED_MIGUEL=1`. Las copias de `bin/bo-local` no son de trabajo y
+  quedan. my-tools sigue como siempre: todo a `main`, sin ramas.
 - **Antes de publicar un PR en un repo real, pasalo por Goldfish** (skill `goldfish`: `make goldfish-check`): una
   revisión en frío de la descripción y el diff, sin ser estricta. Lo «fuera de alcance» no se arregla en ese PR.
 - **UN PR por tarea y por repo, con TODO lo que la tarea toque de ese repo.** Cinco PRs chicos de la

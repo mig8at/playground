@@ -134,7 +134,13 @@ cambia los archivos debajo: antes de mover uno, mirá cuándo se tocó (`git ref
 - **Poner al día un repo ya no tiene botón** (Miguel, 2026-12-10): se hace por consola, `bin/repos update <repo>`
   (abajo), que usa el estado `sync` de cada repo (`behind`, `diverged`, `blocked`, `conflict`…, `server/git.go`). En la banda, «Traer de GitHub» trae todos sin mover ninguna rama.
 - **NO se muestran las copias** (los worktrees: una carpeta de github/ cuyo `.git` es un archivo, o los que abre una
-  sesión de Claude). Decisión de Miguel (2026-12-10): ensucian la lista y no se trabajan desde acá.
+  sesión de Claude). Decisión de Miguel (2026-12-10): ensucian la lista y no se trabajan desde acá. **Y ya no se
+  crean**: ese mismo día Miguel decidió trabajar sólo en el repo real, una rama a la vez, porque una copia que nadie
+  ve deja trabajo en otro lado (una rama no se podía borrar desde Muelle porque una copia estaba parada en ella). Se
+  quitaron 38 de 14 repos (más 8 que ya no tenían carpeta), y una la volvió a crear otro chat al rato; lo sin
+  commitear de 4 quedó en un stash con nombre («copia <carpeta> (<rama>)») y la lista,
+  en `~/.cache/my-tools/repos-prune/worktrees-<fecha>.tsv`. Quedan las 3 de `bin/bo-local`. El hook `worktree-guard`
+  frena crear una y cambiar de rama sobre trabajo abierto (regla en el `CLAUDE.md` raíz, §Git).
 - **NI los clones de knowledge** (`~/Desktop/CREDITOP/main-clones`): no se trabajan, sólo contextualizan a knowledge/.
   Los pone al día `make knowledge-check FETCH=1` (o el vigía de Knowledge), no esta herramienta; los que no están al
   día se ven a la derecha de la app Knowledge. `playground` no es uno
