@@ -36,8 +36,10 @@ jira_title: "Habilitar el botón de recaudo desde el backoffice"
 - [x] legacy-application: «Registrar pago» lee el interruptor de la sede del crédito — `feature/branch-payment-registration`
   (e34cbeeae, desde main ed2a74fbf), sin push. Sólo en el portal del comercio: apagado, no se muestra y el registro se
   rechaza (también el pendiente de Pullman). Probado en local contra el controlador (ver la pila).
-- [ ] Decidir con Oscar si la vista del admin de Creditop también lo respeta. Hoy no: ahí se registran pagos que no son
-  de caja (transferencias), y el pedido de Viviana es del comercio.
+- [ ] Decidir con Oscar si el admin también lo respeta. Hoy no (ni la pantalla ni el registro del pago), y por el admin
+  no sólo entra Creditop: los usuarios «Superadmin comercio» (perfil 6) del comercio cobran ahí. Medido en dev el
+  2026-12-11 con Duncan: con la sede del crédito apagada, un Superadmin comercio sigue viendo «Registrar pago». Ahí
+  también se registran pagos que no son de caja (transferencias), así que no es obvio que deba esconderse.
   Depende de: Oscar Rincón.
 - [x] Ver el botón esconderse en pantalla en el portal del comercio — 2026-12-10, en local con la rama de #434: apagada
   la Sede Chapinero desde el backoffice local, «Registrar Pago» desaparece y el registro enviado igual se rechaza sin
@@ -51,9 +53,9 @@ jira_title: "Habilitar el botón de recaudo desde el backoffice"
 - [x] Probarlo en dev de punta a punta — 2026-12-11: apagada la sede 390 de AP Pruebas en el backoffice de dev, el
   crédito 505634 (vendido en la 2192, prendida) dejó de mostrar «Registrar Pago» a un usuario que cobra en la 390;
   prendida otra vez, vuelve (ver la pila y las capturas `dev-*.png` en artifacts).
-- [ ] Probarlo con Duncan en dev con el plan de [artifacts/duncan-test-plan.md](artifacts/duncan-test-plan.md); termina
-  cuando los 7 casos dan lo esperado y las sedes quedan prendidas.
-  Depende de: Duncan Estrada — correrlo con Miguel.
+- [ ] Terminar el plan de prueba de [artifacts/duncan-test-plan.md](artifacts/duncan-test-plan.md): los casos 1 a 5 ya
+  se corrieron en dev el 2026-12-11 (4 y 5 con Duncan, por el admin). Falta el 7 (registrar un pago chico con todo
+  prendido), que deja un pago en dev; el 6 está probado en local. Termina cuando el 7 se corre o se descarta.
 - [ ] Llevar a `knowledge/` cómo se decide si un comercio ve «Registrar pago» (permiso, lista de comercios,
   `enable_collection`): hoy ningún tema lo cuenta.
 
