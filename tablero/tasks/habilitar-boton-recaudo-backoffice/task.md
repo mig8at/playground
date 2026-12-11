@@ -36,10 +36,9 @@ jira_title: "Habilitar el botón de recaudo desde el backoffice"
 - [x] legacy-application: «Registrar pago» lee el interruptor de la sede del crédito — `feature/branch-payment-registration`
   (e34cbeeae, desde main ed2a74fbf), sin push. Sólo en el portal del comercio: apagado, no se muestra y el registro se
   rechaza (también el pendiente de Pullman). Probado en local contra el controlador (ver la pila).
-- [ ] Que el admin también lo respete — decisión de Miguel (2026-12-11): el interruptor manda para todos los roles,
-  sin pasar por Oscar. PR a `develop`: [#438](https://github.com/Creditop-SAS/legacy-application/pull/438) (detalle y
-  listado del admin, detalle del cupo rotativo en admin y portal, y el rechazo en el servidor del admin), mergeado y
-  desplegado en dev el 2026-12-11 (685b9fdfa). Termina cuando Duncan repite los casos 4 y 5 en dev con el botón escondido.
+- [x] Que el admin también lo respete — decisión de Miguel (2026-12-11): el interruptor manda para todos los roles.
+  [#438](https://github.com/Creditop-SAS/legacy-application/pull/438) mergeado y desplegado en dev (685b9fdfa); Duncan
+  repitió los casos 4 y 5 en el admin el mismo día: con la sede apagada ya no sale «Registrar Pago» (ver la pila).
 - [x] Ver el botón esconderse en pantalla en el portal del comercio — 2026-12-10, en local con la rama de #434: apagada
   la Sede Chapinero desde el backoffice local, «Registrar Pago» desaparece y el registro enviado igual se rechaza sin
   guardar; prendida, vuelve (ver la pila).
