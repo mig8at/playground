@@ -56,13 +56,13 @@ correo: [shopify]
       de decir «Enviado»). Depende de: Shopify (revisores).
 - [x] Repetir en producción, con la v0.0.3, rechazar, cancelar y reembolsar en `creditop-dev-store`, en COP y modo de
       prueba (2026-12-11, con Jarvis): las tres pasaron y quedaron en los logs.
-- [ ] Poner en «Screencast URL» el video nuevo, ya oculto en YouTube (canal «Creditop Apps»): `https://youtu.be/giqq_ADAAU4`
-      (reemplaza a `fxemwD2Zvlw`). Se hace al reenviar, con Jarvis. Termina con el enlace nuevo guardado en la publicación.
+- [x] Poner en «Screencast URL» el video nuevo `https://youtu.be/giqq_ADAAU4` (2026-12-11 16:10, con Jarvis; sigue ahí
+      después de recargar).
 - [x] Escribir la respuesta corta a cada hallazgo para el hilo de App Review: `artifacts/app-review-reply-2026-12-11.md`
       (en inglés, con los cuatro flujos probados). Se pega al reenviar, donde el formulario deje una nota.
 - [ ] Volver a enviar la app a revisión el 2026-12-12, con Jarvis: Partner Dashboard → Distribución de la aplicación →
-      Creditop → la publicación en inglés: cambiar «Screencast URL» a `https://youtu.be/giqq_ADAAU4` y guardar; después
-      «Ir a los detalles de la revisión», pegar la respuesta de `artifacts/app-review-reply-2026-12-11.md` donde el
+      Creditop → «Ir a los detalles de la revisión» (el 2026-12-11 la página no tenía botón de envío: sólo «En pausa ·
+      Vuelve a enviar después de 12 dic 2026»; el video nuevo ya está guardado en la publicación), pegar la respuesta de `artifacts/app-review-reply-2026-12-11.md` donde el
       formulario deje una nota para los revisores, y enviar. Lo previo está todo: la v0.0.3 en producción, la lista de IPs,
       los cuatro flujos probados el 2026-12-11 en COP y modo de prueba, las instrucciones cortas guardadas (2397/2800) y el
       screencast nuevo. Miguel hace la verificación de Cloudflare y elige la cuenta si lo pide, y confirma antes del clic
