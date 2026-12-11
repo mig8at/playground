@@ -1,8 +1,8 @@
 {
   "version": 1,
   "title": "Infraestructura: cómo se propone y se aplica un cambio",
-  "summary": "Repo infrastructure: PR por rama, un ambiente por PR (development y luego prod), sin plan ni apply local, apply manual desde main, reglas del PR, cómo se publica una ruta en el API Gateway y qué backend elige cada ruta en development.",
-  "reviewedAt": "2026-12-11T13:19:17+00:00",
+  "summary": "Repo infrastructure: PR por rama, un ambiente por PR (development y luego prod), sin plan ni apply local, apply manual desde main, reglas del PR, cómo se publica una ruta en el API Gateway y qué backend elige cada ruta en development, y por qué el backoffice de development (front, gateway y legacy-backend) vive en la rama lab.",
+  "reviewedAt": "2026-12-11T21:39:25+00:00",
   "sources": [
     {
       "repo": "infrastructure",
@@ -64,6 +64,70 @@
       "blob": "24ae28d464ad0152a716ea7a24fda292d6bf8e33",
       "sections": [
         "un-cambio-entra-por-pr-development-e-internal-se-aplican-al-mergear-prod-a-mano"
+      ]
+    },
+    {
+      "repo": "infrastructure",
+      "path": "environments/development/api-gateway-backoffice/terragrunt.hcl",
+      "commit": "a4133abc8b84d293621e58d0b4a84dac5e185434",
+      "blob": "ba1cf606df355ae3e3583daef24afd4da5e4138c",
+      "sections": [
+        "en-development-cada-ruta-elige-su-backend",
+        "el-backoffice-de-development-vive-en-la-rama-lab"
+      ]
+    },
+    {
+      "repo": "infrastructure",
+      "path": "environments/development/ecs-application/terragrunt.hcl",
+      "commit": "a4133abc8b84d293621e58d0b4a84dac5e185434",
+      "blob": "b29916c32c2ed90e50e1caf611f709b3b2910576",
+      "sections": [
+        "el-backoffice-de-development-vive-en-la-rama-lab"
+      ]
+    },
+    {
+      "repo": "infrastructure",
+      "path": "environments/development/internal-alb/terragrunt.hcl",
+      "commit": "a4133abc8b84d293621e58d0b4a84dac5e185434",
+      "blob": "492c43f34c8178e689e312bd8f0ec82c597021ce",
+      "sections": [
+        "el-backoffice-de-development-vive-en-la-rama-lab"
+      ]
+    },
+    {
+      "repo": "legacy-backend",
+      "path": ".github/workflows/main-lab.yaml",
+      "commit": "70b6dd27b351bf581ca962a686fc58ad5fa646bc",
+      "blob": "4b9568c4f8726be1b059012dc16df5f287d959fc",
+      "sections": [
+        "el-backoffice-de-development-vive-en-la-rama-lab"
+      ]
+    },
+    {
+      "repo": "legacy-backend",
+      "path": ".github/workflows/main-qa.yaml",
+      "commit": "70b6dd27b351bf581ca962a686fc58ad5fa646bc",
+      "blob": "a7057fac069f31d9ecbe922b2fc3fecf8e208d3e",
+      "sections": [
+        "el-backoffice-de-development-vive-en-la-rama-lab"
+      ]
+    },
+    {
+      "repo": "frontend-monorepo",
+      "path": ".github/workflows/backoffice-dev.yaml",
+      "commit": "f70415baf46d83a1550b590c6a1e6015969c0d41",
+      "blob": "c9b2cbd6a9dd4053bbaebed1a599933c92581b5e",
+      "sections": [
+        "el-backoffice-de-development-vive-en-la-rama-lab"
+      ]
+    },
+    {
+      "repo": "frontend-monorepo",
+      "path": ".github/workflows/backoffice-prod.yaml",
+      "commit": "f70415baf46d83a1550b590c6a1e6015969c0d41",
+      "blob": "e5d076e71ed527d20d4b92cdebb45b2209688a84",
+      "sections": [
+        "el-backoffice-de-development-vive-en-la-rama-lab"
       ]
     }
   ]

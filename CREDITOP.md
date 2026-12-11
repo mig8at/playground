@@ -249,6 +249,7 @@ Montos en pesos colombianos. Cada línea es el comportamiento; el detalle y las 
   - `#los-triggers-de-negocio`: `disbursed_at`, la entidad que desembolsó, el hash de la sucursal, `is_test`.
   - `#que-esta-vivo-en-un-ambiente`: dev y prod no tienen los mismos (F-251).
 - **Infraestructura:** [infrastructure-changes](knowledge/infrastructure-changes/rules.md): cómo se propone y aplica un cambio, rutas del API Gateway.
+  - `#el-backoffice-de-development-vive-en-la-rama-lab`: por qué el backoffice de dev (front, gateway y legacy-backend) pega a `leg-lab` y no a `qa`.
 
 ## Fuera de los temas
 

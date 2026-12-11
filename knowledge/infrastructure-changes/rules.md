@@ -124,9 +124,40 @@ cada ruta fija su `overwrite:header.host`. En `environments/development/api-gate
 casi todas a `leg-qa.develop.internal…` (la rama `qa`); las `/legacy-api/auth/…` van a `leg-lab.develop.internal…`
 (la rama `lab`) y `POST /recaudo/consulta` a `legacy-api-rec.develop.internal…`. Ninguna pega a
 `legacy-backend.develop.internal…`, el servicio de la rama `develop`. El gateway de backoffice de development
-(`backoffice-api.dev.creditop.com`, unidad `api-gateway-backoffice`) manda su legacy a `leg-lab.develop.internal…`.
-Para saber a qué rama pega una ruta pública de development hay que leer el host de esa ruta, no suponerlo por
-el dominio. En prod las rutas de legacy van a `legacy-backend.production.internal.creditop.com`.
+(`backoffice-api.dev.creditop.com`, unidad `api-gateway-backoffice`) manda su legacy a `leg-lab.develop.internal…`
+(por qué, en la sección siguiente). Para saber a qué rama pega una ruta pública de development hay que leer el host
+de esa ruta, no suponerlo por el dominio. En prod las rutas de legacy van a `legacy-backend.production.internal.creditop.com`.
+
+## El backoffice de development vive en la rama lab
+
+En development el backoffice entero sale de la rama `lab`, el front y su backend:
+
+- **El front**: en frontend-monorepo, `backoffice-dev.yaml` despliega cada push a `lab` (es lo que sirve
+  `backoffice.dev.creditop.com`) y `backoffice-prod.yaml`, cada push a `main`. El backoffice no tiene despliegue desde
+  `qa` ni desde `develop`.
+- **El backend**: en legacy-backend, `main-lab.yaml` despliega cada push a `lab` al servicio ECS `legacy-backend-lab` del
+  cluster `inertia-develop`, igual que `main-qa.yaml` despliega `qa` a `legacy-backend-qa`. En infrastructure ese
+  servicio está declarado en `environments/development/ecs-application` (familia `legacy-backend-lab`) y el balanceador
+  interno (`environments/development/internal-alb`) le da el host `leg-lab.develop.internal.creditop.com`.
+- **El gateway**: `environments/development/api-gateway-backoffice` manda a ese host las diez rutas de
+  `/legacy-api/auth/…` (el login del personal) y las cinco `/legacy-api/backoffice/{proxy+}` (`GET`, `POST`, `PUT`,
+  `PATCH` y `DELETE`). Lo que no es legacy va a su servicio: `merchant-api`, `identity` y `entitlement`
+  `.develop.internal…`.
+
+Por eso apuntan juntos: una pantalla nueva que llega a `lab` del front llama rutas que llegan a `lab` de legacy-backend;
+si el gateway apuntara a `qa`, las pediría a un código que todavía no las tiene. La base es la compartida de dev, qa y
+staging: una migración corrida una vez la ven todas las ramas, pero cada una la lee con su código.
+
+Lo que se sigue de ahí: `lab` y `qa` son dos líneas que git no sincroniza solas. Un cambio del backoffice que se prueba
+en `lab` llega a `qa` (y desde ahí a producción) con su propio PR a `qa` o cuando alguien trae `lab` a `qa`; mientras
+tanto las dos ramas divergen, en legacy-backend y en frontend-monorepo.
+
+**El porqué no está escrito.** La página «Environments Sites» de Confluence (id 623837185, v4 del 2026-09-01) lo da como
+excepción a la regla de ramas («backoffice (repo frontend-monorepo): DEV usa la rama lab, PROD la rama main») sin dar el
+motivo, y los commits que lo armaron (el servicio y su secreto, 2026-08-11; el host corto `leg-lab` en la cuenta nueva,
+2026-09-28, para que su target group no se llamara igual que el de `legacy-backend`) dicen qué hacen, no por qué. Lo
+probable, sin confirmar: que el backoffice, una app nueva, se probara en development sin pasar por el ciclo de `qa` de
+la originación. Lo saben quien creó el servicio (Daniel Sánchez, ops) y quien lleva el backoffice (Joel, CORE-562).
 
 ## Lo que no está en el repo
 
