@@ -39,7 +39,7 @@
         <template v-else>sin rama · {{ repo.head }}</template>
       </span>
       <span v-if="updating" class="repo-result">Poniendo al día…</span>
-      <span v-else-if="result" class="repo-result" :class="result.result" :title="result.detail">{{ resultText }}</span>
+      <span v-else-if="resultText" class="repo-result" :class="result.result" :title="result.detail">{{ resultText }}</span>
     </span>
     <span class="pills">
       <!-- Los commits sin subir, en verde; lo que falta traer, tenue. Lo sin commitear no lleva marca: lo dice el punto
@@ -103,12 +103,11 @@ const workText = computed(() => {
   return lines.join('\n')
 })
 
+// Sólo se dice lo que NO salió: «En qa, al día» o «Avanzó N» repetían lo que la fila ya muestra (Miguel, 2026-12-10:
+// «es ruido»). Lo que salió bien queda en el title de la fila.
 const resultText = computed(() => {
   const u = props.result
-  if (!u) return ''
-  if (u.result === 'updated') return `Avanzó ${u.count} ${u.count === 1 ? 'commit' : 'commits'}`
-  if (u.result === 'switched') return `En ${u.detail?.match(/ a (\S+?),/)?.[1] || 'la base'}${u.count ? `, avanzó ${u.count}` : ', al día'}`
-  if (u.result === 'current') return 'Ya estaba al día'
+  if (!u || u.result === 'updated' || u.result === 'switched' || u.result === 'current') return ''
   if (u.result === 'skipped' && u.detail?.includes('cambiar de base')) return 'No cambió de base: hay cambios sin commitear'
   if (u.result === 'skipped' && u.detail?.includes('GitHub no tiene')) return 'No cambió de base: la base local tiene commits propios'
   if (u.result === 'skipped') return u.detail?.includes('propio') ? 'No se movió: tiene commits propios' : u.detail?.includes('sin commitear') ? 'No se movió: tus cambios chocan' : 'Traído, sin mover la rama'
