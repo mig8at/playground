@@ -56,7 +56,7 @@ correo: [shopify]
       de decir «Enviado»). Depende de: Shopify (revisores).
 - [x] Repetir en producción, con la v0.0.3, rechazar, cancelar y reembolsar en `creditop-dev-store`, en COP y modo de
       prueba (2026-12-11, con Jarvis): las tres pasaron y quedaron en los logs.
-- [x] Poner en «Screencast URL» el video nuevo `https://youtu.be/giqq_ADAAU4` (2026-12-11 16:10, con Jarvis; sigue ahí
+- [x] Poner en «Screencast URL» el video nuevo `https://youtu.be/giqq_ADAAU4` (2026-12-11 ~16:08, con Jarvis; sigue ahí
       después de recargar).
 - [x] Escribir la respuesta corta a cada hallazgo para el hilo de App Review: `artifacts/app-review-reply-2026-12-11.md`
       (en inglés, con los cuatro flujos probados). Se pega al reenviar, donde el formulario deje una nota.
