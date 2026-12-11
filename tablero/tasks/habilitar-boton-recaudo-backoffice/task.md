@@ -51,6 +51,9 @@ jira_title: "Habilitar el botón de recaudo desde el backoffice"
 - [x] Probarlo en dev de punta a punta — 2026-12-11: apagada la sede 390 de AP Pruebas en el backoffice de dev, el
   crédito 505634 (vendido en la 2192, prendida) dejó de mostrar «Registrar Pago» a un usuario que cobra en la 390;
   prendida otra vez, vuelve (ver la pila y las capturas `dev-*.png` en artifacts).
+- [ ] Probarlo con Duncan en dev con el plan de [artifacts/duncan-test-plan.md](artifacts/duncan-test-plan.md); termina
+  cuando los 7 casos dan lo esperado y las sedes quedan prendidas.
+  Depende de: Duncan Estrada — correrlo con Miguel.
 - [ ] Llevar a `knowledge/` cómo se decide si un comercio ve «Registrar pago» (permiso, lista de comercios,
   `enable_collection`): hoy ningún tema lo cuenta.
 
