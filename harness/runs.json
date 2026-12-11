@@ -137,9 +137,10 @@
         "Riel 2 (CreditopX): Rogans pone el capital y Creditop decide con la política de Rogans X (score, hasta 10 consultas en 6 meses); el mock de centrales de qa contesta 60 consultas por defecto, por eso el buró se dicta",
         "Cuota inicial mínima: el 20 % del monto con costos (3.000.000 → 600.001). Se escribe en el campo del listado; el comercio la cobra aparte, no pasa por la pasarela",
         "⚠ El campo del listado exige la mínima MÁS ALTA de todas las tarjetas con cupo: si Rogans X 0% Interés (148, tope 2.000.000) también ofrece, pide 1.000.000 y con 600.001 la elección no avanza (knowledge creditopx-offer-calculation)",
-        "En qa corre en el pdv de prueba 2266 (p86b07b16-fake), donde se prendió Rogans X con bin/bo el 2026-12-11; en local, en la sede principal 697, prendida con bin/bo --env local"
+        "En qa corre en el pdv de prueba 2266 (p86b07b16-fake), donde se prendió Rogans X con bin/bo el 2026-12-11; en local, en la sede principal 697, prendida con bin/bo --env local",
+        "⚠ En LOCAL la preaprobación la contesta mock-preapprovals, que sólo le pregunta al motor de CreditopX por las entidades de MOCK_PA_ENGINE_LENDERS (por defecto 149). Sin 64 ahí, Rogans X sale aprobada con cupo fijo y sin la respuesta del motor: la tarjeta no trae cuota mínima, el campo del listado no aparece y la solicitud se elige con initial_fee 0 (el plan de pagos igual aplica el 20 %). Para que local sea como qa: MOCK_PA_ENGINE_LENDERS=149,64,148 bin/mock-preapprovals start"
       ],
-      "measured": "2026-12-11: qa 505667 a mano (Probeta y Jarvis) y 505668 con make harness-run (11 pantallas, 212 s); local 468550 (101 s). Las tres en 11 con Rogans X, financiando 2.400.004. En local user_requests.initial_fee quedó en 0 (en qa, 600.001): sin explicar"
+      "measured": "2026-12-11: qa 505667 a mano (Probeta y Jarvis) y 505668 con make harness-run (212 s); local 468553 con 64 y 148 por el motor (72 s), igual que qa: initial_fee 600.001, financia 2.400.004. Con el mock por defecto (468550, 468552) también cierra, pero con initial_fee 0"
     }
   }
 }
