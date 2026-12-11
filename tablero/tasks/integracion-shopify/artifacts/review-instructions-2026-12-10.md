@@ -1,15 +1,19 @@
-# Instrucciones para la revisión de pagos de Shopify — segundo envío, borrador del 2026-12-10
+# Instrucciones para la revisión de pagos de Shopify — segundo envío (listo el 2026-12-11)
 
 Reemplaza a `review-instructions-2026-11-23.md` para volver a enviar la app después de la pausa (desde el 2026-12-12).
 Cambia sólo lo que la revisión del 2026-12-10 encontró: la tienda del revisor cobraba en USD (la app sólo financia en COP)
 y, en la primera revisión (2026-12-01), el token no se pudo comprobar porque el backend de producción respondía 500 a
-toda llamada con token de sucursal (arreglado y desplegado el 2026-12-04). Lo que va entre corchetes se llena antes de
-enviar.
+toda llamada con token de sucursal (arreglado y desplegado el 2026-12-04). Quedan entre corchetes sólo los dos secretos
+(el token y la contraseña de la tienda), que se pegan directo en el formulario de Shopify.
 
 Antes de enviar, confirmar con una captura:
 - ✔ el interruptor se llama «Modo de prueba» en la configuración de pagos de Creditop (captura de Miguel del 2026-11-23);
 - ✔ la sucursal dedicada `e1a675cc3` (producción, sucursal 2623) pasó «Guardar cambios» y las cuatro pruebas el 2026-11-23;
 - ✔ la sucursal quedó sin entidades (Oscar, 2026-11-23) y el modo de prueba sigue funcionando.
+- ✔ 2026-12-11, en producción con la v0.0.3: `creditop-dev-store` cobra en COP (el checkout muestra «COP $ 800.000,00»),
+  la app abre «Conectada a la sucursal e1a675cc3» y «Guardar cambios» comprueba el token sin errores; el pago de prueba
+  aprobado dejó el pedido #1045 «Pagado»; la desinstalación pasada la hora respondió 200 y la reinstalación entró con la
+  lista de IPs aplicada (Dev Dashboard: «Se bloquearían 0 solicitudes»).
 
 El token NO se escribe en este archivo: se pega directo en el formulario de Shopify.
 
@@ -56,11 +60,12 @@ These belong to a test branch dedicated to this review. They do not create real 
 In the previous review the app showed «No se pudo comprobar el token con Creditop» with these credentials. That was an
 error on our server (it answered every branch-token request with an internal error between November 24 and December 4),
 not a problem with the credentials. It has been fixed in production, and we verified the same credentials again on
-`[FECHA DE LA VERIFICACIÓN]`.
+December 11, 2026.
 
 **1. Install and configure Creditop**
 
-1. Install the app on a development store **that charges in COP** (see above) using the installation link: `[INSTALL LINK]`.
+1. Install the app on a development store **that charges in COP** (see above) using the installation link:
+   `https://admin.shopify.com/oauth/install?client_id=1b511175874f3a18148d2f4a63afaf63`.
    Approve the requested permissions.
 2. The app opens in the Shopify admin (Apps → Creditop) on the page «Vende a crédito en tu tienda».
 3. Under «Tu sucursal de Creditop», enter the branch code in «Código de la sucursal» and the token in «Token de la sucursal»,
@@ -108,7 +113,7 @@ not a problem with the credentials. It has been fixed in production, and we veri
 
 **Contact**
 
-`[Name, email]`
+Miguel Ochoa — miguel@creditop.com
 
 ---
 
@@ -131,13 +136,12 @@ Se aclara que las pantallas de la app están en español y que en modo de prueba
 
 ## Lo que falta llenar
 
-- `[FECHA DE LA VERIFICACIÓN]`: el día en que se repite «Conectar sucursal» con estas credenciales en producción, con la
-  versión que trae el arreglo de los webhooks desplegada.
-- Confirmar que `creditop-dev-store` cobra en COP antes de afirmarlo.
+Al pegar en el formulario de Shopify (no acá):
 
-- `[TOKEN]`: el token de la sucursal `e1a675cc3`; se pega en el formulario, no acá.
-- `[STORE PASSWORD]`: la contraseña de la tienda de pruebas; se pega en el formulario, no acá.
-- Los enlaces del screencast (Danny pide «screencast links»): el video subido a un lugar con enlace (Drive o YouTube
-  oculto).
-- `[INSTALL LINK]`: el enlace de instalación de la app pública (sale de Partner Dashboard → Distribution).
-- `[Name, email]`: el contacto para los revisores.
+- `[TOKEN]`: el token de la sucursal `e1a675cc3`.
+- `[STORE PASSWORD]`: la contraseña de la tienda de pruebas.
+
+Opcional: los enlaces del screencast, si Shopify los vuelve a pedir (el video subido a Drive o a YouTube oculto).
+
+Completado el 2026-12-11 con lo medido ese día: la fecha de la verificación, el enlace de instalación (el general de la
+app pública; con la sesión de la tienda abierta lleva a la instalación o, si ya está instalada, a la app) y el contacto.
