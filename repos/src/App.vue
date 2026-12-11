@@ -45,10 +45,22 @@
         <span class="aux-title" :title="changesTip">{{ changes ? changesTitle : 'Cambios' }}</span>
         <span v-if="changes?.files?.length" class="aux-stat mono" :title="`${changes.files.length} archivos`"><span class="plus">+{{ changes.add }}</span> <span class="minus">−{{ changes.del }}</span></span>
         <div class="region-actions">
-          <button v-if="changes && !changes.current && current" type="button" class="region-action" :title="`Dejar «git switch ${changes.branch}» en la consola de ${current.name}, sin correrlo`" :aria-label="`Pasar a ${changes.branch}`" @click="pasteSwitch"><span class="ui-icon" data-icon="branch" aria-hidden="true"></span></button>
+          <button v-if="canDelete" type="button" class="region-action" :class="{ danger: delPlan }" :disabled="deleting" :title="`Borrar ${changes.branch}: primero dice qué borra, y borra con el segundo toque`" :aria-label="`Borrar ${changes.branch}`" @click="askDelete"><span class="ui-icon" data-icon="trash" aria-hidden="true"></span></button>
           <button type="button" class="region-action" :aria-pressed="onlyChanged" :title="onlyChanged ? 'Ver todo el árbol del repo' : 'Ver sólo lo que cambió'" aria-label="Sólo lo que cambió" @click="toggleOnlyChanged"><span class="ui-icon" data-icon="collapse" aria-hidden="true"></span></button>
           <button type="button" class="region-action" :disabled="changesLoading" title="Volver a leer los cambios" aria-label="Volver a leer los cambios" @click="loadChanges(true)"><span class="ui-icon" :class="{ spin: changesLoading }" data-icon="refresh" aria-hidden="true"></span></button>
         </div>
+      </div>
+      <!-- La caneca pregunta en la línea antes de borrar (Miguel, 2026-12-10): qué se va a borrar y si se pierde algo
+           que main no tiene. Borra con «Borrar» o con un segundo toque a la caneca. -->
+      <div v-if="delPlan || delNote" class="aux-confirm" :class="{ warn: delPlan && !delPlan.in_main }" role="status">
+        <template v-if="delPlan">
+          <span class="aux-confirm-text">{{ delText }}</span>
+          <span class="aux-confirm-actions">
+            <button type="button" class="btn btn-sm btn-destructive" :disabled="deleting" @click="doDelete">{{ deleting ? 'Borrando…' : 'Borrar' }}</button>
+            <button type="button" class="btn btn-sm btn-outline" :disabled="deleting" @click="delPlan = null">Cancelar</button>
+          </span>
+        </template>
+        <span v-else class="aux-confirm-text">{{ delNote }}</span>
       </div>
       <ChangesTree v-if="changes" :changes="changes" :file="openFile" :only-changed="onlyChanged" @open="openFileView" />
       <div v-else class="region-body editor-empty">
@@ -99,7 +111,7 @@
 </template>
 
 <script setup>
-import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import RepoRow from './RepoRow.vue'
 import BranchTree from './BranchTree.vue'
 import ChangesTree from './ChangesTree.vue'
@@ -277,18 +289,61 @@ function choose(path, fetchFirst = false) {
   if (fetchFirst) fetchRepo(path)
   return consoleFor(path)
 }
-// Un clic en una rama del árbol de la izquierda: sus cambios, sin cambiar de rama. Pasarse a ella es el ícono de la
-// barra derecha, que deja `git switch` en la consola.
+// Un clic en una rama del árbol de la izquierda: sus cambios, sin cambiar de rama. Borrarla es la caneca de la barra
+// derecha.
 function pickBranch(path, branch) {
   if (selected.value !== path) { selected.value = path; savePref('repos.selected', path); consoleFor(path) }
   showBranch(path, branch)
 }
-async function pasteSwitch() {
-  if (!changes.value || !current.value) return
-  const id = await consoleFor(current.value.path)
-  if (!id) return
-  await nextTick()
-  termRefs[id]?.paste(`git switch ${changes.value.branch}`)
+/* La caneca de la barra derecha (Miguel, 2026-12-10: «en vez del ícono de ramitas, la canequita para borrar esa rama
+ * directamente desde ahí»; antes ese lugar dejaba `git switch` en la consola). Sólo en una rama de trabajo que no es la
+ * del repo. El primer toque le pregunta al servidor qué borraría (la local, la de GitHub, su PR) y lo dice en la línea;
+ * el segundo borra. El servidor vuelve a decidir al borrar y se niega con una base, una rama en uso o una de otro. */
+const canDelete = computed(() => !!(changes.value && current.value && changes.value.branch !== changes.value.base && !changes.value.current))
+const delPlan = ref(null)
+const delNote = ref('')
+const deleting = ref(false)
+let delNoteTimer = 0
+function note(text) {
+  delNote.value = text
+  clearTimeout(delNoteTimer)
+  delNoteTimer = setTimeout(() => { delNote.value = '' }, 6000)
+}
+const delText = computed(() => {
+  const p = delPlan.value
+  if (!p) return ''
+  const what = [p.local && 'la rama local', p.remote && 'la de GitHub', p.pr && `cierra el PR #${p.pr.number}`].filter(Boolean)
+  const list = what.length > 1 ? `${what.slice(0, -1).join(', ')} y ${what.at(-1)}` : what[0]
+  const lost = p.in_main ? 'Todo lo suyo ya está en main.' : `⚠ Tiene cambios que no están en main (${p.own} ${p.own === 1 ? 'commit propio' : 'commits propios'}): quedan sólo en el respaldo.`
+  return `Borrar ${p.branch}: ${list}. ${lost}`
+})
+// Otra rama u otro repo: la pregunta pendiente ya no es de lo que se ve.
+watch(() => `${view.value.path}|${view.value.branch}`, () => { delPlan.value = null })
+async function askDelete() {
+  if (delPlan.value) return doDelete()
+  const { path, branch } = view.value
+  try {
+    const r = await fetch(`/api/branch?path=${encodeURIComponent(path)}&branch=${encodeURIComponent(branch)}`)
+    const d = await r.json()
+    if (!r.ok) throw new Error(d.error || r.status)
+    delNote.value = ''
+    delPlan.value = d
+  } catch (e) { note(`No se puede borrar ${branch}: ${e.message}`) }
+}
+async function doDelete() {
+  const p = delPlan.value
+  if (!p || deleting.value) return
+  deleting.value = true
+  try {
+    const r = await fetch(`/api/branch?path=${encodeURIComponent(p.path)}&branch=${encodeURIComponent(p.branch)}`, { method: 'DELETE', headers: { 'X-Repos': '1' } })
+    const d = await r.json()
+    if (!r.ok) throw new Error(d.error || r.status)
+    delPlan.value = null
+    if (d.done?.includes('FAILED')) note(`${p.branch}: ${d.done}`)
+    else note(`Borrada ${p.branch}${d.pr ? ` y cerrado el PR #${d.pr.number}` : ''}. Se recupera desde refs/prune-backup.`)
+    await load(true)
+    showBranch(p.path, (scan.value?.repos || []).find((o) => o.path === p.path)?.branch || '')
+  } catch (e) { delPlan.value = null; note(`No se pudo borrar ${p.branch}: ${e.message}`) } finally { deleting.value = false }
 }
 const changesTitle = computed(() => {
   const c = changes.value

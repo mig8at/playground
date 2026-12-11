@@ -22,6 +22,7 @@ package main
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"net/url"
 	"os"
@@ -129,36 +130,51 @@ func (m mainChecker) mine(sha, base string, tip refInfo) bool {
 	return true
 }
 
-// pruneRepo: las ramas tuyas de un repo que ya están en main.
-func pruneRepo(ctx context.Context, r Repo, me identity, prs []PR) []PruneItem {
-	m := mainChecker{ctx: ctx, dir: r.Path, me: me}
-	remote := listRefs(ctx, r.Path, "refs/remotes/origin/")
-	local := listRefs(ctx, r.Path, "refs/heads/")
+// repoRefs: lo que hace falta saber de un repo para decidir qué borrar de él.
+type repoRefs struct {
+	m             mainChecker
+	local, remote map[string]refInfo
+	busy          map[string]bool // las ramas en las que está parado el repo o una de sus copias
+	owner         bool            // la rama de GitHub se borra sólo en Creditop-SAS
+	hasMain       bool
+}
+
+func readRefs(ctx context.Context, r Repo, me identity) repoRefs {
+	x := repoRefs{m: mainChecker{ctx: ctx, dir: r.Path, me: me}, busy: map[string]bool{}, owner: prKey(r.Remote) != ""}
+	x.remote = listRefs(ctx, r.Path, "refs/remotes/origin/")
+	x.local = listRefs(ctx, r.Path, "refs/heads/")
 	for _, b := range baseOrder {
-		if _, ok := remote[b]; ok {
-			m.bases = append(m.bases, b)
+		if _, ok := x.remote[b]; ok {
+			x.m.bases = append(x.m.bases, b)
 		}
 	}
 	switch {
-	case remote["main"].sha != "":
-		m.main = "refs/remotes/origin/main"
-	case remote["master"].sha != "":
-		m.main = "refs/remotes/origin/master"
-	default:
-		return nil
+	case x.remote["main"].sha != "":
+		x.m.main = "refs/remotes/origin/main"
+	case x.remote["master"].sha != "":
+		x.m.main = "refs/remotes/origin/master"
 	}
-	m.mainTree, _ = gitOut(ctx, r.Path, "rev-parse", m.main+"^{tree}")
-	owner := prKey(r.Remote) != "" // la rama de GitHub se borra sólo en Creditop-SAS
-
-	// las ramas en las que está parado el repo o una de sus copias
-	busy := map[string]bool{}
+	if x.m.main != "" {
+		x.hasMain = true
+		x.m.mainTree, _ = gitOut(ctx, r.Path, "rev-parse", x.m.main+"^{tree}")
+	}
 	if out, err := gitOut(ctx, r.Path, "worktree", "list", "--porcelain"); err == nil {
 		for _, line := range strings.Split(out, "\n") {
 			if b, ok := strings.CutPrefix(line, "branch refs/heads/"); ok {
-				busy[b] = true
+				x.busy[b] = true
 			}
 		}
 	}
+	return x
+}
+
+// pruneRepo: las ramas tuyas de un repo que ya están en main.
+func pruneRepo(ctx context.Context, r Repo, me identity, prs []PR) []PruneItem {
+	x := readRefs(ctx, r, me)
+	if !x.hasMain {
+		return nil
+	}
+	m, local, remote, busy, owner := x.m, x.local, x.remote, x.busy, x.owner
 	prByHead := map[string]PR{}
 	for _, pr := range prs {
 		prByHead[pr.Head] = pr
@@ -326,7 +342,76 @@ func escapeRef(branch string) string {
 	return strings.Join(parts, "/")
 }
 
-func pruneBackupPath() string {
+// pruneBackupDir: dónde quedan las listas de lo borrado (las pruebas lo cambian por una carpeta temporal).
+var pruneBackupDir = func() string {
 	home, _ := os.UserHomeDir()
-	return filepath.Join(home, ".cache", "my-tools", "repos-prune", time.Now().Format("2006-01-02T15-04-05")+".json")
+	return filepath.Join(home, ".cache", "my-tools", "repos-prune")
+}
+
+func pruneBackupPath() string {
+	return filepath.Join(pruneBackupDir(), time.Now().Format("2006-01-02T15-04-05")+".json")
+}
+
+// DeletePlan: lo que borraría la caneca de una rama (Miguel, 2026-12-10: «en vez del ícono de ramas, la canequita para
+// borrar esa rama directamente desde ahí»). A diferencia de prune, la rama puede tener algo que main no: lo dice InMain,
+// y la interfaz lo advierte antes del segundo toque.
+type DeletePlan struct {
+	PruneItem
+	InMain bool `json:"in_main"` // todo lo de la rama ya está en main: no se pierde nada
+	Own    int  `json:"own"`     // sus commits propios contra su base
+}
+
+var errNotDeletable = errors.New("not deletable")
+
+// planDelete: qué se borra de una rama elegida a mano. Se niega con una base, con una rama en la que está el repo o una
+// copia, con una local que tiene commits de otros, y si no hay nada tuyo que borrar.
+func planDelete(ctx context.Context, r Repo, branch string, me identity, prs []PR) (DeletePlan, error) {
+	if keepBranches[branch] {
+		return DeletePlan{}, fmt.Errorf("%w: %s is a base branch", errNotDeletable, branch)
+	}
+	x := readRefs(ctx, r, me)
+	if x.busy[branch] {
+		return DeletePlan{}, fmt.Errorf("%w: the repo (or a worktree of it) is on %s: switch it to its base first", errNotDeletable, branch)
+	}
+	p := DeletePlan{PruneItem: PruneItem{Repo: r.Name, Path: r.Path, Branch: branch}}
+	for _, pr := range prs {
+		if pr.Head == branch {
+			pr := pr
+			p.PR = &pr
+		}
+	}
+	lref, hasLocal := x.local[branch]
+	rref, hasRemote := x.remote[branch]
+	tip := lref
+	if hasLocal {
+		base, own := x.m.baseOf(lref.sha)
+		if !x.m.mine(lref.sha, base, lref) {
+			return DeletePlan{}, fmt.Errorf("%w: %s has commits by someone else", errNotDeletable, branch)
+		}
+		p.Local, p.LocalSHA, p.Base, p.Own = true, lref.sha, base, own
+	}
+	if hasRemote && x.owner {
+		base, own := x.m.baseOf(rref.sha)
+		if p.PR != nil || x.m.mine(rref.sha, base, rref) {
+			p.Remote, p.RemoteSHA = true, rref.sha
+			if !hasLocal {
+				p.Base, p.Own, tip = base, own, rref
+			}
+		}
+	}
+	if !p.Remote {
+		p.PR = nil // sin su rama de GitHub no se cierra el PR: lo cerraría alguien que no es el dueño de la rama
+	}
+	if !p.Local && !p.Remote {
+		return DeletePlan{}, fmt.Errorf("%w: nothing of yours to delete in %s", errNotDeletable, branch)
+	}
+	if x.hasMain {
+		p.InMain, p.How = x.m.inMain(tip.sha, p.Base)
+	}
+	return p, nil
+}
+
+// deleteBranch: borra lo del plan (su PR, la rama de GitHub y la local), con respaldo como prune.
+func deleteBranch(ctx context.Context, p DeletePlan) PruneItem {
+	return applyPrune(ctx, []PruneItem{p.PruneItem}, pruneBackupPath())[0]
 }

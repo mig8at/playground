@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"errors"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -109,5 +110,48 @@ func TestPrune(t *testing.T) {
 		if strings.Contains(it.Done, "FAILED") {
 			t.Fatalf("falló: %+v", it)
 		}
+	}
+}
+
+// TestDeleteBranch: la caneca. Una rama tuya con algo que main no tiene se puede borrar (avisa que no está en main);
+// una base, una en la que está el repo y una de otro, no.
+func TestDeleteBranch(t *testing.T) {
+	ctx := context.Background()
+	l := newLab(t)
+	me := identity{Names: []string{"t"}}
+	l.git(l.mine, "switch", "-q", "-c", "feat/wip", "origin/main")
+	l.commit(l.mine, "w.txt", "w\n")
+	l.git(l.mine, "push", "-q", "-u", "origin", "feat/wip")
+	l.git(l.mine, "switch", "-q", "-c", "feat/theirs", "origin/main")
+	l.write(l.mine, "o.txt", "o\n")
+	l.git(l.mine, "add", "o.txt")
+	l.git(l.mine, "commit", "-q", "-m", "de otro", "--author", "Otro <otro@x>")
+	l.git(l.mine, "switch", "-q", "-c", "feat/here", "origin/main")
+	r := Repo{Name: "mine", Path: l.mine, Remote: "git@github.com:Creditop-SAS/demo.git"}
+	prs := []PR{{Number: 5, Head: "feat/wip"}}
+
+	p, err := planDelete(ctx, r, "feat/wip", me, prs)
+	if err != nil || !p.Local || !p.Remote || p.PR == nil || p.InMain || p.Own != 1 {
+		t.Fatalf("feat/wip: %+v %v", p, err)
+	}
+	for _, b := range []string{"main", "feat/here", "feat/theirs", "feat/nope"} {
+		if _, err := planDelete(ctx, r, b, me, prs); !errors.Is(err, errNotDeletable) {
+			t.Fatalf("%s no se borra: %v", b, err)
+		}
+	}
+	var calls []string
+	orig := ghRun
+	ghRun = func(_ context.Context, args ...string) error { calls = append(calls, strings.Join(args, " ")); return nil }
+	defer func() { ghRun = orig }()
+	dir := t.TempDir()
+	origDir := pruneBackupDir
+	pruneBackupDir = func() string { return dir }
+	defer func() { pruneBackupDir = origDir }()
+	it := deleteBranch(ctx, p)
+	if strings.Contains(it.Done, "FAILED") || len(calls) != 2 || l.git(l.mine, "branch", "--list", "feat/wip") != "" {
+		t.Fatalf("borrar: %+v %v", it, calls)
+	}
+	if l.git(l.mine, "rev-parse", "refs/prune-backup/feat/wip") != p.LocalSHA {
+		t.Fatal("no quedó el respaldo")
 	}
 }

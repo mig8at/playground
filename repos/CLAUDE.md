@@ -102,8 +102,15 @@ cambia los archivos debajo: antes de mover uno, mirá cuándo se tocó (`git ref
   - Debajo, **tus PRs abiertos que no cuelgan de una rama del árbol** (van a otra base, `→ develop`, o la rama no está
     en esta Mac); un clic abre el PR. Los que no se mueven hace más de 2 meses van plegados en una línea («9 PRs
     abiertos sin movimiento hace más de 2 meses», el 2026-12-10 en frontend-monorepo) que se despliega con un clic.
-  - **Un clic en una rama** muestra sus cambios a la derecha, sin cambiar de rama; queda resaltada. Pasarse a ella es el
-    ícono de rama de la barra derecha: deja `git switch <rama>` en la consola del repo, **sin Enter**.
+  - **Un clic en una rama** muestra sus cambios a la derecha, sin cambiar de rama; queda resaltada.
+  - **La caneca de la barra derecha la borra** (Miguel, 2026-12-10: «en vez del ícono de ramitas, la canequita para
+    borrar esa rama directamente desde ahí»; ese ícono dejaba `git switch` en la consola y salió). Sale en una rama de
+    trabajo que no es la del repo. El primer toque pregunta en una línea debajo de la cabecera qué borra —la rama
+    local, la de GitHub y su PR abierto, que se cierra— y avisa en rojo si tiene cambios que no están en main; borra
+    con «Borrar» o con un segundo toque. Mismas reglas y mismo respaldo que `prune` (`planDelete` en
+    `server/prune.go`), pero la rama no tiene que estar en main: se niega con una base, una rama en la que está el repo o
+    una copia, una local con commits de otros, y si no hay nada tuyo. El servidor vuelve a decidir al borrar.
+    `GET /api/branch` (qué borraría) · `DELETE /api/branch` (con `X-Repos: 1`) · por consola `bin/repos delete`.
 - **Un clic en un repo** lo elige: a la derecha, los cambios de la rama en la que está, y abajo su consola (la que ya
   estaba abierta ahí, o una nueva). Sin ícono de consola aparte (Miguel, 2026-12-10: lo usa él solo).
 - **A la derecha, el árbol del repo con lo que cambió** (`server/changes.go`, `src/ChangesTree.vue`; Miguel,
@@ -150,6 +157,7 @@ binario que el servidor; `bin/repos` lo compila a `~/.cache/my-tools/repos`). An
 | `fetch [<repo>…]` | `git fetch` (todos si no decís cuál); no mueve ninguna rama |
 | `update <repo>` | trae y avanza la rama si sólo está atrás (nunca mezcla ni reescribe) |
 | `base <repo> <base>` | pasa el repo a esa base y la avanza; se niega sin tocar nada si algo se perdería |
+| `delete <repo> <rama> [--apply]` | una rama tuya, esté o no en main: dice qué borraría (la local, la de GitHub, su PR) y si tiene algo que main no; `--apply` la borra con respaldo. Es la caneca de la barra derecha |
 | `prune [<repo>…] [--apply]` | tus ramas cuyo contenido ya está en main: la local, la de GitHub y su PR abierto. Sin `--apply` sólo lista; con `--apply` las borra (antes, `fetch`) |
 
 `<repo>` es el nombre de la carpeta o su ruta. `--json` en todos (también el error: `{"error","fix"}`). Sale 0 bien ·

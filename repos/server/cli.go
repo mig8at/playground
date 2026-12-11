@@ -44,6 +44,8 @@ Write:
   repos prune [<repo>…] [--apply]       your branches whose content is already in main: lists the local branch, the
                                         GitHub branch and the open PR it would delete; --apply deletes them (backup
                                         first). Run "repos fetch" before, so main is current
+  repos delete <repo> <branch> [--apply] one branch of yours, in main or not: its local branch, its GitHub branch and
+                                        its open PR (closed). Shows what it would delete; --apply deletes (backup first)
 
 <repo> is the folder name (legacy-backend) or its path. --json on every command.
 Work state: local = something not on GitHub yet (uncommitted, unpushed, a branch without PR) · pr = open PRs with
@@ -187,6 +189,11 @@ func runCLI(cmd string, args []string, asJSON bool) (cliOut, error) {
 		return cliUpdate(ctx, pos[0])
 	case "prune":
 		return cliPrune(ctx, pos, flags["apply"] != "")
+	case "delete":
+		if len(pos) != 2 {
+			return cliOut{}, usage("delete takes a repo and a branch")
+		}
+		return cliDelete(ctx, pos[0], pos[1], flags["apply"] != "")
 	case "base":
 		if len(pos) != 2 {
 			return cliOut{}, usage("base takes a repo and a base")
@@ -711,4 +718,49 @@ func prState(pr PR) string {
 		return h
 	}
 	return h + ": " + strings.Join(why, "; ")
+}
+
+func cliDelete(ctx context.Context, name, branch string, apply bool) (cliOut, error) {
+	s := cliScanner()
+	sc := s.scan(ctx)
+	r, err := findRepo(sc, name)
+	if err != nil {
+		return cliOut{}, err
+	}
+	var prs []PR
+	if s.prs != nil {
+		prs = s.prs.snap.Open[prKey(r.Remote)]
+	}
+	p, err := planDelete(ctx, r, branch, loadBases(s.bases).Me, prs)
+	if err != nil {
+		return cliOut{data: map[string]string{"error": err.Error()}, text: err.Error() + "\n", code: 1}, nil
+	}
+	var what []string
+	if p.Local {
+		what = append(what, "local branch")
+	}
+	if p.Remote {
+		what = append(what, "GitHub branch")
+	}
+	if p.PR != nil {
+		what = append(what, fmt.Sprintf("PR #%d (closed)", p.PR.Number))
+	}
+	var b strings.Builder
+	fmt.Fprintf(&b, "%s %s (from %s, %d own commits)\n", r.Name, branch, p.Base, p.Own)
+	if p.InMain {
+		fmt.Fprintf(&b, "everything in it is already in main (%s)\n", p.How)
+	} else {
+		fmt.Fprintln(&b, "WARNING: it has changes that are not in main")
+	}
+	if !apply {
+		fmt.Fprintf(&b, "would delete: %s\nnothing deleted: repos delete %s %s --apply\n", strings.Join(what, ", "), r.Name, branch)
+		return cliOut{data: p, text: b.String()}, nil
+	}
+	it := deleteBranch(ctx, p)
+	fmt.Fprintf(&b, "%s\n", it.Done)
+	code := 0
+	if strings.Contains(it.Done, "FAILED") {
+		code = 1
+	}
+	return cliOut{data: it, text: b.String(), code: code}, nil
 }

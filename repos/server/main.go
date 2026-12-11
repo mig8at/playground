@@ -20,6 +20,7 @@ package main
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"flag"
 	"log"
 	"net"
@@ -97,6 +98,8 @@ func (s *server) routes() http.Handler {
 	mux.HandleFunc("GET /api/guide", s.getGuide)
 	mux.HandleFunc("POST /api/base", s.postBase)
 	mux.HandleFunc("GET /api/changes", s.getChanges)
+	mux.HandleFunc("GET /api/branch", s.getBranchPlan)
+	mux.HandleFunc("DELETE /api/branch", s.deleteBranchHandler)
 	mux.HandleFunc("GET /api/file", s.getFile)
 	mux.HandleFunc("GET /api/terms", s.getTerms)
 	mux.HandleFunc("POST /api/terms", s.postTerm)
@@ -318,6 +321,51 @@ func (s *server) postBase(w http.ResponseWriter, r *http.Request) {
 	s.last = nil
 	s.mu.Unlock()
 	writeJSON(w, http.StatusOK, map[string]any{"result": u})
+}
+
+// branchPlan: lo que borraría la caneca de una rama (?path=&branch=), o por qué no se puede.
+func (s *server) branchPlan(r *http.Request) (DeletePlan, int, error) {
+	q := r.URL.Query()
+	path, branch := q.Get("path"), q.Get("branch")
+	if path == "" || len(s.targets(path)) == 0 {
+		return DeletePlan{}, http.StatusNotFound, errors.New("no es uno de los repos de la lista")
+	}
+	repo := Repo{Name: filepath.Base(path), Path: path, Remote: remoteURL(r.Context(), path)}
+	var prs []PR
+	if s.scanner.prs != nil {
+		prs = s.scanner.prs.get().Open[prKey(repo.Remote)]
+	}
+	p, err := planDelete(r.Context(), repo, branch, loadBases(s.scanner.bases).Me, prs)
+	if err != nil {
+		return p, http.StatusConflict, err
+	}
+	return p, http.StatusOK, nil
+}
+
+func (s *server) getBranchPlan(w http.ResponseWriter, r *http.Request) {
+	p, code, err := s.branchPlan(r)
+	if err != nil {
+		writeJSON(w, code, map[string]string{"error": err.Error()})
+		return
+	}
+	writeJSON(w, http.StatusOK, p)
+}
+
+// deleteBranchHandler: la caneca. Vuelve a decidir qué borrar (no confía en lo que mostró la interfaz) y lo borra.
+func (s *server) deleteBranchHandler(w http.ResponseWriter, r *http.Request) {
+	p, code, err := s.branchPlan(r)
+	if err != nil {
+		writeJSON(w, code, map[string]string{"error": err.Error()})
+		return
+	}
+	it := deleteBranch(r.Context(), p)
+	s.mu.Lock()
+	s.last = nil
+	s.mu.Unlock()
+	if s.scanner.prs != nil && it.PR != nil {
+		go s.scanner.prs.refreshOpen()
+	}
+	writeJSON(w, http.StatusOK, it)
 }
 
 // getChanges: los archivos que cambió una rama (o lo sin commitear, si el repo está en su base) y el árbol del repo.

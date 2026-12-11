@@ -3,7 +3,7 @@
      que estoy trabajando a partir de qa»). Sólo las tuyas que tienen algo que todavía no entró a la base; las ya
      mergeadas no se muestran ni se cuentan (Miguel, 2026-12-10: «sólo genera ruido»).
      Un clic en una rama muestra sus cambios a la derecha (el árbol del repo) sin cambiar de rama; la que se está mirando
-     queda resaltada. Pasarse a ella es el ícono de la barra derecha, que deja `git switch` en la consola.
+     queda resaltada. Borrarla es la caneca de la barra derecha.
      Cada rama lleva un punto: verde lleno si tiene un PR abierto con todo subido (con su número), verde hueco si no
      tiene PR o le falta subir algo; ese algo es el número ↑ (Miguel, 2026-12-10). El anillo dice cómo está el PR en
      GitHub: rojo si un check falló o choca con su base, naranja si te dejaron algo por contestar (work.js, prTone).
