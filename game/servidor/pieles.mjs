@@ -16,6 +16,7 @@ import {mkdirSync,writeFileSync,readFileSync,existsSync,renameSync,statSync,unli
 import path from 'node:path';
 import {GRAFITI,lienzoDe,mascaraDe,reducir,deTexto,paletaDeTexto} from '../src/engine/grafiti.js';
 import {baldosaDe,tocadas,pegar} from '../src/engine/baldosas-calculo.js';
+import {BALDOSA} from '../src/engine/cupo.js';
 
 export const PIELES={margen:2,anchoMax:4096,carpeta:'pieles'};
 // (la carpeta de una ciudad: «1|3» → «1-3»)
@@ -81,7 +82,7 @@ export function crearPieles({datos,vivas=null}){const raiz=path.resolve(datos,PI
 // se escriben. El índice (baldosas.json), por pieza: su lote, su grilla, dónde va —el muro sobre el que va (c, n, y0, ancho, alto, sale,
 // plano) y dónde empieza su lienzo en él (u0 desde su borde izquierdo, vb desde su pie, en m)— y, por nivel, las versiones de sus baldosas.
 // piezas: [{id, lote, cols, rows, d: Uint8Array cols×rows (0: nada —sin pintar, ventana, puerta—), muro: {c, n, y0, ancho, alto, sale, plano}, u0, vb}]
-export const BALDOSAS={lado:128,niveles:[1,4,16,64],carpeta:'b',colores:255};/* (×64 desde el 2026-12-10: con el píxel de 1 cm, lo lejano —64 cm— sin pedir el de 16) */
+export const BALDOSAS={lado:BALDOSA.lado/* (engine/cupo.js: el mismo cuadro que cuenta el cupo de cada jugador) */,niveles:[1,4,16,64],carpeta:'b',colores:255};/* (×64 desde el 2026-12-10: con el píxel de 1 cm, lo lejano —64 cm— sin pedir el de 16) */
 export function escribirBaldosas(datos,clave,piezas,{px=GRAFITI.px}={}){/* (px: el tamaño de un píxel en m —otra densidad, para medirla: harness/pruebas/medir-baldosas.mjs --densidad—) */const dir=path.join(datos,PIELES.carpeta,carpetaCiudad(clave),BALDOSAS.carpeta);mkdirSync(dir,{recursive:true});
  const out={},B=BALDOSAS.lado;let archivos=0,bytes=0;const porNivel={};
  for(const P of piezas){const g={cols:P.cols,rows:P.rows,d:P.d},e={lote:String(P.lote),cols:P.cols,rows:P.rows,muro:P.muro,u0:P.u0,vb:P.vb,b:{},bytes:{}};

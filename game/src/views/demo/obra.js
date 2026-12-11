@@ -21,6 +21,7 @@ import {ref} from 'vue';
 import {GRAFITI,lienzoDe,pixelEn,marcoDe,PALETA_MAX,POR} from '../../engine/grafiti.js';
 import {porRayo} from '../../lib/recuadro3d.js';
 import {ALTURA} from '../../engine/medidas.js';
+import {BALDOSA,claveBaldosa} from '../../engine/cupo.js';
 
 export const OBRA={cerca:.85,lejos:1.8,sale:.02,guarda:1500,deshacer:30,minDist:1.6,haciaRaton:.2,gruesos:[1,4,10],tamano:{min:1,max:Math.round(ALTURA.piso/4/GRAFITI.px)}};
 // (la punta, a lo sumo la cuarta parte del alto de un piso —2026-12-10, Miguel: «lo aumenté mucho y ni siquiera cabe en una pared… como la
@@ -63,17 +64,33 @@ function laminaDe(w,parte){const L=lienzoDe(w),F=marcoDe(w),an=L.cols*L.px,al=L.
 // píxeles desde la esquina de arriba a la izquierda de la PIEZA, la fachada entera—, que es lo que viaja a quien mira cuando cambia. Va con la
 // cuadrícula. X.enPieza —views/demo/pintar.js— dice dónde cae la pared en su pieza; una pared de cuarto no va en baldosas: sin líneas.
 // La imagen, a un cuarto —una línea de 4 cm—)
-const BALDOSA_LINEA={escala:4,color:'rgba(255,64,64,.9)'};
-function baldosasDe(w,L,geo,pos,q,mascara){const u=X.enPieza?.(w),B=X.ladoBaldosa?.()||128;if(!u)return null;const k=BALDOSA_LINEA.escala,W=Math.max(1,Math.ceil(L.cols/k)),H=Math.max(1,Math.ceil(L.rows/k)),cv=document.createElement('canvas');cv.width=W;cv.height=H;
- const x=cv.getContext('2d');x.fillStyle=BALDOSA_LINEA.color;let hay=0;
+const BALDOSA_LINEA={escala:4,color:'rgba(255,64,64,.9)',usada:'rgba(255,64,64,.11)'};
+function baldosasDe(w,L,geo,pos,q,mascara){const u=X.enPieza?.(w),B=X.ladoBaldosa?.()||BALDOSA.lado;if(!u)return null;const k=BALDOSA_LINEA.escala,W=Math.max(1,Math.ceil(L.cols/k)),H=Math.max(1,Math.ceil(L.rows/k)),cv=document.createElement('canvas');cv.width=W;cv.height=H;
+ const D={cv,x:cv.getContext('2d'),u,B,k,W,H,L,mias:''},hay=dibujarBaldosas(D,null);if(!hay)return null;const t=new THREE.CanvasTexture(cv);D.t=t;t.magFilter=THREE.NearestFilter;t.colorSpace=THREE.SRGBColorSpace;
+ const m=new THREE.Mesh(geo,new THREE.MeshBasicMaterial({map:t,alphaMap:mascara,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-5,polygonOffsetUnits:-5})/* (como la cuadrícula: no cruza ventanas ni puertas) */);m.position.copy(pos);m.quaternion.copy(q);m.renderOrder=3;m.name='obra-baldosas';m.userData.lineas=hay;m.userData.D=D;return m;}
+// (las líneas, y en rojo suave las baldosas que usa esta obra —las que cuentan para el cupo, engine/cupo.js—; mias: Set de claves)
+function dibujarBaldosas(D,mias){const {x,u,B,k,W,H,L}=D;x.clearRect(0,0,W,H);
+ if(mias?.size){x.fillStyle=BALDOSA_LINEA.usada;for(let i=Math.floor(u.c0/B);i*B<u.c0+L.cols;i++)for(let j=Math.floor(u.f0/B);j*B<u.f0+L.rows;j++){if(!mias.has(claveBaldosa(u.pieza,i,j)))continue;
+  const c0=Math.max(0,i*B-u.c0),c1=Math.min(L.cols,(i+1)*B-u.c0),f0=Math.max(0,j*B-u.f0),f1=Math.min(L.rows,(j+1)*B-u.f0);x.fillRect(Math.round(c0/k),Math.round(f0/k),Math.max(1,Math.round((c1-c0)/k)),Math.max(1,Math.round((f1-f0)/k)));}}
+ x.fillStyle=BALDOSA_LINEA.color;let hay=0;
  for(let c=(B-u.c0%B)%B;c<=L.cols;c+=B){x.fillRect(Math.min(W-1,Math.round(c/k)),0,1,H);hay++;}
  for(let f=(B-u.f0%B)%B;f<=L.rows;f+=B){x.fillRect(0,Math.min(H-1,Math.round(f/k)),W,1);hay++;}
- if(!hay)return null;const t=new THREE.CanvasTexture(cv);t.magFilter=THREE.NearestFilter;t.colorSpace=THREE.SRGBColorSpace;
- const m=new THREE.Mesh(geo,new THREE.MeshBasicMaterial({map:t,alphaMap:mascara,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-5,polygonOffsetUnits:-5})/* (como la cuadrícula: no cruza ventanas ni puertas) */);m.position.copy(pos);m.quaternion.copy(q);m.renderOrder=3;m.name='obra-baldosas';m.userData.lineas=hay;return m;}
+ if(D.t)D.t.needsUpdate=true;return hay;}
 const idx=(l,c,f)=>(l.parte.f0+f)*en.Z.cols+l.parte.c0+c;
 function texel(l,c,f){const k=en.g.d[idx(l,c,f)],i=((l.L.rows-1-f)*l.L.cols+c)*4,rgb=k?RGB[k]:null,d=l.datos;if(rgb){d[i]=rgb[0];d[i+1]=rgb[1];d[i+2]=rgb[2];d[i+3]=255;}else d[i]=d[i+1]=d[i+2]=d[i+3]=0;}
 function refrescar(){if(!en)return;for(const l of en.laminas){for(let f=0;f<l.L.rows;f++)for(let c=0;c<l.L.cols;c++)texel(l,c,f);l.tex.needsUpdate=true;}contar();}
-function contar(){if(!en||!obra.value)return;let n=0;const d=en.g.d;for(let i=0;i<d.length;i++)if(d[i])n++;obra.value.n=n;obra.value.deshacer=en.pila.length;obra.value.rehacer=en.futuro.length;}
+function contar(){if(!en||!obra.value)return;let n=0;const d=en.g.d;for(let i=0;i<d.length;i++)if(d[i])n++;obra.value.n=n;obra.value.deshacer=en.pila.length;obra.value.rehacer=en.futuro.length;contarBaldosas();}
+// (EL CUPO —2026-12-10, engine/cupo.js—: las baldosas que toca esta obra —de sus paredes de afuera—, más las de lo suyo ya publicado en
+// otras obras —en.cupo, del servidor—; en la obra, «usas X de Y». Lo de adentro no cuenta. El que manda es el servidor, al publicar)
+function baldosasDeLaObra(){const out=new Set(),Z=en.Z,d=en.g.d;
+ for(const l of en.laminas){const D=l.bald?.userData.D;if(!D)continue;const {u,B}=D,{cols,rows}=l.L;
+  for(let f=0;f<rows;f++){const j=Math.floor((u.f0+f)/B),o=(l.parte.f0+f)*Z.cols+l.parte.c0;let c=0;while(c<cols){if(!d[o+c]){c++;continue;}const i=Math.floor((u.c0+c)/B);out.add(claveBaldosa(u.pieza,i,j));c=(i+1)*B-u.c0;}}}
+ return out;}
+function contarBaldosas(){if(!en||!obra.value||!en.laminas.some(l=>l.bald))return;const mias=baldosasDeLaObra(),k=[...mias].sort().join(',');
+ if(k!==en.clavesMias){en.clavesMias=k;for(const l of en.laminas)if(l.bald)dibujarBaldosas(l.bald.userData.D,mias);}
+ const C=en.cupo,todas=new Set([...(C?.usadas||[]),...mias]);obra.value.baldosas={obra:mias.size,usadas:todas.size,cupo:C?.cupo??null,precio:C?.precio??null,saldo:C?.saldo??null};}
+async function pedirCupo(){const E0=en,r=await X.cupo?.({diseno:X.editor.value?.diseno});if(!en||en!==E0||!r?.ok)return;en.cupo={...r,usadas:new Set(r.usadas)};contarBaldosas();}
+async function comprarCupo(n=1){if(!en)return null;const r=await X.comprarCupo?.({cantidad:n});if(!en)return r;if(r?.ok){en.cupo={...(en.cupo||{}),cupo:r.cupo,saldo:r.saldo};if(obra.value)obra.value.estado=`Compraste ${r.compradas} ${r.compradas===1?'baldosa':'baldosas'}: tu cupo es de ${r.cupo}.`;}else if(obra.value)obra.value.estado=r?.razon||'No se pudo comprar.';contarBaldosas();return r;}
 // ABRIR: con el diseño ya abierto (pintar.js pintarTodo dejó X.editor), lo elegido se aísla y se arman sus láminas. q: lo de la pregunta
 // ({tipo:'casa', casa} · {tipo:'depto', D} · {lote}); ws: las paredes del diseño.
 function abrir(q,ws){const E=X.editor.value;if(!E||en)return false;
@@ -89,7 +106,7 @@ function abrir(q,ws){const E=X.editor.value;if(!E||en)return false;
  en.cursor=new THREE.Mesh(new THREE.PlaneGeometry(1,1),new THREE.MeshBasicMaterial({color:'#ffffff',transparent:true,opacity:.7,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-6,polygonOffsetUnits:-6}));en.cursor.renderOrder=4;en.cursor.visible=false;en.grupo.add(en.cursor);
  {const borde=new THREE.LineSegments(new THREE.EdgesGeometry(en.cursor.geometry),new THREE.LineBasicMaterial({color:'#000000',transparent:true,opacity:.55,depthWrite:false}));borde.renderOrder=5;en.cursor.add(borde);}/* (el borde: el puntico se ve también sobre su mismo color) */
  est.group.add(en.grupo);X.recuadro?.setOcultas(new Set(en.ws.map(w=>w.numero)));
- obra.value={nombre:X.edificio.value?.nombre||'Tu obra',paredes:en.ws.length,n:0,grilla:true,estado:E.estado,deshacer:0,rehacer:0,titulo:E.titulo};refrescar();return true;}
+ obra.value={nombre:X.edificio.value?.nombre||'Tu obra',paredes:en.ws.length,n:0,grilla:true,estado:E.estado,deshacer:0,rehacer:0,titulo:E.titulo,baldosas:null};refrescar();pedirCupo();return true;}
 // (lo que hay bajo el puntero: la pared, su lámina y el píxel —f de arriba abajo—, si se puede pintar)
 const _ray=new THREE.Raycaster(),_ndc=new THREE.Vector2();
 function bajo(e){if(!en)return null;const r=X.renderer.domElement.getBoundingClientRect();_ndc.set((e.clientX-r.left)/r.width*2-1,-(e.clientY-r.top)/r.height*2+1);_ray.setFromCamera(_ndc,X.camera);
@@ -154,6 +171,6 @@ const alTecla=e=>{if(!en)return false;if(e.type!=='keydown')return true;if(e.tar
  if(e.code==='Escape')listo();else if((e.ctrlKey||e.metaKey)&&e.code==='KeyZ'){e.preventDefault();e.shiftKey?rehacer():deshacer();}else if((e.ctrlKey||e.metaKey)&&e.code==='KeyY'){e.preventDefault();rehacer();}
  else if(e.key==='['||e.key===']'){grosor.value=tamanoEn(grosor.value*(e.key===']'?1.25:.8)+(e.key===']'?.5:-.5));}
  else if(TECLAS[e.code]&&!e.ctrlKey&&!e.metaKey)herramienta.value=TECLAS[e.code];else if(e.key==='#')verGrilla();return true;};
- return {OBRA_TAMANO:OBRA.tamano.max,obra,paleta,agregarColor,cambiarColor,quitarColor,usado,PALETA_MAX,puntaDe,pincel,grosor,herramienta,abrir,cerrar,listo,publicar,guardar,deshacer,rehacer,borrarTodo,verGrilla,alBajar,alMover,alSoltar,rueda,alTecla,get activa(){return activa();},get en(){return en;},bajo,
+ return {comprarCupo,pedirCupo,OBRA_TAMANO:OBRA.tamano.max,obra,paleta,agregarColor,cambiarColor,quitarColor,usado,PALETA_MAX,puntaDe,pincel,grosor,herramienta,abrir,cerrar,listo,publicar,guardar,deshacer,rehacer,borrarTodo,verGrilla,alBajar,alMover,alSoltar,rueda,alTecla,get activa(){return activa();},get en(){return en;},bajo,
   // (para las pruebas: pintar un píxel de una pared por su número —c, f de su grilla, f de arriba abajo—)
   pintarEn(numero,c,f,k){const l=en?.porNumero.get(numero);if(!l)return false;const r=poner(l,c,f,k);if(r){l.tex.needsUpdate=true;}return r;}};}
