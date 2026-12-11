@@ -315,7 +315,10 @@ visual falla, el problema está en el frontend, pero no vale al revés, y ningun
 **Con el panel arriba, él es el dueño de los mocks** (`panel/mocks.ts`, con el registro compartido en
 `pkg/mock-registry.ts`): levanta los que faltan, adopta los que ya estaban sin matarlos y reinicia los suyos si se
 caen o si su código cambió. Se manejan en la pestaña **Mocks** (`?consola=mocks`); `HARNESS_MOCKS=0` arranca el
-panel sin tocar ninguno. Lo de abajo vale cuando el panel no está corriendo (los runners por consola); qué levanta
+panel sin tocar ninguno. Desde el 2026-12-11 también levanta de nuevo a un externo que se cae (lo sondea cada 5 s y
+actúa al segundo fallo), y la salida de cada mock va a su `/tmp/mock-<x>.log`, no por una tubería al panel. Antes, un
+panel que se cerraba de golpe dejaba mocks huérfanos que contestaban un pedido y morían al escribir su registro: en
+una corrida, «Sin cupo» o un `LNDV001` en la firma. Al adoptar uno huérfano así, lo reemplaza. Lo de abajo vale cuando el panel no está corriendo (los runners por consola); qué levanta
 `bin/advisor` por su cuenta y el detalle: `HISTORY.md` §«De Mocks».
 
 - **Mock, auto o real: quién contesta** (2026-11-24). Un mock con un microservicio PROPIO que también corre en la Mac
