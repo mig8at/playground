@@ -10,7 +10,10 @@
 //  · LA PUNTA: un cuadrado con su tamaño en píxeles de 1 cm desde el 2026-12-10 (grosor; antes de 5 cm), con el deslizador; sobre la pared, con [ y ] o Alt + la rueda.
 import {ref,computed,watch} from 'vue';
 import {GRAFITI} from '../engine/grafiti.js';
-const props=defineProps({obra:{type:Object,required:true},pincel:{type:Number,default:3},grosor:{type:Number,default:1},herramienta:{type:String,default:'lapiz'},paleta:{type:Array,default:()=>[]},colores:{type:Object,default:null},tamanoMax:{type:Number,default:64}});
+const props=defineProps({obra:{type:Object,required:true},pincel:{type:Number,default:3},grosor:{type:Number,default:1},herramienta:{type:String,default:'lapiz'},paleta:{type:Array,default:()=>[]},colores:{type:Object,default:null},tamanoMax:{type:Number,default:64},modo:{type:String,default:'obra'}});
+// (modo 'taller' —2026-12-10, Miguel: «la misma dinámica»—: el mismo panel para pintar tu carro —views/demo/taller.js—: la paleta es la del
+// carro, sin «Publicar» —lo del carro se guarda en este navegador— ni paredes)
+const esTaller=computed(()=>props.modo==='taller');
 const emit=defineEmits(['update:pincel','update:grosor','update:herramienta','deshacer','rehacer','borrar','grilla','listo','publicar']);
 const HERR=[['lapiz','Lápiz','B'],['borrador','Borrador','E'],['balde','Balde','G'],['mano','Girar','H']];
 // (los íconos —2026-12-10, Miguel: «usa mejor iconos, eso para aprovechar el espacio»—: trazos de 24×24, con el nombre en el título)
@@ -44,10 +47,11 @@ const cuantos=computed(()=>Math.max(0,props.paleta.length-1));
 
 <template>
  <aside class="obra" aria-label="Pintar sobre el 3D"><div class="cab"><b>{{ obra.nombre[0].toUpperCase()+obra.nombre.slice(1) }}</b>
-   <p>Pinta encima: clic o arrastra sobre una pared. La rueda acerca hacia el ratón; fuera de la pared, o con el botón derecho, se gira.</p></div>
+   <p v-if="esTaller">Pinta encima: clic o arrastra sobre la carrocería; las ventanas, las ruedas y las luces no se pintan. Fuera del carro, o con la mano, se gira.</p>
+   <p v-else>Pinta encima: clic o arrastra sobre una pared. La rueda acerca hacia el ratón; fuera de la pared, o con el botón derecho, se gira.</p></div>
   <div class="herr"><button v-for="[id,t,k] in HERR" :key="id" :class="{on:herramienta===id}" :title="t+' ('+k+')'" :aria-label="t" @click="$emit('update:herramienta',id)"><svg viewBox="0 0 24 24"><path :d="ICONO[id]"/></svg></button>
    <i class="sep"></i><button :disabled="!obra.deshacer" title="Deshacer (Ctrl+Z)" aria-label="Deshacer" @click="$emit('deshacer')"><svg viewBox="0 0 24 24"><path :d="ICONO.deshacer"/></svg></button><button :disabled="!obra.rehacer" title="Rehacer (Ctrl+Y)" aria-label="Rehacer" @click="$emit('rehacer')"><svg viewBox="0 0 24 24"><path :d="ICONO.rehacer"/></svg></button><button :class="{on:obra.grilla}" title="Cuadrícula (#)" aria-label="Cuadrícula" @click="$emit('grilla')"><svg viewBox="0 0 24 24"><path :d="ICONO.grilla"/></svg></button></div>
-  <div class="tit"><span>Paleta del mural · {{ cuantos }}/31</span><button class="mas" :class="{on:abierto}" title="Elegir un color: el cuadro, la barra o el hexadecimal" @click="abrir">{{ abierto?'Cerrar':'+ Color' }}</button></div>
+  <div class="tit"><span>Paleta del {{ esTaller?'carro':'mural' }} · {{ cuantos }}/31</span><button class="mas" :class="{on:abierto}" title="Elegir un color: el cuadro, la barra o el hexadecimal" @click="abrir">{{ abierto?'Cerrar':'+ Color' }}</button></div>
   <div class="paleta"><button v-for="(c,i) in paleta" v-show="i>0&&c" :key="i+c" :class="{on:pincel===i}" :style="{background:c}" :title="c" @click="elegir(i)"></button></div>
   <div v-if="abierto" class="selector">
    <div ref="cuadro" class="cuadro" :style="{background:`linear-gradient(to top,#000,transparent),linear-gradient(to right,#fff,hsl(${h}deg 100% 50%))`}" @pointerdown="bajar" @pointermove="mover" @pointerup="soltar">
@@ -60,9 +64,9 @@ const cuantos=computed(()=>Math.max(0,props.paleta.length-1));
   </div>
   <div class="tit"><span>Punta</span><small>{{ grosor }} px · {{ medida }} · [ ] o Alt + rueda</small></div>
   <input class="tamano" type="range" min="1" :max="tamanoMax" :value="grosor" aria-label="Tamaño de la punta" @input="$emit('update:grosor',+$event.target.value)">
-  <small class="cuenta">{{ obra.paredes }} {{ obra.paredes===1?'pared':'paredes' }} · {{ obra.n.toLocaleString('es-CO') }} píxeles pintados<template v-if="obra.estado"> · {{ obra.estado }}</template></small>
+  <small class="cuenta"><template v-if="!esTaller">{{ obra.paredes }} {{ obra.paredes===1?'pared':'paredes' }} · </template>{{ obra.n.toLocaleString('es-CO') }} píxeles pintados<template v-if="obra.estado"> · {{ obra.estado }}</template></small>
   <div class="fila"><button :disabled="!obra.n" @click="$emit('borrar')">Borrar todo</button></div>
-  <div class="botones"><button :disabled="!obra.n" @click="$emit('publicar')">Publicar</button><button class="si" @click="$emit('listo')">Listo</button></div></aside>
+  <div class="botones"><button v-if="!esTaller" :disabled="!obra.n" @click="$emit('publicar')">Publicar</button><button class="si" @click="$emit('listo')">Listo</button></div></aside>
 </template>
 
 <style scoped>

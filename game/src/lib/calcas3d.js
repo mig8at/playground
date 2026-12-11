@@ -6,13 +6,17 @@
 // auto —se le pone su lugar y su rumbo— y mira hacia +z, como los autos.
 import * as THREE from 'three';
 import {pielDeAuto} from './piel3d.js';
-import {GRAFITI,vacio,pintar as pintarPixel,aTexto,deTexto,pintados,ampliar,POR} from '../engine/grafiti.js';
+import {GRAFITI,vacio,pintar as pintarPixel,aTexto,deTexto,pintados,ampliar,POR,paletaDeTexto,compactar} from '../engine/grafiti.js';
 
 // (los bytes del color tal cual —la textura es sRGB—: con THREE.Color salían en lineal y lo pintado se veía más oscuro; 2026-11-28)
-const RGB=GRAFITI.paleta.map(h=>h?[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)):null);
+const aRGB=p=>p.map(h=>h?[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)):null);
 export const CALCAS={verde:'#2ee88a',parte:'carroceria',grilla:8};
 // (P: {carroceria: grafiti o su texto}; se completa con uno vacío y queda con el objeto —lo que se pinta lo cambia ahí mismo—)
-export function calcasAuto(id,P,{grilla=true}={}){const S=pielDeAuto(id),{cols,rows}=S,group=new THREE.Group();group.name='calcas';
+// (LA PALETA DEL CARRO —2026-12-10, Miguel: «dale a los carros su propia paleta como los murales»—: va en el texto de lo pintado, como la de
+// una pared —engine/grafiti.js «p:…;»—; lo guardado sin ella es de la paleta base. Un carro sin nada pintado empieza con `paleta` —la de
+// quien pinta, lib/miPaleta.js—. ponerPaleta la cambia y repinta; texto() guarda sólo los colores que usa —compactar—)
+export function calcasAuto(id,P,{grilla=true,paleta=null}={}){const S=pielDeAuto(id),{cols,rows}=S,group=new THREE.Group();group.name='calcas';
+ let pal=typeof P[CALCAS.parte]==='string'?paletaDeTexto(P[CALCAS.parte]):(paleta||GRAFITI.paleta),RGB=aRGB(pal);
  // (lo guardado a 5 cm —de antes del 2026-12-10— no llena la grilla de 1 cm: se lee a la de la celda y se amplía, cada píxel un cuadro de
  // POR × POR; al guardar otra vez queda a 1 cm)
  let g=P[CALCAS.parte];if(typeof g==='string'){const t=g;g=deTexto(t,cols,rows);if(!g&&cols%POR===0&&rows%POR===0){const v=deTexto(t,cols/POR,rows/POR);if(v)g=ampliar(v,POR);}}if(!g||g.cols!==cols||g.rows!==rows)g=vacio(cols,rows);P[CALCAS.parte]=g;
@@ -36,10 +40,17 @@ export function calcasAuto(id,P,{grilla=true}={}){const S=pielDeAuto(id),{cols,r
  function marcar(modo){if(lz.grilla)lz.grilla.visible=modo==='pintar';}
  const cuantos=()=>pintados(g);
  function borrar(){g.d.fill(0);refrescar();}
- const texto=()=>pintados(g)?{[CALCAS.parte]:aTexto(g)}:{};
+ const texto=()=>{if(!pintados(g))return {};const c=compactar(g,pal);return {[CALCAS.parte]:aTexto(c.g,c.pal)};};
+ function ponerPaleta(p){pal=p;RGB=aRGB(p);refrescar();}
+ // (el balde: lo que toca del mismo color, por los cuatro lados, dentro de su cara de la piel —carta— y de la carrocería)
+ function rellenar(c,f,k,carta=null){if(c<0||f<0||c>=cols||f>=rows||!S.mascara[f*cols+c])return 0;const de=g.d[f*cols+c];if(de===k)return 0;const ca=carta??S.carta[f*cols+c];let pila=new Int32Array(1024),n=0,hechos=0;
+  const mete=q=>{if(n>=pila.length){const x=new Int32Array(pila.length*2);x.set(pila);pila=x;}pila[n++]=q;};mete(f*cols+c);
+  while(n){const q=pila[--n];if(!S.mascara[q]||S.carta[q]!==ca||g.d[q]!==de)continue;g.d[q]=k;hechos++;const cc=q%cols,ff=(q-cc)/cols;texel(lz,cc,ff);if(cc+1<cols)mete(q+1);if(cc>0)mete(q-1);if(ff+1<rows)mete(q+cols);if(ff>0)mete(q-cols);}
+  if(hechos)tex.needsUpdate=true;return hechos;}
+ function verGrilla(v){if(lz.grilla)lz.grilla.visible=v;}
  function dispose(){for(const o of [malla,lz.grilla])if(o){o.material.map?.dispose();o.material.dispose();}/* (la geometría es de la piel: se comparte, no se libera) */}
  refrescar();
- return {group,lienzos,piel:S,refrescar,bajo,pintarEn,marcar,cuantos,borrar,texto,dispose};}
+ return {group,lienzos,piel:S,refrescar,bajo,pintarEn,marcar,cuantos,borrar,texto,dispose,ponerPaleta,rellenar,verGrilla,g,get paleta(){return pal;}};}
 
 // LO PINTADO, GUARDADO EN ESTE NAVEGADOR (localStorage): por clave —en la mesa, el diseño; en la ciudad, el vehículo—, {lienzo: texto}.
 export function almacen(llave){let todo={};try{todo=JSON.parse(localStorage.getItem(llave)||'{}')||{};}catch{todo={};}let reloj=0;
