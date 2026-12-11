@@ -37,6 +37,22 @@ Desde la terminal (en `game/`): `node harness/pruebas/probar.mjs [--rapido] [--n
 `node harness/pruebas/calibrar.mjs <experimento>` y `node harness/pruebas/ver-fachadas.mjs`. `--lista` y `--eventos` son
 para el panel (la lista de niveles en JSON y una línea `PRUEBA {json}` al terminar cada prueba).
 
+## Las pruebas pesadas, los recorridos y el inspector (2026-12-11)
+
+Lo que sirve para medir y mirar la ciudad vive acá, no en el juego.
+
+- **Pruebas pesadas.** En el panel, **Pruebas → Pruebas pesadas**: movilidad, muchos jugadores en pantalla, miles conectados al servidor,
+  memoria, baldosas y recorridos. Cada una se corre con un botón, y cada corrida queda en su historial con su salida
+  (`promo/.work/pesadas/<id>.json`).
+- **Movilidad** (`pruebas/medir-movilidad.mjs`). Camina, vuela y gira por la ciudad con las teclas de verdad. Mide los cuadros por segundo,
+  el peor cuadro, los tirones (cuadros de más de 50 ms), la memoria, y los metros que se movió en cada tramo. Con `--sin-tope`, sin el
+  límite de 60.
+- **Recorridos** (`recorridos/`). Juegan como un usuario: entrar, comprar monedas, pintar y publicar, con el ratón y el teclado de verdad, en
+  un servidor propio con base temporal. Se corren con `npm run recorridos` (en `game/`). Ver `recorridos/README.md`.
+- **El inspector** (`inspector/inspector.js`). Con `?inspector` en la dirección del juego, el servidor de desarrollo lo pone encima: el
+  rendimiento, «Ver por dentro» piso por piso, las capas (desarmar la ciudad) y los portales de la oclusión. Alt+I lo esconde. El juego
+  compilado no lo trae. Lo prueba `pruebas/validar-inspector.mjs`.
+
 ## La promo (`promo/`)
 
 | | qué es |

@@ -2,7 +2,7 @@
 
 Pruebas de punta a punta de mycity, hechas como las haría una persona: entra, camina, compra monedas, pinta y publica.
 
-En qué se diferencian del harness (`../harness/pruebas`):
+Viven en el harness, junto a las pruebas por niveles (`../pruebas`). En qué se diferencian de ellas:
 
 - Usan **el ratón y el teclado de verdad**, por el protocolo de DevTools. El navegador los da por del usuario, como un clic real.
 - Lo único que no se hace a mano es caminar hasta un lugar: `irA()` pone al jugador ahí, como si hubiera caminado.
@@ -17,7 +17,7 @@ npm run recorridos
 ```
 
 ```bash
-node recorridos/correr.mjs --solo=pintar
+node harness/recorridos/correr.mjs --solo=pintar
 ```
 
 | opción | para qué |
@@ -27,7 +27,7 @@ node recorridos/correr.mjs --solo=pintar
 | `--ancho=1400 --alto=860` | el tamaño de la ventana |
 | `--contra=URL --borrable` | contra un servidor que ya corre, por ejemplo el de prueba antes de abrir. **Escribe en su base**: por eso pide `--borrable` |
 
-El resultado queda en `recorridos/.salida/<fecha>/` (fuera de git):
+El resultado queda en `harness/recorridos/.salida/<fecha>/` (fuera de git):
 
 - `informe.html`, que se abre en el navegador;
 - `informe.json`;

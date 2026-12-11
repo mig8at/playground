@@ -115,7 +115,7 @@
 const $=s=>document.querySelector(s);
 const ICO={video:'<path d="M2 4h9v8H2zM11 7l3-2v6l-3-2"/>',toma:'<rect x="2" y="3" width="12" height="10" rx="1.5"/><path d="M2 6h12M5 3v3M8 3v3M11 3v3"/>',banda:'<path d="M6 12V3l7-1.5V10"/><circle cx="4.5" cy="12" r="1.8"/><circle cx="11.5" cy="10" r="1.8"/>',texto:'<path d="M3 4V3h10v1M8 3v10M6 13h4"/>',prueba:'<path d="M3 8.5l3 3 7-7"/><rect x="1.5" y="1.5" width="13" height="13" rx="2"/>'};
 const svg=k=>`<svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4">${ICO[k]}</svg>`;
-let E={videos:[],tomas:[],banda:null,juego:{},job:null,pruebas:{lista:[],ultimas:{}}},ultimoCuadro=null,cuadroT=0;
+let E={videos:[],tomas:[],banda:null,juego:{},job:null,pruebas:{lista:[],ultimas:{}},pesadas:[]},ultimoCuadro=null,cuadroT=0;
 const tomaActual=()=>{const j=E.job;if(!j)return null;if(j.nombre?.startsWith('toma:'))return j.nombre.slice(5);const m=(j.pasos?.[j.paso]||'').match(/toma «([^»]+)»/);return m?m[1]:null;};
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const dur=s=>s<60?`${s} s`:`${Math.floor(s/60)} min ${s%60} s`;
@@ -123,7 +123,7 @@ const cuando=ms=>ms?new Date(ms).toLocaleString('es-CO',{day:'numeric',month:'sh
 const mb=b=>(b/1048576).toFixed(1)+' MB';
 
 // ---------- la ruta: /promo/videos/<id>, /promo/tomas/<id>, /promo/banda, /promo/textos/<video> ----------
-function ruta(){const p=location.pathname.split('/').filter(Boolean);if(p[0]==='pruebas')return {sec:'probador'};if(p[0]!=='promo'||!p[1])return {sec:'videos',id:E.videos[0]?.id};return {sec:p[1],id:p[2]?decodeURIComponent(p[2]):undefined};}
+function ruta(){const p=location.pathname.split('/').filter(Boolean);if(p[0]==='pruebas'&&p[1]==='pesadas')return {sec:'pesadas',id:p[2]?decodeURIComponent(p[2]):undefined};if(p[0]==='pruebas')return {sec:'probador'};if(p[0]!=='promo'||!p[1])return {sec:'videos',id:E.videos[0]?.id};return {sec:p[1],id:p[2]?decodeURIComponent(p[2]):undefined};}
 function ir(url){history.pushState(null,'',url);pintar();}
 document.addEventListener('click',e=>{const a=e.target.closest('a[data-r]');if(!a)return;e.preventDefault();ir(a.getAttribute('href'));});
 addEventListener('popstate',pintar);
@@ -135,6 +135,8 @@ function arbol(){const r=ruta(),corre=E.job?.nombre||'';
  const U=E.pruebas.ultimas||{},todas=(E.pruebas.lista||[]).flatMap(L=>L.p),malas=todas.filter(p=>U[p.n]&&(U[p.n].error||U[p.n].fallas)).length,hechas=todas.filter(p=>U[p.n]).length;
  $('#arbol').innerHTML=`<div class="grupo">Pruebas</div>`
   +sec('/pruebas/probador','prueba','Probador',r.sec==='probador',malas?`${malas} ✗`:hechas?`${hechas}/${todas.length}`:'')
+  +sec('/pruebas/pesadas','prueba','Pruebas pesadas',r.sec==='pesadas'&&!r.id,(E.pesadas||[]).length)
+  +rama((E.pesadas||[]).map(P=>{const u=P.historial.at(-1);return `<a data-r href="/pruebas/pesadas/${P.id}" ${r.sec==='pesadas'&&r.id===P.id?'aria-current="page"':''}><i class="p ${corre==='pesada:'+P.id?'corre':u?(u.ok?'si':''):''}" ${u&&!u.ok?'style="background:var(--bad)"':''}></i><span>${esc(P.t)}</span></a>`;}))
   +`<div class="grupo">Promo</div>`
   +sec(`/promo/videos/${E.videos[0]?.id||''}`,'video','Videos',r.sec==='videos',E.videos.length)
   +rama(E.videos.map(v=>`<a data-r href="/promo/videos/${v.id}" ${r.sec==='videos'&&r.id===v.id?'aria-current="page"':''}><i class="p ${corre.endsWith(':'+v.id)?'corre':v.archivo?'si':''}"></i><span>${esc(v.titulo)}</span></a>`))
@@ -176,6 +178,14 @@ function pagina(){const r=ruta(),P=$('#pagina');let acc='',titulo='Promo',miga='
    P.innerHTML=`<h1>Textos · ${esc(v.titulo)}</h1><p class="desc">Con las letras del juego (Bungee y Rubik), sobre fondo transparente; los dibuja <code>promo/textos.html</code>. Se cambian en <code>promo/videos/${v.id}.json</code>.</p><div class="rejilla">`
     +v.textos.map(t=>t.hecho?`<div class="tarjeta texto"><img src="/archivos/textos/${v.id}/${t.id}.png?v=${Date.now()>>16}" alt="${esc(t.id)}" data-zoom><div class="pie"><b>${esc(t.id)}</b><span>${t.desde}–${t.hasta} s</span></div></div>`
       :`<div class="tarjeta"><div class="vacio" style="border:0">${esc(t.id)}: sin generar</div></div>`).join('')+'</div>';}}
+ // LAS PRUEBAS PESADAS (2026-12-11): cada una con su botón, su comando y su historial —cada corrida con su salida—
+ else if(r.sec==='pesadas'){titulo='Pruebas';miga='Pruebas pesadas';const L=E.pesadas||[],P=L.find(x=>x.id===r.id);
+  const estado=u=>u?`<span style="color:${u.ok?'var(--ok)':'var(--bad)'};font-weight:600">${u.ok?'✓ pasó':'✗ falló'}</span>`:'<span style="color:var(--muted)">—</span>';
+  if(!P){acc='';$('#pagina').innerHTML=`<h1>Pruebas pesadas</h1><p class="desc">Las mediciones largas del juego: moverse por la ciudad, muchos jugadores en pantalla, miles conectados al servidor, la memoria, las baldosas y los recorridos de un usuario. Cada corrida queda en su historial.</p>
+   <table><tr><th style="width:240px">Prueba</th><th style="width:90px">La última</th><th style="width:70px">Tardó</th><th style="width:130px">Cuándo</th><th></th></tr>${L.map(x=>{const u=x.historial.at(-1);return `<tr><td><a data-r href="/pruebas/pesadas/${x.id}">${esc(x.t)}</a></td><td>${estado(u)}</td><td class="num">${u?u.seg+' s':''}</td><td class="num">${u?cuando(u.fecha):''}</td><td>${boton('Correr','pesada:'+x.id,false,x.d)}</td></tr>`;}).join('')}</table>`;}
+  else{acc=boton('Correr','pesada:'+P.id,true,P.d);const H=[...P.historial].reverse();
+   $('#pagina').innerHTML=`<h1>${esc(P.t)}</h1><p class="desc">${esc(P.d)}</p><p class="desc"><code>${esc(P.cmd)}</code></p>
+    ${H.length?H.map((u,k)=>`<details ${k===0?'open':''} style="margin:8px 0"><summary>${estado(u)} · ${cuando(u.fecha)} · ${u.seg} s</summary><pre style="white-space:pre-wrap;font-size:12px;background:rgba(255,255,255,.04);padding:10px;border-radius:8px;max-height:420px;overflow:auto">${esc(u.salida.join('\n'))}</pre></details>`).join(''):'<p class="desc">Todavía no se ha corrido.</p>'}`;}}
  else if(r.sec==='probador'){titulo='Pruebas';miga='Probador por niveles';const U=E.pruebas.ultimas||{},corre=E.job?.nombre?.startsWith('probar:'),ini=E.job?.inicio||0;
   acc=boton('Rápido','probar:rapido',true,'1 ciudad y sin las pruebas lentas: el del día a día (unos minutos)')+boton('Completo','probar:completo',false,'4 ciudades y todas las pruebas, antes de dar algo por terminado');
   const fila=(p,nv)=>{const u=U[p.n],fresca=u&&u.fecha>=ini;const st=corre&&!fresca?'…':!u?'—':u.error?'error':u.fallas?u.fallas+' fallas':'ok';
@@ -202,6 +212,7 @@ ev.onmessage=m=>{const d=JSON.parse(m.data);
  else if(d.tipo==='cuadro'){ultimoCuadro=d.url+'?t='+d.t;cuadroT=Date.now();const v=$('#vivoImg');if(v){v.src=ultimoCuadro;v.hidden=false;$('#vivoEspera')?.setAttribute('hidden','');}else{$('#miniImg').src=ultimoCuadro;$('#miniVivo').hidden=!E.job;}}
  else if(d.tipo==='estado'){E.job=d.job;pintar();}
  else if(d.tipo==='prueba'){(E.pruebas.ultimas||(E.pruebas.ultimas={}))[d.r.n]=d.r;pintar();}
+ else if(d.tipo==='pesada'){const P=(E.pesadas||[]).find(x=>x.id===d.id);if(P){P.historial.push(d.reg);pintar();}}
  else if(d.tipo==='lista'){E.pruebas.lista=d.lista;pintar();}
  else if(d.tipo==='fin'){E.job=null;$('#ultimo').textContent=`${d.fin.ok?'✓':'✗'} ${d.fin.label} · ${d.fin.seg} s`;cargar();}};
 document.addEventListener('click',async e=>{const b=e.target.closest('[data-job]');if(!b)return;

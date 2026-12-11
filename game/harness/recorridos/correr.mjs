@@ -6,7 +6,8 @@
 //    (por ejemplo el de prueba antes de abrir): ¡escribe en su base!, así que pide --borrable;
 //  · corre los recorridos de a uno, cada uno con su navegador y su jugador (rec-<recorrido>-<hora>);
 //  · deja en .salida/<fecha>/ una foto por paso, informe.json e informe.html (los pasos de cada recorrido con sus fotos), y dice si pasaron.
-// Uso: node recorridos/correr.mjs [--solo=entrar,monedas] [--contra=<url> --borrable] [--lento=ms] [--ancho=1400 --alto=860]
+// (en harness/ desde el mismo día: las pruebas pesadas viven en el harness, no en el juego)
+// Uso: node harness/recorridos/correr.mjs [--solo=entrar,monedas] [--contra=<url> --borrable] [--lento=ms] [--ancho=1400 --alto=860]
 import {mkdtempSync,rmSync,readdirSync,writeFileSync,mkdirSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join,dirname,relative} from 'node:path';
@@ -14,7 +15,7 @@ import {fileURLToPath,pathToFileURL} from 'node:url';
 import net from 'node:net';
 import {crearJugador} from './jugador.mjs';
 
-const AQUI=dirname(fileURLToPath(import.meta.url)),RAIZ=join(AQUI,'..'),A=process.argv.slice(2),op=(k,d)=>{const a=A.find(x=>x.startsWith(`--${k}=`));return a?a.slice(k.length+3):d;};
+const AQUI=dirname(fileURLToPath(import.meta.url)),RAIZ=join(AQUI,'../..'),A=process.argv.slice(2),op=(k,d)=>{const a=A.find(x=>x.startsWith(`--${k}=`));return a?a.slice(k.length+3):d;};
 const SOLO=op('solo','')?op('solo').split(','):null,CONTRA=op('contra',null),LENTO=+op('lento',0),ANCHO=+op('ancho',1400),ALTO=+op('alto',860);
 if(CONTRA&&!A.includes('--borrable')){console.error('--contra escribe en la base de ese servidor (obras, compras, viviendas): agrega --borrable si sus datos se pueden tirar.');process.exit(2);}
 const casos=readdirSync(join(AQUI,'casos')).filter(f=>f.endsWith('.mjs')).sort().map(f=>f.replace(/\.mjs$/,'')).filter(n=>!SOLO||SOLO.some(s=>n.includes(s)));

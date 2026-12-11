@@ -115,7 +115,8 @@ const NIVELES=[
   {n:'servidor propio',f:'validar-produccion.mjs',a:[],fallas:F,res:/^produccion/,node:grande},// (2026-12-07: el juego compilado desde servidor/produccion.mjs, sin vite)
   {n:'entrada',f:'validar-entrada.mjs',a:[],fallas:F,res:/^entrada/},
   {n:'taller',f:'validar-taller.mjs',a:[],fallas:F,res:/^taller ·/},// (2026-11-27: pintar un bus en la ciudad: partes, trazo con el puntero, guardado por vehículo y encima del bus en la calle)
-  {n:'teclas',f:'validar-teclas.mjs',a:[],fallas:F,res:/^teclas ·/},// (2026-11-28: lo que se maneja con el teclado —dron, noche, linterna, capas, gráficos, pintar, comprar— sin un solo error de la página)
+  {n:'teclas',f:'validar-teclas.mjs',a:[],fallas:F,res:/^teclas ·/},
+  {n:'inspector',f:'validar-inspector.mjs',a:[],fallas:F,res:/^inspector ·/},// (2026-12-11: lo de mirar y medir —rendimiento, pisos, capas, portales— sólo con ?inspector, desde el harness —harness/inspector—)// (2026-11-28: lo que se maneja con el teclado —dron, noche, linterna, capas, gráficos, pintar, comprar— sin un solo error de la página)
   {n:'obra',f:'validar-obra.mjs',a:[],fallas:F,res:/^obra ·/},
   {n:'dos jugadores',f:'validar-dos-jugadores.mjs',a:[],fallas:F,res:/^dos jugadores ·/},
   {n:'baldosas vivas',f:'validar-baldosas-vivas.mjs',a:[],fallas:F,res:/^baldosas vivas ·/,node:grande},// (2026-12-08: guardar una pared rehace las baldosas de su fachada y avisa; con ?baldosas=1 se ve por ahí; al prender, de lo guardado)
