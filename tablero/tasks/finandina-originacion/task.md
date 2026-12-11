@@ -39,9 +39,9 @@ En qa Finandina funciona de punta a punta, con los ajustes de la reunión del 20
 - [x] Selector de plazos (riel 4, también Credifamilia): llegan los 31 plazos (6 a 36) en la fila que se desliza de
   lado (así está en el diseño), pero la pantalla arranca en el primero (6) aunque en el listado se eligiera 36 (Duncan,
   505445). **Decisión de Miguel (2026-12-01): por ahora no se corrige.** En los comercios el asesor elige cualquier
-  plazo en el listado y el plazo real se acuerda con el cliente en esta pantalla. El arreglo mínimo quedó en la rama
-  local `fix/CORE-845-payment-schedule-all-terms` de frontend-monorepo, sin PR: arranca en el plazo del listado
-  (`user_request.fee_number`) y abre la fila mostrándolo.
+  plazo en el listado y el plazo real se acuerda con el cliente en esta pantalla. El arreglo mínimo (arranca en el plazo del listado,
+  `user_request.fee_number`, y abre la fila mostrándolo) nunca se subió y su rama se borró el 2026-12-11 por no ser
+  urgente; el commit queda en `refs/prune-backup/fix/CORE-845-payment-schedule-all-terms` de frontend-monorepo.
 - [ ] Que Duncan corra la lista de `artifacts/duncan-finandina-pruebas-pendientes.md` (montos, ocupación, edad,
   puntaje, crédito activo, ciudades, formulario 25, fechas, documentos y centrales caídas) y reporte por caso.
   Depende de: Duncan.
