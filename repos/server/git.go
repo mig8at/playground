@@ -415,6 +415,18 @@ func update(ctx context.Context, repo string) Update {
 	return advance(ctx, repo)
 }
 
+// updateClean es update para el botón de recargar, que pone al día TODOS los repos de una: trae siempre, pero no
+// mueve un repo con archivos sin commitear, porque puede ser el de otra sesión trabajando (Miguel, 2026-12-11).
+func updateClean(ctx context.Context, repo string) Update {
+	if err := fetch(ctx, repo); err != nil {
+		return Update{Result: "error", Detail: "no se pudo traer de GitHub: " + err.Error()}
+	}
+	if out, err := gitOut(ctx, repo, "status", "--porcelain"); err == nil && out != "" {
+		return Update{Result: "skipped", Detail: "tiene cambios sin commitear: se trajo de GitHub y no se movió"}
+	}
+	return advance(ctx, repo)
+}
+
 // advance avanza la rama hasta su upstream si sólo le faltan commits (lo que ya está traído; no sale a la red).
 func advance(ctx context.Context, repo string) Update {
 	branch, _ := gitOut(ctx, repo, "symbolic-ref", "--quiet", "--short", "HEAD")

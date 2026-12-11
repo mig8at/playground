@@ -8,8 +8,8 @@
 // Lo que hay que saber antes de tocarlo:
 //
 //   - Leer el estado no toca nada ni sale a la red: `git status` con GIT_OPTIONAL_LOCKS=0 (git.go). Hablan con GitHub
-//     «Traer» (POST /api/fetch: `git fetch`, no toca el working tree) y «Poner al día» (POST /api/update: fetch y, si
-//     sólo le faltan commits, avance rápido de la rama; nunca mezcla ni reescribe).
+//     «Traer» (POST /api/fetch: `git fetch`, no toca el working tree) y «Poner al día» (POST /api/update, el botón de recargar:
+//     fetch y, si sólo le faltan commits, avance rápido de la rama; nunca mezcla ni reescribe).
 //   - La consola es una shell con TUS permisos: por eso la API exige Host localhost (contra DNS rebinding), el websocket
 //     rechaza otro origen y lo que crea o cierra una shell pide la cabecera X-Repos (una página cualquiera no la puede
 //     mandar sin preflight).
@@ -204,8 +204,9 @@ func (s *server) targets(path string) []string {
 	return out
 }
 
-// postUpdate pone al día un repo ({"path": …}) o todos (sin path): por cada uno, qué pasó (git.go, update). De a 4,
-// para no abrir 35 conexiones a GitHub a la vez.
+// postUpdate pone al día un repo ({"path": …}) o todos (sin path, el botón de recargar): por cada uno, qué pasó
+// (git.go, update). Todos usa updateClean, que no mueve un repo con cambios sin commitear, y trae también tus PRs
+// abiertos. De a 4, para no abrir 35 conexiones a GitHub a la vez.
 func (s *server) postUpdate(w http.ResponseWriter, r *http.Request) {
 	var body struct {
 		Path string `json:"path"`
@@ -226,13 +227,21 @@ func (s *server) postUpdate(w http.ResponseWriter, r *http.Request) {
 			defer wg.Done()
 			sem <- struct{}{}
 			defer func() { <-sem }()
-			u := update(r.Context(), c)
+			var u Update
+			if body.Path == "" {
+				u = updateClean(r.Context(), c)
+			} else {
+				u = update(r.Context(), c)
+			}
 			mu.Lock()
 			results[filepath.Base(c)] = u
 			mu.Unlock()
 		}(c)
 	}
 	wg.Wait()
+	if s.scanner.prs != nil && body.Path == "" {
+		s.scanner.prs.refreshOpen()
+	}
 	s.mu.Lock()
 	s.last = nil
 	s.mu.Unlock()

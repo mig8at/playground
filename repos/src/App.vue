@@ -10,8 +10,7 @@
         <span>Repositorios</span>
         <span class="count" :title="`${repos.length} repos${query ? ' que coinciden' : ''}`">{{ repos.length }}</span>
         <div class="region-actions">
-          <button type="button" class="region-action" :disabled="fetching === '*'" :title="fetching === '*' ? 'Trayendo de GitHub…' : 'Traer de GitHub todos los repos para ver cuáles están atrasados (no mueve ninguna rama)'" aria-label="Traer de GitHub todos los repos" @click="fetchRepo('')"><span class="ui-icon" :class="{ spin: fetching === '*' }" data-icon="download" aria-hidden="true"></span></button>
-          <button type="button" class="region-action" :disabled="loading" title="Volver a leer el estado" aria-label="Volver a leer el estado" @click="load(true)"><span class="ui-icon" :class="{ spin: loading }" data-icon="refresh" aria-hidden="true"></span></button>
+          <button type="button" class="region-action" :disabled="fetching === '*'" :title="fetching === '*' ? 'Poniendo al día los repos…' : 'Poner al día los repos: trae de GitHub y avanza los que sólo están atrasados (no mueve uno con cambios sin commitear)'" aria-label="Poner al día los repos" @click="updateAll"><span class="ui-icon" :class="{ spin: fetching === '*' || loading }" data-icon="refresh" aria-hidden="true"></span></button>
         </div>
       </div>
       <div class="side-search">
@@ -204,6 +203,35 @@ async function fetchRepo(path) {
   } finally {
     fetching.value = ''
     await load(true)
+  }
+}
+
+// El botón de recargar: trae todos los repos de GitHub (y tus PRs) y avanza los que sólo están atrasados. El servidor
+// no mueve un repo con cambios sin commitear (puede ser el de otra sesión) ni uno con commits propios.
+async function updateAll() {
+  if (fetching.value) return
+  fetching.value = '*'
+  fetchNote.value = { text: 'Poniendo al día los repos…' }
+  try {
+    const r = await fetch('/api/update', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Repos': '1' }, body: JSON.stringify({ path: '' }) })
+    const d = await r.json()
+    if (!r.ok) throw new Error(d.error || r.status)
+    const all = Object.entries(d.results || {})
+    const moved = all.filter(([, u]) => u.result === 'updated')
+    const left = all.filter(([, u]) => u.result === 'skipped' || u.result === 'error')
+    const parts = [moved.length ? `${moved.length} ${moved.length === 1 ? 'avanzó' : 'avanzaron'}` : 'ninguno tenía que avanzar']
+    if (left.length) parts.push(`${left.length} sin mover`)
+    fetchNote.value = {
+      bad: all.some(([, u]) => u.result === 'error'),
+      text: `Al día a las ${clock(new Date().toISOString())}: ${parts.join(' · ')}`,
+      detail: [...moved, ...left].map(([k, u]) => `${k}: ${u.detail}`).join('\n'),
+    }
+  } catch (e) {
+    fetchNote.value = { bad: true, text: `No se pudo poner al día: ${e.message}` }
+  } finally {
+    fetching.value = ''
+    await load(true)
+    if (selected.value) loadChanges(true)
   }
 }
 

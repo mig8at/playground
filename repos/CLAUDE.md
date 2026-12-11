@@ -52,7 +52,7 @@ cambia los archivos debajo: antes de mover uno, mirá cuándo se tocó (`git ref
   en rojo (12 por conflicto, 3 por SonarCloud cancelado), casi todos de hace más de 2 meses, y ninguno con comentarios.
 - **Tus PRs salen de GitHub** (`server/prs.go`), aparte del escaneo y en caché, también en disco
   (`~/.cache/my-tools/repos-prs.json`): los abiertos con su rama, una consulta GraphQL (~1 s) cada 5 min y al tocar
-  «Traer de GitHub»; la cuenta por repo, `gh search prs` (~18 s, pagina) cada 12 h. Si GitHub no contesta, queda lo
+  el botón de recargar; la cuenta por repo, `gh search prs` (~18 s, pagina) cada 12 h. Si GitHub no contesta, queda lo
   último. Sólo repos de Creditop-SAS: my-tools (cuenta personal) no toma los de `Creditop-SAS/playground`.
 - **La base de cada repo, con su selector** (`server/base.go`, en la fila): la segunda línea de la fila es la base —la
   rama de la que se sacan las de trabajo— en su color, sin otro punto, y `› <rama>` si el repo está en una rama de trabajo. Un
@@ -147,8 +147,12 @@ cambia los archivos debajo: antes de mover uno, mirá cuándo se tocó (`git ref
 - **El editor: el diff del archivo que toques** (`src/DiffView.vue`, `GET /api/file`): lo que sale en rojo y lo que
   entra en verde, con los números de antes y de ahora; un archivo sin cambios se ve entero. Sólo se sirven archivos de
   la rama (la ruta se valida contra su árbol), hasta 2 MB.
-- **Poner al día un repo ya no tiene botón** (Miguel, 2026-12-10): se hace por consola, `bin/repos update <repo>`
-  (abajo), que usa el estado `sync` de cada repo (`behind`, `diverged`, `blocked`, `conflict`…, `server/git.go`). En la banda, «Traer de GitHub» trae todos sin mover ninguna rama.
+- **Un solo botón, el de recargar, pone al día TODOS los repos** (Miguel, 2026-12-11: había dos, «Traer de GitHub»
+  —que traía sin mover ninguna rama— y «Volver a leer», y ninguno ponía al día los repos; quedó sólo el de recargar).
+  Trae los 35 de GitHub, avanza los que sólo están atrasados (`merge --ff-only`) y trae tus PRs abiertos; **no mueve un
+  repo con archivos sin commitear** (puede ser el de otra sesión trabajando: `updateClean` en `server/git.go`), ni uno
+  con commits propios. El pie dice cuántos avanzaron y cuántos quedaron sin mover, y su title, por qué cada uno.
+  `POST /api/update` sin `path`. Uno solo, por consola: `bin/repos update <repo>`.
 - **NO se muestran las copias** (los worktrees: una carpeta de github/ cuyo `.git` es un archivo, o los que abre una
   sesión de Claude). Decisión de Miguel (2026-12-10): ensucian la lista y no se trabajan desde acá. **Y ya no se
   crean**: ese mismo día Miguel decidió trabajar sólo en el repo real, una rama a la vez, porque una copia que nadie
@@ -237,14 +241,14 @@ mismo que un `git pull` que no puede mezclar ni reescribir nada. Si no, no la mu
 traer (`git diff --name-only HEAD @{u}`). Si no se cruzan, es `behind` y el avance los conserva.
 
 ⚠ Avanzar la rama mueve los archivos del working tree: si otra sesión de Claude está trabajando en ese repo, lo ve
-cambiar. Por eso es un botón por repo y no hay «poner todos al día».
+cambiar. Por eso el botón de recargar, que pone al día todos, no mueve un repo con archivos sin commitear: sólo lo trae.
 
 ## Lo que hay que saber antes de tocarla
 
 - **Leer el estado no sale a la red ni toma candados**: `git status --porcelain=v2 --branch` con
   `GIT_OPTIONAL_LOCKS=0` (varias sesiones de Claude trabajan en estos repos y un `index.lock` ajeno les rompe un
   commit). Por eso «atrasada» es contra lo último que se trajo: el title dice cuándo fue.
-- **Traer es `git fetch --prune origin`** (el de la banda, y el primer paso de poner al día): no toca el working tree. ⚠ Por SSH esta Mac entra con la llave de la
+- **Traer es `git fetch --prune origin`** (el primer paso de poner al día; `bin/repos fetch` lo hace solo): no toca el working tree. ⚠ Por SSH esta Mac entra con la llave de la
   cuenta personal, que no ve los repos de la org («Repository not found», medido con vtex): si falla, reintenta por
   HTTPS con la sesión de `gh`, sólo para ese comando. ⚠ Va con la URL HTTPS directa y el dueño en minúsculas
   (`https://github.com/creditop-sas/<repo>.git`): el `~/.gitconfig` reescribe `https://github.com/Creditop-SAS/` a SSH, y
@@ -267,7 +271,7 @@ cambiar. Por eso es un botón por repo y no hay «poner todos al día».
 
 | pieza | dónde |
 |---|---|
-| qué se lista; el estado (`sync`), traer y poner al día | `server/git.go` |
+| qué se lista; el estado (`sync`), traer y poner al día | `server/git.go` · lo del botón de recargar: `server/update_test.go` |
 | la guía de cada estado, con los comandos | `server/guide.go` · su prueba: `go test ./repos/server` (arma cada estado con git de verdad en una carpeta temporal) |
 | las shells (PTY, buffer, reenganche) | `server/term.go` |
 | la API y sus guardas | `server/main.go` |
