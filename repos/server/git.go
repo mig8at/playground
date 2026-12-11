@@ -105,6 +105,7 @@ type scanner struct {
 	ignored string   // ~/Desktop/CREDITOP/main-clones
 	bases   string   // repos/bases.json: de qué ramas se arranca en cada repo
 	prs     *prStore // tus PRs en GitHub (en caché; nil en las pruebas)
+	tickets *tickets // la tarea de cada rama: Jira y el tablero (nil en las pruebas)
 }
 
 func gitCmd(ctx context.Context, dir string, args ...string) *exec.Cmd {
@@ -319,6 +320,7 @@ func (s *scanner) scan(ctx context.Context) Scan {
 	sort.Slice(repos, func(i, j int) bool { return strings.ToLower(repos[i].Name) < strings.ToLower(repos[j].Name) })
 	// Sin caché de PRs (las pruebas) igual se calcula el estado de cada repo: lo local no depende de GitHub.
 	applyPRs(repos, snap)
+	s.tickets.apply(repos)
 	prsAt, prsErr := snap.OpenAt, snap.Error
 
 	ignoredN := 0

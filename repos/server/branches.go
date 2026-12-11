@@ -13,16 +13,18 @@ import (
 // (2026-12-10): verlas colgadas del repo como subcarpetas, «si el repo está en qa, que salgan las ramas en las que
 // estoy trabajando a partir de qa».
 type Branch struct {
-	Name     string `json:"name"`
-	Current  bool   `json:"current,omitempty"`  // es la rama en la que está el repo
-	Ahead    int    `json:"ahead"`              // sus commits que la base no tiene
-	Pending  int    `json:"pending"`            // de ésos, los que no entraron a la base de otra forma (squash, cherry-pick)
-	Behind   int    `json:"behind"`             // commits de la base que le faltan (nació o quedó atrás)
-	Upstream string `json:"upstream,omitempty"` // la remota que sigue
-	Gone     bool   `json:"gone,omitempty"`     // la seguía y en GitHub ya no está (casi siempre: se mergeó y se borró)
-	Date     string `json:"date"`               // su último commit
-	How      string `json:"how"`                // cómo se supo su base: pr · upstream · name · history
-	PR       *PR    `json:"pr,omitempty"`       // su PR abierto, si tiene
+	Name     string   `json:"name"`
+	Current  bool     `json:"current,omitempty"`  // es la rama en la que está el repo
+	Ahead    int      `json:"ahead"`              // sus commits que la base no tiene
+	Pending  int      `json:"pending"`            // de ésos, los que no entraron a la base de otra forma (squash, cherry-pick)
+	Behind   int      `json:"behind"`             // commits de la base que le faltan (nació o quedó atrás)
+	Upstream string   `json:"upstream,omitempty"` // la remota que sigue
+	Gone     bool     `json:"gone,omitempty"`     // la seguía y en GitHub ya no está (casi siempre: se mergeó y se borró)
+	Date     string   `json:"date"`               // su último commit
+	How      string   `json:"how"`                // cómo se supo su base: pr · upstream · name · history
+	PR       *PR      `json:"pr,omitempty"`       // su PR abierto, si tiene
+	Jira     *JiraRef `json:"jira,omitempty"`     // su issue de Jira: de su nombre, del título del PR o de su tarea (tickets.go)
+	Task     *TaskRef `json:"task,omitempty"`     // la tarea del tablero que la declara en `ramas:`
 	// Unpushed: sus commits que GitHub no tiene, contra origin/<rama> (no contra su upstream: una rama sacada con
 	// --track origin/main sigue a main, y su «ahead» son sus commits, estén subidos o no; medido el 2026-12-10 con
 	// feature/branch-payment-registration de legacy-application: ahead 11 de main, 0 sin subir). Unpublished: la rama

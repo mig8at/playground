@@ -68,7 +68,8 @@ func main() {
 	}
 
 	s := &server{scanner: &scanner{root: *root, extra: []string{mytools}, ignored: *ignored, bases: filepath.Join(mytools, "repos", "bases.json"),
-		prs: newPRStore(filepath.Join(home, ".cache", "my-tools", "repos-prs.json"))}, home: mytools, terms: newTerms()}
+		prs:     newPRStore(filepath.Join(home, ".cache", "my-tools", "repos-prs.json")),
+		tickets: &tickets{tasksDir: filepath.Join(mytools, "tablero", "tasks"), jira: newJiraStore()}}, home: mytools, terms: newTerms()}
 
 	ln, err := net.Listen("tcp", *serve)
 	if err != nil {

@@ -127,7 +127,15 @@ func cliScanner() *scanner {
 		extra = nil
 	}
 	return &scanner{root: root, extra: extra, ignored: filepath.Join(creditop, "main-clones"),
-		bases: filepath.Join(mytools, "repos", "bases.json"), prs: cliPRStore()}
+		bases: filepath.Join(mytools, "repos", "bases.json"), prs: cliPRStore(), tickets: cliTickets(mytools)}
+}
+
+// cliTickets: la tarea de cada rama, sin esperar a Jira (la clave y el enlace sí; el título, si ya estaba en caché).
+func cliTickets(mytools string) *tickets {
+	if os.Getenv("REPOS_ROOT") != "" {
+		return nil
+	}
+	return &tickets{tasksDir: filepath.Join(mytools, "tablero", "tasks")}
 }
 
 func cliPRStore() *prStore {
@@ -353,7 +361,14 @@ func cliShow(ctx context.Context, name string) (cliOut, error) {
 			if br.Current {
 				cur = "*"
 			}
-			fmt.Fprintf(tw, "  %s %s\t%s\t%s\t%d not in %s\t%s\n", cur, br.Name, pr, push, br.Pending, r.Trunk, ago(br.Date))
+			ticket := "-"
+			switch {
+			case br.Jira != nil:
+				ticket = br.Jira.Key
+			case br.Task != nil:
+				ticket = "task " + br.Task.Slug
+			}
+			fmt.Fprintf(tw, "  %s %s\t%s\t%s\t%s\t%d not in %s\t%s\n", cur, br.Name, pr, ticket, push, br.Pending, r.Trunk, ago(br.Date))
 		}
 		tw.Flush()
 	}

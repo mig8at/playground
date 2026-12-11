@@ -101,6 +101,16 @@ cambia los archivos debajo: antes de mover uno, mirá cuándo se tocó (`git ref
     si la rama nunca se subió; con PR, ese número también abre el PR (Miguel, 2026-12-10). ⚠ Se mide contra `origin/<rama>` y no contra su upstream: una rama sacada con `--track
     origin/main` sigue a main y su «ahead» son sus commits, subidos o no (medido el 2026-12-10 en legacy-application:
     ahead 11, 0 sin subir). A la derecha, la edad de su último commit.
+  - **Su tarea, al lado del PR** (Miguel, 2026-12-10: «al pie del número del PR, la tarea asociada en Jira»;
+    `server/tickets.go`, con su prueba). La clave de Jira sale, en orden, del nombre de la rama (`feat/CORE-654-…`,
+    `core-801`), del título de su PR, o del `jira:` de la tarea del tablero que la declara en `ramas:` (la misma regla
+    que el tablero: subcadena, y `repo:patrón` sólo en ese repo; con varias, el patrón más largo). Sólo los proyectos
+    CORE, CRED y QC (`jiraProjects`), para no tomar «utf-8» por una clave. La etiqueta abre el issue, y al pasar el
+    mouse dice título, estado y de dónde salió la clave. Sin clave pero con tarea, dice «tarea N» y abre la tarea en el
+    tablero (en Cockpit le pide a la carcasa la app del tablero con `postMessage`; fuera, otra pestaña en :5191). El
+    título y el estado vienen de Jira de fondo, en una consulta por todas las claves, con 10 min de caché: el escaneo
+    no espera a Jira, y sin respuesta queda la clave sola. `bin/repos show` lo dice en su columna (sin consultar
+    Jira). Medido ese día: de 11 ramas, 2 con clave en el nombre (CORE-654, CORE-801) y 3 más con tarea del tablero.
   - **Ni PRs sueltos ni la línea de los viejos** (Miguel, 2026-12-10: «solo genera ruido»): hubo, debajo de las ramas,
     los PRs abiertos que no colgaban de ninguna (otra base, o sin rama acá) y una línea plegada «9 PRs abiertos sin
     movimiento hace más de 2 meses». Salieron. El punto del repo cuenta sólo los PRs de las ramas que se ven: lleno

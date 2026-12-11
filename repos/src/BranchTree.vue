@@ -17,6 +17,10 @@
       <span class="branch-dot" :class="[isLocal(b) ? 'no-pr' : 'has-pr', prTone(b.pr)]" aria-hidden="true"></span>
       <span class="branch-name mono">{{ b.name }}</span>
       <a v-if="b.pr" class="pr-tag" :href="b.pr.url" target="_blank" rel="noopener" :title="`PR #${b.pr.number} abierto → ${b.pr.base}: ${b.pr.title}`" @click.stop>#{{ b.pr.number }}</a>
+      <!-- Su tarea (Miguel, 2026-12-10: «al pie del número del PR, la tarea asociada en Jira»): el issue de Jira, que
+           abre Jira; si no hay, la tarea del tablero, que la abre en el tablero. server/tickets.go -->
+      <a v-if="b.jira" class="ticket mono" :href="b.jira.url || null" target="_blank" rel="noopener" :title="jiraTip(b)" @click.stop>{{ b.jira.key }}</a>
+      <a v-else-if="b.task" class="ticket task" :href="taskURL(b.task)" :title="taskTip(b.task)" @click.stop="openTask($event, b.task)">tarea {{ b.task.id || b.task.slug }}</a>
       <span v-if="b.gone" class="branch-gone" title="la rama de GitHub ya no existe: casi siempre, se mergeó y se borró">borrada</span>
       <!-- Con PR, el número también lo abre (Miguel, 2026-12-10): lo que falta subir es lo que le falta al PR. -->
       <a v-if="toPush(b) && b.pr" class="pill unpushed" :href="b.pr.url" target="_blank" rel="noopener"
@@ -42,6 +46,27 @@ const toPush = (b) => (b.unpublished ? b.pending : b.unpushed || 0)
 function pushTip(b) {
   return b.unpublished ? `la rama nunca se subió: ${b.pending} ${b.pending === 1 ? 'commit' : 'commits'} sólo en esta Mac`
     : `${b.unpushed} ${b.unpushed === 1 ? 'commit' : 'commits'} sin subir a GitHub`
+}
+
+const FROM = { name: 'del nombre de la rama', pr: 'del título del PR', task: 'de su tarea del tablero' }
+function jiraTip(b) {
+  const j = b.jira
+  const lines = [j.summary ? `${j.key} · ${j.summary}` : j.key]
+  if (j.status) lines.push(`estado: ${j.status}`)
+  lines.push(`la clave sale ${FROM[j.from] || ''}`.trim())
+  if (b.task) lines.push(`tarea: ${b.task.title}`)
+  return lines.join('\n')
+}
+const taskTip = (t) => `tarea ${t.id || ''} del tablero: ${t.title}\nsin issue de Jira · abre la tarea`
+const TABLERO = 'http://localhost:5191/'
+const taskRoute = (t) => `#/tareas/${t.slug}`
+const taskURL = (t) => TABLERO + taskRoute(t)
+// Dentro de Cockpit, la tarea se abre en la app del tablero (le pide a la carcasa que la traiga); fuera, en otra
+// pestaña.
+function openTask(e, t) {
+  if (window.parent === window) { window.open(taskURL(t), '_blank', 'noopener'); e.preventDefault(); return }
+  e.preventDefault()
+  try { window.parent.postMessage({ cockpit: true, type: 'open', app: 'tablero', route: taskRoute(t) }, '*') } catch { /* sin Cockpit */ }
 }
 
 function ago(iso) {
