@@ -6,6 +6,7 @@ created: "2026-12-02T14:34:24-05:00"
 knowledge: [device-lock-platform, device-locking, device-imei-validation, backoffice-merchants]
 jira: [CORE-654]
 jira_title: "Cambio de IMEIs"
+chat: ['#cambio-de-equipo']
 ramas: legacy-backend:CORE-654, frontend-monorepo:CORE-654, merchant-gateways:CORE-654, infrastructure:CORE-654
 ---
 
@@ -106,7 +107,8 @@ microservicios, que no tienen qa); las cuatro casillas «Próximo despliegue» s
   por verse si con el motivo pasa).
 - [x] Con el código equivocado, la pestaña muestra el error apenas contesta el servidor y no pinta el flujo en curso
   ([#1720](pr:frontend-monorepo#1720) en qa y [#1721](pr:frontend-monorepo#1721) en lab, mergeados): probado en el
-  backoffice de desarrollo con el cambio 10 de la 505621 (ver la pila).
+  backoffice de desarrollo con el cambio 10 de la 505621 (ver la pila). Duncan lo volvió a probar con el cambio 11 de
+  la 505621 y cerró la observación en [CORE-1113](jira:CORE-1113) (ver la pila).
 - [ ] Mostrarle la pestaña a Joel y ajustar la forma si la quiere distinta.
   Depende de: Joel — su visto bueno.
 - [x] (Andan en desarrollo: los cuatro cambios de Duncan pasaron por ellas el 2026-12-10; los roles `operaciones` y
