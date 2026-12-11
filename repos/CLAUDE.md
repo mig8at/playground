@@ -98,7 +98,7 @@ cambia los archivos debajo: antes de mover uno, mirá cuándo se tocó (`git ref
     33, y en frontend-monorepo (qa) 2 de 14.
   - Cada rama lleva su punto: verde lleno con PR abierto y todo subido (con su número, que abre el PR), verde hueco sin
     PR o con algo sin subir. `↑N` en verde es lo que falta subir: sus commits que `origin/<rama>` no tiene, o todos los suyos
-    si la rama nunca se subió. ⚠ Se mide contra `origin/<rama>` y no contra su upstream: una rama sacada con `--track
+    si la rama nunca se subió; con PR, ese número también abre el PR (Miguel, 2026-12-10). ⚠ Se mide contra `origin/<rama>` y no contra su upstream: una rama sacada con `--track
     origin/main` sigue a main y su «ahead» son sus commits, subidos o no (medido el 2026-12-10 en legacy-application:
     ahead 11, 0 sin subir). A la derecha, la edad de su último commit.
   - **Ni PRs sueltos ni la línea de los viejos** (Miguel, 2026-12-10: «solo genera ruido»): hubo, debajo de las ramas,

@@ -18,7 +18,10 @@
       <span class="branch-name mono">{{ b.name }}</span>
       <a v-if="b.pr" class="pr-tag" :href="b.pr.url" target="_blank" rel="noopener" :title="`PR #${b.pr.number} abierto → ${b.pr.base}: ${b.pr.title}`" @click.stop>#{{ b.pr.number }}</a>
       <span v-if="b.gone" class="branch-gone" title="la rama de GitHub ya no existe: casi siempre, se mergeó y se borró">borrada</span>
-      <span v-if="toPush(b)" class="pill unpushed" :title="pushTip(b)">↑{{ toPush(b) }}</span>
+      <!-- Con PR, el número también lo abre (Miguel, 2026-12-10): lo que falta subir es lo que le falta al PR. -->
+      <a v-if="toPush(b) && b.pr" class="pill unpushed" :href="b.pr.url" target="_blank" rel="noopener"
+         :title="`${pushTip(b)} · abre el PR #${b.pr.number}`" @click.stop>↑{{ toPush(b) }}</a>
+      <span v-else-if="toPush(b)" class="pill unpushed" :title="pushTip(b)">↑{{ toPush(b) }}</span>
       <span class="branch-age">{{ ago(b.date) }}</span>
     </li>
   </ul>
