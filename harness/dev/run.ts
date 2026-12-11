@@ -35,7 +35,7 @@ if (runErrors.length) {
 type Run = NamedRun & { target: string; cases: string };
 /** Los campos del caso que el caminador toma, con su argumento (los demás los genera él). */
 const CASE_ARGS: Partial<Record<string, string>> = { amount: 'amount', income: 'income', score: 'score', occupation: 'occupation',
-    document: 'doc', name: 'name', expedition: 'expedition', dob: 'birth' };
+    document: 'doc', name: 'name', expedition: 'expedition', dob: 'birth', downPayment: 'down-payment' };
 const wantTarget = (process.env.TARGET || '').trim();
 
 const names = (process.argv[2] ?? '').split(',').map((s) => s.trim()).filter(Boolean);

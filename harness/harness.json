@@ -715,6 +715,34 @@
           "allied_slug": "on-vacation"
         }
       }
+    },
+    "rogans": {
+      "name": "Rogans",
+      "panel": true,
+      "country": "Colombia",
+      "note": "Rogans X (64, CreditopX riel 2) por autogestión: cuota inicial mínima del 20 %, firma y «Autorizada». En la compartida, el pdv de prueba 2266 (p86b07b16-fake, Rogans X prendida); en local, la sede principal 697",
+      "allied_name": "Rogans",
+      "bases": {
+        "local": {
+          "branch": "e6062af9",
+          "branch_id": 697,
+          "allied_id": 163,
+          "allied_slug": "rogans"
+        },
+        "shared": {
+          "branch": "86b07b16",
+          "branch_id": 2266,
+          "allied_id": 163,
+          "allied_slug": "rogans",
+          "advisor": "c86b07b16-fake@creditop.com"
+        },
+        "prod": {
+          "branch": "7e969534",
+          "branch_id": 717,
+          "allied_id": 163,
+          "allied_slug": "rogans"
+        }
+      }
     }
   }
 }
