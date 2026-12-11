@@ -407,12 +407,18 @@ export async function chooseEntity(page: Page, name: string, opts: { lookOnly?: 
     // ⚠ Y LISTO, NO SÓLO DIBUJADO: la tarjeta aparece con su nombre mientras todavía consulta, con el botón apagado; mirar
     // ahí daba «no se pudo elegir». Se espera a que termine: el texto final, o un botón de elegir HABILITADO.
     const escaped = name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    // ⚠ Y LA PEDIDA, NO CUALQUIERA: el botón habilitado de OTRA tarjeta cortaba la espera. Medido el 2026-12-11 en qa
+    // (Rogans, 505658): Addi (rt=0) se habilitó primero, la pantalla seguía en «Estamos cargando las opciones…» y el
+    // caminador dijo «Rogans X no está en el listado» con su cupo ya aprobado en el backend. Si el nombre todavía no
+    // se ve, se sigue esperando hasta el tope.
     const cta = /continuar|solicitar|elegir|seleccionar|activar mi cr[eé]dito|validar pre ?aprobado/i;
+    const wanted = new RegExp(escaped, 'i');
     for (const until = Date.now() + 30_000; Date.now() < until;) {
         if (await page.getByText(/hemos terminado de consultar/i).first().isVisible().catch(() => false)) break;
         const ready = await page.getByRole('button', { name: cta }).evaluateAll((bs) =>
             bs.some((b) => !(b as HTMLButtonElement).disabled && (b as HTMLElement).offsetParent !== null)).catch(() => false);
-        if (ready) break;
+        const shown = await page.getByText(wanted).first().isVisible().catch(() => false);
+        if (ready && shown) break;
         await page.waitForTimeout(300);
     }
     /* ⚠ UN CREDITOPX ROTATIVO MUESTRA ANTES SU PRESENTACIÓN: «Así funciona tu cupo rotativo» con un solo «Continuar»,
@@ -434,12 +440,31 @@ export async function chooseEntity(page: Page, name: string, opts: { lookOnly?: 
     const buttons = page.getByRole('button');
     const n = await buttons.count().catch(() => 0);
     const visibles: string[] = [];
+    /* ⚠ UN NOMBRE PUEDE ESTAR ADENTRO DE OTRO: «Rogans X» está en «Rogans X 0% Interés». Elegir la primera tarjeta que
+     * lo CONTIENE eligió la otra entidad dos veces seguidas (medido el 2026-12-11 en qa: 505659 y 505660 quedaron con la
+     * 148 pidiendo la 64, y el caminador imprimía «elegí Rogans X»). Un botón donde el nombre sigue con otra palabra
+     * («Rogans X 0% Interés…») es de otra entidad y no cuenta; el texto de una tarjeta pega la tasa sin espacio
+     * («Rogans X1.88% M.V…»). */
+    const lowerName = name.toLowerCase();
+    const candidates: number[] = [];
+    let preferred = -1;
     for (let i = 0; i < n; i++) {
         const b = buttons.nth(i);
         if (!(await b.isVisible().catch(() => false))) continue;
         const txt = ((await b.textContent().catch(() => '')) ?? '').replace(/\s+/g, ' ').trim();
         if (txt) visibles.push(txt.slice(0, 40));
-        if (txt.toLowerCase().includes(name.toLowerCase()) && (await b.isEnabled().catch(() => false))) {
+        const at = txt.toLowerCase().indexOf(lowerName);
+        if (at < 0 || !(await b.isEnabled().catch(() => false))) continue;
+        // El nombre sigue con otra palabra: es OTRA entidad de nombre más largo, no ésta. Se descarta, no se deja de
+        // respaldo: era la única candidata cuando la pedida es la tarjeta destacada (que no es un botón) y se elegía igual.
+        if (/^ [^\s]/.test(txt.slice(at + name.length))) continue;
+        candidates.push(i);
+        if (preferred < 0) preferred = i;
+    }
+    const pick = preferred >= 0 ? preferred : candidates[0];
+    for (const i of pick === undefined ? [] : [pick]) {
+        const b = buttons.nth(i);
+        {
             if (opts.lookOnly) return { ok: true, visibles };
             /* ⚠ UNA TARJETA QUE SE DESPLIEGA: el botón con el nombre sólo la ABRE, y el que elige la
              * entidad es otro botón, debajo, adentro de la tarjeta («Validar Pre aprobado», «Activar mi
@@ -466,6 +491,20 @@ export async function chooseEntity(page: Page, name: string, opts: { lookOnly?: 
         }
     }
     // La tarjeta puede no ser un `button`: se prueba por texto y se clickea su botón de avance.
+    /* ⚠ POR EL TEXTO EXACTO PRIMERO: la tarjeta DESTACADA («Opción más adecuada según tu perfil») no es un botón, y por
+     * subcadena «Rogans X» encontraba también «Rogans X 0% Interés». Si el nombre exacto está, se busca el botón de
+     * elegir debajo de él (`ctaInCard`) en vez de clickear cualquier botón de avance de la pantalla. */
+    const exact = page.getByText(name, { exact: true }).first();
+    if (await exact.isVisible().catch(() => false)) {
+        if (opts.lookOnly) return { ok: true, visibles };
+        const cta = await ctaInCard(page, exact as ReturnType<Page['getByRole']>);
+        if (cta) {
+            const failure = await cta.click({ timeout: 15_000 }).then(() => null)
+                .catch((e) => String(e?.message ?? e).replace(/\s+/g, ' ').slice(0, 300));
+            if (failure) return { ok: true, visibles, motivo: `el click sobre el botón de la tarjeta falló: ${failure}` };
+            return { ok: true, visibles };
+        }
+    }
     const card = page.getByText(new RegExp(escaped, 'i')).first();
     if (await card.count().catch(() => 0)) {
         if (opts.lookOnly) return { ok: true, visibles };
