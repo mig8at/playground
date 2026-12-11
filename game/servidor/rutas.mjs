@@ -15,7 +15,7 @@ import {crearVivo} from './presencia-ws.mjs';
 import {crearPieles,crearBaldosasVivas} from './pieles.mjs';
 import path from 'node:path';
 
-export function crearRutas({raiz,cargar,google=null,datos=process.env.MYCITY_DATOS||path.join(raiz,'datos')}){
+export function crearRutas({raiz,cargar,google=null,pagos=null,datos=process.env.MYCITY_DATOS||path.join(raiz,'datos')}){/* (pagos: el medio para comprar monedas —servidor/pintura.mjs—; {simulado: true} en desarrollo; null, no se venden) */
  const ciudades=crearCiudades({raiz,cargar,datos});
  const plano=async(req,res,next)=>{const u=new URL(req.url,'http://x');if(!u.pathname.startsWith('/api/plano/')&&u.pathname!=='/api/plano')return next();
   try{const q=u.searchParams;res.setHeader('Cache-Control','no-store');
@@ -32,7 +32,7 @@ export function crearRutas({raiz,cargar,google=null,datos=process.env.MYCITY_DAT
  const antes=async clave=>{const m=/^(\d+)\|(\d+)$/.exec(String(clave||''));if(!m)return;const M=await cargar('/src/engine/muros.js'),K=await cargar('/src/engine/casas-muros.js');
   const a={seed:+m[1],team:+m[2]},v=(await ciudades.base(a)).version;const p=planos.get(clave);if(p&&p.f===v)return;
   const bp=await ciudades.baseObjeto(a),ps=[...M.paredesDeLaCiudad(bp),...K.paredesDeCasas(bp)];/* (y las de las casas del monte) */planos.set(clave,{f:v,v:{bp,paredes:new Map(ps.map(w=>[w.numero,w]))}});};
- let base=null;const abre=()=>base||(base=abrir(path.join(datos,'pintura.sqlite'),{plano:planoDe,google:typeof google==='function'?google():google}));
+ let base=null;const abre=()=>base||(base=abrir(path.join(datos,'pintura.sqlite'),{plano:planoDe,google:typeof google==='function'?google():google,pagos}));
  const pintura=atender(new Proxy({},{get:(_,k)=>(...a)=>abre()[k](...a)}),{antes});
  // (la presencia por una conexión permanente —servidor/presencia-ws.mjs—: vivo.atender va en el evento 'upgrade' del servidor http)
  // (las baldosas al día y sus avisos —servidor/pieles.mjs crearBaldosasVivas—: pintar por HTTP sólo con MYCITY_BALDOSAS_PRUEBA=1)

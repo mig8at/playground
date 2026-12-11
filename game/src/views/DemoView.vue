@@ -52,6 +52,7 @@ import {claveCiudad,lienzoDe} from '../engine/grafiti.js';
 import {crearTaller} from './demo/taller.js';
 import {crearGraficos} from './demo/graficos.js';
 import PanelObra from '../components/PanelObra.vue';
+import PanelMonedas from '../components/PanelMonedas.vue';
 import {crearObra} from './demo/obra.js';
 import PanelCuenta from '../components/PanelCuenta.vue';
 import PanelCubo from '../components/PanelCubo.vue';
@@ -285,6 +286,8 @@ const pisosMax=ref(1),soloPiso=ref(+(new URLSearchParams(location.search).get('p
 function irAPiso(n){const u=new URL(location.href);if(n>=1)u.searchParams.set('piso',n);else u.searchParams.delete('piso');location.href=u.toString();}
 watch(()=>carga.value.lista,lista=>{if(!lista||!plan?.soloPiso||!world)return;let quitados=0;for(const L of plan.lots)if(L.sinTecho)try{quitados+=+world.piezas.sql('quitar donde lote='+L.id+' parte=techo')||0;}catch{}world.setCerrados?.(null);world.setInspeccion?.({radio:1e6,pisos:plan.soloPiso});/* (todos los interiores de ese piso, desde el aire: lib/mundo/consultas.js) */soloPisoInfo.value={piso:plan.soloPiso,destapados:plan.lots.filter(L=>L.sinTecho).length,quitados};});const soloPisoInfo=ref(null);
 const miPropiedad=PINTAR_.miPropiedad;const cuentaDe=PINTAR_.cuentaDe;const saldoMoneda=PINTAR_.saldo;
+// (LAS MONEDAS —2026-12-10, components/PanelMonedas.vue—: el saldo de abajo a la izquierda las abre; Esc las cierra)
+const verMonedas=ref(false);
 // SÓLO EN EL 3D (2026-12-10, Miguel: «el ver plano no me llama la atención… elimínalo todo; que sólo se pinte en la parte 3D, que es lo que
 // van a ver las personas afuera»): lo elegido en el modo pintar —Enter o «Pintar N paredes»— también va a la obra (views/demo/obra.js), como
 // el «Sí, pintar» de la pregunta. Si no se puede aislar, se suelta el diseño: ya no hay editor 2D al que caer.
@@ -319,6 +322,7 @@ function abrirCubo(){if(editorCubo.value)return;controls?.unlock();keys.clear();
 async function guardarCubo(t){const E=editorCubo.value;if(!E)return;E.guardando=true;E.error='';const r=await accionMural(seed.value,team.value,yo,{accion:'cubo',diseno:t});
  if(!editorCubo.value)return;if(r?.ok){if(avatar){avatar.diseno=t;ponerDiseno(avatar,t,yo);}editorCubo.value=null;}else{E.guardando=false;E.error=r?.razon||'No se pudo guardar: sin conexión con el servidor.';}}
 function onKey(e){
+ if(verMonedas.value){if(e.type==='keydown'&&e.code==='Escape')verMonedas.value=false;return;}/* (las monedas abiertas: Esc las cierra; el jugador no se mueve) */
  if(INMO_.alTecla(e))return;/* (la inmobiliaria: Esc retrocede; sólo moverse sigue) */
  if(carroSel.value)return;/* (el configurador del carro tiene sus teclas: ← → y Esc —components/PanelCarro.vue—) */
  if(OBRA_.alTecla(e))return;/* (en la obra, las teclas son suyas: Esc, deshacer, las herramientas) */
@@ -457,7 +461,8 @@ onBeforeUnmount(()=>{
     <button v-if="edificio||adentroSel" class="sig" :disabled="!seleccionN" @click="pintarSeleccion()">{{ seleccionN?`Pintar ${seleccionN} ${seleccionN===1?'pared':'paredes'}`:'Pintar' }} · Enter</button><button v-if="edificio?.depto&&edificio.depto.unidad!=null" :class="{on:trazando}" @click="trazando=!trazando;recuadro?.ocultar()" title="Arrastrar sobre el piso: una división; clic sobre una: borrarla">{{ trazando?'Divisiones: arrastra en el piso':'+ Divisiones' }}</button><button v-if="edificio" @click="salirEdificio()">{{ edificio.depto?'Volver adentro · F':'Volver a la ciudad · F' }}</button><button v-if="!edificio&&adentroSel" @click="entrarDepartamento({lote:seleccion[0].lote,nivel:seleccion[0].nivel,unidad:seleccion[0].unidad})">Ver desde arriba · F</button></nav>
    <nav v-if="edificio&&pisosEst&&!edificio.depto&&!editor&&!drone&&!inmo" class="capas" aria-label="Capas del edificio"><span>Ver</span><button v-for="(t,k) in {fachada:'Fachada',losas:'Pisos y techo',escaleras:'Escaleras',interior:'Interior'}" :key="k" :class="{on:capas[k]}" @click="capa(k)">{{ t }}</button><i></i><span>Cortar en</span><button :class="{on:corte==null}" @click="cortarEn(null)">—</button><button v-for="n in pisosEst" :key="n" :class="{on:corte===n-1}" @click="cortarEn(n-1)">{{ n-1 }}</button></nav>
    <nav v-if="carga.lista&&!obra&&!taller&&!editor&&!pregunta&&!edificio&&!inmo" class="ver-piso" aria-label="Ver la ciudad por dentro, piso por piso"><span>Ver por dentro</span><button :class="{on:!soloPiso}" @click="irAPiso(0)">Todo</button><button v-for="n in pisosMax" :key="n" :class="{on:soloPiso===n}" :title="'Sólo el piso '+n+' de toda la ciudad, destapado'" @click="irAPiso(n)">{{ n }}</button><small v-if="soloPiso">piso {{ soloPiso }} destapado · V para volar</small></nav>
-   <div v-if="(miPropiedad||saldoMoneda)&&!obra&&!taller&&!editor&&!pintando" class="mi-propiedad">{{ miPropiedad }}<template v-if="miPropiedad"> · </template>{{ dinero(saldoMoneda) }}</div>
+   <div v-if="(miPropiedad||saldoMoneda)&&!obra&&!taller&&!editor&&!pintando" class="mi-propiedad">{{ miPropiedad }}<template v-if="miPropiedad"> · </template><button class="monedas-btn" title="Tus monedas: las del día y comprar más" @click="verMonedas=true">{{ dinero(saldoMoneda) }}</button></div>
+   <PanelMonedas v-if="verMonedas" :seed="seed" :team="team" :yo="yo" @cerrar="verMonedas=false" @saldo="saldoMoneda=$event"/>
    <button v-if="!obra&&!taller&&!editor&&!pintando&&!edificio&&!pregunta&&!editorCubo&&!inmo" class="btn-cubo" @click="abrirCubo">Tu cubo <kbd>U</kbd></button>
    <PanelCubo v-if="editorCubo" :nombre="yo" :inicial="editorCubo.inicial" :guardando="editorCubo.guardando" :error="editorCubo.error" @guardar="guardarCubo" @cerrar="editorCubo=null"/>
    <PanelCuenta v-if="!obra&&!taller&&!editor&&!pintando&&!edificio&&!pregunta&&!inmo" :yo="yo" :protegido="cuentaDe.protegido" :sesion="cuentaDe.sesion" />
@@ -563,6 +568,7 @@ onBeforeUnmount(()=>{
 .where kbd.tabk{background:rgba(255,255,255,.18);border-radius:4px;padding:0 5px;font:inherit}
 .ver-piso{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:7;display:flex;align-items:center;gap:5px;padding:6px 10px;border-radius:12px;background:rgba(20,24,28,.82);color:#cfd6d2;font:600 12px system-ui;backdrop-filter:blur(8px)}.ver-piso span{margin-right:4px}.ver-piso small{margin-left:6px;font-weight:500;color:#c9ffe3}.ver-piso button{border:1px solid rgba(255,255,255,.2);background:rgba(255,255,255,.08);color:#fff;border-radius:7px;padding:3px 9px;font:600 12px system-ui;cursor:pointer}.ver-piso button.on{border-color:#2ee88a;background:rgba(46,232,138,.2);color:#c9ffe3}
 .mi-propiedad{position:fixed;left:16px;bottom:16px;z-index:6;padding:6px 11px;border-radius:10px;background:rgba(20,24,28,.72);color:#c9ffe3;font:600 12px system-ui;backdrop-filter:blur(6px);pointer-events:none}
+.mi-propiedad .monedas-btn{pointer-events:auto;border:none;background:none;padding:0;color:#ffd76a;font:inherit;cursor:pointer;text-decoration:underline dotted;text-underline-offset:3px}
 /* (el aviso del modo pintar —la P—: hasta el 2026-11-24 era un botón) */.tarrito{position:fixed;left:16px;bottom:16px;z-index:7;display:flex;align-items:center;gap:8px;padding:8px 13px 8px 10px;border-radius:12px;border:1px solid #2ee88a;background:#2ee88a;color:#0f2a1d;font:600 14px system-ui;pointer-events:none}
 .pasos{position:fixed;top:14px;left:50%;transform:translateX(-50%);z-index:7;display:flex;align-items:center;gap:8px;padding:7px 10px;border-radius:12px;background:rgba(20,24,28,.82);color:#cfd6d2;font:600 13px system-ui;pointer-events:auto;backdrop-filter:blur(6px);flex-wrap:wrap;justify-content:center;max-width:calc(100vw - 32px)}
 .panel-capas{position:fixed;top:90px;right:16px;z-index:9;width:min(330px,calc(100vw - 32px));max-height:calc(100vh - 120px);overflow:auto;padding:12px 14px;border-radius:12px;background:rgba(20,24,28,.9);color:#e8e4da;font:13px/1.35 system-ui}.panel-capas ul{list-style:none;margin:8px 0;padding:0;display:grid;gap:3px}.panel-capas li{display:flex;justify-content:space-between;gap:8px;align-items:center}.panel-capas li.sub{padding-left:18px;color:#cfc8b8}.panel-capas li.mal{color:#ff7a6b}.panel-capas small{color:#8e887c;white-space:nowrap}.panel-capas input{accent-color:#ffb547}.panel-capas .pisos{display:flex;gap:4px;align-items:center;flex-wrap:wrap}.panel-capas button{border:1px solid rgba(255,255,255,.2);background:rgba(255,255,255,.07);color:#fff;border-radius:6px;padding:2px 7px;font:600 12px system-ui;cursor:pointer}.panel-capas button.on{background:#ffb547;color:#1b1b1b}
