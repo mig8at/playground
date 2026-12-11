@@ -7,10 +7,11 @@
      Cada rama lleva un punto: verde lleno si tiene un PR abierto con todo subido (con su número), verde hueco si no
      tiene PR o le falta subir algo; ese algo es el número ↑ (Miguel, 2026-12-10). El anillo dice cómo está el PR en
      GitHub: rojo si un check falló o choca con su base, naranja si te dejaron algo por contestar (work.js, prTone).
-     Al final, tus PRs abiertos de este repo que no cuelgan de una rama de acá (otra base, o sin rama local): un clic
-     abre el PR en GitHub. -->
+     Sólo ramas de esta base (Miguel, 2026-12-10: «si seleccioné qa, que cargue las ramas que se crearon en base a qa,
+     no otras»): los PRs que van a otra base o sin rama acá, y la línea de los PRs sin movimiento, salieron por ruido.
+     La base de una rama con PR es la de su PR (server/branches.go). -->
 <template>
-  <ul v-if="repo.branches?.length || loosePRs.length" class="branch-tree" :aria-label="`Ramas de ${repo.name} que salieron de ${repo.trunk}`">
+  <ul v-if="repo.branches?.length" class="branch-tree" :aria-label="`Ramas de ${repo.name} que salieron de ${repo.trunk}`">
     <li v-for="b in repo.branches" :key="b.name" class="branch-node" :class="{ current: b.current, viewing: b.name === active }" role="button" tabindex="0"
         :title="tip(b)" @click="pick(b)" @keydown.enter="pick(b)">
       <span class="branch-dot" :class="[isLocal(b) ? 'no-pr' : 'has-pr', prTone(b.pr)]" aria-hidden="true"></span>
@@ -20,22 +21,11 @@
       <span v-if="toPush(b)" class="pill unpushed" :title="pushTip(b)">↑{{ toPush(b) }}</span>
       <span class="branch-age">{{ ago(b.date) }}</span>
     </li>
-    <li v-for="pr in shownPRs" :key="'pr' + pr.number" class="branch-node" role="link" tabindex="0" :title="prTip(pr)"
-        @click="openPR(pr)" @keydown.enter="openPR(pr)">
-      <span class="branch-dot has-pr" :class="prTone(pr)" aria-hidden="true"></span>
-      <span class="branch-name mono">{{ pr.head }}</span>
-      <span v-if="pr.base !== repo.trunk" class="branch-into mono">→ {{ pr.base }}</span>
-      <span class="pr-tag">#{{ pr.number }}</span>
-      <span class="branch-age">{{ ago(pr.updated) }}</span>
-    </li>
-    <li v-if="oldPRs.length && !showOld" class="branch-node done old-prs" role="button" tabindex="0" :title="oldTip"
-        @click="showOld = true" @keydown.enter="showOld = true">{{ oldPRs.length }} {{ oldPRs.length === 1 ? 'PR abierto' : 'PRs abiertos' }} sin movimiento hace más de 2 meses</li>
   </ul>
 </template>
 
 <script setup>
-import { computed, ref } from 'vue'
-import { isOldPR, loosePRs as loosePRsOf, prTone, prWhy } from './work.js'
+import { prTone, prWhy } from './work.js'
 
 const props = defineProps({ repo: { type: Object, required: true }, active: { type: String, default: '' } })
 const emit = defineEmits(['pick'])
@@ -60,7 +50,7 @@ function ago(iso) {
   return d < 60 ? `${d} d` : `${Math.round(d / 30)} m`
 }
 
-const HOW = { upstream: (t) => `sigue a origin/${t}`, name: (t) => `su nombre termina en -${t}`, history: () => 'por su historia: es contra la que tiene menos commits propios' }
+const HOW = { pr: (t) => `su PR va a ${t}`, upstream: (t) => `sigue a origin/${t}`, name: (t) => `su nombre termina en -${t}`, history: () => 'por su historia: es contra la que tiene menos commits propios' }
 function tip(b) {
   const t = props.repo.trunk
   const lines = [b.name + (b.current ? ' · el repo está acá' : '')]
@@ -77,18 +67,5 @@ function tip(b) {
   return lines.join('\n')
 }
 
-// Los PRs abiertos que no cuelgan de una rama del árbol (van a otra base, o la rama no está en esta Mac).
-const loosePRs = computed(() => loosePRsOf(props.repo))
-/* Los PRs abiertos sin movimiento hace más de 2 meses van plegados en una línea (frontend-monorepo tenía 6 de hace 5 a
- * 8 meses, el 2026-12-10): siguen abiertos, pero no son el trabajo de hoy. Un clic los muestra. */
-const showOld = ref(false)
-const oldPRs = computed(() => loosePRs.value.filter(isOldPR))
-const shownPRs = computed(() => (showOld.value ? loosePRs.value : loosePRs.value.filter((pr) => !oldPRs.value.includes(pr))))
-const oldTip = computed(() => ['Siguen abiertos en GitHub:', ...oldPRs.value.map((pr) => `  #${pr.number} ${pr.head} → ${pr.base}`), '', 'clic: mostrarlos'].join('\n'))
-function prTip(pr) {
-  return [`PR #${pr.number} abierto: ${pr.title}`, `${pr.head} → ${pr.base}${pr.draft ? ' · borrador' : ''}`, ...prWhy(pr),
-    `último movimiento: ${new Date(pr.updated).toLocaleString('es-CO')}`, 'clic: abrirlo en GitHub'].join('\n')
-}
-function openPR(pr) { window.open(pr.url, '_blank', 'noopener') }
 
 </script>

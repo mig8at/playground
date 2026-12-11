@@ -21,7 +21,7 @@ type Branch struct {
 	Upstream string `json:"upstream,omitempty"` // la remota que sigue
 	Gone     bool   `json:"gone,omitempty"`     // la seguía y en GitHub ya no está (casi siempre: se mergeó y se borró)
 	Date     string `json:"date"`               // su último commit
-	How      string `json:"how"`                // cómo se supo su base: upstream · name · history
+	How      string `json:"how"`                // cómo se supo su base: pr · upstream · name · history
 	PR       *PR    `json:"pr,omitempty"`       // su PR abierto, si tiene
 	// Unpushed: sus commits que GitHub no tiene, contra origin/<rama> (no contra su upstream: una rama sacada con
 	// --track origin/main sigue a main, y su «ahead» son sus commits, estén subidos o no; medido el 2026-12-10 con
@@ -54,7 +54,10 @@ var baseOrder = []string{"qa", "lab", "develop", "main", "staging", "master"}
  *   3. history: la base contra la que tiene MENOS commits propios. Una rama sacada de qa tiene contra main sus commits
  *      más los de qa que main todavía no tiene; en empate (la base estaba igual en las dos), la del repo y después
  *      baseOrder. */
-func branches(ctx context.Context, r *Repo, me identity) {
+// prBase: rama → la base a la que va su PR abierto. Manda sobre todo lo demás (Miguel, 2026-12-10: «en el repo en
+// qa, sólo las ramas que se crearon a partir de qa»; una rama sacada de main con su PR a develop es de develop: a main
+// no se le hacen PRs directos).
+func branches(ctx context.Context, r *Repo, me identity, prBase map[string]string) {
 	// Las bases candidatas: las de bases.json primero (su orden gana en un empate) y después las de integración. De las
 	// de bases.json quedan en r.Bases sólo las que existen en origin.
 	var bases []string
@@ -106,6 +109,11 @@ func branches(ctx context.Context, r *Repo, me identity) {
 	}
 
 	baseOf := func(rw row, prefer string) (string, string) {
+		if b, ok := prBase[rw.Name]; ok {
+			if _, has := rw.ab[b]; has {
+				return b, "pr"
+			}
+		}
 		if b, ok := strings.CutPrefix(rw.Upstream, "origin/"); ok {
 			if _, has := rw.ab[b]; has {
 				return b, "upstream"

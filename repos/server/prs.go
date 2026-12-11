@@ -352,17 +352,20 @@ func applyPRs(repos []Repo, snap prSnapshot) {
 				}
 			}
 		}
-		/* El color (Miguel, 2026-12-10, «que los colores indiquen algo más simple»): naranja si hay algo tuyo que no
-		 * está en un PR al día —archivos sin commitear, commits sin subir, una rama sin PR o con commits que su PR no
-		 * tiene—; verde si tenés PRs abiertos y todo está subido; gris si no hay nada tuyo. */
+		/* El punto (Miguel, 2026-12-10): hueco si hay algo tuyo que no está en un PR al día —archivos sin commitear,
+		 * commits sin subir, una rama sin PR o con commits que su PR no tiene—; lleno si las ramas de la base tienen sus
+		 * PRs con todo subido; gris si no hay nada tuyo. Sólo cuentan los PRs de las ramas que se ven: un PR a otra base
+		 * no se muestra, y un repo lleno sin ramas debajo no dice nada («sólo las ramas que se crearon a partir de qa»). */
 		local := r.Changed+r.Untracked > 0 || r.Ahead > 0
+		withPR := false
 		for _, b := range r.Branches {
 			local = local || b.local()
+			withPR = withPR || b.PR != nil
 		}
 		switch {
 		case local:
 			r.Work = "local"
-		case len(r.PRs) > 0:
+		case withPR:
 			r.Work = "pr"
 		}
 	}

@@ -1,22 +1,9 @@
-// Tu trabajo abierto en un repo: las ramas tuyas sin mergear y los PRs abiertos que no cuelgan de ninguna de ellas.
-// Lo usan la fila (la cuenta al lado del nombre) y el árbol de ramas.
-
-// Un PR sin movimiento hace más de 2 meses sigue abierto, pero no es el trabajo de hoy: va plegado y no se cuenta.
-export const OLD_PR_MS = 60 * 24 * 3600 * 1000
-export const isOldPR = (pr) => Date.now() - new Date(pr.updated) > OLD_PR_MS
-
-export function loosePRs(repo) {
-  const shown = new Set((repo.branches || []).map((b) => b.name))
-  return (repo.prs || []).filter((pr) => !shown.has(pr.head))
-}
-
-// Lo que dice la cuenta: { branches, prs (recientes, sin rama acá), old (los viejos), total (las dos primeras) }.
+// Tu trabajo abierto en un repo: las ramas tuyas sin mergear que salieron de su base. Lo usan la fila (la flecha para
+// abrirlas) y el árbol de ramas. Los PRs que van a otra base o sin rama acá no se muestran (Miguel, 2026-12-10: «sólo
+// las ramas que se crearon a partir de qa»; la línea de los PRs sin movimiento salió por ruido).
 export function openWork(repo) {
-  const loose = loosePRs(repo)
-  const old = loose.filter(isOldPR).length
   const branches = repo.branches?.length || 0
-  const prs = loose.length - old
-  return { branches, prs, old, total: branches + prs }
+  return { branches, total: branches }
 }
 
 /* El estado del PR en GitHub, en el color del anillo (Miguel, 2026-12-10: «un rojito cuando no pasó Sonar o CodeRabbit,
@@ -37,11 +24,10 @@ export function prWhy(pr) {
   return why
 }
 
-/* El peor estado de los PRs que se ven en el árbol del repo (los que cuelgan de una rama y los sueltos recientes): los
- * viejos, plegados, no lo pintan, para que un PR olvidado no deje el repo en rojo para siempre. */
+/* El peor estado de los PRs que se ven en el árbol del repo: sólo los de sus ramas (los de otra base no se muestran, y
+ * no pintan la fila). */
 export function repoHealth(repo) {
-  const shown = new Set((repo.branches || []).map((b) => b.name))
-  const prs = (repo.prs || []).filter((pr) => shown.has(pr.head) || !isOldPR(pr))
+  const prs = (repo.branches || []).map((b) => b.pr).filter(Boolean)
   if (prs.some((pr) => pr.health === 'bad')) return prs.filter((pr) => pr.health === 'bad')
   return prs.filter((pr) => pr.health === 'attention')
 }

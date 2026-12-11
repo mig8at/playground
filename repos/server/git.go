@@ -291,6 +291,11 @@ func (s *scanner) scan(ctx context.Context) Scan {
 		rm, f := meta(ctx, c)
 		repos = append(repos, Repo{Name: filepath.Base(c), Path: c, Remote: rm, Fetched: f, Bases: cfg.forRepo(filepath.Base(c))})
 	}
+	// Los PRs abiertos, antes del escaneo: la base de una rama con PR es la de su PR (branches).
+	snap := prSnapshot{}
+	if s.prs != nil {
+		snap = s.prs.get()
+	}
 	// El estado de cada uno, en paralelo (`git status` de un monolito tarda unos cientos de ms).
 	sem := make(chan struct{}, 8)
 	var wg sync.WaitGroup
@@ -303,16 +308,16 @@ func (s *scanner) scan(ctx context.Context) Scan {
 			c, cancel := context.WithTimeout(ctx, 20*time.Second)
 			defer cancel()
 			status(c, r)
-			branches(c, r, cfg.Me)
+			prBase := map[string]string{}
+			for _, pr := range snap.Open[prKey(r.Remote)] {
+				prBase[pr.Head] = pr.Base
+			}
+			branches(c, r, cfg.Me, prBase)
 		}(&repos[i])
 	}
 	wg.Wait()
 	sort.Slice(repos, func(i, j int) bool { return strings.ToLower(repos[i].Name) < strings.ToLower(repos[j].Name) })
 	// Sin caché de PRs (las pruebas) igual se calcula el estado de cada repo: lo local no depende de GitHub.
-	snap := prSnapshot{}
-	if s.prs != nil {
-		snap = s.prs.get()
-	}
 	applyPRs(repos, snap)
 	prsAt, prsErr := snap.OpenAt, snap.Error
 

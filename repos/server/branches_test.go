@@ -29,7 +29,7 @@ func TestBranches(t *testing.T) {
 	read := func() Repo {
 		r := Repo{Name: "mine", Path: l.mine}
 		status(context.Background(), &r)
-		branches(context.Background(), &r, identity{Names: []string{"t"}})
+		branches(context.Background(), &r, identity{Names: []string{"t"}}, nil)
 		return r
 	}
 	r := read()
@@ -100,7 +100,7 @@ func TestBranchesMineAndMerged(t *testing.T) {
 
 	r := Repo{Name: "mine", Path: l.mine}
 	status(context.Background(), &r)
-	branches(context.Background(), &r, identity{Names: []string{"t"}})
+	branches(context.Background(), &r, identity{Names: []string{"t"}}, nil)
 	if len(r.Branches) != 1 || r.Branches[0].Name != "fix/mine" {
 		t.Fatalf("ramas %+v", r.Branches)
 	}
@@ -132,12 +132,39 @@ func TestBranchesUnpushed(t *testing.T) {
 
 	r := Repo{Name: "mine", Path: l.mine}
 	status(context.Background(), &r)
-	branches(context.Background(), &r, identity{Names: []string{"t"}})
+	branches(context.Background(), &r, identity{Names: []string{"t"}}, nil)
 	got := map[string]Branch{}
 	for _, b := range r.Branches {
 		got[b.Name] = b
 	}
 	if got["fix/tracks-main"].Unpushed != 0 || got["fix/tracks-main"].Unpublished || got["fix/tracked"].Unpushed != 1 || got["fix/no-u"].Unpushed != 2 || !got["fix/never"].Unpublished || got["fix/tracked"].Unpublished {
 		t.Fatalf("sin subir: %+v", got)
+	}
+}
+
+// TestBranchesPRBase: la base de una rama con PR es la de su PR, aunque siga a otra (Miguel, 2026-12-10: una rama
+// sacada de main con su PR a develop es de develop: en main no se ve).
+func TestBranchesPRBase(t *testing.T) {
+	l := newLab(t)
+	l.git(l.other, "switch", "-q", "-c", "develop")
+	l.git(l.other, "push", "-q", "-u", "origin", "develop")
+	l.git(l.other, "switch", "-q", "main")
+	l.git(l.mine, "fetch", "-q")
+	l.git(l.mine, "switch", "-q", "-c", "feat/to-develop", "--track", "origin/main")
+	l.commit(l.mine, "d.txt", "d\n")
+	l.git(l.mine, "switch", "-q", "main")
+	me := identity{Names: []string{"t"}}
+
+	r := Repo{Name: "mine", Path: l.mine, Bases: []string{"develop", "main"}}
+	status(context.Background(), &r)
+	branches(context.Background(), &r, me, nil)
+	if len(r.Branches) != 1 || r.Branches[0].How != "upstream" {
+		t.Fatalf("sin PR, sigue a main: %+v", r.Branches)
+	}
+	r = Repo{Name: "mine", Path: l.mine, Bases: []string{"develop", "main"}}
+	status(context.Background(), &r)
+	branches(context.Background(), &r, me, map[string]string{"feat/to-develop": "develop"})
+	if len(r.Branches) != 0 {
+		t.Fatalf("con su PR a develop no es de main: %+v", r.Branches)
 	}
 }

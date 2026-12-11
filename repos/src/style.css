@@ -125,8 +125,6 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: var(--backgr
   border-bottom-left-radius: 10px }
 .branch-node:hover { background: var(--hover); color: var(--foreground) }
 .branch-node.current .branch-name { color: var(--foreground); font-weight: 600 }
-.branch-node.done { color: var(--fg-3); cursor: default; font-style: italic }
-.branch-node.done:hover { background: none; color: var(--fg-3) }
 .branch-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
 .branch-age { flex: none; color: var(--fg-3); font-variant-numeric: tabular-nums; min-width: 28px; text-align: right }
 .branch-gone { flex: none; color: var(--status-warn) }
@@ -167,8 +165,6 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: var(--backgr
 .pr-tag { flex: none; font-family: var(--font-mono); font-size: var(--text-xs); color: var(--status-ok); text-decoration: none }
 a.pr-tag:hover { text-decoration: underline }
 .branch-into { flex: 0 1 auto; max-width: 45%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--fg-3) }
-.branch-node.old-prs { cursor: pointer }
-.branch-node.old-prs:hover { color: var(--foreground) }
 
 /* La rama que se está mirando a la derecha (BranchTree.vue). */
 .branch-node.viewing { background: color-mix(in oklab, var(--primary) 14%, transparent); border-radius: var(--radius-sm, 4px) }

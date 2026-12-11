@@ -44,8 +44,8 @@ cambia los archivos debajo: antes de mover uno, mirá cuándo se tocó (`git ref
   ir a ver qué pasa; naranjita si tengo comentarios»), aparte del relleno: **rojo**, un check del último commit falló
   (también cancelado o con error) o el PR choca con su base; **naranja**, un revisor pidió cambios, hay hilos de
   revisión sin resolver (también los de CodeRabbit) o una persona comentó o revisó después de tu último commit; verde,
-  nada de eso. Los comentarios de bots no cuentan: Sonar comenta en todos. El de la fila toma el peor de sus PRs
-  visibles; los viejos plegados no lo pintan, para que uno olvidado no deje el repo en rojo para siempre. El porqué
+  nada de eso. Los comentarios de bots no cuentan: Sonar comenta en todos. El de la fila toma el peor de los PRs
+  de sus ramas visibles: un PR a otra base no lo pinta. El porqué
   va en el title. Sale de la misma consulta de los PRs abiertos (`PR.health` en `server/prs.go`; en la interfaz,
   `prTone`/`prWhy`/`repoHealth` de `src/work.js`). ⚠ `mergeable` sale UNKNOWN hasta que GitHub lo calcula, que lo
   calcula al preguntarle: el conflicto aparece a la vuelta siguiente (5 min). Medido ese día: de 22 PRs abiertos, 15
@@ -70,8 +70,10 @@ cambia los archivos debajo: antes de mover uno, mirá cuándo se tocó (`git ref
 - **Debajo de cada repo, sus ramas de trabajo** (`server/branches.go`, `src/BranchTree.vue`), colgadas con las líneas
   de un árbol, como subcarpetas (Miguel, 2026-12-10: «si el repo está en qa, que me salgan las ramas en las que estoy
   trabajando a partir de qa»). La base es la rama en la que está el repo si es de integración (qa, lab, develop, main,
-  staging, master) o, si está en una rama de trabajo, la base de ésa (que sale marcada con ●). De qué base salió cada
-  rama se decide, en orden: **sigue a** `origin/<base>`; **su nombre termina** en `-<base>`; si no, **por su historia**:
+  staging, master) o, si está en una rama de trabajo, la base de ésa (que sale marcada con ●). **Sólo se ven las ramas
+  de esa base** (Miguel, 2026-12-10: «si seleccioné qa, que cargue las ramas que se crearon en base a qa, no otras»). De
+  qué base salió cada rama se decide, en orden: **su PR abierto va a** esa base (manda sobre todo: a main no se le hacen
+  PRs directos, así que una rama sacada de main con su PR a develop es de develop); **sigue a** `origin/<base>`; **su nombre termina** en `-<base>`; si no, **por su historia**:
   la base contra la que tiene menos commits propios (una rama de qa tiene contra main sus commits y los de qa que main
   no tiene). El title de la rama dice cuál regla fue.
   - **Dibujadas como un grafo de git** (Miguel, 2026-12-10, con una imagen de referencia): de la bolita del repo baja
@@ -99,9 +101,10 @@ cambia los archivos debajo: antes de mover uno, mirá cuándo se tocó (`git ref
     si la rama nunca se subió. ⚠ Se mide contra `origin/<rama>` y no contra su upstream: una rama sacada con `--track
     origin/main` sigue a main y su «ahead» son sus commits, subidos o no (medido el 2026-12-10 en legacy-application:
     ahead 11, 0 sin subir). A la derecha, la edad de su último commit.
-  - Debajo, **tus PRs abiertos que no cuelgan de una rama del árbol** (van a otra base, `→ develop`, o la rama no está
-    en esta Mac); un clic abre el PR. Los que no se mueven hace más de 2 meses van plegados en una línea («9 PRs
-    abiertos sin movimiento hace más de 2 meses», el 2026-12-10 en frontend-monorepo) que se despliega con un clic.
+  - **Ni PRs sueltos ni la línea de los viejos** (Miguel, 2026-12-10: «solo genera ruido»): hubo, debajo de las ramas,
+    los PRs abiertos que no colgaban de ninguna (otra base, o sin rama acá) y una línea plegada «9 PRs abiertos sin
+    movimiento hace más de 2 meses». Salieron. El punto del repo cuenta sólo los PRs de las ramas que se ven: lleno
+    sin ramas debajo no decía nada. Esos PRs siguen en `bin/repos prs`.
   - **Un clic en una rama** muestra sus cambios a la derecha, sin cambiar de rama; queda resaltada.
   - **La caneca de la barra derecha la borra** (Miguel, 2026-12-10: «en vez del ícono de ramitas, la canequita para
     borrar esa rama directamente desde ahí»; ese ícono dejaba `git switch` en la consola y salió). Sale en una rama de

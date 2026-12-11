@@ -2,11 +2,11 @@
      rama y abajo su consola. Sin botones (Miguel, 2026-12-10: «lo maneja un CLI por detrás; el botón sólo genera
      ruido»): el punto (verde lleno o hueco) y los números ↑ dicen lo que importa. -->
 <template>
-  <div class="nav-row repo-row" :class="{ on: selected, expanded: expanded && (work.total || work.old) }" role="button" tabindex="0" :title="tooltip"
+  <div class="nav-row repo-row" :class="{ on: selected, expanded: expanded && work.total }" role="button" tabindex="0" :title="tooltip"
        @click="$emit('select')" @keydown.enter="$emit('select')">
     <!-- Las ramas del repo se pliegan como los archivos de una carpeta (Miguel, 2026-12-10): plegadas por defecto, la
          flecha las abre. Sin cuenta al lado: la flecha ya dice que hay algo adentro. -->
-    <button v-if="work.total || work.old" type="button" class="repo-toggle" :aria-expanded="expanded"
+    <button v-if="work.total" type="button" class="repo-toggle" :aria-expanded="expanded"
             :title="expanded ? 'Plegar las ramas' : 'Ver las ramas'" :aria-label="`${expanded ? 'Plegar' : 'Ver'} las ramas de ${repo.name}`"
             @click.stop="$emit('toggle')"><span class="ui-icon" data-icon="chevron" aria-hidden="true"></span></button>
     <span v-else class="repo-toggle" aria-hidden="true"></span>
@@ -94,7 +94,7 @@ const tone = computed(() => {
 })
 const workText = computed(() => {
   const r = props.repo
-  const n = r.prs?.length || 0
+  const n = (r.branches || []).filter((b) => b.pr).length
   const lines = []
   if (r.work === 'pr') lines.push(`${n} ${n === 1 ? 'PR tuyo abierto' : 'PRs tuyos abiertos'}, con todo subido`)
   else if (r.work === 'local') lines.push('trabajo local: algo sin commitear, sin subir o sin PR')
