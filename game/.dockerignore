@@ -4,6 +4,7 @@ dist
 datos/*
 !datos/ciudades
 harness
+recorridos
 blender
 assets-fuente
 fuentes
