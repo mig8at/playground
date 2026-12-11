@@ -124,9 +124,11 @@ export async function measureLenders(opts: { branchHash?: string; lenderIds?: nu
         ? `(SELECT COUNT(*) FROM delegated_origination_profiles d WHERE d.lender_id = l.id) AS has_profile,
            (SELECT d.formalization FROM delegated_origination_profiles d WHERE d.lender_id = l.id LIMIT 1) AS formalization`
         : 'NULL AS has_profile, NULL AS formalization';
+    // `manual` va entre comillas invertidas: en el MySQL de la base compartida es palabra reservada y el alias pelado
+    // daba error de sintaxis (2026-12-11, al medir el recorrido de Tu Descuento en qa).
     const select = `SELECT l.id, COALESCE(l.name, '') AS name, COALESCE(l.slug, '') AS slug, l.response_type AS rt,
             ${product} AS product, COALESCE(p.name, 'default') AS path, ${serviced} AS serviced, l.status AS lender_status,
-            ${abaco} AS abaco, ${manual} AS manual,
+            ${abaco} AS abaco, ${manual} AS \`manual\`,
             EXISTS (SELECT 1 FROM lender_users_categories c WHERE c.lender_id = l.id AND c.active = 1 AND c.requires_cosigner = 1) AS cosigner,
             EXISTS (SELECT 1 FROM lender_users_categories c WHERE c.lender_id = l.id AND c.active = 1 AND c.min_initial_fee > 0) AS initial_fee,
             (${formPost}) AS form_post, (${formPre}) AS form_pre,
