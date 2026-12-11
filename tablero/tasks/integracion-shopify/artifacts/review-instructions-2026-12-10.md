@@ -19,7 +19,45 @@ El token NO se escribe en este archivo: se pega directo en el formulario de Shop
 
 ---
 
-## Testing instructions (English, to paste)
+## Para pegar en «Instruction notes» (versión corta, ≤ 2800 caracteres)
+
+El campo «Instruction notes» del formulario (Partner Dashboard → Distribución → Creditop → publicación en inglés → App testing
+information) admite 2800 caracteres; la versión larga de abajo tiene ~5000 y no cabe. Ésta tiene 2391 con los dos
+espacios. Visto con Jarvis el 2026-12-11: el campo y el «Screencast URL» se ven editables con la revisión en pausa.
+
+```text
+Creditop is a buy-now-pay-later payments app for Colombia. In TEST MODE no credit is requested and no money moves: the buyer sees a Creditop test page where you choose the outcome. The app screens are in Spanish; labels are quoted below.
+
+IMPORTANT – the store must charge in Colombian pesos (COP) with Colombia as its country. Creditop only finances in COP: on a USD store every payment is declined and checkout shows "There was an issue processing your payment" (what happened in the previous review). The app's configuration page now warns when the store does not charge in COP.
+
+Test store (already in COP, with Creditop installed, connected and in test mode): https://creditop-dev-store.myshopify.com – storefront password: [STORE PASSWORD]
+
+Test credentials (dedicated test branch, no real credit, do not expire):
+- Branch code: e1a675cc3
+- Branch token: [TOKEN]
+The previous "No se pudo comprobar el token con Creditop" was an error on our server (Nov 24 – Dec 4), now fixed; these credentials were verified again on Dec 11, 2026.
+
+1. INSTALL AND CONFIGURE
+On a development store that charges in COP, install with https://admin.shopify.com/oauth/install?client_id=1b511175874f3a18148d2f4a63afaf63 and approve the permissions. In Apps → Creditop («Vende a crédito en tu tienda»), enter the branch code and token and click «Conectar sucursal»; it shows «Conectada a la sucursal …». Then in Settings → Payments activate Creditop and turn on Test mode («Modo de prueba»).
+
+2. APPROVE
+Add a product to the cart, check out, choose Creditop and click Pay now. On the test page («Modo de prueba · Simula el resultado del crédito») click «Aprobar crédito». Expected: thank-you page; the order is Paid.
+
+3. DECLINE
+Same steps, click «Rechazar crédito». Expected: back to checkout with a payment error; no order.
+
+4. CANCEL
+Same steps, click «Cancelar y volver a la tienda». Expected: back to checkout with a cancelled message; no order.
+
+5. REFUND
+In Orders, open a paid test order, click Refund and confirm. Expected: the refund goes from pending to "Refunded … to Creditop"; in test mode the app approves it automatically.
+
+How it works: offsite payments extension; sessions reach us over mTLS and are resolved through the Payments Apps API (paymentSessionResolve, paymentSessionReject, refundSessionResolve).
+
+Contact: Miguel Ochoa – miguel@creditop.com
+```
+
+## Testing instructions (versión larga, de referencia)
 
 **About Creditop**
 
