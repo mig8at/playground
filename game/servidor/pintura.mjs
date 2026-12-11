@@ -487,7 +487,9 @@ function murales(db,q,plano,pixeles,google=null,avisa=st=>st,pagos=null){const {
 
 // El pedido HTTP (lo usa el servidor de desarrollo, vite.config.js): GET /api/pintura?ciudad=1|3 · POST /api/pintura {ciudad, …}
 // (antes(ciudad): una promesa que deja listo el plano de esa ciudad —vite.config.js—, antes de una acción de los murales)
-export function atender(base,{antes=null}={}){return (req,res,next)=>{const u=new URL(req.url,'http://x');if(u.pathname!=='/api/pintura')return next();
+// (EN PRODUCCIÓN —2026-12-10, game/DESPLIEGUE.md—: directo:false cierra el guardado sin obra —POST sin acción: escribe paredes sin reserva ni
+// cupo; lo usan las pruebas y la sincronización del plano 2D—, y limiteBytes baja el tope de un pedido)
+export function atender(base,{antes=null,directo=true,limiteBytes=LIMITE.bytes}={}){return (req,res,next)=>{const u=new URL(req.url,'http://x');if(u.pathname!=='/api/pintura')return next();
  const di=(c,o)=>{mandar(req,res,c,o?.crudo!=null?o.crudo:JSON.stringify(o),{'content-type':'application/json','cache-control':'no-store'});};/* (comprimido si conviene: servidor/comprimir.mjs) *//* (crudo: la respuesta ya armada —la presencia, en bytes—) */
  if(req.method==='GET'&&u.searchParams.get('config'))return di(200,base.configuracion());
  if(req.method==='GET'&&u.searchParams.get('paredes')!=null){const r=base.paredes(u.searchParams.get('ciudad'),String(u.searchParams.get('paredes')).split(',').filter(Boolean),u.searchParams.get('f')||1);return di(r.error?400:200,r);}
@@ -495,7 +497,8 @@ export function atender(base,{antes=null}={}){return (req,res,next)=>{const u=ne
  if(req.method==='GET'&&u.searchParams.get('marca')){const r=base.marca(u.searchParams.get('ciudad'));return di(r.error?400:200,r);}
  if(req.method==='GET'){const c=u.searchParams.get('ciudad'),r=base.leer(c);if(!r.error&&base.murales)Object.assign(r,{murales:base.murales(c,u.searchParams.get('usuario'),undefined,req.headers['x-sesion']||null)});return di(r.error?400:200,r);}
  if(req.method!=='POST')return di(405,{ok:false,razon:'Sólo GET y POST.'});
- let t='',pasa=false;req.on('data',d=>{t+=d;if(t.length>LIMITE.bytes){pasa=true;req.destroy();}});req.on('end',()=>{if(pasa)return;let o;try{o=JSON.parse(t);}catch{return di(400,{ok:false,razon:'El pedido no es JSON.'});}
+ let t='',pasa=false;req.on('data',d=>{t+=d;if(t.length>limiteBytes){pasa=true;req.destroy();}});req.on('end',()=>{if(pasa)return;let o;try{o=JSON.parse(t);}catch{return di(400,{ok:false,razon:'El pedido no es JSON.'});}
   const A=o?.accion,OP={crear:1,borrador:1,publicar:1,soltar:1,cupo:1,comprarCupo:1,monedas:1,comprarMonedas:1,votar:1,divisiones:1,tomar:1,dejar:1,registrar:1,entrar:1,salir:1,cerrarCuenta:1,google:1,googleSimulado:1,presencia:1,cubo:1,cubos:1,gente:1,carro:1,soltarCarro:1};if(A&&!OP[A])return di(400,{ok:false,razon:'Esa acción no existe.'});
+  if(!A&&!directo)return di(403,{ok:false,razon:'Se pinta con una obra: este servidor no guarda paredes sueltas.'});
   /* (la sesión llega en la cabecera x-sesion —no en la dirección ni mezclada con lo pintado—) */if(o&&typeof o==='object'&&A)o.token=req.headers['x-sesion']||o.token||null;
   Promise.resolve(A&&antes&&!/^(registrar|entrar|salir|cerrarCuenta|google|googleSimulado|presencia|cubo|cubos|gente|soltarCarro)$/.test(A)?antes(o?.ciudad):null).then(()=>A?base[A](o):base.guardar(o?.ciudad,o||{})).then(r=>{di(r.ok?200:r.conflictos?409:r.espera?429:400,r);}).catch(e=>di(500,{ok:false,razon:'No se pudo armar el plano: '+e.message}));});};}

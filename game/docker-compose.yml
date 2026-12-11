@@ -1,0 +1,37 @@
+# EL SERVIDOR DE PRODUCCIÓN (2026-12-10 —game/DESPLIEGUE.md—). Tres piezas:
+#  · mycity: el juego (Dockerfile), escuchando sólo en la máquina (127.0.0.1:8080);
+#  · tunel: Cloudflare Tunnel —sin puertos abiertos: Cloudflare pone el HTTPS, la caché y deja pasar el WebSocket— (perfil «tunel»);
+#  · respaldo: Litestream copia la base (datos/pintura.sqlite) a un almacenamiento S3 cada segundo, y la restaura si el volumen está vacío
+#    (perfil «respaldo»).
+# Las variables van en el archivo .env junto a este (ver DESPLIEGUE.md). Para probar en local: docker compose up --build mycity
+services:
+  restaurar:
+    profiles: [respaldo]
+    image: litestream/litestream:0.3.13
+    command: restore -if-db-not-exists -if-replica-exists /datos/pintura.sqlite
+    env_file: .env
+    volumes: [datos:/datos, ./despliegue/litestream.yml:/etc/litestream.yml:ro]
+  mycity:
+    build: .
+    restart: unless-stopped
+    env_file: [{ path: .env, required: false }]
+    ports: ["127.0.0.1:8080:8080"]
+    volumes: [datos:/datos]
+    stop_grace_period: 20s
+  respaldo:
+    profiles: [respaldo]
+    image: litestream/litestream:0.3.13
+    command: replicate
+    restart: unless-stopped
+    env_file: .env
+    volumes: [datos:/datos, ./despliegue/litestream.yml:/etc/litestream.yml:ro]
+    depends_on: { mycity: { condition: service_started } }
+  tunel:
+    profiles: [tunel]
+    image: cloudflare/cloudflared:2024.12.2
+    command: tunnel --no-autoupdate run
+    restart: unless-stopped
+    env_file: .env
+    depends_on: { mycity: { condition: service_healthy } }
+volumes:
+  datos:
