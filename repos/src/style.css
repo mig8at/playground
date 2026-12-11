@@ -159,6 +159,10 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: var(--backgr
 .dot.work-pr, .branch-dot.has-pr { --node: var(--status-ok); background: var(--node) }
 .dot.work-local, .branch-dot.no-pr { --node: var(--status-ok); background: transparent }
 .dot.work-none { --node: color-mix(in oklab, var(--fg-3) 60%, transparent) }
+/* El anillo, del estado del PR en GitHub (Miguel, 2026-12-10): rojo, un check falló o choca con su base; naranja, te
+   dejaron algo por contestar. El relleno no cambia: lleno o hueco sigue diciendo si falta subir algo. */
+.dot.tone-bad, .branch-dot.tone-bad { --node: var(--status-bad) }
+.dot.tone-attention, .branch-dot.tone-attention { --node: oklch(0.72 0.16 55) }
 .branch-dot { width: 9px; height: 9px }
 .pr-tag { flex: none; font-family: var(--font-mono); font-size: var(--text-xs); color: var(--status-ok); text-decoration: none }
 a.pr-tag:hover { text-decoration: underline }

@@ -41,6 +41,9 @@ Write:
   repos update <repo>                   fetch and fast-forward the branch if it is only behind (never merges or rewrites)
   repos base <repo> <base>              switch the repo to that base (qa, lab, develop, main…) and fast-forward it;
                                         refuses, touching nothing, if anything would be lost
+  repos prune [<repo>…] [--apply]       your branches whose content is already in main: lists the local branch, the
+                                        GitHub branch and the open PR it would delete; --apply deletes them (backup
+                                        first). Run "repos fetch" before, so main is current
 
 <repo> is the folder name (legacy-backend) or its path. --json on every command.
 Work state: local = something not on GitHub yet (uncommitted, unpushed, a branch without PR) · pr = open PRs with
@@ -139,7 +142,13 @@ func cliPRStore() *prStore {
 }
 
 func runCLI(cmd string, args []string, asJSON bool) (cliOut, error) {
-	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Minute)
+	// prune borra de a una rama por GitHub (~1 s cada una): la primera vez fueron ~550 y a los 10 min el tope cortó 104
+	// (2026-12-10). Le damos una hora.
+	limit := 10 * time.Minute
+	if cmd == "prune" {
+		limit = time.Hour
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), limit)
 	defer cancel()
 	flags, pos := splitFlags(args)
 	switch cmd {
@@ -176,6 +185,8 @@ func runCLI(cmd string, args []string, asJSON bool) (cliOut, error) {
 			return cliOut{}, usage("update takes one repo")
 		}
 		return cliUpdate(ctx, pos[0])
+	case "prune":
+		return cliPrune(ctx, pos, flags["apply"] != "")
 	case "base":
 		if len(pos) != 2 {
 			return cliOut{}, usage("base takes a repo and a base")
@@ -187,7 +198,7 @@ func runCLI(cmd string, args []string, asJSON bool) (cliOut, error) {
 
 // splitFlags: --x valor · --x=valor · --x (sin valor, para los que no llevan: mine, refresh).
 func splitFlags(args []string) (map[string]string, []string) {
-	noValue := map[string]bool{"mine": true, "refresh": true}
+	noValue := map[string]bool{"mine": true, "refresh": true, "apply": true}
 	flags := map[string]string{}
 	var pos []string
 	for i := 0; i < len(args); i++ {
@@ -491,7 +502,7 @@ func cliPRs(refresh bool) (cliOut, error) {
 			if pr.Draft {
 				draft = " (draft)"
 			}
-			fmt.Fprintf(tw, "  %s\t#%d\t%s → %s\t%s\t%s%s\n", k, pr.Number, pr.Head, pr.Base, ago(pr.Updated), pr.Title, draft)
+			fmt.Fprintf(tw, "  %s\t#%d\t%s\t%s → %s\t%s\t%s%s\n", k, pr.Number, prState(pr), pr.Head, pr.Base, ago(pr.Updated), pr.Title, draft)
 		}
 	}
 	tw.Flush()
@@ -583,4 +594,121 @@ func cliBase(ctx context.Context, name, base string) (cliOut, error) {
 		return cliOut{}, &cliError{code: 2, msg: base + " is not a base of " + r.Name, fix: "bases: " + strings.Join(r.Bases, ", ") + " (repos/bases.json)"}
 	}
 	return updateOut(r.Name, switchBase(ctx, r.Path, base)), nil
+}
+
+func cliPrune(ctx context.Context, names []string, apply bool) (cliOut, error) {
+	s := cliScanner()
+	sc := s.scan(ctx)
+	repos := sc.Repos
+	if len(names) > 0 {
+		repos = nil
+		for _, n := range names {
+			r, err := findRepo(sc, n)
+			if err != nil {
+				return cliOut{}, err
+			}
+			repos = append(repos, r)
+		}
+	}
+	open := map[string][]PR{}
+	if s.prs != nil {
+		open = s.prs.snap.Open
+	}
+	items := pruneAll(ctx, repos, loadBases(s.bases).Me, open)
+	var b strings.Builder
+	backup := ""
+	if apply && len(items) > 0 {
+		backup = pruneBackupPath()
+		items = applyPrune(ctx, items, backup)
+	}
+	tw := tabwriter.NewWriter(&b, 0, 0, 2, ' ', 0)
+	fmt.Fprintln(tw, "REPO\tBRANCH\tFROM\tIN MAIN BY\tDELETES\tRESULT")
+	nLocal, nRemote, nPR, failed, kept := 0, 0, 0, 0, 0
+	for _, it := range items {
+		if it.Skip != "" {
+			kept++
+		}
+		var what []string
+		counts := it.Skip == "" // las que están en uso se listan pero no se tocan
+		if it.Local {
+			what = append(what, "local")
+			if counts {
+				nLocal++
+			}
+		}
+		if it.Remote {
+			what = append(what, "GitHub")
+			if counts {
+				nRemote++
+			}
+		}
+		if it.PR != nil {
+			what = append(what, fmt.Sprintf("PR #%d", it.PR.Number))
+			if counts {
+				nPR++
+			}
+		}
+		result := it.Done
+		if !apply {
+			result = "-"
+			if it.Skip != "" {
+				result = "kept: " + it.Skip
+			}
+		}
+		if strings.Contains(it.Done, "FAILED") {
+			failed++
+		}
+		fmt.Fprintf(tw, "%s\t%s\t%s\t%s\t%s\t%s\n", it.Repo, it.Branch, it.Base, it.How, strings.Join(what, " + "), result)
+	}
+	tw.Flush()
+	verb := "would delete"
+	if apply {
+		verb = "deleted"
+	}
+	fmt.Fprintf(&b, "\n%d branches already in main: %s %d local, %d on GitHub, closing %d PRs", len(items), verb, nLocal, nRemote, nPR)
+	if kept > 0 {
+		fmt.Fprintf(&b, "; %d kept because a checkout is on them", kept)
+	}
+	fmt.Fprintln(&b)
+	if apply {
+		fmt.Fprintf(&b, "backup: %s (git branch <name> <sha> brings one back)\n", backup)
+	} else if len(items) > 0 {
+		fmt.Fprintln(&b, "nothing deleted: repos prune --apply")
+	}
+	code := 0
+	if failed > 0 {
+		code = 1
+	}
+	return cliOut{data: map[string]any{"items": items, "applied": apply, "backup": backup}, text: b.String(), code: code}, nil
+}
+
+// prState: el estado del PR en una palabra y por qué (ok · attention: … · bad: …).
+func prState(pr PR) string {
+	var why []string
+	if pr.Checks == "fail" {
+		why = append(why, "failed "+strings.Join(pr.Failed, ", "))
+	}
+	if pr.Conflict {
+		why = append(why, "conflicts with "+pr.Base)
+	}
+	if pr.Changes {
+		why = append(why, "changes requested")
+	}
+	if pr.Threads > 0 {
+		why = append(why, fmt.Sprintf("%d unresolved threads", pr.Threads))
+	}
+	if pr.Comments > 0 {
+		why = append(why, fmt.Sprintf("%d new comments", pr.Comments))
+	}
+	h := pr.Health
+	if h == "" {
+		h = "ok"
+	}
+	if pr.Checks == "pending" && h == "ok" {
+		return "ok (checks running)"
+	}
+	if len(why) == 0 {
+		return h
+	}
+	return h + ": " + strings.Join(why, "; ")
 }

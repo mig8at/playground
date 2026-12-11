@@ -30,6 +30,28 @@ type PR struct {
 	Base    string `json:"base"` // a dónde va
 	Draft   bool   `json:"draft,omitempty"`
 	Updated string `json:"updated"`
+
+	// Cómo está el PR en GitHub (Miguel, 2026-12-10: «un rojito cuando no pasó Sonar o CodeRabbit, para ir a ver
+	// qué pasa; naranjita si tengo comentarios»). Health lo resume: bad · attention · ok.
+	Health   string   `json:"health,omitempty"`
+	Checks   string   `json:"checks,omitempty"`   // ok · fail · pending · "" (sin checks)
+	Failed   []string `json:"failed,omitempty"`   // los checks que fallaron (también cancelados o con error)
+	Conflict bool     `json:"conflict,omitempty"` // choca con su base
+	Changes  bool     `json:"changes,omitempty"`  // un revisor pidió cambios
+	Threads  int      `json:"threads,omitempty"`  // hilos de revisión sin resolver (también de CodeRabbit)
+	Comments int      `json:"comments,omitempty"` // comentarios o revisiones de una persona después de tu último commit
+}
+
+// health: rojo si un check falló o choca con su base (hay que ir a ver); naranja si alguien te dejó algo por
+// contestar; verde si no. Los comentarios de bots (Sonar comenta en todos) no cuentan; sus hilos de revisión, sí.
+func (p PR) health() string {
+	switch {
+	case p.Checks == "fail" || p.Conflict:
+		return "bad"
+	case p.Changes || p.Threads > 0 || p.Comments > 0:
+		return "attention"
+	}
+	return "ok"
 }
 
 type prSnapshot struct {
@@ -129,7 +151,119 @@ func (p *prStore) refresh(force bool) {
 	}
 }
 
-const openQuery = `query{ s: search(query:"is:pr author:@me is:open org:Creditop-SAS", type:ISSUE, first:100){ nodes{ ... on PullRequest{ number title url headRefName baseRefName isDraft updatedAt repository{ name } } } } }`
+// Con el estado de cada PR en la misma consulta (~2 s): sus checks del último commit, si choca, la decisión de la
+// revisión, los hilos sin resolver y quién comentó o revisó. mergeable sale UNKNOWN hasta que GitHub lo calcula (lo
+// calcula al preguntarle): a la vuelta siguiente ya está.
+const openQuery = `query{ viewer{ login } s: search(query:"is:pr author:@me is:open org:Creditop-SAS", type:ISSUE, first:100){ nodes{ ... on PullRequest{
+  number title url headRefName baseRefName isDraft updatedAt repository{ name } mergeable reviewDecision
+  commits(last:1){ nodes{ commit{ committedDate statusCheckRollup{ state contexts(first:60){ nodes{ __typename
+    ... on CheckRun{ name conclusion status } ... on StatusContext{ context state } } } } } } }
+  reviewThreads(first:100){ nodes{ isResolved isOutdated } }
+  comments(last:30){ nodes{ createdAt author{ login __typename } } }
+  reviews(last:30){ nodes{ submittedAt state author{ login __typename } } } } } } }`
+
+type prNode struct {
+	Number      int    `json:"number"`
+	Title       string `json:"title"`
+	URL         string `json:"url"`
+	HeadRefName string `json:"headRefName"`
+	BaseRefName string `json:"baseRefName"`
+	IsDraft     bool   `json:"isDraft"`
+	UpdatedAt   string `json:"updatedAt"`
+	Repository  struct {
+		Name string `json:"name"`
+	} `json:"repository"`
+	Mergeable      string `json:"mergeable"`
+	ReviewDecision string `json:"reviewDecision"`
+	Commits        struct {
+		Nodes []struct {
+			Commit struct {
+				CommittedDate string `json:"committedDate"`
+				Rollup        *struct {
+					State    string `json:"state"`
+					Contexts struct {
+						Nodes []struct {
+							Name       string `json:"name"`
+							Conclusion string `json:"conclusion"`
+							Context    string `json:"context"`
+							State      string `json:"state"`
+						} `json:"nodes"`
+					} `json:"contexts"`
+				} `json:"statusCheckRollup"`
+			} `json:"commit"`
+		} `json:"nodes"`
+	} `json:"commits"`
+	ReviewThreads struct {
+		Nodes []struct {
+			IsResolved bool `json:"isResolved"`
+			IsOutdated bool `json:"isOutdated"`
+		} `json:"nodes"`
+	} `json:"reviewThreads"`
+	Comments struct {
+		Nodes []prActivity `json:"nodes"`
+	} `json:"comments"`
+	Reviews struct {
+		Nodes []prActivity `json:"nodes"`
+	} `json:"reviews"`
+}
+
+type prActivity struct {
+	CreatedAt   string `json:"createdAt"`
+	SubmittedAt string `json:"submittedAt"`
+	State       string `json:"state"`
+	Author      *struct {
+		Login    string `json:"login"`
+		Typename string `json:"__typename"`
+	} `json:"author"`
+}
+
+// toPR: el nodo de GitHub como PR, con su estado. me es tu login (lo tuyo no cuenta como comentario).
+func (n prNode) toPR(me string) PR {
+	pr := PR{Number: n.Number, Title: n.Title, URL: n.URL, Head: n.HeadRefName, Base: n.BaseRefName, Draft: n.IsDraft, Updated: n.UpdatedAt}
+	pr.Conflict = n.Mergeable == "CONFLICTING"
+	pr.Changes = n.ReviewDecision == "CHANGES_REQUESTED"
+	last := ""
+	if len(n.Commits.Nodes) > 0 {
+		c := n.Commits.Nodes[0].Commit
+		last = c.CommittedDate
+		if r := c.Rollup; r != nil {
+			switch r.State {
+			case "SUCCESS":
+				pr.Checks = "ok"
+			case "FAILURE", "ERROR":
+				pr.Checks = "fail"
+			case "PENDING", "EXPECTED":
+				pr.Checks = "pending"
+			}
+			for _, x := range r.Contexts.Nodes {
+				bad := map[string]bool{"FAILURE": true, "ERROR": true, "CANCELLED": true, "TIMED_OUT": true, "ACTION_REQUIRED": true, "STARTUP_FAILURE": true}
+				if bad[x.Conclusion] || bad[x.State] {
+					pr.Failed = append(pr.Failed, x.Name+x.Context)
+				}
+			}
+		}
+	}
+	for _, t := range n.ReviewThreads.Nodes {
+		if !t.IsResolved && !t.IsOutdated {
+			pr.Threads++
+		}
+	}
+	person := func(a prActivity) bool {
+		return a.Author != nil && a.Author.Typename == "User" && !strings.EqualFold(a.Author.Login, me)
+	}
+	for _, c := range n.Comments.Nodes {
+		if person(c) && c.CreatedAt > last {
+			pr.Comments++
+		}
+	}
+	for _, r := range n.Reviews.Nodes {
+		if person(r) && r.SubmittedAt > last && r.State != "APPROVED" && r.State != "DISMISSED" {
+			pr.Comments++
+		}
+	}
+	pr.Health = pr.health()
+	return pr
+}
 
 func fetchOpenPRs(ctx context.Context) (map[string][]PR, error) {
 	out, err := ghOutput(ctx, "api", "graphql", "-f", "query="+openQuery)
@@ -138,19 +272,11 @@ func fetchOpenPRs(ctx context.Context) (map[string][]PR, error) {
 	}
 	var res struct {
 		Data struct {
+			Viewer struct {
+				Login string `json:"login"`
+			} `json:"viewer"`
 			S struct {
-				Nodes []struct {
-					Number      int    `json:"number"`
-					Title       string `json:"title"`
-					URL         string `json:"url"`
-					HeadRefName string `json:"headRefName"`
-					BaseRefName string `json:"baseRefName"`
-					IsDraft     bool   `json:"isDraft"`
-					UpdatedAt   string `json:"updatedAt"`
-					Repository  struct {
-						Name string `json:"name"`
-					} `json:"repository"`
-				} `json:"nodes"`
+				Nodes []prNode `json:"nodes"`
 			} `json:"s"`
 		} `json:"data"`
 	}
@@ -160,7 +286,7 @@ func fetchOpenPRs(ctx context.Context) (map[string][]PR, error) {
 	open := map[string][]PR{}
 	for _, n := range res.Data.S.Nodes {
 		k := strings.ToLower(n.Repository.Name)
-		open[k] = append(open[k], PR{Number: n.Number, Title: n.Title, URL: n.URL, Head: n.HeadRefName, Base: n.BaseRefName, Draft: n.IsDraft, Updated: n.UpdatedAt})
+		open[k] = append(open[k], n.toPR(res.Data.Viewer.Login))
 	}
 	for k := range open {
 		sort.SliceStable(open[k], func(i, j int) bool { return open[k][i].Updated > open[k][j].Updated })

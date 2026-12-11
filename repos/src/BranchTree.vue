@@ -5,14 +5,15 @@
      Un clic en una rama muestra sus cambios a la derecha (el árbol del repo) sin cambiar de rama; la que se está mirando
      queda resaltada. Pasarse a ella es el ícono de la barra derecha, que deja `git switch` en la consola.
      Cada rama lleva un punto: verde lleno si tiene un PR abierto con todo subido (con su número), verde hueco si no
-     tiene PR o le falta subir algo; ese algo es el número ↑ (Miguel, 2026-12-10).
+     tiene PR o le falta subir algo; ese algo es el número ↑ (Miguel, 2026-12-10). El anillo dice cómo está el PR en
+     GitHub: rojo si un check falló o choca con su base, naranja si te dejaron algo por contestar (work.js, prTone).
      Al final, tus PRs abiertos de este repo que no cuelgan de una rama de acá (otra base, o sin rama local): un clic
      abre el PR en GitHub. -->
 <template>
   <ul v-if="repo.branches?.length || loosePRs.length" class="branch-tree" :aria-label="`Ramas de ${repo.name} que salieron de ${repo.trunk}`">
     <li v-for="b in repo.branches" :key="b.name" class="branch-node" :class="{ current: b.current, viewing: b.name === active }" role="button" tabindex="0"
         :title="tip(b)" @click="pick(b)" @keydown.enter="pick(b)">
-      <span class="branch-dot" :class="isLocal(b) ? 'no-pr' : 'has-pr'" aria-hidden="true"></span>
+      <span class="branch-dot" :class="[isLocal(b) ? 'no-pr' : 'has-pr', prTone(b.pr)]" aria-hidden="true"></span>
       <span class="branch-name mono">{{ b.name }}</span>
       <a v-if="b.pr" class="pr-tag" :href="b.pr.url" target="_blank" rel="noopener" :title="`PR #${b.pr.number} abierto → ${b.pr.base}: ${b.pr.title}`" @click.stop>#{{ b.pr.number }}</a>
       <span v-if="b.gone" class="branch-gone" title="la rama de GitHub ya no existe: casi siempre, se mergeó y se borró">borrada</span>
@@ -21,7 +22,7 @@
     </li>
     <li v-for="pr in shownPRs" :key="'pr' + pr.number" class="branch-node" role="link" tabindex="0" :title="prTip(pr)"
         @click="openPR(pr)" @keydown.enter="openPR(pr)">
-      <span class="branch-dot has-pr" aria-hidden="true"></span>
+      <span class="branch-dot has-pr" :class="prTone(pr)" aria-hidden="true"></span>
       <span class="branch-name mono">{{ pr.head }}</span>
       <span v-if="pr.base !== repo.trunk" class="branch-into mono">→ {{ pr.base }}</span>
       <span class="pr-tag">#{{ pr.number }}</span>
@@ -34,7 +35,7 @@
 
 <script setup>
 import { computed, ref } from 'vue'
-import { isOldPR, loosePRs as loosePRsOf } from './work.js'
+import { isOldPR, loosePRs as loosePRsOf, prTone, prWhy } from './work.js'
 
 const props = defineProps({ repo: { type: Object, required: true }, active: { type: String, default: '' } })
 const emit = defineEmits(['pick'])
@@ -67,7 +68,7 @@ function tip(b) {
   lines.push(b.pending ? `${b.pending} ${b.pending === 1 ? 'commit suyo que todavía no está' : 'commits suyos que todavía no están'} en ${t}` : `nada suyo que no esté en ${t}`)
   if (b.ahead > b.pending) lines.push(`${b.ahead - b.pending} de sus commits ya entraron a ${t} con otro hash (squash, cherry-pick o rebase)`)
   if (b.behind) lines.push(`${t} avanzó ${b.behind} commits desde que salió: antes de un PR, rebasala sobre origin/${t}`)
-  if (b.pr) lines.push(`PR #${b.pr.number} abierto → ${b.pr.base}: ${b.pr.title}`)
+  if (b.pr) lines.push(`PR #${b.pr.number} abierto → ${b.pr.base}: ${b.pr.title}`, ...prWhy(b.pr))
   else lines.push('todavía sin PR')
   if (b.upstream) lines.push(`sigue a ${b.upstream}${b.gone ? ', que ya no existe en GitHub' : ''}`)
   else lines.push('nunca se subió')
@@ -85,7 +86,7 @@ const oldPRs = computed(() => loosePRs.value.filter(isOldPR))
 const shownPRs = computed(() => (showOld.value ? loosePRs.value : loosePRs.value.filter((pr) => !oldPRs.value.includes(pr))))
 const oldTip = computed(() => ['Siguen abiertos en GitHub:', ...oldPRs.value.map((pr) => `  #${pr.number} ${pr.head} → ${pr.base}`), '', 'clic: mostrarlos'].join('\n'))
 function prTip(pr) {
-  return [`PR #${pr.number} abierto: ${pr.title}`, `${pr.head} → ${pr.base}${pr.draft ? ' · borrador' : ''}`,
+  return [`PR #${pr.number} abierto: ${pr.title}`, `${pr.head} → ${pr.base}${pr.draft ? ' · borrador' : ''}`, ...prWhy(pr),
     `último movimiento: ${new Date(pr.updated).toLocaleString('es-CO')}`, 'clic: abrirlo en GitHub'].join('\n')
 }
 function openPR(pr) { window.open(pr.url, '_blank', 'noopener') }

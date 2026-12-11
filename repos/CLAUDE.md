@@ -40,6 +40,16 @@ cambia los archivos debajo: antes de mover uno, mirá cuándo se tocó (`git ref
   nada tuyo (van al final). Sólo un conflicto o un error lo ponen rojo. El mismo criterio pinta el punto de cada rama.
   *(Ese mismo día el punto fue antes el color de la base —qa naranja, develop azul—, después «verde con PR, naranja sin
   PR» y después «naranja si hay algo local»; quedó esto.)*
+- **El anillo dice cómo está el PR en GitHub** (Miguel, 2026-12-10: «un rojito cuando no pasó Sonar o CodeRabbit, para
+  ir a ver qué pasa; naranjita si tengo comentarios»), aparte del relleno: **rojo**, un check del último commit falló
+  (también cancelado o con error) o el PR choca con su base; **naranja**, un revisor pidió cambios, hay hilos de
+  revisión sin resolver (también los de CodeRabbit) o una persona comentó o revisó después de tu último commit; verde,
+  nada de eso. Los comentarios de bots no cuentan: Sonar comenta en todos. El de la fila toma el peor de sus PRs
+  visibles; los viejos plegados no lo pintan, para que uno olvidado no deje el repo en rojo para siempre. El porqué
+  va en el title. Sale de la misma consulta de los PRs abiertos (`PR.health` en `server/prs.go`; en la interfaz,
+  `prTone`/`prWhy`/`repoHealth` de `src/work.js`). ⚠ `mergeable` sale UNKNOWN hasta que GitHub lo calcula, que lo
+  calcula al preguntarle: el conflicto aparece a la vuelta siguiente (5 min). Medido ese día: de 22 PRs abiertos, 15
+  en rojo (12 por conflicto, 3 por SonarCloud cancelado), casi todos de hace más de 2 meses, y ninguno con comentarios.
 - **Tus PRs salen de GitHub** (`server/prs.go`), aparte del escaneo y en caché, también en disco
   (`~/.cache/my-tools/repos-prs.json`): los abiertos con su rama, una consulta GraphQL (~1 s) cada 5 min y al tocar
   «Traer de GitHub»; la cuenta por repo, `gh search prs` (~18 s, pagina) cada 12 h. Si GitHub no contesta, queda lo
@@ -136,16 +146,38 @@ binario que el servidor; `bin/repos` lo compila a `~/.cache/my-tools/repos`). An
 | `changes <repo> [--branch b]` | lo que cambió la rama desde que salió de su base, como un PR (por defecto la del repo; parado en la base, lo sin commitear) |
 | `diff <repo> <archivo> [--branch b]` | el diff de uno de esos archivos (o el archivo entero si no cambió) |
 | `guide <repo>` | por qué no se puede poner al día y los pasos con sus comandos (la guía que salió del editor) |
-| `prs [--refresh]` | tus PRs abiertos en Creditop-SAS, por repo |
+| `prs [--refresh]` | tus PRs abiertos en Creditop-SAS, por repo, con su estado: `ok` · `attention: …` · `bad: …` y el porqué (qué check falló, con qué base choca, cuántos hilos o comentarios) |
 | `fetch [<repo>…]` | `git fetch` (todos si no decís cuál); no mueve ninguna rama |
 | `update <repo>` | trae y avanza la rama si sólo está atrás (nunca mezcla ni reescribe) |
 | `base <repo> <base>` | pasa el repo a esa base y la avanza; se niega sin tocar nada si algo se perdería |
+| `prune [<repo>…] [--apply]` | tus ramas cuyo contenido ya está en main: la local, la de GitHub y su PR abierto. Sin `--apply` sólo lista; con `--apply` las borra (antes, `fetch`) |
 
 `<repo>` es el nombre de la carpeta o su ruta. `--json` en todos (también el error: `{"error","fix"}`). Sale 0 bien ·
 1 falló o no se movió (`update`, `base`: el porqué, en `repos guide <repo>`) · 2 uso · 3 no existe. Lo que imprime va
 en inglés; los datos, como están. Los PRs, de la misma caché que el servidor: si los abiertos tienen más de 5 min los
 trae (~1 s). `list` tarda ~4 s (escanea los 35 repos). La prueba: `server/cli_test.go`, con repos de mentira
 (`REPOS_ROOT`) y sin GitHub.
+
+### Limpiar lo que ya está en main: `prune` (`server/prune.go`)
+
+Miguel (2026-12-10): «todas las ramas mías que ya estén en main, que no hagan falta ni en PRs ni en local». qa, lab y
+develop son ambientes en paralelo: lo que cuenta es **main**.
+
+- **Por contenido, no por hash**: lo que la rama cambió desde que salió de su base (la de menos commits propios) se
+  aplica sobre `origin/main` con `git merge-tree`; si main queda igual, ya lo tiene (squash, rebase, cherry-pick). Lo
+  que qa o lab tienen y main no, no cuenta. Si es ancestro de main, por hash. ~20 ms por rama; los 35 repos, ~35 s.
+- **Sólo lo tuyo**: todos sus commits propios con tu firma (`me` en `bases.json`), o el PR es tuyo. En GitHub se
+  miran sólo las ramas cuyo último commit es tuyo (de ~1300 en legacy-backend).
+- **No toca**: una rama cuya local tiene algo que main no (tampoco su rama de GitHub ni su PR), una en la que está el
+  repo o una copia (worktree: sale «kept»), las bases, ni ramas de GitHub fuera de Creditop-SAS.
+- **Se recupera**: antes de borrar guarda la lista en `~/.cache/my-tools/repos-prune/<fecha>.json` y deja
+  `refs/prune-backup/<rama>` (y `refs/prune-backup/origin/<rama>`) en el repo, para que git no tire esos commits:
+  `git branch <rama> refs/prune-backup/<rama>`, o `git push origin refs/prune-backup/origin/<rama>:refs/heads/<rama>`.
+- Borra en GitHub con `gh api -X DELETE …/git/refs/heads/<rama>` y cierra el PR con `gh pr close` (la llave SSH de
+  esta Mac no ve los repos de la org).
+- Medido el 2026-12-10, la primera vez: 519 ramas tuyas ya estaban en main (494 por hash, 25 por contenido), 37
+  locales y 516 en GitHub, sobre todo en playground (273); ningún PR abierto entero en main; 31 quedaron por estar en
+  uso. La prueba: `server/prune_test.go` (squash, merge, rama de qa, pendiente, local adelantada, de otro, en uso).
 
 ⚠ `update` y `base` mueven los archivos del working tree: si otra sesión de Claude trabaja en ese repo, lo ve cambiar
 (mirá antes `git -C <repo> reflog -1 --date=iso`).
@@ -201,6 +233,7 @@ cambiar. Por eso es un botón por repo y no hay «poner todos al día».
 | las shells (PTY, buffer, reenganche) | `server/term.go` |
 | la API y sus guardas | `server/main.go` |
 | la consola (`bin/repos`) | `server/cli.go` · su prueba: `server/cli_test.go` |
+| limpiar lo que ya está en main (`bin/repos prune`) | `server/prune.go` · su prueba: `server/prune_test.go` |
 | de qué base salió cada rama y cuáles siguen pendientes | `server/branches.go` · su prueba: `server/branches_test.go` |
 | las bases de cada repo y el cambio de base | `bases.json` · `server/base.go` · su prueba: `server/base_test.go` |
 | tus PRs (abiertos y cuenta), el orden y el estado de cada repo | `server/prs.go` · su prueba: `server/prs_test.go` |

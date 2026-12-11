@@ -52,7 +52,7 @@
 
 <script setup>
 import { computed, onBeforeUnmount, ref } from 'vue'
-import { openWork } from './work.js'
+import { openWork, prWhy, repoHealth } from './work.js'
 
 const props = defineProps({ repo: { type: Object, required: true }, selected: Boolean, updating: Boolean, result: Object, expanded: Boolean })
 const emit = defineEmits(['select', 'base', 'toggle'])
@@ -82,18 +82,25 @@ const dirtyText = computed(() => {
 
 /* El punto dice cómo va TU trabajo en el repo (Miguel, 2026-12-10): verde hueco, hay algo tuyo que no está en un PR al
  * día (sin commitear, sin subir, una rama sin PR); verde lleno, tus PRs abiertos tienen todo; gris, nada tuyo (al final
- * de la lista). Un conflicto o un error lo ponen rojo. */
+ * de la lista). Un conflicto o un error lo ponen rojo. El anillo toma el peor estado de sus PRs en GitHub: rojo si un
+ * check falló o uno choca con su base, naranja si te dejaron algo por contestar (work.js, repoHealth). */
+const health = computed(() => repoHealth(props.repo))
 const tone = computed(() => {
   const s = props.repo.sync
   if (s === 'conflict' || s === 'error') return 'bad'
-  return { pr: 'work-pr', local: 'work-local' }[props.repo.work] || 'work-none'
+  const work = { pr: 'work-pr', local: 'work-local' }[props.repo.work] || 'work-none'
+  const pr = health.value[0]?.health
+  return [work, pr === 'bad' ? 'tone-bad' : pr === 'attention' ? 'tone-attention' : '']
 })
 const workText = computed(() => {
   const r = props.repo
   const n = r.prs?.length || 0
-  if (r.work === 'pr') return `${n} ${n === 1 ? 'PR tuyo abierto' : 'PRs tuyos abiertos'}, con todo subido`
-  if (r.work === 'local') return 'trabajo local: algo sin commitear, sin subir o sin PR'
-  return 'nada tuyo en curso'
+  const lines = []
+  if (r.work === 'pr') lines.push(`${n} ${n === 1 ? 'PR tuyo abierto' : 'PRs tuyos abiertos'}, con todo subido`)
+  else if (r.work === 'local') lines.push('trabajo local: algo sin commitear, sin subir o sin PR')
+  else lines.push('nada tuyo en curso')
+  for (const pr of health.value) lines.push(`#${pr.number}: ${prWhy(pr).join(' · ')}`)
+  return lines.join('\n')
 })
 
 const resultText = computed(() => {

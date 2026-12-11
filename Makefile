@@ -156,7 +156,7 @@ wa-templates: ## @dia abre Eco (:5264 · API :5265): los templates de WhatsApp d
 	@cd wa-templates && npm run dev
 
 .PHONY: repos
-repos: ## @dia abre Muelle (:5280 · API :5281): tus repos de ~/Desktop/CREDITOP/github y my-tools con tus ramas y PRs (naranja: algo local sin subir; verde: PRs con todo subido), a la derecha lo que cambió la rama y en el editor su diff; sin copias (worktrees) ni clones de knowledge (main-clones). Abajo, una consola de verdad con pestañas. Por consola: bin/repos list|show|changes|diff|guide|update|base. Leer no sale a la red
+repos: ## @dia abre Muelle (:5280 · API :5281): tus repos de ~/Desktop/CREDITOP/github y my-tools con tus ramas y PRs (verde lleno: todo en el PR; hueco: algo local sin subir; anillo rojo: un check falló o choca, naranja: comentarios por contestar), a la derecha lo que cambió la rama y en el editor su diff; sin copias (worktrees) ni clones de knowledge (main-clones). Abajo, una consola de verdad con pestañas. Por consola: bin/repos list|show|changes|diff|guide|update|base|prune. Leer no sale a la red
 	@cd repos && npm run dev
 
 .PHONY: captura-panel
