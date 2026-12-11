@@ -343,10 +343,20 @@ func (s *server) branchPlan(r *http.Request) (DeletePlan, int, error) {
 	return p, http.StatusOK, nil
 }
 
+// refusalJSON: el error y, si es un «no se puede borrar», el motivo y la carpeta, para que la interfaz lo diga en español.
+func refusalJSON(err error) map[string]any {
+	out := map[string]any{"error": err.Error()}
+	var rf *deleteRefusal
+	if errors.As(err, &rf) {
+		out["reason"], out["worktree"], out["here"] = rf.Reason, rf.Worktree, rf.Here
+	}
+	return out
+}
+
 func (s *server) getBranchPlan(w http.ResponseWriter, r *http.Request) {
 	p, code, err := s.branchPlan(r)
 	if err != nil {
-		writeJSON(w, code, map[string]string{"error": err.Error()})
+		writeJSON(w, code, refusalJSON(err))
 		return
 	}
 	writeJSON(w, http.StatusOK, p)
@@ -356,7 +366,7 @@ func (s *server) getBranchPlan(w http.ResponseWriter, r *http.Request) {
 func (s *server) deleteBranchHandler(w http.ResponseWriter, r *http.Request) {
 	p, code, err := s.branchPlan(r)
 	if err != nil {
-		writeJSON(w, code, map[string]string{"error": err.Error()})
+		writeJSON(w, code, refusalJSON(err))
 		return
 	}
 	it := deleteBranch(r.Context(), p)

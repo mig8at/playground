@@ -134,14 +134,31 @@ func TestDeleteBranch(t *testing.T) {
 	if err != nil || !p.Local || !p.Remote || p.PR == nil || p.InMain || p.Own != 1 {
 		t.Fatalf("feat/wip: %+v %v", p, err)
 	}
-	for _, b := range []string{"main", "feat/here", "feat/theirs", "feat/nope"} {
-		if _, err := planDelete(ctx, r, b, me, prs); !errors.Is(err, errNotDeletable) {
-			t.Fatalf("%s no se borra: %v", b, err)
+	for b, reason := range map[string]string{"main": "base", "feat/here": "busy", "feat/theirs": "theirs", "feat/nope": "nothing"} {
+		_, err := planDelete(ctx, r, b, me, prs)
+		var rf *deleteRefusal
+		if !errors.Is(err, errNotDeletable) || !errors.As(err, &rf) || rf.Reason != reason {
+			t.Fatalf("%s no se borra (%s): %v", b, reason, err)
+		}
+		if reason == "busy" && (!rf.Here || rf.Worktree == "") {
+			t.Fatalf("feat/here: el repo está en ella: %+v", rf)
 		}
 	}
+	// una copia (worktree) parada en la rama: dice cuál
+	wt := filepath.Join(t.TempDir(), "copia")
+	l.git(l.mine, "worktree", "add", "-q", wt, "feat/theirs")
+	_, err = planDelete(ctx, r, "feat/theirs", me, prs)
+	var rf *deleteRefusal
+	if !errors.As(err, &rf) || rf.Reason != "busy" || rf.Here || filepath.Base(rf.Worktree) != "copia" {
+		t.Fatalf("la copia: %+v %v", rf, err)
+	}
+	l.git(l.mine, "worktree", "remove", wt)
 	var calls []string
 	orig := ghRun
-	ghRun = func(_ context.Context, args ...string) error { calls = append(calls, strings.Join(args, " ")); return nil }
+	ghRun = func(_ context.Context, args ...string) error {
+		calls = append(calls, strings.Join(args, " "))
+		return nil
+	}
 	defer func() { ghRun = orig }()
 	dir := t.TempDir()
 	origDir := pruneBackupDir

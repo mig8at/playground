@@ -312,10 +312,11 @@ const delPlan = ref(null)
 const delNote = ref('')
 const deleting = ref(false)
 let delNoteTimer = 0
-function note(text) {
+// Un aviso en la línea de la caneca; el que explica un «no se puede» queda hasta que cambies de rama (hay que leerlo).
+function note(text, keep = false) {
   delNote.value = text
   clearTimeout(delNoteTimer)
-  delNoteTimer = setTimeout(() => { delNote.value = '' }, 6000)
+  if (!keep) delNoteTimer = setTimeout(() => { delNote.value = '' }, 6000)
 }
 const delText = computed(() => {
   const p = delPlan.value
@@ -351,7 +352,21 @@ async function doClose() {
 }
 
 // Otra rama u otro repo: la pregunta pendiente ya no es de lo que se ve.
-watch(() => `${view.value.path}|${view.value.branch}`, () => { delPlan.value = null; closeAsk.value = false })
+watch(() => `${view.value.path}|${view.value.branch}`, () => { delPlan.value = null; closeAsk.value = false; delNote.value = '' })
+/* Por qué no se puede borrar, en español (el servidor manda el motivo; su texto en inglés es para la consola). La copia
+ * se nombra por su carpeta: Muelle no lista las copias, y sin el nombre no hay cómo saber cuál es (Miguel, 2026-12-10). */
+function refusalText(branch, d) {
+  const name = (d.worktree || '').split('/').filter(Boolean).at(-1)
+  switch (d.reason) {
+    case 'busy': return d.here
+      ? `No se puede borrar ${branch}: el repo está en esa rama. Pasalo a su base primero.`
+      : `No se puede borrar ${branch}: la copia «${name}» (${(d.worktree || '').replace(/^\/Users\/[^/]+/, '~')}) está en esa rama. Pasá esa copia a otra rama, o quitala con «git worktree remove», y después borrala.`
+    case 'base': return `${branch} es una rama base: no se borra.`
+    case 'theirs': return `No se puede borrar ${branch}: tiene commits de otra persona.`
+    case 'nothing': return `No hay nada tuyo que borrar en ${branch}.`
+  }
+  return `No se puede borrar ${branch}: ${d.error || 'error desconocido'}`
+}
 async function askDelete() {
   if (delPlan.value) return doDelete()
   closeAsk.value = false
@@ -359,10 +374,10 @@ async function askDelete() {
   try {
     const r = await fetch(`/api/branch?path=${encodeURIComponent(path)}&branch=${encodeURIComponent(branch)}`)
     const d = await r.json()
-    if (!r.ok) throw new Error(d.error || r.status)
+    if (!r.ok) { note(refusalText(branch, d), true); return }
     delNote.value = ''
     delPlan.value = d
-  } catch (e) { note(`No se puede borrar ${branch}: ${e.message}`) }
+  } catch (e) { note(`No se pudo preguntar qué borrar de ${branch}: ${e.message}`) }
 }
 async function doDelete() {
   const p = delPlan.value
@@ -371,7 +386,7 @@ async function doDelete() {
   try {
     const r = await fetch(`/api/branch?path=${encodeURIComponent(p.path)}&branch=${encodeURIComponent(p.branch)}`, { method: 'DELETE', headers: { 'X-Repos': '1' } })
     const d = await r.json()
-    if (!r.ok) throw new Error(d.error || r.status)
+    if (!r.ok) { delPlan.value = null; note(refusalText(p.branch, d), true); return }
     delPlan.value = null
     if (d.done?.includes('FAILED')) note(`${p.branch}: ${d.done}`)
     else note(`Borrada ${p.branch}${d.pr ? ` y cerrado el PR #${d.pr.number}` : ''}. Se recupera desde refs/prune-backup.`)

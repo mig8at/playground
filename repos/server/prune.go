@@ -134,13 +134,13 @@ func (m mainChecker) mine(sha, base string, tip refInfo) bool {
 type repoRefs struct {
 	m             mainChecker
 	local, remote map[string]refInfo
-	busy          map[string]bool // las ramas en las que está parado el repo o una de sus copias
-	owner         bool            // la rama de GitHub se borra sólo en Creditop-SAS
+	busy          map[string]string // las ramas en las que está parado el repo o una de sus copias → la carpeta
+	owner         bool              // la rama de GitHub se borra sólo en Creditop-SAS
 	hasMain       bool
 }
 
 func readRefs(ctx context.Context, r Repo, me identity) repoRefs {
-	x := repoRefs{m: mainChecker{ctx: ctx, dir: r.Path, me: me}, busy: map[string]bool{}, owner: prKey(r.Remote) != ""}
+	x := repoRefs{m: mainChecker{ctx: ctx, dir: r.Path, me: me}, busy: map[string]string{}, owner: prKey(r.Remote) != ""}
 	x.remote = listRefs(ctx, r.Path, "refs/remotes/origin/")
 	x.local = listRefs(ctx, r.Path, "refs/heads/")
 	for _, b := range baseOrder {
@@ -159,9 +159,13 @@ func readRefs(ctx context.Context, r Repo, me identity) repoRefs {
 		x.m.mainTree, _ = gitOut(ctx, r.Path, "rev-parse", x.m.main+"^{tree}")
 	}
 	if out, err := gitOut(ctx, r.Path, "worktree", "list", "--porcelain"); err == nil {
+		dir := ""
 		for _, line := range strings.Split(out, "\n") {
+			if d, ok := strings.CutPrefix(line, "worktree "); ok {
+				dir = d
+			}
 			if b, ok := strings.CutPrefix(line, "branch refs/heads/"); ok {
-				x.busy[b] = true
+				x.busy[b] = dir
 			}
 		}
 	}
@@ -227,7 +231,7 @@ func pruneRepo(ctx context.Context, r Repo, me identity, prs []PR) []PruneItem {
 		if !it.Local && !it.Remote {
 			continue
 		}
-		if busy[n] {
+		if busy[n] != "" {
 			it.Skip = "the repo (or a worktree of it) is on this branch: switch it to its base first"
 		}
 		items = append(items, it)
@@ -363,15 +367,32 @@ type DeletePlan struct {
 
 var errNotDeletable = errors.New("not deletable")
 
+// deleteRefusal: por qué la caneca no puede borrar una rama, con el dato para que la interfaz lo explique en español.
+// Reason: base · busy (Worktree es la carpeta parada en ella; si es la del repo, Here) · theirs · nothing.
+type deleteRefusal struct {
+	Reason   string `json:"reason"`
+	Worktree string `json:"worktree,omitempty"`
+	Here     bool   `json:"here,omitempty"`
+	msg      string
+}
+
+func (e *deleteRefusal) Error() string { return "not deletable: " + e.msg }
+func (e *deleteRefusal) Unwrap() error { return errNotDeletable }
+
 // planDelete: qué se borra de una rama elegida a mano. Se niega con una base, con una rama en la que está el repo o una
 // copia, con una local que tiene commits de otros, y si no hay nada tuyo que borrar.
 func planDelete(ctx context.Context, r Repo, branch string, me identity, prs []PR) (DeletePlan, error) {
 	if keepBranches[branch] {
-		return DeletePlan{}, fmt.Errorf("%w: %s is a base branch", errNotDeletable, branch)
+		return DeletePlan{}, &deleteRefusal{Reason: "base", msg: branch + " is a base branch"}
 	}
 	x := readRefs(ctx, r, me)
-	if x.busy[branch] {
-		return DeletePlan{}, fmt.Errorf("%w: the repo (or a worktree of it) is on %s: switch it to its base first", errNotDeletable, branch)
+	if dir := x.busy[branch]; dir != "" {
+		here := samePath(dir, r.Path)
+		where := "the repo"
+		if !here {
+			where = "the worktree " + dir
+		}
+		return DeletePlan{}, &deleteRefusal{Reason: "busy", Worktree: dir, Here: here, msg: where + " is on " + branch + ": switch it to its base (or remove the worktree) first"}
 	}
 	p := DeletePlan{PruneItem: PruneItem{Repo: r.Name, Path: r.Path, Branch: branch}}
 	for _, pr := range prs {
@@ -386,7 +407,7 @@ func planDelete(ctx context.Context, r Repo, branch string, me identity, prs []P
 	if hasLocal {
 		base, own := x.m.baseOf(lref.sha)
 		if !x.m.mine(lref.sha, base, lref) {
-			return DeletePlan{}, fmt.Errorf("%w: %s has commits by someone else", errNotDeletable, branch)
+			return DeletePlan{}, &deleteRefusal{Reason: "theirs", msg: branch + " has commits by someone else"}
 		}
 		p.Local, p.LocalSHA, p.Base, p.Own = true, lref.sha, base, own
 	}
@@ -403,7 +424,7 @@ func planDelete(ctx context.Context, r Repo, branch string, me identity, prs []P
 		p.PR = nil // sin su rama de GitHub no se cierra el PR: lo cerraría alguien que no es el dueño de la rama
 	}
 	if !p.Local && !p.Remote {
-		return DeletePlan{}, fmt.Errorf("%w: nothing of yours to delete in %s", errNotDeletable, branch)
+		return DeletePlan{}, &deleteRefusal{Reason: "nothing", msg: "nothing of yours to delete in " + branch}
 	}
 	if x.hasMain {
 		p.InMain, p.How = x.m.inMain(tip.sha, p.Base)
@@ -414,4 +435,14 @@ func planDelete(ctx context.Context, r Repo, branch string, me identity, prs []P
 // deleteBranch: borra lo del plan (su PR, la rama de GitHub y la local), con respaldo como prune.
 func deleteBranch(ctx context.Context, p DeletePlan) PruneItem {
 	return applyPrune(ctx, []PruneItem{p.PruneItem}, pruneBackupPath())[0]
+}
+
+// samePath: la misma carpeta, aunque una venga por un enlace (en la Mac, /var es /private/var).
+func samePath(a, b string) bool {
+	ra, err1 := filepath.EvalSymlinks(a)
+	rb, err2 := filepath.EvalSymlinks(b)
+	if err1 != nil || err2 != nil {
+		return filepath.Clean(a) == filepath.Clean(b)
+	}
+	return ra == rb
 }
