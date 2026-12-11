@@ -7,7 +7,7 @@ knowledge: [ecommerce-context]
 jira: [CORE-801, CORE-689, CORE-932, CORE-934]
 jira_title: "Integración Shopify: app de pagos con enlace de pago y pedidos atribuidos a la sucursal"
 chat: ['#shopify', duncan]
-ramas: shopify:core-801, core-689-shopify-platform, infrastructure:fix/CORE-801-shopify-test-page-route, infrastructure:feat/CORE-801-shopify-app-ecommerce-domain
+ramas: shopify:core-801, core-689-shopify-platform
 correo: [shopify]
 ---
 
@@ -31,7 +31,7 @@ correo: [shopify]
          Cambiar `SHOPIFY_APP_URL` a `https://ecommerce-app.creditop.com` en `prod/shopify-app` y reiniciar el servicio;
          termina con `GET https://ecommerce-app.creditop.com/` en 200 después del reinicio. Depende de: Dani (Infra).
   3. [x] ~~Desplegar la versión nueva~~ — **creditop-5**, 2026-11-30; sólo cambió el dominio.
-         Desplegar la versión nueva: en `shopify-produccion` (rama local `feat/core-801-app-publica-produccion`, con el
+         Desplegar la versión nueva: en el repo `shopify`, rama local `feat/core-801-app-publica-produccion` (con el
          revert del uid `f0708ea` y el README `af04cf3`), `SHOPIFY_APP_URL=https://ecommerce-app.creditop.com
          SHOPIFY_PAYMENTS_URL=https://ecommerce-app.creditop.com:8443 npm run deploy:production`. La extensión conserva el uid
          `badac230…`. Termina con la versión activa nueva y el checkout pagando contra el dominio nuevo.
@@ -130,8 +130,8 @@ correo: [shopify]
       «validando» sin SMS.
       Depende de: Miguel / Producto — si se hace, y con qué textos de aceptación.
 
-- [x] ~~La app atiende la sesión de pago y pide la URL a `payment-link`~~ — rama `payment-link` del repo `shopify`
-      (23a7845, desde `develop` con `feature/init_project`, local, sin push): `/payments/session`, la configuración
+- [x] ~~La app atiende la sesión de pago y pide la URL a `payment-link`~~ — repo `shopify` (23a7845), entró a
+      `develop` con [shopify#22](https://github.com/Creditop-SAS/shopify/pull/22) y ya está en `main`: `/payments/session`, la configuración
       por tienda (hash + token cifrado, `paymentsAppConfigure`), la vuelta y el webhook. Probado con la app real en
       local contra el mock; la idempotencia está atada a la tienda.
 - [x] ~~Probar la app en la tienda de desarrollo con el checkout real~~ — `creditop-dev-store.myshopify.com`, con
@@ -187,11 +187,11 @@ correo: [shopify]
 - [x] ~~Probar contra el `payment-link` de verdad~~ — #1682 mergeado a `qa` el 2026-10-19; todo el recorrido en qa
       (aprobado, pendiente, negado, reembolso rechazado y la plataforma 4) corrió contra él.
 - [x] ~~Agregar Shopify al catálogo `ecommerces` (id 4) y poder marcar una credencial con `ecommerce_type_id=4`~~ —
-      rama `feat/core-689-shopify-platform` de legacy-backend (desde `main`, local, sin push, worktree
-      `legacy-backend-shopify`): siembra, `ShopifyNotifier` y `ecommerce_type` en el alta de la Partner API. Credencial de
+      entró a `qa` con [#1689](pr:legacy-backend#1689) y ya está en `main`: siembra, `ShopifyNotifier` y
+      `ecommerce_type` en el alta de la Partner API. Credencial de
       prueba local: sucursal `f1681537`, tipo 4.
 - [x] ~~Marcar la plataforma de una sucursal sin el admin de legacy-application~~ — `php artisan ecommerce:platform <hash>
-      [shopify]` en la misma rama (c5250f71), probado en local. legacy-application va a desaparecer: su admin no se toca.
+      [shopify]` en el mismo PR (c5250f71), probado en local. legacy-application va a desaparecer: su admin no se toca.
 - [x] ~~Publicar `POST /legacy-api/ecommerce/payment-link` (y `/status`) en el gateway de producción~~ — medido el
       2026-10-21 (tarea #102): las dos rutas responden 401 sin token en `v2.api.creditop.com/legacy-api`.
 - [ ] Que la app tome el celular y el nombre de las direcciones cuando la sesión no los trae en `customer`: en qa
@@ -252,8 +252,7 @@ Que una compra en una tienda Shopify llegue a Creditop por la misma puerta que V
 
 ## Dónde se toca
 
-**shopify** (app React Router; rama `payment-link`, desde `develop` con `feature/init_project`: `main` sólo tiene el
-commit inicial)
+**shopify** (app React Router; `develop` → `main`, y producción se despliega desde los tags `v0.0.x` de `main`)
 - `app/creditop.server`: el mapeo de la sesión de pago a `payment-link` (`id → order_key`, `group → id`,
   `amount → total`, `customer → billing`; Shopify no trae documento), el host por ambiente (`CREDITOP_API_URL` lo
   pisa en local) y el cifrado del token (AES-GCM con `CREDITOP_TOKEN_KEY` o el secreto de la app).

@@ -18,8 +18,8 @@ jira_title: "Habilitar el botón de recaudo desde el backoffice"
 - [ ] Cerrar con Viviana la duda que queda; termina cuando contesta.
   Depende de: Viviana Gómez — si se apaga sede por sede o por canal. La de qué sede manda la contestó el 2026-12-10
   16:51: manda la sede donde el cliente paga (ver «Lo que dijo Viviana»).
-- [x] El interruptor en el backoffice, en local — `feature/branch-payment-registration` en legacy-backend (6741b2a18) y
-  frontend-monorepo (bde071dfe), sin push. Probado en el backoffice local: apagado y prendido en la sede 563 de Amoblando
+- [x] El interruptor en el backoffice, en local — legacy-backend (6741b2a18) y frontend-monorepo (bde071dfe), que
+  llegaron a lab con los PRs de abajo. Probado en el backoffice local: apagado y prendido en la sede 563 de Amoblando
   Pullman, escrito en la base local, la otra sede intacta (ver la pila).
 - [ ] Visto bueno de Oscar al diseño y a la única lectura en legacy-application (el botón no existe en otro lado; ver
   «Por qué igual se toca legacy-application»).
@@ -33,8 +33,8 @@ jira_title: "Habilitar el botón de recaudo desde el backoffice"
 - [ ] Migración en producción cuando lab pase a main: a mano, Oscar o Laura. Hasta entonces, en prod el backoffice
   lee todas las sedes como que reciben pagos y cambiar el interruptor da un error que lo dice.
   Depende de: Oscar Rincón o Laura.
-- [x] legacy-application: «Registrar pago» lee el interruptor de la sede del crédito — `feature/branch-payment-registration`
-  (e34cbeeae, desde main ed2a74fbf), sin push. Sólo en el portal del comercio: apagado, no se muestra y el registro se
+- [x] legacy-application: «Registrar pago» lee el interruptor de la sede del crédito — e34cbeeae, mergeado a `develop`
+  con [#434](https://github.com/Creditop-SAS/legacy-application/pull/434). Sólo en el portal del comercio: apagado, no se muestra y el registro se
   rechaza (también el pendiente de Pullman). Probado en local contra el controlador (ver la pila).
 - [x] Que el admin también lo respete — decisión de Miguel (2026-12-11): el interruptor manda para todos los roles.
   [#438](https://github.com/Creditop-SAS/legacy-application/pull/438) mergeado y desplegado en dev (685b9fdfa); Duncan

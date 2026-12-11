@@ -6,7 +6,7 @@ created: "2026-10-28T10:38:26-05:00"
 knowledge: [lender-response-types, lender-credential-sources, lender-listing, field-scoring-policy, creditopx-quota, kyc-pipeline, identity-name-validation, credifamilia-origination, client-profiling, deceval-promissory-note, finandina-policy, signing-document-generation]
 jira: [CORE-845, CRED-519]
 jira_title: "Finandina: originación completa en Creditop"
-ramas: legacy-backend:finandina-originacion, legacy-backend:mareigua-cuenta-por-entidad, CORE-845, frontend-monorepo:finandina-formulario-figma, frontend-monorepo:no-fga-on-card
+ramas: legacy-backend:finandina-originacion, CORE-845
 ---
 
 ## Pendientes
@@ -71,12 +71,12 @@ llega la integración. El pagaré genérico, con CREDITOP COLOMBIA S.A.S como ac
 final y no se hace plantilla propia de la 149.
 
 - [ ] Ajustes de la reunión con Finandina del 2026-11-27, validados en local; termina con los PR a `qa` abiertos y probados allá:
-  - [x] El valor del crédito de los T&C y la vinculación es el total financiado (rama `fix/CORE-845-finandina-reunion-ajustes` de legacy-backend, `FinandinaPayloadBuilder`).
-  - [x] La confirmación muestra sólo la tarjeta: `delegated_origination_profiles.shows_confirmation_detail` (migración; Finandina en 0) en la misma rama.
-  - [x] El formulario PEP no duplica ni deja campos fantasma: claves de React por id y no por nombre (rama `fix/CORE-845-finandina-pep-form` de frontend-monorepo).
+  - [x] El valor del crédito de los T&C y la vinculación es el total financiado (legacy-backend, `FinandinaPayloadBuilder`, en [#2149](https://github.com/Creditop-SAS/legacy-backend/pull/2149)).
+  - [x] La confirmación muestra sólo la tarjeta: `delegated_origination_profiles.shows_confirmation_detail` (migración; Finandina en 0) en el mismo PR.
+  - [x] El formulario PEP no duplica ni deja campos fantasma: claves de React por id y no por nombre (frontend-monorepo, en [#1590](https://github.com/Creditop-SAS/frontend-monorepo/pull/1590)).
   - [x] Campos de entidad y fechas sólo en la pregunta B en dev/qa: `forms` 469-471 (campos 346-348 de la pregunta 322, formulario 25) en `status = 0` y el esquema regenerado con `PUT /v1/dynamic-form/25/schema` (2026-11-27). Para deshacer: `status = 1` en esas tres filas y el mismo PUT.
   - [ ] Lo mismo en producción, donde los ids de `forms` y `fields` son otros: buscar los hijos de «¿Tú, tu cónyuge o familiar…» en el formulario `finandina-creditop-x-additional-info`, apagarlos y regenerar el esquema. Depende de: Oscar o Laura — escritura en producción.
-  - [x] Pasar las dos ramas por Goldfish y abrir los PR a `qa`: [legacy-backend#2149](https://github.com/Creditop-SAS/legacy-backend/pull/2149) y [frontend-monorepo#1590](https://github.com/Creditop-SAS/frontend-monorepo/pull/1590) (2026-11-27; lo que encontró Goldfish, corregido).
+  - [x] Pasar los dos cambios por Goldfish y abrir los PR a `qa`: [legacy-backend#2149](https://github.com/Creditop-SAS/legacy-backend/pull/2149) y [frontend-monorepo#1590](https://github.com/Creditop-SAS/frontend-monorepo/pull/1590) (2026-11-27; lo que encontró Goldfish, corregido).
   - [x] Después del merge: migrada en qa con `--path` (Finandina en 0) y probado en qa (2026-11-27): la confirmación de 505320 y 505321 llega sin detalle, y los documentos de 505321 dicen el total financiado (6.036.029).
   - [ ] Producción: la migración ya corrió (2026-12-01, `2026_11_28_100000_add_shows_confirmation_detail_to_delegated_origination_profiles` en `migrations`); falta crear el perfil del riel 4 de Finandina con `shows_confirmation_detail = 0` antes de pasarla a ese riel. Depende de: Oscar o Laura.
 - [ ] Correr las 10 revisiones del backoffice de la guía: el simulador tiene que dar el mismo perfil y monto que
@@ -141,8 +141,7 @@ final y no se hace plantilla propia de la 149.
 - [x] ~~Armar Finandina en local como entidad del riel 4~~ — comercio «Finandina Pruebas»
   (`harness/merchant-specs/finandina.json`) y la 149 con `artifacts/finandina-local-149.sql`.
 - [x] ~~Llegar a 11 sin formalización en local~~ — fuente de insumos `lender_configuration` y plan por la entidad
-  de la solicitud (legacy-backend `a666569d4` sobre `qa`, rama local `feat/finandina-originacion-delegada`;
-  la versión original `519495056`, en `feat/finandina-originacion-delegada-v1`). Suite
+  de la solicitud (legacy-backend `a666569d4`, que entró a `qa` como `663ec6c65` y ya está en `main`). Suite
   `harness/suites/finandina.json` 3 de 3; Salud y Materiales siguen 3 de 3 con radicación.
 - [x] ~~Releer los documentos requisito por requisito~~ — PRD, diagrama, política, formulario, T&C, mapa de
   campos y notas: `artifacts/finandina-matriz-requisitos.md`, y el resumen con la comparación con Credifamilia
@@ -579,7 +578,7 @@ Tiene que dar estado 11, pasando por `dynamic-form/25`. Para ver además los doc
     bin/mock-pdf-mapper stop && bin/mock-pdf-mapper start   # reenvía al pdf-mapper-service real (:8080)
     E2E_ANSWER_YES=1 make harness-walk-wizard TARGET=local LAMBDA=1 CLOSE=1 MANUAL=1 AMOUNT=5000000 CASES='#03751a1d:149'
 
-Con legacy-backend en `feat/finandina-originacion-documentos` y el pdf-mapper-service corriendo con las plantillas
+Con legacy-backend en `qa` (el payload de los documentos ya está ahí) y el pdf-mapper-service corriendo con las plantillas
 `finandina/vinculacion` y `finandina/terminos-y-condiciones`. Los documentos firmados quedan en
 `user_request_signing_documents` de la solicitud, con su URL y la misma llave de firma. En qa el mismo comando con `#5da24bb1:149` (Mediarte ·
 Principal) también cierra en 11.

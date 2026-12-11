@@ -8,16 +8,15 @@ created: "2026-12-02T17:24:00-05:00"
 knowledge: [ecommerce-store-api, ecommerce-context]
 jira: []
 jira_title: ""
-ramas: legacy-backend:hotfix/payment-link-audit-context
 chat: [duncan]
 ---
 
 ## Pendientes
 
-- [ ] Mergear el PR del token de sucursal en el contexto de auditoría a `main` de legacy-backend. Termina con el PR
-      mergeado y un tag de producción que lo contenga.
-      Depende de: Miguel — revisar y mergear.
-- [ ] Llevar el mismo arreglo a `staging` y `qa` para que Duncan cierre la prueba 5 de CORE-1047. Termina con un
+- [x] Mergear el PR del token de sucursal en el contexto de auditoría a `main` de legacy-backend —
+      [#2183](pr:legacy-backend#2183), mergeado el 2026-12-03 y en producción desde el tag `v0.6.75`.
+- [ ] Que Duncan cierre la prueba 5 de CORE-1047: el arreglo ya está en `staging`
+      ([#2184](pr:legacy-backend#2184)) y en `qa`, `develop` y `lab` (llegó desde `main`). Termina con un
       `POST /api/ecommerce/payment-link` de cuerpo vacío con el token 46 de Refurbi que responde 422 en stg.
 - [ ] Confirmar en producción que payment-link vuelve a crear pedidos. Termina con filas nuevas de
       `ecommerce_requests` con `origin = payment_link` y cero errores `AlliedBranch::getAuthIdentifier` en Loki
@@ -45,8 +44,8 @@ Con un Bearer resuelve `$request->user('sanctum')` y le pide `getAuthIdentifier(
 **Cómo lo vimos.** Duncan (Rambo) emitió un token nuevo de Refurbi en el admin de dev para la prueba 5 de CORE-1047 y
 el POST de cuerpo vacío dio 500 en stg y dev en vez de 422.
 
-**El arreglo.** Sólo un usuario `Authenticatable` da actor de auditoría; un token de sucursal lo deja en nulo. Rama
-`hotfix/payment-link-audit-context` desde `main` de legacy-backend.
+**El arreglo.** Sólo un usuario `Authenticatable` da actor de auditoría; un token de sucursal lo deja en nulo.
+[#2183](pr:legacy-backend#2183) a `main` de legacy-backend (tag `v0.6.75`) y [#2184](pr:legacy-backend#2184) a `staging`.
 
 ## Lo que se evaluó y NO se eligió
 

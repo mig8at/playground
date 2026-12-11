@@ -7,7 +7,7 @@ knowledge: [device-lock-platform, device-locking, device-imei-validation, backof
 jira: [CORE-654]
 jira_title: "Cambio de IMEIs"
 chat: ['#cambio-de-equipo']
-ramas: legacy-backend:CORE-654, frontend-monorepo:CORE-654, merchant-gateways:CORE-654, infrastructure:CORE-654
+ramas: legacy-backend:CORE-654, frontend-monorepo:CORE-654
 ---
 
 ## Pendientes
@@ -18,7 +18,7 @@ código equivocado da el error en el acto (2026-12-10). Falta que llegue a produ
 lo lleva el paso a producción de la compañía (`qa` → `main` en los monolitos y el front, `develop` → `main` en los
 microservicios, que no tienen qa); las cuatro casillas «Próximo despliegue» se comprueban después de ese paso. Las decisiones de producto de abajo no frenan la salida: ajustan lo que ya anda.
 
-- [x] Backend del cambio en `feature/CORE-654-imei-change` (legacy-backend, local, `ae3a6fa76`): rutas, servicio,
+- [x] Backend del cambio (legacy-backend `ae3a6fa76`, entró a qa con [#2204](pr:legacy-backend#2204)): rutas, servicio,
   historial `device_swaps` y los Specs S1–S8 pasando contra Candado (ver la pila).
 - [x] Deshacer que puede quedar pendiente (`undo_pending`, con `pending_actions`) y el reintento solo de lo pendiente
   (`device-swaps:retry` cada 10 min, tope `max_retries` = 144 → `needs_attention`): legacy-backend `72473ca2c`, front
@@ -53,15 +53,15 @@ microservicios, que no tienen qa); las cuatro casillas «Próximo despliegue» s
   tiene su propio intercambio de IMEI. Hasta entonces mandan las premisas P1–P3 de `candado/CLAUDE.md` (2026-12-03).
   Termina con las respuestas y las perillas de Candado ajustadas a ellas.
   Depende de: quien maneje la cuenta de Trustonic — el canal con ellos.
-- [x] La pestaña «Cambio de equipo» en la ficha del comercio (frontend-monorepo `feature/CORE-654-imei-change`,
-  `62f282c24`): buscar por celular, estado del equipo en la plataforma, IMEI actual e IMEI nuevo, el código del cliente y
+- [x] La pestaña «Cambio de equipo» en la ficha del comercio (frontend-monorepo `62f282c24`, entró a lab con
+  [#1648](pr:frontend-monorepo#1648)): buscar por celular, estado del equipo en la plataforma, IMEI actual e IMEI nuevo, el código del cliente y
   el flujo de pasos en vivo con el paso donde se rompió. Probada en local contra Candado (ver la pila).
 - [x] Revisión en vivo del IMEI nuevo, «Revalidar el crédito» como primer paso y el registro con el historial del
   crédito, primero en Candado y después en el backoffice (legacy-backend `606774c62`, frontend-monorepo `b4375b8ca`,
-  locales sobre `feature/CORE-654-imei-change`, sin PR). Probado en el backoffice local contra Candado (ver la pila).
-- [x] Pasar esos commits por Goldfish y abrir los PRs contra qa desde `feature/CORE-654-imei-live-check`:
+  entraron con los PRs de las dos casillas siguientes). Probado en el backoffice local contra Candado (ver la pila).
+- [x] Pasar esos commits por Goldfish y abrir los PRs contra qa:
   [#2226](pr:legacy-backend#2226) y [#1674](pr:frontend-monorepo#1674) (ver la pila).
-- [x] Llevar los dos a `lab` desde `feature/CORE-654-imei-live-check-lab`: [#2227](pr:legacy-backend#2227) y
+- [x] Llevar los dos a `lab`: [#2227](pr:legacy-backend#2227) y
   [#1675](pr:frontend-monorepo#1675), con el mismo código y los tests corridos sobre lab (ver la pila).
 - [x] Los cuatro mergeados el 2026-12-04: [#2226](pr:legacy-backend#2226) y [#1674](pr:frontend-monorepo#1674) en qa,
   [#2227](pr:legacy-backend#2227) y [#1675](pr:frontend-monorepo#1675) en lab.
@@ -137,11 +137,11 @@ microservicios, que no tienen qa); las cuatro casillas «Próximo despliegue» s
 - [ ] **Próximo despliegue**, gateway: que las nueve rutas sean alcanzables. Hay dos caminos y sólo va uno:
   1. [infrastructure#464](https://github.com/Creditop-SAS/infrastructure/pull/464) (Joel, abierto, con el plan en
      verde): pasa `/legacy-api/backoffice/` de producción a cinco `{proxy+}` y con eso las publica sin enumerarlas;
-  2. **PENDIENTE DE SUBIR**: la rama local `feat/CORE-654-device-swap-routes-prod` de infrastructure (commit
-     `cf2e755`, sin push ni PR) las enumera una por una. El texto del PR está en
-     `artifacts/pr-infrastructure-device-swap-routes-prod.md` y el parche en
-     `artifacts/infrastructure-device-swap-routes-prod.patch`. Choca con #464: si #464 se mergea, se descarta.
-  #464 se mergeó el 2026-12-09 (21:17 UTC): la rama local queda descartada. Falta comprobarlo: termina con
+  2. ~~enumerarlas una por una~~ (commit `cf2e755` de infrastructure, nunca subido): descartado al mergearse #464; la
+     rama se borró y el commit queda en `refs/prune-backup/feat/CORE-654-device-swap-routes-prod`, con el texto del PR
+     en `artifacts/pr-infrastructure-device-swap-routes-prod.md` y el parche en
+     `artifacts/infrastructure-device-swap-routes-prod.patch`.
+  #464 se mergeó el 2026-12-09 (21:17 UTC). Falta comprobarlo: termina con
   `GET …/merchants/{merchant}/devices` contestando 200 desde el backoffice de producción.
 - [ ] **Próximo despliegue**, permiso: que `imei-check` deje de estar negada. Es la única de las nueve que no está en
   `routes.json` de `main` de authz-policies; llega con
@@ -212,7 +212,7 @@ Cómo está armado el backoffice: [knowledge:backoffice-merchants](knowledge:bac
 
 ## Cómo se ataca
 
-Rama `feature/CORE-654-imei-change` de legacy-backend, desde `qa` (worktree `legacy-backend-CORE-654-imei`). Decisiones
+El cambio salió de `qa` en legacy-backend y frontend-monorepo y entró por los PRs de Pendientes. Decisiones
 tomadas el 2026-12-02 tras la revisión en frío (la pila dice por qué); lo que sigue abierto está en Pendientes.
 
 1. **Rutas** (`Modules/Backoffice`, prefijo `merchants`, detrás de `cognito.token:staff` + `ResolveBackofficeActor`):
