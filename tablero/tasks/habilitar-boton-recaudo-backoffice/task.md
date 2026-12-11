@@ -42,13 +42,15 @@ jira_title: "Habilitar el botón de recaudo desde el backoffice"
 - [x] Ver el botón esconderse en pantalla en el portal del comercio — 2026-12-10, en local con la rama de #434: apagada
   la Sede Chapinero desde el backoffice local, «Registrar Pago» desaparece y el registro enviado igual se rechaza sin
   guardar; prendida, vuelve (ver la pila).
-- [ ] El texto de ayuda del interruptor en el backoffice decía «para los créditos de este punto de venta»: ahora manda
-  la sede donde se cobra. PR a lab abierto el 2026-12-10:
-  [#1730](https://github.com/Creditop-SAS/frontend-monorepo/pull/1730) (sólo texto; Goldfish: impacto bajo, la
-  descripción ajustada). Termina cuando se mergea.
-- [ ] PR de legacy-application a `develop` ([#434](https://github.com/Creditop-SAS/legacy-application/pull/434), abierto el 2026-12-10) (ahí van los de ese repo; no va a lab: no es backoffice). La rama
-  `feature/branch-payment-registration` se pasó encima de `origin/develop` (2f8d3f3cc). Con la respuesta de Viviana,
-  f2b79c16e (subido a #434 el 2026-12-10, con la descripción al día): manda la sede de quien registra el pago, y la del crédito si no tiene una propia.
+- [x] El texto de ayuda del interruptor dice que manda la sede donde se cobra —
+  [#1730](https://github.com/Creditop-SAS/frontend-monorepo/pull/1730) mergeado a lab el 2026-12-11; ya se ve en el
+  backoffice de dev.
+- [x] PR de legacy-application a `develop` — [#434](https://github.com/Creditop-SAS/legacy-application/pull/434)
+  mergeado el 2026-12-11 (7272c8187) y desplegado en dev el mismo día. Manda la sede de quien registra el pago, y la
+  del crédito si no tiene una propia.
+- [x] Probarlo en dev de punta a punta — 2026-12-11: apagada la sede 390 de AP Pruebas en el backoffice de dev, el
+  crédito 505634 (vendido en la 2192, prendida) dejó de mostrar «Registrar Pago» a un usuario que cobra en la 390;
+  prendida otra vez, vuelve (ver la pila y las capturas `dev-*.png` en artifacts).
 - [ ] Llevar a `knowledge/` cómo se decide si un comercio ve «Registrar pago» (permiso, lista de comercios,
   `enable_collection`): hoy ningún tema lo cuenta.
 
@@ -250,7 +252,8 @@ Las mediciones están en la pila de la tarea.
 |---|---|---|---|
 | legacy-backend | [#2312](https://github.com/Creditop-SAS/legacy-backend/pull/2312) | mergeado a `lab` | la migración, el modelo `AlliedBranch` y la API de puntos de venta del backoffice (`enablePaymentRegistration`, lectura y escritura) |
 | frontend-monorepo | [#1723](https://github.com/Creditop-SAS/frontend-monorepo/pull/1723) | mergeado a `lab` | la tarjeta «Pagos en caja» en la ficha del punto de venta y en la de la tienda en línea |
-| legacy-application | [#434](https://github.com/Creditop-SAS/legacy-application/pull/434) | abierto, a `develop` | el portal del comercio lee la columna: en 0, esconde «Registrar pago» y rechaza el registro |
+| legacy-application | [#434](https://github.com/Creditop-SAS/legacy-application/pull/434) | mergeado a `develop` | el portal del comercio lee la columna de la sede de quien cobra: en 0, esconde «Registrar pago» y rechaza el registro |
+| frontend-monorepo | [#1730](https://github.com/Creditop-SAS/frontend-monorepo/pull/1730) | mergeado a `lab` | el texto de ayuda del interruptor: manda la sede donde se cobra |
 
 ## Referencias
 
