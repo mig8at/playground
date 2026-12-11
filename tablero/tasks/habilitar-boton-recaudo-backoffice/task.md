@@ -36,11 +36,10 @@ jira_title: "Habilitar el botón de recaudo desde el backoffice"
 - [x] legacy-application: «Registrar pago» lee el interruptor de la sede del crédito — `feature/branch-payment-registration`
   (e34cbeeae, desde main ed2a74fbf), sin push. Sólo en el portal del comercio: apagado, no se muestra y el registro se
   rechaza (también el pendiente de Pullman). Probado en local contra el controlador (ver la pila).
-- [ ] Decidir con Oscar si el admin también lo respeta. Hoy no (ni la pantalla ni el registro del pago), y por el admin
-  no sólo entra Creditop: los usuarios «Superadmin comercio» (perfil 6) del comercio cobran ahí. Medido en dev el
-  2026-12-11 con Duncan: con la sede del crédito apagada, un Superadmin comercio sigue viendo «Registrar pago». Ahí
-  también se registran pagos que no son de caja (transferencias), así que no es obvio que deba esconderse.
-  Depende de: Oscar Rincón.
+- [ ] Que el admin también lo respete — decisión de Miguel (2026-12-11): el interruptor manda para todos los roles,
+  sin pasar por Oscar. PR a `develop`: [#438](https://github.com/Creditop-SAS/legacy-application/pull/438) (detalle y
+  listado del admin, detalle del cupo rotativo en admin y portal, y el rechazo en el servidor del admin). Termina
+  cuando se mergea y Duncan repite los casos 4 y 5 en dev con el botón escondido.
 - [x] Ver el botón esconderse en pantalla en el portal del comercio — 2026-12-10, en local con la rama de #434: apagada
   la Sede Chapinero desde el backoffice local, «Registrar Pago» desaparece y el registro enviado igual se rechaza sin
   guardar; prendida, vuelve (ver la pila).
@@ -258,6 +257,7 @@ Las mediciones están en la pila de la tarea.
 | legacy-backend | [#2312](https://github.com/Creditop-SAS/legacy-backend/pull/2312) | mergeado a `lab` | la migración, el modelo `AlliedBranch` y la API de puntos de venta del backoffice (`enablePaymentRegistration`, lectura y escritura) |
 | frontend-monorepo | [#1723](https://github.com/Creditop-SAS/frontend-monorepo/pull/1723) | mergeado a `lab` | la tarjeta «Pagos en caja» en la ficha del punto de venta y en la de la tienda en línea |
 | legacy-application | [#434](https://github.com/Creditop-SAS/legacy-application/pull/434) | mergeado a `develop` | el portal del comercio lee la columna de la sede de quien cobra: en 0, esconde «Registrar pago» y rechaza el registro |
+| legacy-application | [#438](https://github.com/Creditop-SAS/legacy-application/pull/438) | abierto, a `develop` | el admin (detalle, listado, registro) y el cupo rotativo también respetan el punto de venta |
 | frontend-monorepo | [#1730](https://github.com/Creditop-SAS/frontend-monorepo/pull/1730) | mergeado a `lab` | el texto de ayuda del interruptor: manda la sede donde se cobra |
 
 ## Referencias
