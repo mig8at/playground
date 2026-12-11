@@ -356,31 +356,3 @@ type cachedIssue struct {
 	view IssueView
 	at   time.Time
 }
-
-// TaskDoc: el documento de una tarea del tablero, sin el frontmatter (la pestaña de la tarea cuando la rama no tiene
-// issue de Jira).
-type TaskDoc struct {
-	TaskRef
-	Body string `json:"body"`
-}
-
-var reTaskSlug = regexp.MustCompile(`^[a-z0-9][a-z0-9-]*$`)
-
-func taskDoc(dir, slug string) (TaskDoc, error) {
-	if !reTaskSlug.MatchString(slug) {
-		return TaskDoc{}, os.ErrNotExist
-	}
-	path := filepath.Join(dir, slug, "task.md")
-	raw, err := os.ReadFile(path)
-	if err != nil {
-		return TaskDoc{}, err
-	}
-	t, _ := readTask(path)
-	body := string(raw)
-	if strings.HasPrefix(body, "---\n") {
-		if i := strings.Index(body[4:], "\n---\n"); i >= 0 {
-			body = body[4+i+5:]
-		}
-	}
-	return TaskDoc{TaskRef: TaskRef{Slug: slug, ID: t.ID, Title: t.Title}, Body: strings.TrimSpace(body)}, nil
-}

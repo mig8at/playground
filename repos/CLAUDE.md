@@ -111,13 +111,13 @@ cambia los archivos debajo: antes de mover uno, mirá cuándo se tocó (`git ref
     título y el estado vienen de Jira de fondo, en una consulta por todas las claves, con 10 min de caché: el escaneo
     no espera a Jira, y sin respuesta queda la clave sola. `bin/repos show` lo dice en su columna (sin consultar
     Jira). Medido ese día: de 11 ramas, 2 con clave en el nombre (CORE-654, CORE-801) y 3 más con tarea del tablero.
-  - **La pestaña de la tarea, en la barra derecha** (Miguel, 2026-12-11: «al hacer clic en la rama, una pestaña con
-    la tarea de Jira y que cargue la descripción»; `src/TicketView.vue`). Si la rama que se mira tiene issue o tarea,
-    la banda de la barra derecha pasa a ser dos pestañas: «Cambios» (lo de siempre, con sus acciones) y la del issue
-    (`CORE-654`) o «Tarea N». La del issue trae título, estado, tipo, sprint, quién lo creó, la tarea del tablero si
-    hay, y la descripción como texto (el servidor aplana el formato de Jira: las listas pierden la viñeta). La de la
-    tarea, su documento sin el frontmatter. La pestaña elegida queda entre ramas y entre visitas (`repos.aux-tab`).
-    `GET /api/jira?key=` (al abrirla, con 10 min de caché) · `GET /api/task?slug=` (el slug se valida).
+  - **La pestaña del issue de Jira, en la barra derecha** (Miguel, 2026-12-11: «al hacer clic en la rama, una pestaña
+    con la tarea de Jira y que cargue la descripción»; `src/TicketView.vue`). Si la rama que se mira tiene issue de
+    Jira, la banda de la barra derecha pasa a ser dos pestañas: «Cambios» (lo de siempre, con sus acciones) y la del
+    issue (`CORE-654`), con título, estado, tipo, sprint, quién lo creó y la descripción como texto (el servidor aplana
+    el formato de Jira: las listas pierden la viñeta). **Sólo Jira**: una rama sin issue no tiene pestaña, aunque tenga
+    tarea del tablero (Miguel, el mismo día: «sólo la descripción de Jira, no la del tablero»). La pestaña elegida queda
+    entre ramas y entre visitas (`repos.aux-tab`). `GET /api/jira?key=` (al abrirla, con 10 min de caché).
   - **Ni PRs sueltos ni la línea de los viejos** (Miguel, 2026-12-10: «solo genera ruido»): hubo, debajo de las ramas,
     los PRs abiertos que no colgaban de ninguna (otra base, o sin rama acá) y una línea plegada «9 PRs abiertos sin
     movimiento hace más de 2 meses». Salieron. El punto del repo cuenta sólo los PRs de las ramas que se ven: lleno
@@ -279,7 +279,7 @@ cambiar. Por eso es un botón por repo y no hay «poner todos al día».
 | tus PRs (abiertos y cuenta), el orden y el estado de cada repo | `server/prs.go` · su prueba: `server/prs_test.go` |
 | los cambios de una rama y el diff de un archivo | `server/changes.go` · su prueba: `server/changes_test.go` |
 | la barra, el árbol de cambios, el diff y la consola | `src/App.vue` · `src/RepoRow.vue` · `src/BranchTree.vue` · `src/ChangesTree.vue` · `src/DiffView.vue` · `src/Terminal.vue` (la guía guardada: `src/GuideView.vue`) |
-| la tarea de cada rama: Jira y el tablero (la etiqueta y la pestaña) | `server/tickets.go` · su prueba: `server/tickets_test.go` · `src/TicketView.vue` |
+| la tarea de cada rama: Jira y el tablero (la etiqueta) y la pestaña del issue | `server/tickets.go` · su prueba: `server/tickets_test.go` · `src/TicketView.vue` |
 
 - ⚠ Reiniciar el servidor (`bin/cockpit restart repos`) cierra todas las shells: viven en el proceso. Para probar un
   cambio del servidor sin cerrarle las consolas a Miguel, una copia aparte: `go build -o <scratch>/repos-test ./server`,
