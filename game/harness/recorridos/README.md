@@ -42,6 +42,7 @@ Sale con 1 si alguno falla.
 | `1-entrar` | Abre Bogotá con un nombre nuevo, recibe su apartamento y sus monedas, camina con W, despega y aterriza con V |
 | `2-monedas` | Abre la tienda desde el saldo, ve las monedas del día, compra un Puñado (pago de prueba) y cierra con Esc |
 | `3-pintar` | Señala un edificio con Mayús y clic y dice «Sí, pintar»; elige un color y pinta dos trazos; cambia su color con el balde; al publicar le faltan baldosas, las compra y publica |
+| `4-sin-monedas` | Rellena paredes enteras con el balde hasta que las baldosas que faltan cuesten más de lo que tiene; la obra dice cuánto falta y «Comprar monedas» abre la tienda encima; compra un Cofre, cierra con Esc, compra las baldosas y publica. Si un edificio no se deja pintar (otro recorrido lo protegió), sigue con el siguiente |
 
 Los jugadores se llaman `rec-<recorrido>-<hora>`. No empiezan con `prueba` porque a ésos el juego no les entrega el apartamento de entrada.
 

@@ -2,20 +2,31 @@
 // ratón y rellena con el balde (G); al publicar, si se pasó de su cupo de baldosas, compra las que faltan; publica y su obra queda.
 export const titulo='Pintar y publicar una obra';
 export const descripcion='Elige un edificio con Mayús, pinta un trazo y rellena con el balde, compra las baldosas que le faltan y publica.';
-export async function recorrer(J){
+// (entrar, señalar un edificio que se deje pintar y abrir su obra: también lo usa 4-sin-monedas.mjs)
+export async function abrirObra(J){
  const cx=J.ancho/2,cy=J.alto/2;
  await J.paso('Abre la ciudad',()=>J.entrar());
  // (los edificios con una fachada ancha en la planta baja: frente a cada uno, a 10 m, hasta que uno se deje pintar)
  const candidatos=await J.json(`const vistos=new Set(),out=[];for(const w of __demo.paredesTodas()){if(w.clase!=='exterior'||typeof w.lote!=='number'||w.nivel!==0||w.plano||w.ancho<5||vistos.has(w.lote))continue;
   vistos.add(w.lote);out.push({lote:w.lote,c:{x:w.c.x,z:w.c.z},n:w.n});}return out.slice(0,12);`);
- const elegido=await J.paso('Señala un edificio con Mayús y clic',async()=>{for(const C of candidatos){
+ // (señala uno, dice «Sí, pintar» y espera la obra; si no abre —otro ya pintó ese edificio, por ejemplo, y el juego lo avisa abajo—, sigue
+ // con el siguiente: los recorridos comparten la base y el de antes pudo haber publicado ahí)
+ const saltados=[];
+ const elegido=await J.paso('Señala un edificio con Mayús y clic, y dice «Sí, pintar»',async()=>{for(const C of candidatos){
    await J.irA({x:C.c.x+C.n[0]*10,z:C.c.z+C.n[1]*10,mira:{x:C.c.x,z:C.c.z},cabeceo:.15});
    await J.mantener('ShiftLeft');await J.espera(900);await J.clicEn(cx,cy);await J.soltar('ShiftLeft');
    const hay=await J.esperar(`document.querySelector('.pregunta')`,{ms:3000}).catch(()=>false);if(!hay)continue;
-   if(await J.dondeEsta({texto:'Sí, pintar'}))return `lote ${C.lote}: ${await J.texto('.pregunta b')||''}`;
-   await J.clic({texto:'Cerrar'}).catch(()=>J.clic({texto:'No'}));await J.espera(400);}
-  throw Error(`ninguno de los ${candidatos.length} edificios se dejó pintar`);});
- await J.paso('Dice «Sí, pintar» y se abre la obra',async()=>{await J.clic({texto:'Sí, pintar'});await J.esperar(`document.querySelector('.obra')&&__demo.obra`,{ms:20000,que:'la obra'});await J.espera(1500);return J.texto('.obra .cab b');});
+   if(!(await J.dondeEsta({texto:'Sí, pintar'}))){await J.clic({texto:'Cerrar'}).catch(()=>J.clic({texto:'No'}));await J.espera(400);continue;}
+   const nombre=await J.texto('.pregunta b')||'';await J.clic({texto:'Sí, pintar'});
+   await J.ver(`(window.__avisoObra='',1)`);const abrio=await J.esperar(`(window.__avisoObra=document.querySelector('.accion')?.textContent||window.__avisoObra,document.querySelector('.obra')&&__demo.obra)`,{ms:12000}).catch(()=>false);
+   if(abrio){await J.espera(1500);return `lote ${C.lote}: ${nombre}`+(saltados.length?` (antes, ${saltados.join(' · ')})`:'');}
+   saltados.push(`lote ${C.lote}: «${await J.ver('window.__avisoObra')||'no abrió, sin aviso'}»`);}
+  throw Error(`ninguno de los ${candidatos.length} edificios se dejó pintar${saltados.length?': '+saltados.join(' · '):''}`);});
+ await J.paso('Se abre la obra',()=>J.texto('.obra .cab b'));
+ return elegido;}
+export async function recorrer(J){
+ const cx=J.ancho/2,cy=J.alto/2;
+ const elegido=await abrirObra(J);
  await J.paso('Elige un color de la paleta',async()=>{await J.clic('.obra .paleta button:nth-child(5)');await J.esperar(`document.querySelector('.obra .paleta button:nth-child(5).on')`,{ms:2000,que:'el color elegido'});});
  // (dos trazos sobre la pared: filas de la pantalla con un tramo largo que se pueda pintar —lo que una persona ve antes de pintar—; largos
  // para pasarse de las 4 baldosas gratis sin pasarse de lo que alcanza a pagar. Rellenar la pared entera con el balde usaba 33 baldosas y no
