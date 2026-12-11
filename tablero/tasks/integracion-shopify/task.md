@@ -54,15 +54,13 @@ correo: [shopify]
 - [ ] Atender la revisión de Shopify hasta la aprobación: contestar rápido lo que pidan los revisores (por soporte@)
       y, si piden cambios, hacerlos en la app o la publicación. Termina con la app aprobada (la página de revisión deja
       de decir «Enviado»). Depende de: Shopify (revisores).
-- [ ] Repetir en producción, con la v0.0.3, rechazar, cancelar y reembolsar en `creditop-dev-store` (aprobar ya pasó el
-      2026-12-11, pedido #1045), confirmando en los logs que la sesión llega en COP y en modo de prueba. Lo pidió Danny el
-      2026-12-11 13:52. Termina con las tres en los logs de `shopify-app` sin error.
+- [x] Repetir en producción, con la v0.0.3, rechazar, cancelar y reembolsar en `creditop-dev-store`, en COP y modo de
+      prueba (2026-12-11, con Jarvis): las tres pasaron y quedaron en los logs.
 - [ ] Grabar un screencast nuevo en inglés (o con subtítulos en inglés) con la configuración y los cuatro flujos: aprobar,
       rechazar, cancelar y reembolsar. El de YouTube (`fxemwD2ZvIw`, 23-nov) muestra sólo la configuración, aprobar y
       reembolsar. Termina con el enlace nuevo en «Screencast URL». Depende de: Miguel — grabarlo.
-- [ ] Escribir la respuesta corta a cada hallazgo para el hilo de App Review (no el ticket de Danny): la tienda en USD,
-      el error del token, los webhooks y la lista de IPs, cada uno con qué cambió y qué dio la prueba nueva. Termina con el
-      texto en `artifacts/` listo para que Miguel lo pegue o lo envíe.
+- [x] Escribir la respuesta corta a cada hallazgo para el hilo de App Review: `artifacts/app-review-reply-2026-12-11.md`
+      (en inglés, con los cuatro flujos probados). Se pega al reenviar, donde el formulario deje una nota.
 - [ ] Volver a enviar la app a revisión desde el 2026-12-12, cuando estén los tres de arriba: Partner Dashboard → Distribución de la aplicación → Creditop →
       «Ir a los detalles de la revisión» → enviar. Lo previo ya está: la v0.0.3 en producción (webhooks sin 500 con el token
       vencido, aviso de moneda, log del token), la lista de IPs aplicada (3.18.209.160), las pruebas en producción del

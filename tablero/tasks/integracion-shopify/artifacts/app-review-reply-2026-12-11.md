@@ -12,7 +12,7 @@ Pruebas que lo sostienen, todas en producción con la v0.0.3 en `creditop-dev-st
 | Aprobar | 2026-12-11 ~10:10 | — | pedido #1045 «Pagado», 800.000 COP |
 | Rechazar | 2026-12-11 ~14:30 | `rHLJYVr2CfkHkOZQL6Jzg88SQ` | vuelve al checkout con «Se produjo un error al procesar tu pago»; log `decision: 'decline', ok: true` |
 | Cancelar | 2026-12-11 ~14:32 | `rTDjNAJxduhQx9mpCxhrWJXT7` | vuelve al checkout con «Se canceló tu pago»; log `decision: 'cancel', ok: true` |
-| Reembolsar | [pendiente] | — | [pendiente] |
+| Reembolsar | 2026-12-11 ~15:20 | refund `zZ99sMDi1Xkg2YyWtu0lXwD0t` | #1045 «Reembolsado», pago neto 0; log `refund_session.received` 800000.00 COP → `test_resolved ok: true` |
 
 Que una sesión llegue a la página de prueba (`creditop.payment_session.test_page`) ya prueba que vino en COP y con
 `test: true`: la ruta rechaza antes cualquier otra moneda, y la página de prueba exige `session.test` en producción.
@@ -42,7 +42,7 @@ New test results (COP, test mode, production):
 - Approve: thank-you page, order Paid (COP 800,000).
 - Decline: back to checkout with a payment error; no order.
 - Cancel: back to checkout with a cancelled message; no order.
-- Refund: [PENDIENTE]
+- Refund: from the admin, the paid order went to Refunded (COP 800,000); the app resolved the refund session automatically.
 
 The updated testing instructions and screencast are in the submission.
 ```
