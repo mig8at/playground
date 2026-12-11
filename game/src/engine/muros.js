@@ -15,14 +15,14 @@
 // del edificio) y sale (cuánto por delante de la línea del muro va lo pintado, para no quedar metido en la pared).
 // Las casas del monte todavía no: su plano está en otras coordenadas (hogar.js).
 import {ALTURA,esVidriera,PINTAR} from './medidas.js';
-import {fachadaMedida,VANO,ladosDeCalle,tramosDe} from './fachada-medida.js';
+import {fachadaMedida,ladosDeCalle,tramosDe} from './fachada-medida.js';
 export {tramosDe};
 export const ladosDeCalleDe=ladosDeCalle;
-import {RAISE,facadeStyle,WINDOWS,VIDRIO_PIEZA,VIDRIO_VENTANAL,VIDRIERA} from './fachada.js';
+import {facadeStyle,WINDOWS,VIDRIO_PIEZA,VIDRIO_VENTANAL,VIDRIERA} from './fachada.js';
 import {paredesDe} from './colocar.js';
 import {GRAFITI,lienzoDe,vacio,aTexto,deTexto} from './grafiti.js';
 import {PLACA} from './contrato3d.js';
-import {vanoDeModulo,huecosDeModulo,PUERTA_VANO,BALCON_MARCO,subidaDe,estiloDeLote} from './fachada-piezas.js';
+import {huecosDeModulo,PUERTA_VANO,BALCON_MARCO,subidaDe,estiloDeLote} from './fachada-piezas.js';
 
 const r3=v=>Math.round(v*1000)/1000,NORMAL={N:[0,-1],S:[0,1],E:[1,0],W:[-1,0]};
 export const SALE={exterior:.07,tabique:.075,medianera:.145,fachada:.265};// (m: el zócalo sale 5 cm; un tabique mide 12 de espesor y se ve la mitad; la medianera, 12 de este lado; la fachada, 25 hacia adentro)
@@ -54,7 +54,6 @@ function ocupaVano(L,fs,v,nivel,base,sube,cercaDeCalle){const c=(v.u0+v.u1)/2,m0
  if(fs.balconies&&nivel>=2){const [a,b,y0,y1]=PUERTA_VANO[BALCON_MARCO];out.push({u0:c+a,u1:c+b,y0:base+y0,y1:base+y1,clase:'balcon'});}
  if(fs.double&&nivel>=1)out.push({u0:m0,u1:m1,y0:base,y1:base+2.65,clase:'doble'});
  return out;}
-export const ZOCALO_ALTO=.8;
 // LO QUE OCUPA CADA MÓDULO, EXACTO (2026-11-21): el plano ya trae qué va en cada módulo de cada fachada (L.modulos,
 // engine/fachada-piezas.js: lo mismo que arma el 3D, comprobado por validar-fachada-piezas). De ahí sale cada hueco sin
 // adivinar: el vidrio de ESA pieza con su cerco; el módulo entero si es puerta, vidriera o balcón; la doble, centrada en
@@ -154,7 +153,6 @@ export function muroDe(bp,id){if(/^\d{10}$/.test(String(id)))return paredDeNumer
 // ¿Ese punto del plano es de otro edificio que no sea L?
 export const otroLoteDe=(bp,L)=>(x,z)=>bp.lots.some(o=>o!==L&&o.id!==L.id&&(o.parts||[]).some(p=>x>p.x&&x<p.x+p.w&&z>p.y&&z<p.y+p.h));
 // La pared de un cuarto más cercana a un punto del plano de ese piso (para elegirla con un clic).
-export function muroCerca(L,nivel,q,x,z,enOtroLote=null){const P=paredesDe(q).map(P=>({P,d:Math.abs((P.horiz?z:x)-P.fija)})).sort((a,b)=>a.d-b.d)[0].P;return murosDeCuarto(L,nivel,q,enOtroLote).find(w=>w.lado===P.lado);}
 
 // LAS PAREDES QUE SE PINTAN, CON SU NÚMERO (2026-11-21, Miguel: «la que vale la pena es sólo la pared que no tiene
 // puertas ni ventanas», «sin baños», y «un identificador número de varias cifras: la cuadra, el edificio o casa, el piso

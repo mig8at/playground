@@ -35,5 +35,3 @@ export function nivelPorPixeles(px,antes=0,max=PANTALLA.px.length){const U=PANTA
 // a 48 px de alto una persona es una figura chica y su malla al 45 % no cambia de silueta como la copa de un árbol. APAGADO de fábrica: la
 // regla de Miguel del 2026-11-24 es que a pie el detalle sólo baja dentro de la niebla; se prende con ?genteDetalle=1 para comparar y decidir.
 export const GENTE_DETALLE={on:false,px:[48,24,12],vuelve:1.15,alto:1.75};
-export function nivelDeGente(d,antes,max,cam){let k=nivelDetalle(d,antes||0,max);if(!GENTE_DETALLE.on||!cam?.alto)return k;
- const G=GENTE_DETALLE,px=G.alto*cam.alto/(2*Math.tan((cam.fov||72)*Math.PI/360)*Math.max(.1,d));let q=Math.min(antes||0,max);while(q<max&&px<G.px[q])q++;while(q>0&&px>G.px[q-1]*G.vuelve)q--;return Math.max(k,q);}

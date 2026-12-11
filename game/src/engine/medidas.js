@@ -384,8 +384,6 @@ export const CIRCULACION={
 //    cerrada de una calle angosta, de radio 1,5 m —con 2,2 daba 3,2 m/s² de costado, validar-transito3d—);
 //  · ceda: m/s al entrar a un cruce sin semáforo (se mira antes de entrar);
 //  · linea: m de la línea de pare al borde del cruce (la cebra, EQUIPAMIENTO.cebra.ancho, y la línea, .pare, atrás).
-export const TRANSITO={semaforo:{verde:15,amarillo:3,todoRojo:1.5},frena:{comoda:3,maxima:7},acelera:2.2,reaccion:1,lateral:2.5,curvaMin:1.5,ceda:4.5,
- linea:3+1.25};
 // ======== El choque de los muebles (2026-10-16, Miguel: «cuáles merecen colisionadores, para que se pueda subir a las
 // mesas, sofás, estufas, cajas») ========
 // Lo que alcanza el personaje: lo que sube saltando (v²/2g) más un escalón. Cada tipo de mueble del plano:
@@ -594,4 +592,3 @@ export const PINTURA={alto:.015,cebra:{franja:.5,paso:1},discontinua:{largo:2.4,
 // La animación de caminar de los muñecos (characters3d moveCharacter): a ritmo 1 avanza paso m/s; el ritmo va de min a
 // max (fuera de eso, los pies patinan). (2026-11-22: los personajes nuevos —Walk_Loop de las Universal Animation Library—
 // pisan a 0,98 m/s a ritmo 1, medido por la velocidad del pie apoyado; antes 1,35 con los muñecos viejos)
-export const ANIM={paso:.98,min:.6,max:1.6};

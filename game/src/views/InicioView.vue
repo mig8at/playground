@@ -9,7 +9,7 @@
 //     caminar. Mientras se elige, su plano se arma y se guarda (lib/mapasGuardados.js): la ciudad abre más rápido.
 // (2026-12-06: hubo un paso de comprar —el apartamento, uno más grande o un carro— antes de entrar; Miguel: «que sólo dentro del juego se
 // compre carro y casa, porque no tiene sentido comprar antes». Se compra en la ciudad: la casa en su puerta, el carro en el concesionario)
-// Abajo, chico, las herramientas: el plano 2D y el catálogo. La entrada vieja —salas, bandos, perfil de policía o ladrón—
+// (Sin las herramientas de abajo —el plano 2D y el catálogo— desde el 2026-12-11: se borraron con las vistas de laboratorio.) La entrada vieja —salas, bandos, perfil de policía o ladrón—
 // quedó en before/src/views/InicioView.vue. ?paso=titulo|personaje|pais|ciudad vuelve directo a una pantalla mientras se itera.
 import {ref,computed,watch,onMounted,onBeforeUnmount} from 'vue';
 import {useRoute,useRouter} from 'vue-router';
@@ -66,7 +66,6 @@ onMounted(()=>{if(paso.value==='ciudad')prepararPlanos();if(paso.value==='person
   <section v-if="paso==='titulo'" class="titulo">
    <div class="marca"><h1 aria-label="mycity"><span>m</span><span>y</span><span>c</span><span>i</span><span>t</span><span>y</span></h1><p>Una ciudad para vivirla: comprá tu lugar, amueblalo y salí a la calle.</p></div>
    <button class="cta grande" @click="paso='personaje'">Entrar</button>
-   <nav class="herramientas" aria-label="Herramientas"><RouterLink to="/plano">El plano 2D</RouterLink><span aria-hidden="true">·</span><RouterLink to="/catalogo">Catálogo</RouterLink></nav>
    <small class="ver">prototipo · {{ new Date().getFullYear() }}</small>
   </section>
 
@@ -125,7 +124,6 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
 .marca h1 span{color:#fff6e6;text-shadow:0 6px 0 var(--ambar2),0 12px 0 #8a3416,0 22px 40px rgba(0,0,0,.6)}
 .marca h1 span:nth-child(even){transform:translateY(-.06em)}
 .marca p{margin:22px 0 0;font-size:19px;font-weight:500;text-shadow:0 2px 10px rgba(0,0,0,.7)}
-.herramientas{display:flex;gap:10px;font-size:13px;color:var(--tx3)}.herramientas a{color:var(--tx2);text-decoration:underline;text-underline-offset:3px}.herramientas a:hover{color:var(--tx)}
 .ver{color:var(--tx3);letter-spacing:1px;text-transform:uppercase;font-size:11px}
 
 /* 2 y 3. elegir */

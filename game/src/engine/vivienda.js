@@ -121,7 +121,6 @@ export function aplicarEstiloDuplex(spec,h,evitar=null){const n=ESTILOS_DUPLEX.l
 // Las opciones de la casa, con sus valores (para el editor y para el azar).
 export const OPTIONS={ancho:[2,3,4,5],fondo:[2,3],pisos:[1,2],arriba:['igual','retirado'],garaje:['no','izq','der'],techo:['dos_aguas','cuatro_aguas','plano'],
  revestimiento:['tablas','liso'],tejado:['barro','madera','liso'],hastial:['ojo','rejilla','nada']};
-export const OPTION_LABEL={igual:'Igual que abajo',retirado:'Retirado (con terraza)',no:'Sin garaje',izq:'A la izquierda',der:'A la derecha',dos_aguas:'Dos aguas',cuatro_aguas:'Cuatro aguas',plano:'Plano',tablas:'Tablas',liso:'Liso',barro:'Teja de barro',madera:'Tejuela de madera',ojo:'Ojo de buey',rejilla:'Rejilla',nada:'Nada'};
 
 // Las medidas de los muebles que estorban (ancho × fondo, en m, ya a escala; el frente mira a +z).
 // Lo alto (su alto en m): no va contra una ventana. Y las camas.

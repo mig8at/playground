@@ -3,7 +3,6 @@
    llega caminando y cabe); acá sólo se anima. cerca(): el uso más cercano del piso del jugador (a ALCANCE de alguno de
    sus puntos para hacerlo) y su texto; empezar(): lo arranca; update(dt, quiereMoverse): mientras dure, mueve el muñeco
    y devuelve true (el jugador no camina); otra E o caminar lo termina (levantarse). */
-import * as THREE from 'three';
 import {usosDePiso} from '../engine/usos.js';
 import {cuartoDeVentana} from '../engine/cortinas.js';
 import {CHOQUE_MUEBLE} from '../engine/medidas.js';

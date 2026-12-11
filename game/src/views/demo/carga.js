@@ -56,7 +56,7 @@ if(X.world){X.scene.remove(X.world.group);X.world.dispose();X.barrios?.dispose()
  X.barrios=createBarrios(X.PRUEBA?{...X.plan,isla:{...X.plan.isla,barrios:[]}}:X.plan,{downtown:X.downtown,nature:X.nature,furniture:X.furniture||X.office?{...(X.furniture||{}),...(X.office||{})}:null,ocultar:X.island.rampaEn,mobiliario:!X.plan.equipamiento});X.world.group.add(X.barrios.group);lap('barrios');
  // La gente de la isla rodea los edificios de los barrios (y los árboles y faroles de sus jardines).
  // Las casas de las manzanas de la montaña, con su jardín.
- // (los grafitis guardados en el plano —'fuga.grafitis', engine/grafiti.js—: cada uno, en su paño de muro)
+ // (los grafitis guardados —engine/grafiti.js—: cada uno, en su paño de muro)
  // (2026-11-21: vienen de la base —lib/pinturaGuardada.js—, conciliados con las paredes de este plano; llegan cuando llegan)
  // (el recuadro de la pared que se pinta —lib/recuadro3d.js; 2026-11-24, Miguel: «cuando paso por una pared, quiero ver un
  // recuadro donde podré hacer pixel art»—; una pared de adentro que da a otra zona del mismo departamento abierto no es pared)

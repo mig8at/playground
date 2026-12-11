@@ -303,7 +303,6 @@ export function balconLowPoly(kit){if(kit.pieces[LOSA_BALCON]&&kit.pieces[LOSA_T
 // capas (el estudio —DemoView—: 2026-11-24, Miguel: «que pueda quitar todos los pisos y escaleras y mirar sólo el cascarón»): cada pieza
 // va además por su capa —fachada, losas (pisos y techo) o escaleras— en mallas aparte, con el nombre `capa:<capa>`, para prenderlas y
 // apagarlas. En la ciudad no: serían más llamadas de dibujo.
-const capaDe=piece=>/^Floor_|^Roof_4x4$|^Prop_ACUnit/.test(piece)?'losas':/Stair/i.test(piece)?'escaleras':'fachada';
 // LAS PIEZAS, CON SUS COLUMNAS (2026-11-28, Miguel: «un orden jerárquico para poder desacoplar piezas del mundo… como si fueran consultas
 // SQL»): cada pieza de un edificio —lo que se funde junto— es de un lote, de una PARTE (fachada, losa, techo, escalera) y de un PISO (el
 // techo, −1). La parte y el piso los puede traer el item (town3d: it.parte, it.piso); si no, salen de la pieza y de su altura. Van en la

@@ -64,7 +64,6 @@ import {crearPieles} from './demo/pieles.js';
 import {crearBaldosas} from './demo/baldosas.js';
 import {fugasDeUnidad,fugasDeCasa,fugasDesde,FUGAS} from '../lib/fugas-luz.js';
 import {dinero} from '../engine/moneda.js';
-import {sincronizar} from '../lib/pinturaGuardada.js';
 import {createColorPlano} from '../lib/colorPlano3d.js';
 import {cambiar,puertaClave,abiertas} from '../engine/estadoMundo.js';
 import {vistaDesde,aberturasDeCasas} from '../engine/portales.js';

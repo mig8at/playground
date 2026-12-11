@@ -1,10 +1,9 @@
 // LOS EDIFICIOS ARMADOS CON PIEZAS, fuera de la vista (cortado de world3d.js con harness/cortar-bloque.mjs, 2026-11-28).
 // crearEdificios(X): X es lo que la vista le presta —cada X.nombre se lee (y, si lleva set, se cambia) al usarlo—; devuelve lo que la vista usa de acá.
-import {LOWPOLY,buildDowntown,STYLES} from '../downtown3d.js';
+import {LOWPOLY,buildDowntown} from '../downtown3d.js';
 import {buildTown} from '../town3d.js';
 import * as THREE from 'three';
 import {placeParts,OBJETOS,partsMesh} from '../objetos3d.js';
-import {liftFor} from '../sitting3d.js';
 
 export function crearEdificios(X){
  // ---------- Edificios armados con piezas del MegaKit, huecos por dentro ----------

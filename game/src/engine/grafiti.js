@@ -30,8 +30,6 @@ export function lienzoDe(m){const px=GRAFITI.px,ce=GRAFITI.celda,cc=Math.floor(m
 // Lo pintado a otra densidad, k veces más fino: cada píxel, un cuadro de k × k (la grilla, el texto con su paleta, o RGBA).
 export function ampliar(g,k){if(!(k>1))return g;const out=vacio(g.cols*k,g.rows*k);for(let f=0;f<g.rows;f++){const fila=g.d.subarray(f*g.cols,(f+1)*g.cols),o=f*k*out.cols;for(let c=0;c<g.cols;c++){const v=fila[c];if(v)for(let x=0;x<k;x++)out.d[o+c*k+x]=v;}for(let y=1;y<k;y++)out.d.copyWithin(o+y*out.cols,o,o+out.cols);}return out;}
 export function ampliarTexto(t,cols,rows,k){const g=deTexto(t,cols,rows);if(!g)return null;const pal=paletaDeTexto(t);return {cols:cols*k,rows:rows*k,t:aTexto(ampliar(g,k),pal===GRAFITI.paleta?null:pal)};}
-export function ampliarRGBA(rgba,cols,rows,k){const C=cols*k,out=new Uint8Array(C*rows*k*4),v=new Uint32Array(rgba.buffer.slice(rgba.byteOffset,rgba.byteOffset+rgba.length)),o32=new Uint32Array(out.buffer);
- for(let f=0;f<rows;f++){const o=f*k*C;for(let c=0;c<cols;c++){const x=v[f*cols+c];if(x)for(let i=0;i<k;i++)o32[o+c*k+i]=x;}for(let y=1;y<k;y++)o32.copyWithin(o+y*C,o,o+C);}return {cols:C,rows:rows*k,rgba:out};}
 export const vacio=(cols,rows)=>({cols,rows,d:new Uint8Array(cols*rows)});
 // El centro de un píxel, en metros del muro (u desde su borde izquierdo, y desde abajo).
 export const centroDe=(L,c,f)=>({u:L.du+(c+.5)*L.px,y:L.dy+(L.rows-1-f+.5)*L.px});

@@ -1,10 +1,8 @@
 // LA ISLA DEL PLANO: el monte, sus carreteras, sus terrazas y sus casas — movido de blueprint.js con harness/mover-declaraciones.mjs (2026-11-28).
-import {islaDe,mascaraRebaje} from '../isla.js';
+import {islaDe} from '../isla.js';
 import City from '../ciudad.js';
-import {CALLE,LADERA,ENCIERRO,ALTURA,ESCALINATA,TERRAZA} from '../medidas.js';
-import {HOGAR_PESO,planHogar} from '../hogar.js';
-import {randomHouse,planHouse} from '../vivienda.js';
-import {rng,mix,CELL,ISLA_GEN,CARRETERA,TYPES,buildLot} from '../blueprint.js';
+import {CALLE,LADERA} from '../medidas.js';
+import {rng,mix,CELL,ISLA_GEN,buildLot} from '../blueprint.js';
 import {crearCarreteras} from './isla/carreteras.js';
 
 // ---------- Etapa 9: la isla ----------

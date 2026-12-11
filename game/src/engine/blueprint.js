@@ -22,12 +22,8 @@ import {luzJusta} from './luz.js';
 import {numerarPuertas} from './numeros.js';
 import {refinarMuros,recortarModulos} from './grafo-muros.js';
 import City from './ciudad.js';
-import {JUEGO_PASO,PUERTA,ESCALERA,PASILLO,MURO,ERGO,mm,FRANJA,MINIMO,VIDRIO,VENTANAS_FAMILIA,RESIDENCIAL,esVidriera,VENTANAS_VIVIENDA,VIDRIO_ENTERO,HABITABLE,JUEGO,ENCIERRO,CALLE,ALTURA,INTERIOR,MANZANA,LADERA,ESCALINATA,CHOQUE_MUEBLE,CORTINA,CIRCULACION,TERRAZA} from './medidas.js';
-import {USOS} from './usos.js';
-import {islaDe,mascaraRebaje} from './isla.js';
-import {randomHouse,planHouse} from './vivienda.js';
+import {ESCALERA,PASILLO,MURO,FRANJA,MINIMO,VIDRIO,JUEGO,ENCIERRO,CALLE,ALTURA,LADERA,TERRAZA} from './medidas.js';
 import {contenedoresDe} from './contenedores.js';
-import {planHogar,HOGAR_PESO} from './hogar.js';
 import {MINIMOS} from './cuartos-minimos.js';
 import {plantar} from './vegetacion.js';
 import {crucesCiudad} from './veredas.js';
@@ -38,7 +34,6 @@ import {modulosDeFachada,vanoDeModulo} from './fachada-piezas.js';
 import {pinturaDe} from './pintura.js';
 import {cerrarCortinas} from './cortinas.js';
 import {equipar} from './equipamiento.js';
-import {BARRIOS,randomFacade} from './fachada.js';
 import {islaStage} from './plano/isla.js';
 import {furnishRoom,furnish,makeMovement} from './plano/muebles.js';
 import {layoutFloor,openings} from './plano/plantas.js';
@@ -53,17 +48,6 @@ export const K=City.K;
 export function rng(seed){let n=seed>>>0;return()=>{n+=0x6D2B79F5;let t=n;t=Math.imul(t^t>>>15,t|1);t^=t+Math.imul(t^t>>>7,t|61);return((t^t>>>14)>>>0)/4294967296;};}
 export const mix=(...v)=>v.reduce((a,b)=>Math.imul(a^(b>>>0),0x9E3779B1)>>>0,0x85EBCA6B);
 
-export const STAGES=[
- {id:1,name:'Terreno',rule:'El tamaño de la ciudad sale de la cantidad de jugadores (~200 casillas de 6 m por jugador). Alrededor, la isla (isla.js): pradera, playa, agua baja y dos o tres macizos de montaña, más claros cuanto más altos.'},
- {id:2,name:'Calles y manzanas',rule:'Las calles salen de cortar el mapa en dos una y otra vez; los cortes largos son avenidas. Cada manzana recibe un uso: edificios, parque, plaza, patio o la comisaría. Afuera, las calles siguen por las salidas del muro como carreteras de montaña, en grilla, y entre ellas quedan las manzanas del monte, aplanadas en terrazas.'},
- {id:3,name:'Lotes',rule:'Cada manzana se parte en lotes que dan a la calle: las angostas en una o dos filas, las anchas en un anillo con un patio adentro. Los callejones quedan libres. Cada lote recibe un tipo y un nombre. En el monte, cada manzana se parte en dos mitades con casas armadas que dan a la carretera.'},
- {id:4,name:'Pisos',rule:'Los pisos dependen del tipo (vivienda 3–7, comercio 2–4…) y suben 2 si el edificio da a una avenida. Un lote de una casilla de frente es casa o local de un piso; uno de dos, como mucho 3 pisos. La planta baja es distinta: locales, recepción o garaje.'},
- {id:5,name:'Núcleo',rule:'Escalera en el fondo, nunca en la fachada, donde deja más franja para departamentos (casi siempre en una punta); de ahí sale un pasillo de 1,5 m paralelo al frente que deja una crujía de cuartos adelante (6 m) y otra franja atrás.'},
- {id:6,name:'Cuartos',rule:'Cada franja se parte en cuartos de medidas reales según el programa del tipo. En las viviendas, en departamentos: se entra por la sala y los demás cuartos se abren a ella; el baño queda adentro, del lado del pasillo. Los pisos de arriba repiten el plano; la planta baja tiene el suyo.'},
- {id:7,name:'Puertas y ventanas',rule:'Cada cuarto tiene una puerta al pasillo (o al vecino si no hay pasillo); en un departamento, sólo la sala da al pasillo; la planta baja, la puerta de calle y las vitrinas. Ventanas donde el cuarto toca la calle o el patio, nunca en una medianera.'},
- {id:8,name:'Muebles',rule:'Según el cuarto, contra las paredes: nada delante de una ventana ni de una puerta. Cada mueble se prueba antes de dejarlo: las puertas tienen que seguir conectadas y cada mueble tiene que poder usarse (el costado de la cama, el frente del armario, del inodoro, de la estufa); si un cuarto queda mal, se amuebla de nuevo (hasta 12 veces) y queda el mejor. Lo esencial (cama, inodoro, lavamanos, estufa) va aunque no haya otro lugar. Todo edificio tiene al menos un escritorio con computador; hay cajas para esconder el botín. Las casas del monte, con sus muebles (vivienda.js).'},
- {id:9,name:'Mundo',rule:'Todo junto, como se juega: la ciudad con sus edificios por dentro y la isla con sus caminos, el globo y el parapente. Desde la etapa 1 cada etapa ya muestra la isla: las etapas cuentan lo que suma cada una, afuera y adentro.'},
-];
 
 // ---------- Etapa 2: el uso de cada manzana ----------
 function classify(map){
@@ -179,7 +163,6 @@ const SHOP_NAMES={concesionario:['Autos del Norte','Motores Andinos','Rueda Libr
 // Cada cuarto se amuebla y, si algo quedó mal (una puerta sin conectar, un mueble que no se puede usar, una ventana
 // tapada), se vuelve a intentar con otro azar, hasta 8 veces, y queda el mejor: primero las puertas, después lo que se
 // usa, después las ventanas y, a igual, el que tiene más muebles (2026-10-12).
-const TRIES=12;
 // ---- El catálogo de distribuciones (2026-10-12) ----
 // Los cuartos se repiten mucho (el piso tipo de cada lote se repite en todos sus pisos, y los lotes del mismo tipo y fondo
 // salen iguales): en 4 ciudades, 16.990 cuartos y sólo 885 firmas distintas. La firma es todo lo que mira furnishRoom:
@@ -192,7 +175,6 @@ const TRIES=12;
 export const VARIANTS=3,CAT_TRIES=40,CATALOG=new Map(),CATALOG_MAX=20000;
 // La receta con que se MIDE el mínimo de un programa (2026-10-15, decisión de Miguel: «el cuarto mínimo cuenta todo lo que
 // se le pone»): el programa más todos sus opcionales, como obligatorios (el escritorio, con su computador).
-export const fullRecipe=(k,t)=>[...PROGRAMS[k].recipe,...programExtras(k,t).map(e=>e.slice(0,-1)==='escritorio'?'escritorio!':e.slice(0,-1))];
 
 // ---------- Todo junto ----------
 // Etapas 5 a 8 de un lote: el marco de cada ala, el plano de cada piso, puertas, ventanas y muebles, y todo pasado al plano

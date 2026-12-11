@@ -8,7 +8,7 @@
 import * as THREE from 'three';
 import {ENTREGA} from '../engine/entrega.js';
 import {cierreDeTabique} from '../engine/unidades.js';
-import {facadeStyle,LEGACY,WINDOWS,VIDRIO_PIEZA,VIDRIO_VENTANAL} from '../engine/fachada.js';
+import {facadeStyle,LEGACY,VIDRIO_PIEZA,VIDRIO_VENTANAL} from '../engine/fachada.js';
 import {liftFor} from './sitting3d.js';
 import {OBJETOS,placeParts,RUG_COUNT,kitModel,REEMPLAZOS} from './objetos3d.js';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
@@ -17,9 +17,9 @@ import {texturaDeMuro} from '../engine/fachada-medida.js';
 import {modulosDeFachada,VENTANAL as VENTANAL_PLANO,TERRAZA} from '../engine/fachada-piezas.js';
 import {PUERTA_DOBLE,MARQUESINA,VENTANAL,ESCALINATA,PARED,MURO,PIEZA_ARQUETIPO} from './fachada3d.js';
 import {pendienteEn} from '../engine/techos.js';
-import {ALTURA,COLUMNA,CHOQUE_MUEBLE,CORTINA,AZOTEA,MANSARDA,ESCALERA,esVidriera,PUERTA,PARED_ADENTRO} from '../engine/medidas.js';
+import {ALTURA,COLUMNA,CHOQUE_MUEBLE,AZOTEA,MANSARDA,ESCALERA,PUERTA,PARED_ADENTRO} from '../engine/medidas.js';
 const HOJA_CALLE=PUERTA.calle-2*PUERTA.marco;// (la hoja de la puerta de calle sencilla: la luz libre de su vano, lo que mide el hueco de su marco)
-import {cuartoDeVentana,peliculaCerrada,PELICULA} from '../engine/cortinas.js';
+import {cuartoDeVentana,peliculaCerrada} from '../engine/cortinas.js';
 // (el muro de la puerta doble y del ventanal —piezas propias, una por material de PARED—: el primero de la familia que tiene pieza.
 // 2026-11-24, Miguel: «valida la pared de la puerta: al parecer algunas no cuentan con pared»: la familia metal pedía MI_Trim_Dark,
 // que no está en PARED: la pieza no existía y el módulo quedaba sin muro, sin jambas ni dintel —sólo las hojas—)

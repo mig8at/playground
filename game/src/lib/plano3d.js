@@ -8,7 +8,7 @@ import * as THREE from 'three';
 import {contrato,PLACA} from '../engine/contrato3d.js';
 import {colisiones,indiceColisiones,distForma} from '../engine/colisiones.js';
 import {OBJETOS,placeParts,partsMesh,partsBatched} from './objetos3d.js';
-import {plantInstances,plantBatched} from './nature3d.js';
+import {plantBatched} from './nature3d.js';
 import {hojaDePlacas,COLS,PORLAMINA,AZUL,FONDO} from './placas2d.js';
 import {etiquetar} from './capas3d.js';
 import {dibujarPintura} from './pintura3d.js';

@@ -7,7 +7,6 @@ import {umbralDetalle} from './niebla-detalle.js';
 import {planHouse,houseColor} from '../engine/vivienda.js';
 import {PALETA} from '../engine/medidas.js';
 
-const ESCALA=5;// la del paquete en la isla: una casa queda de 6 a 11 m
 // casas: plan.isla.casas. celdas: las casillas de las mitades (para el jardín). rampaEn(cx, cy): casillas con rampa.
 export function createCasas(plan,{nature=null,nature2=null,rampaEn=null}={}){
  const group=new THREE.Group(),casas=plan?.isla?.casas||[],own=[];

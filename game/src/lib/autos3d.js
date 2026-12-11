@@ -129,7 +129,6 @@ function perfilAbajo(d,seg){const {len:L,alto}=d,F=d.forma,cl=.17,cint=alto*F.ci
  return out;}
 const ruedasZ=d=>d.len*.31;
 // LA CABINA: el trapecio de los vidrios, un poco más angosta que la carrocería.
-function perfilCabina(d){const {len:L,alto}=d,F=d.forma,cint=alto*F.cintura,z=f=>-L/2+f*L;return [[z(F.rw),cint-.01],[z(F.ws),cint-.01],[z(F.rf),alto],[z(F.rb),alto]];}
 
 // UN AUTO EN UN NIVEL: {pintura, fijo, tris}
 const memo=new Map();

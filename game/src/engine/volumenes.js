@@ -8,8 +8,6 @@ import {MURO} from './medidas.js';
 import {cierreDeTabique} from './unidades.js';
 
 // Cuartos sin tabique hacia el pasillo (abiertos) y con tabique de vidrio (copiado de town3d.js; pasará al catálogo).
-export const SIN_TABIQUE=new Set(['abierta','recepcion','lectura','prestamo','comedor']);
-export const TABIQUE_VIDRIO=new Set(['oficina','reuniones','sala_prof','consultorio','enfermeria','secretaria','interrogatorio']);
 const KIND={2:'tabique',1.5:'reja',1:'vidrio'};
 const E=1e-6;
 

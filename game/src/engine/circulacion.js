@@ -3,7 +3,7 @@
    medidas.js CIRCULACION. Se calcula a pedido (no la arma generateBlueprint): la usan el validador, el plano 2D y, después,
    el 3D (el tráfico sigue los carriles; el personaje camina donde la grilla dice).
    Coordenadas del plano: metros, x a la derecha, z (= y del plano) hacia abajo. */
-import {CIRCULACION as C,CALLE,EQUIPAMIENTO as Q} from './medidas.js';
+import {CIRCULACION as C,CALLE} from './medidas.js';
 import {CELL} from './veredas.js';
 import {islaDe,mascaraRebaje} from './isla.js';
 import City from './ciudad.js';
