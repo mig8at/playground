@@ -2,7 +2,7 @@
   "version": 1,
   "title": "Infraestructura: cómo se propone y se aplica un cambio",
   "summary": "Repo infrastructure: PR por rama, un ambiente por PR (development y luego prod), sin plan ni apply local, apply manual desde main, reglas del PR, cómo se publica una ruta en el API Gateway y qué backend elige cada ruta en development.",
-  "reviewedAt": "2026-12-10T22:04:28+00:00",
+  "reviewedAt": "2026-12-11T13:19:17+00:00",
   "sources": [
     {
       "repo": "infrastructure",
@@ -50,8 +50,8 @@
     {
       "repo": "infrastructure",
       "path": "environments/prod/api-gateway/terragrunt.hcl",
-      "commit": "75fac149b42fde3b6de432a1586df8c9b64ce866",
-      "blob": "6837e5bc6dbde18442d5a7e8108bb046a9693ec8",
+      "commit": "a4133abc8b84d293621e58d0b4a84dac5e185434",
+      "blob": "ae5964b829aa502e860d4aca4e7515d862689c33",
       "sections": [
         "publicar-una-ruta-en-el-api-gateway",
         "en-development-cada-ruta-elige-su-backend"

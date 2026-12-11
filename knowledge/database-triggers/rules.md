@@ -32,12 +32,15 @@ Responde quién modificó o borró un registro, cuándo y qué cambió. Hay dos 
 | módulo | histórico | alcance | agrupa por | tablas fuente |
 |---|---|---|---|---|
 | users | `users_audit` | `audit_scope_users` | `record_id` (users.id) | `users` |
-| comercios | `comercios_audit` | `audit_scope_comercios` | `allied_id` | `allieds`, `allied_branches`, `allied_zones`, `allied_flags`, `lenders_by_allied_branches`, `lenders_by_allieds`, `group_rules`, `lender_rules`, `lender_datacredito_rules` |
-| entidades | `entidades_audit` | `audit_scope_entidades` | `lender_id` | `lenders`, `credit_line_by_lenders`, `creditop_x_lender_configuration` |
-| solicitudes | `solicitudes_audit` | `audit_scope_solicitudes` | `user_request_id` | `user_requests`, `user_request_additional_information`, `user_request_documentations`, `beneficiaries_by_allieds` |
+| merchants | `merchants_audit` | `audit_scope_merchants` | `allied_id` | `allieds`, `allied_branches`, `allied_zones`, `allied_flags`, `lenders_by_allied_branches`, `lenders_by_allieds`, `group_rules`, `lender_rules`, `lender_datacredito_rules` |
+| lenders | `lenders_audit` | `audit_scope_lenders` | `lender_id` | `lenders`, `credit_line_by_lenders`, `creditop_x_lender_configuration`, `lender_identity_validation_types`, `payment_methods_by_lender`, `lender_requirements`, `lender_base_rule_groups`, `lender_base_rules`, `lender_rule_scopes`, `lender_users_categories`, `cards` |
+| applications | `applications_audit` | `audit_scope_applications` | `user_request_id` | `user_requests`, `user_request_additional_information`, `user_request_documentations`, `beneficiaries_by_allieds` |
 
-Cada tabla fuente tiene dos triggers, `trg_<tabla>_<módulo>_upd` y `_del` (en `users`, `trg_users_audit_*`). Lo que
-hay que saber para leerla:
+Cada tabla fuente tiene dos triggers, `trg_<tabla>_<módulo>_upd` y `_del` (en `users`, `trg_users_audit_*`; 25 tablas en
+total). En `lenders`, las ocho últimas cubren los apartados de `/lenders/<id>` en backoffice; quedan fuera sus tablas de
+versionado propio (`lender_rules_snapshots`, `lender_rules_changesets`, `creditop_x_quota_events`,
+`creditop_x_revolving_conditions_*`) y las reglas de comercio (`group_rules`, `lender_rules`,
+`lender_datacredito_rules`), que se auditan en `merchants`. Lo que hay que saber para leerla:
 
 - **Sólo UPDATE y DELETE.** El INSERT no se audita: el estado de una fecha pasada se reconstruye hacia atrás, desde la
   fila de hoy aplicando en orden inverso los `old_data` posteriores. Una columna sin eventos nunca cambió.
@@ -84,7 +87,7 @@ Para leerlo con el nombre resuelto:
 SELECT a.audit_id, a.changed_at, a.source_table, a.record_id, a.operation,
        a.changed_by_type, a.app_source, act.full_name AS actor,
        a.changed_fields, a.old_data, a.new_data
-FROM comercios_audit a
+FROM merchants_audit a
 LEFT JOIN users act ON act.id = a.changed_by
 WHERE a.allied_id = <comercio>
 ORDER BY a.audit_id DESC;
@@ -116,7 +119,7 @@ El repo dice lo que debería haber; lo que hay se mide, y **dev y prod no tienen
 ```sql
 SELECT EVENT_OBJECT_TABLE, TRIGGER_NAME, DEFINER, CREATED
 FROM information_schema.TRIGGERS WHERE TRIGGER_SCHEMA = 'creditop' ORDER BY CREATED;
-SELECT * FROM audit_scope_solicitudes;   -- vacía = ese módulo no audita nada
+SELECT * FROM audit_scope_applications;   -- vacía = ese módulo no audita nada
 ```
 
 Con `bin/pg sql --target <t>` corre también en prod, por Redash. El toolkit tiene su propio chequeo
