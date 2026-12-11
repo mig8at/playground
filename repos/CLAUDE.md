@@ -101,16 +101,15 @@ cambia los archivos debajo: antes de mover uno, mirá cuándo se tocó (`git ref
     si la rama nunca se subió; con PR, ese número también abre el PR (Miguel, 2026-12-10). ⚠ Se mide contra `origin/<rama>` y no contra su upstream: una rama sacada con `--track
     origin/main` sigue a main y su «ahead» son sus commits, subidos o no (medido el 2026-12-10 en legacy-application:
     ahead 11, 0 sin subir). A la derecha, la edad de su último commit.
-  - **Su tarea, al lado del PR** (Miguel, 2026-12-10: «al pie del número del PR, la tarea asociada en Jira»;
-    `server/tickets.go`, con su prueba). La clave de Jira sale, en orden, del nombre de la rama (`feat/CORE-654-…`,
-    `core-801`), del título de su PR, o del `jira:` de la tarea del tablero que la declara en `ramas:` (la misma regla
-    que el tablero: subcadena, y `repo:patrón` sólo en ese repo; con varias, el patrón más largo). Sólo los proyectos
-    CORE, CRED y QC (`jiraProjects`), para no tomar «utf-8» por una clave. La etiqueta abre el issue, y al pasar el
-    mouse dice título, estado y de dónde salió la clave. Sin clave no va nada (hubo una etiqueta «tarea N» que abría la
-    tarea en el tablero; Miguel la sacó el 2026-12-11). El
-    título y el estado vienen de Jira de fondo, en una consulta por todas las claves, con 10 min de caché: el escaneo
-    no espera a Jira, y sin respuesta queda la clave sola. `bin/repos show` lo dice en su columna (sin consultar
-    Jira). Medido ese día: de 11 ramas, 2 con clave en el nombre (CORE-654, CORE-801) y 3 más con tarea del tablero.
+  - **El issue de Jira de cada rama** (`server/tickets.go`, con su prueba): la clave sale, en orden, del nombre de la
+    rama (`feat/CORE-654-…`, `core-801`), del título de su PR, o del `jira:` de la tarea del tablero que la declara en
+    `ramas:` (la misma regla que el tablero: subcadena, y `repo:patrón` sólo en ese repo; con varias, el patrón más
+    largo). Sólo los proyectos CORE, CRED y QC (`jiraProjects`), para no tomar «utf-8» por una clave. El título y el
+    estado vienen de Jira de fondo, en una consulta por todas las claves, con 10 min de caché: el escaneo no espera a
+    Jira. **En la lista de ramas no se muestra** (Miguel, 2026-12-11): hubo una etiqueta al lado del PR (el 2026-12-10,
+    «la tarea asociada en Jira»), y una «tarea N» para las ramas sin issue; salieron las dos. Se ve en la pestaña de
+    la barra derecha (abajo) y en la columna de `bin/repos show` (sin consultar Jira). Medido el 2026-12-10: de 11
+    ramas, 2 con clave en el nombre (CORE-654, CORE-801).
   - **La pestaña del issue de Jira, en la barra derecha** (Miguel, 2026-12-11: «al hacer clic en la rama, una pestaña
     con la tarea de Jira y que cargue la descripción»; `src/TicketView.vue`). Si la rama que se mira tiene issue de
     Jira, la banda de la barra derecha pasa a ser dos pestañas: «Cambios» (lo de siempre, con sus acciones) y la del

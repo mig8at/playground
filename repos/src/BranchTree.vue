@@ -17,9 +17,6 @@
       <span class="branch-dot" :class="[isLocal(b) ? 'no-pr' : 'has-pr', prTone(b.pr)]" aria-hidden="true"></span>
       <span class="branch-name mono">{{ b.name }}</span>
       <a v-if="b.pr" class="pr-tag" :href="b.pr.url" target="_blank" rel="noopener" :title="`PR #${b.pr.number} abierto → ${b.pr.base}: ${b.pr.title}`" @click.stop>#{{ b.pr.number }}</a>
-      <!-- Su issue de Jira (Miguel, 2026-12-10: «al pie del número del PR, la tarea asociada en Jira»), que abre Jira.
-           Sin issue no va nada: la etiqueta de la tarea del tablero salió el 2026-12-11. server/tickets.go -->
-      <a v-if="b.jira" class="ticket mono" :href="b.jira.url || null" target="_blank" rel="noopener" :title="jiraTip(b)" @click.stop>{{ b.jira.key }}</a>
       <span v-if="b.gone" class="branch-gone" title="la rama de GitHub ya no existe: casi siempre, se mergeó y se borró">borrada</span>
       <!-- Con PR, el número también lo abre (Miguel, 2026-12-10): lo que falta subir es lo que le falta al PR. -->
       <a v-if="toPush(b) && b.pr" class="pill unpushed" :href="b.pr.url" target="_blank" rel="noopener"
@@ -45,16 +42,6 @@ const toPush = (b) => (b.unpublished ? b.pending : b.unpushed || 0)
 function pushTip(b) {
   return b.unpublished ? `la rama nunca se subió: ${b.pending} ${b.pending === 1 ? 'commit' : 'commits'} sólo en esta Mac`
     : `${b.unpushed} ${b.unpushed === 1 ? 'commit' : 'commits'} sin subir a GitHub`
-}
-
-const FROM = { name: 'del nombre de la rama', pr: 'del título del PR', task: 'de su tarea del tablero' }
-function jiraTip(b) {
-  const j = b.jira
-  const lines = [j.summary ? `${j.key} · ${j.summary}` : j.key]
-  if (j.status) lines.push(`estado: ${j.status}`)
-  lines.push(`la clave sale ${FROM[j.from] || ''}`.trim())
-  if (b.task) lines.push(`tarea: ${b.task.title}`)
-  return lines.join('\n')
 }
 
 function ago(iso) {

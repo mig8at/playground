@@ -164,9 +164,6 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: var(--backgr
 .branch-dot { width: 9px; height: 9px }
 .pr-tag { flex: none; font-family: var(--font-mono); font-size: var(--text-xs); color: var(--status-ok); text-decoration: none }
 a.pr-tag:hover { text-decoration: underline }
-.ticket { flex: none; font-size: var(--text-xs); color: var(--fg-2); text-decoration: none; padding: 0 4px; line-height: 16px;
-  border-radius: var(--radius-sm); box-shadow: inset 0 0 0 1px var(--border) }
-a.ticket:hover { color: var(--foreground); text-decoration: underline }
 a.pill.unpushed { text-decoration: none }
 a.pill.unpushed:hover { text-decoration: underline }
 .branch-into { flex: 0 1 auto; max-width: 45%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--fg-3) }
