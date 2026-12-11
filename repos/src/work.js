@@ -31,15 +31,3 @@ export function repoHealth(repo) {
   if (prs.some((pr) => pr.health === 'bad')) return prs.filter((pr) => pr.health === 'bad')
   return prs.filter((pr) => pr.health === 'attention')
 }
-
-// La tarea del tablero de una rama: su dirección, y abrirla. Dentro de Cockpit se le pide a la carcasa la app del
-// tablero en esa ruta; fuera, otra pestaña.
-const TABLERO = 'http://localhost:5191/'
-const taskRoute = (t) => `#/tareas/${t.slug}`
-export const taskURL = (t) => TABLERO + taskRoute(t)
-export function openTask(e, t) {
-  e.preventDefault()
-  e.stopPropagation()
-  if (window.parent === window) { window.open(taskURL(t), '_blank', 'noopener'); return }
-  try { window.parent.postMessage({ cockpit: true, type: 'open', app: 'tablero', route: taskRoute(t) }, '*') } catch { /* sin Cockpit */ }
-}

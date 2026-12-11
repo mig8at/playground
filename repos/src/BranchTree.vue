@@ -17,10 +17,9 @@
       <span class="branch-dot" :class="[isLocal(b) ? 'no-pr' : 'has-pr', prTone(b.pr)]" aria-hidden="true"></span>
       <span class="branch-name mono">{{ b.name }}</span>
       <a v-if="b.pr" class="pr-tag" :href="b.pr.url" target="_blank" rel="noopener" :title="`PR #${b.pr.number} abierto → ${b.pr.base}: ${b.pr.title}`" @click.stop>#{{ b.pr.number }}</a>
-      <!-- Su tarea (Miguel, 2026-12-10: «al pie del número del PR, la tarea asociada en Jira»): el issue de Jira, que
-           abre Jira; si no hay, la tarea del tablero, que la abre en el tablero. server/tickets.go -->
+      <!-- Su issue de Jira (Miguel, 2026-12-10: «al pie del número del PR, la tarea asociada en Jira»), que abre Jira.
+           Sin issue no va nada: la etiqueta de la tarea del tablero salió el 2026-12-11. server/tickets.go -->
       <a v-if="b.jira" class="ticket mono" :href="b.jira.url || null" target="_blank" rel="noopener" :title="jiraTip(b)" @click.stop>{{ b.jira.key }}</a>
-      <a v-else-if="b.task" class="ticket task" :href="taskURL(b.task)" :title="taskTip(b.task)" @click.stop="openTask($event, b.task)">tarea {{ b.task.id || b.task.slug }}</a>
       <span v-if="b.gone" class="branch-gone" title="la rama de GitHub ya no existe: casi siempre, se mergeó y se borró">borrada</span>
       <!-- Con PR, el número también lo abre (Miguel, 2026-12-10): lo que falta subir es lo que le falta al PR. -->
       <a v-if="toPush(b) && b.pr" class="pill unpushed" :href="b.pr.url" target="_blank" rel="noopener"
@@ -32,7 +31,7 @@
 </template>
 
 <script setup>
-import { openTask, prTone, prWhy, taskURL } from './work.js'
+import { prTone, prWhy } from './work.js'
 
 const props = defineProps({ repo: { type: Object, required: true }, active: { type: String, default: '' } })
 const emit = defineEmits(['pick'])
@@ -57,7 +56,6 @@ function jiraTip(b) {
   if (b.task) lines.push(`tarea: ${b.task.title}`)
   return lines.join('\n')
 }
-const taskTip = (t) => `tarea ${t.id || ''} del tablero: ${t.title}\nsin issue de Jira · abre la tarea`
 
 function ago(iso) {
   const min = Math.round((Date.now() - new Date(iso)) / 60000)

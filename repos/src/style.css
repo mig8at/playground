@@ -166,7 +166,6 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: var(--backgr
 a.pr-tag:hover { text-decoration: underline }
 .ticket { flex: none; font-size: var(--text-xs); color: var(--fg-2); text-decoration: none; padding: 0 4px; line-height: 16px;
   border-radius: var(--radius-sm); box-shadow: inset 0 0 0 1px var(--border) }
-.ticket.task { font-family: inherit }
 a.ticket:hover { color: var(--foreground); text-decoration: underline }
 a.pill.unpushed { text-decoration: none }
 a.pill.unpushed:hover { text-decoration: underline }

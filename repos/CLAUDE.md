@@ -106,8 +106,8 @@ cambia los archivos debajo: antes de mover uno, mirá cuándo se tocó (`git ref
     `core-801`), del título de su PR, o del `jira:` de la tarea del tablero que la declara en `ramas:` (la misma regla
     que el tablero: subcadena, y `repo:patrón` sólo en ese repo; con varias, el patrón más largo). Sólo los proyectos
     CORE, CRED y QC (`jiraProjects`), para no tomar «utf-8» por una clave. La etiqueta abre el issue, y al pasar el
-    mouse dice título, estado y de dónde salió la clave. Sin clave pero con tarea, dice «tarea N» y abre la tarea en el
-    tablero (en Cockpit le pide a la carcasa la app del tablero con `postMessage`; fuera, otra pestaña en :5191). El
+    mouse dice título, estado y de dónde salió la clave. Sin clave no va nada (hubo una etiqueta «tarea N» que abría la
+    tarea en el tablero; Miguel la sacó el 2026-12-11). El
     título y el estado vienen de Jira de fondo, en una consulta por todas las claves, con 10 min de caché: el escaneo
     no espera a Jira, y sin respuesta queda la clave sola. `bin/repos show` lo dice en su columna (sin consultar
     Jira). Medido ese día: de 11 ramas, 2 con clave en el nombre (CORE-654, CORE-801) y 3 más con tarea del tablero.
