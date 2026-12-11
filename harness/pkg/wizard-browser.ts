@@ -561,11 +561,19 @@ export async function advance(page: Page, d: WizardData, sheet = ''): Promise<{ 
     if (!av.ok) {
         const before = page.url();
         const until = Date.now() + 60_000;
+        let reread = 0;
         while (!av.ok && Date.now() < until) {
             await page.waitForTimeout(2_000);
             if (page.url() !== before) return { ok: true, hechos: [...facts, 'esperé el envío en curso: la pantalla avanzó sola'], boton: '(envío en curso)' };
+            /* Y se vuelve a LEER en cada vuelta: un documento que termina de cargar después de la primera lectura (o el
+             * siguiente, si el diálogo los muestra de a uno) crece y el gate de «leído hasta el final» vuelve a cerrarse.
+             * Medido el 2026-12-11 con el contrato del rotativo de Champions Motos en qa (505679): una sola lectura a los
+             * 2,5 s dejó «Firmar» apagado los 60 s siguientes. */
+            const more = await readToEnd(page);
+            if (more) reread += 1;
             av = await clickAdvance(page);
         }
+        if (reread) facts.push(`volví a leer los documentos ${reread} vez/veces mientras esperaba`);
     }
     if (av.ok) return { ok: true, hechos: facts, boton: av.nombre };
     return { ok: false, hechos: facts, candidatos: av.candidatos, motivo: av.motivo, errores: await validationErrors(page).catch(() => []) };

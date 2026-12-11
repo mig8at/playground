@@ -1129,6 +1129,7 @@ async function runBrowser(c: Case, i: number, browser: any): Promise<Result> {
     }
     await page.goto(entry, { waitUntil: 'domcontentloaded', timeout: 90_000 }).catch(() => {});
     let seeded = false;
+    let screenRetries = 0;   // veces que se apretó «Volver a intentar» (abajo, tras un 504 del balanceador)
     let linkSeen = false;
     let lastOne = '';
 
@@ -1446,6 +1447,22 @@ async function runBrowser(c: Case, i: number, browser: any): Promise<Result> {
                     }
                     log(`   ⚠ gate «${GATE}»: el click falló: ${failure}`);
                 }
+            }
+            /* «VOLVER A INTENTAR» DESPUÉS DE UN 504. En qa el balanceador corta a los 60 s (F-180) y el backend sigue: el
+             * 2026-12-11 la confirmación de Champions Motos (505677) tardó ~2 min (un minuto antes de la consulta AML de
+             * TusDatos y otro de la consulta), la pantalla mostró el error con ese botón y el backend la terminó bien a los
+             * 2 min. Es lo que haría el cliente: se espera a que el backend termine y se aprieta, hasta dos veces. Sólo si
+             * ése es el ÚNICO botón: si hay otro de avance, la pantalla no está en el estado de error. */
+            const retryBtn = page.getByRole('button', { name: /^\s*Volver a intentar\s*$/i }).first();
+            if (screenRetries < 2 && !av.motivo && (av.candidatos ?? []).every((b) => /volver a intentar/i.test(b))
+                && await retryBtn.isVisible().catch(() => false) && await retryBtn.isEnabled().catch(() => false)) {
+                screenRetries++;
+                const sn = r.ur ? await one<{ st: number }>('SELECT user_request_status_id st FROM user_requests WHERE id=?', [r.ur]).catch(() => null) : null;
+                log(`   ↻ ${sheet}: la pantalla sólo ofrece «Volver a intentar» (BD en estado ${sn?.st ?? '—'}): espero 45 s a que el backend termine y lo aprieto (${screenRetries}/2)`);
+                await page.waitForTimeout(45_000);
+                await retryBtn.click({ timeout: 10_000 }).catch(() => {});
+                await waitForChange(page, before, 90_000);
+                continue;
             }
             // Un click que falló NO es «sin botón habilitado»: el botón estaba y era el correcto.
             // Decirlo distinto es la diferencia entre depurar el harness y depurar el producto.
