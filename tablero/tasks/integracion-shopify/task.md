@@ -60,13 +60,13 @@ correo: [shopify]
       (reemplaza a `fxemwD2Zvlw`). Se hace al reenviar, con Jarvis. Termina con el enlace nuevo guardado en la publicación.
 - [x] Escribir la respuesta corta a cada hallazgo para el hilo de App Review: `artifacts/app-review-reply-2026-12-11.md`
       (en inglés, con los cuatro flujos probados). Se pega al reenviar, donde el formulario deje una nota.
-- [ ] Volver a enviar la app a revisión desde el 2026-12-12, cuando estén los tres de arriba: Partner Dashboard → Distribución de la aplicación → Creditop →
-      «Ir a los detalles de la revisión» → enviar. Lo previo ya está: la v0.0.3 en producción (webhooks sin 500 con el token
-      vencido, aviso de moneda, log del token), la lista de IPs aplicada (3.18.209.160), las pruebas en producción del
-      2026-12-11 y las instrucciones cortas guardadas en «Instruction notes» con la contraseña de la tienda y el token (2397/2800).
-      El correo a Danny ya salió. Se reenvía con Jarvis el 12: Miguel hace la verificación de Cloudflare y elige la cuenta si
-      lo pide, y confirma antes del clic de enviar. Termina con la página de revisión en «Enviado» otra vez.
-      Depende de: Miguel — su confirmación para enviar.
+- [ ] Volver a enviar la app a revisión el 2026-12-12, con Jarvis: Partner Dashboard → Distribución de la aplicación →
+      Creditop → la publicación en inglés: cambiar «Screencast URL» a `https://youtu.be/giqq_ADAAU4` y guardar; después
+      «Ir a los detalles de la revisión», pegar la respuesta de `artifacts/app-review-reply-2026-12-11.md` donde el
+      formulario deje una nota para los revisores, y enviar. Lo previo está todo: la v0.0.3 en producción, la lista de IPs,
+      los cuatro flujos probados el 2026-12-11 en COP y modo de prueba, las instrucciones cortas guardadas (2397/2800) y el
+      screencast nuevo. Miguel hace la verificación de Cloudflare y elige la cuenta si lo pide, y confirma antes del clic
+      de enviar. Termina con la página de revisión en «Enviado» otra vez. Depende de: Miguel — su confirmación para enviar.
 - [ ] Vigilar el 2026-12-13 que la configuración de `creditop-dev-store` siga conectada a `e1a675cc3`: la desinstalación del
       2026-12-11 puede disparar `shop/redact` a las 48 h aunque la app se reinstaló. Termina con la app abriendo «Conectada a
       la sucursal e1a675cc3» después del 13 (si se borró, volver a conectarla antes de que el revisor la use).
