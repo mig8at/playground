@@ -116,4 +116,4 @@ export function crearBaldosas(X){
  const info=(id,f,i,j)=>{const w=porNum.get(id),B=w?.b[f];if(!B)return null;const v=B.vs[j*B.ni+i]||'',k=v?clave(w,f,i,j):null;return {v,k,cargada:!!k&&lugares.has(k),pedida:!!k&&pidiendo.has(k),vieja:w.viejas.get(f+':'+(j*B.ni+i))??null};};
  // (para medir: volver a contar desde ahora el «asentado»)
  const reiniciar=()=>{E.t0=performance.now();E.asentado=null;E.asentadoCerca=null;E.conAlgo=null;E.pedidasAntes=E.pedidas;E.bytesAntes=E.bytes;};
- return {update,estado:E,reiniciar,aviso,info,BALDOSAS_J};}
+ return {update,estado:E,reiniciar,aviso,info,BALDOSAS_J,get lado(){return I?.lado||lado;}};}

@@ -56,7 +56,20 @@ function laminaDe(w,parte){const L=lienzoDe(w),F=marcoDe(w),an=L.cols*L.px,al=L.
  if(w.clase==='interior'){malla.material.emissive=new THREE.Color('#ffffff');malla.material.emissiveMap=tex;malla.material.emissiveIntensity=.45;}
  const rej=baldosaDe().clone();rej.repeat.set(L.cols/POR,L.rows/POR);/* (la cuadrícula, por celdas de 5 cm —con el píxel de 1 cm, una raya por píxel era puro ruido—) */rej.needsUpdate=true;
  const grilla=new THREE.Mesh(geo,new THREE.MeshBasicMaterial({map:rej,alphaMap:mascara,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-4,polygonOffsetUnits:-4}));grilla.position.copy(pos);grilla.quaternion.copy(q);grilla.renderOrder=3;grilla.name='obra-grilla';
- return {w,parte,L,F,datos,tex,mascara,rej,geo,malla,grilla};}
+ const bald=baldosasDe(w,L,geo,pos,q,mascara);
+ return {w,parte,L,F,datos,tex,mascara,rej,geo,malla,grilla,bald};}
+// (LAS BALDOSAS —2026-12-10, Miguel: «en la grilla verde muestra el pixelito, pero podría haber una grilla más grande con líneas rojas que
+// especifiquen que ahí van las baldosas»—: dónde corta el servidor la piel de la fachada —servidor/pieles.mjs, cuadros de BALDOSAS.lado
+// píxeles desde la esquina de arriba a la izquierda de la PIEZA, la fachada entera—, que es lo que viaja a quien mira cuando cambia. Va con la
+// cuadrícula. X.enPieza —views/demo/pintar.js— dice dónde cae la pared en su pieza; una pared de cuarto no va en baldosas: sin líneas.
+// La imagen, a un cuarto —una línea de 4 cm—)
+const BALDOSA_LINEA={escala:4,color:'rgba(255,64,64,.9)'};
+function baldosasDe(w,L,geo,pos,q,mascara){const u=X.enPieza?.(w),B=X.ladoBaldosa?.()||128;if(!u)return null;const k=BALDOSA_LINEA.escala,W=Math.max(1,Math.ceil(L.cols/k)),H=Math.max(1,Math.ceil(L.rows/k)),cv=document.createElement('canvas');cv.width=W;cv.height=H;
+ const x=cv.getContext('2d');x.fillStyle=BALDOSA_LINEA.color;let hay=0;
+ for(let c=(B-u.c0%B)%B;c<=L.cols;c+=B){x.fillRect(Math.min(W-1,Math.round(c/k)),0,1,H);hay++;}
+ for(let f=(B-u.f0%B)%B;f<=L.rows;f+=B){x.fillRect(0,Math.min(H-1,Math.round(f/k)),W,1);hay++;}
+ if(!hay)return null;const t=new THREE.CanvasTexture(cv);t.magFilter=THREE.NearestFilter;t.colorSpace=THREE.SRGBColorSpace;
+ const m=new THREE.Mesh(geo,new THREE.MeshBasicMaterial({map:t,alphaMap:mascara,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-5,polygonOffsetUnits:-5})/* (como la cuadrícula: no cruza ventanas ni puertas) */);m.position.copy(pos);m.quaternion.copy(q);m.renderOrder=3;m.name='obra-baldosas';m.userData.lineas=hay;return m;}
 const idx=(l,c,f)=>(l.parte.f0+f)*en.Z.cols+l.parte.c0+c;
 function texel(l,c,f){const k=en.g.d[idx(l,c,f)],i=((l.L.rows-1-f)*l.L.cols+c)*4,rgb=k?RGB[k]:null,d=l.datos;if(rgb){d[i]=rgb[0];d[i+1]=rgb[1];d[i+2]=rgb[2];d[i+3]=255;}else d[i]=d[i+1]=d[i+2]=d[i+3]=0;}
 function refrescar(){if(!en)return;for(const l of en.laminas){for(let f=0;f<l.L.rows;f++)for(let c=0;c<l.L.cols;c++)texel(l,c,f);l.tex.needsUpdate=true;}contar();}
@@ -71,7 +84,7 @@ function abrir(q,ws){const E=X.editor.value;if(!E||en)return false;
  paleta.value=(E.pal||GRAFITI.paleta).slice();RGB=aRGB(paleta.value);if(pincel.value>=paleta.value.length)pincel.value=1;
  const porN=new Map(ws.map(w=>[w.numero,w])),g={cols:E.Z.cols,rows:E.Z.rows,d:new Uint8Array(E.Z.cols*E.Z.rows)};if(E.inicial?.d?.length===g.d.length)g.d.set(E.inicial.d);
  en={Z:E.Z,g,ws:[],laminas:[],porNumero:new Map(),grupo:new THREE.Group(),pila:[],futuro:[],centro:{x:X.orbita.cx,y:X.orbita.cy,z:X.orbita.cz},dist0:X.orbita.dist,sucio:false};en.grupo.name='obra';
- for(const p of E.Z.partes){const w=porN.get(p.numero);if(!w)continue;const l=laminaDe(w,p);en.laminas.push(l);en.porNumero.set(w.numero,l);en.ws.push(w);en.grupo.add(l.malla,l.grilla);}
+ for(const p of E.Z.partes){const w=porN.get(p.numero);if(!w)continue;const l=laminaDe(w,p);en.laminas.push(l);en.porNumero.set(w.numero,l);en.ws.push(w);en.grupo.add(l.malla,l.grilla);if(l.bald)en.grupo.add(l.bald);}
  // (el píxel señalado: un cuadro blanco del grueso del pincel)
  en.cursor=new THREE.Mesh(new THREE.PlaneGeometry(1,1),new THREE.MeshBasicMaterial({color:'#ffffff',transparent:true,opacity:.7,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-6,polygonOffsetUnits:-6}));en.cursor.renderOrder=4;en.cursor.visible=false;en.grupo.add(en.cursor);
  {const borde=new THREE.LineSegments(new THREE.EdgesGeometry(en.cursor.geometry),new THREE.LineBasicMaterial({color:'#000000',transparent:true,opacity:.55,depthWrite:false}));borde.renderOrder=5;en.cursor.add(borde);}/* (el borde: el puntico se ve también sobre su mismo color) */
@@ -115,9 +128,9 @@ function cambiarColor(i,hex){hex=String(hex||'').toLowerCase();if(!(i>0&&i<palet
 function quitarColor(i){if(!en||!(i>0&&i<paleta.value.length)||paleta.value.length<=2)return {ok:false};const d=en.g.d;for(let k=0;k<d.length;k++)if(d[k]===i)return {ok:false,razon:'Ese color está pintado en el mural: bórralo primero o cámbialo por otro.'};
  for(let k=0;k<d.length;k++)if(d[k]>i)d[k]--;/* (los de después se corren uno) */en.pila=[];en.futuro=[];/* (deshacer traería números de la paleta vieja) */const p=paleta.value.filter((_,k)=>k!==i);if(pincel.value>=i)pincel.value=Math.max(1,pincel.value-1);ponerPaleta(p);return {ok:true};}
 const usado=i=>{if(!en)return false;const d=en.g.d;for(let k=0;k<d.length;k++)if(d[k]===i)return true;return false;};
-function verGrilla(v=!obra.value.grilla){if(!en)return;obra.value.grilla=v;for(const l of en.laminas)l.grilla.visible=v;}
+function verGrilla(v=!obra.value.grilla){if(!en)return;obra.value.grilla=v;for(const l of en.laminas){l.grilla.visible=v;if(l.bald)l.bald.visible=v;}}
 // (cerrar: se llevan las láminas, vuelve lo proyectado y se sale del estudio a caminar)
-function cerrar(){if(!en)return;clearTimeout(reloj);const E=en;en=null;pintando=false;trazo=null;E.grupo.parent?.remove(E.grupo);for(const l of E.laminas){l.tex.dispose();l.mascara.dispose();l.rej.dispose();l.geo.dispose();l.malla.material.dispose();l.grilla.material.dispose();}E.cursor.geometry.dispose();E.cursor.material.dispose();for(const c of E.cursor.children){c.geometry.dispose();c.material.dispose();}
+function cerrar(){if(!en)return;clearTimeout(reloj);const E=en;en=null;pintando=false;trazo=null;E.grupo.parent?.remove(E.grupo);for(const l of E.laminas){l.tex.dispose();l.mascara.dispose();l.rej.dispose();l.geo.dispose();l.malla.material.dispose();l.grilla.material.dispose();if(l.bald){l.bald.material.map.dispose();l.bald.material.dispose();}}E.cursor.geometry.dispose();E.cursor.material.dispose();for(const c of E.cursor.children){c.geometry.dispose();c.material.dispose();}
  X.recuadro?.setOcultas(null);obra.value=null;X.correrVista?.();X.renderer.domElement.style.cursor='';X.setPintando(false);if(X.edificio.value)X.salirEdificio();}
 async function listo(){if(!en)return;const g=en.g,t=obra.value?.titulo;clearTimeout(reloj);await X.salirEditor(g,t);cerrar();}
 async function publicar(){if(!en)return;clearTimeout(reloj);await X.publicarEditor(en.g,obra.value?.titulo);if(!X.editor.value)cerrar();else if(obra.value)obra.value.estado=X.editor.value.estado;}
