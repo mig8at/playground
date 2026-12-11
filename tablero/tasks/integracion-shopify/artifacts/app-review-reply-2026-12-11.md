@@ -33,7 +33,7 @@ Result: the dedicated test branch code and token in the instructions were verifi
 3) Webhooks (app/uninstalled and compliance) returned 500
 Cause: when a store uninstalled the app after its access token had expired (tokens expire every hour), the token refresh failed before the webhook was handled.
 Change: if the refresh fails, the app verifies the webhook HMAC signature itself and processes the webhook without a session.
-Result: uninstalling more than one hour after the last token refresh now returns 200; a webhook with a forged signature returns 401.
+Result: uninstalling more than one hour after the last token refresh now returns 200 in production; in our development environment, a webhook with a forged signature returns 401.
 
 4) IP allowlist
 Change: the app's IP allowlist is configured in the Dev Dashboard with our production egress IP. The test store shows no pending issues for the app, and reinstalling with the allowlist in place worked.
