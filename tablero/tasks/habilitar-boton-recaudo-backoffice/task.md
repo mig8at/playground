@@ -5,7 +5,7 @@ stage: evaluation
 created: "2026-12-10T10:02:14-05:00"
 knowledge: [creditopx-payment-application, admin-panel]
 jira: []
-ramas: legacy-backend:branch-payment-registration, legacy-backend:branch-payment-registration-lab, frontend-monorepo:branch-payment-registration, frontend-monorepo:branch-payment-registration-lab, frontend-monorepo:branch-payment-registration-help-text, legacy-application:branch-payment-registration, legacy-application:pullman-payment-method-required
+ramas: legacy-backend:branch-payment-registration, legacy-backend:branch-payment-registration-lab, frontend-monorepo:branch-payment-registration, frontend-monorepo:branch-payment-registration-lab, frontend-monorepo:branch-payment-registration-help-text, legacy-application:branch-payment-registration, legacy-application:pullman-payment-method-required, legacy-application:pullman-method-before-confirm
 jira_title: "Habilitar el botón de recaudo desde el backoffice"
 ---
 
@@ -52,10 +52,11 @@ jira_title: "Habilitar el botón de recaudo desde el backoffice"
   crédito 505634 (vendido en la 2192, prendida) dejó de mostrar «Registrar Pago» a un usuario que cobra en la 390;
   prendida otra vez, vuelve (ver la pila y las capturas `dev-*.png` en artifacts).
 - [ ] Terminar el plan de prueba de [artifacts/duncan-test-plan.md](artifacts/duncan-test-plan.md): casos 1 a 5 en dev
-  el 2026-12-11. El 7 (registrar un pago con todo prendido) falló con un error viejo, no de esta tarea: en un crédito
-  de CrediPullman el diálogo dejaba seguir sin el método de pago de Pullman y el servidor reventaba. Arreglo:
-  [#440](https://github.com/Creditop-SAS/legacy-application/pull/440) a `develop`. Termina cuando se mergea y Duncan
-  repite el 7 (o se corre con un crédito que no sea de Pullman).
+  el 2026-12-11. El 7 (registrar un pago con todo prendido) tropezó con dos errores viejos del pago de CrediPullman, no
+  de esta tarea: [#440](https://github.com/Creditop-SAS/legacy-application/pull/440) (mergeado) cambió la página de error
+  por un aviso, y [#441](https://github.com/Creditop-SAS/legacy-application/pull/441) (abierto, a `develop`) pide el
+  método y la tienda antes de confirmar, para que las cuentas sin código también puedan. Termina cuando el #441 llega a dev
+  y Duncan repite el 7 con su cuenta de administrador (sin código).
 - [ ] Llevar a `knowledge/` cómo se decide si un comercio ve «Registrar pago» (permiso, lista de comercios,
   `enable_collection`): hoy ningún tema lo cuenta.
 
@@ -259,6 +260,7 @@ Las mediciones están en la pila de la tarea.
 | frontend-monorepo | [#1723](https://github.com/Creditop-SAS/frontend-monorepo/pull/1723) | mergeado a `lab` | la tarjeta «Pagos en caja» en la ficha del punto de venta y en la de la tienda en línea |
 | legacy-application | [#434](https://github.com/Creditop-SAS/legacy-application/pull/434) | mergeado a `develop` | el portal del comercio lee la columna de la sede de quien cobra: en 0, esconde «Registrar pago» y rechaza el registro |
 | legacy-application | [#438](https://github.com/Creditop-SAS/legacy-application/pull/438) | mergeado a `develop` | el admin (detalle, listado, registro) y el cupo rotativo también respetan el punto de venta |
+| legacy-application | [#441](https://github.com/Creditop-SAS/legacy-application/pull/441) | abierto, a `develop` | CrediPullman pide método y tienda antes de confirmar, con o sin código |
 | legacy-application | [#440](https://github.com/Creditop-SAS/legacy-application/pull/440) | mergeado a `develop` | arreglo aparte: el pago de CrediPullman exige el método de pago en vez de reventar |
 | frontend-monorepo | [#1730](https://github.com/Creditop-SAS/frontend-monorepo/pull/1730) | mergeado a `lab` | el texto de ayuda del interruptor: manda la sede donde se cobra |
 
