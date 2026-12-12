@@ -68,9 +68,15 @@ var (
 		"git status": true, "git log": true, "git diff": true, "git show": true, "git grep": true, "cut": true, "sort": true}
 	secrets = []*regexp.Regexp{
 		regexp.MustCompile(`\b(glc_|ghp_|gho_|github_pat_|xox[abp]-|sk-|AKIA)[A-Za-z0-9_\-]{8,}`),
-		regexp.MustCompile(`(?i)\b(password|passwd|token|secret|api[_-]?key)=\S+`),
+		// también con prefijo: `JARVIS_TOKEN=…`, `REDASH_API_KEY=…` (el `\b` de antes no veía el `_`)
+		regexp.MustCompile(`(?i)\b\w*(password|passwd|token|secret|api[_-]?key|credential)\w*=\S+`),
 		regexp.MustCompile(`(?i)Bearer\s+\S+`),
 	}
+	// tokenLike: una palabra que no tiene forma de ruta ni de nombre: larga y mezclada. Lo que trae un comando así
+	// casi siempre es una llave pegada a mano (`printf '%s' '<llave>' | shasum`, 2026-12-12), que ningún prefijo
+	// conocido atrapa. Se mira cada palabra: ≥ 12 caracteres con mayúscula, minúscula y dígito, o ≥ 32 hexadecimales.
+	tokenLike = regexp.MustCompile(`[A-Za-z0-9_+-]{12,}`)
+	longHex   = regexp.MustCompile(`^[A-Fa-f0-9]{32,}$`)
 	// noise son los programas que no son herramientas: armar el comando, no usarlo.
 	noise = map[string]bool{"cd": true, "echo": true, "printf": true, "sleep": true, "true": true, "false": true,
 		"do": true, "done": true, "then": true, "else": true, "fi": true, "for": true, "while": true, "if": true,
@@ -79,7 +85,8 @@ var (
 	makeFlagsWithValue = map[string]bool{"-C": true, "-f": true, "-j": true, "-I": true, "-o": true, "-W": true}
 )
 
-// Redact corta el comando y le saca lo que parezca una credencial.
+// Redact corta el comando y le saca lo que parezca una credencial. Se aplica al leer la transcripción y otra vez
+// al mostrar un ejemplo (lo guardado en la caché pudo leerse con reglas más flojas).
 func Redact(cmd string, max int) string {
 	for _, re := range secrets {
 		cmd = re.ReplaceAllStringFunc(cmd, func(m string) string {
@@ -89,11 +96,58 @@ func Redact(cmd string, max int) string {
 			return "‹secreto›"
 		})
 	}
+	cmd = tokenLike.ReplaceAllStringFunc(cmd, func(m string) string {
+		if looksSecret(m) {
+			return "‹secreto›"
+		}
+		return m
+	})
 	cmd = strings.Join(strings.Fields(cmd), " ")
 	if r := []rune(cmd); len(r) > max {
 		cmd = string(r[:max]) + "…"
 	}
 	return cmd
+}
+
+// looksSecret: una palabra larga que mezcla mayúsculas, minúsculas y dígitos, o un hexadecimal largo (una llave,
+// un hash). Un nombre (`harness-walk-wizard`, `TestNowBrief`, `2026-12-12`) no mezcla las tres.
+func looksSecret(w string) bool {
+	if longHex.MatchString(w) {
+		return true
+	}
+	var upper, lower, digit bool
+	for _, r := range w {
+		switch {
+		case r >= 'A' && r <= 'Z':
+			upper = true
+		case r >= 'a' && r <= 'z':
+			lower = true
+		case r >= '0' && r <= '9':
+			digit = true
+		}
+	}
+	return upper && lower && digit
+}
+
+// repoBin: el programa es un CLI de `bin/` de my-tools (`bin/sentinel`, `./bin/correo`, `…/my-tools/bin/bo`), no
+// uno del sistema (`/usr/bin/env`) ni el de otra carpeta (`harness/bin/…`, `sentinel/bin/sentinel -install`).
+var repoBin = regexp.MustCompile(`^(\./)?bin/[a-z][a-z0-9-]*$|/my-tools/bin/[a-z][a-z0-9-]*$`)
+
+// subcommand: el primer argumento, si tiene forma de subcomando (`now`, `latest`); un archivo o una opción no.
+var subcommand = regexp.MustCompile(`^[a-z][a-z0-9-]*$`)
+
+// BinKey: la clave de una llamada a un CLI de `bin/`: `bin/sentinel now`, o `bin/point` si lo que sigue no es un
+// subcomando. `bin/pg` sigue como `pg <sub>` (la clave de siempre de los conectores). La usan BashKeys y el
+// Makefile (los targets que sólo llaman a un `bin/`), así que las dos dicen lo mismo.
+func BinKey(prog, sub string) string {
+	name := "bin/" + prog
+	if prog == "pg" {
+		name = "pg"
+	}
+	if !subcommand.MatchString(sub) {
+		return name
+	}
+	return name + " " + sub
 }
 
 // BashKeys: las herramientas que usa un comando de Bash, tramo por tramo, con el MISMO parser que los hooks.
@@ -126,6 +180,10 @@ func BashKeys(cmd string) []string {
 		case "pg":
 			if sub := firstWord(toks[1:]); sub != "" {
 				key = "pg " + sub
+			}
+		default:
+			if repoBin.MatchString(toks[0]) {
+				key = BinKey(prog, firstWord(toks[1:]))
 			}
 		}
 		if !seen[key] {

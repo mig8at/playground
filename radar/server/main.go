@@ -125,6 +125,7 @@ func printView(w io.Writer, v any) {
 	switch x := v.(type) {
 	case scan.Usage:
 		printCounts(w, "targets de make", x.Make, 25)
+		printCounts(w, "CLI de bin/ (bin/pg va en conectores)", x.Bin, 25)
 		printCounts(w, "skills cargadas", x.Skills, 20)
 		printCounts(w, "subagentes", x.Agents, 10)
 		printCounts(w, "conectores (pg) y MCP", x.Other, 15)
@@ -139,6 +140,9 @@ func printView(w io.Writer, v any) {
 		printCounts(w, "se siguieron invocando DESPUÉS de salir del Makefile", x.UsedAfterRemoval, 20)
 		printCounts(w, "invocados sin haber existido nunca en el Makefile de la raíz", x.NeverExisted, 20)
 		printCounts(w, "nombres viejos que se siguen usando", x.OldNames, 20)
+		if len(x.UsedViaBin) > 0 {
+			fmt.Fprintf(w, "── targets que se usan por su CLI de bin/, no por make: %d\n   %s\n\n", len(x.UsedViaBin), strings.Join(x.UsedViaBin, " · "))
+		}
 		fmt.Fprintf(w, "── targets documentados sin ninguna llamada en el período: %d (una señal, no un veredicto;\n"+
 			"   los que abre Miguel —tablero, panel, visor— no pasan por el agente)\n", len(x.UnusedTargets))
 		for _, u := range x.UnusedTargets {
@@ -153,7 +157,7 @@ func printView(w io.Writer, v any) {
 		for _, c := range x.Calls {
 			what := strings.Join(c.Keys, " · ")
 			if c.Command != "" {
-				what = c.Command
+				what = scan.Redact(c.Command, 160)
 			}
 			line := fmt.Sprintf(" %s %s  %-6s %s", marks[c.Outcome], c.Time.Local().Format("15:04"), c.Tool, what)
 			if c.Hook != "" {
