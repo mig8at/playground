@@ -61,8 +61,8 @@ un agente para que resuma: **de `now`, `bin/sentinel now --json --brief`** (o `-
 - **`now --brief`** (2026-12-12): el `--json` entero de `now` pesa ~163 KB (~40 mil tokens), casi todo curvas: cada señal
   trae sus series del día (`today`, `normal`, `normalLow`, `normalHigh`, `samples`) y cada servicio sus dos señales
   enteras (`apps` 48 KB, `following` 26 KB). El breve (~14 KB) es lo que dice el texto, con las cifras: por señal su
-  clave (`signal`, para seguir con `signal`, `cases` o `why`), `kind` (entidad `lender` o comercio `merchant`, que en el
-  texto de «Lo que seguís» no se distinguen), estado, porqué, ventana, lo de ahora y lo normal (sólo en las de conteo: en
+  clave (`signal`, para seguir con `signal`, `cases` o `why`), `kind` (entidad `lender` o comercio `merchant`; en el
+  texto de «Lo que seguís», «(entidad)» o «(comercio)» al lado del nombre), estado, porqué, ventana, lo de ahora y lo normal (sólo en las de conteo: en
   las de tasa el porcentaje va en `why`), la plata en juego, el cambio de nivel, el silencio y el porqué del modelo; por
   servicio, una línea (versión, si el despliegue falló, errores y líneas contra lo normal). `--json` sigue entero y igual,
   para quien quiera las curvas. Medido ese día: 163.561 → 14.020 bytes (el texto, 5,3 KB).
@@ -98,8 +98,9 @@ son la fuente: el resumen se puede volver a armar para cualquier día guardado.
 - **No poda.** Se leen los últimos 28 días (`historyDays`, en `server/stats.go`; se cambia en `rules.json`), pero
   ningún código borra los archivos de días anteriores: el 2026-12-12 había 60, desde el 2026-10-14 (28 MB toda
   `sentinel/.data`, con los resúmenes, los informes y los dictámenes).
-- **Cada pasada (5 min) vuelve a pedir sólo las últimas 3 horas** y las reemplaza: una solicitud cambia de estado
-  horas después de entrar, y reemplazar (no sumar) evita contar dos veces.
+- **Cada pasada (5 min) vuelve a pedir las últimas 3 horas**, o desde donde llegó lo guardado (`reach`) si eso es
+  antes (§«De fondo»: sin huecos), y las reemplaza: una solicitud cambia de estado horas después de entrar, y
+  reemplazar (no sumar) evita contar dos veces (`pass`, en `server/main.go`).
 
 ## De fondo: mide aunque nada esté abierto
 
@@ -111,8 +112,8 @@ Su salida queda en `~/Library/Logs/sentinel.log`.
 
 - **Dos APIs no se pisan.** Si el puerto 5211 ya lo tiene otra de Sentinel (la de Cockpit, por `make sentinel`), la que
   llega después espera y toma el relevo cuando se suelta. Sólo la que escucha lee producción y escribe lo guardado.
-- **Sin huecos.** Cada pasada pide desde donde llegó lo guardado (`reach`), no sólo las últimas 3 horas: el Mac dormido
-  o la VPN de producción caída dejan un hueco que la pasada siguiente llena entero.
+- **Sin huecos.** Si lo guardado (`reach`) llega hasta antes de las últimas 3 horas, la pasada pide desde ahí: el Mac
+  dormido o la VPN de producción caída dejan un hueco que la pasada siguiente llena entero.
 - **Al abrir hay datos de entrada.** La última vista se guarda en `sentinel/.data/last.json`; al arrancar la API la
   sirve marcada `stale` («lo guardado de las HH:MM; leyendo lo de ahora…») hasta que termina la primera pasada.
 
@@ -335,7 +336,8 @@ por la web de AI Studio por defecto desde el 2026-11-24, o el elegido en Cockpit
 
 - **El dictamen**: de lunes a viernes, en la primera pasada desde las 7:30 (`maybeVerdict`, dentro de la API de fondo:
   no hace falta otro agendado), 🟢/🟡/🔴 con lo que hay que mirar ya, lo de echarle ojo, el ruido conocido y los
-  despliegues. Lee lo mismo que `bin/sentinel now` y `bin/sentinel day` de ayer y de hoy. Queda en
+  despliegues. Lee lo mismo que `bin/sentinel now` y `bin/sentinel day` de ayer y de hoy, más la clave de cada señal
+  (`signalKeys`): sin ella sugería `bin/sentinel signal reject:<id>`, un comando que no se puede correr. Queda en
   `.data/verdicts/<día>.md`, arriba de «Para mirar» en la interfaz (la primera línea a la vista, el resto plegado), y
   con un aviso (con sonido si es 🔴). Un intento fallido se reintenta a los 30 min.
 - **El porqué de una alerta**: cuando una señal pasa a alerta y se avisa, una pregunta aparte con esa señal hora por
@@ -483,8 +485,7 @@ que marcó Sentinel. Opciones: `-plain` (sin la covariable de fines de semana y 
   timestral` (Timestral-5M) vuelve a bajarlo de Hugging Face con el mismo venv; `-forecaster chronos` (Chronos-2) y
   `-forecaster chronos3` (Chronos-3) piden volver a armar su venv (`~/.cache/my-tools/chronos/venv` con
   `chronos-forecasting`; `~/.cache/my-tools/chronos3/.venv` con `chronos-forecasting` 3.0).
-- ⚠ El nombre del flag (`-chronos N`), su ayuda («Chronos-2 en modo sombra») y el comentario de arriba de `forecast.go`
-  son de cuando Chronos-2 era el único: hoy corre el que diga `-forecaster`.
+- ⚠ El nombre del flag (`-chronos N`) es de cuando Chronos-2 era el único: hoy corre el que diga `-forecaster`.
 - **Sólo señales de CONTEO** (solicitudes, errores, líneas): las de tasa se evalúan como proporción. Con los mismos pisos
   de magnitud que las reglas. Las bandas, iguales para todos los modelos: alerta fuera de 1–99 %, «para mirar» fuera de
   5–95 % (`chronosQuantiles`).

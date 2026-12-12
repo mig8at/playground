@@ -55,3 +55,27 @@ func TestVerdictNoteSaysWhichDay(t *testing.T) {
 		t.Fatalf("un hábil sin dictamen: %q", n)
 	}
 }
+
+// En «Lo que seguís» una entidad y un comercio con el mismo nombre se distinguen por el rótulo.
+func TestNowTextLabelsFollowedKind(t *testing.T) {
+	r := &NowReport{All: Subject{State: "ok"}, Following: []Subject{
+		{Signal: "lender:9", Kind: "lender", Name: "CREDIMOVIL", State: "ok", Why: "0 en 24 horas"},
+		{Signal: "merchant:9", Kind: "merchant", Name: "CREDIMOVIL", State: "ok", Why: "0 en 6 horas"},
+	}}
+	out := r.Text()
+	if !strings.Contains(out, "CREDIMOVIL (entidad) —") || !strings.Contains(out, "CREDIMOVIL (comercio) —") {
+		t.Fatalf("sin rótulo: %s", out)
+	}
+}
+
+// El dictamen recibe la clave de cada señal, para que el comando que sugiere se pueda correr (no `reject:<id>`).
+func TestVerdictPromptCarriesSignalKeys(t *testing.T) {
+	x := Subject{Signal: "reject:52", Kind: "reject", Name: "Motai X · rechazo", State: "warn"}
+	out := signalKeys(&NowReport{Attention: []Subject{x}, Following: []Subject{x}})
+	if strings.Count(out, "`reject:52`") != 1 || !strings.Contains(out, "Motai X · rechazo") {
+		t.Fatalf("la tabla de claves: %q", out)
+	}
+	if signalKeys(&NowReport{}) != "" {
+		t.Fatal("sin señales no va la sección")
+	}
+}

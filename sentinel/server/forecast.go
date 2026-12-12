@@ -1,9 +1,10 @@
 package main
 
-// Chronos-2 en modo sombra: un modelo de pronóstico de series (amazon/chronos-2, Apache 2.0) que corre en la Mac y
-// dice, para cada hora, el rango en que debería caer cada señal según sus últimas cuatro semanas. NO decide nada:
-// `-chronos N` compara, hora por hora de los últimos N días, lo que habría marcado Chronos contra lo que marcó
-// Sentinel con sus reglas, para ver cómo se comporta antes de que cambie algo (Miguel, 2026-11-18).
+// El pronóstico en modo sombra: un modelo de pronóstico de series que corre en la Mac y dice, para cada hora, el rango
+// en que debería caer cada señal según sus últimas cuatro semanas. Por defecto Timestral-209M (`active`, desde el
+// 2026-12-10); antes Timestral-5M y, al principio, Chronos-2 (amazon/chronos-2), de ahí el nombre del flag y de las
+// funciones. NO decide nada: `-chronos N` compara, hora por hora de los últimos N días, lo que habría marcado el modelo
+// contra lo que marcó Sentinel con sus reglas, para ver cómo se comporta antes de que cambie algo (Miguel, 2026-11-18).
 //
 // Sólo las señales que son CONTEOS (solicitudes, errores, líneas): las de tasa (proveedores, rechazo, embudo,
 // pantallas) Sentinel las evalúa como proporción y un pronóstico del volumen no contesta lo mismo.

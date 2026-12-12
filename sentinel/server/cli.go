@@ -342,7 +342,7 @@ func (r *NowReport) Text() string {
 	if len(r.Following) > 0 {
 		b.WriteString("Lo que seguís:\n")
 		for _, x := range r.Following {
-			fmt.Fprintf(&b, "  %s %s — %s\n", mark(x.State), x.Name, x.Why)
+			fmt.Fprintf(&b, "  %s %s%s — %s\n", mark(x.State), x.Name, followedKind(x.Kind), x.Why)
 		}
 		b.WriteString("\n")
 	}
@@ -368,6 +368,18 @@ func (r *NowReport) Text() string {
 		fmt.Fprintf(&b, "  %s %-30s %-28s %s · %s\n", mark(a.State), a.Service, version, errs, lines)
 	}
 	return b.String()
+}
+
+// followedKind: el rótulo de lo que se sigue en el texto de `now`, porque una entidad y un comercio pueden llamarse
+// igual (CREDIMOVIL es las dos cosas, 2026-12-12) y sin rótulo no se sabe cuál es cuál.
+func followedKind(kind string) string {
+	switch kind {
+	case "lender":
+		return " (entidad)"
+	case "merchant":
+		return " (comercio)"
+	}
+	return ""
 }
 
 // ── now --brief ─────────────────────────────────────────────────────────────────────────────────────────────────

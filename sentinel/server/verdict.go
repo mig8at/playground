@@ -136,7 +136,30 @@ de Colombia.
 
 MUY CORTO: Miguel lo lee en un minuto, antes de la daily. Máximo 12 renglones en total. Cada viñeta, UNA línea: qué, el
 número contra lo normal y desde cuándo, y el comando para confirmar; sin explicar cómo decide Sentinel. «Ruido o ya
-conocido» en una sola línea que los nombre. Si no hubo despliegues, «Despliegues: ninguno desde ayer» y nada más.`
+conocido» en una sola línea que los nombre. Si no hubo despliegues, «Despliegues: ninguno desde ayer» y nada más.
+El comando para confirmar lleva la clave de la señal tal como sale en «Las claves de las señales»
+(«bin/sentinel signal reject:52»), nunca un marcador para completar como <id>.`
+
+// signalKeys: la tabla nombre → clave de lo que pide atención, lo conocido y lo que se sigue. El texto de `now` nombra
+// las señales sin su clave, y sin ella el dictamen sugería `bin/sentinel signal reject:<id>`, un comando que no se
+// puede correr (los del 04/12, 10/12 y 11/12 de 2026).
+func signalKeys(r *NowReport) string {
+	seen := map[Signal]bool{}
+	var b strings.Builder
+	for _, list := range [][]Subject{r.Attention, r.Known, r.Following} {
+		for _, x := range list {
+			if x.Signal == "" || seen[x.Signal] {
+				continue
+			}
+			seen[x.Signal] = true
+			fmt.Fprintf(&b, "- %s → `%s`\n", x.Name, x.Signal)
+		}
+	}
+	if b.Len() == 0 {
+		return ""
+	}
+	return "## Las claves de las señales\n\n" + b.String() + "\n"
+}
 
 // makeVerdict: el dictamen de `day` (hoy), con lo de ayer y lo de hoy hasta ahora.
 func (s *sentinel) makeVerdict(ctx context.Context, rules Rules, now time.Time) (Verdict, error) {
@@ -150,6 +173,7 @@ func (s *sentinel) makeVerdict(ctx context.Context, rules Rules, now time.Time) 
 	var b strings.Builder
 	if r, err := c.now(); err == nil {
 		b.WriteString("## sentinel now\n\n" + r.Text() + "\n\n")
+		b.WriteString(signalKeys(r))
 	} else {
 		return v, err
 	}
