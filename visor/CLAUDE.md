@@ -41,12 +41,14 @@ Las piezas sueltas, para cuando hace falta una sola cosa (ninguna necesita el vi
   los dos—. Los ids sobreviven a que el diseñador edite o renombre la pantalla. Acepta también el proyecto
   por nombre y el enlace `visor:` de una tarea.
 - ⚠ **Una pantalla se llama por lo que DICE, no por lo que es**: «bienvenida» no aparece en la bienvenida de
-  Alta. Si ninguna pantalla tiene todas las palabras, `visor-buscar` da las que **abren cada carril** del
+  Alta. Si ninguna pantalla tiene todas las palabras, `visor-search` da las que **abren cada carril** del
   proyecto nombrado.
-- **`visor-recursos` baja la resolución ORIGINAL**, la que se subió a Figma, no la exportación de la pantalla.
+- **`visor-assets` baja la resolución ORIGINAL**, la que se subió a Figma, no la exportación de la pantalla.
 - El mapa del flujo queda en disco por versión: un comando cuesta un pedido chico a Figma para saber si el
-  diseñador guardó algo (~4 s; la primera vez de los siete flujos, ~24 s).
-- Sale ≠0 si algo falla: 2 si es de uso, 1 si es de datos.
+  diseñador guardó algo. `visor-search` lee los ocho flujos de a 4 a la vez: ~1,3 s con la caché tibia (medido el
+  2026-12-12; de a uno eran ~4 s); la primera vez, de a uno, fueron ~40 s, y en paralelo no se midió.
+- Sale ≠0 si algo falla: 2 si es de uso, 1 si es de datos. `go run ./visor/server help` lista los verbos (sale 0, sin
+  token ni red). Los nombres viejos en castellano (`visor-buscar`, `visor-recursos`…) siguen como alias de `make`.
 
 ## El paquete para el modelo: una pantalla, lista para pasar a código
 

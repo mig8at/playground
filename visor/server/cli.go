@@ -18,6 +18,7 @@ import (
 	"path/filepath"
 	"regexp"
 	"strings"
+	"sync"
 
 	"creditop/my-tools/connectors/figma"
 	"creditop/my-tools/visor/render"
@@ -28,7 +29,8 @@ import (
 // caché y las mismas reglas que el server. La pantalla se nombra como en la ruta —`altafinanciera/266-1279`—,
 // o con el enlace `visor:` de una tarea, la URL del visor o la de Figma.
 //
-// Los verbos van en inglés, como todo identificador; por `make` se llaman en castellano (visor-buscar…).
+// Los verbos van en inglés, como todo identificador, y por `make` igual (visor-search…; los nombres viejos en castellano
+// quedan como alias). `help` (o -h) imprime esta lista.
 // ⚠ La puerta es `url`: el trabajo empieza con la URL que pega Miguel (la pantalla a adelantar, o una capa
 // que no cuadra), y `url` la entiende y trae eso. Los demás son piezas sueltas.
 //
@@ -57,11 +59,34 @@ var cliVerbs = map[string]func(s *server, ctx context.Context, args []string, ou
 	"url":        cliURL,
 }
 
+// cliHelp: los verbos, lo mismo que el comentario de arriba.
+const cliHelp = `visor — la API por consola del visor (visor/CLAUDE.md). No necesita el visor corriendo; sin verbo levanta la API.
+
+  url <lo que se pegó>             QUÉ es (pantalla o capa), su tarea, y lo que hace falta (make visor-url)
+  search <texto>                   ¿qué pantalla es? por título, carril o archivo      (make visor-search)
+  screens [<proyecto>]             los proyectos, o el flujo: carriles y pantallas      (make visor-screens)
+  screen <ruta>                    el paquete para el modelo (Markdown)                 (make visor-screen)
+  html <ruta> [--out <archivo>]    el HTML traducido                                    (make visor-html)
+  assets <ruta> [--dir <carpeta>] [--svg]
+                                   las imágenes ORIGINALES (y sus dibujos en SVG)       (make visor-assets)
+  tokens <proyecto> [--css|--tailwind|--json]                                           (make visor-tokens)
+  components <proyecto>            el inventario de componentes del flujo               (make visor-components)
+  fidelity <ruta> [--fresh]        cuánto se parece el HTML a Figma                     (make visor-fidelity)
+  layer <ruta>?capa=<capa> [--capa <id>] [--dir <carpeta>]
+                                   UNA capa: qué es, qué dice Figma, su HTML y los recortes (make visor-layer)
+
+Sale 2 si es de uso, 1 si es de datos.
+`
+
 func runCLI(s *server, args []string) int {
 	verb := args[0]
+	if verb == "help" || verb == "-h" || verb == "--help" {
+		fmt.Print(cliHelp)
+		return 0
+	}
 	run, ok := cliVerbs[verb]
 	if !ok {
-		fmt.Fprintf(os.Stderr, "visor: no existe «%s». Los verbos: search · screens · screen · html · assets · tokens · components · fidelity · layer · url (por make: visor-url · visor-buscar · visor-pantallas · visor-pantalla · visor-html · visor-recursos · visor-tokens · visor-componentes · visor-fidelidad · visor-capa)\n", verb)
+		fmt.Fprintf(os.Stderr, "visor: no existe «%s». Los verbos: search · screens · screen · html · assets · tokens · components · fidelity · layer · url (por make: visor-url · visor-search · visor-screens · visor-screen · visor-html · visor-assets · visor-tokens · visor-components · visor-fidelity · visor-layer); visor help los explica\n", verb)
 		return 2
 	}
 	out := bufio.NewWriter(os.Stdout)
@@ -180,8 +205,29 @@ func cliSearch(s *server, ctx context.Context, args []string, out io.Writer) err
 		named bool // alguna palabra nombra su proyecto
 	}
 	var hits, laneStarts []hit
-	for _, o := range s.libraryKeys() {
-		st, _, err := s.readFlow(ctx, o.Key)
+	// Los flujos se leen a la vez (de a 4): cada uno es al menos un pedido de versión a Figma, y de a uno eran ~4 s con
+	// la caché tibia. Son los mismos pedidos que antes, sólo que no esperan en fila; el orden de la salida no cambia.
+	keys := s.libraryKeys()
+	type flowRead struct {
+		st  figma.Structure
+		err error
+	}
+	reads := make([]flowRead, len(keys))
+	var wg sync.WaitGroup
+	sem := make(chan struct{}, 4)
+	for i, o := range keys {
+		wg.Add(1)
+		go func(i int, key string) {
+			defer wg.Done()
+			sem <- struct{}{}
+			defer func() { <-sem }()
+			st, _, err := s.readFlow(ctx, key)
+			reads[i] = flowRead{st, err}
+		}(i, o.Key)
+	}
+	wg.Wait()
+	for i, o := range keys {
+		st, err := reads[i].st, reads[i].err
 		if err != nil {
 			fmt.Fprintf(out, "  ✗ %s: %v\n", o.Name, err)
 			continue
