@@ -89,7 +89,8 @@ Google espera su pausa. Cada veredicto de la verificación queda guardado: retom
 | 9 | Aplicar | comando | `drift.py aplicar`. **Frena** si esos temas tienen cambios sin commitear (otra sesión) |
 | 10 | Comprobar y commitear | comando | que las fuentes de la corrida queden al día, `make knowledge-test`, y el commit |
 
-- **El modelo es el de segundo plano** (`lib/background`: Claude por defecto, el elegido en Cockpit). No corre nada:
+- **El modelo es Gemini por la web de AI Studio**, no el de segundo plano que se elige en Cockpit (`knowledgeModel =
+  "aistudio"`, `server/model.go`; va por `lib/background` con el modelo fijado). No corre nada:
   los prompts de drift se escribieron para agentes que corren `git`, así que cada paquete le llega con el diff de cada
   archivo y el archivo como está en `main` ya adentro (`expand`, recortados a 40 y 30 mil caracteres). Una pregunta
   por paquete.
@@ -108,8 +109,9 @@ Google espera su pausa. Cada veredicto de la verificación queda guardado: retom
 | `decide <n> '<tema>#<ancla>' --verdict keep\|change --why '…' [--text-file f.md] [--title '…'] [--evidence repo:ruta]` | decide una sección a mano. Rechaza una sección que no existe, un `change` sin texto o con su `## ` adentro, y una evidencia de un repo que la corrida no lee (el verificador no la recibiría) |
 | `replace <n> <ruta-borrada> <ruta-nueva>` | main borró una fuente y otro archivo tomó su lugar: la nueva tiene que existir en main |
 | `resume <n> [--wait]` · `look [--wait]` | retomar una frenada · mirar main ya. Van por la API |
+| `map` · `search <consulta> [--limit 10]` · `read <tema[#ancla]>` · `check [-v]` · `touch` · `affects` · `clones` | **la biblioteca**, no el vigía: pasan a `cmd/knowledge` (2026-12-12; antes `bin/knowledge search` salía 2), compilado a `~/.cache/my-tools/knowledge-library`. Lo mismo que `make knowledge-*`, en español. `fetch` no pasa: lo hace la mirada (o `make knowledge-check FETCH=1`) |
 
-Las lecturas leen `.data` sin la API. `--json` en todos; con `--json` también el error sale en JSON (`{"error","fix"}`).
+`bin/knowledge help` muestra las dos. Las lecturas leen `.data` sin la API. `--json` en todos; con `--json` también el error sale en JSON (`{"error","fix"}`).
 Sale 0 bien · 1 falló o frenó · 2 uso · 3 no existe. Lo que imprime va en inglés (regla de my-tools); los datos de la
 corrida, como están. Está en `server/cli.go`, en el mismo binario que el servidor (`bin/knowledge` lo compila a
 `~/.cache/my-tools/knowledge`).
@@ -125,8 +127,8 @@ una mirada y, si hace falta, una corrida.
 `make knowledge-flow-install` deja la API como **LaunchAgent** (`com.creditop.my-tools.knowledge`, binario
 `knowledge-flow/bin/knowledge-flow`, fuera de git): mira `main` aunque Cockpit esté cerrado. Después de cambiar el
 servidor, `make knowledge-flow-install` de nuevo. `make knowledge-flow-status` · `make knowledge-flow-uninstall`. Su
-salida: `~/Library/Logs/my-tools-knowledge.log`. Necesita la sesión de `playground login` (el modelo), `gh` con sesión
-(los PRs del paso 3) y la VPN de dev no hace falta.
+salida: `~/Library/Logs/my-tools-knowledge.log`. Necesita AI Studio en el Chrome de Miguel con Jarvis (el modelo; si
+está en pausa, espera), `gh` con sesión (los PRs del paso 3) y la VPN de dev no hace falta.
 
 ## Cómo está construido
 
