@@ -235,6 +235,10 @@ func main() {
 	//
 	//   /api/sprints?board=&n=3   → los n sprints más recientes (para el selector)
 	//   /api/sprint?board=&id=    → un sprint y mis tareas; sin `id`, el activo
+	//
+	// Sin sprint en curso (el board no abre sprints desde el 2026-10-23), el «actual» es recentView: mis issues de
+	// los últimos 30 días por JQL, el mismo criterio que `make closeout`. Antes el tablero abría en el último sprint
+	// cerrado y lo nuevo (CORE-1082, CORE-1076) no salía en ningún lado.
 	mux.HandleFunc("/api/sprints", func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("content-type", "application/json")
 		w.Header().Set("access-control-allow-origin", "*")
@@ -250,6 +254,9 @@ func main() {
 		}
 		for _, sp := range sps { // navegar el tablero ES la sincronización de dimensiones
 			_ = a.st.SaveSprint(int64(sp.ID), board, sp.Name, sp.State, sp.StartDate, sp.EndDate)
+		}
+		if !anyCurrent(sps) { // el selector arranca por la vista que va a abrir /api/sprint
+			sps = append([]atlassian.Sprint{recentView()}, sps...)
 		}
 		json.NewEncoder(w).Encode(map[string]any{"sprints": sps, "board": board, "site": strings.TrimRight(a.jiraSite, "/")})
 	})
@@ -269,6 +276,10 @@ func main() {
 			sp, err = a.jira.SprintByID(r.Context(), id)
 		} else {
 			sp, err = a.jira.DefaultSprint(r.Context(), board) // activo, o el próximo, o el último cerrado
+			if err == nil && !isCurrent(*sp) {
+				a.writeRecentView(w, r, board)
+				return
+			}
 		}
 		if err != nil {
 			json.NewEncoder(w).Encode(map[string]any{"error": err.Error(), "board": board})

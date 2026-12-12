@@ -296,3 +296,13 @@ func TestDetachedHeadIsNotATaskBranch(t *testing.T) {
 		t.Error("HEAD debería contar como base (sin dueño)")
 	}
 }
+
+// my-tools no vive en `github/`: su carpeta se resuelve contra su propia raíz, no se da por borrada.
+func TestRootOfMyTools(t *testing.T) {
+	if got := rootOf("/h/github", "/h/CREDITOP/my-tools", "my-tools"); got != "/h/CREDITOP" {
+		t.Errorf("my-tools: %q", got)
+	}
+	if got := rootOf("/h/github", "/h/CREDITOP/my-tools", "legacy-backend"); got != "/h/github" {
+		t.Errorf("legacy-backend: %q", got)
+	}
+}

@@ -202,3 +202,18 @@ func TestLintStopsNewDatedRecordsAndWarnsOnOldOnes(t *testing.T) {
 		t.Fatalf("una segunda anotación igual a la vieja también es nueva, y el lint salió %d", got)
 	}
 }
+
+// Un título entre comillas dobles se lee como lo escribe el tablero (JSON): las comillas de adentro, sin barra.
+func TestValueUnescapesQuoted(t *testing.T) {
+	cases := map[string]string{
+		`title: "Codeudor (pantalla \"Firma realizada\")"`: `Codeudor (pantalla "Firma realizada")`,
+		`title: 'simple'`:                     `simple`,
+		`title: sin comillas: con dos puntos`: `sin comillas: con dos puntos`,
+		`stage: work`:                         `work`,
+	}
+	for line, want := range cases {
+		if got := value(line); got != want {
+			t.Errorf("value(%q) = %q, want %q", line, got, want)
+		}
+	}
+}

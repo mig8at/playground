@@ -27,6 +27,7 @@ import (
 	"sort"
 	"strings"
 
+	"creditop/my-tools/knowledge"
 	knowledgetraps "creditop/my-tools/knowledge/traps"
 	"creditop/my-tools/lib/text"
 	"creditop/my-tools/tablero/server/internal/journeys"
@@ -161,6 +162,11 @@ func main() {
 	if err != nil {
 		b.Warnings = append(b.Warnings, "no pude leer las trampas: "+err.Error())
 	} else {
+		// Las palabras que están en más del 15 % de las secciones de knowledge/ no distinguen una trampa de otra:
+		// con ellas, #90 recibía F-218 y F-246 por «sucursal», «entidades», «consulta» o «corridas».
+		if l, err := knowledge.Open(lay.Knowledge()); err == nil {
+			generic = knowledge.GenericWords(l, knowledge.GenericShare)
+		}
 		b.Traps = matchTraps(text.SplitLines(string(doc)), task)
 	}
 	b.Knowledge, b.Warnings = knowledgeState(root, task, b.Warnings)
@@ -278,10 +284,14 @@ var common = map[string]bool{
 	"ambiente": true, "prueba": true, "pruebas": true, "datos": true, "nadie": true, "mismo": true, "misma": true,
 }
 
+// generic: las palabras comunes de knowledge/ (knowledge.GenericWords), además de `common`. Vacío si la biblioteca no
+// se pudo abrir: entonces cuenta sólo la lista de arriba.
+var generic map[string]bool
+
 func tokens(s string) []string {
 	var out []string
 	for _, w := range wordRe.FindAllString(strings.ToLower(s), -1) {
-		if !common[w] {
+		if !common[w] && !generic[w] {
 			out = append(out, w)
 		}
 	}

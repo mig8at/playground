@@ -1,7 +1,8 @@
 // Package daily arma LO QUE MIGUEL DICE EN LA DAILY (Miguel, 2026-11-18: «qué se hizo durante el día, quitando todo
 // lo de my-tools; muy simple de leer, para decirlo al día siguiente»). Sale de la bitácora (`data/entries`, lo que se
-// registró con minutos medidos), por tarea, y la escribe el modelo de segundo plano (lib/background: Claude por defecto)
-// en primera persona y pocas líneas. Queda en `data/daily/<día>.md`, fuera de git, y el tablero la muestra en el home.
+// registró con minutos medidos), por tarea, y la escribe el modelo de segundo plano (lib/background: el elegido en
+// Cockpit; AI Studio por defecto desde el 2026-11-24, cockpit.DefaultBackgroundModel) en primera persona y pocas
+// líneas. Queda en `data/daily/<día>.md`, fuera de git, y el tablero la muestra en el home.
 //
 // QUÉ ENTRA: las entradas de tareas de Creditop y del playground compartido. QUÉ NO: las de nivel `miguel` (my-tools y
 // sus herramientas: Sentinel, Wally, Goldfish…) y las que no tienen tarea (no se sabe de qué son). Sólo lo REGISTRADO:

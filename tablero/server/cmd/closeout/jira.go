@@ -28,15 +28,13 @@ import (
 	"creditop/my-tools/tablero/server/internal/layout"
 )
 
-// jiraRecentJQL: mis issues tocados en los últimos 30 días. Hasta el 2026-12-12 eran «los de los últimos 4
-// sprints del board», pero el board no abre sprints desde el 2026-10-23 (CORE Sprint 21) y la consulta volvía
-// vacía sin fallar: CORE-1082 y CORE-1076 quedaban sin tarea y el cierre no avisaba. Por asignado y fecha no
-// depende de que haya sprints. JIRA_CLOSEOUT_JQL la reemplaza (para probar otra ventana).
-const jiraRecentJQL = "assignee = currentUser() AND updated >= -30d ORDER BY updated DESC"
+// La consulta es atlassian.MyRecentQuery(): mis issues tocados en los últimos 30 días (JIRA_CLOSEOUT_JQL la
+// reemplaza). Hasta el 2026-12-12 eran «los de los últimos 4 sprints del board», pero el board no abre sprints desde
+// el 2026-10-23 (CORE Sprint 21) y la consulta volvía vacía sin fallar: CORE-1082 y CORE-1076 quedaban sin tarea y
+// el cierre no avisaba. Es la misma que usa la vista del tablero (cmd/web, /api/sprint sin sprint activo).
 
-// jiraRecentMax: el tope de una página de /search/jql. Si se llena, el cierre lo dice: lo que no se leyó no se
-// cruza, y un cruce incompleto no puede pasar por completo.
-const jiraRecentMax = 100
+// jiraRecentMax: el tope de una página; si se llena, el cierre lo dice.
+const jiraRecentMax = atlassian.MyRecentMax
 
 type MyIssue struct {
 	Key     string `json:"key"`
@@ -50,7 +48,7 @@ type UnlinkedIssue struct {
 	MentionedIn []string `json:"mentionedIn,omitempty"` // slugs que lo nombran sin tenerlo en `jira:`
 }
 
-// myRecentIssues trae mis issues tocados en la ventana de jiraRecentJQL. truncated: se llenó la página y
+// myRecentIssues trae mis issues tocados en la ventana de atlassian.MyRecentQuery. truncated: se llenó la página y
 // pudo quedar alguno afuera.
 func myRecentIssues() (issues []MyIssue, truncated bool, err error) {
 	cfg, err := atlassian.LoadConfig()
@@ -60,11 +58,7 @@ func myRecentIssues() (issues []MyIssue, truncated bool, err error) {
 	c := atlassian.NewFromConfig(cfg)
 	ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
 	defer cancel()
-	jql := jiraRecentJQL
-	if v := strings.TrimSpace(os.Getenv("JIRA_CLOSEOUT_JQL")); v != "" {
-		jql = v
-	}
-	found, err := c.SearchIssues(ctx, jql, jiraRecentMax)
+	found, err := c.SearchIssues(ctx, atlassian.MyRecentQuery(), jiraRecentMax)
 	if err != nil {
 		return nil, false, err
 	}

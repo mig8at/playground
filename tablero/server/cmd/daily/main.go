@@ -65,7 +65,21 @@ func main() {
 		} else {
 			fmt.Println("todavía no hay ninguna guardada")
 		}
+		if b, err := os.ReadFile(failedPath(lay)); err == nil {
+			fmt.Printf("✗ el último intento agendado falló: %s\n", strings.TrimSpace(string(b)))
+		}
 		return
+	}
+	// Agendada, lo que sale va al log sin hora (launchd no la pone) y un error no se ve en ninguna terminal: se le
+	// pone la hora y queda anotado para `-status`. Hasta el 2026-12-12, la del 10 y la del 11 fallaron (el puente de
+	// canon contestó 401) y lo único que se veía era «la última: 2026-12-09».
+	if *auto {
+		onFail = func(msg string) {
+			line := fmt.Sprintf("%s %s", time.Now().Format(time.RFC3339), msg)
+			fmt.Println(line)
+			_ = os.MkdirAll(lay.DailyDir(), 0o755)
+			_ = os.WriteFile(failedPath(lay), []byte(line+"\n"), 0o644)
+		}
 	}
 
 	st, err := store.Open(lay.Data)
@@ -120,6 +134,7 @@ func main() {
 	}
 	fmt.Println(out.Text)
 	fmt.Fprintf(os.Stderr, "— guardada en %s (%s, %d min de %d tareas)\n", path, out.Model, out.MinutesIn, len(out.Tasks))
+	_ = os.Remove(failedPath(lay)) // salió: el fallo anterior ya no es «el último intento»
 	if *auto {
 		first := strings.SplitN(out.Text, "\n", 2)[0]
 		via, err := notice.Send(notice.Notice{App: "tablero", Title: "Tu daily está lista", Body: first, URL: "cockpit://tablero/", Group: "creditop-daily", Replace: true})
@@ -140,7 +155,18 @@ func exit(err error) {
 	}
 }
 
+// onFail: qué más hacer con un error antes de salir (lo agendado lo fecha y lo anota; ver main).
+var onFail func(msg string)
+
+// failedPath: el último intento agendado que falló, una línea con la hora. Empieza con punto: daily.List lee sólo
+// AAAA-MM-DD.md y el tablero no lo muestra como una daily.
+func failedPath(lay layout.Layout) string { return filepath.Join(lay.DailyDir(), ".last-failure") }
+
 func fail(format string, args ...any) {
-	fmt.Fprintf(os.Stderr, "daily: "+format+"\n", args...)
+	msg := fmt.Sprintf(format, args...)
+	fmt.Fprintf(os.Stderr, "daily: %s\n", msg)
+	if onFail != nil {
+		onFail(msg)
+	}
 	os.Exit(1)
 }

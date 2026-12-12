@@ -518,14 +518,15 @@ func main() {
 	var live []string               // las ramas cuya carpeta todavía existe: sólo esas vuelven «tocada» a una tarea
 	for _, r := range branches {
 		ref := refs[r]
-		if why := goneReason(reposDir, ref); why != "" {
+		root := rootOf(reposDir, myToolsRoot(data), ref.Folder)
+		if why := goneReason(root, ref); why != "" {
 			gone[r] = why
 			inf.GoneBranches = append(inf.GoneBranches, r+" ("+why+")")
 			if why == "la carpeta ya no existe" {
 				continue
 			}
 		}
-		named[r] = branchRef{Folder: store.RepoName(filepath.Join(reposDir, ref.Folder)), Branch: ref.Branch}
+		named[r] = branchRef{Folder: store.RepoName(filepath.Join(root, ref.Folder)), Branch: ref.Branch}
 		live = append(live, r)
 	}
 	inf.PulseMinutes, inf.PulseAvailable = pulseMin, pulseOK
@@ -827,7 +828,22 @@ func runProposal(data string, tasks []task, which string, asJSON, isToday bool) 
 }
 
 // myToolsRoot: la raíz de my-tools (de `tablero/data` sube dos).
-func myToolsRoot(data string) string { return filepath.Dir(filepath.Dir(data)) }
+func myToolsRoot(data string) string {
+	if abs, err := filepath.Abs(data); err == nil { // layout.Find() la da relativa (`../data` desde tablero/server)
+		data = abs
+	}
+	return filepath.Dir(filepath.Dir(data))
+}
+
+// rootOf: la carpeta donde vive el repo que anotó el pulso. Los de la compañía, en `github/`; my-tools, en su
+// propia raíz, que no está ahí: hasta el 2026-12-12 el cierre decía «my-tools/main (la carpeta ya no existe)»
+// cada día que se tocaba my-tools.
+func rootOf(reposDir, myTools, folder string) string {
+	if folder != "" && folder == filepath.Base(myTools) {
+		return filepath.Dir(myTools)
+	}
+	return reposDir
+}
 
 // toolAliases: el prefijo de commit de una herramienta cuando no se llama como su tarea.
 var toolAliases = map[string]string{"visor": "designer", "ecommerce": "herramienta-ecommerce"}

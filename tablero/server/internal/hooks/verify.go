@@ -17,9 +17,10 @@ package hooks
  *     cada respuesta. Cambia el árbol, se vuelve a medir.
  *   - `stop_hook_active` corta el bucle que el propio block dispara.
  *
- * Y lo que NO hace, a propósito: `make tablero-naming`. Hoy falla por 22 nombres en español que ya estaban
- * en el harness antes de este hook; sumado acá, frenaría a cualquier sesión que toque el harness por una
- * deuda ajena. Entra cuando esa deuda se pague.
+ * Y lo que NO hace, a propósito: `make tablero-naming`. Cuando nació este hook fallaba por 22 nombres en español
+ * del harness; esa deuda hoy está congelada en tablero/tools/naming-debt.txt y la naming sólo frena lo NUEVO, pero
+ * tarda ~5 s y lee todas las apps del registro: sumada acá, la pagaría cada respuesta que toque cualquier cosa. Se
+ * corre a mano.
  *
  * Si algo falla por dentro —sin transcript, sin git, sin Go— sale 0 en silencio. */
 

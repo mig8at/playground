@@ -45,9 +45,9 @@ lugar: el paquete `server/internal/layout`**; no armes `../data/<algo>` a mano e
 - **JSON es una proyección, no otro archivo**: `make task-json N=<slug|id>` deriva `tablero.task.v3` del
   Markdown y la pila. No crees sidecars manuales.
 - **La daily** (`internal/daily`, `cmd/daily`, 2026-11-18): lo que Miguel dice en la daily, escrito por el modelo de
-  segundo plano (`lib/background`: Claude por defecto, el elegido en Cockpit) a partir de las entradas de la bitácora de
-  UN día, por tarea, **sin las de nivel `miguel`** ni las que no tienen tarea. Sólo lo registrado: lo que no se anotó no
-  aparece. Queda en `data/daily/<día>.md` (`layout.DailyDir`, fuera de git) y arriba de todo en el home del tablero
+  segundo plano (`lib/background`: el elegido en Cockpit; Gemini por la web de AI Studio por defecto desde el
+  2026-11-24) a partir de las entradas de la bitácora de UN día, por tarea, **sin las de nivel `miguel`** ni las que
+  no tienen tarea. Sólo lo registrado: lo que no se anotó no aparece. Queda en `data/daily/<día>.md` (`layout.DailyDir`, fuera de git) y arriba de todo en el home del tablero
   («Para la daily», `/api/daily`), con los días anteriores y «Copiar». Agendada (`make daily-install`, LaunchAgent
   `com.creditop.my-tools.daily`, con horario de calendario) corre con `-auto` de lunes a viernes a las 7:30: toma el
   último día con registro de Creditop (el lunes, el viernes; un festivo no la deja vacía), no repite una armada DESPUÉS
@@ -150,7 +150,7 @@ solo** (con aviso); si está en varios o en ninguno, el error dice dónde está.
 `playground-equipo`. El material que no es un comando va en ` ```json ` o ` ```text `.
 
 Se escribe en un Markdown (`# título` y la descripción) y se agrega con `make task-block N=<id|slug>
-ARCHIVO=<bloque.md>` (`SECO=1` previsualiza; `ARCHIVO=-` lee stdin). **Las herramientas lo hacen solas
+FILE=<bloque.md>` (`DRY=1` previsualiza; `FILE=-` lee stdin). **Las herramientas lo hacen solas
 con `BLOCK=<id|slug>`**: `harness-case` · `-listing` · `-walk-wizard` · `-suite`, `tablero-db` y
 `bin/pg sql --block`. `MD=1` da la anotación para un documento que no es una tarea. Se lee
 con `make task-context N=…` o `make resume`. El contrato de la línea: `docs/task-context.schema.json`.
@@ -186,7 +186,7 @@ le pasa al sistema) vive en `knowledge/traps/traps.md` y se entra por su síntom
 2. **`ramas:`** apenas exista la primera rama, y volvé a medir con `make task-branches`.
 3. **La bitácora con `make worklog-add`**, con los minutos de UNA fuente que queda escrita en la nota
    (un lapso que se pisa con otra entrada del mismo día, de cualquier tarea o sesión, se rechaza: es tiempo contado dos veces):
-   `LAPSO=HH:MM-HH:MM`, `PULSO=HH:MM` o `MIN=N FUENTE='…'`. ⚠ **Los minutos se MIDEN, no se estiman**:
+   `SPAN=HH:MM-HH:MM`, `PULSE=HH:MM` o `MIN=N SOURCE='…'`. ⚠ **Los minutos se MIDEN, no se estiman**:
    suben a Jira. Si el pulso no tiene datos, decí de dónde salió el número.
 
 **`make closeout TASK=N` lo propone** (o `bin/pg closeout --task N`): el lapso
