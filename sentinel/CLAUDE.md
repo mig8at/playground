@@ -1,10 +1,43 @@
 # sentinel — el vigía de producción
 
-**Para qué existe:** saber pronto si algo que subió a producción está rompiendo la originación. Guarda cuatro semanas de
-producción (sólo lectura: Redash y Loki) en bloques de 5 minutos y dice, por **entidad**, por **comercio**, por
-**servicio** (errores de los logs) y para la **cola** (trabajos fallidos), si la última hora se salió de lo normal;
+**Para qué existe:** saber pronto si algo que subió a producción está rompiendo la originación. Guarda lo
+que pasa en producción (sólo lectura: Redash y Loki) en bloques de 5 minutos, lee las últimas cuatro semanas (los días anteriores
+quedan en disco: no poda) y dice, por **entidad**, por **comercio**, por **servicio** (errores de los logs) y para la **cola** (trabajos fallidos), si la última hora se salió de lo normal;
 muestra la curva del día contra lo normal, con los **despliegues a producción** marcados. Es el frente «vigía de
 producción» de `my-tools` (#96, antes `playground-local`; desde el 2026-11-13 dentro de `miguel`); su historia sigue en la tarea `sentinel`.
+
+## Para un agente
+
+**Qué contesta:** si producción se salió de lo normal AHORA (entidad, comercio, servicio, etapa, proveedor, pantalla
+del wizard, rechazo de CreditopX, la cola), qué pasó en un día y si un despliegue dañó algo. Qué le pasó a UNA
+solicitud no: eso es el tracer del equipo o `bin/pg request timeline`.
+
+| para… | corré | lee |
+|---|---|---|
+| resumir cómo está producción | `bin/sentinel now --brief` (JSON sin curvas, ~14 KB); `now` en texto para leerlo vos. Nunca `now --json` entero para resumir: ~163 KB de curvas | lo guardado |
+| lo que dijo el dictamen de la mañana | `bin/sentinel verdict` (si no es el de hoy, lo dice: `note` en `--json`; sale de lunes a viernes a las 7:30) | lo guardado |
+| un día entero, o ayer | `bin/sentinel day [AAAA-MM-DD]` | lo guardado |
+| una señal concreta, hora por hora | `bin/sentinel signal <señal\|nombre>` («credifamilia», «merchant:94») | lo guardado |
+| ¿lo rompió este despliegue? | `bin/sentinel deploy <repo> [versión]` | lo guardado y GitHub |
+| por qué está mal una señal | `bin/sentinel why <señal>` (hipótesis del modelo de fondo; `--prompt` muestra lo que recibiría) | lo guardado y producción |
+| casos concretos de una señal · qué regla dura rechaza a una entidad | `bin/sentinel cases <señal>` · `bin/sentinel rules <entidad>` | producción (Redash, Loki) |
+| qué etapa del recorrido falla y con qué mensajes | `bin/sentinel stages [etapa]` | sin etapa, lo guardado; con una, Loki y producción |
+| una caída lenta que la hora no ve | `bin/sentinel month` (el mes contra el mismo tramo del anterior) | producción, ~5 s |
+
+- **Todo es sólo lectura** salvo `ack` (pasa por la API). `now`, `day`, `signal` y `deploy` no necesitan la API arriba;
+  si lo guardado está viejo, lo dicen primero: entonces lo de «ahora» es de esa hora, no de ahora.
+- **Límites:** lo normal es la misma hora en los días comparables de las últimas dos semanas: una tendencia lenta no
+  salta (para eso, `month`). Lo que se sigue y es chico mira 3, 6 o 24 horas. «Para mirar» no es alerta. El porqué y el
+  dictamen son hipótesis de un modelo: sus números se comprueban con `signal` o `day`. Lo que no llega a Loki, Redash
+  ni PostHog no lo ve.
+- **El servicio de fondo** (LaunchAgent `com.creditop.sentinel`) mide cada 5 minutos aunque Cockpit esté cerrado,
+  avisa por macOS y arma el dictamen (7:30, hábiles) y el informe (8:30, todos los días). ¿Vivo y al día?:
+  `make sentinel-status`. Es un binario compilado: tras cambiar `server/`, `make sentinel-install` de nuevo.
+
+Abajo, la referencia vigente. Lo medido al crear cada pieza (backtests, primeros informes, modelos de pronóstico):
+[`HISTORY.md`](HISTORY.md), con los mismos títulos de sección.
+
+## La app, la pasada suelta y el backtest
 
 `make sentinel` (UI :5210 · API :5211) o la app Sentinel de Cockpit. En la vista de toda la originación, debajo de la
 curva, **la línea del día** (`GET /api/day`, lo mismo que `bin/sentinel day`, con 10 min de caché): cada tramo que se
@@ -62,6 +95,9 @@ son la fuente: el resumen se puede volver a armar para cualquier día guardado.
   `queue:failed`.
 - **La carga inicial** pide entero cada día que falte de los últimos 28 (`historyDays`): la primera vez, 29 días en
   ~125 s y ~700 KB. Después arranca en segundos.
+- **No poda.** Se leen los últimos 28 días (`historyDays`, en `server/stats.go`; se cambia en `rules.json`), pero
+  ningún código borra los archivos de días anteriores: el 2026-12-12 había 60, desde el 2026-10-14 (28 MB toda
+  `sentinel/.data`, con los resúmenes, los informes y los dictámenes).
 - **Cada pasada (5 min) vuelve a pedir sólo las últimas 3 horas** y las reemplaza: una solicitud cambia de estado
   horas después de entrar, y reemplazar (no sumar) evita contar dos veces.
 
@@ -98,24 +134,14 @@ Lo que ninguna regla ubica queda en **«Sin etapa»**: esa lista dice qué falta
   (`context.url`). De ahí salen el clasificador en Go y la plantilla de Loki (`label_format stage=…`, ~5,5 KB) con que la
   pasada cuenta `stage:<etapa>` por bloque de 5 minutos (`logsVersion` 5). `stages_test.go` ejecuta la plantilla con
   `text/template` y comprueba que clasifique igual que Go.
-- **Cobertura al crearlo**, sobre los ~240 mensajes conocidos de 7 días: el 83 % del volumen con etapa antes de mapear
-  lo HTTP. Lo grande que quedaba eran los `http_exception_rendering` de legacy-application: 404 de escáneres que buscan
-  `.env` o `terraform.tfstate`, 429 de `/welli/webhook` y archivos viejos del panel; tienen su etapa, «Pedidos HTTP
-  rechazados», que va antes que las palabras (la URL de un 403 del panel dice «centrales-de-riesgo»).
 - ⚠ **Muchos «errores» son desvíos del flujo**: ONB002 (usuario temporal, 11.089 en 7 días) y ONB004 (sin datos
   laborales) sólo mandan al cliente a la pantalla siguiente. Por eso una etapa se compara contra lo normal de ESA etapa,
   con la misma regla que los errores de un servicio (que SUBAN, con techo).
 - **Avisan** como cualquier señal de errores, salvo «Sin etapa» y «Pedidos HTTP rechazados» (`silentStages`), que se ven
-  pero no avisan. Backtest del 19 al 26/11/2026 (`-backtest 7 -signals 'stage:*'`), contra las demás alertas de la misma
-  hora: de 8 alertas, 3 no las habría dado ninguna otra señal (dos de Plataforma tras un despliegue, que el techo de
-  errores del servicio dejaba pasar: el 23/11, tras legacy-application v1.2.19, 168 contra 0) y 5 coincidían con una que
-  ya existía (ahí lo que suma es nombrar la etapa).
+  pero no avisan.
 - **La compuerta de solicitudes** (`stageGate`, `logsVersion` 6): además de las líneas se guardan, por bloque, las que
   nombran una solicitud (`approved`) y cuántas distintas (`denied`). Si la mayoría de las líneas nombra la solicitud y
-  tocan menos de 3 (`stageMinRequests`), la alerta baja a «para mirar», y el porqué siempre dice cuántas toca. Nació de
-  la alerta del pagaré del 22/11/2026: 20 errores contra 0 que eran 20 reintentos de UNA solicitud (la 637606, un cupo
-  rotativo de Credi Free sin número de contrato, que siguió en 10 «Pendiente de autorización»); un caso trabado, no una
-  caída. Con la compuerta, esa alerta no sale y las otras siguen. Las distintas, sumadas bloque a bloque, cuentan dos
+  tocan menos de 3 (`stageMinRequests`), la alerta baja a «para mirar», y el porqué siempre dice cuántas toca. Las distintas, sumadas bloque a bloque, cuentan dos
   veces a quien reintenta en dos bloques: es conservador (baja menos). Las etapas cuyas líneas no nombran la solicitud
   (las centrales, la plataforma) siguen por líneas.
 - **El detalle** (`GET /api/stage?key=…&hours=1|6|24`, `bin/sentinel stages <etapa>`): lee de Loki las líneas de la etapa
@@ -128,10 +154,7 @@ Lo que ninguna regla ubica queda en **«Sin etapa»**: esa lista dice qué falta
   «Qué está fallando» arriba de la curva, con sus proveedores externos (`out:`) y su tasa de falla al lado.
 - **El porqué de una alerta las usa** (`explainPrompt`, en verdict.go): de una etapa, el detalle de la ventana (mensajes,
   solicitudes tocadas y su estado); de un servicio o de toda la originación, la tira de etapas. `bin/sentinel why <señal>
-  --prompt` muestra lo que recibe el modelo sin preguntarle (~28 mil caracteres, unos 8 mil tokens). Medido el 26/11/2026
-  con Gemini por la web: el de Plataforma nombró la columna (`c.min_fee_number`), lo ató al despliegue y dijo que no
-  toca solicitudes; el de la entidad vio que el aumento venía de antes del despliegue de las 12:14 y apuntó a las
-  credenciales de preapprovals-service, con una solicitud para mirar. ~25 s cada uno.
+  --prompt` muestra lo que recibe el modelo sin preguntarle (~28 mil caracteres, unos 8 mil tokens).
 - **Para mapear algo nuevo**: `bin/sentinel stages other --hours 24` lista lo que cae sin etapa; se agrega la regla en
   `stageRules`, un caso en `stages_test.go`, y como cambia la plantilla, la historia se puede volver a pedir subiendo
   `logsVersion`.
@@ -161,17 +184,11 @@ contexto completo, y aprovechar su ventana de cientos de miles de tokens con dat
   («cubre: A → B») y el siguiente cubre desde B hasta ahora, así que si la Mac estuvo apagada o no salió varios días, el
   próximo recorre todo el tramo (como Knowledge con main). El código del paquete cubre todo el período (al menos 7 días,
   con el mismo tope de bytes). `bin/sentinel report --since AAAA-MM-DD` elige el inicio a mano.
-- **El informe base del mes** (26/11/2026, `--since 2026-10-29`): ~453 mil tokens (916 KB de código de 20 despliegues,
-  580 KB de resúmenes con los casos de #tech-ops), 4 min. Recorrió el mes semana por semana (encontró, con el archivo,
-  el desbordamiento de `next_payment_guarantee` que el 30/10 dejó 5.714 créditos sin causar) y cruzó #tech-ops con
-  Sentinel: confirmó con un caso la falla de credenciales de Brilla y listó las BRECHAS CIEGAS de Sentinel (15 casos de
-  ADO «persona registrada previamente» con 1–15 errores por día medidos, 12 de enlaces de firma cerrados, 2 de Nequi
-  sin actualizar —la trampa F-247—, 7 de registros con varios nombres). 21 de 21 rutas existen.
 - **Dictamen e informe se leen**: el informe (8:30) recibe el dictamen de esa mañana (7:30); el dictamen recibe el
   titular, los hallazgos y las acciones del último informe. Así ninguno contradice al otro sin decirlo.
 - **Los repos que no están en `make deploys`** (`tagRepos`: pre-approvals-service y merchant-api) entran por sus tags
   («prod se despliega al taguear»), con la hora del tag: en el resumen del día con sus commits y en el paquete con su
-  código. Medido: preapprovals-service v0.1.23 se tagueó el 23/11 a las 19:46 y fallaba desde las 20:22.
+  código.
 - **Los casos de #tech-ops** (`server/techops.go`) van en el resumen de cada día: número, prioridad, tipo, comercio,
   entidad, canal, la descripción y la última respuesta del hilo, filtradas; NUNCA la cédula ni el celular del formulario
   (prueba `TestTechopsParse`). ⚠ Necesita que el token de Slack de `connectors/.env` lea el historial del canal
@@ -180,26 +197,12 @@ contexto completo, y aprovechar su ventana de cientos de miles de tokens con dat
   Miguel aceptó la reinstalación; el token no cambió. Si un día falta el permiso, el resumen lo dice y sigue sin los
   casos. Medido ese día: el 24/11 tuvo 14 casos (Pullman 3, Motai 2), con su última respuesta; los números de clientes
   e IMEI salen como `<n>`. Cada informe vuelve a entrar en los siguientes: así sabe qué concluyó antes. Al final, Sentinel
-  (no el modelo) verifica contra main cada ruta de código que cita y lista las que no existen.
+  (no el modelo) verifica contra main cada ruta de código que cita y lista las que no existen; busca en todos los repos
+  cuyo código entra al paquete (`verifyRepos`).
 - **La vista** (`server/view.go`, `.data/reports/<día>.json`, `#/report`): con el informe, Gemini devuelve un JSON de
   vocabulario fijo (titular y nivel, hasta 8 hallazgos con sus señales, despliegue y archivos, tendencias, acciones).
   Decide QUÉ mostrar; los NÚMEROS los pone el tablero desde lo guardado. `validateView` saca las señales que no existen
   y marca los archivos que no están en main; el paquete lleva la tabla de ids que puede citar.
-- **Medido el 26/11/2026, el primer informe**: paquete de ~335 mil tokens (607 KB de código de 15 despliegues, 491 KB
-  de resúmenes de 28 días), 3 min 13 s. Contra 6 hechos ya conocidos de la semana encontró solo 4 (el pico de Plataforma
-  del 23/11 con sus columnas, el pagaré trabado de una sola solicitud, Credifamilia −38 % en el mes, la caída de toda la
-  originación del 25/11 por la tarde), 1 a medias (Tripleten) y no vio el `starred` de ese mismo día porque el paquete
-  llegaba hasta ayer: desde entonces lleva el resumen PARCIAL de hoy. Además vio lo que nadie había listado:
-  preapprovals-service fallando el 23 y 24/11 (hasta 558 errores por hora), Meddipay inestable toda la semana, el
-  desbloqueo de equipos diario con la trampa F-156, y el alza de rechazo de CreditopX explicada por cambios de política.
-  15 de 15 rutas citadas existen; la vista citó 37 señales y ninguna se descartó.
-- **Límite**: el código de preapprovals-service y merchant-api no entra, porque esos repos no están en la lista de
-  despliegues (`make deploys`); Sentinel sólo conoce su última versión (las tarjetas de servicios). Por eso el informe no
-  pudo explicar con un diff los errores de `failed to save workflow audit leg`. Resuelto el mismo día con `tagRepos`: el
-  segundo informe (~418 mil tokens, 2 min 36 s) usó el código de preapprovals-service v0.1.23 (atribuyó como hipótesis
-  los errores de Brilla al adaptador nuevo), corrigió en una sección «Rectificación» lo que el primero había dicho mal. La
-  verificación marcó 1 de 7 rutas como inexistente, pero era de merchant-api, que la verificación no miraba: desde
-  entonces busca en todos los repos cuyo código entra (`verifyRepos`).
 - ⚠ **AI Studio por la web es una cuenta de consumidor**: lo que se manda puede revisarlo Google. El paquete va
   agregado y normalizado (`scrub`, con su prueba): sin números de solicitud, cédulas, celulares, correos ni autores de
   commits. El código sí va, como ya va para poner al día knowledge. `.data/memory.off` apaga lo automático.
@@ -208,9 +211,7 @@ contexto completo, y aprovechar su ventana de cientos de miles de tokens con dat
 
 Lo que la curva de la hora no ve: una **tendencia lenta**. Un comercio que coloca un tercio menos en el mes no tiene
 ni una hora fuera de lo normal, porque lo normal son los últimos 14 días y ya incluyen la caída. Idea de Miguel
-(2026-11-26): con poco tráfico, el mes contra el mes anterior se lee mejor. Medido ese día, del 1 al 26 de noviembre
-contra el 1 al 26 de octubre: DENTIX 83 desembolsos contra 123 (−33 %), Crédito Directo 144 contra 194, Credifamilia
-136 contra 220, todos sin una alerta; CrediPullman ×2 y Mario Hernández de 5 a 123.
+(2026-11-26): con poco tráfico, el mes contra el mes anterior se lee mejor.
 
 - **Es una vista, no una regla**: no avisa ni entra a «Pide atención». Avisar con el mes llegaría tarde (una caída de
   tres horas casi no mueve el acumulado) y lo que se ve en el mes ya pasó a ser lo normal de la hora.
@@ -237,8 +238,7 @@ contra el 1 al 26 de octubre: DENTIX 83 desembolsos contra 123 (−33 %), Crédi
   producción. El `service_version` de Loki no sirve (casi todos dicen «1.0.0»). Si el último falló, la tarjeta lo dice
   y nombra el último que salió bien. El repo de cada servicio sale de su nombre, con excepciones en `serviceRepos`.
 - **La señal de vida avisa sólo si el servicio casi deja de escribir** (`liveness`: 10 % de lo normal, con lo normal
-  ≥ 20 líneas por hora), no cuando baja el tráfico. Así salió, el 2026-11-12, que customer-profiling-service y
-  kyc-gateway-service no escriben nada desde el 11 y el 10 de noviembre.
+  ≥ 20 líneas por hora), no cuando baja el tráfico.
 - **«Callado desde…»** (`silence`, en `stats.go`): si un servicio lleva sin escribir una línea más que el silencio más
   largo de las semanas guardadas (y más de una hora), es «para mirar»; el doble, alerta. Va por encima de la
   estadística de la hora, así un silencio que dura no pasa a ser «lo normal» en dos semanas; la tarjeta lo marca hasta
@@ -246,18 +246,16 @@ contra el 1 al 26 de octubre: DENTIX 83 desembolsos contra 123 (−33 %), Crédi
 - **«Poco volumen» no cierra un episodio** (`alerts.go`): sólo lo cierra volver a lo normal. Un servicio callado pasaba
   a «poco volumen» de noche, se cerraba y avisaba otra vez cada mañana.
 - **Cero líneas no es normal si todos los días comparables escribieron** (`stats.go`): alerta si el día más flojo llegó
-  a `liveness.minMedian`, si no «para mirar», aunque z no llegue. Con 4 muestras de fin de semana la dispersión es tan
-  ancha que el 14/11 dio «volvió a lo normal: escribió 0 líneas; lo normal es 798,5». Y un episodio de `logs:` no se
+  a `liveness.minMedian`, si no «para mirar», aunque z no llegue. Y un episodio de `logs:` no se
   cierra mientras el servicio escriba 0 líneas (`alerts.go`).
 - **Errores: hace falta un mínimo** (`errors.minNow`, 10 por hora). Un servicio que casi nunca tiene errores daba alerta
   con 5.
 - **Errores por entidad** (`lerr:<id>`): los errores en los logs que nombran a una entidad. Sólo dos fuentes la nombran:
   preapprovals-service, como metadato `lender_name` (el `slug` de `lenders`, con guion bajo: «creditop_x» es
-  `creditop-x`), y legacy-backend, en el JSON de la línea (`context.lender_id`). En 7 días (medido el 2026-11-12), ~1.000
-  y ~1.800 errores con entidad, de unos 35.000. No hay errores por comercio: casi ninguna línea lo nombra (90 en 7
+  `creditop-x`), y legacy-backend, en el JSON de la línea (`context.lender_id`). No hay errores por comercio: casi ninguna línea lo nombra (90 en 7
   días). En la vista de una entidad van debajo de sus solicitudes, con su curva; en el sidebar, un «N err».
 - **`logsVersion`** (`fetch.go`): cuando cambia lo que se lee de Loki, los días guardados con la versión anterior se
-  vuelven a pedir (sólo Loki). El paso de 2 a 18 servicios recargó 29 días en ~11 minutos, una vez.
+  vuelven a pedir (sólo Loki).
 
 ## Los proveedores externos (`server/outbound.go`)
 
@@ -280,9 +278,7 @@ no rechazadas; Denied, las rechazadas. ⚠ Son perfilamientos, no personas.
 
 Se evalúa la **tasa de rechazo** contra la de siempre a esa hora (binomial, como los proveedores): con 30 ofertas como
 mínimo (una entidad chica mira 3, 6 o 24 horas), «para mirar» si sube 5 puntos y ×1,25; **alerta** si sube 10 puntos y
-×1,5 con al menos **100 ofertas** en la ventana. Backtest del 11 al 18/11/2026: con 30 ofertas como piso de la alerta
-daba 11, casi todas de madrugada con 34 a 46 ofertas; con 100, 4 (Refurbicredit sostenido en 24 % contra 12 % y CreditopX
-entero dos veces). Cuesta ~1 s por día en Redash: va en cada pasada (las últimas horas) y completa la historia con
+×1,5 con al menos **100 ofertas** en la ventana. Cuesta ~1 s por día en Redash: va en cada pasada (las últimas horas) y completa la historia con
 `rejectVersion` (`Day.Rej`). Si falla, la pasada sigue sin él y lo dice (`rejectNote`).
 
 **Los cambios de política** (`lender_rules_snapshots`: cada versión de las reglas de una entidad, con su hora; sin el
@@ -291,9 +287,6 @@ entidad y del rechazo, en la línea del día y en `bin/sentinel day`. El porqué
 política de su entidad de las 24 horas anteriores («cambió la política de X (versión 6) el 13/11 a las 13:38»). Pestaña
 «Rechazo» en la tabla; el detalle de una entidad muestra su rechazo.
 
-Medido al crearlo (2026-11-18): el rechazo de CreditopX venía en 14–16 % a comienzos de noviembre y pasó a 20–25 % desde
-el 13, en varias entidades a la vez (Credi ASYCO, Dentix, Crédito Directo X LB, Credi Free, Refurbicredit); sólo Crédito
-Directo X LB tuvo un cambio de política ese día.
 
 ## El embudo del backend (`server/funnel.go`)
 
@@ -327,8 +320,7 @@ desembolsos que suman 0). Se lee cada 30 minutos y queda en `sentinel/.data/stak
 atención» (a igual estado, primero lo que más plata mueve; antes, por volumen) en la interfaz y en `bin/sentinel now`;
 el porqué de lo que está fuera de lo normal lo nombra («mueve 27 % de lo desembolsado (~$133,5 millones por día)») y el
 detalle de una entidad o un comercio lo dice siempre. Lo de todo el flujo (toda la originación, el embudo, el rechazo de
-todas) pesa todo; un servicio, nada que se pueda decir. Medido el 18/11/2026: $13.775 millones en 4.948 desembolsos;
-Addi 27 % y Welli 26 %.
+todas) pesa todo; un servicio, nada que se pueda decir.
 
 **Es lo desembolsado, no el revenue.** El revenue lo calcula forecast (SaaS + la comisión de cada pareja comercio–entidad
 sobre lo que pase de su base mínima + la tasa general del comercio, `revenue.js`), pero sus tasas viven en la base
@@ -353,11 +345,6 @@ por la web de AI Studio por defecto desde el 2026-11-24, o el elegido en Cockpit
   detalle. Uno por episodio y como mucho 8 por día (`explainPerDay`). El backtest no explica nada.
 - **Cómo leer Sentinel lo dicen las notas de Noctowl** (`wally/agents/noctowl.md`), que se leen en cada pregunta sin «Cómo
   trabajás»: un error de lectura se corrige en UN lugar para Wally, el dictamen y el porqué.
-- **Medido el 2026-11-18**: el dictamen salió 🟡 en ~30 s (Credifamilia con 21 errores contra 0, el pico de OTP de la
-  mañana, el rechazo de CreditopX); los números que cité, comprobados contra `bin/sentinel now` y `day`. La primera versión
-  ocupaba 40 renglones: se le puso tope de 12. El porqué de `lerr:24` en ~17 s, bien razonado (otras entidades a la vez,
-  sin despliegue ni política, reglas quietas), pero llamó «techo» a los conteos por hora (2 a 7) cuando el techo era 12:
-  por eso va como hipótesis.
 
 ## Los errores que no estaban (`server/messages.go`)
 
@@ -370,9 +357,7 @@ mirar» desde 5 veces, alerta desde 10. Se olvida a los 14 días sin verse. El m
 servicios en Go), del `message` del JSON (los monolitos) o de la línea. Tocar el aviso lleva a la vista del servicio.
 ⚠ La línea se recorta EN Loki al mensaje (`line_format`, 300 caracteres): las de legacy-backend traen la traza entera y
 el conector corta las respuestas en 4 MB, así que la siembra fallaba en cada hora y la nota decía «aprendiendo» para
-siempre; ahora la nota dice si falló. Medido el 18/11/2026: 187 mensajes distintos en 7 días (133 de legacy-backend), y
-pasada la siembra 0 o 1 por día se repiten 10 veces; el 16/11 fueron 6, entre ellos un `Connection refused` contra la
-base de producción (55 veces).
+siempre; ahora la nota dice si falló.
 
 ## De la señal al caso (`server/examples.go`)
 
@@ -388,8 +373,7 @@ Lo que hace tracer (la herramienta del repo compartido para seguir UNA solicitud
 - **Qué regla rechaza** (`GET /api/rules?lender=N&hours=24`, `bin/sentinel rules <entidad> [--hours N]`): de
   `profiling_reviews.hard_rules`, en cuántos perfilamientos falló cada regla dura de la entidad, ahora contra los 7 días
   anteriores, de la que más subió a la que menos. Las reglas se copian a cada sucursal con otro id: se agrupan por lo que
-  dicen. ⚠ El perfilador de varias entidades CreditopX no deja la regla por regla: ahí viene vacío. Medido el 18/11/2026
-  con 120 h: en CrediPullman «ingresos mensuales» pasó de 2,4 % a 10,3 % y «ocupación» de 1,7 % a 6,9 %.
+  dicen. ⚠ El perfilador de varias entidades CreditopX no deja la regla por regla: ahí viene vacío.
 
 ## Las pantallas del wizard (`server/steps.go`, PostHog)
 
@@ -411,7 +395,6 @@ comercio chico mira 3, 6 o 24 horas. Avisan las del wizard entero y las de los c
 - **Los errores de JavaScript del front** (`jserr:front`, unos 455 por día): cuántos contra lo normal, como los de un
   servicio. El mensaje está en `$exception_values` (`$exception_message` llega vacío). `bin/sentinel deploy` lista
   además los mensajes NUEVOS: los que aparecen después del despliegue y no en los 7 días de antes.
-- La semana del 2026-11-05 al 12, las pantallas sumaron 7 avisos de alerta (3 del wizard entero, 4 de Pullman).
 
 ## Cómo avisa (`server/alerts.go`)
 
@@ -423,8 +406,7 @@ comercio chico mira 3, 6 o 24 horas. Avisan las del wizard entero y las de los c
 - **Un aviso que no sale no se pierde** (`Pending` en `alerts.json`): cada pasada los reintenta en UNO solo («3 avisos
   no salieron desde…»). Mientras esperan, lo dicen `bin/sentinel now`, `make sentinel-status` y una franja roja en
   «Para mirar»; en la lista de avisos, los que no salieron llevan «no salió». `-notify-test` sale 2 si llegó por el
-  respaldo y 1 si no llegó. Del 14 al 18/11/2026 Sentinel estuvo mudo: macOS le quitó el permiso al avisador y 7
-  alertas quedaron sólo en `notices.jsonl`. «Volvió a lo normal» no se guarda: atrasado no sirve.
+  respaldo y 1 si no llegó. «Volvió a lo normal» no se guarda: atrasado no sirve.
 - **Uno por episodio.** El episodio sigue abierto hasta que la señal pasa `clearMinutes` (30) en lo normal: una que va y
   viene entre alerta y «para mirar» no avisa cada 5 minutos. Avisa otra vez sólo si empeora. Al cerrarse, «volvió a lo
   normal», sin sonido.
@@ -432,7 +414,7 @@ comercio chico mira 3, 6 o 24 horas. Avisan las del wizard entero y las de los c
 - **El hueco se mide por reloj** (`gapSince`, en `main.go`): si lo guardado llegaba hasta hace más de `staleMinutes`
   (el Mac dormido, la API apagada: no hay pasadas que fallen), la primera pasada al volver repasa el tramo ya relleno
   (hasta 72 h) y manda UN aviso: «No miró 2 días, de … a …. En ese tramo pasaron a alerta 2: …», con sonido sólo si hubo
-  alertas. Queda en `gaps.jsonl` y la curva de hoy sombrea el tramo. Del 14 al 17/11/2026 no miró 64 h sin decirlo.
+  alertas. Queda en `gaps.jsonl` y la curva de hoy sombrea el tramo.
 - **El porqué nombra el despliegue** que lo volvió más sensible («· más sensible tras el despliegue de legacy-backend
   v0.6.53 a las 17:02»), y «volvió a lo normal» lo corta.
 - **Si una pasada se cuelga** (no devuelve nunca, así que tampoco falla), avisa el perro guardián (`watch`, en
@@ -450,10 +432,7 @@ comercio chico mira 3, 6 o 24 horas. Avisan las del wizard entero y las de los c
   Lo que se sigue vive en el servidor, `sentinel/.data/following.json` (`server/following.go`; `POST /api/following
   {"signal":"merchant:94"}`, `DELETE /api/following?signal=…`), no en el navegador: por eso decide los avisos de fondo.
 - Se ajusta en `rules.json`, bajo `notify`: `level` (`alert` por defecto, `warn` para avisar también «para mirar»,
-  `off`), `clearMinutes`, `staleMinutes`, `recovered`. **El `-backtest` dice qué avisos habrían salido**: la semana del
-  2026-11-05 al 11, con 2 servicios, 3 de alerta y 3 de «volvió a lo normal»; con los 18 servicios y su señal de vida
-  (del 2026-11-05 al 12), 15 de alerta: las ráfagas de legacy-application, los errores nuevos de customer-service y
-  messaging-service tras sus despliegues del 9 y 10, y los dos servicios que se callaron. `-notify-test` manda uno de prueba.
+  `off`), `clearMinutes`, `staleMinutes`, `recovered`. **El `-backtest` dice qué avisos habrían salido**. `-notify-test` manda uno de prueba.
 
 ## Cómo decide (`server/stats.go`)
 
@@ -488,74 +467,31 @@ comercio chico mira 3, 6 o 24 horas. Avisan las del wizard entero y las de los c
 - Todo se puede ajustar sin tocar código en `sentinel/rules.json` (opcional; lo que no dice queda por defecto), con
   `signals` para ignorar una señal o subirle el mínimo. Antes de cambiar algo, corré el `-backtest`.
 
-## Chronos-2, en modo sombra (`server/forecast.go`, `forecast/chronos.py`)
+## El pronóstico, en modo sombra: Timestral-209M por defecto (`server/forecast.go`, `forecast/`)
 
-Un modelo de pronóstico de series (`amazon/chronos-2`, Apache 2.0, 478 MB), probado porque hace algo en lo que los
-modelos de lenguaje no se especializan: dar el rango en que debería caer cada hora. **No decide nada**: `go run
-./sentinel/server -chronos 7` pronostica cada hora de los últimos 7 días desde las 4 semanas anteriores y cruza lo
-que habría marcado contra lo que marcó Sentinel (`-plain`, sin la covariable de fines de semana y festivos;
-`-signals`, como el backtest; `-forecaster`, otro pronosticador: por defecto Timestral-209M, abajo). Chronos corría en la Mac (MPS) desde su venv, `~/.cache/my-tools/chronos/venv`
-(`chronos-forecasting` 2.3.2, ~1,1 GB con torch); el modelo queda en la caché de Hugging Face. Sólo señales de CONTEO
-(solicitudes, errores, líneas): las de tasa se evalúan como proporción. Con los mismos pisos de magnitud que las reglas.
+Un modelo de pronóstico de series que da el rango en que debería caer cada hora: algo en lo que los modelos de lenguaje
+no se especializan. **No decide nada ni entra en las pasadas**: `go run ./sentinel/server -chronos 7` pronostica cada
+hora de los últimos 7 días desde las 4 semanas anteriores (`chronosContextDays`) y cruza lo que habría marcado contra lo
+que marcó Sentinel. Opciones: `-plain` (sin la covariable de fines de semana y festivos), `-signals` (como el backtest) y
+`-forecaster` (qué modelo pronostica).
 
-Medido el 2026-11-18, 22 señales con ≥ 200 por día, 4.114 horas, ~1 min (28 s de modelo):
-
-- **Calibra bien en las colas**: el 97 % de las horas cayó entre p2 y p98 (debería ~96 %); entre p10 y p90, 72 %
-  (debería ~80 %).
-- **No ve un servicio que se calla**: las 15 alertas de Sentinel de la semana (customer-profiling, kyc-gateway,
-  form-service en 0 líneas) Chronos no las marcó. Aprende el silencio en horas y su rango baja a menos de cero. La regla
-  `silence` de Sentinel es mejor para eso.
-- **Ve ráfagas de errores que el techo de Sentinel deja pasar**: preapprovals-service con 168 errores el 11/11 a las
-  18 h y 224 el 18/11 a las 17 h (lo normal a esa hora, 25 a 70; sólo el 3/11 llegó a 325, que es lo que sube el techo).
-- **No sabe de festivos aunque se le diga**: con la covariable, el lunes festivo 16/11 a las 8 h dio 12 solicitudes
-  contra 31 esperadas: alerta falsa, igual que un domingo. Sentinel, que compara con días comparables, no lo marcó.
-
-Lectura: no reemplaza las reglas; podría sumar las ráfagas de errores que el techo esconde. Sin integrar a las pasadas.
-
-**Timestral-5M contra Chronos-2** (`-forecaster timestral`, 2026-11-19): el pronosticador de Mistral de 5 M de parámetros
-(`mistralai/Timestral-5M`; código de github.com/mistralai/timestral en `~/.cache/my-tools/timestral/.venv`; script
-`forecast/timestral.py`, el mismo protocolo). Da 21 cuantiles fijos, así que las dos corridas usan desde entonces las mismas
-bandas: alerta fuera de 1–99 %, «para mirar» fuera de 5–95 %. Mismos 7 días, 22 señales, 3.894 horas:
-
-| | Timestral-5M | Chronos-2 |
-|---|---|---|
-| calibración p10–p90 (debería 80 %) · p5–p95 (90 %) | **81 % · 90 %** | 72 % · 85 % |
-| alertas · «para mirar» | 10 · **49** | 10 · 68 |
-| la alerta falsa del festivo del 16/11 a las 8 h | no la da | la da |
-| tiempo | 12 s en CPU | 26 s en la GPU |
-
-Los dos ven las mismas ráfagas de preapprovals-service (224 errores el 18/11 a las 17 h, 36 el 19/11 a las 3 h) y el pico
-de errores del front (109 el 18/11), y ninguno ve un servicio que se calla. Timestral marcó la madrugada del festivo (2
-solicitudes contra 7,7). Si algún día se integra un pronosticador, es éste: igual de útil, mejor calibrado y 24 veces más chico. **Desde el
-2026-11-19 fue el de por defecto** (hasta el 2026-12-10, abajo) y Chronos-2 se borró de la Mac (Miguel: «si un
-modelo supera al otro, se registra y se borra»): `-forecaster chronos` pide volver a armar su venv
-(`~/.cache/my-tools/chronos/venv` con `chronos-forecasting`).
-
-**Timestral-209M contra Timestral-5M** (`-forecaster timestral-209m`, 2026-12-10): el más grande de la familia, con la
-misma librería y el mismo venv (el script recibe el modelo en el pedido). Sólo en CPU: la librería calcula en float64,
-que la GPU de la Mac no soporta. Últimos 21 días, 23 señales, 11.822 horas, las mismas bandas:
-
-| | Timestral-209M | Timestral-5M |
-|---|---|---|
-| calibración p10–p90 · p5–p95 | 84 % · 93 % | 83 % · 92 % |
-| alertas · «para mirar» | 24 · **84** | 27 · 123 |
-| de las de Sentinel, también marcó (alerta · para mirar) | 3 · 10 | 3 · 6 |
-| tiempo (21 días) · tamaño | 8 min · 0,8 GB | **50 s · 21 MB** |
-
-El 209M vio messaging-service callado el 26/11 a la 1 h (0 líneas contra 24 a 48, medido en Loki), que nadie marcó; se
-le pasó la ráfaga de 434 errores de legacy-application del domingo 6/12 a las 12 h (lo normal, 2 a 4), que el 5M vio.
-Ninguno ve un servicio callado por días ni el comercio 26 sin solicitudes de madrugada.
-
-**Desde el 2026-12-10 el 209M es el de por defecto** (`-chronos 7` corre el 209M; decisión de Miguel) y el 5M se borró
-de la Mac (20 MB; el venv es el mismo y queda). `-forecaster timestral` vuelve a bajar el 5M de Hugging Face.
-
-**Chronos-3 contra Timestral-209M** (`-forecaster chronos3`, `forecast/chronos3.py`, 2026-12-10): `amazon/chronos-3-base`
-con chronos-forecasting 3.0 en `~/.cache/my-tools/chronos3/.venv`, en CPU (en MPS falla por float64, como Timestral) y
-con `cross_learning=False` (si no, cada ventana vería el dato real de la anterior en el mismo lote). Los mismos 7 días:
-calibración 85 % · 93 % contra 84 % · 93 %, 6 alertas y 34 «para mirar» contra 4 y 38, y coinciden con Sentinel en lo
-mismo. Vio dos horas sin líneas del autorizador de Cognito del backoffice (en Loki, entre horas con uso: parece poco
-uso). 3,5 veces más lento (11 min contra 3). Sigue el 209M y Chronos-3 se borró de la Mac (Miguel): `-forecaster chronos3`
-pide volver a armar su venv (`~/.cache/my-tools/chronos3/.venv` con `chronos-forecasting` 3.0).
+- **El de por defecto es Timestral-209M** (`mistralai/Timestral-209M`, desde el 2026-12-10, decisión de Miguel; `active`
+  en `forecast.go` y el default del flag `-forecaster timestral-209m`). Corre sólo en CPU (la librería calcula en float64,
+  que la GPU de la Mac no soporta), con el script `forecast/timestral.py` y su venv: el que dice `models/registry.json`
+  para `sentinel` o, si no, `~/.cache/my-tools/timestral/.venv`. ~8 min para 21 días.
+- **Los otros, borrados de la Mac** (Miguel: «si un modelo supera al otro, se registra y se borra»): `-forecaster
+  timestral` (Timestral-5M) vuelve a bajarlo de Hugging Face con el mismo venv; `-forecaster chronos` (Chronos-2) y
+  `-forecaster chronos3` (Chronos-3) piden volver a armar su venv (`~/.cache/my-tools/chronos/venv` con
+  `chronos-forecasting`; `~/.cache/my-tools/chronos3/.venv` con `chronos-forecasting` 3.0).
+- ⚠ El nombre del flag (`-chronos N`), su ayuda («Chronos-2 en modo sombra») y el comentario de arriba de `forecast.go`
+  son de cuando Chronos-2 era el único: hoy corre el que diga `-forecaster`.
+- **Sólo señales de CONTEO** (solicitudes, errores, líneas): las de tasa se evalúan como proporción. Con los mismos pisos
+  de magnitud que las reglas. Las bandas, iguales para todos los modelos: alerta fuera de 1–99 %, «para mirar» fuera de
+  5–95 % (`chronosQuantiles`).
+- **Lo que se sabe de él**, medido: calibra bien (84 % de las horas entre p10 y p90, 93 % entre p5 y p95), ve ráfagas
+  de errores que el techo de Sentinel deja pasar, y ni éste ni los anteriores ven un servicio callado por días (para eso
+  está la regla `silence`). No reemplaza las reglas. Las comparaciones enteras (Chronos-2, Timestral-5M, Timestral-209M y
+  Chronos-3, con sus tablas): [`HISTORY.md`](HISTORY.md) §«El pronóstico».
 
 ## Lo que ya costó
 
