@@ -38,18 +38,21 @@ const cliHelp = `knowledge — Knowledge (the watcher of knowledge/) from the te
   runs [--all] [--n 15]           the runs, newest first (--all includes superseded ones)
   run [<n>]                       one run step by step, with why it stopped and what to do next (default: the last)
   sections <n>                    the sections of a run with their verdict (model or by hand) and why
- unblock a stopped run
+ unblock a stopped or partial run
   decide <n> <section> --verdict keep|change --why '…' [--text-file f.md | --text '…'] [--title '…']
          [--evidence repo:path[:line] …]   decide a section by hand (writes overrides.json, validated).
                                   change needs the new text. --remove drops the decision
   replace <n> <deleted-path> <new-path>   main deleted a source and another file took its place
                                   (writes reemplazos.json; the new path must exist in main). --remove drops it
-  resume <n> [--wait] [--timeout 30m]   run it again from where it stopped. --wait: until it ends
-                                  (exit 0 passed, 1 stopped or failed)
+  resume <n> [--wait] [--timeout 30m]   run it again from where it stopped; a partial one applies and
+                                  seals only what was pending. --wait: until it ends (exit 0 passed,
+                                  1 stopped, failed or partial)
  the watcher
   look [--wait]                   look at main now instead of waiting for the next 30 min (~5 min)
 
- --json on any command. Exit: 0 ok · 1 failed or stopped · 2 usage · 3 not found.
+ A run with undecided sections does not stop: it applies and seals what was decided and ends «partial»,
+ leaving the undecided sections and the sources that feed them unsealed until you decide and resume.
+ --json on any command. Exit: 0 ok · 1 failed, stopped or partial · 2 usage · 3 not found.
  The section id is <topic>#<anchor>, as sections lists it. More: knowledge-flow/CLAUDE.md`
 
 // cliErr: un error con el código de salida y, si lo hay, el comando que lo arregla.
@@ -260,16 +263,22 @@ func (c *cli) status() error {
 	}
 	sort.Strings(stale)
 	last := c.f.lastRun()
-	// Lo que pide a alguien: la última corrida frenada o fallada sobre temas que siguen viejos.
+	// Lo que pide a alguien: la última corrida frenada, fallada o a medias sobre temas que siguen viejos.
 	var attention string
-	if last != nil && (last.State == stStopped || last.State == stFailed) && !c.f.superseded(look)[last.ID] {
+	if last != nil && (last.State == stStopped || last.State == stFailed || last.State == stPartial) && !c.f.superseded(look)[last.ID] {
 		attention = fmt.Sprintf("run #%d %s: %s", last.ID, last.State, last.Result)
+		if last.State == stPartial && last.Pending != nil {
+			attention += fmt.Sprintf(" — undecided: %s", strings.Join(last.Pending.Sections, ", "))
+		}
 	}
 	if c.json {
 		out := map[string]any{"api": live, "lookedAt": look.At, "looking": look.Looking, "sources": look.Sources,
 			"topics": look.Topics, "stale": look.Changes, "waiting": look.Waiting, "error": look.Error, "attention": attention}
 		if last != nil {
 			out["lastRun"] = last.summary()
+			if last.State == stPartial {
+				out["pending"] = last.Pending
+			}
 		}
 		if st != nil {
 			out["running"], out["resumePending"], out["model"], out["queued"] = st.Running, st.ResumePending, st.Model, st.Look.Queued
@@ -409,6 +418,14 @@ func (c *cli) runArg(pos []string, required bool) (*Run, error) {
 
 // nextSteps: qué hacer con una corrida frenada, con los comandos puestos.
 func nextSteps(r *Run) []string {
+	if r.State == stPartial {
+		return []string{
+			fmt.Sprintf("bin/knowledge sections %d   # the pending ones are marked; the rest is already applied and committed", r.ID),
+			"read the files in main (git -C ~/Desktop/CREDITOP/main-clones/<repo> show origin/main:<path>) and decide each pending one:",
+			fmt.Sprintf("bin/knowledge decide %d '<topic>#<anchor>' --verdict keep|change [--text-file new.md] --why '…' --evidence repo:path", r.ID),
+			fmt.Sprintf("bin/knowledge resume %d --wait   # applies and seals only what was pending", r.ID),
+		}
+	}
 	if r.State != stStopped && r.State != stFailed {
 		return nil
 	}
@@ -438,6 +455,7 @@ func nextSteps(r *Run) []string {
 			fmt.Sprintf("bin/knowledge decide %d '<topic>#<anchor>' --verdict change --text-file new.md --why '…' --evidence repo:path", id),
 			fmt.Sprintf("bin/knowledge replace %d <deleted-path> <new-path>   # if main deleted a source and another file replaced it", id),
 			fmt.Sprintf("bin/knowledge resume %d --wait", id),
+			"or resume without deciding: if something was decided, it applies and seals that and leaves the undecided ones (and their sources) pending",
 		}
 	case "verify":
 		return []string{
@@ -472,6 +490,21 @@ func (c *cli) showRun(pos []string) error {
 	fmt.Fprintln(w, "\nsources that changed in main:")
 	for _, ch := range r.Changes {
 		fmt.Fprintf(w, "  %-8s %s:%s  (%s)\n", ch.State, ch.Repo, ch.Path, ch.Topic)
+	}
+	if len(r.Commits) > 1 {
+		fmt.Fprintf(w, "\ncommits, one per pass: %s\n", strings.Join(r.Commits, " · "))
+	}
+	if r.State == stPartial && r.Pending != nil {
+		fmt.Fprintln(w, "\nPENDING — applied and sealed what was decided; these sections are undecided:")
+		for _, id := range r.Pending.Sections {
+			fmt.Fprintln(w, "  "+id)
+		}
+		fmt.Fprintln(w, "and the sources that feed them stay unsealed (stale) until they are decided:")
+		for _, ch := range r.Pending.Sources {
+			fmt.Fprintf(w, "  %s:%s  (%s)\n", ch.Repo, ch.Path, ch.Topic)
+		}
+	} else if r.Scope != nil {
+		fmt.Fprintf(w, "\nthis pass closes what an earlier pass left pending: %s\n", strings.Join(r.Scope.Sections, ", "))
 	}
 	fmt.Fprintln(w, "\nsteps:")
 	mark := map[string]string{stDone: "✓", stStopped: "■", stFailed: "✗", stRunning: "…", stSkipped: "–", stQueued: "·"}
@@ -572,10 +605,13 @@ func (c *cli) sections(pos []string) error {
 		Why     string   `json:"why"`
 		Files   []string `json:"files"`
 		ByHand  bool     `json:"byHand"`
+		// Open: todavía se puede decidir. Después de una pasada a medias sólo lo pendiente; lo demás ya se aplicó.
+		Open bool `json:"open"`
 	}
+	open := r.openSections()
 	var rows []row
 	for id, it := range items {
-		x := row{ID: id, Files: it.Files, Verdict: "pending", Source: "pending"}
+		x := row{ID: id, Files: it.Files, Verdict: "pending", Source: "pending", Open: open == nil || open[id]}
 		if v, ok := fin[id]; ok {
 			x.Verdict, x.Source, x.Why = v.Verdict, v.Source, v.Why
 		}
@@ -592,8 +628,18 @@ func (c *cli) sections(pos []string) error {
 	if c.json {
 		return c.emit(map[string]any{"run": r.ID, "sections": rows, "replacements": r.swaps()})
 	}
+	if open != nil {
+		fmt.Fprintf(c.out, "run #%d applied all but %d section(s); only those can still be decided (marked PENDING)\n\n", r.ID, len(open))
+	}
 	for _, x := range rows {
-		fmt.Fprintf(c.out, "%-12s %s  [%s]\n", verdictWord(x.Verdict), x.ID, x.Source)
+		tag := ""
+		if open != nil {
+			tag = "  (applied)"
+			if x.Open {
+				tag = "  PENDING: its sources stay unsealed"
+			}
+		}
+		fmt.Fprintf(c.out, "%-12s %s  [%s]%s\n", verdictWord(x.Verdict), x.ID, x.Source, tag)
 		if x.Why != "" {
 			fmt.Fprintf(c.out, "             %s\n", oneLine(x.Why, 300))
 		}
@@ -631,10 +677,11 @@ type decision struct {
 	remove                              bool
 }
 
-// editable: sólo se escribe en una corrida frenada (una que corre está leyendo esos archivos; una que pasó ya aplicó).
+// editable: sólo se escribe en una corrida frenada o a medias (una que corre está leyendo esos archivos; una que pasó
+// ya aplicó todo).
 func editable(r *Run) error {
 	switch r.State {
-	case stStopped, stFailed:
+	case stStopped, stFailed, stPartial:
 		return nil
 	case stRunning:
 		return failed("bin/knowledge run "+strconv.Itoa(r.ID), "run #%d is running: wait until it stops", r.ID)
@@ -671,6 +718,10 @@ func (c *cli) decide(pos []string, d decision) error {
 	id := pos[1]
 	if _, ok := items[id]; !ok {
 		return notFound(fmt.Sprintf("bin/knowledge sections %d", r.ID), "run #%d has no section %q", r.ID, id)
+	}
+	// Después de una pasada a medias, lo decidido ya se aplicó y se commiteó: una decisión nueva ahí no entraría.
+	if open := r.openSections(); open != nil && !open[id] {
+		return usage("run #%d already applied %s; only the pending sections can be decided: %s", r.ID, id, strings.Join(keys(open), ", "))
 	}
 	ov := r.overrides()
 	path := filepath.Join(r.driftDir(), "overrides.json")
@@ -744,13 +795,20 @@ func keys(m map[string]bool) []string {
 
 // filesEntry: lo que files.json dice de una fuente de la corrida (lo arma drift.py).
 type filesEntry struct {
-	Topic  string `json:"topic"`
-	Repo   string `json:"repo"`
-	Path   string `json:"path"`
-	Ref    string `json:"ref"`
-	Dir    string `json:"dir"`
-	Exists bool   `json:"exists"`
+	Topic    string   `json:"topic"`
+	Repo     string   `json:"repo"`
+	Path     string   `json:"path"`
+	Ref      string   `json:"ref"`
+	Dir      string   `json:"dir"`
+	Exists   bool     `json:"exists"`
+	State    string   `json:"state"`    // changed · missing · unreadable (lo de knowledge check)
+	Sections []string `json:"sections"` // las anclas del tema que respalda
+	Moved    *struct {
+		To string `json:"to"`
+	} `json:"moved"`
 }
+
+func (e filesEntry) key() string { return sourceKey(e.Topic, e.Repo, e.Path) }
 
 func (c *cli) replace(pos []string, remove bool) error {
 	if len(pos) < 2 || (len(pos) < 3 && !remove) {
@@ -777,6 +835,15 @@ func (c *cli) replace(pos []string, remove bool) error {
 			if files[i].Path == old {
 				src = &files[i]
 			}
+		}
+	}
+	if open := r.openSections(); src != nil && open != nil {
+		pendingSrc := r.Pending.sourceSet()
+		if r.State != stPartial {
+			pendingSrc = r.Scope.sourceSet()
+		}
+		if !pendingSrc[src.key()] {
+			return usage("run #%d already sealed %s:%s; only the pending sources can be replaced", r.ID, src.Repo, old)
 		}
 	}
 	if src == nil {
@@ -833,8 +900,8 @@ func (c *cli) resume(pos []string, wait bool, timeout time.Duration) error {
 	if err != nil {
 		return err
 	}
-	if r.State != stStopped {
-		return failed("", "run #%d is %s: only a stopped run resumes (a failed one is retried by the next look)", r.ID, r.State)
+	if r.State != stStopped && r.State != stPartial {
+		return failed("", "run #%d is %s: only a stopped or partial run resumes (a failed one is retried by the next look)", r.ID, r.State)
 	}
 	if err := c.post(fmt.Sprintf("/api/runs/%d/resume", r.ID)); err != nil {
 		return err

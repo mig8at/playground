@@ -25,6 +25,9 @@ const (
 	stFailed  = "failed"  // algo se rompió (un comando, el modelo)
 	stSkipped = "skipped" // no hizo falta (no había nada que leer)
 	stPassed  = "passed"  // la corrida terminó y aplicó
+	// stPartial: aplicó y commiteó lo decidido, y dejó afuera las secciones sin decidir y las fuentes que las alimentan
+	// (Run.Pending): esas fuentes siguen sin sellar hasta que alguien decide y retoma (2026-12-12, la #75).
+	stPartial = "partial"
 )
 
 // Step: un paso de la corrida.
@@ -66,7 +69,80 @@ type Run struct {
 	ModelDown bool `json:"modelDown,omitempty"`
 	// Resumed: cuántas veces se retomó después de que el modelo volviera.
 	Resumed int `json:"resumed,omitempty"`
+	// Refs: el commit de main de cada repo contra el que se armaron los paquetes (repo → sha). Se sella ése, no el
+	// origin/main del momento de aplicar: una corrida retomada días después sellaría cambios que nadie juzgó.
+	Refs map[string]string `json:"refs,omitempty"`
+	// Pending: lo que esta pasada deja afuera porque una sección quedó sin decidir (la corrida termina «partial»).
+	Pending *Pending `json:"pending,omitempty"`
+	// Scope: lo que le toca a la pasada en curso cuando cierra lo que dejó pendiente la anterior (nil: toda la corrida).
+	Scope *Pending `json:"scope,omitempty"`
+	// Commits: el de cada pasada que commiteó, en orden (Commit es el último).
+	Commits []string `json:"commits,omitempty"`
 	dir     string
+}
+
+// Pending: las secciones sin decidir de una corrida y las fuentes que las alimentan. La regla que no se rompe: una
+// fuente que alimenta una sección que nadie decidió no se sella, aunque alimente también otras ya decididas. La fuente
+// es la entrada de sources.json de UN tema (tema, repo, ruta): el mismo archivo citado por otro tema, cuyas secciones
+// se decidieron todas, sí se sella.
+type Pending struct {
+	Sections []string `json:"sections"` // tema#ancla
+	Sources  []Change `json:"sources"`
+	// Fingerprint: la huella de Sources. Mientras lo viejo en main sea sólo eso, no nace otra corrida: espera la decisión.
+	Fingerprint string `json:"fingerprint"`
+}
+
+// sectionSet: las secciones como conjunto.
+func (p *Pending) sectionSet() map[string]bool {
+	out := map[string]bool{}
+	if p != nil {
+		for _, s := range p.Sections {
+			out[s] = true
+		}
+	}
+	return out
+}
+
+// sourceKey: tema|repo|ruta, la identidad de una fuente de knowledge.
+func sourceKey(topic, repo, path string) string { return topic + "|" + repo + "|" + path }
+
+// sourceSet: las fuentes como conjunto de sourceKey.
+func (p *Pending) sourceSet() map[string]bool {
+	out := map[string]bool{}
+	if p != nil {
+		for _, c := range p.Sources {
+			out[sourceKey(c.Topic, c.Repo, c.Path)] = true
+		}
+	}
+	return out
+}
+
+// openSections: las secciones que todavía se pueden decidir a mano. nil: todas (la corrida no aplicó nada todavía).
+// Después de una pasada a medias, sólo las pendientes: las otras ya se aplicaron y commitearon.
+func (r *Run) openSections() map[string]bool {
+	switch {
+	case r.State == stPartial && r.Pending != nil:
+		return r.Pending.sectionSet()
+	case r.Scope != nil:
+		return r.Scope.sectionSet()
+	}
+	return nil
+}
+
+// blocks: si la última corrida tapa una nueva sobre las fuentes viejas de huella fp. Una frenada o pasada sobre los
+// mismos cambios espera (repetirla sería un bucle); una a medias espera mientras lo viejo sea sólo lo que dejó sin
+// sellar; una que cerró lo pendiente no tapa nada: selló contra el main que se juzgó, y si main se movió después,
+// eso es un cambio nuevo para otra corrida.
+func (r *Run) blocks(fp string) bool {
+	switch {
+	case r.State == stPartial && r.Pending != nil:
+		return r.Pending.Fingerprint == fp
+	case r.Scope != nil && r.State == stPassed:
+		return false
+	case r.Scope != nil:
+		return r.Scope.Fingerprint == fp
+	}
+	return r.Fingerprint == fp
 }
 
 // newSteps: los diez, en orden. Los ids son los de la interfaz y del registro.
@@ -173,6 +249,7 @@ type Summary struct {
 	Title      string `json:"title"`
 	Result     string `json:"result,omitempty"`
 	StoppedAt  string `json:"stoppedAt,omitempty"`  // el paso donde frenó o falló
+	Pending    int    `json:"pending,omitempty"`    // a medias: cuántas secciones esperan una decisión
 	Superseded bool   `json:"superseded,omitempty"` // frenada o fallada que ya no pide nada (pasó otra y sus temas están al día)
 	Resumed    int    `json:"resumed,omitempty"`
 }
@@ -185,6 +262,9 @@ func (r *Run) summary() Summary {
 		if st.State == stStopped || st.State == stFailed {
 			sum.StoppedAt = st.Label
 		}
+	}
+	if r.State == stPartial && r.Pending != nil {
+		sum.Pending = len(r.Pending.Sections)
 	}
 	return sum
 }
