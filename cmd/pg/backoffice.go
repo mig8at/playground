@@ -1151,7 +1151,7 @@ func boConnect(e bo.Env, a boArgs) int {
 	if err != nil {
 		return fail(1, "%v", err)
 	}
-	until := "el cierre del navegador"
+	until := "— (vencimiento desconocido: sin --expires)"
 	if !expires.IsZero() {
 		until = expires.UTC().Format("2006-01-02 15:04") + " UTC"
 	}
@@ -1200,8 +1200,11 @@ func boStatus(target string, a boArgs) int {
 			fmt.Printf("  %s · sin sesión · bin/bo connect --env %s\n", r.Target, r.Target)
 		case r.Expired:
 			fmt.Printf("  %s · VENCIDA (desde %s) · bin/bo connect --env %s\n", r.Target, r.ExpiresAt, r.Target)
+		case r.ExpiresAt == "":
+			// --from-env / --from-stdin sin --expires no guardan vencimiento: se sabe con el primer 401 (sale 3).
+			fmt.Printf("  %s · guardada el %s · vencimiento desconocido (cargada sin --expires; bo_session dura ~1 mes: un 401 sale con 3)\n", r.Target, r.CreatedAt)
 		default:
-			fmt.Printf("  %s · guardada el %s · vale hasta %s\n", r.Target, r.CreatedAt, orDash(r.ExpiresAt))
+			fmt.Printf("  %s · guardada el %s · vale hasta %s\n", r.Target, r.CreatedAt, r.ExpiresAt)
 		}
 	}
 	return 0

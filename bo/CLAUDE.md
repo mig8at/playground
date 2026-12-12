@@ -20,7 +20,8 @@ cookie de la sesión:
    `connectors/.auth/sessions/backoffice-<ambiente>.json` (600, fuera de git), con su vencimiento. No ve ni escribe
    contraseñas: si Chrome no tiene sesión, lo dice y Miguel entra a mano. `--from-env` toma la cookie de
    `COOKIE_<AMBIENTE>` (así se pasó la del Llavero el 2026-12-09, sin mostrarla).
-2. `bin/bo status` dice qué sesiones hay y hasta cuándo valen; `bin/bo logout --env dev` borra una. Un pedido tarda
+2. `bin/bo status` dice qué sesiones hay y hasta cuándo valen (una cargada con `--from-env` o `--from-stdin` sin
+   `--expires` dice «vencimiento desconocido»: se entera con el primer 401); `bin/bo logout --env dev` borra una. Un pedido tarda
    unos 2 s, sin navegador.
 3. Si la sesión venció (401 o redirección al login), el comando sale con 3 y dice que hay que volver a conectarse.
    Medido el 2026-12-09: `bo_session` dura un mes.
@@ -236,7 +237,9 @@ falta.
 
 Se prueba en local contra Candado ([`candado/CLAUDE.md`](../candado/CLAUDE.md)): el `.env` del legacy del backoffice
 local apunta `MERCHANT_GATEWAYS_HOST` al gateway real frente a la plataforma simulada (:5274) y `MESSAGING_SERVICE_HOST`
-al buzón (:5275), así que nada sale de la Mac (`bin/candado backend status` lo dice; `backend on` lo pone). El código se lee con `bin/candado messages --n 1`. Medido el 2026-12-10, crédito 468529 del
+al buzón (:5275), así que nada sale de la Mac. ⚠ Ese `.env` es el de la copia `github/legacy-backend-bo-local`, y
+`bin/candado backend on|off` sólo cambia el de `github/legacy-backend`: la copia se edita a mano (y se aplica con
+`docker exec bo-local-legacy php artisan config:clear`). `bin/candado backend status` muestra las dos. El código se lee con `bin/candado messages --n 1`. Medido el 2026-12-10, crédito 468529 del
 comercio 270:
 
     bin/bo device check 270 468529 <imei-nuevo>       # ✓ en los créditos · ✓ en la plataforma
