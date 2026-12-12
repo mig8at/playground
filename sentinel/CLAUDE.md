@@ -23,11 +23,23 @@ pasada antes y `-signals 'service:*,logs:*'` lo acota a lo que se está tocando.
 
 Lee lo guardado en `sentinel/.data` y vuelve a evaluar con las reglas de hoy: **no necesita la API arriba** (si lo
 guardado está viejo, lo dice primero). Todos aceptan `--json` para un agente. Es lo del día a día y lo que se le pasa a
-un agente para que resuma.
+un agente para que resuma: **de `now`, `bin/sentinel now --json --brief`** (o `--brief` solo, que ya es JSON).
+
+- **`now --brief`** (2026-12-12): el `--json` entero de `now` pesa ~163 KB (~40 mil tokens), casi todo curvas: cada señal
+  trae sus series del día (`today`, `normal`, `normalLow`, `normalHigh`, `samples`) y cada servicio sus dos señales
+  enteras (`apps` 48 KB, `following` 26 KB). El breve (~14 KB) es lo que dice el texto, con las cifras: por señal su
+  clave (`signal`, para seguir con `signal`, `cases` o `why`), `kind` (entidad `lender` o comercio `merchant`, que en el
+  texto de «Lo que seguís» no se distinguen), estado, porqué, ventana, lo de ahora y lo normal (sólo en las de conteo: en
+  las de tasa el porcentaje va en `why`), la plata en juego, el cambio de nivel, el silencio y el porqué del modelo; por
+  servicio, una línea (versión, si el despliegue falló, errores y líneas contra lo normal). `--json` sigue entero y igual,
+  para quien quiera las curvas. Medido ese día: 163.561 → 14.020 bytes (el texto, 5,3 KB).
+- **`verdict` dice de qué día es** cuando no es el de hoy (2026-12-12): el fin de semana, «Hoy es sábado: el dictamen
+  sale de lunes a viernes, así que hoy no toca. Éste es el del viernes …»; antes de las 7:30, que el de hoy sale a esa
+  hora; un hábil sin dictamen, que todavía no salió. En `--json`, el campo `note` (sólo cuando no es el de hoy).
 
 | comando | contesta |
 |---|---|
-| `bin/sentinel now` | cómo está producción ahora: lo que pide atención, lo que se sigue y cada servicio con su versión |
+| `bin/sentinel now [--brief]` | cómo está producción ahora: lo que pide atención, lo que se sigue y cada servicio con su versión; `--brief`, el JSON sin curvas para un agente |
 | `bin/sentinel day [AAAA-MM-DD]` | el día: cuánto entró contra lo normal, qué se salió de lo normal y de qué hora a qué hora (con el porqué de su peor momento), los despliegues y los avisos |
 | `bin/sentinel signal <señal\|nombre>` | una señal hora por hora, hoy contra lo normal; de una entidad, también sus errores en los logs |
 | `bin/sentinel ack <señal> [--undo]` | reconoce un episodio («ya lo sé»): pasa de «Pide atención» a «Conocidos» hasta que se cierra o EMPEORA. Va por la API (`POST/DELETE /api/ack`), porque el avisador vive ahí; en la interfaz, «Reconocer» y «Devolver» |
@@ -326,8 +338,8 @@ ordenar alcanza con lo desembolsado; pasar a revenue pide leer esa base.
 
 ## El dictamen y el porqué de una alerta (`server/verdict.go`)
 
-Lo que hacía Noctowl en Wally cuando se lo pedían, ahora solo, con el modelo de segundo plano (`lib/background`: Claude
-por defecto, el elegido en Cockpit). El modelo no corre nada: recibe las salidas y contesta.
+Lo que hacía Noctowl en Wally cuando se lo pedían, ahora solo, con el modelo de segundo plano (`lib/background`: Gemini
+por la web de AI Studio por defecto desde el 2026-11-24, o el elegido en Cockpit). El modelo no corre nada: recibe las salidas y contesta.
 
 - **El dictamen**: de lunes a viernes, en la primera pasada desde las 7:30 (`maybeVerdict`, dentro de la API de fondo:
   no hace falta otro agendado), 🟢/🟡/🔴 con lo que hay que mirar ya, lo de echarle ojo, el ruido conocido y los
