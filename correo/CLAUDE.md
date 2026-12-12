@@ -45,7 +45,9 @@ Pedido de Miguel (2026-12-10): leer los trámites en inglés como un chat de Wha
   minutos (tres en VTEX); pedirle QUÉ mensaje lo contestó lo hace leer lo que sigue: VTEX quedó en cero y Shopify en dos
   (los de verdad). Lo decide un modelo: puede errar, y para eso está «Ya está».
   Los desgloses que faltan o quedaron viejos **se arman de fondo al entrar al chat** (dos a la vez, `warm`, 20 a 45 s
-  cada uno) y el chat vuelve a preguntar solo; mientras, la subbanda dice «revisando qué espera tu respuesta…». Un
+  cada uno) y el chat vuelve a preguntar solo; mientras, la subbanda dice «revisando qué espera tu respuesta…». Uno que
+  falla (un `claude -p` que muere: «signal: killed» el 11/12/2026) queda en el log y se vuelve a intentar la próxima
+  vez que el chat pregunte: no hay otro reintento. Un
   desglose viejo calla sus marcas si escribiste después de lo que vio (puede que ya lo hayas contestado).
  (con su nombre y su inicial, en su color), lo tuyo a la derecha (con el
   acento), un separador por día y al pie la hora y el estado: de ellos, el de Correo (sin ver, por responder,
@@ -106,8 +108,8 @@ arriba (lee cada minuto) y si no, de lo guardado; `read` y `search` van directo 
 | `bin/correo list [seguimiento] [--unread \| --pending] [--n 10]` | los correos de lo que se sigue, con su estado, id y enlace al hilo en Gmail |
 | `bin/correo latest <seguimiento>` | el último de ellos, hace cuánto, y **quién escribió último en el hilo**: si fuiste vos, «se espera a ellos»; si fueron ellos, «te toca contestar» |
 | `bin/correo read <id>` | un correo entero |
-| `bin/correo digest <id> [--refresh]` | **el hilo desglosado en español**: resumen, en qué está, qué sigue y cada mensaje en puntos (Claude; guardado por hilo) |
-| `bin/correo chat <id> [--original]` | **la conversación entera, cada mensaje completo en español** (traduce lo que falte y lo guarda), con quién lo dijo, a qué responde, el reenvío desenvuelto, los enlaces como `[n]` y los adjuntos |
+| `bin/correo digest <id> [--refresh]` | **el hilo desglosado en español**: resumen, en qué está, qué sigue y cada mensaje en puntos (Claude; guardado por hilo). ⚠ Si no está guardado o quedó viejo, **gasta el asiento del plan** (`claude -p` con sonnet, ~20 s) |
+| `bin/correo chat <id> [--original]` | **la conversación entera, cada mensaje completo en español** (traduce lo que falte y lo guarda), con quién lo dijo, a qué responde, el reenvío desenvuelto, los enlaces como `[n]` y los adjuntos. ⚠ Lo que falte traducir **gasta el asiento** (`claude -p` con haiku); `--original` no |
 | `bin/correo search --q '<búsqueda de Gmail>'` | cualquier búsqueda, se siga o no |
 | `bin/correo follow --name … --query …` · `unfollow <seguimiento>` | seguir otro; con el nombre de uno que ya se sigue, le cambia la búsqueda |
 | `bin/correo noreply <id> [--undo]` | «no hace falta responder»: un acuse automático deja de figurar como por responder |

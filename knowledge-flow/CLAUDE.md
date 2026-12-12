@@ -30,10 +30,11 @@ sin red, con caché de un minuto, más los `✗` del último fetch). Es el lugar
   sin límite si fue porque el modelo no contestaba (`modelDown`), y hasta 3 veces seguidas si fue otra cosa.
 - **Sin modelo no arranca** (2026-11-19: las corridas #4, #5 y #6 fallaron en el triaje con la sesión de `playground
   login` vencida y, por la huella, esos temas quedaban viejos aunque la sesión volviera). Antes de cada corrida pregunta
-  si el modelo de segundo plano contesta (`background.Info`); si no, no gasta una corrida: espera («esperando al
-  modelo» arriba de la corrida), **avisa una vez** por macOS con lo que lo arregla, y mientras haya fuentes viejas
-  vuelve a mirar **cada 2 minutos** en vez de 30. Apenas entrás con `playground login`, arranca sola y avisa que el
-  modelo volvió. La sesión se renueva sólo con el navegador: eso no lo puede hacer Knowledge.
+  si el modelo contesta (`background.Info`, con el modelo fijado en AI Studio); si no, no gasta una corrida: espera
+  («esperando al modelo» arriba de la corrida), **avisa una vez** por macOS con lo que lo arregla, y mientras haya
+  fuentes viejas vuelve a mirar **cada 2 minutos** en vez de 30. Apenas el modelo vuelve (AI Studio sale de la pausa
+  del cupo, o vuelven el Chrome y Jarvis), arranca sola y avisa. Lo de `playground login` era del puente de Claude, el
+  modelo hasta el 2026-11-24: el cupo y la sesión de Google en el Chrome no los puede renovar Knowledge.
 - **Si el modelo se cae A MITAD de una corrida, esa misma se retoma** desde el paso donde cayó apenas vuelve (`resume`,
   marcada «retomada»): no nace otra que repita los pasos 1 a 3.
 - **Una sección sin decidir ya no frena la corrida entera** (2026-12-12: 14 de 20 frenos eran por una o dos secciones;
