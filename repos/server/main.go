@@ -8,8 +8,9 @@
 // Lo que hay que saber antes de tocarlo:
 //
 //   - Leer el estado no toca nada ni sale a la red: `git status` con GIT_OPTIONAL_LOCKS=0 (git.go). Hablan con GitHub
-//     «Traer» (POST /api/fetch: `git fetch`, no toca el working tree) y «Poner al día» (POST /api/update, el botón de recargar:
-//     fetch y, si sólo le faltan commits, avance rápido de la rama; nunca mezcla ni reescribe).
+//     POST /api/fetch (`git fetch`, no toca el working tree; sin botón desde el 2026-12-11, queda para curl) y «Poner al
+//     día» (POST /api/update, el botón de recargar: fetch y, si sólo le faltan commits, avance rápido de la rama; nunca
+//     mezcla ni reescribe).
 //   - La consola es una shell con TUS permisos: por eso la API exige Host localhost (contra DNS rebinding), el websocket
 //     rechaza otro origen y lo que crea o cierra una shell pide la cabecera X-Repos (una página cualquiera no la puede
 //     mandar sin preflight).

@@ -1,8 +1,8 @@
 package main
 
 // El botón de recargar (y `repos update`, y `repos update --all`) pone al día con updateClean: el que sólo está atrasado
-// avanza; el que tiene cambios sin commitear (puede ser el de otra sesión) se trae y no se mueve; si no se puede leer
-// su estado, tampoco.
+// avanza; el que tiene cambios sin commitear o un commit reciente en el reflog (puede ser el de otra sesión) se trae y
+// no se mueve; si no se puede leer su estado, tampoco.
 
 import (
 	"context"
@@ -10,6 +10,7 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 )
 
 func TestUpdateClean(t *testing.T) {
@@ -46,6 +47,37 @@ func TestUpdateClean(t *testing.T) {
 		}
 		if after := l.git(l.mine, "rev-parse", "HEAD"); after != before {
 			t.Fatalf("la rama se movió de %s a %s", before, after)
+		}
+	})
+	t.Run("limpio pero alguien commiteó hace un rato: no se mueve", func(t *testing.T) {
+		l := newLab(t)
+		// otra sesión commitea en mine y sube: queda limpio y sin commits propios, pero en uso
+		l.commit(l.mine, "c.txt", "de otra sesión\n")
+		l.git(l.mine, "push", "-q")
+		l.commit(l.other, "d.txt", "llega\n")
+		l.git(l.other, "pull", "-q", "--no-rebase")
+		l.git(l.other, "push", "-q")
+		before := l.git(l.mine, "rev-parse", "HEAD")
+		u := updateClean(context.Background(), l.mine)
+		if u.Result != "skipped" || !strings.Contains(u.Detail, "otra sesión") || !strings.Contains(u.Detail, "commit") {
+			t.Fatalf("quería skipped por trabajo reciente, salió %+v", u)
+		}
+		if after := l.git(l.mine, "rev-parse", "HEAD"); after != before {
+			t.Fatalf("la rama se movió de %s a %s", before, after)
+		}
+		// pasada la ventana, avanza; y el avance (un merge) no cuenta como trabajo: la segunda vuelta no se frena
+		if _, _, ok := recentWork(context.Background(), l.mine, time.Now().Add(recentWindow+time.Minute)); ok {
+			t.Fatal("pasada la ventana, el commit no debería contar")
+		}
+		old := recentWindow
+		recentWindow = 0
+		t.Cleanup(func() { recentWindow = old })
+		if u := updateClean(context.Background(), l.mine); u.Result != "updated" {
+			t.Fatalf("sin ventana quería updated, salió %+v", u)
+		}
+		recentWindow = old
+		if what, _, ok := recentWork(context.Background(), l.mine, time.Now()); ok && !strings.HasPrefix(what, "commit") {
+			t.Fatalf("el avance del propio update contó como trabajo: %q", what)
 		}
 	})
 	t.Run("al día: no hace nada", func(t *testing.T) {
@@ -87,10 +119,11 @@ func TestCLIUpdate(t *testing.T) {
 		t.Fatal("update sin --force movió un repo con cambios sin commitear")
 	}
 
-	// --all: mine sigue con cambios (skipped), other está al día (current); saltar no es fallar
+	// --all: mine sigue con cambios y other acaba de commitear (otra sesión trabajando): los dos skipped, y saltar no es
+	// fallar
 	out, code = run("update", "--all")
-	if code != 0 || !strings.Contains(out.text, "mine") || !strings.Contains(out.text, "skipped") ||
-		!strings.Contains(out.text, "current") || !strings.Contains(out.text, "2 repos: 0 updated, 1 current, 1 skipped, 0 error") {
+	if code != 0 || !strings.Contains(out.text, "mine") || !strings.Contains(out.text, "otra sesión") ||
+		!strings.Contains(out.text, "2 repos: 0 updated, 0 current, 2 skipped, 0 error") {
 		t.Fatalf("update --all: %d %q", code, out.text)
 	}
 	if _, code = run("update", "--all", "mine"); code != 2 {

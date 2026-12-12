@@ -151,9 +151,10 @@ cambia los archivos debajo: antes de mover uno, mirá cuándo se tocó (`git ref
   —que traía sin mover ninguna rama— y «Volver a leer», y ninguno ponía al día los repos; quedó sólo el de recargar).
   Trae los 35 de GitHub, avanza los que sólo están atrasados (`merge --ff-only`) y trae tus PRs abiertos; **no mueve un
   repo con archivos sin commitear** (puede ser el de otra sesión trabajando: `updateClean` en `server/git.go`), ni uno
-  con commits propios. El pie dice cuántos avanzaron y cuántos quedaron sin mover, y su title, por qué cada uno.
-  `POST /api/update` sin `path`. Por consola, lo mismo: `bin/repos update --all`; uno solo, `bin/repos update <repo>`
-  (con la misma guarda; `--force` lo avanza aunque tenga cambios).
+  en el que alguien commiteó o cambió de rama hace menos de 10 min (el reflog), ni uno con commits propios. El pie dice
+  cuántos avanzaron y cuántos quedaron sin mover, y su title, por qué cada uno. `POST /api/update` sin `path`. Por
+  consola, lo mismo: `bin/repos update --all`; uno solo, `bin/repos update <repo>` (con la misma guarda; `--force` lo
+  avanza aunque tenga cambios).
 - **NO se muestran las copias** (los worktrees: una carpeta de github/ cuyo `.git` es un archivo, o los que abre una
   sesión de Claude). Decisión de Miguel (2026-12-10): ensucian la lista y no se trabajan desde acá. **Y ya no se
   crean**: ese mismo día Miguel decidió trabajar sólo en el repo real, una rama a la vez, porque una copia que nadie
@@ -190,7 +191,7 @@ binario que el servidor; `bin/repos` lo compila a `~/.cache/my-tools/repos`). An
 | `guide <repo>` | por qué no se puede poner al día y los pasos con sus comandos (la guía que salió del editor) |
 | `prs [--refresh]` | tus PRs abiertos en Creditop-SAS, por repo, con su estado: `ok` · `attention: …` · `bad: …` y el porqué (qué check falló, con qué base choca, cuántos hilos o comentarios) |
 | `fetch [<repo>…]` | `git fetch` (todos si no decís cuál); no mueve ninguna rama |
-| `update <repo> [--force]` | trae y avanza la rama si sólo está atrás (nunca mezcla ni reescribe). **No mueve un repo con archivos sin commitear** (sale `skipped` y 1), ni uno cuyo `git status` falla: es la guarda del botón (`updateClean`). `--force` lo avanza igual (`update`: git se niega sólo si lo que llega pisa uno de esos archivos) |
+| `update <repo> [--force]` | trae y avanza la rama si sólo está atrás (nunca mezcla ni reescribe). **No mueve un repo con archivos sin commitear** (sale `skipped` y 1), ni uno con trabajo en el reflog de los últimos 10 min (un commit, un cambio de rama: otra sesión), ni uno cuyo `git status` falla: es la guarda del botón (`updateClean`). `--force` lo avanza igual (`update`: git se niega sólo si lo que llega pisa uno de esos archivos) |
 | `update --all` | el botón de recargar por consola: trae los 35 y avanza los limpios, de a 4 (el mismo `updateMany` que `POST /api/update`), y trae tus PRs abiertos. Una línea por repo (`updated` · `current` · `skipped` · `error`, con el porqué) y el total. Sale 1 sólo si alguno dio `error`: saltar uno con cambios es lo esperado |
 | `base <repo> <base>` | pasa el repo a esa base y la avanza; se niega sin tocar nada si algo se perdería |
 | `close <repo> <rama> [--apply]` | cierra tu PR abierto de esa rama y deja la rama; sin `--apply` sólo dice cuál. Es el círculo tachado |
@@ -226,9 +227,11 @@ develop son ambientes en paralelo: lo que cuenta es **main**.
   locales y 516 en GitHub, sobre todo en playground (273); ningún PR abierto entero en main; 31 quedaron por estar en
   uso. La prueba: `server/prune_test.go` (squash, merge, rama de qa, pendiente, local adelantada, de otro, en uso).
 
-⚠ `update` y `base` mueven los archivos del working tree: si otra sesión de Claude trabaja en ese repo, lo ve cambiar
-(mirá antes `git -C <repo> reflog -1 --date=iso`). La guarda de `update` sólo mira lo sin commitear: un repo limpio en
-el que otra sesión commiteó hace un minuto se avanza igual.
+⚠ `update` y `base` mueven los archivos del working tree: si otra sesión de Claude trabaja en ese repo, lo ve cambiar.
+La guarda de `update` (y del botón) mira lo sin commitear **y el reflog de HEAD** (2026-12-12): un commit, un cambio de
+rama, un rebase o un reset de los últimos 10 min (`recentWindow` en `server/git.go`) lo da por en uso y no lo mueve
+(sale `skipped`, «puede ser otra sesión»); el avance del propio botón (un merge) no cuenta, así que apretarlo dos veces
+no frena la segunda. `base` no tiene esa guarda: antes de usarlo, `git -C <repo> reflog -1 --date=iso`.
 
 ## Poner al día (POST /api/update)
 

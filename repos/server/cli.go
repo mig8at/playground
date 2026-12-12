@@ -649,7 +649,7 @@ func cliUpdate(ctx context.Context, name string, force bool) (cliOut, error) {
 	u := fn(ctx, paths[0])
 	out := updateOut(repo, u)
 	if out.code != 0 {
-		if !force && strings.Contains(u.Detail, "sin commitear: se trajo") {
+		if !force && (strings.Contains(u.Detail, "sin commitear: se trajo") || strings.Contains(u.Detail, "otra sesión")) {
 			out.text += "  to move it anyway (git still refuses if your files collide): repos update " + repo + " --force\n"
 		}
 		out.text += "  why and what to do: repos guide " + repo + "\n"
