@@ -56,7 +56,7 @@ fijo y códigos de salida (`agent.go`, probado en `agent_test.go`):
   grabación en curso o la última.
 - **`context [id]`**: la reunión en texto compacto para pasarle a un modelo: personas por cuánto hablaron, el resumen
   (con sus títulos un nivel abajo), las pantallas y lo dicho, con las frases seguidas de la misma persona juntas.
-  `--no-summary` lo deja sin el resumen del modelo (para que otro saque sus conclusiones); `--max-chars` recorta el medio.
+  `--no-summary` lo deja sin el resumen del modelo (para que otro saque sus conclusiones); `--max-chars N` es el tope del texto entero (en caracteres): recorta lo dicho por el medio.
 - **`wait [id]`**: espera a que termine de grabar, transcribir y resumir, sin sondear (`--timeout 30m`, `--json`).
 - **`search --q '…'`**: una frase en todas las grabaciones (lo dicho, lo visto en cada pantalla y los resúmenes), sin
   mayúsculas ni tildes, todas las palabras en el mismo pedazo; la más nueva primero (`--json`: `minutes.search/v1`).
@@ -111,8 +111,9 @@ les pongas en la app (`speakers.json`); «reunión» queda sólo si no se pudo s
   (el micrófono ya es «yo»), y deja `diarization.json`. Hasta 3 h va de una vez (52 min en 19 s y 2,5 GB); más largo,
   por partes con la caché de hablantes del modelo (da lo mismo, pero tarda ~14 s por minuto de audio). Si el entorno
   no está o falla, el resumen sale igual con «reunión».
-- **Cortar por voz:** Whisper junta en una frase a dos personas que hablan seguido, así que la transcripción guarda el
-  tiempo de cada pedazo de texto del sistema (`-ojf`, `words` en `transcript.jsonl`) y `splitBySpeaker` corta donde
+- **Cortar por voz:** una frase puede juntar a dos personas que hablan seguido (se vio con Whisper, el motor hasta el
+  2026-12-10), así que la transcripción guarda el tiempo de cada pedazo de texto del sistema (`words` en
+  `transcript.jsonl`: Cohere lo da por palabra; Whisper, con `-ojf`) y `splitBySpeaker` corta donde
   cambia la voz, sobre todo el audio junto (un cambio puede caer en el borde de una frase o de un tramo). El modelo
   marca el cambio con ~0,3 s de error: `snapCuts` corre el corte a la pausa más cercana (±1,2 s; un punto suma, alejarse
   resta) y sólo antes de una palabra entera. Un pedazo de otra voz de menos de 0,4 s no parte la frase.
@@ -180,8 +181,9 @@ resumen sale sin momentos en pantalla y sin levantar el modelo de visión.
 - **Whisper large-v3-turbo**, el respaldo (el del dictado del chat: `whisper-cli` sobre Metal), pedido al registro
   (`models/registry.json`, uso `minutes`). `watch` corre de fondo desde `start`, transcribe cada tramo cuando
   aparece y le pasa como `--prompt` lo último dicho. El texto llega ~15 s detrás de lo dicho.
-- **Lo que inventa Whisper:** con silencio escribe «Gracias.» o «Subtítulos…». Por eso un tramo con energía menor que
-  `silenceRMS` no se transcribe, y esas frases se tiran (`hallucination`).
+- **Lo que inventa el transcriptor con silencio** (se vio con Whisper): «Gracias.» o «Subtítulos…». Por eso un tramo
+  con energía menor que `silenceRMS` no se transcribe, y esas frases se tiran (`hallucination`, con Cohere y con
+  Whisper).
 - **El eco:** sin audífonos, el micrófono graba los parlantes. Una frase del micrófono cuyas palabras son ≥60 % de una
   del sistema dicha en ±3 s queda `echo` y no se muestra (`markEcho`; `summarize` lo recalcula sobre todo).
 - **Las pantallas clave** (`buildScreens`): cada captura vale hasta la siguiente. Es candidata si se vio ≥4 s o si
@@ -208,4 +210,4 @@ reunión larga: el resumen de lo dicho recorta el medio pasados ~30 mil caracter
 
 ## Lo que falta (en la tarea)
 
-Resumir por partes y, si hace falta, diarización.
+Resumir por partes (quién dijo qué ya está: arriba, «Quién dijo qué»).

@@ -19,6 +19,7 @@ import (
 	"strings"
 	"time"
 	"unicode"
+	"unicode/utf8"
 
 	"golang.org/x/text/runes"
 	"golang.org/x/text/transform"
@@ -277,7 +278,7 @@ func show(args []string) error {
 // resumen, lo que se vio en cada pantalla clave y lo dicho, con las frases seguidas de la misma persona juntas.
 func contextCmd(args []string) error {
 	fs := flag.NewFlagSet("context", flag.ContinueOnError)
-	maxChars := fs.Int("max-chars", 0, "recorta lo dicho por el medio pasado este largo (0: entero)")
+	maxChars := fs.Int("max-chars", 0, "el total no pasa este largo (en caracteres): se recorta lo dicho por el medio (0: entero)")
 	noSummary := fs.Bool("no-summary", false, "sin el resumen del modelo: sólo lo que pasó (para que otro modelo saque sus conclusiones)")
 	pos, err := splitFlags(fs, args)
 	if err != nil {
@@ -351,11 +352,31 @@ func meetingContext(r recordingJSON, maxChars int, withSummary bool) string {
 		i = j
 	}
 	text := strings.Join(lines, "\n")
-	if rs := []rune(text); maxChars > 0 && len(rs) > maxChars {
-		text = string(rs[:maxChars/2]) + "\n[… se omite el medio de la reunión …]\n" + string(rs[len(rs)-maxChars/2:])
+	// --max-chars es el tope del TOTAL (antes recortaba sólo lo dicho: con 2000 salían 4.180 bytes). Lo dicho se
+	// recorta por el medio con lo que deja el encabezado; si el encabezado solo ya se pasa, se corta el final.
+	if maxChars > 0 {
+		const middle = "\n[… se omite el medio de la reunión …]\n"
+		budget := maxChars - utf8.RuneCountInString(b.String()) - 1 // el \n del final
+		if rs := []rune(text); len(rs) > budget {
+			keep := budget - utf8.RuneCountInString(middle)
+			if keep < 2 {
+				text = ""
+			} else {
+				text = string(rs[:keep/2]) + middle + string(rs[len(rs)-(keep-keep/2):])
+			}
+		}
 	}
 	b.WriteString(text + "\n")
-	return b.String()
+	out := b.String()
+	if rs := []rune(out); maxChars > 0 && len(rs) > maxChars {
+		const tail = "\n[… se corta por --max-chars …]\n"
+		if n := maxChars - utf8.RuneCountInString(tail); n > 0 {
+			out = string(rs[:n]) + tail
+		} else {
+			out = string(rs[:maxChars])
+		}
+	}
+	return out
 }
 
 // ---- wait ----
@@ -487,9 +508,30 @@ func searchCmd(args []string) error {
 		}
 	}
 	if total == 0 {
-		return withCode(exitNotFound, "no está «%s» en ninguna grabación", *q)
+		// Cuántas grabaciones y de cuándo: «no está» en 8 grabaciones de prueba no es «no se habló» (menos se lee
+		// igual que no existe).
+		return withCode(exitNotFound, "no está «%s» en ninguna grabación (%s)", *q, recordingsSpan(all))
 	}
 	return nil
+}
+
+// recordingsSpan: «N grabaciones, del F1 al F2» con las fechas de las carpetas (AAAA-MM-DD_hh-mm-ss), o «no hay
+// grabaciones». all viene ordenado de lo más nuevo a lo más viejo.
+func recordingsSpan(all []string) string {
+	if len(all) == 0 {
+		return "no hay grabaciones en " + recordingsDir()
+	}
+	day := func(d string) string {
+		b := filepath.Base(d)
+		if len(b) >= 10 {
+			return b[:10]
+		}
+		return b
+	}
+	if len(all) == 1 {
+		return "1 grabación, del " + day(all[0])
+	}
+	return fmt.Sprintf("%d grabaciones, del %s al %s", len(all), day(all[len(all)-1]), day(all[0]))
 }
 
 // fold: minúsculas y sin tildes, para buscar «sesion» y encontrar «Sesión».
