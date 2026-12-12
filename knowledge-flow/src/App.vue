@@ -23,6 +23,8 @@ async function load() {
   try {
     state.value = await api('/api/state')
     apiError.value = ''
+    // los clones se releen después de cada mirada (y la primera vez): la API los cachea un minuto
+    if ((state.value.look?.at || null) !== clonesLookAt || !clones.value.clones?.length) loadClones()
     const id = routeId.value || state.value.runs?.[0]?.id
     run.value = id ? await api(`/api/runs/${id}`) : null
   } catch { apiError.value = 'No contesta la API. ¿Está arriba? (make knowledge-flow, o make knowledge-flow-install para que corra de fondo)' }
@@ -138,6 +140,34 @@ const topicsOf = (changes) => {
   return [...by.entries()].map(([topic, n]) => ({ topic, n }))
 }
 const staleTopics = computed(() => topicsOf(look.value.changes))
+
+/* Los clones de main (los de knowledge, no los de trabajo: Muelle no los lista). Sólo los que la biblioteca cita, y
+ * sólo los que NO están al día: el fetch falló, no tienen origin/main, o no se traen hace más de tres miradas. */
+const clones = ref({ clones: [], failed: {} })
+let clonesLookAt = null
+async function loadClones() {
+  try { clones.value = await api('/api/clones'); clonesLookAt = look.value.at || null } catch { /* la barra ya dice si la API no contesta */ }
+}
+function ago(iso) {
+  const min = Math.round((tick.value - new Date(iso)) / 60000)
+  if (min < 60) return `hace ${min} min`
+  const h = Math.round(min / 60)
+  return h < 48 ? `hace ${h} h` : `hace ${Math.round(h / 24)} días`
+}
+const staleClones = computed(() => {
+  const limit = 3 * (state.value?.every || 30) * 60000
+  const out = []
+  for (const c of clones.value.clones || []) {
+    if (!c.dir || !c.sources) continue
+    const failed = clones.value.failed?.[c.alias]
+    const base = `${c.alias} · ${c.sources} ${c.sources === 1 ? 'fuente' : 'fuentes'} de la biblioteca`
+    if (failed) out.push({ alias: c.alias, bad: true, why: 'no se pudo traer', title: `${base}\n${failed}` })
+    else if (!c.has_main) out.push({ alias: c.alias, bad: true, why: 'sin origin/main', title: `${base}\nel clon no tiene origin/main, lo único que lee knowledge` })
+    else if (!c.fetched) out.push({ alias: c.alias, why: 'nunca se trajo', title: `${base}\nmain al ${c.head}, de ${new Date(c.committed).toLocaleDateString('es-CO')}` })
+    else if (tick.value - new Date(c.fetched) > limit) out.push({ alias: c.alias, why: `traído ${ago(c.fetched)}`, title: `${base}\nmain al ${c.head}, de ${new Date(c.committed).toLocaleDateString('es-CO')}` })
+  }
+  return out
+})
 const queuedTopics = computed(() => topicsOf(look.value.queued))
 const libState = computed(() => {
   if (look.value.error) return { cls: 'is-bad-bg', text: 'No pudo mirar main' }
@@ -367,6 +397,12 @@ onBeforeUnmount(() => {
         <div class="kv"><span>Próxima</span><span>{{ state?.running ? 'al terminar la corrida' : clock(look.next) || '—' }}</span></div>
         <div class="kv"><span>Modelo</span><span>{{ MODEL[state?.model] || state?.model || '—' }}</span></div>
         <div class="kv"><span>Aplica</span><span>solo, si la verificación sale limpia</span></div>
+        <!-- Los clones de main que NO están al día; los que sí, no se muestran (Miguel, 2026-12-10: «que solo estemos
+             pendientes cuando algo no esté al día»). Si están todos, el grupo no aparece. -->
+        <template v-if="staleClones.length">
+          <div class="group-label">Clones de main sin traer</div>
+          <div v-for="c in staleClones" :key="c.alias" class="topic" :title="c.title"><span class="dotc" :class="c.bad ? 'is-bad-bg' : 'is-warn-bg'"></span><span>{{ c.alias }}</span><span class="tag">{{ c.why }}</span></div>
+        </template>
         <template v-if="staleTopics.length">
           <div class="group-label">Viejos ahora</div>
           <div v-for="t in staleTopics" :key="t.topic" class="topic"><span class="dotc is-warn-bg"></span><span>{{ t.topic }}</span><span class="tag">{{ t.n }} {{ t.n === 1 ? 'fuente' : 'fuentes' }}</span></div>

@@ -1,21 +1,63 @@
-# Instrucciones para la revisión de pagos de Shopify — segundo envío, borrador del 2026-12-10
+# Instrucciones para la revisión de pagos de Shopify — segundo envío (listo el 2026-12-11)
 
 Reemplaza a `review-instructions-2026-11-23.md` para volver a enviar la app después de la pausa (desde el 2026-12-12).
 Cambia sólo lo que la revisión del 2026-12-10 encontró: la tienda del revisor cobraba en USD (la app sólo financia en COP)
 y, en la primera revisión (2026-12-01), el token no se pudo comprobar porque el backend de producción respondía 500 a
-toda llamada con token de sucursal (arreglado y desplegado el 2026-12-04). Lo que va entre corchetes se llena antes de
-enviar.
+toda llamada con token de sucursal (arreglado y desplegado el 2026-12-04). Quedan entre corchetes sólo los dos secretos
+(el token y la contraseña de la tienda), que se pegan directo en el formulario de Shopify.
 
 Antes de enviar, confirmar con una captura:
 - ✔ el interruptor se llama «Modo de prueba» en la configuración de pagos de Creditop (captura de Miguel del 2026-11-23);
 - ✔ la sucursal dedicada `e1a675cc3` (producción, sucursal 2623) pasó «Guardar cambios» y las cuatro pruebas el 2026-11-23;
 - ✔ la sucursal quedó sin entidades (Oscar, 2026-11-23) y el modo de prueba sigue funcionando.
+- ✔ 2026-12-11, en producción con la v0.0.3: `creditop-dev-store` cobra en COP (el checkout muestra «COP $ 800.000,00»),
+  la app abre «Conectada a la sucursal e1a675cc3» y «Guardar cambios» comprueba el token sin errores; el pago de prueba
+  aprobado dejó el pedido #1045 «Pagado»; la desinstalación pasada la hora respondió 200 y la reinstalación entró con la
+  lista de IPs aplicada (Dev Dashboard: «Se bloquearían 0 solicitudes»).
 
 El token NO se escribe en este archivo: se pega directo en el formulario de Shopify.
 
 ---
 
-## Testing instructions (English, to paste)
+## Para pegar en «Instruction notes» (versión corta, ≤ 2800 caracteres)
+
+El campo «Instruction notes» del formulario (Partner Dashboard → Distribución → Creditop → publicación en inglés → App testing
+information) admite 2800 caracteres; la versión larga de abajo tiene ~5000 y no cabe. Ésta tiene 2391 con los dos
+espacios. Visto con Jarvis el 2026-12-11: el campo y el «Screencast URL» se ven editables con la revisión en pausa.
+
+```text
+Creditop is a buy-now-pay-later payments app for Colombia. In TEST MODE no credit is requested and no money moves: the buyer sees a Creditop test page where you choose the outcome. The app screens are in Spanish; labels are quoted below.
+
+IMPORTANT – the store must charge in Colombian pesos (COP) with Colombia as its country. Creditop only finances in COP: on a USD store every payment is declined and checkout shows "There was an issue processing your payment" (what happened in the previous review). The app's configuration page now warns when the store does not charge in COP.
+
+Test store (already in COP, with Creditop installed, connected and in test mode): https://creditop-dev-store.myshopify.com – storefront password: [STORE PASSWORD]
+
+Test credentials (dedicated test branch, no real credit, do not expire):
+- Branch code: e1a675cc3
+- Branch token: [TOKEN]
+The previous "No se pudo comprobar el token con Creditop" was an error on our server (Nov 24 – Dec 4), now fixed; these credentials were verified again on Dec 11, 2026.
+
+1. INSTALL AND CONFIGURE
+On a development store that charges in COP, install with https://admin.shopify.com/oauth/install?client_id=1b511175874f3a18148d2f4a63afaf63 and approve the permissions. In Apps → Creditop («Vende a crédito en tu tienda»), enter the branch code and token and click «Conectar sucursal»; it shows «Conectada a la sucursal …». Then in Settings → Payments activate Creditop and turn on Test mode («Modo de prueba»).
+
+2. APPROVE
+Add a product to the cart, check out, choose Creditop and click Pay now. On the test page («Modo de prueba · Simula el resultado del crédito») click «Aprobar crédito». Expected: thank-you page; the order is Paid.
+
+3. DECLINE
+Same steps, click «Rechazar crédito». Expected: back to checkout with a payment error; no order.
+
+4. CANCEL
+Same steps, click «Cancelar y volver a la tienda». Expected: back to checkout with a cancelled message; no order.
+
+5. REFUND
+In Orders, open a paid test order, click Refund and confirm. Expected: the refund goes from pending to "Refunded … to Creditop"; in test mode the app approves it automatically.
+
+How it works: offsite payments extension; sessions reach us over mTLS and are resolved through the Payments Apps API (paymentSessionResolve, paymentSessionReject, refundSessionResolve).
+
+Contact: Miguel Ochoa – miguel@creditop.com
+```
+
+## Testing instructions (versión larga, de referencia)
 
 **About Creditop**
 
@@ -56,11 +98,12 @@ These belong to a test branch dedicated to this review. They do not create real 
 In the previous review the app showed «No se pudo comprobar el token con Creditop» with these credentials. That was an
 error on our server (it answered every branch-token request with an internal error between November 24 and December 4),
 not a problem with the credentials. It has been fixed in production, and we verified the same credentials again on
-`[FECHA DE LA VERIFICACIÓN]`.
+December 11, 2026.
 
 **1. Install and configure Creditop**
 
-1. Install the app on a development store **that charges in COP** (see above) using the installation link: `[INSTALL LINK]`.
+1. Install the app on a development store **that charges in COP** (see above) using the installation link:
+   `https://admin.shopify.com/oauth/install?client_id=1b511175874f3a18148d2f4a63afaf63`.
    Approve the requested permissions.
 2. The app opens in the Shopify admin (Apps → Creditop) on the page «Vende a crédito en tu tienda».
 3. Under «Tu sucursal de Creditop», enter the branch code in «Código de la sucursal» and the token in «Token de la sucursal»,
@@ -108,7 +151,7 @@ not a problem with the credentials. It has been fixed in production, and we veri
 
 **Contact**
 
-`[Name, email]`
+Miguel Ochoa — miguel@creditop.com
 
 ---
 
@@ -131,13 +174,12 @@ Se aclara que las pantallas de la app están en español y que en modo de prueba
 
 ## Lo que falta llenar
 
-- `[FECHA DE LA VERIFICACIÓN]`: el día en que se repite «Conectar sucursal» con estas credenciales en producción, con la
-  versión que trae el arreglo de los webhooks desplegada.
-- Confirmar que `creditop-dev-store` cobra en COP antes de afirmarlo.
+Al pegar en el formulario de Shopify (no acá):
 
-- `[TOKEN]`: el token de la sucursal `e1a675cc3`; se pega en el formulario, no acá.
-- `[STORE PASSWORD]`: la contraseña de la tienda de pruebas; se pega en el formulario, no acá.
-- Los enlaces del screencast (Danny pide «screencast links»): el video subido a un lugar con enlace (Drive o YouTube
-  oculto).
-- `[INSTALL LINK]`: el enlace de instalación de la app pública (sale de Partner Dashboard → Distribution).
-- `[Name, email]`: el contacto para los revisores.
+- `[TOKEN]`: el token de la sucursal `e1a675cc3`.
+- `[STORE PASSWORD]`: la contraseña de la tienda de pruebas.
+
+Opcional: los enlaces del screencast, si Shopify los vuelve a pedir (el video subido a Drive o a YouTube oculto).
+
+Completado el 2026-12-11 con lo medido ese día: la fecha de la verificación, el enlace de instalación (el general de la
+app pública; con la sesión de la tienda abierta lleva a la instalación o, si ya está instalada, a la app) y el contacto.

@@ -158,6 +158,7 @@ Montos en pesos colombianos. Cada línea es el comportamiento; el detalle y las 
   - el día de pago del mes siguiente; si quedan menos de 30 días calendario, un mes más;
   - los días que pasan de 30 se cobran con tasa diaria en la cuota 1 (en `qa` la entidad elige primera o última; Finandina, la última): [credifamilia-financing#el-plan-de-pagos-tasas-fechas-y-cuotas](knowledge/credifamilia-financing/rules.md) y [finandina-policy#la-fianza-el-seguro-y-la-cuota-los-documentos-de-finandina-contra-el-plan](knowledge/finandina-policy/rules.md).
 - **Cuota inicial mínima:** el mayor entre lo que el monto pasa del cupo y el % de política sobre el monto con costos: [creditopx-offer-calculation#la-cuota-inicial-minima-es-el-mayor-de-dos-pisos](knowledge/creditopx-offer-calculation/rules.md).
+  - ⚠ **El campo «Cuota inicial» del listado** exige la mínima MÁS ALTA de todas las tarjetas, no la de la elegida, y con menos corta la elección (`INVALID_INITIAL_FEE`): [creditopx-offer-calculation#el-campo-del-listado-pide-el-minimo-mas-alto-de-todas-las-entidades](knowledge/creditopx-offer-calculation/rules.md).
 - **De la capacidad al cupo:**
   - la cuota que aguanta el cliente, llevada a monto con la anualidad del plazo máximo, o N veces la capacidad si la categoría tiene multiplicador;
   - después se topa con el cupo del perfil, la línea y el tope del mes;
@@ -248,6 +249,7 @@ Montos en pesos colombianos. Cada línea es el comportamiento; el detalle y las 
   - `#los-triggers-de-negocio`: `disbursed_at`, la entidad que desembolsó, el hash de la sucursal, `is_test`.
   - `#que-esta-vivo-en-un-ambiente`: dev y prod no tienen los mismos (F-251).
 - **Infraestructura:** [infrastructure-changes](knowledge/infrastructure-changes/rules.md): cómo se propone y aplica un cambio, rutas del API Gateway.
+  - `#el-backoffice-de-development-vive-en-la-rama-lab`: por qué el backoffice de dev (front, gateway y legacy-backend) pega a `leg-lab` y no a `qa`.
 
 ## Fuera de los temas
 

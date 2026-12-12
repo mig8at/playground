@@ -1,0 +1,23 @@
+{
+  "name": "Todo Tuyo co",
+  "rt": 3,
+  "country": "Colombia",
+  "url": "https://creditop.com",
+  "logo": "logo.png",
+  "description": "Champion Motos (copia de prueba en QA de la entidad 218 de producción)",
+  "document_types": ["CC", "CE"],
+  "fees": "1,12",
+  "rate": 2.03,
+  "rate_text": "2,03 % N.M.",
+  "min_amount": 50000,
+  "max_amount": 2000000,
+  "late_payment_rate": 0,
+  "config": {
+    "originator_tax_id": "900555222",
+    "cutoff": "monthly",
+    "credit_line": {"min": 50000, "max": 2000000},
+    "payment_method": {"mode": "creditop"},
+    "identity_validation": ["ado"]
+  },
+  "rules_from": 200
+}

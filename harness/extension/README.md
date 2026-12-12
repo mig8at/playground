@@ -6,7 +6,8 @@ Un panel lateral junto al wizard (qa, dev, staging o local) para probar **a mano
 panel del harness (`localhost:5195`, rutas `/api/ext/*` en `panel/server.ts`), que es quien le dicta al lambda de cada
 ambiente. La extensión no guarda credenciales. `make harness-extension` dice cómo cargarla.
 
-- **Persona**: cédula, nombre, celular, correo y monto. ↻ arma una persona sin cliente activo en esa base. Al escribir la
+- **Persona**: cédula, nombre, celular, correo y monto. ↻ arma una persona sin cliente activo en esa base. ⧉, a su lado, copia esos datos
+  (una línea por campo: «Cédula: …»), también con la solicitud en curso. Al escribir la
   cédula en el wizard, el panel la toma y dice si ya existe.
 - **Centrales**: perfiles (Aprueba, Sin empleo, Score bajo, Experian sin info); los valores, plegados en «Ajustar
   valores», como la vista Burós del panel.

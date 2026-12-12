@@ -91,6 +91,18 @@ export {};
 
 const { FrontSession } = await import('../pkg/front.ts');
 const { one, exec, close, TARGET, writeLines, dumpWrites } = await import('../pkg/db.ts');
+
+/* ⚠ CERRAR EN 11 CON OTRA ENTIDAD NO ES CERRAR. El veredicto de `pkg/trace.ts` mira el ESTADO; el caso pidió una entidad.
+ * Medido el 2026-12-11 en qa (Rogans, pidiendo la 64): 505659, 505660 y 505665 quedaron con «Rogans X 0% Interés» (148)
+ * y el caminador las dio por cerradas («✓ coincide»), porque el nombre pedido está adentro del de la otra y la pantalla
+ * reordena las tarjetas al cambiar la cuota inicial. Devuelve qué entidad quedó si no es la pedida; null si es ella. */
+async function otherLenderClosed(ur: number, wanted: unknown): Promise<string | null> {
+    if (wanted == null || wanted === '' || !Number.isFinite(Number(wanted))) return null;
+    const row = await one<{ id: number | null; name: string | null }>(
+        'SELECT ur.lender_id AS id, l.name FROM user_requests ur LEFT JOIN lenders l ON l.id = ur.lender_id WHERE ur.id = ?', [ur]).catch(() => null);
+    if (!row || row.id == null || Number(row.id) === Number(wanted)) return null;
+    return `${row.name ?? '?'} (${row.id}) en vez de la ${wanted} pedida`;
+}
 const { synthFill, manualValidation } = await import('../pkg/inject.ts');
 const { dictateEmployment, dictateBureauProfile, LAMBDA: RISK_LAMBDA, COMPANY_LAMBDA } = await import('../pkg/risk-lambda.ts');
 const { payDownPayment } = await import('../pkg/wompi-down-payment.ts');
@@ -722,6 +734,8 @@ async function correr(c: Case, i: number): Promise<Result> {
             // patrón F-50 (pantalla de éxito con la BD sin sellar) que la traza ya venía marcando.
             const v = r.ur ? await t.veredicto(r.ur, 'success') : null;
             r.estado = v?.st ?? null;
+            const wrongLender = v?.ok && r.ur ? await otherLenderClosed(r.ur, c.lender) : null;
+            if (wrongLender) return finish('malo', `loan-approved con la BD en ${v!.st}, pero con OTRA entidad: ${wrongLender}`);
             return finish(v?.ok ? 'cerro' : 'malo',
                 v?.ok ? `loan-approved con la BD en ${v.st}` : `loan-approved pero la BD dice ${v?.st ?? '—'} (F-50)`);
         } else if (seg.at(-2) === 'cosigner' && sheet === 'phone') {
@@ -1042,6 +1056,7 @@ async function runBrowser(c: Case, i: number, browser: any): Promise<Result> {
     // `let`: con Jarvis, en el handoff el cliente sigue en su propia pestaña (openCustomerTab) y la del asesor queda.
     let page = opened.page;
     let lenderChosen = false;   // ya se eligió la entidad en el listado: lo que sigue ahí es el traspaso, no otra elección
+    let downPaymentTyped = false;   // la cuota inicial del listado ya se tecleó: escribirla dos veces la duplica
 
     const finish = async (end: Result['fin'], reason: string) => {
         r.fin = end; r.motivo = reason; r.ms = Date.now() - t0;
@@ -1114,6 +1129,7 @@ async function runBrowser(c: Case, i: number, browser: any): Promise<Result> {
     }
     await page.goto(entry, { waitUntil: 'domcontentloaded', timeout: 90_000 }).catch(() => {});
     let seeded = false;
+    let screenRetries = 0;   // veces que se apretó «Volver a intentar» (abajo, tras un 504 del balanceador)
     let linkSeen = false;
     let lastOne = '';
 
@@ -1207,6 +1223,8 @@ async function runBrowser(c: Case, i: number, browser: any): Promise<Result> {
         if (/loan-approved/.test(path)) {
             const v = r.ur ? await t.veredicto(r.ur, 'success') : null;
             r.estado = v?.st ?? null;
+            const wrongLender = v?.ok && r.ur ? await otherLenderClosed(r.ur, c.lender) : null;
+            if (wrongLender) return finish('malo', `loan-approved con la BD en ${v!.st}, pero con OTRA entidad: ${wrongLender}`);
             return finish(v?.ok ? 'cerro' : 'malo',
                 v?.ok ? `loan-approved con la BD en ${v.st}` : `loan-approved pero la BD dice ${v?.st ?? '—'} (F-50)`);
         }
@@ -1356,6 +1374,25 @@ async function runBrowser(c: Case, i: number, browser: any): Promise<Result> {
             // verde falso. Se confirma que está SIN elegirla (`lookOnly`): elegirla escribe en la solicitud.
             if (!flag('close') && !entityName) return finish('listo', 'llegó al listado');
             if (!entityName) return finish('trabado', 'con --engine navegador hay que pedir la entidad (`#hash:ID`)');
+            /* ⚠ LA CUOTA INICIAL QUE CARGA EL ASESOR VIVE EN EL LISTADO, y este motor no la escribía: `--down-payment` sólo
+             * llegaba al payload del motor HTTP y al autorrelleno, que en `lenders` no corre (acá se elige la tarjeta). Una
+             * CreditopX con cuota inicial mínima deja «Validar Pre aprobado» apagado hasta que el campo tenga el mínimo, y
+             * el caminador agotaba los intentos (medido el 2026-12-11 en qa, Rogans X: «Ingresa la cuota inicial para
+             * continuar», 505661 y 505662). Se teclea como una persona: el campo da formato de pesos al escribir. */
+            if (DOWN_PAYMENT > 0 && flag('close') && !downPaymentTyped) {
+                const field = page.getByLabel(/cuota inicial/i).or(page.getByPlaceholder(/cuota inicial/i)).first();
+                // El campo aparece con las ofertas, no con la pantalla: se espera, o la primera elección va sin cuota.
+                await field.waitFor({ state: 'visible', timeout: 30_000 }).catch(() => {});
+                if (await field.isVisible().catch(() => false)) {
+                    await field.click({ timeout: 10_000 }).catch(() => {});
+                    await field.fill('').catch(() => {});
+                    await field.pressSequentially(String(DOWN_PAYMENT), { delay: 40 }).catch(() => {});
+                    await field.blur().catch(() => {});
+                    await page.waitForTimeout(1500);   // recalcula valor a financiar y cuota
+                    downPaymentTyped = true;
+                    log(`   ▸ cuota inicial en el listado: ${DOWN_PAYMENT.toLocaleString('es-CO')}`);
+                }
+            }
             const el = await chooseEntity(page, entityName, { lookOnly: !flag('close') });
             // Con la ruta ADVISOR MANAGEMENT, elegir la entidad lleva al asesor a `…/gestionar` y no a la pantalla que
             // `chooseEntity` espera: la elección se hizo (la BD queda en 3), aunque ella diga «su botón no responde».
@@ -1410,6 +1447,22 @@ async function runBrowser(c: Case, i: number, browser: any): Promise<Result> {
                     }
                     log(`   ⚠ gate «${GATE}»: el click falló: ${failure}`);
                 }
+            }
+            /* «VOLVER A INTENTAR» DESPUÉS DE UN 504. En qa el balanceador corta a los 60 s (F-180) y el backend sigue: el
+             * 2026-12-11 la confirmación de Champions Motos (505677) tardó ~2 min (un minuto antes de la consulta AML de
+             * TusDatos y otro de la consulta), la pantalla mostró el error con ese botón y el backend la terminó bien a los
+             * 2 min. Es lo que haría el cliente: se espera a que el backend termine y se aprieta, hasta dos veces. Sólo si
+             * ése es el ÚNICO botón: si hay otro de avance, la pantalla no está en el estado de error. */
+            const retryBtn = page.getByRole('button', { name: /^\s*Volver a intentar\s*$/i }).first();
+            if (screenRetries < 2 && !av.motivo && (av.candidatos ?? []).every((b) => /volver a intentar/i.test(b))
+                && await retryBtn.isVisible().catch(() => false) && await retryBtn.isEnabled().catch(() => false)) {
+                screenRetries++;
+                const sn = r.ur ? await one<{ st: number }>('SELECT user_request_status_id st FROM user_requests WHERE id=?', [r.ur]).catch(() => null) : null;
+                log(`   ↻ ${sheet}: la pantalla sólo ofrece «Volver a intentar» (BD en estado ${sn?.st ?? '—'}): espero 45 s a que el backend termine y lo aprieto (${screenRetries}/2)`);
+                await page.waitForTimeout(45_000);
+                await retryBtn.click({ timeout: 10_000 }).catch(() => {});
+                await waitForChange(page, before, 90_000);
+                continue;
             }
             // Un click que falló NO es «sin botón habilitado»: el botón estaba y era el correcto.
             // Decirlo distinto es la diferencia entre depurar el harness y depurar el producto.

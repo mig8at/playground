@@ -7,6 +7,7 @@
 #   env: MOCK_PA_PORT (8095) · MOCK_PA_STATUS (approved|rejected|pending) · MOCK_PA_CUPO · MOCK_PA_RATE
 #        · MOCK_PA_DELAY_MS (0) → ms de espera por respuesta, para VER el loader de pre-aprobado (ej. 5000)
 #        · MOCK_PA_CF_GUARANTEE_TYPE (2) → fianza de Credifamilia: 2 Anticipada · 1 Vencida («Mensual» al radicar)
+#        · MOCK_PA_ENGINE_LENDERS → quién de creditop_x decide con el motor del backend local: sin definir, todas · ids · none
 set -euo pipefail
 DIR="$(cd "$(dirname "$0")/.." && pwd)"
 PORT="${MOCK_PA_PORT:-8095}"

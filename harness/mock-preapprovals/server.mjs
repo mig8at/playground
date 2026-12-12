@@ -11,8 +11,11 @@
 // Estado: por defecto "approved". Override global por env MOCK_PA_STATUS, o por request
 // (?status=rejected|pending|approved  ·  header x-mock-status  ·  body.force_status).
 //
+// ⚠ Salvo `creditop_x`, que lo decide el motor del backend local como en el servicio real (abajo, ENGINE_LENDERS).
+//
 // Uso:  node mock-preapprovals/server.mjs   (o  bin/mock-preapprovals start)
 //   env: MOCK_PA_PORT (8095) · MOCK_PA_STATUS (approved) · MOCK_PA_CUPO (25000000) · MOCK_PA_RATE (0.0188)
+//        · MOCK_PA_ENGINE_LENDERS (sin definir: toda creditop_x por el motor · lista de ids · none)
 
 import http from "node:http";
 import { randomUUID } from "node:crypto";
@@ -175,10 +178,18 @@ const KEY_ALIASES = { "credifamilia-materiales": "credifamilia", "banco-finandin
  * Para `creditop_x` el servicio real NO inventa: llama a `POST /api/loans/lender/available-quota` del backend y
  * adapta la respuesta (`internal/infra/lending_products/creditop_x/adapter.go`): aprobada si `has_quota` y
  * `status = approved`, con `approved_amount = quota_details.max_requestable` y la respuesta entera como
- * `transaction_data`. Este mock aprueba todo con un cupo fijo, y para Banco Finandina (149, riel 4) eso
- * esconde justo lo que se prueba: que su política decida el cupo. Para las entidades de esta lista se hace lo
- * mismo que el servicio, contra el backend LOCAL. El resto sigue como siempre. */
-const ENGINE_LENDERS = new Set(String(process.env.MOCK_PA_ENGINE_LENDERS ?? "149").split(",").map((v) => v.trim()).filter(Boolean));
+ * `transaction_data`. El mock hace lo mismo contra el backend LOCAL, para TODA clave `creditop_x` (las CreditopX y
+ * Finandina por alias): aprobar con un cupo fijo escondía la política de la entidad. Hasta el 2026-12-11 sólo lo hacía
+ * con Finandina (149): Rogans X salía aprobada sin la respuesta del motor, la tarjeta llegaba sin cuota mínima, el
+ * campo «Cuota inicial» del listado no aparecía y la solicitud se elegía con `initial_fee` 0 (en qa, 600.001).
+ *
+ * `MOCK_PA_ENGINE_LENDERS` acota: sin definir, todas; `149,64`, sólo esas; `none`, ninguna (todo con cupo fijo). Un
+ * estado pedido para la entidad (`?status`, `x-mock-status`, `force_status` o el archivo del panel) sigue mandando
+ * sobre el motor: así se fuerza un rechazo. `MOCK_PA_STATUS` (el global) no: el motor decide. */
+const ENGINE_SPEC = process.env.MOCK_PA_ENGINE_LENDERS;
+const ENGINE_LENDERS = ENGINE_SPEC === undefined ? null
+      : new Set(String(ENGINE_SPEC).toLowerCase() === "none" ? [] : String(ENGINE_SPEC).split(",").map((v) => v.trim()).filter(Boolean));
+const byEngine = (req) => ENGINE_LENDERS === null || ENGINE_LENDERS.has(String(req.lending_product_id));
 const BACKEND = process.env.MOCK_PA_BACKEND || "http://localhost";
 
 async function fromEngine(req) {
@@ -240,11 +251,10 @@ const server = http.createServer((r, res) => {
                         return;
                   }
 
-                  // precedencia: override explícito del request → status por lender (archivo del panel) → global.
-                  const status = norm(
-                        u.searchParams.get("status") || r.headers["x-mock-status"] || req.force_status || lenderStatusFor(req) || FORCE,
-                  );
-                  const useEngine = keyValue === "creditop_x" && ENGINE_LENDERS.has(String(req.lending_product_id));
+                  // precedencia: override explícito del request → status por lender (archivo del panel) → motor (creditop_x) → global.
+                  const asked = u.searchParams.get("status") || r.headers["x-mock-status"] || req.force_status || lenderStatusFor(req);
+                  const status = norm(asked || FORCE);
+                  const useEngine = keyValue === "creditop_x" && !asked && byEngine(req);
                   let payload;
                   try {
                         payload = useEngine ? await fromEngine(req) : build(req, status);

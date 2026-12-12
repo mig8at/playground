@@ -56,6 +56,11 @@ type flow struct {
 	once          bool // -once: una mirada y, como mucho, una corrida
 	// modelDown: el modelo no contestaba en la última pregunta; mientras tanto el vigía pregunta cada modelWait.
 	modelDown bool
+	// fetchFailed: los clones de main que no se pudieron traer en la última mirada (alias → el error de git). Lo
+	// muestra la barra derecha con el estado de cada clon (/api/clones).
+	fetchFailed map[string]string
+	clonesAt    time.Time // la caché de /api/clones: leerlos son ~4 llamadas a git por clon
+	clonesRaw   json.RawMessage
 }
 
 // Look: la última mirada a main.
@@ -179,6 +184,7 @@ func main() {
 		}
 		writeJSON(w, 202, map[string]int{"resuming": id})
 	})
+	mux.HandleFunc("GET /api/clones", f.clones)
 	mux.HandleFunc("POST /api/look", func(w http.ResponseWriter, _ *http.Request) {
 		select {
 		case f.wake <- struct{}{}:
@@ -368,7 +374,20 @@ func (f *flow) lookAtMain() (changes []Change, sources, topics int, fetchSec, ch
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Minute)
 	defer cancel()
 	t := time.Now()
-	if _, err = f.sh(ctx, "go", "run", "./cmd/knowledge", "fetch"); err != nil {
+	fetchOut, err := f.sh(ctx, "go", "run", "./cmd/knowledge", "fetch")
+	failed := map[string]string{}
+	for _, line := range strings.Split(fetchOut, "\n") {
+		// «  ✗ alias: el error» es como `knowledge fetch` dice que un clon no se pudo traer
+		if rest, ok := strings.CutPrefix(strings.TrimSpace(line), "✗ "); ok {
+			if alias, msg, ok := strings.Cut(rest, ": "); ok {
+				failed[alias] = msg
+			}
+		}
+	}
+	f.mu.Lock()
+	f.fetchFailed, f.clonesAt = failed, time.Time{}
+	f.mu.Unlock()
+	if err != nil {
 		return
 	}
 	fetchSec = time.Since(t).Seconds()
@@ -680,4 +699,30 @@ func exit(err error) {
 		fmt.Fprintln(os.Stderr, "knowledge-flow:", err)
 		os.Exit(1)
 	}
+}
+
+// clones: el estado de cada clon de main (`knowledge clones`, sin red) y cuáles fallaron en el último fetch. Pedido de
+// Miguel (2026-12-10): verlos acá, porque Muelle no los lista: son de Knowledge.
+func (f *flow) clones(w http.ResponseWriter, r *http.Request) {
+	f.mu.Lock()
+	raw, at := f.clonesRaw, f.clonesAt
+	failed := map[string]string{}
+	for k, v := range f.fetchFailed {
+		failed[k] = v
+	}
+	f.mu.Unlock()
+	if raw == nil || time.Since(at) > time.Minute {
+		ctx, cancel := context.WithTimeout(r.Context(), 30*time.Second)
+		defer cancel()
+		out, err := f.sh(ctx, "go", "run", "./cmd/knowledge", "clones", "--json")
+		if err != nil || !json.Valid([]byte(out)) {
+			writeJSON(w, 500, map[string]string{"error": fmt.Sprintf("knowledge clones: %v", err)})
+			return
+		}
+		raw = json.RawMessage(out)
+		f.mu.Lock()
+		f.clonesRaw, f.clonesAt = raw, time.Now()
+		f.mu.Unlock()
+	}
+	writeJSON(w, 200, map[string]any{"clones": raw, "failed": failed})
 }

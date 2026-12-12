@@ -7,7 +7,7 @@ knowledge: [ecommerce-context]
 jira: [CORE-801, CORE-689, CORE-932, CORE-934]
 jira_title: "Integración Shopify: app de pagos con enlace de pago y pedidos atribuidos a la sucursal"
 chat: ['#shopify', duncan]
-ramas: shopify:core-801, core-689-shopify-platform, infrastructure:fix/CORE-801-shopify-test-page-route, infrastructure:feat/CORE-801-shopify-app-ecommerce-domain
+ramas: shopify:core-801, core-689-shopify-platform
 correo: [shopify]
 ---
 
@@ -31,7 +31,7 @@ correo: [shopify]
          Cambiar `SHOPIFY_APP_URL` a `https://ecommerce-app.creditop.com` en `prod/shopify-app` y reiniciar el servicio;
          termina con `GET https://ecommerce-app.creditop.com/` en 200 después del reinicio. Depende de: Dani (Infra).
   3. [x] ~~Desplegar la versión nueva~~ — **creditop-5**, 2026-11-30; sólo cambió el dominio.
-         Desplegar la versión nueva: en `shopify-produccion` (rama local `feat/core-801-app-publica-produccion`, con el
+         Desplegar la versión nueva: en el repo `shopify`, rama local `feat/core-801-app-publica-produccion` (con el
          revert del uid `f0708ea` y el README `af04cf3`), `SHOPIFY_APP_URL=https://ecommerce-app.creditop.com
          SHOPIFY_PAYMENTS_URL=https://ecommerce-app.creditop.com:8443 npm run deploy:production`. La extensión conserva el uid
          `badac230…`. Termina con la versión activa nueva y el checkout pagando contra el dominio nuevo.
@@ -54,11 +54,21 @@ correo: [shopify]
 - [ ] Atender la revisión de Shopify hasta la aprobación: contestar rápido lo que pidan los revisores (por soporte@)
       y, si piden cambios, hacerlos en la app o la publicación. Termina con la app aprobada (la página de revisión deja
       de decir «Enviado»). Depende de: Shopify (revisores).
-- [ ] Volver a enviar la app después de la pausa (desde el 2026-12-12): pasar por Goldfish la rama local
-      `fix/core-801-revision-pausada` de `shopify` (webhooks sin 500 con el token vencido, aviso de moneda distinta de COP,
-      log de la comprobación del token), publicarla y llevarla a producción (PR a develop y a main, tag `v0.0.3`); comprobar
-      en producción «Conectar sucursal» con `e1a675cc3` en una tienda en COP; pegar `artifacts/review-instructions-2026-12-10.md`
-      y enviar. Termina con la página de revisión en «Enviado» otra vez. Depende de: Miguel — permiso para push y PR.
+- [x] Repetir en producción, con la v0.0.3, rechazar, cancelar y reembolsar en `creditop-dev-store`, en COP y modo de
+      prueba (2026-12-11, con Jarvis): las tres pasaron y quedaron en los logs.
+- [x] Poner en «Screencast URL» el video nuevo `https://youtu.be/giqq_ADAAU4` (2026-12-11 ~16:08, con Jarvis; sigue ahí
+      después de recargar).
+- [x] Escribir la respuesta corta a cada hallazgo para el hilo de App Review: `artifacts/app-review-reply-2026-12-11.md`
+      (en inglés, con los cuatro flujos probados). Se pega al reenviar, donde el formulario deje una nota.
+- [x] Volver a enviar la app a revisión (2026-12-12 ~09:35): el botón «Enviar a revisión» ya estaba; lo tocó Miguel y la
+      página quedó en «Enviado · Estamos asignando a alguien para revisar tu envío» (comprobado con Jarvis al recargar).
+      La página no tenía campo de notas: la respuesta para los revisores no se pegó al enviar.
+- [ ] Mandar la respuesta de `artifacts/app-review-reply-2026-12-11.md` en el hilo de App Review apenas escriba el
+      revisor (por correo a soporte@): es lo que pidió Danny, y al enviar no hubo dónde ponerla. La manda Miguel. Termina
+      con la respuesta enviada en ese hilo. Depende de: Shopify — el primer correo del revisor.
+- [ ] Vigilar el 2026-12-13 que la configuración de `creditop-dev-store` siga conectada a `e1a675cc3`: la desinstalación del
+      2026-12-11 puede disparar `shop/redact` a las 48 h aunque la app se reinstaló. Termina con la app abriendo «Conectada a
+      la sucursal e1a675cc3» después del 13 (si se borró, volver a conectarla antes de que el revisor la use).
 - [x] ~~Preparar la sucursal de prueba dedicada~~ — `e1a675cc3` (prod, 2623, sin entidades; 2026-11-23).
 - [x] ~~Grabar el screencast~~ — `artifacts/screencast-revision-shopify-2026-11-23.mp4` (54 s, con texto por paso).
 - [x] ~~Pagar el registro de la App Store (19 USD)~~ — Oscar, 2026-11-27; la presentación quedó en Borrador.
@@ -118,8 +128,8 @@ correo: [shopify]
       «validando» sin SMS.
       Depende de: Miguel / Producto — si se hace, y con qué textos de aceptación.
 
-- [x] ~~La app atiende la sesión de pago y pide la URL a `payment-link`~~ — rama `payment-link` del repo `shopify`
-      (23a7845, desde `develop` con `feature/init_project`, local, sin push): `/payments/session`, la configuración
+- [x] ~~La app atiende la sesión de pago y pide la URL a `payment-link`~~ — repo `shopify` (23a7845), entró a
+      `develop` con [shopify#22](https://github.com/Creditop-SAS/shopify/pull/22) y ya está en `main`: `/payments/session`, la configuración
       por tienda (hash + token cifrado, `paymentsAppConfigure`), la vuelta y el webhook. Probado con la app real en
       local contra el mock; la idempotencia está atada a la tienda.
 - [x] ~~Probar la app en la tienda de desarrollo con el checkout real~~ — `creditop-dev-store.myshopify.com`, con
@@ -149,13 +159,23 @@ correo: [shopify]
       rama `payment-link` salió del árbol junto con la PII y los artefactos (`dist/`, logs, `dev.sqlite`,
       `shopify-app-info.json`), pero sigue en 2 commits de la historia.
       Depende de: Infra — dónde se emitió el token y quién lo revoca.
-- [ ] Desplegar la app PÚBLICA de producción «Creditop» (app 447249776641, `client_id` 1b511175…, ya creada y con
-      distribución pública el 2026-11-13; la 317076176897 queda como «Creditop QA»). El repo `shopify` ya tiene
-      `shopify.app.production.toml` y `npm run deploy:production` (rama local `feat/core-801-app-publica-produccion`,
-      sin push). Termina con la versión creada, las llaves de la app en el secreto `prod/shopify-app`, la app instalada
-      en `creditop-dev-store` y una compra de prueba que cierra.
-      Depende de: Shopify — habilitar los permisos de pagos para la app nueva (el deploy se rechaza por `scopes`),
-      pedido en el ticket 72090155; Dani — las llaves en el secreto de producción.
+- [x] ~~Desplegar la app PÚBLICA de producción «Creditop»~~ (app 447249776641, `client_id` 1b511175…) — hecho:
+      creditop-3 y después **creditop-5** (2026-11-30, con `ecommerce-app.creditop.com`), instalada en
+      `creditop-dev-store` y con las cuatro pruebas (aprobar, rechazar, cancelar, reembolsar) en `ok: true`.
+- [ ] Decidir, cuando Shopify apruebe la app, qué pasa con la rama local `feat/core-801-app-publica-produccion` del
+      repo `shopify` (7 commits sobre main, sin push): subirla con un PR a `develop` o borrarla. Termina con la rama en
+      un PR o borrada (`bin/repos delete shopify feat/core-801-app-publica-produccion --apply`, que deja respaldo).
+      **Por qué queda local mientras dura la revisión** (decisión de Miguel, 2026-12-12): no hace falta para aprobar
+      —lo que Shopify revisa ya está publicado— y no toca el servidor; sólo trae lo que DESPLIEGA la app pública:
+      `shopify.app.production.toml` (nombre, `embedded = false`, permisos de pagos, webhooks de cumplimiento),
+      `npm run deploy:qa` / `deploy:production`, el uid de la extensión `badac230…` y `docker/llaves-app.sh`. main sólo
+      conoce la app de qa (`shopify.app.creditop-ecommerce-payments.toml`, `client_id` 9bad40b9…). Es la única copia
+      de esa configuración: si la revisión pide un cambio de la APP (permisos, nombre, extensión), la versión nueva se
+      despliega desde esta rama; un cambio del servidor va por develop → main con tag, como siempre, y no la necesita.
+      **Por qué no se publicó antes:** nació el 2026-11-13 como herramienta de despliegue, cuando el deploy todavía se
+      rechazaba por los permisos de pagos, y sirvió para desplegar creditop-3 y creditop-5 sin pasar por un PR; la pila
+      no registra otra razón. Si se pierde, la configuración se vuelve a bajar de Shopify con su CLI.
+      Depende de: Shopify — la aprobación de la revisión (reenviada el 2026-12-12).
 - [ ] Recibir de Shopify, en el ticket **72090155** de Shopify Support (support@shopify.com, Miguel en copia: se
       comenta respondiendo el correo), la confirmación de que el acuerdo de reparto de ingresos figura firmado para el
       Partner ID 4296643. Termina con la respuesta escrita acá. Sin el acuerdo firmado, Shopify rechaza la revisión.
@@ -175,11 +195,11 @@ correo: [shopify]
 - [x] ~~Probar contra el `payment-link` de verdad~~ — #1682 mergeado a `qa` el 2026-10-19; todo el recorrido en qa
       (aprobado, pendiente, negado, reembolso rechazado y la plataforma 4) corrió contra él.
 - [x] ~~Agregar Shopify al catálogo `ecommerces` (id 4) y poder marcar una credencial con `ecommerce_type_id=4`~~ —
-      rama `feat/core-689-shopify-platform` de legacy-backend (desde `main`, local, sin push, worktree
-      `legacy-backend-shopify`): siembra, `ShopifyNotifier` y `ecommerce_type` en el alta de la Partner API. Credencial de
+      entró a `qa` con [#1689](pr:legacy-backend#1689) y ya está en `main`: siembra, `ShopifyNotifier` y
+      `ecommerce_type` en el alta de la Partner API. Credencial de
       prueba local: sucursal `f1681537`, tipo 4.
 - [x] ~~Marcar la plataforma de una sucursal sin el admin de legacy-application~~ — `php artisan ecommerce:platform <hash>
-      [shopify]` en la misma rama (c5250f71), probado en local. legacy-application va a desaparecer: su admin no se toca.
+      [shopify]` en el mismo PR (c5250f71), probado en local. legacy-application va a desaparecer: su admin no se toca.
 - [x] ~~Publicar `POST /legacy-api/ecommerce/payment-link` (y `/status`) en el gateway de producción~~ — medido el
       2026-10-21 (tarea #102): las dos rutas responden 401 sin token en `v2.api.creditop.com/legacy-api`.
 - [ ] Que la app tome el celular y el nombre de las direcciones cuando la sesión no los trae en `customer`: en qa
@@ -240,8 +260,7 @@ Que una compra en una tienda Shopify llegue a Creditop por la misma puerta que V
 
 ## Dónde se toca
 
-**shopify** (app React Router; rama `payment-link`, desde `develop` con `feature/init_project`: `main` sólo tiene el
-commit inicial)
+**shopify** (app React Router; `develop` → `main`, y producción se despliega desde los tags `v0.0.x` de `main`)
 - `app/creditop.server`: el mapeo de la sesión de pago a `payment-link` (`id → order_key`, `group → id`,
   `amount → total`, `customer → billing`; Shopify no trae documento), el host por ambiente (`CREDITOP_API_URL` lo
   pisa en local) y el cifrado del token (AES-GCM con `CREDITOP_TOKEN_KEY` o el secreto de la app).

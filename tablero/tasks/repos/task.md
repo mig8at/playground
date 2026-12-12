@@ -15,7 +15,11 @@ jira_title: ""
   shell (captura de la ventana en la pila).
 - [ ] Escribir, pegar con ⌘V y copiar con ⌘C en la consola dentro de Cockpit (WKWebView) — termina cuando Miguel lo
   use y no falle ninguno de los tres; sólo se probó en el navegador de la sesión.
-- [ ] El editor: qué muestra al elegir un repo (sus cambios, el diff) — termina cuando Miguel lo defina y se vea.
+- [x] Un clic en el repo trae su consola, y el ícono dice si se puede poner al día — siete estados, cada uno armado con
+  git de verdad en `go test ./repos/server`.
+- [x] El editor: el estado del repo elegido y, si no se puede poner al día, el paso a paso con el porqué de cada comando
+  y «Pegar en la consola» (sin Enter) — probado con frontend-monorepo (rama separada de origin/qa).
+- [ ] El editor: los cambios de un repo y su diff — termina cuando Miguel lo defina y se vea.
 - [x] Poner al día cada repo desde su fila — botón a la derecha: trae y avanza la rama sólo si no tiene commits
   propios (probado con creditop_mobile, que avanzó, y frontend-monorepo, que no se movió; ver la pila).
 - [x] Sacar las copias (worktrees) de la vista — la barra lista sólo los repos.

@@ -4,7 +4,7 @@ title: "OnVacation"
 stage: work
 created: "2026-12-01T15:30:00-05:00"
 knowledge: []
-ramas: [legacy-backend:onvacation-own-line, legacy-backend:onvacation-signing-otp-qa, legacy-backend:onvacation-whatsapp-line, legacy-backend:onvacation-self-management, legacy-backend:onvacation-signing-otp]
+ramas: [legacy-backend:onvacation-whatsapp-line]
 chat: [duncan]
 jira: []
 jira_title: ""
@@ -22,7 +22,7 @@ pidieron Oscar y Santi, con nombres genéricos (`{grupo}_{mensaje}`) para reusar
 - [x] Crear en Grupo Alianza el OTP y su complemento; termina cuando Meta los apruebe — `onvacation_otp` (AUTHENTICATION) y `onvacation_otp_complement` (UTILITY), aprobados.
 - [x] Crear el «sigue en tu celular» con botón; termina cuando haya una versión aprobada — `onvacation_continue_on_mobile_v3`, aprobado como MARKETING (los dos anteriores, rechazados).
 - [x] Esperar la respuesta de Meta a los tres de cartera; termina cuando Eco los muestre aprobados — `onvacation_disbursement_voucher`, `onvacation_payment_voucher` y `onvacation_payment_date_change`, aprobados como UTILITY el mismo 2026-12-01.
-- [ ] Conectar los mensajes de OnVacation a su número; termina cuando un envío del flujo de OnVacation salga por Grupo Alianza en qa y en producción. Ya está: lo de Twilio (token en el Llavero, Messaging Service `MG5816492f…`) y el cambio de código en legacy-backend, en el PR [#2176](https://github.com/Creditop-SAS/legacy-backend/pull/2176) contra qa (rama `feature/onvacation-whatsapp-line-qa`; el de main, #2175, se cerró), que pide `<base>_onvacation`; en local ya salió un cambio de fecha real por la línea. En la tabla de dev ya están las filas `<base>_onvacation` y el complemento en Grupo Alianza (2026-12-02). Falta: la revisión y el merge del PR, cargar las filas `<base>_onvacation` en producción (con `artifacts/load-onvacation-whatsapp-rows.sh`, que corre Oscar porque Miguel sólo tiene `ReadOnlyAccess`) y pasar `elite_vacations_otp_complement` a Grupo Alianza en producción el día que se active.
+- [ ] Conectar los mensajes de OnVacation a su número; termina cuando un envío del flujo de OnVacation salga por Grupo Alianza en qa y en producción. Ya está: lo de Twilio (token en el Llavero, Messaging Service `MG5816492f…`) y el cambio de código en legacy-backend, que pide `<base>_onvacation`: [#2176](https://github.com/Creditop-SAS/legacy-backend/pull/2176) mergeado a qa el 2026-12-02 y ya en `main` (el de main, #2175, se cerró). En la tabla de dev ya están las filas `<base>_onvacation` y el complemento en Grupo Alianza (2026-12-02), y en qa la solicitud llegó a 11 con todo saliendo por Grupo Alianza (2026-12-03, ver la pila). Falta: cargar las filas `<base>_onvacation` en producción (con `artifacts/load-onvacation-whatsapp-rows.sh`, que corre Oscar porque Miguel sólo tiene `ReadOnlyAccess`) y pasar `elite_vacations_otp_complement` a Grupo Alianza en producción el día que se active.
   Depende de: Oscar y Santi — si se conecta y quién da de alta las filas en producción.
 - [ ] Pasar a Grupo Alianza el aviso de entidad elegida (`lenders_message_self_management`); termina cuando, en qa, al elegir On Vacation el cliente reciba ese aviso desde +57 312 777 2989. Pide: una plantilla nueva en Grupo Alianza con el enlace en un botón (borrador en Eco, revisado por Miguel, después a Meta), el cambio en `sendSelfManagement` (otro PR a qa) y la fila `lenders_message_self_management_onvacation` en dev y en el JSON de producción.
 - [ ] Campañas de OnVacation (MARKETING, como las de Pullman); termina cuando haya imagen y oferta para armarlas.

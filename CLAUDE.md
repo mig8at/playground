@@ -60,7 +60,7 @@ concreto vive al lado de ese algo, y se lee ahí:
 | Flow (el simulador de cómo camina una solicitud, con el riel 4 aparte, y la pista «Cartera»: la vida de un crédito CreditopX después del 11; `make flow`; lo carga y lo cambia Claude con `bin/flow`, desde qa por `bin/pg`) | [`flow/CLAUDE.md`](flow/CLAUDE.md) |
 | Vitrina (el PROTOTIPO del marketplace por cupo, la originación al revés: la persona escribe sus datos, se la perfila con centrales simuladas, cada entidad le pone un tope y cada producto de cada comercio muestra con qué entidades se puede pagar; los datos reales de Pullman y prod quedan detrás de un switch; `make marketplace`) | [`marketplace/CLAUDE.md`](marketplace/CLAUDE.md) |
 | Candado (el laboratorio del bloqueo de equipos: LB One simulado con estado, el merchant-gateways real en local, el ensayo del cambio de IMEI y el modo QA, que bloquea y desbloquea de verdad el teléfono de pruebas; `make candado`, `make candado-qa`, `bin/candado`) | [`candado/CLAUDE.md`](candado/CLAUDE.md) |
-| Muelle (los repos de `~/Desktop/CREDITOP/github` y my-tools con su rama, si están atrasados y un botón para ponerlos al día; sin copias ni clones de knowledge; abajo una consola con pestañas en my-tools; `make repos`) | [`repos/CLAUDE.md`](repos/CLAUDE.md) |
+| Muelle (los repos de `~/Desktop/CREDITOP/github` y my-tools con tus ramas y PRs, lo que cambió cada rama y su diff; sin copias ni clones de knowledge; abajo una consola con pestañas; `make repos`; por consola `bin/repos list\|show\|changes\|diff\|update\|base\|prune`) | [`repos/CLAUDE.md`](repos/CLAUDE.md) |
 | bo (el backoffice por consola: comercios, puntos de venta, entidades, flags y usuarios con la sesión de Miguel; `bin/bo connect`, `bin/bo help`; armar un comercio entero desde un archivo: `bin/bo apply`; una entidad nueva: `bin/bo lender create`; qué regla deja afuera a una cédula: `bin/bo rules check`; un cliente y sus códigos (OTP): `bin/bo client show|otps`; el cambio de equipo: `bin/bo device`; el mapa del admin viejo al backoffice; el backoffice en local: `make bo-local`) | [`bo/CLAUDE.md`](bo/CLAUDE.md) |
 | Goldfish (validar un PR con Elephant-Goldfish: `make goldfish`, `make goldfish-run PR=<url>`) | [`goldfish/CLAUDE.md`](goldfish/CLAUDE.md) |
 | Office (la llamada en papel cortado, el editor de personajes y su CLI: `make office`, `make office-character`) | [`office/CLAUDE.md`](office/CLAUDE.md) |
@@ -289,6 +289,14 @@ de una tarea (sus citas a canon pasaron a knowledge el 2026-11-18). De una tarea
   sirve hoy: los `.env`, la bitácora y las cachés están fuera de git, y desde un worktree fallan en silencio.)*
 - **Los repos reales** (`legacy-backend`, `frontend-monorepo`, `legacy-application`) trabajan en ramas y
   stashes locales. **No armes PRs ni pushees ahí sin pedir permiso explícito.**
+- ⛔ **En los repos de Creditop se trabaja en el repo real, una rama a la vez: nada de copias (worktrees)**
+  (Miguel, 2026-12-10: «quiero trabajar sobre el repo limpio, en una rama que sale de qa, y así tengo todo en un
+  solo lugar»). La rama sale de la base al día, en la carpeta del repo. **Si el repo ya tiene trabajo abierto** (sin
+  commitear, o una rama con commits sin subir), es de otro chat: no le cambies la rama. Decíselo a Miguel —qué rama y
+  qué tiene— y que elija: terminarlo en ese chat (commitear y publicar), o guardarlo en un stash con nombre y recién
+  ahí pasar a la base. El hook `worktree-guard` frena `git worktree add` y el cambio de rama sobre trabajo abierto;
+  cuando Miguel ya eligió, el comando lleva `I_ASKED_MIGUEL=1`. Las copias de `bin/bo-local` no son de trabajo y
+  quedan. my-tools sigue como siempre: todo a `main`, sin ramas.
 - **Antes de publicar un PR en un repo real, pasalo por Goldfish** (skill `goldfish`: `make goldfish-check`): una
   revisión en frío de la descripción y el diff, sin ser estricta. Lo «fuera de alcance» no se arregla en ese PR.
 - **UN PR por tarea y por repo, con TODO lo que la tarea toque de ese repo.** Cinco PRs chicos de la

@@ -5,7 +5,7 @@ stage: evaluation
 created: "2026-12-10T10:02:14-05:00"
 knowledge: [creditopx-payment-application, admin-panel]
 jira: []
-ramas: legacy-backend:branch-payment-registration, legacy-backend:branch-payment-registration-lab, frontend-monorepo:branch-payment-registration, frontend-monorepo:branch-payment-registration-lab, legacy-application:branch-payment-registration
+ramas: legacy-backend:branch-payment-registration, legacy-backend:branch-payment-registration-lab, frontend-monorepo:branch-payment-registration, frontend-monorepo:branch-payment-registration-lab, frontend-monorepo:branch-payment-registration-help-text, legacy-application:branch-payment-registration, legacy-application:pullman-payment-method-required, legacy-application:pullman-method-before-confirm
 jira_title: "Habilitar el botón de recaudo desde el backoffice"
 ---
 
@@ -18,8 +18,8 @@ jira_title: "Habilitar el botón de recaudo desde el backoffice"
 - [ ] Cerrar con Viviana la duda que queda; termina cuando contesta.
   Depende de: Viviana Gómez — si se apaga sede por sede o por canal. La de qué sede manda la contestó el 2026-12-10
   16:51: manda la sede donde el cliente paga (ver «Lo que dijo Viviana»).
-- [x] El interruptor en el backoffice, en local — `feature/branch-payment-registration` en legacy-backend (6741b2a18) y
-  frontend-monorepo (bde071dfe), sin push. Probado en el backoffice local: apagado y prendido en la sede 563 de Amoblando
+- [x] El interruptor en el backoffice, en local — legacy-backend (6741b2a18) y frontend-monorepo (bde071dfe), que
+  llegaron a lab con los PRs de abajo. Probado en el backoffice local: apagado y prendido en la sede 563 de Amoblando
   Pullman, escrito en la base local, la otra sede intacta (ver la pila).
 - [ ] Visto bueno de Oscar al diseño y a la única lectura en legacy-application (el botón no existe en otro lado; ver
   «Por qué igual se toca legacy-application»).
@@ -33,17 +33,30 @@ jira_title: "Habilitar el botón de recaudo desde el backoffice"
 - [ ] Migración en producción cuando lab pase a main: a mano, Oscar o Laura. Hasta entonces, en prod el backoffice
   lee todas las sedes como que reciben pagos y cambiar el interruptor da un error que lo dice.
   Depende de: Oscar Rincón o Laura.
-- [x] legacy-application: «Registrar pago» lee el interruptor de la sede del crédito — `feature/branch-payment-registration`
-  (e34cbeeae, desde main ed2a74fbf), sin push. Sólo en el portal del comercio: apagado, no se muestra y el registro se
+- [x] legacy-application: «Registrar pago» lee el interruptor de la sede del crédito — e34cbeeae, mergeado a `develop`
+  con [#434](https://github.com/Creditop-SAS/legacy-application/pull/434). Sólo en el portal del comercio: apagado, no se muestra y el registro se
   rechaza (también el pendiente de Pullman). Probado en local contra el controlador (ver la pila).
-- [ ] Decidir con Oscar si la vista del admin de Creditop también lo respeta. Hoy no: ahí se registran pagos que no son
-  de caja (transferencias), y el pedido de Viviana es del comercio.
-  Depende de: Oscar Rincón.
-- [ ] Ver el botón esconderse en pantalla en el portal del comercio (local o qa): hace falta un usuario de comercio con el
-  permiso `register creditop x payments`; en local los usuarios del comercio de prueba no lo tienen.
-- [ ] PR de legacy-application a `develop` ([#434](https://github.com/Creditop-SAS/legacy-application/pull/434), abierto el 2026-12-10) (ahí van los de ese repo; no va a lab: no es backoffice). La rama
-  `feature/branch-payment-registration` se pasó encima de `origin/develop` (2f8d3f3cc). Con la respuesta de Viviana,
-  f2b79c16e (subido a #434 el 2026-12-10, con la descripción al día): manda la sede de quien registra el pago, y la del crédito si no tiene una propia.
+- [x] Que el admin también lo respete — decisión de Miguel (2026-12-11): el interruptor manda para todos los roles.
+  [#438](https://github.com/Creditop-SAS/legacy-application/pull/438) mergeado y desplegado en dev (685b9fdfa); Duncan
+  repitió los casos 4 y 5 en el admin el mismo día: con la sede apagada ya no sale «Registrar Pago» (ver la pila).
+- [x] Ver el botón esconderse en pantalla en el portal del comercio — 2026-12-10, en local con la rama de #434: apagada
+  la Sede Chapinero desde el backoffice local, «Registrar Pago» desaparece y el registro enviado igual se rechaza sin
+  guardar; prendida, vuelve (ver la pila).
+- [x] El texto de ayuda del interruptor dice que manda la sede donde se cobra —
+  [#1730](https://github.com/Creditop-SAS/frontend-monorepo/pull/1730) mergeado a lab el 2026-12-11; ya se ve en el
+  backoffice de dev.
+- [x] PR de legacy-application a `develop` — [#434](https://github.com/Creditop-SAS/legacy-application/pull/434)
+  mergeado el 2026-12-11 (7272c8187) y desplegado en dev el mismo día. Manda la sede de quien registra el pago, y la
+  del crédito si no tiene una propia.
+- [x] Probarlo en dev de punta a punta — 2026-12-11: apagada la sede 390 de AP Pruebas en el backoffice de dev, el
+  crédito 505634 (vendido en la 2192, prendida) dejó de mostrar «Registrar Pago» a un usuario que cobra en la 390;
+  prendida otra vez, vuelve (ver la pila y las capturas `dev-*.png` en artifacts).
+- [x ] Terminar el plan de prueba de [artifacts/duncan-test-plan.md](artifacts/duncan-test-plan.md): casos 1 a 5 en dev
+  el 2026-12-11. El 7 (registrar un pago con todo prendido) tropezó con dos errores viejos del pago de CrediPullman, no
+  de esta tarea: [#440](https://github.com/Creditop-SAS/legacy-application/pull/440) (mergeado) cambió la página de error
+  por un aviso, y [#441](https://github.com/Creditop-SAS/legacy-application/pull/441) (mergeado y en dev) pide el
+  método y la tienda antes de confirmar, para que las cuentas sin código también puedan. Termina cuando el #441 llega a dev
+  y Duncan repite el 7 con su cuenta de administrador (sin código).
 - [ ] Llevar a `knowledge/` cómo se decide si un comercio ve «Registrar pago» (permiso, lista de comercios,
   `enable_collection`): hoy ningún tema lo cuenta.
 
@@ -245,7 +258,11 @@ Las mediciones están en la pila de la tarea.
 |---|---|---|---|
 | legacy-backend | [#2312](https://github.com/Creditop-SAS/legacy-backend/pull/2312) | mergeado a `lab` | la migración, el modelo `AlliedBranch` y la API de puntos de venta del backoffice (`enablePaymentRegistration`, lectura y escritura) |
 | frontend-monorepo | [#1723](https://github.com/Creditop-SAS/frontend-monorepo/pull/1723) | mergeado a `lab` | la tarjeta «Pagos en caja» en la ficha del punto de venta y en la de la tienda en línea |
-| legacy-application | [#434](https://github.com/Creditop-SAS/legacy-application/pull/434) | abierto, a `develop` | el portal del comercio lee la columna: en 0, esconde «Registrar pago» y rechaza el registro |
+| legacy-application | [#434](https://github.com/Creditop-SAS/legacy-application/pull/434) | mergeado a `develop` | el portal del comercio lee la columna de la sede de quien cobra: en 0, esconde «Registrar pago» y rechaza el registro |
+| legacy-application | [#438](https://github.com/Creditop-SAS/legacy-application/pull/438) | mergeado a `develop` | el admin (detalle, listado, registro) y el cupo rotativo también respetan el punto de venta |
+| legacy-application | [#441](https://github.com/Creditop-SAS/legacy-application/pull/441) | mergeado a `develop` | CrediPullman pide método y tienda antes de confirmar, con o sin código |
+| legacy-application | [#440](https://github.com/Creditop-SAS/legacy-application/pull/440) | mergeado a `develop` | arreglo aparte: el pago de CrediPullman exige el método de pago en vez de reventar |
+| frontend-monorepo | [#1730](https://github.com/Creditop-SAS/frontend-monorepo/pull/1730) | mergeado a `lab` | el texto de ayuda del interruptor: manda la sede donde se cobra |
 
 ## Referencias
 

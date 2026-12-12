@@ -1,15 +1,15 @@
 // Muelle: los repos de la Mac como los quiere ver Miguel (2026-12-10), sin la mezcla de VS Code o Antigravity.
 //
-// A la izquierda, los repos de ~/Desktop/CREDITOP/github (y my-tools) con su rama, si están atrasados o adelantados y
-// si tienen cambios, y a la derecha de cada uno el botón para ponerlo al día. Ni las copias (worktrees) ni los clones
-// de knowledge (~/Desktop/CREDITOP/main-clones) se listan.
-// Abajo, la consola: shells de verdad, en pestañas, que arrancan en my-tools.
+// A la izquierda, los repos de ~/Desktop/CREDITOP/github (y my-tools) con su base, tus ramas y PRs; a la derecha lo
+// que cambió la rama elegida y en el editor su diff. Ni las copias (worktrees) ni los clones de knowledge
+// (~/Desktop/CREDITOP/main-clones) se listan. Abajo, la consola: shells de verdad, en pestañas.
+// Poner al día, traer y cambiar de base se hacen por consola: `bin/repos` (cli.go, en este mismo binario).
 //
 // Lo que hay que saber antes de tocarlo:
 //
 //   - Leer el estado no toca nada ni sale a la red: `git status` con GIT_OPTIONAL_LOCKS=0 (git.go). Hablan con GitHub
-//     «Traer» (POST /api/fetch: `git fetch`, no toca el working tree) y «Poner al día» (POST /api/update: fetch y, si
-//     sólo le faltan commits, avance rápido de la rama; nunca mezcla ni reescribe).
+//     «Traer» (POST /api/fetch: `git fetch`, no toca el working tree) y «Poner al día» (POST /api/update, el botón de recargar:
+//     fetch y, si sólo le faltan commits, avance rápido de la rama; nunca mezcla ni reescribe).
 //   - La consola es una shell con TUS permisos: por eso la API exige Host localhost (contra DNS rebinding), el websocket
 //     rechaza otro origen y lo que crea o cierra una shell pide la cabecera X-Repos (una página cualquiera no la puede
 //     mandar sin preflight).
@@ -20,6 +20,7 @@ package main
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"flag"
 	"log"
 	"net"
@@ -27,6 +28,7 @@ import (
 	"os"
 	"os/signal"
 	"path/filepath"
+	"strings"
 	"sync"
 	"syscall"
 	"time"
@@ -44,6 +46,8 @@ type server struct {
 }
 
 func main() {
+	// La consola (cli.go): `repos list|show|changes|…`. Va antes de los flags del servidor y no arranca nada.
+	cliMain()
 	serve := flag.String("serve", "127.0.0.1:5281", "host:puerto de la API")
 	root := flag.String("root", "", "la carpeta de los repos (por defecto ~/Desktop/CREDITOP/github)")
 	ignored := flag.String("ignored", "", "la carpeta que NO se lista (por defecto ~/Desktop/CREDITOP/main-clones)")
@@ -64,7 +68,9 @@ func main() {
 		mytools = out
 	}
 
-	s := &server{scanner: &scanner{root: *root, extra: []string{mytools}, ignored: *ignored}, home: mytools, terms: newTerms()}
+	s := &server{scanner: &scanner{root: *root, extra: []string{mytools}, ignored: *ignored, bases: filepath.Join(mytools, "repos", "bases.json"),
+		prs:     newPRStore(filepath.Join(home, ".cache", "my-tools", "repos-prs.json")),
+		tickets: &tickets{tasksDir: filepath.Join(mytools, "tablero", "tasks"), jira: newJiraStore()}}, home: mytools, terms: newTerms()}
 
 	ln, err := net.Listen("tcp", *serve)
 	if err != nil {
@@ -91,6 +97,14 @@ func (s *server) routes() http.Handler {
 	mux.HandleFunc("GET /api/repos", s.getRepos)
 	mux.HandleFunc("POST /api/fetch", s.postFetch)
 	mux.HandleFunc("POST /api/update", s.postUpdate)
+	mux.HandleFunc("GET /api/guide", s.getGuide)
+	mux.HandleFunc("POST /api/base", s.postBase)
+	mux.HandleFunc("GET /api/changes", s.getChanges)
+	mux.HandleFunc("GET /api/branch", s.getBranchPlan)
+	mux.HandleFunc("DELETE /api/branch", s.deleteBranchHandler)
+	mux.HandleFunc("POST /api/pr/close", s.postClosePR)
+	mux.HandleFunc("GET /api/file", s.getFile)
+	mux.HandleFunc("GET /api/jira", s.getJira)
 	mux.HandleFunc("GET /api/terms", s.getTerms)
 	mux.HandleFunc("POST /api/terms", s.postTerm)
 	mux.HandleFunc("DELETE /api/terms/{id}", s.deleteTerm)
@@ -170,6 +184,9 @@ func (s *server) postFetch(w http.ResponseWriter, r *http.Request) {
 		}(c)
 	}
 	wg.Wait()
+	if s.scanner.prs != nil && body.Path == "" {
+		s.scanner.prs.refreshOpen() // «Traer de GitHub» trae también tus PRs abiertos
+	}
 	s.mu.Lock()
 	s.last = nil
 	s.mu.Unlock()
@@ -187,8 +204,9 @@ func (s *server) targets(path string) []string {
 	return out
 }
 
-// postUpdate pone al día un repo ({"path": …}) o todos (sin path): por cada uno, qué pasó (git.go, update). De a 4,
-// para no abrir 35 conexiones a GitHub a la vez.
+// postUpdate pone al día un repo ({"path": …}) o todos (sin path, el botón de recargar): por cada uno, qué pasó
+// (git.go, update). Todos usa updateClean, que no mueve un repo con cambios sin commitear, y trae también tus PRs
+// abiertos. De a 4, para no abrir 35 conexiones a GitHub a la vez.
 func (s *server) postUpdate(w http.ResponseWriter, r *http.Request) {
 	var body struct {
 		Path string `json:"path"`
@@ -209,17 +227,44 @@ func (s *server) postUpdate(w http.ResponseWriter, r *http.Request) {
 			defer wg.Done()
 			sem <- struct{}{}
 			defer func() { <-sem }()
-			u := update(r.Context(), c)
+			var u Update
+			if body.Path == "" {
+				u = updateClean(r.Context(), c)
+			} else {
+				u = update(r.Context(), c)
+			}
 			mu.Lock()
 			results[filepath.Base(c)] = u
 			mu.Unlock()
 		}(c)
 	}
 	wg.Wait()
+	if s.scanner.prs != nil && body.Path == "" {
+		s.scanner.prs.refreshOpen()
+	}
 	s.mu.Lock()
 	s.last = nil
 	s.mu.Unlock()
 	writeJSON(w, http.StatusOK, map[string]any{"results": results})
+}
+
+// getGuide: el estado recién leído de UN repo y la guía del editor (guide.go). ?fetch=1 lo trae antes de GitHub.
+func (s *server) getGuide(w http.ResponseWriter, r *http.Request) {
+	path := r.URL.Query().Get("path")
+	if path == "" || len(s.targets(path)) == 0 {
+		writeJSON(w, http.StatusNotFound, map[string]string{"error": "no es uno de los repos de la lista"})
+		return
+	}
+	fetchErr := ""
+	if r.URL.Query().Get("fetch") == "1" {
+		if err := fetch(r.Context(), path); err != nil {
+			fetchErr = err.Error()
+		}
+	}
+	rm, f := meta(r.Context(), path)
+	repo := Repo{Name: filepath.Base(path), Path: path, Remote: rm, Fetched: f}
+	status(r.Context(), &repo)
+	writeJSON(w, http.StatusOK, map[string]any{"repo": repo, "guide": guide(r.Context(), repo), "fetch_error": fetchErr})
 }
 
 func (s *server) getTerms(w http.ResponseWriter, r *http.Request) {
@@ -268,3 +313,168 @@ func (s *server) attachTerm(w http.ResponseWriter, r *http.Request) {
 	t.attach(r.Context(), conn)
 }
 
+// postBase: el selector de base de la fila. Cambia el repo a esa base y la pone al día (switchBase), sólo si es una de
+// las de bases.json para ese repo.
+func (s *server) postBase(w http.ResponseWriter, r *http.Request) {
+	var body struct {
+		Path string `json:"path"`
+		Base string `json:"base"`
+	}
+	_ = json.NewDecoder(r.Body).Decode(&body)
+	if body.Path == "" || len(s.targets(body.Path)) == 0 {
+		writeJSON(w, http.StatusNotFound, map[string]string{"error": "no es uno de los repos de la lista"})
+		return
+	}
+	if !contains(loadBases(s.scanner.bases).forRepo(filepath.Base(body.Path)), body.Base) {
+		writeJSON(w, http.StatusBadRequest, map[string]string{"error": body.Base + " no es una base de este repo (repos/bases.json)"})
+		return
+	}
+	u := switchBase(r.Context(), body.Path, body.Base)
+	s.mu.Lock()
+	s.last = nil
+	s.mu.Unlock()
+	writeJSON(w, http.StatusOK, map[string]any{"result": u})
+}
+
+// getJira: el issue de Jira de una rama, con su descripción (?key=CORE-654). La pestaña de la barra derecha.
+func (s *server) getJira(w http.ResponseWriter, r *http.Request) {
+	key := strings.ToUpper(r.URL.Query().Get("key"))
+	if !reIssueKey.MatchString(key) {
+		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "no es una clave de Jira"})
+		return
+	}
+	if s.scanner.tickets == nil || s.scanner.tickets.jira == nil {
+		writeJSON(w, http.StatusServiceUnavailable, map[string]string{"error": "faltan las credenciales de Atlassian en connectors/.env"})
+		return
+	}
+	ctx, cancel := context.WithTimeout(r.Context(), 20*time.Second)
+	defer cancel()
+	v, err := s.scanner.tickets.jira.detail(ctx, key)
+	switch {
+	case errors.Is(err, os.ErrNotExist):
+		writeJSON(w, http.StatusNotFound, map[string]string{"error": key + " no existe en Jira, o no lo podés ver"})
+	case err != nil:
+		writeJSON(w, http.StatusBadGateway, map[string]string{"error": "Jira no contestó: " + err.Error()})
+	default:
+		writeJSON(w, http.StatusOK, v)
+	}
+}
+
+// branchPlan: lo que borraría la caneca de una rama (?path=&branch=), o por qué no se puede.
+func (s *server) branchPlan(r *http.Request) (DeletePlan, int, error) {
+	q := r.URL.Query()
+	path, branch := q.Get("path"), q.Get("branch")
+	if path == "" || len(s.targets(path)) == 0 {
+		return DeletePlan{}, http.StatusNotFound, errors.New("no es uno de los repos de la lista")
+	}
+	repo := Repo{Name: filepath.Base(path), Path: path, Remote: remoteURL(r.Context(), path)}
+	var prs []PR
+	if s.scanner.prs != nil {
+		prs = s.scanner.prs.get().Open[prKey(repo.Remote)]
+	}
+	p, err := planDelete(r.Context(), repo, branch, loadBases(s.scanner.bases).Me, prs)
+	if err != nil {
+		return p, http.StatusConflict, err
+	}
+	return p, http.StatusOK, nil
+}
+
+// refusalJSON: el error y, si es un «no se puede borrar», el motivo y la carpeta, para que la interfaz lo diga en español.
+func refusalJSON(err error) map[string]any {
+	out := map[string]any{"error": err.Error()}
+	var rf *deleteRefusal
+	if errors.As(err, &rf) {
+		out["reason"], out["worktree"], out["here"] = rf.Reason, rf.Worktree, rf.Here
+	}
+	return out
+}
+
+func (s *server) getBranchPlan(w http.ResponseWriter, r *http.Request) {
+	p, code, err := s.branchPlan(r)
+	if err != nil {
+		writeJSON(w, code, refusalJSON(err))
+		return
+	}
+	writeJSON(w, http.StatusOK, p)
+}
+
+// deleteBranchHandler: la caneca. Vuelve a decidir qué borrar (no confía en lo que mostró la interfaz) y lo borra.
+func (s *server) deleteBranchHandler(w http.ResponseWriter, r *http.Request) {
+	p, code, err := s.branchPlan(r)
+	if err != nil {
+		writeJSON(w, code, refusalJSON(err))
+		return
+	}
+	it := deleteBranch(r.Context(), p)
+	s.mu.Lock()
+	s.last = nil
+	s.mu.Unlock()
+	if s.scanner.prs != nil && it.PR != nil {
+		go s.scanner.prs.refreshOpen()
+	}
+	writeJSON(w, http.StatusOK, it)
+}
+
+// postClosePR: el círculo tachado. Cierra tu PR abierto de esa rama; la rama queda.
+func (s *server) postClosePR(w http.ResponseWriter, r *http.Request) {
+	var body struct {
+		Path   string `json:"path"`
+		Branch string `json:"branch"`
+	}
+	_ = json.NewDecoder(r.Body).Decode(&body)
+	if body.Path == "" || len(s.targets(body.Path)) == 0 {
+		writeJSON(w, http.StatusNotFound, map[string]string{"error": "no es uno de los repos de la lista"})
+		return
+	}
+	remote := remoteURL(r.Context(), body.Path)
+	var prs []PR
+	if s.scanner.prs != nil {
+		prs = s.scanner.prs.get().Open[prKey(remote)]
+	}
+	pr, ok := openPRFor(prs, body.Branch)
+	if !ok {
+		writeJSON(w, http.StatusConflict, map[string]string{"error": "no tiene un PR tuyo abierto"})
+		return
+	}
+	if err := closePR(r.Context(), remote, pr); err != nil {
+		writeJSON(w, http.StatusBadGateway, map[string]string{"error": err.Error()})
+		return
+	}
+	s.scanner.prs.refreshOpen()
+	s.mu.Lock()
+	s.last = nil
+	s.mu.Unlock()
+	writeJSON(w, http.StatusOK, pr)
+}
+
+// getChanges: los archivos que cambió una rama (o lo sin commitear, si el repo está en su base) y el árbol del repo.
+func (s *server) getChanges(w http.ResponseWriter, r *http.Request) {
+	q := r.URL.Query()
+	path := q.Get("path")
+	if path == "" || len(s.targets(path)) == 0 {
+		writeJSON(w, http.StatusNotFound, map[string]string{"error": "no es uno de los repos de la lista"})
+		return
+	}
+	c, err := changesFor(r.Context(), path, q.Get("branch"), q.Get("base"))
+	if err != nil {
+		writeJSON(w, http.StatusBadRequest, map[string]string{"error": err.Error()})
+		return
+	}
+	writeJSON(w, http.StatusOK, c)
+}
+
+// getFile: el diff de un archivo de esos cambios, o el archivo entero si no cambió. Sólo archivos de la rama.
+func (s *server) getFile(w http.ResponseWriter, r *http.Request) {
+	q := r.URL.Query()
+	path := q.Get("path")
+	if path == "" || len(s.targets(path)) == 0 {
+		writeJSON(w, http.StatusNotFound, map[string]string{"error": "no es uno de los repos de la lista"})
+		return
+	}
+	v, err := fileView(r.Context(), path, q.Get("branch"), q.Get("base"), q.Get("file"))
+	if err != nil {
+		writeJSON(w, http.StatusBadRequest, map[string]string{"error": err.Error()})
+		return
+	}
+	writeJSON(w, http.StatusOK, v)
+}

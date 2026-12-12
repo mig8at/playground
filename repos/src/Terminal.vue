@@ -19,6 +19,18 @@ let term, fit, ws, ro, retry
 let closed = false
 let displaced = false // otra ventana tomó la shell: se recupera con un clic, no sola (dos ventanas se la pelearían)
 let exited = false
+let pending = '' // lo que se pidió pegar antes de que el websocket abriera (una consola recién creada)
+/* Lo pegado antes de abrir espera a que la shell se quede quieta (350 ms sin escribir nada, con tope de 4 s): un tiempo
+ * fijo no alcanzaba, y en una consola recién creada el texto llegaba antes del prompt de zsh, que lo mostraba arriba y
+ * dibujaba otro prompt vacío (medido el 2026-12-10). */
+let flushTimer = null
+let openedAt = 0
+function flushSoon() {
+  if (!pending) return
+  clearTimeout(flushTimer)
+  const wait = Date.now() - openedAt > 4000 ? 0 : 350
+  flushTimer = setTimeout(() => { const p = pending; pending = ''; term.paste(p); term.focus() }, wait)
+}
 
 // Los colores del tema pueden venir en oklch, que xterm no entiende y Chrome deja sin resolver en el estilo
 // computado: se pintan en un canvas y se lee el píxel (la misma trampa que mide `tools/contrast.js`).
@@ -79,9 +91,15 @@ function connect() {
   ws = new WebSocket(`${proto}://${location.host}/api/terms/${encodeURIComponent(props.id)}/ws`)
   ws.binaryType = 'arraybuffer'
   let opened = false
-  ws.onopen = () => { opened = true; term.reset(); sendSize() }
+  ws.onopen = () => {
+    opened = true
+    term.reset()
+    sendSize()
+    openedAt = Date.now()
+    flushSoon()
+  }
   ws.onmessage = (e) => {
-    if (typeof e.data !== 'string') { term.write(new Uint8Array(e.data)); return }
+    if (typeof e.data !== 'string') { term.write(new Uint8Array(e.data)); flushSoon(); return }
     let msg = {}
     try { msg = JSON.parse(e.data) } catch { return }
     if (msg.type === 'exit') {
@@ -109,7 +127,14 @@ function focus() {
   if (displaced) { displaced = false; connect() }
   term?.focus()
 }
-defineExpose({ focus })
+// paste: como si se pegara con ⌘V (con bracketed paste la shell no lo corre): el texto queda en la línea, sin Enter.
+function paste(text) {
+  if (displaced) { displaced = false; pending += text; connect(); return }
+  if (ws?.readyState !== WebSocket.OPEN) { pending += text; return }
+  term.paste(text)
+  term.focus()
+}
+defineExpose({ focus, paste })
 
 onMounted(() => {
   term = new Terminal({

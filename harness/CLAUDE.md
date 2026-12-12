@@ -315,7 +315,10 @@ visual falla, el problema está en el frontend, pero no vale al revés, y ningun
 **Con el panel arriba, él es el dueño de los mocks** (`panel/mocks.ts`, con el registro compartido en
 `pkg/mock-registry.ts`): levanta los que faltan, adopta los que ya estaban sin matarlos y reinicia los suyos si se
 caen o si su código cambió. Se manejan en la pestaña **Mocks** (`?consola=mocks`); `HARNESS_MOCKS=0` arranca el
-panel sin tocar ninguno. Lo de abajo vale cuando el panel no está corriendo (los runners por consola); qué levanta
+panel sin tocar ninguno. Desde el 2026-12-11 también levanta de nuevo a un externo que se cae (lo sondea cada 5 s y
+actúa al segundo fallo), y la salida de cada mock va a su `/tmp/mock-<x>.log`, no por una tubería al panel. Antes, un
+panel que se cerraba de golpe dejaba mocks huérfanos que contestaban un pedido y morían al escribir su registro: en
+una corrida, «Sin cupo» o un `LNDV001` en la firma. Al adoptar uno huérfano así, lo reemplaza. Lo de abajo vale cuando el panel no está corriendo (los runners por consola); qué levanta
 `bin/advisor` por su cuenta y el detalle: `HISTORY.md` §«De Mocks».
 
 - **Mock, auto o real: quién contesta** (2026-11-24). Un mock con un microservicio PROPIO que también corre en la Mac
@@ -346,7 +349,7 @@ por un mock, dev deja de ser representativo y la prueba no vale.
 
 | | `local` | `dev` | `staging` | `qa` |
 |---|---|---|---|---|
-| pre-aprobaciones | mock `:8095` | **MS real** `pre-approvals-service…:8082` | MS real | MS real |
+| pre-aprobaciones | mock `:8095`; toda CreditopX (y Finandina) la decide el motor del backend LOCAL, como el MS (desde 2026-12-11; antes sólo la 149, y sin la respuesta del motor la tarjeta llegaba sin cuota mínima). `MOCK_PA_ENGINE_LENDERS` acota: ids o `none` | **MS real** `pre-approvals-service…:8082` | MS real | MS real |
 | └ cupo de CreditopX y Finandina en el MS | — | **el backend de qa** (`LENDING_PRODUCTS_CREDITOP_X_API_URL` → `legacy-backend-qa`, desde 2026-11-26; antes `legacy-backend`, de develop). El MS es UNO para los tres ambientes: dev y staging también consultan el motor de qa | el de qa | el de qa |
 | └ Credifamilia en el MS | — | **lambda mock** `credifamilia-mockery-lamba` (desde 2026-10-15; antes el sandbox `pruebas.credifamilia.com.mx`, que rechazaba a todos). Se dicta con `LAMBDA=1 CF_FIANZA=…` | lambda mock | lambda mock |
 | payvalida · mdm · lenders · forms · ábaco | mocks | reales | reales | reales |

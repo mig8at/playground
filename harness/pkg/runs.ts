@@ -20,9 +20,11 @@ export const RUNS_FILE = process.env.HARNESS_RUNS_FILE || join(ROOT, 'runs.json'
 export const TARGETS = ['local', 'dev', 'qa', 'staging'] as const;
 /** Los canales, con el nombre del panel. El caminador los llama de otra forma (`FLOW`). */
 export const CHANNELS = { asesor: 'merchant', autogestion: 'self-service', ecommerce: 'ecommerce' } as const;
-/** Los campos del caso: los ids de los campos del panel, que son también los argumentos del caminador que los toma. */
+/** Los campos del caso: los ids de los campos del panel, que son también los argumentos del caminador que los toma.
+ *  `downPayment` es la excepción: el panel no tiene ese campo (lo salta al cargar la corrida) y sólo lo usa la consola,
+ *  como `--down-payment` del caminador, la cuota inicial que se escribe en el listado (Rogans X, 2026-12-11). */
 export const CASE_KEYS = ['amount', 'income', 'occupation', 'age', 'dob', 'expedition', 'name', 'document', 'email',
-    'score', 'negatives', 'consulted', 'delinquencies'] as const;
+    'score', 'negatives', 'consulted', 'delinquencies', 'downPayment'] as const;
 export type CaseKey = (typeof CASE_KEYS)[number];
 
 export interface NamedRun {

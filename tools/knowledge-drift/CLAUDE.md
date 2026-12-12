@@ -73,8 +73,15 @@ tiene, de a montones y con caché.**
 - **SSH puede no entrar** (2026-11-24: entraba una llave personal sin acceso a la org y el fetch fallaba con «Repository
   not found» mientras `check` decía «al día» leyendo main viejo). Los clones sólo-main van por HTTPS con la sesión de
   `gh` (config local de cada clon: `url.https://github.com/Creditop-SAS/.insteadOf` y `credential.helper` de `gh`), y
-  `cmd/knowledge fetch` reintenta así si un clon nuevo no lo tiene. Un fetch que falla corta la corrida: nunca se mide
+  `cmd/knowledge fetch` reintenta así si un clon nuevo no lo tiene: le escribe esa config y vuelve a traer. ⚠ Tiene que
+  quedar en el clon: hasta el 2026-12-10 el reintento la pasaba con `git -c`, y así git no reescribe la URL (medido con
+  `GIT_TRACE`: seguía por SSH); no se notaba porque 36 de 38 clones ya la tenían escrita y los otros 2 usan la URL en
+  minúsculas (`creditop-sas`), que la regla global a SSH no toca. Un fetch que falla corta la corrida: nunca se mide
   contra main viejo.
+- **Un repo que SÓLO tiene clon en main_clones también se trae** (`isMainClone`). Hasta el 2026-12-10 `fetch` lo
+  saltaba («sin clon, no se toca») porque su clon de trabajo es esa misma carpeta: creditop-db-toolkit se clonó el
+  2026-11-25 y nunca se trajo, y la biblioteca leía sus 6 fuentes contra ese main. Al traerlo, 2 quedaron viejas en
+  `database-triggers`. `knowledge clones` dice de cada clon cuándo se trajo.
 
 Después van `make knowledge-check` y `make knowledge-test`. **La verificación independiente de los textos reescritos
 es obligatoria**: en la corrida del 2026-11-10 encontró 6 contradicciones y unos 30 matices en 63 secciones.
