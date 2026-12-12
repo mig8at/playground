@@ -52,3 +52,6 @@ export function entregaCasa(spec){const H=spec?.hogar;if(!H?.levels)return spec;
    if(!e)continue;for(let k=doors.length-1;k>=0;k--){const d=doors[k];if(!d.street&&!d.patio&&!d.afuera&&!d.porche&&d.axis===e.axis&&Math.abs(d.at-e.at)<1e-6&&d.from>=e.a-1e-6&&d.from+d.len<=e.b+1e-6)doors.splice(k,1);}
    doors.push({axis:e.axis,at:e.at,from:e.a,len:e.b-e.a,a:p.id,b:o.id,open:true,entero:true,hoja:false});}return doors;};
  return {...spec,hogar:{...H,levels:H.levels.map(lv=>({...lv,furniture:(lv.furniture||[]).filter(queda),...(ENTREGA.casaAbierta?{doors:abrir(lv)}:{})}))}};}
+// (la casa del monte como la dibuja el 3D —views/demo/estudio.js itemDeCasa, lib/precarga.js—: entregada, con sus colores y sus cortinas
+// del plano. Una sola receta: así los planos que se adelantan en la entrada son los mismos que pide la ciudad —engine/vivienda.js planHouse—)
+export function specDeCasa(c){const s=entregaCasa(c.spec);return c.colores||c.cortinas?{...s,...(c.colores?{colores2d:c.colores}:{}),...(c.cortinas?{cortinas2d:c.cortinas}:{})}:s;}

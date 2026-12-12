@@ -21,6 +21,7 @@ import {usuarioActual,sesionGuardada,accionMural,leerGente} from '../lib/pintura
 import {claveCiudad} from '../engine/grafiti.js';
 import {PAISES} from '../engine/lugares.js';
 import {precargar} from '../lib/mapasGuardados.js';
+import {precargarCiudad,precarga} from '../lib/precarga.js';
 
 const route=useRoute(),router=useRouter();
 const PASOS=['titulo','personaje','pais','ciudad'];
@@ -53,7 +54,9 @@ async function aceptarPersonaje({nombre,diseno}){const P=personaje.value;P.guard
  const r=await accionMural(PRIMERA.semilla,PRIMERA.tamano,nombre,{accion:'cubo',diseno});P.guardando=false;
  if(!r?.ok){P.error=r?.razon||'No se pudo guardar: sin conexión con el servidor.';return;}
  if(!P.sesion)try{localStorage.setItem('fuga.usuario',nombre);}catch{}P.nombre=nombre;P.mio=diseno;paso.value='pais';}
-onMounted(()=>{if(paso.value==='ciudad')prepararPlanos();if(paso.value==='personaje')leerMio();contarGente();if(import.meta.env.DEV)window.__inicio={paso,paisId,elegirPais,elegirCiudad,planos};});
+// (la ciudad, preparada desde que se abre la entrada —lib/precarga.js—: los modelos, el plano y las casas. La de la ciudad que se va a
+// elegir: hoy la primera del país —Bogotá—; con más ciudades, la última que se jugó)
+onMounted(()=>{setTimeout(()=>precargarCiudad(PRIMERA),300);if(paso.value==='ciudad')prepararPlanos();if(paso.value==='personaje')leerMio();contarGente();if(import.meta.env.DEV)window.__inicio={paso,paisId,elegirPais,elegirCiudad,planos,precarga};});
 </script>
 
 <template>

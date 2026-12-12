@@ -428,6 +428,8 @@ if(import.meta.env.DEV)window.__demo={get rinde(){return rinde.value;}/* (el ins
  window.addEventListener('keydown',onKey);window.addEventListener('keyup',onKey);window.addEventListener('contextmenu',noMenu);window.addEventListener('blur',onBlur);
  frame=requestAnimationFrame(loop);
  await cuadro();carga.value={parte:1,etapa:'Listo',lista:true};
+ // (los tiempos de la carga, también en producción —donde no hay __demo—: harness/pruebas/medir-produccion.mjs los lee de aquí)
+ try{performance.mark('mycity:lista',{detail:JSON.parse(JSON.stringify(tiempos))});}catch{}
  relojLugar=setInterval(()=>CARGA_.escribirLugar(),1000);/* (el lugar del personaje en la dirección: si se recarga, aparece ahí) */
 });
 onBeforeUnmount(()=>{
