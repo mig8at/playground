@@ -27,7 +27,7 @@ const herramientaTaller=ref('lapiz'),paletaTaller=ref(GRAFITI.paleta.slice()),ta
 const calcasCiudad=new Map();let grupoCalcas=null;// clave → {c (calcas), x (tu carro exhibido)}; en su grupo, colgado de la escena —en el del mundo, lo que arma la ciudad después le cambia los materiales y pierden la textura—
 const claveVeh=m=>`carro:${m.mio.id}`;
 // (un vehículo solo, entero —nivel 0, con lo pintado encima—, donde está: para el taller y para la vista de la pregunta)
-function autoAislado(q,{grilla=true}={}){const mio=q.mio,M=carroDe(mio.modelo),id=mio.modelo,y0=(mio.y??(X.world.lots.get(mio.lote)?.raise||0))+.02,yaw=mio.ry||0,cx=mio.x,cz=mio.z;
+function autoAislado(q,{grilla=false}={}){/* (sin cuadrícula —2026-12-12—: la de 5 cm no era el píxel de 1 cm y el carro no va en baldosas) */const mio=q.mio,M=carroDe(mio.modelo),id=mio.modelo,y0=(mio.y??(X.world.lots.get(mio.lote)?.raise||0))+.02,yaw=mio.ry||0,cx=mio.x,cz=mio.z;
  const G=geometriaAuto(id,0),col=new THREE.Color(mio.color||M.color),/* (el color que eligió al comprarlo —2026-12-06—) */grupo=new THREE.Group(),carro=new THREE.Group();carro.position.set(cx,y0,cz);carro.rotation.y=yaw;grupo.add(carro);
  const mats=[materialPinturaAuto({color:col}),materialFijoAuto(),materialVidrioAuto()];
  [G.pintura,G.fijo,G.vidrio].forEach((g,i)=>{const m=new THREE.Mesh(g,mats[i]);m.castShadow=i<2;m.receiveShadow=true;if(i===2)m.renderOrder=2;carro.add(m);});
