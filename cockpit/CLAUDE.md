@@ -89,8 +89,10 @@ por dentro es `repos`.
                                        contesta (hasta 90 s; sale 1 si no levantó). Lo llaman solos bin/wally y bin/jarvis
     bin/cockpit restart <app> [--wait] la reinicia (su servidor Go no se recarga solo) y Cockpit la recarga;
                                        --wait vuelve recién cuando contesta de nuevo (hasta 90 s; sale 1 si no levantó)
-    bin/cockpit logs <app> [--lines 40] [--errors]   lo último que escribió una app (su servidor y su Vite), de
-                                       ~/Library/Logs; no pasa por Cockpit: sirve con la app caída o Cockpit cerrado
+    bin/cockpit logs <app> [--lines 40] [--errors] [--cockpit]   lo último que escribió una app, de ~/Library/Logs, con
+                                       la fecha: en una de fondo, el registro de su LaunchAgent (el servidor que corre);
+                                       --cockpit, lo que levantó Cockpit (cockpit-<id>.log). No pasa por Cockpit: sirve
+                                       con la app caída o Cockpit cerrado
     bin/cockpit say "<texto>"          cuenta en el panel «Claude» la intención o una conclusión
     bin/cockpit apps                   los ids
 
@@ -240,8 +242,10 @@ la ventana (Rust: `session_state`):
   y lo que la usa no cambian); `bin/cockpit session fake off` vuelve a la real. No lo dejes puesto.
 
 **El modelo de segundo plano** (engranaje → «Modelo», 2026-11-18; Miguel: «para tareas en segundo plano que se
-ejecutan a ciertas horas»): el modelo que usa lo que corre solo, agendado o sin nadie mirando. Claude por defecto
-(Sonnet 5.5 en el Bedrock de Creditop, por el puente de canon) o Gemini por su API. La carcasa no lo implementa:
+ejecutan a ciertas horas»): el modelo que usa lo que corre solo, agendado o sin nadie mirando. **AI Studio por
+defecto** desde el 2026-11-24 (Gemini por la web de AI Studio, en tu Chrome con Jarvis; `DefaultBackgroundModel` en
+`lib/cockpit/settings.go`), Claude (Sonnet 5.5 en el Bedrock de Creditop, por el puente de canon) o Gemini por su API;
+la sección ofrece los tres y, sin estado leído, marca AI Studio. La carcasa no lo implementa:
 corre `bin/pg model info --json` y `bin/pg model set <m>` (Rust: `model_state`, `set_model`), que leen y guardan
 `~/.config/creditop-cockpit/settings.json` (`lib/cockpit/settings.go`; no se borra al salir, a diferencia del
 control). Lo agendado pregunta con `bin/pg model ask` o, desde Go, con `lib/background` (la daily del tablero), y lee la misma elección con Cockpit cerrado. Wally elige el

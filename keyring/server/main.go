@@ -43,7 +43,12 @@ func main() {
 	if *brief {
 		groups, *timeout = check.Quick, 4*time.Second
 	}
-	checks := check.Run(check.Select(groups), *timeout)
+	probes, err := check.Select(groups)
+	if err != nil {
+		fmt.Fprintln(os.Stderr, "keyring:", err)
+		os.Exit(2)
+	}
+	checks := check.Run(probes, *timeout)
 	switch {
 	case *asJSON:
 		enc := json.NewEncoder(os.Stdout)

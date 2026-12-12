@@ -59,13 +59,19 @@ func probeBackground(ctx context.Context) []Check {
 	files, _ := filepath.Glob(filepath.Join(home, "Library", "LaunchAgents", "com.creditop.*.plist"))
 	sort.Strings(files)
 	var out []Check
+	deps := newDepScanner()
 	for _, f := range files {
-		out = append(out, checkAgent(ctx, f))
+		out = append(out, checkAgentWith(ctx, f, deps))
 	}
 	return append(out, checkListen(ctx))
 }
 
 func checkAgent(ctx context.Context, file string) Check {
+	return checkAgentWith(ctx, file, newDepScanner())
+}
+
+// checkAgentWith es checkAgent con un depScanner compartido entre los servicios (leen buena parte del mismo código).
+func checkAgentWith(ctx context.Context, file string, deps *depScanner) Check {
 	c := Check{Group: "background", Name: strings.TrimSuffix(filepath.Base(file), ".plist")}
 	raw, err := exec.CommandContext(ctx, "plutil", "-convert", "json", "-o", "-", file).Output()
 	var a launchAgent
@@ -107,10 +113,30 @@ func checkAgent(ctx context.Context, file string) Check {
 		}
 	}
 
+	// Un binario más viejo que su código corre lo de antes: no se cae, pero hace otra cosa (la daily del 18/11 seguía
+	// usando Claude). Se suma a lo que diga la fila y, si la fila estaba bien, la baja a aviso.
+	stale := ""
+	if len(a.ProgramArguments) > 0 {
+		stale = deps.staleBinary(a.ProgramArguments[0])
+	}
+	done := func(s State, detail string, withFix bool) Check {
+		if stale != "" {
+			detail += " · " + stale
+			withFix = true
+			if s == OK {
+				s = Warn
+			}
+		}
+		if withFix {
+			detail += fix
+		}
+		c.State, c.Detail = s, detail
+		return c
+	}
+
 	pid, last, loaded := launchctlState(ctx, a.Label)
 	if !loaded {
-		c.State, c.Detail = Fail, "instalado pero no cargado en launchd"+fix
-		return c
+		return done(Fail, "instalado pero no cargado en launchd", true)
 	}
 
 	// Periódico (el pulso): lo que dice que anda es que su registro se mueva.
@@ -119,13 +145,11 @@ func checkAgent(ctx context.Context, file string) Check {
 		age, ok := logAge(a.StandardOutPath)
 		switch {
 		case !ok:
-			c.State, c.Detail = Warn, "cada "+human(every)+", pero no encuentro su registro ("+a.StandardOutPath+")"
+			return done(Warn, "cada "+human(every)+", pero no encuentro su registro ("+a.StandardOutPath+")", false)
 		case age > 3*every:
-			c.State, c.Detail = Fail, fmt.Sprintf("no corre desde hace %s (cada %s; último código %d)%s", human(age), human(every), last, fix)
-		default:
-			c.State, c.Detail = OK, "cada "+human(every)+" · corrió hace "+human(age)
+			return done(Fail, fmt.Sprintf("no corre desde hace %s (cada %s; último código %d)", human(age), human(every), last), true)
 		}
-		return c
+		return done(OK, "cada "+human(every)+" · corrió hace "+human(age), false)
 	}
 
 	// Con horario (la daily): entre una corrida y otra no hay proceso, y está bien. Lo que importa es cómo terminó la
@@ -136,20 +160,20 @@ func checkAgent(ctx context.Context, file string) Check {
 			when = "corrió hace " + human(age)
 		}
 		if last != 0 {
-			c.State, c.Detail = Fail, fmt.Sprintf("con horario · la última corrida terminó con código %d%s", last, fix)
-			return c
+			detail := fmt.Sprintf("con horario · la última corrida terminó con código %d", last)
+			if a.StandardOutPath != "" {
+				detail += " (el porqué, en `tail " + a.StandardOutPath + "`)"
+			}
+			return done(Fail, detail, true)
 		}
-		c.State, c.Detail = OK, "con horario · "+when
-		return c
+		return done(OK, "con horario · "+when, false)
 	}
 
 	// Permanente (KeepAlive): tiene que tener proceso.
 	if pid == 0 {
-		c.State, c.Detail = Fail, fmt.Sprintf("no corre (último código %d)%s", last, fix)
-		return c
+		return done(Fail, fmt.Sprintf("no corre (último código %d)", last), true)
 	}
-	c.State, c.Detail = OK, "corre (pid "+strconv.Itoa(pid)+")"
-	return c
+	return done(OK, "corre (pid "+strconv.Itoa(pid)+")", false)
 }
 
 var (

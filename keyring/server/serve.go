@@ -88,7 +88,8 @@ func handler(timeout time.Duration) http.Handler {
 			writeJSON(w, http.StatusBadRequest, map[string]string{"error": fmt.Sprintf("grupo %q desconocido", group)})
 			return
 		}
-		writeJSON(w, http.StatusOK, check.Run(check.Select([]string{group}), timeout))
+		probes, _ := check.Select([]string{group}) // ya se miró que el grupo existe
+		writeJSON(w, http.StatusOK, check.Run(probes, timeout))
 	})
 	return mux
 }
