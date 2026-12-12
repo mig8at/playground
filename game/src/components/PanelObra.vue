@@ -23,9 +23,11 @@ const props=defineProps({obra:{type:Object,required:true},pincel:{type:Number,de
 // carro, sin «Publicar» —lo del carro se guarda en este navegador— ni paredes)
 const esTaller=computed(()=>props.modo==='taller');
 const emit=defineEmits(['update:pincel','update:grosor','update:herramienta','deshacer','rehacer','borrar','grilla','listo','publicar','comprar','monedas']);
-const HERR=[['lapiz','Lápiz','B'],['borrador','Borrador','E'],['balde','Balde','G'],['mano','Girar','H']];
+// («Elegir baldosas» —2026-12-12, Miguel: «debería pedir que seleccionar antes de pintar»—: primero se eligen las baldosas y sólo ahí se
+// pinta —views/demo/obra.js ELEGIR—; el carro no va en baldosas: en el taller no está)
+const HERR=computed(()=>[...(esTaller.value?[]:[['elegir','Elegir baldosas','T']]),['lapiz','Lápiz','B'],['borrador','Borrador','E'],['balde','Balde','G'],['mano','Girar','H']]);
 // (los íconos —2026-12-10, Miguel: «usa mejor iconos, eso para aprovechar el espacio»—: trazos de 24×24, con el nombre en el título)
-const ICONO={lapiz:'M4 20l1.2-4.6L15.8 4.8a2 2 0 0 1 2.8 0l.6.6a2 2 0 0 1 0 2.8L8.6 18.8zM13.5 7l3.5 3.5',
+const ICONO={elegir:'M3.5 3.5h7v7h-7zM13.5 3.5h7v7h-7zM3.5 13.5h7v7h-7zM14 17.5l2.3 2.3 4.2-4.6',lapiz:'M4 20l1.2-4.6L15.8 4.8a2 2 0 0 1 2.8 0l.6.6a2 2 0 0 1 0 2.8L8.6 18.8zM13.5 7l3.5 3.5',
  borrador:'M8.5 20H20M4.6 14.6l8.8-8.8a2 2 0 0 1 2.8 0l3.2 3.2a2 2 0 0 1 0 2.8L12 19.2a2.7 2.7 0 0 1-3.8 0l-3.6-3.6a.9.9 0 0 1 0-1zM9 10l5.6 5.6',
  balde:'M5 11l6.5-6.5L19 12l-6.5 6.5a1.4 1.4 0 0 1-2 0L5 13a1.4 1.4 0 0 1 0-2zM5 12h14M20.5 15.5s1.5 2 1.5 3a1.5 1.5 0 0 1-3 0c0-1 1.5-3 1.5-3zM9 2.5l2.5 2',
  mano:'M7 11V6.5a1.5 1.5 0 0 1 3 0V11m0-5.5v-1a1.5 1.5 0 0 1 3 0V11m0-5a1.5 1.5 0 0 1 3 0v5m0-3a1.5 1.5 0 0 1 3 0v6a7 7 0 0 1-7 7h-1a7 7 0 0 1-5.4-2.6L3.3 15a1.5 1.5 0 0 1 2.3-2L7 14.5',
@@ -56,7 +58,7 @@ const cuantos=computed(()=>Math.max(0,props.paleta.length-1));
 <template>
  <aside class="obra" aria-label="Pintar sobre el 3D"><div class="cab"><b>{{ obra.nombre[0].toUpperCase()+obra.nombre.slice(1) }}</b>
    <p v-if="esTaller">Pinta encima: clic o arrastra sobre la carrocería; las ventanas, las ruedas y las luces no se pintan. Fuera del carro, o con la mano, se gira.</p>
-   <p v-else>Pinta encima: clic o arrastra sobre una pared. La rueda acerca hacia el ratón; fuera de la pared, o con el botón derecho, se gira.</p></div>
+   <p v-else>Elige las baldosas (T) y pinta encima: clic o arrastra sobre la pared. La rueda acerca hacia el ratón; fuera de la pared, o con el botón derecho, se gira.</p></div>
   <div class="herr"><button v-for="[id,t,k] in HERR" :key="id" :class="{on:herramienta===id}" :title="t+' ('+k+')'" :aria-label="t" @click="$emit('update:herramienta',id)"><svg viewBox="0 0 24 24"><path :d="ICONO[id]"/></svg></button>
    <i class="sep"></i><button :disabled="!obra.deshacer" title="Deshacer (Ctrl+Z)" aria-label="Deshacer" @click="$emit('deshacer')"><svg viewBox="0 0 24 24"><path :d="ICONO.deshacer"/></svg></button><button :disabled="!obra.rehacer" title="Rehacer (Ctrl+Y)" aria-label="Rehacer" @click="$emit('rehacer')"><svg viewBox="0 0 24 24"><path :d="ICONO.rehacer"/></svg></button><button v-if="!esTaller" :class="{on:obra.grilla}" title="Baldosas (#)" aria-label="Baldosas" @click="$emit('grilla')"><svg viewBox="0 0 24 24"><path :d="ICONO.grilla"/></svg></button></div>
   <div class="tit"><span>Paleta del {{ esTaller?'carro':'mural' }} · {{ cuantos }}/31</span><button class="mas" :class="{on:abierto}" title="Elegir un color: el cuadro, la barra o el hexadecimal" @click="abrir">{{ abierto?'Cerrar':'+ Color' }}</button></div>
@@ -74,9 +76,9 @@ const cuantos=computed(()=>Math.max(0,props.paleta.length-1));
   <input class="tamano" type="range" min="1" :max="tamanoMax" :value="grosor" aria-label="Tamaño de la punta" @input="$emit('update:grosor',+$event.target.value)">
   <small class="cuenta"><template v-if="!esTaller">{{ obra.paredes }} {{ obra.paredes===1?'pared':'paredes' }} · </template>{{ obra.n.toLocaleString('es-CO') }} píxeles pintados<template v-if="obra.estado"> · {{ obra.estado }}</template></small>
   <div v-if="B" class="cupo" :class="{pasa:faltan>0}"><span>Baldosas: <b>{{ B.usadas }}</b><template v-if="B.cupo!=null"> de {{ B.cupo }}</template><small v-if="B.obra!==B.usadas"> ({{ B.obra }} de esta obra)</small></span>
-   <button v-if="B.cupo!=null&&B.precio&&corto&&faltan>0" class="comprar-monedas" title="Abre la tienda de monedas" @click="$emit('monedas')">Comprar monedas</button>
+   <button v-if="B.cupo!=null&&B.precio&&corto" class="comprar-monedas" title="Abre la tienda de monedas" @click="$emit('monedas')">Comprar monedas</button>
    <button v-else-if="B.cupo!=null&&B.precio" :disabled="corto" :title="`Cada baldosa de más cuesta ${dinero(B.precio)}`+(B.saldo!=null?` · tienes ${dinero(B.saldo)}`:'')" @click="$emit('comprar',aComprar)">{{ faltan>0?`Comprar ${aComprar}`:'Comprar 1 más' }} · {{ dinero(costo) }}</button>
-   <p v-if="corto&&faltan>0" class="falta">{{ aComprar===1?'La baldosa que falta cuesta':`Las ${aComprar} baldosas que faltan cuestan` }} <span class="m">{{ dinero(costo) }}</span> y tienes <span class="m">{{ dinero(B.saldo) }}</span>: te faltan <b class="m">{{ dinero(costo-B.saldo) }}</b>.</p></div>
+   <p v-if="corto" class="falta">{{ faltan===0?'Otra baldosa cuesta':aComprar===1?'La baldosa que falta cuesta':`Las ${aComprar} baldosas que faltan cuestan` }} <span class="m">{{ dinero(costo) }}</span> y tienes <span class="m">{{ dinero(B.saldo) }}</span>: te faltan <b class="m">{{ dinero(costo-B.saldo) }}</b>.</p></div>
   <div class="fila"><button :disabled="!obra.n" @click="$emit('borrar')">Borrar todo</button></div>
   <div class="botones"><button v-if="!esTaller" :disabled="!obra.n" @click="$emit('publicar')">Publicar</button><button class="si" @click="$emit('listo')">Listo</button></div></aside>
 </template>
