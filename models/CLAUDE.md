@@ -6,7 +6,8 @@ herramientas locales»). Lo que no está en el registro no lo usa nadie.
 
     bin/models list [--json]          lo instalado, con tamaño y qué herramienta lo usa
     bin/models unused [--json]        lo que ninguna herramienta usa: se puede borrar
-    bin/models path point             las rutas que abre una herramienta (también por modelo o por clave), una por línea
+    bin/models path point             las rutas que abre una herramienta (también por modelo o por clave), una por línea;
+                                      sin medir la caché (~0,3 s). Sale 1 si falta en disco, 2 si el nombre no existe
     bin/models rm <clave> [--force]   borra; si una herramienta lo usa, pide --force
     bin/models replace --tool sentinel --old amazon/chronos-2 --new mistralai/Timestral-5M \
         --files hub:mistralai/Timestral-5M,env:timestral --why 'mejor calibrado, menos ruido'
@@ -34,7 +35,10 @@ con `bin/models path <herramienta>` (cualquier otra cosa). Cambiar el modelo de 
 | sentinel | el venv de Timestral y el modelo 209M (desde el 2026-12-10; un pronosticador sin registro, como el 5M o Chronos-2, usa su lugar de antes) | `sentinel/server/forecast.go` (`forecasterPython`) |
 
 `For` no mide nada: resuelve cada clave con `models.Locate` (si está y dónde). Antes recorría y medía toda la caché
-con `Scan` (6–13 s con ~20 GB) y lo pagaba cada dictado del chat (2026-12-10).
+con `Scan` (6–13 s con ~20 GB) y lo pagaba cada dictado del chat (2026-12-10). `bin/models path` hace lo mismo desde el
+2026-12-12 (antes también medía: 1–2 s en caliente). **Que el registro no se quede atrás del código lo vigila una
+prueba** (`TestCodeModelsAreRegistered`, `lib/models`): cada `models.For(…, "<herramienta>", "<modelo>")` y cada
+`speech.TTS|ASR.…("<herramienta>")` del código tiene que tener su uso en `registry.json`, o `go test ./lib/models` falla.
 
 `FindRoot` encuentra el registro por `MY_TOOLS_ROOT` o subiendo desde la carpeta actual y desde el ejecutable: un binario
 fuera del repo (como el de `bin/point`, en `~/.cache`) necesita que su envoltorio le pase `MY_TOOLS_ROOT`.
