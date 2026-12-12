@@ -80,8 +80,12 @@ const statusOf = async (url) => {
 
 const AUDITOR = join(ROOT, 'tools', 'contrast.js');
 if (!existsSync(AUDITOR)) { console.error('  ✗ falta tools/contrast.js'); process.exit(2) }
-/* El archivo termina llamándose a sí mismo para poder pegarlo en la consola; acá sólo se define. */
-const source = readFileSync(AUDITOR, 'utf8').replace(/\nwindow\.__contraste\(\);?\s*$/, '\n');
+/* El archivo termina llamándose a sí mismo para poder pegarlo en la consola; acá sólo se define. Si la última línea
+   deja de ser esa llamada, el recorte no encuentra nada y la auditoría correría dos veces: se corta acá. */
+const rawAuditor = readFileSync(AUDITOR, 'utf8');
+const selfCall = /\nwindow\.__contrast\(\);?\s*$/;
+if (!selfCall.test(rawAuditor)) { console.error('  ✗ tools/contrast.js tiene que terminar con `window.__contrast()`'); process.exit(2) }
+const source = rawAuditor.replace(selfCall, '\n');
 
 let chromium;
 try { ({ chromium } = require('playwright')); }
@@ -135,7 +139,7 @@ try {
       await page.waitForTimeout(600);   // el último render de Vue/el script del panel
       if (PREPARE[tool]) { try { note = await PREPARE[tool](page) } catch (e) { note = 'no se pudo preparar la vista: ' + e.message.split('\n')[0] } }
       await page.addScriptTag({ content: source });
-      const r = await page.evaluate(() => window.__contraste());
+      const r = await page.evaluate(() => window.__contrast());
       const act = r.activos;
       const queue = `${r.nodos} nodo(s) abajo del umbral · ${r.inactivos} inactivo(s), que WCAG exime`;
       if (act === 0) console.log(`      ✓ ${tool.padEnd(9)} sin texto activo abajo de AA` + (r.inactivos ? `  (${r.inactivos} inactivo(s))` : ''));

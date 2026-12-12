@@ -37,13 +37,15 @@ ruta del mismo archivo de rutas, otro método de la clase, otra clave de la conf
 hace el código.
 
 **Medido** sobre 49 corridas (1.529 secciones con su triaje y su veredicto final). No se perdió ninguna «contradice» del
-triaje (237) ni ninguna «cambia» final (265), y salieron del triaje 278 de las 1.203 «no_toca» (23 %).
+triaje (237) ni ninguna «cambia» final (265), y salieron del triaje 278 de las 1.203 «no_toca» (23 %). Vuelto a medir el
+2026-12-12 sobre 54 corridas: tampoco se pierde ninguna (261 «contradice», 299 «cambia»), y salen 231 de 1.424 «no_toca»
+(16 %).
 - El umbral de palabras comunes se sostiene del 8 % al 20 %. Con el 5 % se pierde una sección: la delataba una palabra
   de la prosa («el token»).
 - Nombrar sólo lo que va entre comillas invertidas sacaba un tercio, pero perdía siete «contradice».
 - La vara es el triaje del modelo, no una verdad independiente.
 
-Antes de tocar `symbols.go` o `GenericShare`: `make knowledge-drift STEP=calibrate` (~30 s, sin red ni modelo; sale 1 si
+Antes de tocar `symbols.go` o `GenericShare`: `make knowledge-drift STEP=calibrate` (~40 s, sin red ni modelo; sale 1 si
 algo se perdería; `GENERIC_SHARE=0.1 make …` prueba otro umbral). Las pruebas del detector: `TestAffects` y `TestSectionsDrift`.
 
 ## ⚠ Local primero: medir knowledge son segundos, no minutos

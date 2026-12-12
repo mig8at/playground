@@ -445,7 +445,9 @@ def distribute(origin=None):
 
 
 if __name__ == '__main__':
-    if '--tema' in sys.argv:
-        i = sys.argv.index('--tema')
-        sys.exit(distribute(sys.argv[i + 1] if len(sys.argv) > i + 1 else None))
+    # --theme reparte un tema (make style-theme); --tema es el nombre viejo y sigue como alias.
+    for flag in ('--theme', '--tema'):
+        if flag in sys.argv:
+            i = sys.argv.index(flag)
+            sys.exit(distribute(sys.argv[i + 1] if len(sys.argv) > i + 1 else None))
     sys.exit(main())
