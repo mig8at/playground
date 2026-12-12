@@ -66,7 +66,13 @@ function baldosasDe(w,L,geo,pos,q,mascara){const u=X.enPieza?.(w),B=X.ladoBaldos
  const D={cv,x:cv.getContext('2d'),u,B,k,W,H,L,mias:''},hay=dibujarBaldosas(D,null);if(!hay)return null;const t=new THREE.CanvasTexture(cv);D.t=t;t.magFilter=THREE.NearestFilter;t.colorSpace=THREE.SRGBColorSpace;
  const m=new THREE.Mesh(geo,new THREE.MeshBasicMaterial({map:t,alphaMap:mascara,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-5,polygonOffsetUnits:-5})/* (como la cuadrícula: no cruza ventanas ni puertas) */);m.position.copy(pos);m.quaternion.copy(q);m.renderOrder=3;m.name='obra-baldosas';m.userData.lineas=hay;m.userData.D=D;return m;}
 // (las líneas, y en verde suave las baldosas que usa esta obra —las que cuentan para el cupo, engine/cupo.js—; mias: Set de claves)
-function dibujarBaldosas(D,mias){const {x,u,B,k,W,H,L}=D;x.clearRect(0,0,W,H);
+// (senal: la baldosa bajo el puntero con «Elegir» —{k, quitar}—: se pinta en TODAS las paredes que toca, no sólo en la de debajo del
+//  puntero —2026-12-12, Miguel: «me sale como si fueran pedacitos»: una fachada son varias paredes, por piso y por tramo, y una baldosa
+//  cruza dos o tres—; verde si se va a poner, blanca si se va a quitar. Con la máscara de la lámina: no tapa ventanas)
+const SENAL={poner:'rgba(46,232,138,.5)',quitar:'rgba(255,255,255,.4)'};
+function dibujarBaldosas(D,mias,senal=null){const {x,u,B,k,W,H,L}=D;x.clearRect(0,0,W,H);
+ if(senal){x.fillStyle=senal.quitar?SENAL.quitar:SENAL.poner;for(let i=Math.floor(u.c0/B);i*B<u.c0+L.cols;i++)for(let j=Math.floor(u.f0/B);j*B<u.f0+L.rows;j++){if(claveBaldosa(u.pieza,i,j)!==senal.k)continue;
+  const c0=Math.max(0,i*B-u.c0),c1=Math.min(L.cols,(i+1)*B-u.c0),f0=Math.max(0,j*B-u.f0),f1=Math.min(L.rows,(j+1)*B-u.f0);x.fillRect(Math.round(c0/k),Math.round(f0/k),Math.max(1,Math.round((c1-c0)/k)),Math.max(1,Math.round((f1-f0)/k)));}}
  if(mias?.size){x.fillStyle=BALDOSA_LINEA.usada;for(let i=Math.floor(u.c0/B);i*B<u.c0+L.cols;i++)for(let j=Math.floor(u.f0/B);j*B<u.f0+L.rows;j++){if(!mias.has(claveBaldosa(u.pieza,i,j)))continue;
   const c0=Math.max(0,i*B-u.c0),c1=Math.min(L.cols,(i+1)*B-u.c0),f0=Math.max(0,j*B-u.f0),f1=Math.min(L.rows,(j+1)*B-u.f0);x.fillRect(Math.round(c0/k),Math.round(f0/k),Math.max(1,Math.round((c1-c0)/k)),Math.max(1,Math.round((f1-f0)/k)));}}
  x.fillStyle=BALDOSA_LINEA.color;let hay=0;
@@ -84,8 +90,10 @@ function baldosasDeLaObra(){const out=new Set(),Z=en.Z,d=en.g.d;
   for(let f=0;f<rows;f++){const j=Math.floor((u.f0+f)/B),o=(l.parte.f0+f)*Z.cols+l.parte.c0;let c=0;while(c<cols){if(!d[o+c]){c++;continue;}const i=Math.floor((u.c0+c)/B);out.add(claveBaldosa(u.pieza,i,j));c=(i+1)*B-u.c0;}}}
  return out;}
 function contarBaldosas(){if(!en||!obra.value||!en.laminas.some(l=>l.bald))return;const mias=new Set([...baldosasDeLaObra(),...(en.elegidas||[])]),k=[...mias].sort().join(',');/* (las elegidas, sombreadas; y lo pintado, por si una obra vieja pintó fuera) */
- if(k!==en.clavesMias){en.clavesMias=k;for(const l of en.laminas)if(l.bald)dibujarBaldosas(l.bald.userData.D,mias);}
+ en.mias=mias;if(k!==en.clavesMias){en.clavesMias=k;for(const l of en.laminas)if(l.bald)dibujarBaldosas(l.bald.userData.D,mias,en.senal);}
  const C=en.cupo,todas=new Set([...(C?.usadas||[]),...mias]);obra.value.baldosas={obra:mias.size,usadas:todas.size,cupo:C?.cupo??null,precio:C?.precio??null,saldo:C?.saldo??null};}
+async function senalarBaldosa(sn){if(!en)return;const c=sn?sn.k+(sn.quitar?'-':'+'):'';if(c===(en.senalClave||''))return;en.senalClave=c;en.senal=sn;
+ const mias=en.mias||new Set(en.elegidas||[]);for(const l of en.laminas)if(l.bald)dibujarBaldosas(l.bald.userData.D,mias,sn);}
 async function pedirCupo(){const E0=en,r=await X.cupo?.({diseno:X.editor.value?.diseno});if(!en||en!==E0||!r?.ok)return;en.cupo={...r,usadas:new Set(r.usadas)};contarBaldosas();}
 async function comprarCupo(n=1){if(!en)return null;const r=await X.comprarCupo?.({cantidad:n});if(!en)return r;if(r?.ok){en.cupo={...(en.cupo||{}),cupo:r.cupo,saldo:r.saldo};if(obra.value)obra.value.estado=`Compraste ${r.compradas} ${r.compradas===1?'baldosa':'baldosas'}: tu cupo es de ${r.cupo}.`;}else if(obra.value)obra.value.estado=r?.razon||'No se pudo comprar.';contarBaldosas();return r;}
 // ABRIR: con el diseño ya abierto (pintar.js pintarTodo dejó X.editor), lo elegido se aísla y se arman sus láminas. q: lo de la pregunta
@@ -120,6 +128,7 @@ function elegirEn(b){if(!b)return;const k=claveDe(b.l,b.c,b.f);if(k==null)return
  if(!eligiendo)eligiendo=E.has(k)?'quitar':'poner';
  if(eligiendo==='poner'){if(E.has(k))return;if(C?.cupo!=null&&!(C.usadas?.has?.(k))&&new Set([...(C.usadas||[]),...E]).size>=C.cupo){obra.value.estado=`Ya elegiste las ${C.cupo} baldosas de tu cupo: compra más para elegir otra.`;return;}E.add(k);}
  else{if(!E.has(k))return;if(baldosasDeLaObra().has(k)){obra.value.estado='Esa baldosa tiene pintura: bórrala para soltarla.';return;}E.delete(k);}
+ if(en.senal?.k===k){en.senal={k,quitar:E.has(k)};en.senalClave=k+(E.has(k)?'-':'+');}
  obra.value.estado=E.size?`Elegidas: ${E.size}. Toma el lápiz (B) o el balde (G) para pintar en ellas.`:ELEGIR.pide;contarBaldosas();}
 // (lo que hay bajo el puntero: la pared, su lámina y el píxel —f de arriba abajo—, si se puede pintar)
 const _ray=new THREE.Raycaster(),_ndc=new THREE.Vector2();
@@ -156,11 +165,8 @@ function rellenar(b){const l=b.l,{cols,rows}=l.L,de=en.g.d[idx(l,b.c,b.f)],a=pin
  if(pintados){l.tex.needsUpdate=true;en.sucio=true;}
  if(cortado&&obra.value)obra.value.estado=pintados?'El balde paró en el borde de tus baldosas elegidas: elige más (T) para seguir.':'Esa baldosa no está elegida: elígela primero (T).';
  return {pintados,cortado};}
-function senalar(b){const cu=en?.cursor;if(!cu)return;if(!b||herramienta.value==='mano'){cu.visible=false;return;}
- if(herramienta.value==='elegir'){const D=b.l.bald?.userData.D;if(!D){cu.visible=false;return;}const l=b.l,{cols,rows,px}=l.L,i=Math.floor((D.u.c0+b.c)/D.B),j=Math.floor((D.u.f0+b.f)/D.B),
-   c0=Math.max(0,i*D.B-D.u.c0),c1=Math.min(cols,(i+1)*D.B-D.u.c0),f0=Math.max(0,j*D.B-D.u.f0),f1=Math.min(rows,(j+1)*D.B-D.u.f0),u=l.L.du+(c0+c1)/2*px,y=l.L.dy+(rows-(f0+f1)/2)*px,s=(l.w.sale||0)+OBRA.sale+.005,F=l.F;
-  cu.position.set(F.O[0]+F.T[0]*u+F.U[0]*y+F.N[0]*s,F.O[1]+F.T[1]*u+F.U[1]*y+F.N[1]*s,F.O[2]+F.T[2]*u+F.U[2]*y+F.N[2]*s);cu.quaternion.copy(l.malla.quaternion);cu.scale.set((c1-c0)*px,(f1-f0)*px,1);
-  const ya=en.elegidas.has(claveBaldosa(D.u.pieza,i,j));cu.material.color.set(ya?'#ffffff':ELEGIR.color);cu.material.opacity=ya?.25:.4;cu.visible=true;return;}/* (la baldosa que se pone —verde— o se quita —blanca—) */const l=b.l,G=herramienta.value==='lapiz'||herramienta.value==='borrador'?grosor.value:1,g0=-Math.floor((G-1)/2),px=l.L.px,u=l.L.du+(b.c+g0+G/2)*px,y=l.L.dy+(l.L.rows-(b.f+g0)-G/2)*px,s=(l.w.sale||0)+OBRA.sale+.005,F=l.F;
+function senalar(b){const cu=en?.cursor;if(!cu)return;if(en.senal&&(!b||herramienta.value!=='elegir'))senalarBaldosa(null);if(!b||herramienta.value==='mano'){cu.visible=false;return;}
+ if(herramienta.value==='elegir'){const k=claveDe(b.l,b.c,b.f);senalarBaldosa(k==null?null:{k,quitar:en.elegidas.has(k)});cu.visible=false;return;}/* (la baldosa entera, en sus láminas: senalarBaldosa) */const l=b.l,G=herramienta.value==='lapiz'||herramienta.value==='borrador'?grosor.value:1,g0=-Math.floor((G-1)/2),px=l.L.px,u=l.L.du+(b.c+g0+G/2)*px,y=l.L.dy+(l.L.rows-(b.f+g0)-G/2)*px,s=(l.w.sale||0)+OBRA.sale+.005,F=l.F;
  cu.position.set(F.O[0]+F.T[0]*u+F.U[0]*y+F.N[0]*s,F.O[1]+F.T[1]*u+F.U[1]*y+F.N[1]*s,F.O[2]+F.T[2]*u+F.U[2]*y+F.N[2]*s);cu.quaternion.copy(l.malla.quaternion);cu.scale.set(G*px,G*px,1);
  // (el puntico que se va a pintar —2026-12-10, Miguel: «simplemente el puntico… para no generar ruido»—: del color elegido; el borrador, blanco a medias)
  const bo=herramienta.value==='borrador';cu.material.color.set(bo?'#ffffff':paleta.value[pincel.value]||'#ffffff');cu.material.opacity=bo?.45:.9;cu.visible=true;}
@@ -194,7 +200,7 @@ const alBajar=e=>{if(!activa()||e.button!==0||herramienta.value==='mano')return 
  pintando=true;trazo=null;ultimo=null;pintar(e);return true;};
 // alMover(e, arrastrando): pintando, pinta; sin arrastrar, señala el píxel y pone el cursor (true: la vista no hace nada más); arrastrando, gira la vista
 const alMover=(e,arrastrando)=>{if(!activa())return false;if(eligiendo){const b=bajo(e);elegirEn(b);senalar(b);return true;}if(pintando){pintar(e);senalar(bajo(e));return true;}if(arrastrando){en.cursor.visible=false;return false;}
- if(e.target!==X.renderer?.domElement){en.cursor.visible=false;return true;}const b=bajo(e);senalar(b);X.renderer.domElement.style.cursor=herramienta.value==='mano'||!b?'grab':'none';/* (sobre la pared, sin la cruz del ratón: sólo el puntico) */return true;};
+ if(e.target!==X.renderer?.domElement){en.cursor.visible=false;senalarBaldosa(null);return true;}const b=bajo(e);senalar(b);X.renderer.domElement.style.cursor=herramienta.value==='mano'||!b?'grab':'none';/* (sobre la pared, sin la cruz del ratón: sólo el puntico) */return true;};
 const alSoltar=e=>{if(!en)return false;if(eligiendo){eligiendo=null;return true;}if(pintando){pintar(e);pintando=false;trazo=null;ultimo=null;contar();programarGuardado();}return true;};
 // (la rueda: acerca hacia lo que hay bajo el ratón; al alejar, la órbita vuelve a su centro)
 const rueda=e=>{if(!activa())return false;const o=X.orbita;if(!o)return false;e.preventDefault();
