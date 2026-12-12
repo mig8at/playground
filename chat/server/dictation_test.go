@@ -79,12 +79,12 @@ func TestCleanTranscript(t *testing.T) {
 // El dictado usa el Whisper que dice el registro de modelos (el uso de «chat»), salvo que CHAT_WHISPER_MODEL lo pise.
 func TestWhisperModelComesFromTheRegistry(t *testing.T) {
 	t.Setenv("CHAT_WHISPER_MODEL", "")
-	paths, err := models.For(models.FindRoot(), "chat", "")
+	paths, err := models.For(models.FindRoot(), "chat", whisperRegistryModel)
 	if err != nil {
 		t.Skipf("el modelo del chat no está en esta máquina: %v", err)
 	}
-	if got := whisperModel(); got != paths[0] {
-		t.Fatalf("whisperModel() = %s, el registro dice %s", got, paths[0])
+	if got := whisperModel(); got != paths[0] || !strings.Contains(filepath.Base(got), "ggml") {
+		t.Fatalf("whisperModel() = %s, el registro dice %s (y tiene que ser un ggml de Whisper)", got, paths[0])
 	}
 	t.Setenv("CHAT_WHISPER_MODEL", "/otro/modelo.bin")
 	if got := whisperModel(); got != "/otro/modelo.bin" {

@@ -1,6 +1,6 @@
 // Command chat es bin/chat: el chat del equipo desde la terminal, para una conversación en vivo (una sesión de Claude
-// que espera y contesta). Habla con el servidor de `make chat` (:5185), que guarda el historial en disco y manda por el
-// CLI `playground`: no es otro cliente del chat.
+// que espera y contesta). Habla con el servidor del chat (:5185, de fondo con `make chat-install`; si no, el de Cockpit),
+// que guarda el historial en disco y manda por el CLI `playground`: no es otro cliente del chat.
 //
 // Los comandos están en `usage`, al final. <who>: el correo, su parte antes de la @ (o el comienzo: `duncan`),
 // `@duncan`, o un grupo `#demo`. ⚠ send y reply salen a nombre de quien tiene la sesión del CLI.
@@ -80,7 +80,8 @@ func call(method, path string, body any, out any) error {
 	}
 	res, err := client.Do(req)
 	if err != nil {
-		return errors.New("the chat server is not answering (" + base() + "): open Cockpit (`make cockpit`) or run `make chat`")
+		// No a `make cockpit`: recompila y cierra Cockpit (minutos). El servidor corre de fondo (LaunchAgent).
+		return errors.New("the chat server is not answering (" + base() + "): is it running? `make chat-status` · its log: `bin/cockpit logs chat` · reload it: `bin/cockpit restart chat`")
 	}
 	defer res.Body.Close()
 	data, _ := io.ReadAll(res.Body)
@@ -797,7 +798,7 @@ func main() {
 }
 
 const usage = `
-bin/chat — the team chat from the terminal (the make chat server, :5185). Every command takes --json.
+bin/chat — the team chat from the terminal (the chat server, :5185: make chat-install). Every command takes --json.
  read
   inbox [--unread]               conversations, most recent first (●n unread · @n mentions you · ★ they wrote last)
   mentions [--all]               group messages that mention you or your agents (unread ones, unless --all)

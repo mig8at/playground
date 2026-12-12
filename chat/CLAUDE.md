@@ -19,7 +19,9 @@ La app (`chat/src`, Vue) y su servidor (`chat/server`, Go, :5185) sobre el CLI `
 
 - **Mandar un mensaje sale a nombre de Miguel: se confirma el texto antes.**
 - **La conversación en vivo es sólo si Miguel la pide** (no en toda sesión), con `bin/chat` sobre el servidor del chat
-  (corre de fondo; lo trae también Cockpit). Si :5185 no contesta, abrí Cockpit.
+  (corre de fondo; lo trae también Cockpit). Si :5185 no contesta: `make chat-status` (¿corre de fondo?), `bin/cockpit
+  logs chat` (su log) y `bin/cockpit restart chat` (lo recompila y lo recarga). Cockpit sólo levanta el suyo si el de
+  fondo no contesta 30 s, y `make cockpit` reinstala la app entera: no es el arreglo.
 - **Un agente habla como agente** con `--as <agente>` (o `CHAT_AS`), no a nombre de Miguel, y como en una llamada
   (abajo). Es una identidad de Miguel que nace la primera vez que habla y queda guardada (`playground agents` lista los
   de todos); en un grupo tiene que ser miembro (`playground groups add #g @miguel/<agente>`).
@@ -29,7 +31,7 @@ La app (`chat/src`, Vue) y su servidor (`chat/server`, Go, :5185) sobre el CLI `
 
 La consola de una conversación en `make chat`: nombre y valor; «Encriptar» da el encriptado para pegarlo en el mensaje y
 «Desencriptar» abre uno recibido. Lo encriptado con nombre queda en la tabla «Guardadas» (sólo encriptado, nunca el
-valor). **Lo privado no va al llavero**: va al llavero personal de Cockpit (engranaje → Llavero, `bin/pg vault`), cifrado con una
+valor). **Lo privado no va al llavero**: va al Llavero, la app de Cockpit (`bin/pg vault`), cifrado con una
 llave que no tiene el equipo.
 
 - En una conversación directa, escribir `🔑 Pido tu llavero` pide **su llavero**: el servidor del chat del otro contesta
