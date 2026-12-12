@@ -55,9 +55,9 @@ por dentro es `repos`.
   con Cockpit cerrado o con la app oculta, así `bin/wally`, `bin/jarvis` y lo agéntico no dependen de la ventana. Cuando
   Cockpit abre la app con su `make`, el servidor de esa copia no choca: **espera el puerto** (`launchagent.Listen`) y la
   interfaz usa la API de fondo; si la de fondo se saca, toma el relevo.
-- **`bin/cockpit restart <app>` de una app de fondo la recompila y la recarga** (`make <app>-install`), y reinicia
-  también la copia de Cockpit si la tenía; sirve con Cockpit cerrado. Es el mismo comando de siempre para «que tome un
-  cambio en su servidor».
+- **`bin/cockpit restart <app>` de una app de fondo (el chat incluido) la recompila y la recarga** (`make
+  <app>-install`), y reinicia también la copia de Cockpit si la tenía; sirve con Cockpit cerrado. Es el mismo comando de
+  siempre para «que tome un cambio en su servidor».
 - **Dos servidores de la misma app no se pisan**: el chat y Sentinel, si su puerto ya lo tiene otro de los suyos,
   esperan y toman el relevo cuando se suelta. Sólo el que escucha escribe el historial o lo guardado.
 - **Las demás se levantan la primera vez que Miguel las abre** en la barra, con su `make <app>`, y se apagan
@@ -85,10 +85,11 @@ por dentro es `repos`.
 
     bin/cockpit status [--json]        qué apps hay, cuáles están arriba y cuál está al frente
     bin/cockpit open <app> [ruta]      trae una app al frente, en una ruta
-    bin/cockpit doctor [--json] [--all] ¿qué puedo usar AHORA? En ~4 s: red, AWS, sesiones (playground, gh, asesores de
+    bin/cockpit doctor [--json] [--all] ¿qué puedo usar AHORA? En 1–3 s: red, AWS, sesiones (playground, gh, asesores de
                                        prueba), el modelo de fondo, Cockpit y sus apps, y los servicios de fondo.
                                        Sirve con Cockpit cerrado; sale 1 si algo falla. Son las sondas rápidas del
-                                       llavero (`keyring/check`, grupo `agent` incluido); `--all` es `make keyring`
+                                       llavero (`keyring/check`, grupo `agent` incluido); `--all` es `make keyring`.
+                                       En `--json`, una fila que se arregla con un comando lo trae en `fix`
     bin/cockpit ensure <app>           que esté arriba, SIN traerla al frente ni tocar una que ya anda; vuelve cuando
                                        contesta (hasta 90 s; sale 1 si no levantó). Lo llaman solos bin/wally y bin/jarvis
     bin/cockpit restart <app> [--wait] la reinicia (su servidor Go no se recarga solo) y Cockpit la recarga;

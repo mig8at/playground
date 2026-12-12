@@ -72,7 +72,8 @@ func render(checks []check.Check) {
 	for _, c := range checks {
 		counts[c.State]++
 	}
-	fmt.Printf("  %d ok · %d por vencer · %d fallan · %d no aplican\n",
+	// «avisos» y no «por vencer»: un Warn también es un servicio a medias, un binario viejo o el listen del chat apagado
+	fmt.Printf("  %d ok · %d avisos · %d fallan · %d no aplican\n",
 		counts[check.OK], counts[check.Warn], counts[check.Fail], counts[check.Off])
 	group := ""
 	for _, c := range checks {

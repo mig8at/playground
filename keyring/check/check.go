@@ -36,10 +36,12 @@ const (
 
 // Check es una fila: qué se probó, qué dio y, si se sabe, cuándo vence.
 type Check struct {
-	Group   string     `json:"group"`
-	Name    string     `json:"name"`
-	State   State      `json:"state"`
-	Detail  string     `json:"detail"`
+	Group  string `json:"group"`
+	Name   string `json:"name"`
+	State  State  `json:"state"`
+	Detail string `json:"detail"`
+	// Fix: el comando que lo arregla, cuando se sabe uno, para que un agente no lo saque del texto de Detail.
+	Fix     string     `json:"fix,omitempty"`
 	Expires *time.Time `json:"expires,omitempty"`
 	Millis  int64      `json:"ms"`
 }

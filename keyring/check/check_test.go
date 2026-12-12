@@ -24,3 +24,17 @@ func TestSelectRejectsAnUnknownGroup(t *testing.T) {
 		t.Fatalf("sin grupos van las habituales: %v", err)
 	}
 }
+
+// El arreglo de AWS nombra el perfil: `aws sso login` pelado usa [default], que no tiene sesión SSO, y falla.
+func TestAWSReasonNamesTheProfile(t *testing.T) {
+	reason, fix := awsReason("dev", "Error when retrieving token from sso: Token has expired and refresh failed", nil)
+	if fix != "aws sso login --profile dev" || !strings.Contains(reason, fix) {
+		t.Fatalf("vencida: reason=%q fix=%q", reason, fix)
+	}
+	if _, fix := awsReason("prod", "The config profile (prod) could not be found", nil); fix != "aws sso login --profile prod" {
+		t.Fatalf("sin credenciales: fix=%q", fix)
+	}
+	if reason, fix := awsReason("dev", "Could not connect to the endpoint URL", nil); fix != "" || reason == "" {
+		t.Fatalf("otro error no inventa arreglo: reason=%q fix=%q", reason, fix)
+	}
+}

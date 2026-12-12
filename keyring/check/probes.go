@@ -75,11 +75,10 @@ func probeAWS(ctx context.Context) []Check {
 	if _, err := exec.LookPath("aws"); err != nil {
 		return []Check{{Name: "aws", State: Fail, Detail: "no está instalado el CLI de AWS"}}
 	}
-	raw, err := exec.CommandContext(ctx, "aws", "configure", "list-profiles").Output()
+	profiles, err := AWSProfiles(ctx)
 	if err != nil {
 		return []Check{{Name: "aws", State: Fail, Detail: "no se pudieron listar los perfiles: " + firstLine(err.Error())}}
 	}
-	profiles := strings.Fields(string(raw))
 	if len(profiles) == 0 {
 		return []Check{{Name: "aws", State: Fail, Detail: "no hay perfiles: `aws configure sso` o `aws login`"}}
 	}
@@ -117,7 +116,8 @@ func awsProfile(ctx context.Context, profile string) Check {
 	cmd.Stderr = &stderr
 	raw, err := cmd.Output()
 	if err != nil {
-		c.State, c.Detail = Fail, awsReason(stderr.String(), err)
+		c.State = Fail
+		c.Detail, c.Fix = awsReason(profile, stderr.String(), err)
 		if noCredentials(stderr.String()) {
 			c.State = Off
 		}
@@ -187,17 +187,21 @@ func noCredentials(stderr string) bool {
 	return strings.Contains(stderr, "Unable to locate credentials") || strings.Contains(stderr, "could not be found")
 }
 
-func awsReason(stderr string, err error) string {
+// awsReason dice por qué un perfil no contesta y, si se sabe, el comando que lo arregla (fix). El arreglo lleva el
+// perfil: `aws sso login` pelado usa [default], que en esta Mac no tiene sesión SSO y falla; los perfiles que
+// comparten una sesión SSO se renuevan juntos con el de cualquiera de ellos.
+func awsReason(profile, stderr string, err error) (reason, fix string) {
 	s := strings.TrimSpace(stderr)
+	login := "aws sso login --profile " + profile
 	switch {
 	case strings.Contains(s, "Token has expired"), strings.Contains(s, "expired"):
-		return "la sesión venció: `aws sso login` (o `aws login`)"
+		return "la sesión venció: `" + login + "` (o `aws login`)", login
 	case strings.Contains(s, "Unable to locate credentials"), strings.Contains(s, "could not be found"):
-		return "sin credenciales: `aws sso login` (o `aws login`)"
+		return "sin credenciales: `" + login + "` (o `aws login`)", login
 	case s != "":
-		return firstLine(s)
+		return firstLine(s), ""
 	}
-	return firstLine(err.Error())
+	return firstLine(err.Error()), ""
 }
 
 // shortArn deja el rol y la persona: `arn:aws:sts::1234:assumed-role/Rol/persona` → `Rol/persona`.

@@ -830,7 +830,7 @@ function paintSettings() {
         <span class="state ${st.ready ? 'up' : ''}">${st.ready ? 'arriba' : 'apagada'}</span>
         ${canRestart ? `<button type="button" class="btn btn-outline btn-sm" data-restart="${a.id}">Reiniciar</button>` : ''}
         <button type="button" class="switch" role="switch" aria-checked="${visible}" data-visible="${a.id}" title="${visible ? 'Se ve en la barra: tocá para ocultarla' : 'Oculta: tocá para mostrarla en la barra'}" aria-label="${esc(a.name)} en la barra"></button></div>`
-    }).join('')}</div><p>El interruptor muestra u oculta la app en la barra; oculta sigue andando (sus avisos, lo de fondo) y se abre igual por un aviso. Reiniciar sirve para que una app tome un cambio en su servidor (Go no se recarga solo). El chat lo cuida Cockpit solo.</p></section>`
+    }).join('')}</div><p>El interruptor muestra u oculta la app en la barra; oculta sigue andando (sus avisos, lo de fondo) y se abre igual por un aviso. Reiniciar sirve para que una app tome un cambio en su servidor (Go no se recarga solo). El chat no se reinicia desde acá: lo cuida Cockpit o, si corre de fondo, macOS.</p></section>`
   } else {
     blocks.innerHTML = `<section><ol class="settings-steps">
       <li><b>La barra</b>: cada herramienta en su panel; ⌘1, ⌘2… cambian de app. Lo que estabas haciendo sigue ahí.</li>

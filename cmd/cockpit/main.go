@@ -42,7 +42,7 @@ bin/cockpit — manejar Cockpit por consola (y que se vea en su panel «Claude»
   bin/cockpit status [--json]       qué apps hay, cuáles están arriba y cuál está al frente
   bin/cockpit open <app> [ruta]     trae una app al frente, en una ruta: #/tareas/core-543 · /local/motai/asesor
   bin/cockpit doctor [--json] [--all]   ¿qué puedo usar ahora? Red, AWS, sesiones (playground, gh, asesores), el modelo
-                                    de fondo, Cockpit y sus apps, y los servicios de fondo, en ~3 s. --all suma bases,
+                                    de fondo, Cockpit y sus apps, y los servicios de fondo, en 1–3 s. --all suma bases,
                                     logs, eventos y servicios (lo de make keyring). Sale 1 si algo falla
   bin/cockpit ensure <app>          que esté arriba, sin traerla al frente (vuelve cuando contesta; sale 1 si no levantó)
   bin/cockpit restart <app> [--wait]  la reinicia para que tome un cambio en su servidor; Cockpit la recarga sola.
@@ -52,6 +52,7 @@ bin/cockpit — manejar Cockpit por consola (y que se vea en su panel «Claude»
                                     --cockpit, lo que levantó Cockpit. --errors, sólo lo que huele a falla
   bin/cockpit session [status|check|login]   la sesión del playground: cuándo vence, avisar si vence en menos de una
                                     hora (check; Cockpit lo corre cada 10 min) y entrar (login: el aviso lleva ahí)
+  bin/cockpit session fake expired|soon|off   que la CARCASA vea la sesión así, para probar su aviso (no la dejes puesta)
   bin/cockpit say <texto…>          cuenta en el panel qué vas a hacer o qué encontraste
   bin/cockpit apps                  los ids de las apps
 
@@ -123,6 +124,11 @@ Cada herramienta que usa Claude llega sola al panel (hook «cockpit»); say es p
 			_ = json.NewEncoder(os.Stdout).Encode(st)
 			return 0
 		}
+		// El ancho de las columnas sale de la lista: con uno fijo, wa-templates y marketplace corrían la fila.
+		idW, nameW := 0, 0
+		for _, a := range st.Apps {
+			idW, nameW = max(idW, len([]rune(a.ID))), max(nameW, len([]rune(a.Name)))
+		}
 		for _, a := range st.Apps {
 			if args[0] == "apps" {
 				fmt.Println(a.ID)
@@ -135,7 +141,7 @@ Cada herramienta que usa Claude llega sola al panel (hook «cockpit»); say es p
 			if a.Ready {
 				state = "arriba"
 			}
-			fmt.Printf("%s %-10s %-10s %s\n", mark, a.ID, a.Name, state)
+			fmt.Printf("%s %-*s %-*s %s\n", mark, idW, a.ID, nameW, a.Name, state)
 		}
 		return 0
 	case "open":
@@ -334,6 +340,9 @@ type backgroundApp struct {
 }
 
 var background = map[string]backgroundApp{
+	// El chat con su LaunchAgent lo cuida launchd, no Cockpit (que sólo lo levanta de respaldo): pedírselo a Cockpit
+	// contestaba «lo cuida Cockpit solo».
+	"chat":      {"com.creditop.my-tools.chat", "chat-install", "127.0.0.1:5185"},
 	"wally":     {"com.creditop.my-tools.wally", "wally-install", "127.0.0.1:5229"},
 	"jarvis":    {"com.creditop.my-tools.jarvis", "jarvis-install", "127.0.0.1:5203"},
 	"sentinel":  {"com.creditop.sentinel", "sentinel-install", "127.0.0.1:5211"},

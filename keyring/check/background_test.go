@@ -38,8 +38,13 @@ func TestAgentPointingToAMissingFolderFails(t *testing.T) {
 	f := writeAgent(t, "com.creditop.tablero.pulso", "/bin/sh", "/Users/nadie/Desktop/CREDITOP/playground", "")
 	c := checkAgent(context.Background(), f)
 	if c.Name != "pulso" || c.State != Fail || !strings.Contains(c.Detail, "/Users/nadie/Desktop/CREDITOP/playground") ||
-		!strings.Contains(c.Detail, "make pulse-install") {
+		!strings.Contains(c.Detail, "make pulse-install") || c.Fix != "make pulse-install" {
 		t.Fatalf("quería ✗ pulso con la carpeta y el arreglo: %+v", c)
+	}
+	// Knowledge: el LaunchAgent se llama knowledge, pero su target es knowledge-flow-install
+	f = writeAgent(t, "com.creditop.my-tools.knowledge", "/bin/sh", "/Users/nadie/no-existe", "")
+	if c := checkAgent(context.Background(), f); c.Fix != "make knowledge-flow-install" {
+		t.Fatalf("knowledge: quería make knowledge-flow-install, dio %+v", c)
 	}
 }
 

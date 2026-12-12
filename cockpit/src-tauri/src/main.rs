@@ -329,7 +329,13 @@ fn restart(app: &tauri::AppHandle, def: &'static AppDef) -> Result<String, Strin
     running.watch(def.id);
     let mut how = "estaba apagada";
     if matches!(def.start, Start::Sidecar) {
-        return Err("el chat lo cuida Cockpit solo: si se cae, lo vuelve a levantar".into());
+        // Con su LaunchAgent lo cuida launchd y Cockpit sólo lo levanta de respaldo: decir «lo cuida Cockpit» era falso.
+        return Err(if chat_agent_installed() {
+            "el chat corre de fondo y lo cuida macOS: para que tome un cambio se reinstala su servicio de fondo"
+        } else {
+            "el chat lo cuida Cockpit solo: si se cae, lo vuelve a levantar"
+        }
+        .into());
     }
     if running.kill(def.id) {
         how = "la había levantado Cockpit";

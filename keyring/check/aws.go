@@ -146,14 +146,10 @@ func AWSAccount(ctx context.Context, profile string) Account { return awsAccount
 // AWSAccounts mide cada perfil de ~/.aws, en paralelo. Los perfiles sin credenciales propias no son un
 // acceso: salen aparte, en `hidden`, para que quien mira sepa que se ocultaron y no que no existen.
 func AWSAccounts(ctx context.Context) (accounts []Account, hidden []string, err error) {
-	if _, err := exec.LookPath("aws"); err != nil {
-		return nil, nil, err
-	}
-	raw, err := exec.CommandContext(ctx, "aws", "configure", "list-profiles").Output()
+	profiles, err := AWSProfiles(ctx)
 	if err != nil {
 		return nil, nil, err
 	}
-	profiles := strings.Fields(string(raw))
 	out := make([]Account, len(profiles))
 	var wg sync.WaitGroup
 	for i, p := range profiles {
@@ -181,7 +177,7 @@ func awsAccount(ctx context.Context, profile string) Account {
 	cmd.Stderr = &stderr
 	raw, err := cmd.Output()
 	if err != nil {
-		a.Error = awsReason(stderr.String(), err)
+		a.Error, _ = awsReason(profile, stderr.String(), err)
 		a.NoCredentials = noCredentials(stderr.String())
 		return a
 	}

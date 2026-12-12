@@ -41,9 +41,11 @@ type launchAgent struct {
 // absPath encuentra las rutas absolutas dentro de un valor de entorno (`nombre=/ruta, otro=/y`).
 var absPath = regexp.MustCompile(`/(?:Users|Applications|private|opt)/[^,=\s]+`)
 
-// installTargets: el target de `make` de un servicio cuyo LaunchAgent conserva el nombre de antes (los comandos pasaron
-// a inglés el 2026-11-18; el LaunchAgent del pulso sigue siendo com.creditop.tablero.pulso).
-var installTargets = map[string]string{"pulso": "pulse"}
+// installTargets: el target de `make` de un servicio cuyo LaunchAgent no se llama como su target: el del pulso conserva
+// el nombre de antes (com.creditop.tablero.pulso; los comandos pasaron a inglés el 2026-11-18) y el de Knowledge es
+// com.creditop.my-tools.knowledge, pero su carpeta y su target son knowledge-flow (se sugería `make knowledge-install`,
+// que no existe).
+var installTargets = map[string]string{"pulso": "pulse", "knowledge": "knowledge-flow"}
 
 // agentName es el nombre corto de un LaunchAgent, el mismo de su `make <nombre>-install` (salvo installTargets).
 func agentName(label string) string {
@@ -108,7 +110,7 @@ func checkAgentWith(ctx context.Context, file string, deps *depScanner) Check {
 	}
 	for _, p := range paths {
 		if _, err := os.Stat(p); err != nil {
-			c.State, c.Detail = Fail, "apunta a "+p+", que no existe"+fix
+			c.State, c.Detail, c.Fix = Fail, "apunta a "+p+", que no existe"+fix, "make "+target+"-install"
 			return c
 		}
 	}
@@ -129,6 +131,7 @@ func checkAgentWith(ctx context.Context, file string, deps *depScanner) Check {
 		}
 		if withFix {
 			detail += fix
+			c.Fix = "make " + target + "-install"
 		}
 		c.State, c.Detail = s, detail
 		return c
