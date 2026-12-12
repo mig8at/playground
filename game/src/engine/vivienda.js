@@ -167,14 +167,15 @@ export function bordesDe(rs,esDentro,fuera=()=>true){const out=[],dl=.01,cortes=
  const r4=v=>Math.round(v*1e4);out.sort((p,q)=>p.axis.localeCompare(q.axis)||r4(p.e)-r4(q.e)||p.n-q.n||p.a-q.a);const J=[];for(const B of out){const l=J[J.length-1];if(l&&l.axis===B.axis&&r4(l.e)===r4(B.e)&&l.n===B.n&&B.a<=l.b+1e-6){l.a=Math.min(l.a,B.a);l.b=Math.max(l.b,B.b);}else J.push({...B});}
  return J;}
 // PLANES RECORDADOS (2026-12-12, Miguel: «debemos cargar la ciudad… ya lista»): planHouse es puro y se pedía tres veces por casa del
-// monte en cada carga —las casas, sus jardines y sus paredes—, ~0,6 s. Se recuerda por su entrada (en JSON) y cada quien recibe su
-// propia copia —structuredClone: nadie cambia la de otro—. planesRecordados() y recordarPlanes(lista) los sacan y los vuelven a poner:
+// monte en cada carga —las casas, sus jardines y sus paredes—, ~0,6 s. Se recuerda por su entrada (en JSON) y todos reciben el MISMO plano,
+// congelado (2026-12-12: copiarlo para cada quien —structuredClone— costaba 155 ms por carga; con los planos congelados pasaron las 88
+// pruebas sin que nadie intentara cambiarlos, y si alguien lo intenta, revienta: los módulos son estrictos). planesRecordados() y recordarPlanes(lista) los sacan y los vuelven a poner:
 // la ciudad los guarda en IndexedDB con la firma del motor —src/lib/mapasGuardados.js—, así que un cambio acá los invalida.
 const PLANES=new Map(),PLANES_MAX=2000;let planesNuevos=0,recordando=false;
-const copiar=typeof structuredClone==='function'?structuredClone:v=>JSON.parse(JSON.stringify(v));
-// (sólo después de recordarPlanes —el 3D—: al generar la ciudad se prueban miles de casas una vez cada una, y copiarlas era puro costo)
+const congelar=o=>{if(o&&typeof o==='object'&&!Object.isFrozen(o)){Object.freeze(o);for(const v of Object.values(o))congelar(v);}return o;};
+// (sólo después de recordarPlanes —el 3D—: al generar la ciudad se prueban miles de casas una vez cada una, y recordarlas era puro costo)
 export function planHouse(input){if(!recordando)return planHouseDe(input);const k=JSON.stringify(input??{});let P=PLANES.get(k);
- if(!P){P=planHouseDe(input);if(PLANES.size>=PLANES_MAX)PLANES.clear();PLANES.set(k,copiar(P));planesNuevos++;return P;}return copiar(P);}
+ if(!P){P=planHouseDe(input);if(PLANES.size>=PLANES_MAX)PLANES.clear();PLANES.set(k,P);planesNuevos++;}return congelar(P);}
 export const planesRecordados=()=>({planes:[...PLANES],nuevos:planesNuevos});
 export function recordarPlanes(lista){recordando=true;if(!Array.isArray(lista))return 0;let n=0;for(const e of lista)if(Array.isArray(e)&&e.length===2&&!PLANES.has(e[0])){PLANES.set(e[0],e[1]);n++;}planesNuevos=0;return n;}
 function planHouseDe(input){

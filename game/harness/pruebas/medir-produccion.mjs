@@ -30,7 +30,9 @@ try{
  await fetch(B+'/api/plano/indice?seed=1&team=3&parks=true');
  nav=await abrirNavegador({ancho:1280,alto:800});const p=await nav.abrir(`${B}/colombia/bogota?usuario=medir-produccion`);
  R.fria=JSON.parse(await p.evaluar(LEER,{tiempo:90000}));
- await p.cdp('Page.reload');await new Promise(r=>setTimeout(r,500));R.tibia=JSON.parse(await p.evaluar(LEER,{tiempo:90000}));
+ // (se recarga después de que la ciudad guardó los planos de sus casas —DemoView, a los 3 s de estar lista—, como quien camina un rato:
+ //  recargando antes, los rehacía y la tibia salía más lenta que una recarga de verdad)
+ await new Promise(r=>setTimeout(r,4000));await p.cdp('Page.reload');await new Promise(r=>setTimeout(r,500));R.tibia=JSON.parse(await p.evaluar(LEER,{tiempo:90000}));
  // (por la entrada: de / a la ciudad, eligiendo como una persona —con los archivos y el plano ya guardados—; desde el clic en la ciudad)
  await p.cdp('Page.navigate',{url:`${B}/?paso=ciudad&usuario=medir-produccion`});R.precarga=JSON.parse(await p.evaluar(`(async()=>{const t=performance.now();for(let i=0;i<300&&!performance.getEntriesByName('mycity:precarga').length;i++)await new Promise(r=>setTimeout(r,100));
    const m=performance.getEntriesByName('mycity:precarga')[0];return JSON.stringify(m?{...m.detail,esperada:Math.round(performance.now()-t)}:null);})()`,{tiempo:60000}));const t0=await p.evaluar(`(()=>{const c=document.querySelector('.tarjeta.ciudad');if(!c)return null;window.__clic=performance.now();c.click();return 1;})()`);
