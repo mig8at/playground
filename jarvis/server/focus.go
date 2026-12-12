@@ -204,14 +204,14 @@ func (r *Runner) focusChrome(force bool) {
 	}
 	// Un sitio «front»: activa, pero sin cambiarle la pestaña que tiene delante (view.go). Si se mudó a la ventana
 	// aparte, la sesión queda ahí (y su grupo se arma adentro).
-	moved, err := chromeBridge.surface(tab)
+	moved, err := l.chrome.surface(tab)
 	if err != nil {
 		_ = l.page.BringToFront()
 		return
 	}
 	if moved {
 		r.SetAside(true)
-		r.applyGroup(tab)
+		r.applyGroup(l.chrome, tab)
 		r.say("info", "estabas mirando otra pestaña de esa ventana: la sesión se mudó a la ventana aparte en vez de cambiártela")
 	}
 }
@@ -344,7 +344,7 @@ func (r *Runner) FocusCheck() (FocusCheckResult, error) {
 	if host == "" {
 		return FocusCheckResult{}, errors.New("la página no tiene un sitio (¿about:blank?)")
 	}
-	raw, err := chromeBridge.call("chrome.tabs.sendBehind", l.chromeTab)
+	raw, err := l.chrome.call("chrome.tabs.sendBehind", l.chromeTab)
 	if err != nil {
 		if strings.Contains(err.Error(), "no sé hacer") {
 			return FocusCheckResult{}, errors.New("la extensión es vieja: recargala en chrome://extensions")

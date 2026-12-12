@@ -122,25 +122,27 @@ type dialogSeen struct {
 
 // LiveState es lo que la interfaz y el CLI preguntan: dónde está, qué hay para tocar y qué se hizo.
 type LiveState struct {
-	Tab       string    `json:"tab"` // la pestaña (tabs.go)
-	Active    bool      `json:"active"`
-	Site      string    `json:"site"`
-	URL       string    `json:"url"`
-	Title     string    `json:"title"`
-	Width     int       `json:"width"`
-	Height    int       `json:"height"`
-	Device    string    `json:"device"`           // desktop · mobile
-	Guide     *GuideReq `json:"guide,omitempty"`  // el paso de la guía que espera a la persona
-	Replay    *Replay   `json:"replay,omitempty"` // la repetición de una guía en curso (o la última)
-	Popup     string    `json:"popup,omitempty"`  // la ventana emergente que se está mostrando (un login)
-	Version   int       `json:"version"`          // sube con cada análisis nuevo
-	Analyzing bool      `json:"analyzing"`
-	Page      *Page     `json:"page,omitempty"`
-	Steps     []Step    `json:"steps"`
-	Dialogs   []string  `json:"dialogs"`             // los últimos diálogos del navegador y cómo se contestaron
-	ScrollY   float64   `json:"scrollY"`             // dónde está la pantalla: el look muestra primero lo que se ve
-	Dismiss   bool      `json:"dismissDialogs"`      // la política: true rechaza los confirm, false los acepta
-	ChromeTab int       `json:"chromeTab,omitempty"` // con el motor «chrome», la pestaña de Chrome donde corre
+	Tab          string    `json:"tab"` // la pestaña (tabs.go)
+	Active       bool      `json:"active"`
+	Site         string    `json:"site"`
+	URL          string    `json:"url"`
+	Title        string    `json:"title"`
+	Width        int       `json:"width"`
+	Height       int       `json:"height"`
+	Device       string    `json:"device"`           // desktop · mobile
+	Guide        *GuideReq `json:"guide,omitempty"`  // el paso de la guía que espera a la persona
+	Replay       *Replay   `json:"replay,omitempty"` // la repetición de una guía en curso (o la última)
+	Popup        string    `json:"popup,omitempty"`  // la ventana emergente que se está mostrando (un login)
+	Version      int       `json:"version"`          // sube con cada análisis nuevo
+	Analyzing    bool      `json:"analyzing"`
+	Page         *Page     `json:"page,omitempty"`
+	Steps        []Step    `json:"steps"`
+	Dialogs      []string  `json:"dialogs"`             // los últimos diálogos del navegador y cómo se contestaron
+	ScrollY      float64   `json:"scrollY"`             // dónde está la pantalla: el look muestra primero lo que se ve
+	Dismiss      bool      `json:"dismissDialogs"`      // la política: true rechaza los confirm, false los acepta
+	ChromeTab    int       `json:"chromeTab,omitempty"` // con el motor «chrome», la pestaña de Chrome donde corre
+	Profile      string    `json:"profile,omitempty"`   // en qué perfil de Chrome (su clave, profiles.go)
+	ProfileLabel string    `json:"profileLabel,omitempty"`
 }
 
 type live struct {
@@ -155,6 +157,8 @@ type live struct {
 	dpr    float64 // la densidad de la pantalla: el screencast va a esa nitidez, con tope
 	// chromeTab: con el motor «chrome», el id de la pestaña de Chrome donde corre (0 si no se supo).
 	chromeTab int
+	// chrome: el perfil de Chrome (su puente) donde corre la sesión. Queda fijo aunque la persona cambie de ventana.
+	chrome *ChromeBridge
 
 	mu sync.Mutex
 	// background: el último comando de Claude corrió con la pestaña detrás (focus.go); si vence por tiempo, el sitio
@@ -284,7 +288,17 @@ func (r *Runner) LiveStart(slug, start string) error {
 }
 
 func (r *Runner) runLive(ctx context.Context, site Site, start string, ready chan<- error) error {
-	if !chromeBridge.connected() {
+	// El perfil: el que pidió `start --profile` o, si no, el activo (la ventana con el foco). Queda fijo para la sesión.
+	cb := chromeHub.active()
+	if key := r.takeProfile(); key != "" {
+		if cb = chromeHub.byKey(key); cb == nil {
+			return fmt.Errorf("el perfil %s ya no está", key)
+		}
+	}
+	if !cb.connected() {
+		if chromeHub.anyConnected() {
+			return fmt.Errorf("Jarvis no está conectado en el perfil %s (bin/jarvis chrome lista los conectados)", cb.Profile().Label())
+		}
 		return errors.New("Jarvis no está conectado en Chrome: abrí Chrome con la extensión Jarvis (bin/jarvis chrome lo dice)")
 	}
 	pw, err := r.playwright()
@@ -300,31 +314,31 @@ func (r *Runner) runLive(ctx context.Context, site Site, start string, ready cha
 	var page playwright.Page
 	var release func()
 	// En el Chrome de la persona (chrome.go): una pestaña nueva suya, que se cierra al terminar la sesión.
-	if bctx, err = chromeContext(pw); err != nil {
+	if bctx, err = chromeContext(pw, cb); err != nil {
 		return err
 	}
 	// Si la persona compartió una pestaña de este sitio, se trabaja en ésa y queda abierta al terminar (es suya);
 	// si no, una nueva, que se cierra.
-	done := chromeSessionStarted()
+	done := cb.sessionStarted()
 	var sharedTab int
 	if !r.Aside() { // en la ventana aparte va una pestaña propia, nunca la que compartió la persona en la suya
-		page, sharedTab = sharedChromePage(bctx, start)
+		page, sharedTab = sharedChromePage(bctx, cb, start)
 	}
 	if page != nil {
-		chromeTabInUse(sharedTab, true) // tomada ya, antes de que otra sesión que arranca a la vez la elija
-		release = func() { chromeTabInUse(sharedTab, false); done() }
+		cb.tabInUse(sharedTab, true) // tomada ya, antes de que otra sesión que arranca a la vez la elija
+		release = func() { cb.tabInUse(sharedTab, false); done() }
 	} else if r.Aside() {
-		if page, _, err = asideChromePage(bctx); err != nil {
+		if page, _, err = asideChromePage(bctx, cb); err != nil {
 			done()
 			return fmt.Errorf("abrir la pestaña en la ventana aparte: %w", err)
 		}
-		release = func() { chromeTabInUse(*chromeOwnTab, false); _ = page.Close(); done() }
+		release = func() { cb.tabInUse(*chromeOwnTab, false); _ = page.Close(); done() }
 	} else {
 		if page, err = bctx.NewPage(); err != nil {
 			done()
 			return fmt.Errorf("abrir la pestaña en Chrome: %w", err)
 		}
-		release = func() { chromeTabInUse(*chromeOwnTab, false); _ = page.Close(); done() }
+		release = func() { cb.tabInUse(*chromeOwnTab, false); _ = page.Close(); done() }
 	}
 	w, h, dpr = liveW, liveH, 1
 	if v, err := page.Evaluate("() => [innerWidth, innerHeight, devicePixelRatio]"); err == nil {
@@ -338,7 +352,7 @@ func (r *Runner) runLive(ctx context.Context, site Site, start string, ready cha
 		}
 	}
 	defer release()
-	l := &live{site: site, bctx: bctx, page: page, tap: &tap{}, start: start, w: w, h: h, device: device, dpr: dpr, subs: map[chan []byte]struct{}{}, dirty: make(chan struct{}, 1)}
+	l := &live{chrome: cb, site: site, bctx: bctx, page: page, tap: &tap{}, start: start, w: w, h: h, device: device, dpr: dpr, subs: map[chan []byte]struct{}{}, dirty: make(chan struct{}, 1)}
 	l.tap.attach(page)
 	l.dev = newDevlog()
 	l.dev.attach(page)
@@ -457,15 +471,15 @@ func (r *Runner) runLive(ctx context.Context, site Site, start string, ready cha
 			if m, ok := raw.(map[string]any); ok {
 				if info, ok := m["targetInfo"].(map[string]any); ok {
 					id, _ := info["targetId"].(string)
-					l.chromeTab = chromeBridge.tabForTarget(id)
-					chromeTabInUse(l.chromeTab, true)
+					l.chromeTab = cb.tabForTarget(id)
+					cb.tabInUse(l.chromeTab, true)
 					*chromeOwnTab = l.chromeTab
 					// Con un grupo (start --group), la pestaña sale del «Jarvis» de siempre y va al de su tarea.
 					r.mu.Lock()
 					grouped := r.group != ""
 					r.mu.Unlock()
 					if grouped {
-						r.applyGroup(l.chromeTab)
+						r.applyGroup(cb, l.chromeTab)
 					}
 				}
 			}
@@ -572,9 +586,14 @@ func (r *Runner) LiveState(fresh bool) LiveState {
 	if v, err := l.page.Evaluate("() => scrollY"); err == nil {
 		scrollY, _ = toFloat(v)
 	}
+	var profile ChromeProfile
+	if l.chrome != nil {
+		profile = l.chrome.Profile()
+	}
 	l.mu.Lock()
 	defer l.mu.Unlock()
 	return LiveState{
+		Profile: profile.Key, ProfileLabel: profile.Label(),
 		Tab: r.tab, Active: true, Site: l.site.Slug, URL: l.page.URL(), Title: title, Width: l.w, Height: l.h, Device: l.device, Guide: l.guide, Replay: l.replayCopy(), Popup: l.popupURL(),
 		Version: l.version, Analyzing: l.analyzing, Page: l.current, Steps: append([]Step{}, l.steps...),
 		Dialogs: append([]string{}, l.recentDialogs...), Dismiss: l.dismissDialogs, ScrollY: scrollY, ChromeTab: l.chromeTab,

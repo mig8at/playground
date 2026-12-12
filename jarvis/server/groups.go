@@ -155,7 +155,10 @@ const claimHold = 90 * time.Second
 //
 // Va en fila (claimMu): antes el CLI elegía por su cuenta y dos `start` a la vez tomaban la misma sesión vacía. Y
 // antes no miraba el sitio: cada meta abría su pestaña aunque hubiera una ociosa en el mismo admin.
-func (t *Tabs) Claim(byClaude bool, name, color, url string, auto, aside bool) (*Tab, string, error) {
+//
+// `profile` (la clave del perfil de Chrome, profiles.go): una sesión con página en OTRO perfil no se reutiliza por su
+// sitio (abriría la meta en la cuenta equivocada). Vacío, no se mira.
+func (t *Tabs) Claim(byClaude bool, name, color, url string, auto, aside bool, profile string) (*Tab, string, error) {
 	t.claimMu.Lock()
 	defer t.claimMu.Unlock()
 	key := groupKey(name)
@@ -176,7 +179,7 @@ func (t *Tabs) Claim(byClaude bool, name, color, url string, auto, aside bool) (
 			continue
 		}
 		switch {
-		case host != "" && st.Active && focusHost(st.URL) == host && tab.Runner.Aside() == aside:
+		case host != "" && st.Active && focusHost(st.URL) == host && tab.Runner.Aside() == aside && (profile == "" || st.Profile == profile):
 			bySite = tab
 		case key != "" && group != "" && groupKey(group) == key:
 			free = tab
@@ -236,18 +239,21 @@ func (r *Runner) setGroup(name, color string) {
 	r.group, r.groupColor = name, color
 	r.mu.Unlock()
 	if l := r.liveSession(); l != nil && l.chromeTab != 0 {
-		r.applyGroup(l.chromeTab)
+		r.applyGroup(l.chrome, l.chromeTab)
 	}
 }
 
 // applyGroup lleva la pestaña de Chrome de la sesión a su grupo. En segundo plano: la extensión contesta rápido, pero
 // no hay por qué hacer esperar al que abrió la sesión.
-func (r *Runner) applyGroup(chromeTab int) {
+func (r *Runner) applyGroup(cb *ChromeBridge, chromeTab int) {
+	if cb == nil {
+		return
+	}
 	r.mu.Lock()
 	name, color := r.group, r.groupColor
 	r.mu.Unlock()
 	go func() {
-		if err := chromeBridge.groupTab(chromeTab, name, color); err != nil {
+		if err := cb.groupTab(chromeTab, name, color); err != nil {
 			r.say("info", "no se pudo poner la pestaña en el grupo «%s»: %v", name, err)
 		}
 	}()

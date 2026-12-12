@@ -10,6 +10,7 @@ package main
 import (
 	"encoding/json"
 	"strings"
+	"time"
 )
 
 // UserView es lo último que avisó la extensión.
@@ -28,6 +29,9 @@ func (b *ChromeBridge) setView(raw json.RawMessage) {
 	}
 	b.mu.Lock()
 	b.view = v
+	if v.Focused {
+		b.focusedAt = time.Now() // para elegir el perfil activo entre varios (profiles.go)
+	}
 	b.mu.Unlock()
 }
 

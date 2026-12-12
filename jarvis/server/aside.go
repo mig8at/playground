@@ -44,23 +44,23 @@ func (b *ChromeBridge) selfClient() *pwClient {
 // asideChromePage abre una pestaña en la ventana aparte y devuelve su página de Playwright y su pestaña de Chrome.
 // Playwright no sabe pedir «en otra ventana» (newPage no tiene esa opción): se le pide la pestaña al puente, que la
 // engancha para el cliente del servidor, y Playwright la ve llegar como una página nueva.
-func asideChromePage(bctx playwright.BrowserContext) (playwright.Page, int, error) {
-	c := chromeBridge.selfClient()
+func asideChromePage(bctx playwright.BrowserContext, cb *ChromeBridge) (playwright.Page, int, error) {
+	c := cb.selfClient()
 	if c == nil {
 		return nil, 0, errors.New("la conexión de Jarvis con Chrome no está lista")
 	}
-	res, err := chromeBridge.createTarget(c, "about:blank", true, false)
+	res, err := cb.createTarget(c, "about:blank", true, false)
 	if err != nil {
 		return nil, 0, err
 	}
 	targetID, _ := res["targetId"].(string)
-	tab := chromeBridge.tabForTarget(targetID)
+	tab := cb.tabForTarget(targetID)
 	if tab == 0 {
 		return nil, 0, fmt.Errorf("la pestaña aparte (%s) no quedó enganchada", targetID)
 	}
 	for i := 0; i < 100; i++ { // hasta 10 s
 		for _, p := range bctx.Pages() {
-			if chromeTabOf(bctx, p) == tab {
+			if chromeTabOf(bctx, cb, p) == tab {
 				return p, tab, nil
 			}
 		}

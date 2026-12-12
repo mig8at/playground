@@ -79,15 +79,16 @@ const bellJS = `(on) => {
 
 // syncAttention mantiene los avisos al día: cada segundo, las pestañas que necesitan a la persona llevan 🔔 en el
 // título (y las que ya no, no), y la extensión recibe la lista (el número del ícono y el grupo en rojo) cuando cambia.
+// Cada perfil de Chrome recibe SÓLO las suyas (profiles.go): su ícono cuenta las pestañas de ese perfil.
 func syncAttention(tabs *Tabs) {
-	last := ""
+	last := map[*ChromeBridge]string{}
 	for range time.Tick(time.Second) {
 		type item struct {
 			TabID   int    `json:"tabId"`
 			Session string `json:"session"`
 			Reason  string `json:"reason"`
 		}
-		var items []item
+		byProfile := map[*ChromeBridge][]item{}
 		for _, tab := range tabs.All() {
 			l := tab.Runner.liveSession()
 			if l == nil || l.device != deviceChrome {
@@ -99,19 +100,28 @@ func syncAttention(tabs *Tabs) {
 			if (reason != "") != has {
 				_, _ = l.page.Evaluate(bellJS, reason != "")
 			}
-			if reason != "" && l.chromeTab != 0 {
-				items = append(items, item{TabID: l.chromeTab, Session: tab.ID, Reason: reason})
+			if reason != "" && l.chromeTab != 0 && l.chrome != nil {
+				byProfile[l.chrome] = append(byProfile[l.chrome], item{TabID: l.chromeTab, Session: tab.ID, Reason: reason})
 			}
 		}
-		b, _ := json.Marshal(items)
-		if string(b) == last || !chromeBridge.connected() {
-			continue
+		for _, cb := range chromeHub.connectedBridges() {
+			items := byProfile[cb]
+			if items == nil {
+				items = []item{}
+			}
+			b, _ := json.Marshal(items)
+			if prev, ok := last[cb]; ok && string(b) == prev {
+				continue
+			}
+			if _, err := cb.call("attention.set", items); err == nil || strings.Contains(err.Error(), "no sé hacer") {
+				last[cb] = string(b)
+			}
 		}
-		if items == nil {
-			items = []item{}
-		}
-		if _, err := chromeBridge.call("attention.set", items); err == nil || strings.Contains(err.Error(), "no sé hacer") {
-			last = string(b)
+		// Un perfil que se desconecta vuelve a recibir su lista al reconectarse (su ícono arranca sin número).
+		for cb := range last {
+			if !cb.connected() {
+				delete(last, cb)
+			}
 		}
 	}
 }
