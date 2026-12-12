@@ -8,9 +8,9 @@ es solo visual: lo que dicen sale de un guion de ejemplo (`SCRIPT` en `index.htm
 | la llamada | `index.html` | `make office` → http://localhost:5218 |
 | el editor de personajes | `editor.html` | http://localhost:5218/editor.html (botón «Editar personajes») |
 | el CLI de personajes | `cli/character.mjs` | `make office-character SPECIES=gato NAME=Miso` (`OPTIONS=1` lista todo) |
-| el paquete para compartir | `paquete/` → `package/dist/` | `make office-package`; se comparte la carpeta `dist/` (un JS, ejemplo, README) |
+| el paquete para compartir | `package/` → `package/dist/` | `make office-package`; se comparte la carpeta `dist/` (un JS, `example.html`, README; se arma de cero cada vez) |
 | el dibujo, compartido por los tres | `characters.js` · `characters.css` | — |
-| hojas de referencia de Gemini (no se calcan) | `generacion/` | `node office/generation/sheet.mjs <personaje> <salida.jpg>` |
+| hojas de referencia de Gemini (no se calcan) | `generation/` | `node office/generation/sheet.mjs <personaje> <salida.jpg>` |
 
 ## Cómo está armado
 
