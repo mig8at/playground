@@ -1,5 +1,5 @@
-// Package vault es EL LLAVERO PERSONAL de Miguel (Cockpit → engranaje → «Llavero», y `bin/pg vault`): llaves que no
-// se comparten, agrupadas en llaveros con nombre.
+// Package vault es EL LLAVERO PERSONAL de Miguel (la app Llavero de Cockpit, y `bin/pg vault`): llaves que no se
+// comparten, agrupadas en llaveros con nombre.
 //
 // Cada valor se guarda CIFRADO con la llave personal (`~/.config/creditop/personal-key`), no con la del equipo: la del
 // equipo la tiene todo el equipo y cualquiera que viera un valor cifrado lo podría abrir (decisión de Miguel,
