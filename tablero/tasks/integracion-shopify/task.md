@@ -159,13 +159,23 @@ correo: [shopify]
       rama `payment-link` salió del árbol junto con la PII y los artefactos (`dist/`, logs, `dev.sqlite`,
       `shopify-app-info.json`), pero sigue en 2 commits de la historia.
       Depende de: Infra — dónde se emitió el token y quién lo revoca.
-- [ ] Desplegar la app PÚBLICA de producción «Creditop» (app 447249776641, `client_id` 1b511175…, ya creada y con
-      distribución pública el 2026-11-13; la 317076176897 queda como «Creditop QA»). El repo `shopify` ya tiene
-      `shopify.app.production.toml` y `npm run deploy:production` (rama local `feat/core-801-app-publica-produccion`,
-      sin push). Termina con la versión creada, las llaves de la app en el secreto `prod/shopify-app`, la app instalada
-      en `creditop-dev-store` y una compra de prueba que cierra.
-      Depende de: Shopify — habilitar los permisos de pagos para la app nueva (el deploy se rechaza por `scopes`),
-      pedido en el ticket 72090155; Dani — las llaves en el secreto de producción.
+- [x] ~~Desplegar la app PÚBLICA de producción «Creditop»~~ (app 447249776641, `client_id` 1b511175…) — hecho:
+      creditop-3 y después **creditop-5** (2026-11-30, con `ecommerce-app.creditop.com`), instalada en
+      `creditop-dev-store` y con las cuatro pruebas (aprobar, rechazar, cancelar, reembolsar) en `ok: true`.
+- [ ] Decidir, cuando Shopify apruebe la app, qué pasa con la rama local `feat/core-801-app-publica-produccion` del
+      repo `shopify` (7 commits sobre main, sin push): subirla con un PR a `develop` o borrarla. Termina con la rama en
+      un PR o borrada (`bin/repos delete shopify feat/core-801-app-publica-produccion --apply`, que deja respaldo).
+      **Por qué queda local mientras dura la revisión** (decisión de Miguel, 2026-12-12): no hace falta para aprobar
+      —lo que Shopify revisa ya está publicado— y no toca el servidor; sólo trae lo que DESPLIEGA la app pública:
+      `shopify.app.production.toml` (nombre, `embedded = false`, permisos de pagos, webhooks de cumplimiento),
+      `npm run deploy:qa` / `deploy:production`, el uid de la extensión `badac230…` y `docker/llaves-app.sh`. main sólo
+      conoce la app de qa (`shopify.app.creditop-ecommerce-payments.toml`, `client_id` 9bad40b9…). Es la única copia
+      de esa configuración: si la revisión pide un cambio de la APP (permisos, nombre, extensión), la versión nueva se
+      despliega desde esta rama; un cambio del servidor va por develop → main con tag, como siempre, y no la necesita.
+      **Por qué no se publicó antes:** nació el 2026-11-13 como herramienta de despliegue, cuando el deploy todavía se
+      rechazaba por los permisos de pagos, y sirvió para desplegar creditop-3 y creditop-5 sin pasar por un PR; la pila
+      no registra otra razón. Si se pierde, la configuración se vuelve a bajar de Shopify con su CLI.
+      Depende de: Shopify — la aprobación de la revisión (reenviada el 2026-12-12).
 - [ ] Recibir de Shopify, en el ticket **72090155** de Shopify Support (support@shopify.com, Miguel en copia: se
       comenta respondiendo el correo), la confirmación de que el acuerdo de reparto de ingresos figura firmado para el
       Partner ID 4296643. Termina con la respuesta escrita acá. Sin el acuerdo firmado, Shopify rechaza la revisión.
