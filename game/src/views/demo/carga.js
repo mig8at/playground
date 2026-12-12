@@ -103,7 +103,7 @@ makeAvatar();lap('muñeco');
  const conPlano=(X.plan.isla?.casas||[]).map((c,i)=>c.spec?i:-1).filter(i=>i>=0);
  X.acciones=createAcciones({plan:X.plan,world:X.world,player:X.player,avatar:()=>X.avatar,viviendas:()=>X.viviendas,alVentana:(k,abierta)=>X.anotar('ventanas',k,abierta)});X.accionTexto.value='';
  // (lo que quedó abierto la última vez en esta ciudad: las ventanas, por su clave; las puertas, por su lugar)
- X.estado=cargarEstado(X.seed.value,X.team.value);X.armarSalones();X.INMO_?.armar();X.armarCalcasCiudad();
+ lap('acciones');X.estado=cargarEstado(X.seed.value,X.team.value);X.armarSalones();X.INMO_?.armar();X.armarCalcasCiudad();lap('salones');
  // (lo que se ve por las aberturas lo decide el motor —engine/portales.js—: la cámara y lo abierto, del estado del mundo)
  // (2026-11-22, Miguel: «sí, las casas»: con las aberturas de las casas del monte —engine/portales.js aberturasDeCasas—; lo que
  // da para ellas lo aplica vistaCasas: sus vidrios marcados y, de cada casa, sólo los cuartos que se ven —la casa donde está la
@@ -121,14 +121,14 @@ makeAvatar();lap('muñeco');
  // de adentro sin armar)
  // (?portales=1: las aberturas marcadas desde el arranque)
  if(X.route.query.portales!=null){X.world.portales?.(true);X.barrios.portales?.(true);X.verPortales=true;}
- if(!X.PRUEBA){const R=cerradurasDe(X.plan);trancar(R,conPlano);X.cerradoAlPasear=adentroCerrado(X.plan,R);X.world.setCerrados?.(X.cerradoAlPasear);}
+ lap('estado');if(!X.PRUEBA){const R=cerradurasDe(X.plan);trancar(R,conPlano);X.cerradoAlPasear=adentroCerrado(X.plan,R);X.world.setCerrados?.(X.cerradoAlPasear);}lap('cerraduras');
  // (compilar los shaders ya, en paralelo, en vez de a la primera vez que cada cosa aparece en cámara: eso eran los tirones
  // al girar o al entrar a un edificio)
  // (2026-11-22, Miguel: «al entrar al 3D sigo teniendo un flash de cambio de color»: el color plano se ponía recién en
  // el bucle, después de compilar con los materiales de color, y los primeros cuadros salían con color. Ahora se pone acá,
  // antes de compilar: lo que se compila y lo primero que se ve ya es de color plano)
- X.colorPlano||(X.colorPlano=createColorPlano());X.colorPlano.aplicar(X.world.group);
- X.renderer.compileAsync?.(X.scene,X.camera).catch(()=>{});
+ X.colorPlano||(X.colorPlano=createColorPlano());X.colorPlano.aplicar(X.world.group);lap('color');
+ X.renderer.compileAsync?.(X.scene,X.camera).catch(()=>{});lap('compilar');
  // (en la ciudad sola se aparece donde dice el plano —engine/aparecer.js—: el sitio del andén con menos gente. Todavía no
  // hay gente de verdad, así que es el más cercano al centro; cuando la haya, se le pasa acá)
  if(!X.PRUEBA){const a=aparecerEn(X.plan,[],{sitios:sitiosDe(X.plan)});if(a.ok)X.world.spawn={...X.world.spawn,x:a.x,z:a.z};}
@@ -146,8 +146,11 @@ makeAvatar();lap('muñeco');
  X.world.setNight(X.night.value);X.island.setNight(X.night.value);X.barrios.setNight(X.night.value);X.viviendas.setNight(X.night.value);X.lightClock=0;
  // El minimapa: el mundo entero del plano (la isla, el monte con sus carreteras y casas, y la ciudad), el mismo de
  // /generador en la etapa de lotes. mapOff es la esquina de la isla, en casillas (queda negativa: la ciudad no es el origen).
- X.baseMap=document.createElement('canvas');const o=drawWorldStage(X.baseMap,X.plan,{cell:X.MAP_CELL,stage:3,fronts:false});X.mapOff={x:o.x0,y:o.y0};
- X.router.replace({query:consulta({jugadores:X.team.value,ciudad:X.seed.value})});
+ lap('aparecer');
+ // (2026-12-12: el minimapa, DESPUÉS de mostrar la ciudad —eran ~200 ms de la carga—: dron.js no lo dibuja hasta que esté; si la ciudad
+ //  cambió mientras tanto, no se pone)
+ X.baseMap=null;{const plan=X.plan;setTimeout(()=>{if(X.plan!==plan)return;const c=document.createElement('canvas'),o=drawWorldStage(c,plan,{cell:X.MAP_CELL,stage:3,fronts:false});X.mapOff={x:o.x0,y:o.y0};X.baseMap=c;},0);}
+ lap('minimapa');X.router.replace({query:consulta({jugadores:X.team.value,ciudad:X.seed.value})});
 }
 // (la consulta de la dirección con lo de q: en /colombia/bogota, la semilla y el tamaño sólo si no son los de la ciudad —router.js—)
 function consulta(q){const o={...X.route.query,...q},L=X.route.params.lugar&&ciudadDe(X.route.params.lugar);

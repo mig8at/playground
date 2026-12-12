@@ -29,6 +29,9 @@ async function guardar(pieza,v,a,valor){try{await tx('readwrite',s=>s.put(valor,
  // (de paso se borran las otras versiones de esa pieza de esa ciudad, y lo del formato de antes —'<firma>|<semilla>|…', la ciudad entera—)
  const ini=pieza+'|',fin='|'+deArgs(a),k0=clave(pieza,v,a);
  await tx('readwrite',s=>{const r=s.openCursor();r.onsuccess=()=>{const c=r.result;if(!c)return;const k=String(c.key);if((k.startsWith(ini)&&k.endsWith(fin)&&k!==k0)||/^[0-9a-f]{12}\|/.test(k))c.delete();c.continue();};return null;});return true;}catch{return false;}}
+// (LOS PLANOS DE LAS CASAS —engine/vivienda.js planesRecordados—, con la firma del motor: si el motor cambió, no se usan)
+export const leerPlanesCasas=a=>leer('casas',FIRMA,a);
+export const guardarPlanesCasas=(a,lista)=>guardar('casas',FIRMA,a,lista);
 // (la ciudad entera armada acá, sin servidor: con la firma del motor)
 export const guardarPlano=(a,plano)=>guardar('entero',FIRMA,a,plano);
 // (lo guardado de esa ciudad, sin preguntarle al servidor —el minimapa de las salas—: la base con sus capas, la versión que haya; si no, la entera)

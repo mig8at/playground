@@ -19,7 +19,8 @@ import {EdgePass} from '../lib/edges3d.js';
 import {materialAristas} from '../lib/aristas3d.js';
 import {City} from '../engine/index.js';
 import {generateBlueprint} from '../engine/blueprint.js';
-import {planoDe} from '../lib/mapasGuardados.js';
+import {planoDe,leerPlanesCasas,guardarPlanesCasas} from '../lib/mapasGuardados.js';
+import {planesRecordados,recordarPlanes} from '../engine/vivienda.js';
 import {TAMANOS,ciudadDe,ciudadAlAzar} from '../engine/lugares.js';
 import {loadAnimals,createAnimals} from '../lib/animals3d.js';
 import {loadDowntown} from '../lib/downtown3d.js';
@@ -403,10 +404,12 @@ onMounted(async()=>{
   let enteros=null;try{if(!/^prueba/.test(yo))await accionMural(seed.value,team.value,yo,{accion:'tomar',propiedad:'entrada'});const m=await leerMurales(seed.value,team.value,yo);
    enteros=new Set(Object.keys(m.duenos||{}).filter(k=>m.duenos[k]===yo).map(k=>/^L(\d+)-/.exec(k)).filter(Boolean).map(x=>+x[1]));}catch{}
   return planoCascaron(pl,{enteros});}));
-[buildings,downtown,plants,nature,furniture,office,nature2,casa2,tienda,animalKit]=await Promise.all([T('edificios',loadIslandBuildings().catch(()=>null)),T('centro',loadDowntown().catch(()=>null)),T('plantas',loadPlants().catch(()=>null)),T('naturaleza',loadNature().catch(()=>null)),T('muebles',loadHouseKit().catch(()=>null)),T('oficina',loadOffice().catch(()=>null)),T('naturaleza2',loadNature2().catch(()=>null)),T('casa2',loadCasa2().catch(()=>null)),T('tienda',loadTienda().catch(()=>null)),T('animales',loadAnimals().catch(()=>null))]);if(casa2)office={...(office||{}),...casa2};if(tienda)office={...(office||{}),...tienda};/* (y la comida de Tienda, F_*; los muebles de Casa2 van con los de oficina, C2_*) */
+[buildings,downtown,plants,nature,furniture,office,nature2,casa2,tienda,animalKit]=await Promise.all([T('edificios',loadIslandBuildings().catch(()=>null)),T('centro',loadDowntown().catch(()=>null)),T('plantas',loadPlants().catch(()=>null)),T('naturaleza',loadNature().catch(()=>null)),T('muebles',loadHouseKit().catch(()=>null)),T('oficina',loadOffice().catch(()=>null)),T('naturaleza2',loadNature2().catch(()=>null)),T('casa2',loadCasa2().catch(()=>null)),T('tienda',loadTienda().catch(()=>null)),T('animales',loadAnimals().catch(()=>null)),T('casas guardadas',leerPlanesCasas({seed:seed.value,team:team.value,parks}).then(l=>{tiempos.planesCasas=recordarPlanes(l);}).catch(()=>null))]);if(casa2)office={...(office||{}),...casa2};if(tienda)office={...(office||{}),...tienda};/* (y la comida de Tienda, F_*; los muebles de Casa2 van con los de oficina, C2_*) */
  carga.value.etapa='Trazando las calles…';
  {const ready=await planReady;carga.value={parte:.82,etapa:'Levantando los edificios…',lista:false};await cuadro();// (armar el mundo ocupa el hilo unos segundos: el texto se pinta antes)
-  const a=performance.now();load(ready);tiempos.armarMundo=Math.round(performance.now()-a);}tiempos.total=Math.round(performance.now()-t0);applyLight(true);
+  const a=performance.now();load(ready);tiempos.armarMundo=Math.round(performance.now()-a);
+  // (los planos de las casas que se armaron ahora, guardados para la próxima carga —engine/vivienda.js—, cuando ya se ve la ciudad)
+  setTimeout(()=>{const P=planesRecordados();if(P.nuevos)guardarPlanesCasas({seed:seed.value,team:team.value,parks},P.planes);},3000);}tiempos.total=Math.round(performance.now()-t0);applyLight(true);
  carga.value={parte:1,etapa:'Listo',lista:false};
  // Para revisar desde la consola: mover al jugador y la cámara sin teclado.
  // (el modo aristas —lib/aristas3d.js, 2026-11-22—: para leer una captura; ?aristas=1 o __demo.aristas(true))

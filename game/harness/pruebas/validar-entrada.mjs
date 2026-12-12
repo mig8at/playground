@@ -53,7 +53,7 @@ try{
   // (EL LUGAR EN LA DIRECCIÓN —2026-12-12, Miguel: «/colombia/bogota?x=34&y=657&z=45… así, si recargo, está en el lugar»—: al moverse, la
   //  dirección lleva x, y, z y r; al recargar, el personaje aparece ahí y no en el andén de siempre)
   const pos=`JSON.stringify({x:+__demo.player.x.toFixed(1),y:+__demo.player.z.toFixed(1),q:Object.fromEntries(new URLSearchParams(location.search))})`;
-  await P.evaluar(`(()=>{__demo.player.x+=6;__demo.player.z-=5;return 1;})()`);await espera(1800);const a=JSON.parse(await P.evaluar(pos));
+  await P.evaluar(`(()=>{__demo.player.x+=6;__demo.player.z-=5;return 1;})()`);let a=null;for(let k=0;k<20;k++){await espera(500);a=JSON.parse(await P.evaluar(pos));if(+a.q.x===a.x&&+a.q.y===a.y)break;}/* (la dirección se escribe cada segundo: con la máquina ocupada, tarda más) */
   if(+a.q.x!==a.x||+a.q.y!==a.y||a.q.z==null||a.q.r==null)fallas.push('la dirección no lleva el lugar del personaje: '+JSON.stringify(a));
   await P.evaluar('location.reload(),1');let b=null;for(let k=0;k<60&&!b;k++){await espera(1000);try{const t=await P.evaluar(`window.__demo?.world&&__demo.tiempos?.total?${pos}:null`);b=t&&JSON.parse(t);}catch{}}
   if(!b)fallas.push('la ciudad no volvió a arrancar al recargar');else{med.push(`lugar en la dirección: ?x=${a.q.x}&y=${a.q.y}&z=${a.q.z}&r=${a.q.r} · al recargar, en (${b.x}, ${b.y})`);

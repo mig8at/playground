@@ -34,7 +34,11 @@ function verticesMadera(M){const out=[];for(const p of M.parts){const mats=Array
 // donde abren las ramas (la primera franja que mide más de RAMAS veces el tronco). Null si el modelo no tiene madera.
 const TRONCO_EN=.12,RAMAS=2.5;
 // (ref: medir en la misma franja que otro —el modelo sin afinar—: afinado, las ramas «abren» antes)
-export function troncoModelo(M,ref=null){const V=verticesMadera(M);if(V.length<3)return null;let y0=Infinity,y1=-Infinity;for(const v of V){y0=Math.min(y0,v[1]);y1=Math.max(y1,v[1]);}
+// (2026-12-12: guardado por modelo —y por la franja de ref—: es puro y se pedía una vez por cada árbol del plano, ~380 ms de la carga.
+// Quien lo usa no cambia lo que devuelve)
+const TRONCOS=new WeakMap();
+export function troncoModelo(M,ref=null){let c=TRONCOS.get(M);if(!c)TRONCOS.set(M,c=new Map());const k=ref?'r'+ref.yb:'';if(!c.has(k))c.set(k,troncoDe(M,ref));return c.get(k);}
+function troncoDe(M,ref){const V=verticesMadera(M);if(V.length<3)return null;let y0=Infinity,y1=-Infinity;for(const v of V){y0=Math.min(y0,v[1]);y1=Math.max(y1,v[1]);}
  const franja=(a,b)=>{let x0=Infinity,x1=-Infinity,z0=Infinity,z1=-Infinity,n=0;for(const v of V)if(v[1]>=a&&v[1]<=b){n++;x0=Math.min(x0,v[0]);x1=Math.max(x1,v[0]);z0=Math.min(z0,v[2]);z1=Math.max(z1,v[2]);}return n?{w:Math.max(x1-x0,z1-z0),cx:(x0+x1)/2,cz:(z0+z1)/2}:null;};
  const H=y1-y0,base=franja(y0,y0+.06*H)||franja(y0,y0+.2*H);if(!base)return null;let yb=y0+.6*H;
  if(ref)yb=ref.yb;else for(let t=.1;t<.9;t+=.04){const f=franja(y0+t*H,y0+(t+.04)*H);if(f&&f.w>RAMAS*base.w){yb=y0+t*H;break;}}
