@@ -118,16 +118,29 @@ func (p Paths) PersonalKey(create bool) (string, error) {
 	if err := os.MkdirAll(filepath.Dir(p.Key), 0o700); err != nil {
 		return "", err
 	}
-	// O_EXCL: si otro proceso la creó en el mismo instante, gana la suya y se lee ésa.
-	f, err := os.OpenFile(p.Key, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0o600)
+	// Se escribe entera en un temporal y se publica con un enlace duro: el enlace es atómico y falla si el archivo ya
+	// existe, así que nadie la lee a medio escribir (con O_EXCL y escribir después, otro proceso la encontraba vacía
+	// en ese instante) y, si otro la creó a la vez, gana la suya y se lee ésa.
+	tmp, err := os.CreateTemp(filepath.Dir(p.Key), ".personal-key-*")
 	if err != nil {
+		return "", err
+	}
+	defer os.Remove(tmp.Name())
+	if err := tmp.Chmod(0o600); err != nil {
+		tmp.Close()
+		return "", err
+	}
+	if _, err := tmp.WriteString(k + "\n"); err != nil {
+		tmp.Close()
+		return "", err
+	}
+	if err := tmp.Close(); err != nil {
+		return "", err
+	}
+	if err := os.Link(tmp.Name(), p.Key); err != nil {
 		if os.IsExist(err) {
 			return p.PersonalKey(false)
 		}
-		return "", err
-	}
-	defer f.Close()
-	if _, err := f.WriteString(k + "\n"); err != nil {
 		return "", err
 	}
 	return k, nil
