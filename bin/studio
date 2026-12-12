@@ -3,7 +3,8 @@
 
 Habla con el estudio de Cockpit (pdf-studio/) por el puente de su servidor (pdf-studio/server/src/main.rs): cada
 comando se hace en la ventana del estudio, y Miguel lo ve pasar —la hoja cambia, el campo titila, el panel de Claude lo
-cuenta—. Si el estudio no está abierto, lo abre en Cockpit (`bin/cockpit open pdf-studio`).
+cuenta—. Si el estudio no está abierto, lo abre en Cockpit (`bin/cockpit open pdf-studio`). `studio`, `studio help` y
+`studio status` no abren nada.
 
 Las posiciones van en pt de la hoja, con el origen ARRIBA a la izquierda; la y de un texto es su LÍNEA BASE (como la
 devuelve `lines`). Un campo se nombra por su ref (`p2#5`, lo da `fields`) o por su id si aparece una sola vez.
@@ -13,11 +14,14 @@ devuelve `lines`). Un campo se nombra por su ref (`p2#5`, lo da `fields`) o por 
     studio state                        dónde está el estudio (ruta, ambiente, paso del asistente, página, campo elegido)
     studio watch                        la actividad en vivo (lo que hace Claude y lo que toca Miguel); Ctrl-C para salir
     studio projects                     los proyectos del ambiente elegido en el estudio
+    studio documents <proyecto>         los documentos guardados de un proyecto
+    studio go <ruta>                    lleva el estudio a una ruta de su interfaz
 
   crear un documento
     studio open <archivo> --project P   carga la referencia (PDF o Word), la prepara y espera la revisión
     studio next                         de la revisión a guardar (rearma plantilla y mapper con los cambios)
     studio save [--name N]              guarda en el ambiente del estudio (fuera de local, Miguel confirma en la ventana)
+    studio restart                      descarta la revisión y vuelve a cargar la referencia (el asistente desde cero)
 
   pasar de un ambiente a otro (el ambiente es el de la barra de abajo del estudio)
     studio export --project P [--doc D] [--out F.zip]   el proyecto (o un documento) como .zip: <proyecto>/<doc>.pdf,
@@ -52,7 +56,8 @@ devuelve `lines`). Un campo se nombra por su ref (`p2#5`, lo da `fields`) o por 
   contar
     studio say "<texto>"                lo que vas a hacer o lo que concluiste, en el panel de Claude
 
-  studio raw <cmd> ['{"json": 1}']      cualquier comando del puente · `--json` en cualquiera: la respuesta cruda
+  studio raw <cmd> ['{"json": 1}']      cualquier comando del puente (`studio raw help`: los que registró la ventana) ·
+                                        `--json` en cualquiera: la respuesta cruda
 """
 import argparse
 import base64
@@ -242,7 +247,7 @@ def wait_prepared(info, as_json):
 def main():
     ap = argparse.ArgumentParser(prog='studio', description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument('--json', action='store_true', help='la respuesta cruda')
-    sub = ap.add_subparsers(dest='cmd', required=True)
+    sub = ap.add_subparsers(dest='cmd')
     sub.add_parser('status'); sub.add_parser('state'); sub.add_parser('watch'); sub.add_parser('projects')
     sub.add_parser('next'); sub.add_parser('help'); sub.add_parser('restart'); sub.add_parser('screen')
     p = sub.add_parser('open'); p.add_argument('file'); p.add_argument('--project', required=True); p.add_argument('--no-wait', action='store_true')
@@ -273,6 +278,11 @@ def main():
     p = sub.add_parser('raw'); p.add_argument('name'); p.add_argument('args', nargs='?', default='{}')
     a = ap.parse_args()
 
+    # La ayuda no abre nada (antes `help` pasaba por connect() y levantaba el estudio en Cockpit). Los comandos que
+    # registró la ventana siguen en `studio raw help`.
+    if not a.cmd or a.cmd == 'help':
+        print(__doc__.strip())
+        return
     if a.cmd == 'status':
         info = connect(launch=False)
         if not info:
