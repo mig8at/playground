@@ -258,9 +258,9 @@ Organizada por los **tres ejes** del modelo `canal → comercio → lender`:
 
 ```
 harness/
-├── panel/{server.ts,index.html}   ← LA ENTRADA (:5195) — wrapper fino sobre dbops + asesor
+├── panel/{server.ts,index.html}   ← LA ENTRADA (:5195) — wrapper fino sobre dbops + bin/advisor
 ├── bin/                           ← plumbing por terminal
-│   ├── asesor · ecommerce         ← el flujo guiado/manual (ecommerce = wrapper con CFE_ENTRY)
+│   ├── advisor · ecommerce        ← el flujo guiado/manual (ecommerce = wrapper con CFE_ENTRY)
 │   ├── dbops.ts                   ← ops de DB: whois|assign|revoke|scrubphone|list|ecommerce-url|
 │   │                                 synth-fill|estado11|lender-rt|lenders-for|lender-set|lender-sort|flow-id
 │   ├── mock-*                     ← la flota (§Mocks)
@@ -288,14 +288,14 @@ harness/
 ## Correr los specs sueltos
 
 ```bash
-npm test                          # playwright test — testDir '.', project chromium
+npm test                          # ⚠ pelado corre TODO, también lo interactivo (abajo): pasale rutas
 npx playwright test e2e/triplet.spec.ts merchant/corbeta.spec.ts   # los que corren verde
 npm run test:ui                   # recomendado mientras escribís uno nuevo
 npm run show-report
-make test [specs...]              # atajo equivalente
+make harness-check                # los tipos (tsc, ~2 s, no ejecuta nada); harness/Makefile ya no corre nada
 ```
 
-⚠ **`npm test` colecta 98 tests en 35 archivos, y ahí adentro entran los `dev/*.spec.ts`** — incluido
+⚠ **`npm test` colecta 380 tests en 68 archivos (`npx playwright test --list`, 2026-12-12), y ahí adentro entran los `dev/*.spec.ts`** — incluido
 `dev/guided.spec.ts`, que es **interactivo** (espera tus clicks hasta 5 min por pantalla) y los de login
 contra Cognito. `testIgnore` solo excluye `_scratch/`, `node_modules/`, `playwright-report/` y
 `test-results/` — ninguna carpeta de specs reales, así que `dev/` entra igual. Si querés un run
@@ -330,7 +330,7 @@ GRAFANA_TEMPO_ENDPOINT=http://host.docker.internal:4318/v1/traces
 
 | Variable | Default | Para qué |
 |---|---|---|
-| `E2E_TARGET` / `CFE_TARGET` | `dev` | target del harness; `pkg/db.ts` lee `.env.<target>` |
+| `E2E_TARGET` / `CFE_TARGET` | `local` (desde el 2026-12-12; antes `dev`) | target del harness; `pkg/db.ts` lee `.env.<target>` |
 | `E2E_BASE_URL` | `http://localhost:5174` | dónde corre el wizard |
 | `E2E_MOCK_URL` | `http://localhost` | baseURL del backend local |
 | `E2E_PARTNER_HASH` | `3e67eade` | hash del aliado para entrar al flujo |

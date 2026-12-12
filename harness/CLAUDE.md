@@ -16,17 +16,17 @@ La historia —cómo se midió cada cosa, qué se probó y se descartó— y el 
 | Capa | Qué es | Cuándo la tocás |
 |---|---|---|
 | `panel/` | La UI del harness (`npm run dev` → **:5195**). Es una cáscara sobre `bin/advisor`, no un segundo motor. | Camino visual: lo maneja Miguel |
-| `bin/` | **Plumbing**: launchers (`advisor` · `ecommerce` · `qr` · `panel`), los 11 `mock-*` y utilidades (`dbops.ts` · `env-get.ts` · `steps-check.ts` · `preflight.ts`) | Casi nunca directo — el panel los llama |
+| `bin/` | **Plumbing**: launchers (`advisor` · `ecommerce` · `qr` · `panel`), los 17 `bin/mock-*` y utilidades (`dbops.ts` · `env-get.ts` · `steps-check.ts` · `preflight.ts`) | Casi nunca directo — el panel los llama |
 | `dev/` | **Herramientas por consola**, una por pregunta (abajo) | Camino rápido: es TU camino |
 | `pkg/` | La **librería compartida**: `trace.ts` (aserciones) · `db.ts` · `inject.ts` · `cognito.ts` · `http.ts` · `phones.ts` · `merchants.ts` · `otp-bypass.ts` · `qr.ts`+`qr-steps.ts` · `checkout-b64.ts` · `windows.ts` · … | Al agregar capacidad, va acá — no duplicada en dos runners |
-| `mock-*/` | **la flota de mocks con launcher** (la tabla de puertos, abajo) + 2 páginas estáticas (`mock-bank/`, `mock-store/`, sin launcher: las sirve el spec) | Cuando el proveedor externo estorba |
-| `channel/` | **13 suites de caracterización** (`*.spec.ts`): congelan el comportamiento ACTUAL | Antes de cambiar algo, para tener red |
+| `mock-*/` | **la flota de mocks con launcher** (la tabla de puertos, abajo) + 2 páginas estáticas (`mock-bank/`, `mock-store/`, sin launcher: las sirve el spec). `mock-bureaus`, `mock-wompi` y `mock-codes` no tienen `bin/`: se levantan con su `make harness-bureaus|wompi|codes` | Cuando el proveedor externo estorba |
+| `channel/` | **16 suites de caracterización** (`*.spec.ts`): congelan el comportamiento ACTUAL | Antes de cambiar algo, para tener red |
 | `.runs/` · `.auth/` | Forense de la última corrida (volcados, screenshots) | Cuando algo falló y hay que reconstruir |
 
 **La cadena del camino visual:** panel (:5195) → `bin/advisor <comercio>` → `dev/guided.spec.ts`
 (Playwright) → wizard real (:5174) → backend del target.
 
-**Los mocks y sus puertos** (el launcher es `bin/<nombre>`):
+**Los mocks y sus puertos** (el launcher es `bin/<nombre>`; la lista de verdad es `pkg/mock-registry.ts`):
 
 | | | | |
 |---|---|---|---|
@@ -34,7 +34,7 @@ La historia —cómo se midió cada cosa, qué se probó y se descartó— y el 
 | `mock-lenders` :8099 | `mock-pdf-mapper` :8100 | `mock-forms` :8101 | `mock-abaco` :8102 |
 | `mock-corbeta` :8103 | `mock-bancolombia` :8104 | `mock-financial-health` :4000 | `mock-bureaus` :8105 (centrales de riesgo) |
 | `mock-deceval` :8106 | `mock-netco` :8107 | `mock-credifamilia` :8108 | `mock-forms-g2` :8109 |
-| `mock-payment-link` :8113 (la API de CORE-746 + los plugins de VTEX y Shopify + tienda demo) | | | |
+| `mock-cuotealo` :8110 (el simulador de BCP) | `mock-codes` :8111 (`make harness-codes`) | `mock-wompi` :8112 (`make harness-wompi`, la cuota inicial) | `mock-payment-link` :8113 (la API de CORE-746 + los plugins de VTEX y Shopify + tienda demo) |
 
 ⚠ **`mock-mdm` y Candado se excluyen**: el backend local le habla a UNO, el de `MERCHANT_GATEWAYS_HOST` en su `.env`. Con
 `bin/candado backend on` es el merchant-gateways real de Candado (`:5274`, con tenant obligatoria) y `mock-mdm` queda sin
@@ -215,7 +215,7 @@ los users cliente del teléfono de bypass **y sus `user_requests`**, con `FOREIG
   records). Si te falta una corrida vieja, entrá por ahí.
 - Si `user_requests` te da vacío para un id que imprimió una corrida vieja, no concluyas "nunca existió":
   lo borró el scrub (F-52). Mirá `.runs/`.
-- `user_request_records` **no** está en `childTables` (`pkg/advisor.ts:17-24`) → sobrevive huérfano. Es lo
+- `user_request_records` **no** está en `childTables` (`pkg/advisor.ts:17-25`) → sobrevive huérfano. Es lo
   único que permite reconstruir a posteriori; entrá por ahí.
 
 ## No le creas al verde
