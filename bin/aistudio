@@ -4,14 +4,16 @@
 #   bin/aistudio [ask] --prompt '…' [--file doc.md] [--model gemini-4-hydrogen] [--thinking high] [--out r.md] [--keep] [--json]
 #   bin/aistudio speak --text '…' --out voz.wav [--voice Enzo] [--model gemini-3.8-flash-tts] [--json]
 #   bin/aistudio transcribe <audio> [--out texto.md] [--json]
-#   bin/aistudio usage [--days 7] [--json]            (cuánto se le preguntó por día y cuándo cortó Google; `uso`, el nombre de antes, sigue andando)
+#   bin/aistudio usage [--days 7] [--provider kimi] [--json]   (cuánto se le preguntó por día a cada modelo por la web y cuándo cortó; `uso` sigue andando)
 #   bin/aistudio image --prompt '…' --out imagen.png [--aspect 1:1] [--json]
 root=$(cd "$(dirname "$0")/.." && pwd -P) || exit 1
 case "$1" in
   # La ayuda no abre Chrome ni le pregunta nada a Gemini: es el encabezado de este archivo.
   help|-h|--help) sed -n '2,8p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
-  # Sin argumentos: la ayuda, salvo que venga texto por stdin (`cat doc.md | bin/aistudio`), que es una pregunta.
-  "") if [ -t 0 ]; then sed -n '2,8p' "$0" | sed 's/^# \{0,1\}//'; exit 0; fi; recipe=ask ;;
+  # Sin argumentos: la ayuda, salvo que venga texto por un caño o un archivo (`cat doc.md | bin/aistudio`), que es una
+  # pregunta. Se mira el tipo de stdin y no si es una terminal: un agente corre sin terminal y con stdin vacío
+  # (/dev/null), y antes le salía el uso de ask con código 2 en vez de la ayuda.
+  "") if [ -p /dev/stdin ] || [ -f /dev/stdin ]; then recipe=ask; else sed -n '2,8p' "$0" | sed 's/^# \{0,1\}//'; exit 0; fi ;;
   ask|speak|transcribe|image|usage) recipe=$1; shift ;;
   uso) recipe=usage; shift ;; # el nombre de antes
   -*) recipe=ask ;;

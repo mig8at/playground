@@ -2,11 +2,18 @@
 # kimi — Kimi (Moonshot) por su web, kimi.ai, en tu Chrome con Jarvis y tu sesión (sin llave de API). Es la receta de
 # jarvis/recipes/kimi/; los archivos se leen y se escriben desde donde lo corrés.
 #   bin/kimi [ask] --prompt '…' [--file doc.md] [--model K3] [--out r.md] [--keep] [--json]
+# ⚠ Kimi es de Moonshot, una empresa china: lo que se manda queda en sus servidores. Nada interno ni de clientes
+#   (datos de clientes, credenciales, código o contexto de Creditop), igual que DeepSeek.
 root=$(cd "$(dirname "$0")/.." && pwd -P) || exit 1
 case "$1" in
   # La ayuda no abre Chrome ni le pregunta nada al modelo: es el encabezado de este archivo.
   help|-h|--help) awk 'NR>1 && /^#/ {sub(/^# ?/, ""); print; next} NR>1 {exit}' "$0"; exit 0 ;;
+  # Sin argumentos: la ayuda, salvo que venga texto por un caño o un archivo (`cat doc.md | bin/kimi`), que es una
+  # pregunta (un agente corre con stdin vacío, /dev/null, y le sale la ayuda).
+  "") if [ -p /dev/stdin ] || [ -f /dev/stdin ]; then recipe=ask; else awk 'NR>1 && /^#/ {sub(/^# ?/, ""); print; next} NR>1 {exit}' "$0"; exit 0; fi ;;
   ask) recipe=$1; shift ;;
-  *) recipe=ask ;;
+  -*) recipe=ask ;;
+  # Una palabra suelta que no es una receta: antes caía en ask como argumento perdido.
+  *) echo "kimi: no conozco «$1» (ask) · bin/kimi help" >&2; exit 2 ;;
 esac
 exec node "$root/jarvis/recipes/kimi/$recipe.ts" "$@"

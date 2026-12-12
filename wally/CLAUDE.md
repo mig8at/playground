@@ -46,7 +46,8 @@ que tiene elegida una web de afuera ahora cae en Claude, no en Gemini).
 **A la vista, sólo Claude y Gemini** (Miguel, 2026-11-18: «dejemos sólo Claude y Gemini por ahora»). DeepSeek, ChatGPT
 y Groq quedan **deshabilitados, no borrados** (`hiddenProviders`, `server/config.go`; `SHOWN_PROVIDERS` en la
 interfaz): no se listan, no se pueden elegir (400) y una configuración guardada con uno vuelve a Claude; sus recetas y
-`bin/deepseek`, `bin/chatgpt`, `bin/groq` siguen andando por consola. Kimi («Próximamente») tampoco se lista. Lo que
+`bin/deepseek`, `bin/chatgpt`, `bin/groq` siguen andando por consola. Kimi («Próximamente») tampoco se lista, pero
+`bin/kimi` anda por consola (abajo, con su ⚠). Lo que
 [`HISTORY.md`](HISTORY.md) cuenta de ellos es de cuando estaban a la vista. Para volver a mostrar uno, sacarlo de las dos
 listas.
 
@@ -71,7 +72,8 @@ llave. La primera versión, del mismo día, llamaba a la API con la llave de `co
 ## Los modelos por su web, por consola (vivía en el `CLAUDE.md` raíz hasta el 2026-11-18)
 
 Sin Wally: cada uno maneja su web en tu Chrome con Jarvis y tu cuenta. **De a una**: Google corta la cuenta si se le pide
-mucho seguido. Para lo agendado o sin Chrome, `bin/pg model ask` (Claude, `connectors/CLAUDE.md`).
+mucho seguido. Sin argumentos, cada `bin/<modelo>` muestra su ayuda. Para lo agendado, `bin/pg model ask` (el modelo de
+segundo plano elegido en Cockpit, `connectors/CLAUDE.md`).
 
 | para… | comando | ojo |
 |---|---|---|
@@ -82,6 +84,8 @@ mucho seguido. Para lo agendado o sin Chrome, `bin/pg model ask` (Claude, `conne
 | DeepSeek | `bin/deepseek --prompt '…' [--no-think] [--search]` | ⚠ queda en su historial y en servidores en China: nada interno ni de clientes |
 | ChatGPT | `bin/chatgpt --prompt '…' [--think]` | chat temporal; gratis, hasta ~40 mil caracteres |
 | Groq | `bin/groq --prompt '…'` | el ultra rápido (~480 tokens/s); hasta ~20 mil caracteres: para lo corto |
+| Kimi (Moonshot) | `bin/kimi --prompt '…' [--model K3]` | ⚠ queda en su historial (no tiene chat temporal) y en servidores en China: nada interno ni de clientes |
+| cuánto se le preguntó a cada uno, por día, y cuándo cortó | `bin/aistudio usage [--days 7] [--provider kimi] [--json]` | lee el registro local; no abre Chrome |
 
 ## Los agentes, por consola: `bin/wally`
 
