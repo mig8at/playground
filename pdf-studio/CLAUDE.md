@@ -12,8 +12,8 @@ propuesta que no se mergeó: el equipo sigue con la versión de `main` de ese re
 
 - **Claude lo maneja a la vista con `bin/studio`** (`open`, `fields`, `shot`, `move`, `save`…; `bin/studio` sin
   argumentos o `help` dice todo y no abre nada; `status` tampoco). Cualquier otro comando, si el estudio no está abierto,
-  lo abre en Cockpit. La skill `skills/pdf-template/` es para posiciones y documentos sin PDF de referencia: ⚠ no está
-  cargada en `.claude/skills/`, así que `Skill` no la encuentra; se lee su `SKILL.md` directamente.
+  lo abre en Cockpit. La skill `skills/pdf-template/` es para posiciones y documentos sin PDF de referencia: está
+  enlazada en `.claude/skills/pdf-template` (desde el 2026-12-12), así que `Skill` la carga como `pdf-template`.
 - **El servicio es la única fuente de verdad**: el estudio no guarda copias. Guardar fuera de `local` y reemplazar un
   documento piden el sí de Miguel en la ventana; en producción, además, escribir el nombre. No los saltees.
 - **El servidor de Rust** (`server/`) sólo hace lo que una página no puede: Word → PDF con LibreOffice, el diálogo de

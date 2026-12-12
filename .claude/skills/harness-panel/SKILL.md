@@ -212,7 +212,7 @@ el id; `lenderName`, como sale en el listado), el caso (`case`: los ids de los c
   obligatorio para correrla** (desde el 2026-12-12; ESCRIBE). Con `PANEL=1` no la corre: la deja armada en el panel
   (ahí `TARGET` es opcional). Sin `RUN`, la lista; `CHECK=1` mira el riel en cada ambiente.
 - **El plan de corrida ya no existe**: `pkg/run-plan.ts`, `bin/plan.ts`, `/api/plan` y `.runs/plan.json` se borraron el
-  2026-11-19 con las corridas con nombre; `make harness-plan` sólo dice adónde se fue. No lo revivas: un caso armado
+  2026-11-19 con las corridas con nombre; `make harness-plan` quedó de alias de `make harness-run` (sin `RUN` lista las corridas). No lo revivas: un caso armado
   para mirar es una corrida de `runs.json`, y uno con lo que se espera, una suite.
 
 ## Grabaciones y Backoffice

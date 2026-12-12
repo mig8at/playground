@@ -25,6 +25,9 @@ de my-tools le da veredicto a cada hallazgo contra el código. El método y sus 
    Si por stderr sale `goldfish: ⚠ …` (la rama es una base, o la rama salió de otra base que la que pusiste), frená
    y corregí `GIT_BRANCH=` o `BASE=` antes de gastar los agentes: el diff que van a leer no es el tuyo.
 
+   ¿Ya se validó esta rama? `make goldfish-runs REPO=… GIT_BRANCH=…` lista las validaciones hechas con sus veredictos, y
+   `make goldfish-runs ID=<id>` muestra el informe de una (sin la app).
+
    Antes, si querés saber en segundos cuánto pesa la rama (sin agentes ni costo):
    `make goldfish-impact REPO=legacy-backend GIT_BRANCH=… BASE=qa`. Mide contra el `origin/<base>` que ya tiene el
    clon (no trae nada): la cabecera dice de qué commit y de qué día es. Es el mismo mapa de impacto que arma el
