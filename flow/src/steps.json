@@ -1,0 +1,8 @@
+[
+  { "key": "listing", "n": 1, "label": "Listado", "ask": "¿Aparece la tarjeta?" },
+  { "key": "preapproval", "n": 2, "label": "Preaprobación", "ask": "¿Cuánto le prestan?" },
+  { "key": "selection", "n": 3, "label": "Elegir la entidad", "ask": "¿Qué se guarda al tocar «Continuar»?" },
+  { "key": "identity", "n": 4, "label": "Validación de identidad", "ask": "¿Es el dueño de la cédula?" },
+  { "key": "plan", "n": 5, "label": "Plan de pagos", "ask": "¿Cuándo paga y cuánto?" },
+  { "key": "closing", "n": 6, "label": "Firma y cierre", "ask": "¿Qué firma y cómo termina?" }
+]

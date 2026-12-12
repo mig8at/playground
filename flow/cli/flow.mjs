@@ -10,10 +10,11 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '.
 const BASE = process.env.FLOW_URL || 'http://127.0.0.1:5252'
 const PRODUCT = { credito: 'credito', credit: 'credito', renting: 'renting', rto: 'rto', consumo: 'consumo' }
 
-const USAGE = `bin/flow — Flow por consola (le habla a la app abierta; si no hay, abre la de Cockpit)
+const USAGE = `bin/flow — Flow por consola (le habla a la app abierta; si no hay, abre la de Cockpit y lo avisa)
 
   bin/flow status [--json]                       qué entidades tiene la app y cuál está elegida
-  bin/flow branches --target qa --lender 149     sucursales activas con esa entidad (id, hash, comercio)
+  bin/flow branches --target qa --lender 149 [--limit 20] [--json]
+                                                 sucursales activas con esa entidad (id, hash, comercio)
   bin/flow import --target qa --branch <id|hash> --lender 149[,24,…] [--select <nombre>] [--replace]
                                                  trae cada entidad REAL de esa sucursal: línea, categorías activas
                                                  (política titular inicial), tramos, reglas de la sucursal, producto
@@ -32,7 +33,9 @@ const USAGE = `bin/flow — Flow por consola (le habla a la app abierta; si no h
                                                  o la cartera (la vida de un crédito CreditopX después del 11)
   bin/flow open                                  la trae al frente en Cockpit
 
-  --target: local · dev · qa · staging · prod (prod por Redash, sólo lectura). Sin --target, qa.`
+  --target: local · dev · qa · staging · prod (prod por Redash, sólo lectura). Sin --target, qa.
+  status y branches no abren la app; los que cambian el escenario (import, add, client…) la abren en Cockpit si no
+  hay ninguna. Con dos apps abiertas, las dos comparten el escenario del servidor: gana la última que guarda.`
 
 function parse(argv) {
   const out = { _: [] }
@@ -62,6 +65,7 @@ async function http(method, p, body) {
 async function ensureApp() {
   const ok = async () => { try { const r = await http('GET', '/api/report'); return r.data.apps > 0 } catch { return false } }
   if (await ok()) return
+  console.error('flow: no hay ninguna app de Flow abierta: la abro en Cockpit (bin/cockpit open flow)')
   await run(path.join(ROOT, 'bin', 'cockpit'), ['open', 'flow']).catch(() => {})
   for (let i = 0; i < 40; i++) { if (await ok()) return; await new Promise(r => setTimeout(r, 500)) }
   throw new Error('no hay ninguna app de Flow conectada: abrila en Cockpit (bin/cockpit open flow)')
@@ -75,7 +79,7 @@ async function send(commands) {
   if (r.data.timedOut && !first.length) throw new Error('la app no contestó a tiempo')
   const bad = first.filter(x => !x.ok)
   for (const x of first) console.log(x.ok ? `  ✓ ${x.type}${x.name ? ' · ' + x.name : ''}${x.selected ? ' · ' + x.selected : ''}${x.removed ? ' · ' + [].concat(x.removed).join(', ') : ''}` : `  ✗ ${x.type}: ${x.error}`)
-  if (r.data.apps > 1) console.log(`  (${r.data.apps} apps abiertas: cada una guarda su propio escenario)`)
+  if (r.data.apps > 1) console.log(`  (${r.data.apps} apps abiertas: comparten el escenario del servidor, gana la última que guarda)`)
   if (bad.length) process.exitCode = 1
 }
 
@@ -155,7 +159,7 @@ async function main() {
       if (!r) throw new Error('Flow no está arriba (bin/cockpit ensure flow)')
       if (o.json) { console.log(JSON.stringify(r.data, null, 2)); return }
       const rep = r.data.report
-      if ((r.data.reports || []).length > 1) console.log(`  ⚠ ${r.data.reports.length} apps abiertas con escenarios propios: muestro la última que contó`)
+      if ((r.data.reports || []).length > 1) console.log(`  ⚠ ${r.data.reports.length} apps abiertas: comparten el escenario del servidor (gana la última que guarda); muestro la última que contó`)
       console.log(`Flow · ${r.data.apps} app(s) abierta(s)` + (rep ? ` · ${rep.merchant?.name || ''} / ${rep.merchant?.branch || ''}` : ''))
       if (!rep) return
       for (const e of rep.entities) {
@@ -169,6 +173,7 @@ async function main() {
     case 'branches': {
       const [lender] = ids(o.lender); if (!lender) throw new Error('falta --lender <id>')
       const rows = await sql(target, `SELECT b.id, b.hash, b.name, a.id AS allied_id, a.name AS allied FROM lenders_by_allied_branches lbab JOIN allied_branches b ON b.id = lbab.allied_branch_id JOIN allieds a ON a.id = b.allied_id WHERE lbab.lender_id = ${lender} AND lbab.status = 1 AND b.status = 1 ORDER BY b.id DESC LIMIT ${Math.min(Number(o.limit) || 20, 100)}`)
+      if (o.json) { console.log(JSON.stringify({ target, lender, branches: rows.map(b => ({ id: Number(b.id), hash: b.hash, name: b.name, allied_id: Number(b.allied_id), allied: b.allied })) }, null, 2)); return }
       for (const b of rows) console.log(`  ${b.id} · ${b.hash} · ${b.name} · ${b.allied} (#${b.allied_id})`)
       if (!rows.length) console.log('  ninguna sucursal activa con esa entidad en ' + target)
       return
