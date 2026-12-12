@@ -115,25 +115,33 @@ keyring: ## @dia el llavero: ¿a qué tengo acceso AHORA y cuándo vence? Primer
 	@go run ./keyring/server $(if $(ONLY),-only "$(ONLY)") $(if $(JSON),-json)
 keyring-ui: ## @dia abre keyring, el llavero, visual (:5182 · API :5183): las mismas filas que `make keyring`, cada grupo apenas contesta
 	@cd keyring && npm run dev
-.PHONY: goldfish goldfish-list goldfish-run goldfish-check
+.PHONY: goldfish goldfish-list goldfish-run goldfish-check goldfish-runs
 goldfish: ## @dia abre goldfish (:5216 · API :5217): tus PRs abiertos por repo (y los de otros que pegaste, como «externos») y su validación Elephant-Goldfish: dos goldfish revisan el PR en frío y el elephant, con tu contexto local, le da veredicto a cada hallazgo contra el código. Pegás la URL de un PR y se valida. No comenta en GitHub ni aprueba. Cada validación corre 3 agentes con `claude -p` (gasta el asiento del plan)
 	@cd goldfish && npm run dev
-goldfish-list: ## @dia tus PRs abiertos por repo y los externos que pegaste, con su tarea del tablero. Sólo lee
-	@go run ./goldfish/server -list
+goldfish-list: ## @dia tus PRs abiertos por repo y los externos que pegaste, con su tarea del tablero. Sólo lee. [JSON=1]
+	@go run ./goldfish/server -list $(if $(JSON),-json)
+goldfish-runs: ## @dia las validaciones ya hechas, de la más nueva a la más vieja, con sus veredictos: «¿qué dijo Goldfish de esta rama?» sin la app. Con ID=<id>, el informe de una (el report.md; JSON=1 la validación entera). Sólo lee. [REPO=<carpeta>] [GIT_BRANCH=<rama>] [LIMIT=20, 0 todas] [JSON=1]
+	@if [ -n "$(ID)" ]; then go run ./goldfish/server -show "$(ID)" $(if $(JSON),-json); \
+	else go run ./goldfish/server -runs $(if $(REPO),-repo "$(REPO)") $(if $(GIT_BRANCH),-branch "$(GIT_BRANCH)") $(if $(LIMIT),-limit $(LIMIT)) $(if $(JSON),-json); fi
 goldfish-run: ## @dia ⚠ valida un PR con Elephant-Goldfish (3 agentes con `claude -p`: unos minutos, gasta el asiento del plan). Trae el PR al clon (sólo refs), deja el informe en goldfish/.runs y, si su rama es de una tarea, en sus artifacts y un bloque en su pila. Si es de otro, queda como externo. PR=<url del PR> [RECHECK=1 sólo lo nuevo desde la validación anterior del PR]
 	@test -n "$(PR)" || { echo "falta PR=<url>  ·  ej: make goldfish-run PR=https://github.com/Creditop-SAS/legacy-backend/pull/1693  (los tuyos: make goldfish-list)"; exit 2; }
 	@go run ./goldfish/server -run -pr "$(PR)" $(if $(RECHECK),-recheck)
-goldfish-impact: ## @dia el mapa de impacto de una rama, en segundos y sin agentes: qué trampas y secciones de knowledge toca, cuánto depende de cada archivo, sus arreglos en 90 días, migraciones y rutas, y qué vigilar después del deploy. REPO=<carpeta> [GIT_BRANCH=<rama>, por defecto la del clon] [BASE=main] [JSON=1]
-	@test -n "$(REPO)" || { echo "falta REPO=  ·  ej: make goldfish-impact REPO=legacy-backend BASE=main"; exit 2; }
+goldfish-impact: ## @dia el mapa de impacto de una rama, en segundos y sin agentes: qué trampas y secciones de knowledge toca, cuánto depende de cada archivo, sus arreglos en 90 días, migraciones y rutas, y qué vigilar después del deploy. REPO=<carpeta> [GIT_BRANCH=<rama>, por defecto la del clon] BASE=qa en monolitos y front · develop en microservicios (sin BASE, main: casi nunca es la del PR; goldfish/CLAUDE.md) [JSON=1]
+	@test -n "$(REPO)" || { echo "falta REPO=  ·  ej: make goldfish-impact REPO=legacy-backend BASE=qa"; exit 2; }
 	@go run ./goldfish/server -impact -repo "$(REPO)" $(if $(GIT_BRANCH),-branch "$(GIT_BRANCH)") $(if $(BASE),-base "$(BASE)") $(if $(JSON),-json)
-goldfish-calibrate: ## @dia ¿el nivel del mapa de impacto separa los cambios que dieron problemas? lo mide sobre los PRs ya mergeados (con las trampas y knowledge de ese día) contra los arreglos que entraron después sobre sus archivos. Sin agentes, unos minutos. REPO=<carpeta> [BASE=main] [DAYS=180] [HORIZON=21 días] [JSON=1]
+goldfish-calibrate: ## @dia ¿el nivel del mapa de impacto separa los cambios que dieron problemas? lo mide sobre los PRs ya mergeados (con las trampas y knowledge de ese día) contra los arreglos que entraron después sobre sus archivos. Sin agentes, unos minutos. REPO=<carpeta> [BASE=<la rama a la que se mergean los PRs: qa en monolitos y front, develop en microservicios; sin BASE, main>] [DAYS=180] [HORIZON=21 días] [JSON=1]
 	@test -n "$(REPO)" || { echo "falta REPO=  ·  ej: make goldfish-calibrate REPO=legacy-backend"; exit 2; }
 	@go run ./goldfish/server -calibrate -repo "$(REPO)" $(if $(BASE),-base "$(BASE)") $(if $(DAYS),-days $(DAYS)) $(if $(HORIZON),-horizon $(HORIZON)) $(if $(JSON),-json)
-goldfish-check: ## @dia el paso previo a publicar un PR: Goldfish sobre la rama local (la que tenga el clon), sin el PR todavía. Dos goldfish la revisan en frío y el elephant le da veredicto a cada hallazgo, sin ser estricto: sólo lo de este cambio; lo que no es de la tarea sale como «fuera de alcance». Escribe un resumen corto (qué atender, qué mirar). REPO=<carpeta o ruta> [GIT_BRANCH=] [BASE=main] [DESC=<md con la descripción del PR: 1.ª línea, el título>] [PROVE=1 además comprueba corriendo con el harness en local] [RECHECK=1 segunda vuelta: sólo los commits nuevos desde la validación anterior de la rama, y si se atendió lo que quedó abierto]
-	@test -n "$(REPO)" || { echo "falta REPO=  ·  ej: make goldfish-check REPO=legacy-backend DESC=/tmp/pr.md BASE=main"; exit 2; }
+goldfish-check: ## @dia el paso previo a publicar un PR: Goldfish sobre la rama local (la que tenga el clon), sin el PR todavía. Dos goldfish la revisan en frío y el elephant le da veredicto a cada hallazgo, sin ser estricto: sólo lo de este cambio; lo que no es de la tarea sale como «fuera de alcance». Escribe un resumen corto (qué atender, qué mirar). REPO=<carpeta o ruta> [GIT_BRANCH=] BASE=qa en monolitos y front · develop en microservicios (sin BASE, main: casi nunca es la del PR; goldfish/CLAUDE.md) [DESC=<md con la descripción del PR: 1.ª línea, el título>] [PROVE=1 además comprueba corriendo con el harness en local] [RECHECK=1 segunda vuelta: sólo los commits nuevos desde la validación anterior de la rama, y si se atendió lo que quedó abierto]
+	@test -n "$(REPO)" || { echo "falta REPO=  ·  ej: make goldfish-check REPO=legacy-backend DESC=/tmp/pr.md BASE=qa"; exit 2; }
 	@go run ./goldfish/server -check -repo "$(REPO)" $(if $(GIT_BRANCH),-branch "$(GIT_BRANCH)") $(if $(BASE),-base "$(BASE)") $(if $(DESC),-desc "$(DESC)") $(if $(PROVE),-prove) $(if $(RECHECK),-recheck)
-ecommerce: ## @dia abre ecommerce (:5178 · API :5179): escribís el celular de la prueba (o la URL del wizard o el número de solicitud) y dice de qué comercio viene, qué mandó la tienda, a qué usuario quedó pegada y con qué datos, y por qué estados pasó, contra local, qa o prod (prod sólo lee); también cierra la compra (aprobada, negada, cancelada) y dicta las centrales. Es una copia suelta: su .env propio, sin connectors. ⚠ El icono de basura BORRA de verdad la solicitud y lo que cuelga de ella (y, si era la última, puede dar de baja al usuario), en local o qa, con confirmación y copia en ecommerce/.backups/. Por consola: cd ecommerce && go run ./server -target qa -q <url|número>
+ecommerce: ## @dia abre ecommerce (:5178 · API :5179): escribís el celular de la prueba (o la URL del wizard o el número de solicitud) y dice de qué comercio viene, qué mandó la tienda, a qué usuario quedó pegada y con qué datos, y por qué estados pasó, contra local, qa o prod (prod sólo lee); también cierra la compra (aprobada, negada, cancelada) y dicta las centrales. Lleva su .env propio (las bases de cada ambiente); la llave de VTEX la lee de ahí si está y, si no, de connectors/.env. ⚠ El icono de basura BORRA de verdad la solicitud y lo que cuelga de ella (y, si era la última, puede dar de baja al usuario), en local o qa, con confirmación y copia en ecommerce/.backups/. Por consola, sin levantar nada: make ecommerce-lookup
 	@cd ecommerce && npm run dev
+
+.PHONY: ecommerce-lookup
+ecommerce-lookup: ## @dia ecommerce por consola, sin levantar nada y SÓLO LECTURA: de qué comercio viene una compra de tienda, qué mandó la tienda, a qué usuario quedó pegada y por qué estados pasó, en JSON (para un agente). Q=<celular|URL del wizard|número de solicitud> TARGET=local|qa|prod (obligatorio; prod va por Redash y tarda ~20 s). Borrar y dar de baja siguen en la app o en `cd ecommerce && go run ./server -h`
+	@test -n "$(Q)" -a -n "$(TARGET)" || { echo "faltan Q= y TARGET=  ·  ej: make ecommerce-lookup Q=504073 TARGET=qa"; exit 2; }
+	@cd ecommerce && go run ./server -target '$(TARGET)' -q '$(Q)'
 .PHONY: captura
 captura: ## @dia captura de pantalla (Captura.app nativa, captura/main.swift): oscurece las pantallas; pasás el mouse y CLIC captura lo iluminado (con Accesibilidad, la sección de la app y la RUEDA sube o baja de nivel; sin ella, la ventana), o ARRASTRÁS un rectángulo; queda en captura/shots/, en el portapapeles y su ruta sale por stdout. Esc cancela (sale 1). [OUT=<carpeta>] [NO_CLIP=1] [NO_SOUND=1 sin el sonido de obturador] [DEBUG=1 log + una foto de la pantalla por segundo durante 7 s, en captura/.build/debug-*] [SPELL=1 modo ORTOGRAFÍA: seleccionás un texto como siempre en cualquier app, al soltar aparece «Corregir» junto al cursor y Haiku (por `claude -p` aislado, como el chat: gasta el asiento del plan) corrige ortografía y redacción; el texto corregido queda en el portapapeles y las palabras mal escritas se suman sin repetir a captura/ortografia/errores.jsonl. Esc cancela]. La 1.ª vez macOS pide «Grabación de pantalla» para Captura (una sola vez, no por terminal)
 	@captura/build.sh
@@ -143,8 +151,8 @@ captura: ## @dia captura de pantalla (Captura.app nativa, captura/main.swift): o
 	 l=$$(cat $$r); \
 	 case "$$l" in "ok "*) echo "$${l#ok }";; cancel) exit 1;; "") echo "  ✗ Captura se cerró sin resultado" >&2; exit 2;; *) echo "  ✗ $${l#error }" >&2; exit 2;; esac
 .PHONY: minutes
-minutes: ## @dia abre Minutes (:5248 · API :5249): grabar una reunión sin tomar notas. La pantalla (las capturas que cambian), el micrófono y el audio del sistema sin quitarle el micrófono a la reunión, la transcripción en vivo con Whisper y un recordatorio que cruza lo dicho con lo visto (Qwen3-VL), todo en esta Mac; queda en minutes/recordings/. Por consola (bin/minutes): CMD=start|stop|status|live|list|open|summarize [TITLE='…'] [DIRECT=1 con los permisos de la terminal] [LOCAL=1 el resumen con el modelo local, sin sacar el texto de la Mac; por defecto lo escribe Claude Haiku 5.5 por claude -p, con el asiento del plan]
-	@$(if $(CMD),bin/minutes $(CMD) $(if $(filter start,$(CMD)),$(if $(TITLE),--title '$(TITLE)') $(if $(DIRECT),--direct)) $(if $(filter summarize,$(CMD)),$(if $(LOCAL),--local)),cd minutes && npm run dev)
+minutes: ## @dia abre Minutes (:5248 · API :5249): grabar una reunión sin tomar notas. La pantalla (las capturas que cambian), el micrófono y el audio del sistema sin quitarle el micrófono a la reunión, la transcripción en vivo con Cohere (Whisper de respaldo) y un recordatorio que cruza lo dicho con lo visto (Qwen3-VL), todo en esta Mac; queda en minutes/recordings/. Por consola (bin/minutes): CMD=start|stop|status|live|list|open|summarize [TITLE='…'] [DIRECT=1 con los permisos de la terminal]; para un agente CMD=show|context|wait [ID=<grabación>] y CMD=search Q='…' [JSON=1] [LOCAL=1 el resumen con el modelo local, sin sacar el texto de la Mac; por defecto lo escribe Claude Haiku 5.5 por claude -p, con el asiento del plan]
+	@$(if $(CMD),bin/minutes $(CMD) $(if $(filter start,$(CMD)),$(if $(TITLE),--title '$(TITLE)') $(if $(DIRECT),--direct)) $(if $(filter summarize,$(CMD)),$(if $(LOCAL),--local)) $(if $(filter show context wait,$(CMD)),$(ID)) $(if $(filter search,$(CMD)),$(if $(Q),--q '$(Q)')) $(if $(JSON),$(if $(filter show wait search status list stop,$(CMD)),--json)),cd minutes && npm run dev)
 
 .PHONY: pdf-studio
 pdf-studio: ## @dia abre PDF Mapper Studio (:5260 · servidor :5261): armar la plantilla PDF y el mapper de un documento de firma desde la referencia de la entidad (PDF o Word), revisarlo página por página y guardarlo en el pdf-mapper-service del ambiente. Por consola, Claude lo maneja a la vista con bin/studio
@@ -347,7 +355,7 @@ style-contrast: ## @dia [THEME=light|dark] [PALETTE=nord|catppuccin|vintage|mono
 	@THEME="$(THEME)" PALETTE="$(PALETTE)" ONLY="$(ONLY)" ROUTE="$(ROUTE)" node tools/contrast.mjs $(if $(LIST),--list)
 
 style-theme: ## @dia cambia el tema de TODAS las apps de la base visual (cockpit/apps.json, `ui.base` panels) de un saque: pegás un export de tweakcn en un archivo y esto lo reparte. FROM=<archivo.css> (sin FROM, sólo dice cuál está puesto)
-	@python3 tools/style.py --tema $(if $(FROM),$(FROM))
+	@python3 tools/style.py --theme $(if $(FROM),$(FROM))
 
 
 
@@ -653,6 +661,7 @@ HARNESS_OLD_TARGETS := \
   harness-bcp-volver:harness-bcp-return \
   harness-pantallas:harness-screens \
   harness-paises:harness-countries \
+  harness-plan:harness-run \
   jarvis-receta:jarvis-recipe \
   jarvis-mapa:jarvis-map \
   jarvis-caminar:jarvis-walk \
@@ -790,11 +799,6 @@ harness-flows: ## @har el registro de comercios (harness/harness.json) en crudo:
 harness-merchants: ## @har los comercios del panel (harness/harness.json): el ÚNICO camino para agregarlos. A=list (default) · A='check [ambiente]' (¿lo guardado sigue siendo cierto?) · A='refresh [clave] [--all]' · A='add <slug|id|nombre> [--name N] [--note T]' (lo busca en las tres bases y toma la sucursal del asesor de prueba) · A='associate <clave> <ambiente> <hash|comercio>' · A='remove <clave> [--purge]'. Lee las bases; sólo escribe el registro
 	@cd harness && node bin/merchants.ts $(or $(A),list)
 
-harness-plan: ## @har (reemplazado) el plan de corrida pasó a ser las CORRIDAS CON NOMBRE de harness/runs.json: en el panel, la vista «Corridas»; por consola, make harness-run. Muestra la lista
-	@echo "  El plan de corrida (.runs/plan.json) se reemplazó por las corridas con nombre de harness/runs.json (pkg/runs.ts)."
-	@echo "  En el panel: la vista «Corridas». Por consola: make harness-run RUN=<clave> [PANEL=1]."
-	@cd harness && node dev/run.ts
-
 # EL AMBIENTE DE LOS RUNNERS DEL HARNESS: `TARGET=` manda y es obligatorio. Hasta el 2026-11-02 estos cuatro
 # targets no lo pasaban: el runner sólo lee `E2E_TARGET`, cuyo default era `dev`, así que `make harness-case
 # TARGET=local` corría contra la base COMPARTIDA y el bloque de la tarea decía `local`. `E2E_TARGET` exportado
@@ -865,7 +869,7 @@ harness-posthog: ## @har ¿qué VIO el cliente y en qué PANTALLA se rompió? ev
 	@bin/pg events request --target $(or $(TARGET),qa) --ureq $(UREQ) --since $(or $(WINDOW),1d) $(if $(TEL),--tel $(TEL)) $(if $(LIMIT),--limit $(LIMIT))
 
 harness-posthog-errors: ## @har qué pantallas del front fallan en el ambiente y con qué mensaje (`bin/pg events errors`). [TARGET=qa|staging|prod] [DAYS=7]
-	@bin/pg events errors --target $(or $(TARGET),qa) --days $(or $(DAYS),$(DAYS),7)
+	@bin/pg events errors --target $(or $(TARGET),qa) --days $(or $(DAYS),7)
 
 harness-knowledge: ## @har ¿las reglas de knowledge/ que tienen suite siguen en pie CORRIENDO? Corre cada suite que un tema cita (`SUITE=harness/suites/x.json` en su prosa) y dice, por tema, cuál cumple. TARGET=local [TOPIC=lender-profile-rules] [LIST=1 sólo qué temas tienen suite y cuáles sólo están leídos]
 	@cd harness && $(if $(LIST),,E2E_TARGET=$(harness_target)) node dev/knowledge-suites.ts $(if $(TOPIC),--topic $(TOPIC)) $(if $(LIST),--list)
@@ -876,7 +880,7 @@ harness-doctor: ## @har ¿el ambiente LOCAL está listo para que una corrida dig
 harness-regression: ## @har ¿mi cambio rompió OTRO flujo? Corre TODAS las suites del runner de casos (en serie: comparten la base local) después de harness-doctor, y compara cada una con la corrida anterior (`harness/.runs/regression-last.json`): nueva · igual · SE ROMPIÓ · SE ARREGLÓ. Sale 1 si alguna falla, 2 si el ambiente frena. TARGET=local [RESET=1 reinicia antes el cupo local de los perfiles] [ONLY=texto sólo las suites cuyo nombre lo contiene; no guarda] [JSON=1 harness.regression/v1]
 	@cd harness && E2E_TARGET=$(harness_target) node dev/regression.ts $(if $(RESET),--reset) $(if $(ONLY),--only $(ONLY)) $(if $(JSON),--json)
 
-harness-failures: ## @har ¿qué FALLA, desde cuándo, en qué ambiente y con qué comercio? Resume el registro que deja cada corrida del runner de casos (`.runs/registry/cases.ndjson`, de esta máquina): por caso y ambiente, rojo · intermitente · sin veredicto · verde, con la historia, el último desvío y el comando para repetirlo. Sólo lectura. [TARGET=qa] [STATUS=rojo|intermitente|verde|todos — default: lo que no está verde] [DAYS=7] [JSON=1 para un agente] [HTML=1 escribe el dashboard y dice dónde]
+harness-failures: ## @har ¿qué FALLA, desde cuándo, en qué ambiente y con qué comercio? Resume el registro que deja cada corrida del runner de casos (`.runs/registry/cases.ndjson`, de esta máquina): por caso y ambiente, rojo · intermitente · sin veredicto · verde, con la historia, el último desvío y el comando para repetirlo. Sólo lectura. [TARGET=qa] [STATUS=rojo|intermitente|verde|todos — default: lo que no está verde] [DAYS=7 la ventana en días; sin DAYS, TODO el registro, que mezcla rojos de hace semanas con los de ayer] [JSON=1 para un agente] [HTML=1 escribe el dashboard y dice dónde]
 	@cd harness && node bin/failures.ts $(if $(TARGET),--target $(TARGET)) $(if $(STATUS),--status $(STATUS)) $(if $(DAYS),--days $(DAYS)) $(if $(JSON),--json) $(if $(HTML),--html)
 
 harness-quota-reset: ## @har ⚠ ESCRIBE (sólo local): reinicia el cupo mensual de los perfiles CreditopX (`already_used_loan` en 0), que en local nadie reinicia y las corridas que cierran van agotando. TARGET=local [LENDER=169] [APPLY=1 escribe; sin él sólo muestra]
@@ -930,10 +934,6 @@ harness-screens: ## @har ¿por qué PANTALLAS habría pasado el cliente? el reco
 harness-check: ## @har typecheck del harness
 	@cd harness && npm run --silent typecheck
 
-# ⚠ NO llega a producción: el harness no tiene `.env.prod` (solo local/dev/staging) y este comando no
-# acepta TARGET — va por `E2E_TARGET`, que por defecto es **dev**. Pedirle una solicitud de prod
-# devuelve CERO anclas sin decir por qué, y eso se lee como «no hay logs» en vez de «buscaste en otro
-# lado». Para producción: `bin/pg logs --target prod --query '{…}' --since 1h`.
 harness-ssr: ## @har la consola del SSR del wizard: a qué servicio llamó, con qué código y cuánto tardó (`[outbound]`). ERRORS=1 filtra a lo saliente y los errores · N=120 líneas de cola · FOLLOW=1 se queda mirando. ⚠ lo escribe `bin/advisor` al levantar el wizard: si lo arrancaste a mano con `pnpm dev`, su salida se fue a esa terminal
 	@f=/tmp/asesor-wizard.log; \
 	if [ ! -f "$$f" ]; then \
@@ -946,7 +946,7 @@ harness-ssr: ## @har la consola del SSR del wizard: a qué servicio llamó, con 
 	if [ -n "$(FOLLOW)" ]; then tail -n $(or $(N),120) -f "$$f" | grep -E --line-buffered "$$filtro"; \
 	else tail -n $(or $(N),120) "$$f" | grep -E "$$filtro"; fi
 
-harness-loki: ## @har ¿por qué terminó así esta solicitud? forense en los logs. ⚠ dev/staging/local, NO prod. UREQ=519245 [TARGET=local|dev|staging|qa — por defecto LOCAL: sin esto caía al default `dev` y consultaba el Loki COMPARTIDO buscando un uReq local, que en el mejor caso da «cero anclas» y en el peor te muestra la corrida de OTRO con el mismo id] [SINCE=12h]
+harness-loki: ## @har ¿por qué terminó así esta solicitud? forense en los logs. ⚠ dev/staging/local, NO prod. UREQ=519245 TARGET=local|dev|staging|qa (obligatorio: sin él sale 2; F-234) [SINCE=12h]. Para producción: bin/pg logs --target prod --query '{…}' --since 1h
 	@test -n "$(TARGET)" || { echo "falta TARGET=local|dev|qa|staging: el forense de logs no adivina el ambiente (antes caía en local y consultaba otro ambiente, F-234)"; exit 2; }
 	@cd harness && E2E_TARGET=$(TARGET) node dev/loki-trace.ts $(UREQ) $(if $(SINCE),--since $(SINCE))
 
