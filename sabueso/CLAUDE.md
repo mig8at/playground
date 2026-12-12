@@ -14,7 +14,12 @@ la app.
     bin/sabueso contact <nombre|id>                                            el contacto de uno que ya está
     bin/sabueso find --sector dental                                           los del registro, sin agregar nada
     bin/sabueso message <nombre|id> [--json]                                   el brief del mensaje; con --channel/--to/--body lo guarda
-    bin/sabueso list · sectors
+    bin/sabueso list [--json] · sectors [--json]
+
+Si la API no contesta, `bin/sabueso` la levanta (`bin/cockpit ensure sabueso`, y al arrancar mide en prod), **salvo
+`list`**, que entonces lee `sabueso/.data/state.json` directo, sin levantar nada y sin el encaje (lo calcula la API; en
+el archivo queda en 0: en `--json` sale `FitUnknown`). `sectors`, `find`, `contact`, `people`, `hunt` y `message` sí
+necesitan la API. `--json` va en cualquier lugar de la línea.
 
 **Por país** (Miguel, 2026-11-21): el sidebar va en secciones, Colombia y Perú (`COUNTRIES` en `src/App.vue`, `countries`
 en `server/model.go`). En **Colombia** los comercios salen del registro mercantil abierto (exacto y gratis). En **Perú**
@@ -129,6 +134,10 @@ La vista completa sigue en el código (con `SIMPLE = false`):
   cliente, `hunt` lo saca y queda anotado con su nombre en Creditop (`noChannel` con `client`).
 - **Lo medido en prod** (cuánto origina cada sector y los clientes) se guarda 6 horas en `.data/measured.json`;
   «Volver a medir» lo fuerza. Sin VPN o sin la sesión del conector, el embudo lo dice y sigue con lo último medido.
+  ⚠ Se mide por la **industria** del comercio en Creditop (`allied_industries.name`, sin los espacios de los bordes:
+  la de salud es «Salud Capilar » en prod), y un sector no la tiene propia: Motos y Carros comparten «Movilidad» (los
+  dos dan los mismos desembolsos; `bin/sabueso sectors` lo dice con «no suma») y «Salud y estética» mide sólo lo
+  capilar. Electrodomésticos y Hogar comparten además el CIIU 4754: buscar uno trae empresas del otro.
 - **Pasar a una persona** marca «lo retoma <persona>» en la bitácora: desde ahí la conversación sigue en persona, fuera
   de Sabueso. Descartar deja la empresa con su historia; «Sacar» la borra.
 

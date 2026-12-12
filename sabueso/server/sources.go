@@ -185,11 +185,13 @@ func measure(ctx context.Context) *Measured {
 		return m
 	}
 	byIndustry := map[string]map[string]any{}
+	// Sin los espacios de los bordes, de los dos lados: la industria de salud se llama «Salud Capilar » en prod, con un
+	// espacio al final, y si alguien lo corrige el sector no debe quedar en 0 sin avisar (2026-12-12).
 	for _, r := range rows {
-		byIndustry[str(r["industry"])] = r
+		byIndustry[strings.TrimSpace(str(r["industry"]))] = r
 	}
 	for _, s := range sectors {
-		if r, ok := byIndustry[s.Industry]; ok {
+		if r, ok := byIndustry[strings.TrimSpace(s.Industry)]; ok {
 			s.Disbursed, s.AvgAmount, s.Merchants = int(num(r["disbursed"])), num(r["avg_amount"]), int(num(r["merchants"]))
 		}
 		m.Sectors[s.ID] = s

@@ -1,6 +1,7 @@
 // sabueso — encontrar comercios y su contacto para la propuesta, por consola (sabueso/, tarea 136). Habla con la API
 // de la app (:5245): lo que hace acá se ve en la app de Cockpit, y al revés. Si la API no contesta, la levanta con
-// `bin/cockpit ensure sabueso`.
+// `bin/cockpit ensure sabueso`, salvo `list`, que entonces lee sabueso/.data/state.json directo: una lectura no
+// arranca un servidor (que además mide en prod al arrancar).
 package main
 
 import (
@@ -14,6 +15,8 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"slices"
+	"sort"
 	"strings"
 	"time"
 )
@@ -34,8 +37,9 @@ const usage = `bin/sabueso — encontrar comercios que no trabajan con Creditop 
         (gratis, sin Claude). No le escribe a nadie
   bin/sabueso find [--country CO|PE] [--sector S] [--min 5]   los candidatos, sin agregar nada (en CO, segundos;
         en PE, una búsqueda de Claude)
-  bin/sabueso list [--json]          los comercios que se siguen, con su contacto
-  bin/sabueso sectors                los sectores que sabe buscar
+  bin/sabueso list [--json]          los comercios que se siguen, con su contacto. Sin la API arriba, los lee del
+        disco (sabueso/.data/state.json) sin levantar nada
+  bin/sabueso sectors [--json]       los sectores que sabe buscar, con lo que originan en prod (levanta la API)
   bin/sabueso message <nombre|id>    el brief para escribir el mensaje de la primera conversación; con --channel,
         --to y --body (o --body-file -) lo guarda, y --clear lo borra. Lo escribe Claude en la conversación con
         Miguel; la app lo muestra con «Copiar». No le envía nada a nadie
@@ -55,6 +59,15 @@ func run(args []string) int {
 	default:
 		fmt.Fprintf(os.Stderr, "sabueso: no conozco %q (bin/sabueso help)\n", args[0])
 		return 2
+	}
+	asJSON := slices.Contains(args[1:], "--json")
+	if args[0] == "list" && call("GET", "/api/state", nil, nil, 3*time.Second) != nil {
+		// una lectura: sin la API, lo guardado en disco, sin levantar el servidor
+		if err := listFromDisk(asJSON); err != nil {
+			fmt.Fprintln(os.Stderr, "sabueso:", err)
+			return 1
+		}
+		return 0
 	}
 	if err := ensure(); err != nil {
 		fmt.Fprintln(os.Stderr, "sabueso:", err)
@@ -88,9 +101,9 @@ func run(args []string) int {
 	case "find":
 		err = findCmd(args[1:])
 	case "list":
-		err = list(len(args) > 1 && args[1] == "--json")
+		err = list(asJSON)
 	case "sectors":
-		err = sectorsCmd()
+		err = sectorsCmd(asJSON)
 	case "message":
 		err = messageCmd(args[1:])
 	}
@@ -170,8 +183,10 @@ type company struct {
 	People                                                                               *struct {
 		People []struct{ Name, Role, Fit, Profile, Email, Phone, ContactSource string }
 	}
-	Message  *messageT
-	Research *struct {
+	Message *messageT
+	// FitUnknown: leído del disco sin la API, que es la que calcula el encaje (en el archivo queda en 0).
+	FitUnknown bool `json:",omitempty"`
+	Research   *struct {
 		Matched  bool
 		Website  string
 		Summary  string
@@ -411,11 +426,55 @@ func list(asJSON bool) error {
 	if err != nil {
 		return err
 	}
+	return printList(st.Companies, asJSON)
+}
+
+// listFromDisk: `list` sin la API, leyendo el archivo del servidor, con el orden de la API (por nombre). Sin el encaje:
+// lo calcula la API al servir y en el archivo queda en 0 (`FitUnknown`).
+func listFromDisk(asJSON bool) error {
+	root := os.Getenv("MY_TOOLS_ROOT")
+	if root == "" {
+		root, _ = os.Getwd()
+	}
+	path := filepath.Join(root, "sabueso", ".data", "state.json")
+	companies, err := readCompanies(path)
+	if err != nil {
+		return err
+	}
+	if !asJSON {
+		fmt.Fprintf(os.Stderr, "sabueso: la API no está arriba; leído de %s, sin el encaje (lo calcula la API)\n", path)
+	}
+	for i := range companies {
+		companies[i].FitUnknown = true
+	}
+	return printList(companies, asJSON)
+}
+
+func readCompanies(path string) ([]company, error) {
+	b, err := os.ReadFile(path)
+	if os.IsNotExist(err) {
+		return []company{}, nil
+	}
+	if err != nil {
+		return nil, err
+	}
+	var st state
+	if err := json.Unmarshal(b, &st); err != nil {
+		return nil, fmt.Errorf("%s: %w", path, err)
+	}
+	if st.Companies == nil {
+		st.Companies = []company{}
+	}
+	sort.SliceStable(st.Companies, func(i, j int) bool { return st.Companies[i].Name < st.Companies[j].Name })
+	return st.Companies, nil
+}
+
+func printList(companies []company, asJSON bool) error {
 	if asJSON {
-		return json.NewEncoder(os.Stdout).Encode(st.Companies)
+		return json.NewEncoder(os.Stdout).Encode(companies)
 	}
 	n := 0
-	for _, c := range st.Companies {
+	for _, c := range companies {
 		if c.Kind != "merchant" {
 			continue
 		}
@@ -433,19 +492,36 @@ func list(asJSON bool) error {
 				reach = channelName[b.Channel] + " " + b.Value + " (" + fitName[b.Fit] + ")"
 			}
 		}
-		fmt.Printf("%3d  %-44s %4d puntos  %s\n", c.Fit, trim(c.Name, 44), c.Points, reach)
+		fit := fmt.Sprintf("%3d", c.Fit)
+		if c.FitUnknown {
+			fit = "  —"
+		}
+		fmt.Printf("%s  %-44s %4d puntos  %s\n", fit, trim(c.Name, 44), c.Points, reach)
 	}
 	fmt.Printf("\n%d comercios\n", n)
 	return nil
 }
 
-func sectorsCmd() error {
+func sectorsCmd(asJSON bool) error {
 	st, err := load()
 	if err != nil {
 		return err
 	}
+	if asJSON {
+		return json.NewEncoder(os.Stdout).Encode(st.Sectors)
+	}
+	// Lo desembolsado se mide por la industria del comercio en Creditop, y dos sectores pueden compartirla (Motos y
+	// Carros son «Movilidad»): el número es el mismo y no suma, así que se dice.
+	first := map[string]string{}
 	for _, s := range st.Sectors {
-		fmt.Printf("%-12s %-20s %6d desembolsos en 180 días · ticket %s\n", s.ID, s.Name, s.Disbursed, map[string]string{"high": "encaja", "partial": "encaja en parte"}[s.Ticket])
+		ticket := map[string]string{"high": "encaja", "partial": "encaja en parte"}[s.Ticket]
+		shared := ""
+		if prev, ok := first[s.Industry]; ok && s.Industry != "" {
+			shared = fmt.Sprintf(" · la misma industria que %s («%s»): no suma", prev, s.Industry)
+		} else {
+			first[s.Industry] = s.ID
+		}
+		fmt.Printf("%-12s %-20s %6d desembolsos en 180 días · ticket %s%s\n", s.ID, s.Name, s.Disbursed, ticket, shared)
 	}
 	return nil
 }
