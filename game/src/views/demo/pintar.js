@@ -1,4 +1,4 @@
-import {ref} from 'vue';
+import {ref,markRaw} from 'vue';
 // EL MODO PINTAR: DIVISIONES, SELECCIÓN Y EDITOR, fuera de la vista (cortado de DemoView.vue con harness/cortar-bloque.mjs, 2026-11-28).
 // crearPintar(X): X es lo que la vista le presta —cada X.nombre se lee (y, si lleva set, se cambia) al usarlo—; devuelve lo que la vista usa de acá.
 import {trazarDivision,plantaDe,cajasDeDivisiones,paredesDeDivisiones} from '../../engine/divisiones.js';
@@ -157,7 +157,9 @@ async function abrirEditor(){if(!X.seleccion.length||X.editor.value)return;const
   d={id:r.diseno,titulo:'Mural',paredes:ns,borrador:{}};X.murales.mios=[...(X.murales.mios||[]),d];}
  const base=Object.keys(d.borrador||{}).length?d.borrador:X.pintado;
  const C=componerConPaleta(Z,base,X.miPaleta?.());/* (una paleta para todo el mural: la mía más lo que ya tenga —views/demo/obra.js la deja cambiar—) */
- X.editor.value={Z,diseno:d.id,titulo:d.titulo,inicial:C.g,pal:C.pal,paredes:ws.length,estado:'Borrador · reservado 30 min'};X.controls?.unlock();}
+ // (Z e inicial, SIN la reactividad de Vue —2026-12-12, «pintar es muy demorado, se traba»—: el editor es un ref y Vue envolvía el lienzo
+ //  en un proxy; cada píxel de la obra —poner, partirDiseno al guardar— pasaba por él: el guardado congelaba 1,1 s cada vez que se soltaba)
+ X.editor.value={Z:markRaw(Z),diseno:d.id,titulo:d.titulo,inicial:markRaw(C.g),pal:C.pal,paredes:ws.length,estado:'Borrador · reservado 30 min'};X.controls?.unlock();}
 // (EN QUÉ PIEZA CAE UNA PARED —las baldosas, servidor/pieles.mjs; las líneas rojas de la obra—) En cada pared, su lugar en la pieza: el de engine/murales.js lienzoDeDiseno con todas las paredes de su fachada (como servidor/rutas.mjs).
 function enPieza(w){if(w.clase!=='exterior'||w.lote==null)return null;if(typeof w.lote!=='number'||w.plano){const L=lienzoDe(w);return {pieza:String(w.numero),c0:0,f0:0,cols:L.cols,rows:L.rows,mascara:mascaraDe(w)};}
  const fach=X.paredes.filter(x=>x.clase==='exterior'&&x.lote===w.lote&&x.codigo===w.codigo&&!x.plano),pa=lienzoDeDiseno(PM(),fach).partes.find(p=>p.numero===w.numero);return pa?{pieza:'F'+w.lote+'-'+w.codigo,c0:pa.c0,f0:pa.f0,cols:pa.cols,rows:pa.rows,mascara:mascaraDe(w)}:null;}

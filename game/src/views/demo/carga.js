@@ -28,6 +28,7 @@ import {drawWorldStage} from '../../lib/drawPlan.js';
 import {makeCubo,moverCubo,ponerDiseno} from '../../lib/cubo3d.js';
 import {usuarioActual,accionMural} from '../../lib/pinturaGuardada.js';
 import {ALCANCE} from '../../engine/medidas.js';
+import {ciudadDe} from '../../engine/lugares.js';
 
 export function crearCarga(X){
 function load(ready=null){
@@ -131,7 +132,10 @@ makeAvatar();lap('muñeco');
  // (en la ciudad sola se aparece donde dice el plano —engine/aparecer.js—: el sitio del andén con menos gente. Todavía no
  // hay gente de verdad, así que es el más cercano al centro; cuando la haya, se le pasa acá)
  if(!X.PRUEBA){const a=aparecerEn(X.plan,[],{sitios:sitiosDe(X.plan)});if(a.ok)X.world.spawn={...X.world.spawn,x:a.x,z:a.z};}
- Object.assign(X.player,{x:X.world.spawn.x,z:X.world.spawn.z,feet:X.world.groundAt(X.world.spawn.x,X.world.spawn.z),vy:0});
+ // (EL LUGAR DE LA DIRECCIÓN —?x=&y=&z=&r=, router.js—: se aparece ahí, sin la regla del andén. z, los pies —si no, el suelo—; r, el rumbo)
+ const Q=X.route.query,qx=parseFloat(Q.x),qy=parseFloat(Q.y),qz=parseFloat(Q.z),qr=parseFloat(Q.r);let pies=null;
+ if(!X.PRUEBA&&Number.isFinite(qx)&&Number.isFinite(qy)){X.world.spawn={...X.world.spawn,x:qx,z:qy,...(Number.isFinite(qr)?{yaw:qr*Math.PI/180}:{})};if(Number.isFinite(qz))pies=qz;}
+ Object.assign(X.player,{x:X.world.spawn.x,z:X.world.spawn.z,feet:pies??X.world.groundAt(X.world.spawn.x,X.world.spawn.z),vy:0});
  // (?pintables=1: sobre las fachadas cercanas, blanco lo que se pinta y gris lo que no —lib/grafitis3d.js—)
  X.mapaPint?.dispose();X.mapaPint=null;if(X.route.query.pintables!=null){X.mapaPint=createMapaPintable(X.plan,{x:X.player.x,z:X.player.z,radio:+X.route.query.pintables>1?+X.route.query.pintables:90});X.world.group.add(X.mapaPint.group);}
  if(X.PRUEBA){const L=X.plan.lots[0],d=L?.levels?.[0]?.doors?.find(d=>d.street);
@@ -143,8 +147,18 @@ makeAvatar();lap('muñeco');
  // El minimapa: el mundo entero del plano (la isla, el monte con sus carreteras y casas, y la ciudad), el mismo de
  // /generador en la etapa de lotes. mapOff es la esquina de la isla, en casillas (queda negativa: la ciudad no es el origen).
  X.baseMap=document.createElement('canvas');const o=drawWorldStage(X.baseMap,X.plan,{cell:X.MAP_CELL,stage:3,fronts:false});X.mapOff={x:o.x0,y:o.y0};
- X.router.replace({query:{...X.route.query,jugadores:X.team.value,ciudad:X.seed.value}});
+ X.router.replace({query:consulta({jugadores:X.team.value,ciudad:X.seed.value})});
 }
+// (la consulta de la dirección con lo de q: en /colombia/bogota, la semilla y el tamaño sólo si no son los de la ciudad —router.js—)
+function consulta(q){const o={...X.route.query,...q},L=X.route.params.lugar&&ciudadDe(X.route.params.lugar);
+ if(L){if(+o.ciudad===L.semilla)delete o.ciudad;if(+o.jugadores===L.tamano)delete o.jugadores;}return o;}
+// EL LUGAR DEL PERSONAJE EN LA DIRECCIÓN (cada segundo, desde DemoView): x, y —el plano—, z —los pies— y r —el rumbo—. Sólo caminando: en
+// el dron se queda el último —en la obra y en el taller el personaje no se mueve—; y sólo si cambió (medio metro o 5°): replace, sin llenar el historial.
+let ultimoLugar='';
+function escribirLugar(){if(!X.world||X.PRUEBA||X.drone?.value)return;const p=X.player,r=((X.euler.y*180/Math.PI)%360+360)%360;
+ const v={x:+p.x.toFixed(1),y:+p.z.toFixed(1),z:+p.feet.toFixed(1),r:Math.round(r)},Q=X.route.query;
+ if(Q.x!=null&&Math.hypot(v.x-Q.x,v.y-Q.y)<.5&&Math.abs(v.z-Q.z)<.3&&Math.abs(((v.r-Q.r+540)%360)-180)<5)return;
+ const k=JSON.stringify(v);if(k===ultimoLugar)return;ultimoLugar=k;X.router.replace({query:consulta(Object.fromEntries(Object.entries(v).map(([a,b])=>[a,String(b)])))});}
 // Las puertas de las viviendas: la altura de cada una (el piso del apartamento o el de la casa) y las trancadas, que
 // frenan al jugador a esa altura y cuyas hojas no se abren solas. Sólo abre el dueño.
 function trancar(R,conPlano){X.cerraduras=R;
@@ -234,4 +248,4 @@ function caminar(mx,mz){
  const x=X.player.x,z=X.player.z;if(!hit(x+mx,z))X.player.x+=mx;if(!hit(X.player.x,z+mz))X.player.z+=mz;
  if(!ayudaEsquinas||(X.player.x-x)**2+(X.player.z-z)**2>.09*(mx*mx+mz*mz))return;
  for(const a of [.26,.52,.79,1.05,1.31])for(const sg of [1,-1]){const c=Math.cos(a),sn=Math.sin(a)*sg,k=Math.max(.5,c),rx=(mx*c-mz*sn)*k,rz=(mx*sn+mz*c)*k;if(!hit(x+rx,z+rz)){X.player.x=x+rx;X.player.z=z+rz;return;}}}
- return {ponerDuenos,fps,puertaParaE,casaParaE,caminar,enPared,groundHere,alternarPuerta,load,puertasCerca,otherCity,setTeam,get ayudaEsquinas(){return ayudaEsquinas;},set ayudaEsquinas(v){ayudaEsquinas=v;}};}
+ return {escribirLugar,ponerDuenos,fps,puertaParaE,casaParaE,caminar,enPared,groundHere,alternarPuerta,load,puertasCerca,otherCity,setTeam,get ayudaEsquinas(){return ayudaEsquinas;},set ayudaEsquinas(v){ayudaEsquinas=v;}};}

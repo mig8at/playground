@@ -40,7 +40,7 @@ export function crearJugador(p,{base,usuario,carpeta,ancho,alto,lento=0}){
  async function foto(nombre){const f=join(carpeta,`${String(++n).padStart(2,'0')}-${nombre.replace(/[^\p{L}\p{N}]+/gu,'-').replace(/^-|-$/g,'').toLowerCase().slice(0,50)}.png`);writeFileSync(f,Buffer.from(await p.captura(),'base64'));return f;}
  const texto=async sel=>ver(`document.querySelector(${JSON.stringify(sel)})?.innerText?.replace(/\\s+/g,' ').trim()??null`);
  // ENTRAR: la ciudad como la abre una persona (Bogotá), con su nombre; sin el cartel de «Clic para pasear» —el recorrido no bloquea el ratón—
- async function entrar({ciudad='?lugar=bogota'}={}){const url=`${base}/ciudad${ciudad}&usuario=${encodeURIComponent(usuario)}`;await ver(`location.href=${JSON.stringify(url)};1`).catch(()=>{});await espera(500);
+ async function entrar({ciudad=null}={}){/* (sin ciudad, por su nombre como la abre la entrada: /colombia/bogota —src/router.js—) */const url=ciudad?`${base}/ciudad${ciudad}&usuario=${encodeURIComponent(usuario)}`:`${base}/colombia/bogota?usuario=${encodeURIComponent(usuario)}`;await ver(`location.href=${JSON.stringify(url)};1`).catch(()=>{});await espera(500);
   await esperar('window.__demo&&window.__demo.recuadro',{ms:150000,que:'que la ciudad termine de cargar'});await espera(1500);await ver(`document.querySelector('.start')?.style.setProperty('display','none');1`);}
  // IR A: lo único que no se camina —ganchos del juego—: el jugador en (x, z), mirando hacia (hx, hz)
  async function irA({x,z,mira,pies=0,cabeceo=.05}){await ver(`(async()=>{const d=window.__demo;d.player.x=${x};d.player.z=${z};d.player.feet=${pies};await new Promise(r=>setTimeout(r,400));

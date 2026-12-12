@@ -32,7 +32,7 @@ watch([paso,paisId],([p,q])=>router.replace({query:{paso:p,...(p==='ciudad'?{pai
 const planos=ref({});
 const prepararPlanos=()=>precargar(pais.value.ciudades.map(c=>({seed:c.semilla,team:c.tamano,parks:true})),(a,e)=>{planos.value={...planos.value,[a.seed]:e};});
 function elegirPais(p){paisId.value=p.id;paso.value='ciudad';}
-function elegirCiudad(c){router.push({path:'/ciudad',query:{lugar:c.id}});}
+function elegirCiudad(c){router.push({path:`/${pais.value.id}/${c.id}`});}/* (la ciudad por su nombre: /colombia/bogota —router.js—) */
 watch(paso,p=>{if(p==='ciudad')prepararPlanos();if(p==='personaje')leerMio();contarGente();});
 // LA GENTE CONECTADA (2026-12-06, Miguel: «que salga cuántas personas están en el país, luego en la ciudad»): la de cada ciudad, contada en el
 // servidor (los que caminan ahí ahora); la del país, la suma de sus ciudades. Se pregunta al llegar al país o a la ciudad y cada GENTE.cada s.

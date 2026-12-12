@@ -85,7 +85,7 @@ export function lienzoDesplegado(bp,paredes,pintado={},extra=[]){/* (extra: más
 
 // Lo pintado en el lienzo del diseño (g: {cols, rows, d}), partido por pared y listo para guardar: {numero: {h, cols, rows, t}}.
 // Lo que cae fuera de lo pintable no se lleva.
-export function partirDiseno(Z,g,pal=null){/* (pal: la paleta del mural —va con cada pared: engine/grafiti.js aTexto—) */const out={};for(const p of Z.partes){const q=vacio(p.cols,p.rows);for(let f=0;f<p.rows;f++)for(let c=0;c<p.cols;c++){const i=(p.f0+f)*Z.cols+p.c0+c;if(Z.mascara[i])q.d[f*p.cols+c]=g.d[i];}
+export function partirDiseno(Z,g,pal=null){/* (pal: la paleta del mural —va con cada pared: engine/grafiti.js aTexto—) */const out={},C0=Z.cols,M=Z.mascara,G=g.d;for(const p of Z.partes){const q=vacio(p.cols,p.rows),Q=q.d,pc=p.cols,pr=p.rows,pf=p.f0,pk=p.c0;/* (en locales: el lazo corre por cada píxel) */for(let f=0;f<pr;f++){const b=(pf+f)*C0+pk,o=f*pc;for(let c=0;c<pc;c++)if(M[b+c])Q[o+c]=G[b+c];}
   const C=compactar(q,pal);/* (cada pared, sólo con los colores que usa: engine/grafiti.js compactar) */out[p.numero]={h:p.h,cols:p.cols,rows:p.rows,t:aTexto(C.g,C.pal)};}return out;}
 // LA PALETA DEL MURAL (2026-12-10, Miguel: «que cada quien cree su propia paleta»): lo guardado de cada pared, armado en el lienzo, con UNA
 // paleta para todo el mural —la de partida (la mía, o la de los grafitis), más los colores que traigan las paredes y no estén; si ya no caben

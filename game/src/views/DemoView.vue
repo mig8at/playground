@@ -90,7 +90,7 @@ import {crearSalones} from './demo/salones.js';
 const WALK=CIRCULACION.peaton.velocidad.camina,RUN=CIRCULACION.peaton.velocidad.corre,RADIUS=.26,GRAVITY=CIRCULACION.peaton.salto.gravedad,JUMP=CIRCULACION.peaton.salto.velocidad,MAP_CELL=2,STREET_LIGHTS=12;
 const route=useRoute(),router=useRouter();
 // (el lugar elegido en la entrada —engine/lugares.js—: su semilla y su tamaño; ?jugadores= cambia el tamaño en el laboratorio)
-const LUGAR=ciudadDe(route.query.lugar||'bogota');
+const LUGAR=ciudadDe(route.params.lugar||route.query.lugar||'bogota');/* (/colombia/bogota o /ciudad?lugar=bogota —router.js—) */
 const team=ref([...TAMANOS,12,16].includes(+route.query.jugadores)?+route.query.jugadores:LUGAR?.tamano||3);
 // La demo usa los parques repartidos (opción del generador en prueba); ?parques=0 muestra la ciudad de siempre.
 const parks=route.query.parques!=='0';
@@ -136,7 +136,7 @@ let avatar=null,avatarYaw=0;
 const CIUDAD_LIMPIA=true;
 const INERCIA={arranca:14,frena:18};// (1/s: qué tan rápido la velocidad del jugador alcanza a la que piden las teclas)
 const SIN_ANIMAR=typeof matchMedia==='function'&&matchMedia('(prefers-reduced-motion: reduce)').matches;
-const tiempos={};let mapaPint=null,grafitis=null,recuadro=null,paredesCasa=new Map(),seleccion=[],pintado={},murales={disenos:[],reservas:{},mios:[]},yo=usuarioActual(),muralReloj=0,paredes=[],cajasLotes=[],paredFija=null,paredBajo=null,planoVista=null,shadowTick=0,animalKit=null,animals=null,casas=null,viviendas=null,barrios=null,edgePass=null,renderer,composer,bloom,scene,camera,controls,world,island,city,plan=null,streetLights=[],lightClock=0,sky,stars,sun,hemi,frame=0,last=0,baseMap=null,mapOff={x:0,y:0};
+const tiempos={};let relojLugar=0,mapaPint=null,grafitis=null,recuadro=null,paredesCasa=new Map(),seleccion=[],pintado={},murales={disenos:[],reservas:{},mios:[]},yo=usuarioActual(),muralReloj=0,paredes=[],cajasLotes=[],paredFija=null,paredBajo=null,planoVista=null,shadowTick=0,animalKit=null,animals=null,casas=null,viviendas=null,barrios=null,edgePass=null,renderer,composer,bloom,scene,camera,controls,world,island,city,plan=null,streetLights=[],lightClock=0,sky,stars,sun,hemi,frame=0,last=0,baseMap=null,mapOff={x:0,y:0};
 // (esJugador: las puertas no se le abren solas —2026-10-18, Miguel: «que toque abrir y cerrar con E»—; a la gente, sí)
 const keys=new Set(),player={x:0,z:0,feet:0,vy:0,ground:true,bob:0,esJugador:true};
 const euler=new THREE.Euler(0,0,0,'YXZ');
@@ -425,9 +425,10 @@ if(import.meta.env.DEV)window.__demo={get rinde(){return rinde.value;}/* (el ins
  window.addEventListener('keydown',onKey);window.addEventListener('keyup',onKey);window.addEventListener('contextmenu',noMenu);window.addEventListener('blur',onBlur);
  frame=requestAnimationFrame(loop);
  await cuadro();carga.value={parte:1,etapa:'Listo',lista:true};
+ relojLugar=setInterval(()=>CARGA_.escribirLugar(),1000);/* (el lugar del personaje en la dirección: si se recarga, aparece ahí) */
 });
 onBeforeUnmount(()=>{
- cancelAnimationFrame(frame);resize?.disconnect();controls?.unlock();controls?.dispose();
+ cancelAnimationFrame(frame);clearInterval(relojLugar);resize?.disconnect();controls?.unlock();controls?.dispose();
  window.removeEventListener('pointermove',onMove);window.removeEventListener('pointerup',onUp);window.removeEventListener('contextmenu',noMenu);
  document.removeEventListener('pointerlockerror',onLockError);window.removeEventListener('keydown',onKey);window.removeEventListener('keyup',onKey);window.removeEventListener('blur',onBlur);
  world?.dispose();island?.dispose();composer?.dispose();renderer?.dispose();
