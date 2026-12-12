@@ -19,10 +19,34 @@ import (
 	"creditop/my-tools/lib/text"
 )
 
+// usage: la ayuda, por stdout y con 0 (tools/CLAUDE.md §«La ayuda de un CLI no arranca nada»). Sin argumentos NO
+// es la ayuda: `make traps` lo corre pelado y son los dos chequeos.
+const usage = `traps — las trampas del sistema (knowledge/traps/traps.md): ¿el índice está completo y las citas
+archivo:línea siguen apuntando bien en main? Sólo lee (git de los repos); sale 1 si hay algo que arreglar.
+
+  traps              los dos chequeos (make traps)
+  traps -index       sólo el índice, sin tocar los repos (make traps INDEX=1)
+  traps -root DIR    la raíz de my-tools (por defecto, la carpeta actual)
+  traps help         esta ayuda
+
+El detalle de cada cita rota: make citations DOC=knowledge/traps/traps.md
+`
+
 func main() {
+	for _, a := range os.Args[1:] {
+		if a == "help" || a == "-h" || a == "--help" || a == "-help" {
+			fmt.Print(usage)
+			return
+		}
+	}
+	flag.Usage = func() { fmt.Fprint(os.Stderr, usage) } // un flag mal escrito: el uso por stderr y sale 2
 	onlyIndex := flag.Bool("index", false, "sólo el índice, sin tocar los repos")
 	rootFlag := flag.String("root", ".", "raíz de my-tools")
 	flag.Parse()
+	if flag.NArg() > 0 {
+		fmt.Fprintf(os.Stderr, "no conozco «%s» · traps help\n", flag.Arg(0))
+		os.Exit(2)
+	}
 
 	root, err := filepath.Abs(*rootFlag)
 	if err != nil {
