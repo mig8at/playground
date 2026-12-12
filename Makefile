@@ -41,9 +41,7 @@ endef
 # ── DÍA A DÍA ────────────────────────────────────────────────────────────────────────────────────
 .PHONY: flow keyring keyring-ui ui-shot sentinel ecommerce chat cockpit status tablero tasks task-guard cuadrilla-publish sprint worklog task-block task-context-add task-context tablero-db panel
 status: ## @dia ¿está el contexto al día? (resumen, no escribe nada)
-	@$(MAKE) --no-print-directory traps
-	@echo ""
-	@$(MAKE) --no-print-directory knowledge-check
+	@st=0; $(MAKE) --no-print-directory traps || st=1; echo ""; $(MAKE) --no-print-directory knowledge-check || st=1; exit $$st
 
 tablero: ## @dia abre el tablero: las tareas a realizar (:5191)
 	@cd tablero && npm run dev
@@ -111,8 +109,9 @@ task-verify: ## @dia el VEREDICTO de una tarea por spec: corre el comando de cad
 deploys: ## @dia ¿qué se desplegó y a qué ambiente? FAILURES=1 deja SÓLO lo que falló, con el error del log. DAYS=7 · REPO=legacy-backend · JSON=1
 	@cd tablero/server && go run ./cmd/deploys $(if $(DAYS),-days $(DAYS)) $(if $(REPO),-repo $(REPO)) $(if $(FAILURES),-failures) $(if $(JSON),-json)
 
-keyring: ## @dia el llavero: ¿a qué tengo acceso AHORA y cuándo vence? Primero, qué servicios de AWS lee cada perfil; después VPN, bases, Loki, PostHog, servicios, sesiones de asesor y los servicios de fondo de my-tools; sólo lee y nunca muestra un secreto. ONLY=network,aws,databases,logs,events,services,sessions,background · Canon sólo con ONLY=canon · JSON=1 · sale 1 si algo falla
-	@go run ./keyring/server -aws $(if $(JSON),-json)
+keyring_comma := ,
+keyring: ## @dia el llavero: ¿a qué tengo acceso AHORA y cuándo vence? Primero, qué servicios de AWS lee cada perfil; después VPN, bases, Loki, PostHog, servicios, sesiones de asesor y los servicios de fondo de my-tools; sólo lee y nunca muestra un secreto. ONLY=network,aws,databases,logs,events,services,sessions,agent,background (la matriz de AWS, sólo sin ONLY o con aws) · JSON=1 · sale 1 si algo falla y 2 con un grupo que no existe
+	@$(if $(or $(if $(strip $(ONLY)),,all),$(filter aws,$(subst $(keyring_comma), ,$(ONLY)))),go run ./keyring/server -aws $(if $(JSON),-json),true)
 	@go run ./keyring/server $(if $(ONLY),-only "$(ONLY)") $(if $(JSON),-json)
 keyring-ui: ## @dia abre keyring, el llavero, visual (:5182 · API :5183): las mismas filas que `make keyring`, cada grupo apenas contesta
 	@cd keyring && npm run dev
@@ -411,8 +410,8 @@ sentinel-signal: ## @dia Sentinel por consola: UNA señal hora por hora, hoy con
 sentinel-deploy: ## @dia Sentinel por consola: ¿se DAÑÓ algo después de un despliegue a producción? REPO=legacy-backend [VERSION=v0.6.46] [HOURS=2]: las horas de después contra las de antes y contra lo normal de esa franja. JSON=1
 	@bin/sentinel deploy $(REPO) $(VERSION) --hours $(or $(HOURS),2) $(if $(JSON),--json)
 
-office: ## @dia abre Office (:5220), la llamada en papel cortado donde se ven las personas y sus agentes, y su editor de personajes (/editor.html). Servidor sin caché
-	@python3 office/serve.py $(or $(PORT),5220)
+office: ## @dia abre Office (:5218), la llamada en papel cortado donde se ven las personas y sus agentes, y su editor de personajes (/editor.html). Servidor sin caché
+	@python3 office/serve.py $(or $(PORT),5218)
 
 office-character: ## @dia genera un personaje de Office por consola: un JSON con su configuración y sus animaciones, y un SVG animado por gesto (idle, typing, thinking, talking: escucha, teclea, piensa, habla). SPECIES=gato NAME=Miso [OWNER=Miguel] [RANDOM=1 SEED=7] [SET='hat=lana hatColor=#c5381f'] [OUT=dir] [JSON=1]; OPTIONS=1 lista lo que se puede elegir. Queda en office/generated/<nombre>/. Las variables de antes (ESPECIE, NOMBRE, DUENO, AZAR, SEMILLA, SALIDA, OPCIONES) siguen andando
 	@node office/cli/character.mjs $(if $(or $(OPTIONS),$(OPCIONES)),--options) $(if $(or $(SPECIES),$(ESPECIE)),--species $(or $(SPECIES),$(ESPECIE))) $(if $(or $(NAME),$(NOMBRE)),--name '$(or $(NAME),$(NOMBRE))') $(if $(or $(OWNER),$(DUENO)),--owner '$(or $(OWNER),$(DUENO))') $(if $(or $(RANDOM),$(AZAR)),--random) $(if $(or $(SEED),$(SEMILLA)),--seed $(or $(SEED),$(SEMILLA))) $(foreach kv,$(SET),--set '$(kv)') $(if $(or $(OUT),$(SALIDA)),--out $(or $(OUT),$(SALIDA))) $(if $(JSON),--json)
@@ -491,7 +490,7 @@ knowledge-flow-status: ## @dia ¿Knowledge corre de fondo?
 knowledge-flow-uninstall: ## @dia saca Knowledge de fondo (las corridas guardadas se quedan)
 	@MY_TOOLS_ROOT=$(CURDIR) go run ./knowledge-flow/server -uninstall
 
-wally: ## @dia abre Wally (:5228 · API :5229): un chat con Gemini POR LA WEB de AI Studio (bin/aistudio, en tu Chrome con Jarvis y tu cuenta, sin llave de API), eligiendo el modelo. Las conversaciones quedan en wally/.data
+wally: ## @dia abre Wally (:5228 · API :5229): un chat con agentes. Contesta CLAUDE por defecto (el Bedrock de Creditop, por el puente de canon); Gemini por la web de AI Studio (en tu Chrome con Jarvis) es opcional. Por consola: bin/wally. Las conversaciones quedan en wally/.data
 	@cd wally && npm run dev
 
 correo: ## @dia abre Correo (:5224 · API :5225): los correos de los remitentes que seguís en Gmail (Shopify, VTEX…), con aviso de macOS cuando llega uno nuevo. SÓLO LECTURA (la sesión de `bin/pg gmail login`). ONCE=1 hace una lectura por consola y sale
@@ -995,9 +994,9 @@ confluence: ## @har el POR QUÉ del negocio, que el código no tiene (sólo lect
 
 knowledge-map: ## @dia los temas de conocimiento LOCAL, editable y versionado en knowledge/. Sin red [JSON=1]
 	@go run ./cmd/knowledge map $(if $(JSON),--json)
-knowledge-search: ## @dia buscar en el conocimiento LOCAL, por significado (las preguntas) y por palabras (lo que parece código). Q='monto listado' [JSON=1]
+knowledge-search: ## @dia buscar en el conocimiento LOCAL, por significado (las preguntas) y por palabras (lo que parece código). Q='monto listado' [LIMIT=10, 0: todas] [JSON=1]
 	@test -n "$(Q)" || { echo "falta Q='<consulta>'"; exit 2; }
-	@go run ./cmd/knowledge search $(if $(JSON),--json) '$(Q)'
+	@go run ./cmd/knowledge search $(if $(JSON),--json) $(if $(LIMIT),--limit $(LIMIT)) '$(Q)'
 knowledge-read: ## @dia leer un tema o sección local. ID='lender-listing[#ancla]' [JSON=1]
 	@test -n "$(ID)" || { echo "falta ID='<tema[#ancla]>'"; exit 2; }
 	@go run ./cmd/knowledge read $(if $(JSON),--json) '$(ID)'
@@ -1010,8 +1009,8 @@ go-fmt: ## @dia ¿qué archivos Go del repo están sin gofmt? Sale 1 si hay. FIX
 	echo "$$files" | sed 's/^/  ✗ sin gofmt: /'; echo "  → make go-fmt FIX=1"; exit 1
 wally-rust: ## @dia construye la imagen de Docker donde los agentes de Wally compilan y corren Rust, con sus bibliotecas fijas ya compiladas (después todo corre sin red). Tarda unos minutos; hace falta Docker abierto
 	@docker build -t wally-rust wally/rust
-knowledge-check: ## @dia contrastar fuentes con el main de los clones sólo-main (main_clones, en ~/Desktop/CREDITOP/main-clones). Sin fetch; un cambio o fuente ilegible sale 1 [FETCH=1 trae main a esos clones antes, sin tocar los de trabajo] [JSON=1]
-	@$(if $(FETCH),go run ./cmd/knowledge fetch &&) go run ./cmd/knowledge check $(if $(JSON),--json)
+knowledge-check: ## @dia contrastar fuentes con el main de los clones sólo-main (main_clones, en ~/Desktop/CREDITOP/main-clones). Sin fetch; muestra lo que cambió y un resumen con la fecha de main por repo; un cambio o fuente ilegible sale 1 [FETCH=1 trae main a esos clones antes, sin tocar los de trabajo] [V=1 también las fuentes sin cambios] [JSON=1, todas]
+	@$(if $(FETCH),go run ./cmd/knowledge fetch &&) go run ./cmd/knowledge check $(if $(JSON),--json) $(if $(V),-v)
 knowledge-index: ## @dia ¿CREDITOP.md (el índice de knowledge/ por paso del recorrido) sigue al día? Comprueba que cada tema#ancla exista y lista los temas que no nombra. Sale 1 con un enlace roto
 	@python3 tools/knowledge-index/check.py
 knowledge-drift: ## @dia poner knowledge/ al día contra main con el método jerárquico, de lo barato a lo caro. STEP=paquete|codigo|final|aplicar|calibrate (la deriva por símbolo contra las corridas de Knowledge) · [GROUPS=8]. Los pasos de modelo arman paquetes + instrucciones (prompts/): tools/knowledge-drift/CLAUDE.md
