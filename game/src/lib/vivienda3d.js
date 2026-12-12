@@ -257,10 +257,11 @@ export function createHouses(items,{kit=null,shadows=true}={}){
  let trancadaFn=null;
  function updateDoors(dt,people){
   // (2026-10-18, Miguel: «que toque abrir y cerrar con E»: al jugador —p.esJugador— no se le abren solas; d.mano, la abrió él)
-  for(const d of doors){if(d.fija)continue;const want=!(trancadaFn&&trancadaFn(d.cx,d.cz,d.cy))&&(d.mano||people.some(p=>!p.esJugador&&(p.x-d.cx)**2+(p.z-d.cz)**2<3.2&&Math.abs((p.feet??p.y??d.cy)-d.cy)<2))?1:0;if(d.a===want||!d.meshes)continue;
+  // (primero si alguien la abre, y sólo entonces si está trancada —lo caro—: preguntarlo por cada puerta en cada cuadro costaba ~1 ms)
+  for(const d of doors){if(d.fija)continue;const want=(d.mano||people.some(p=>!p.esJugador&&(p.x-d.cx)**2+(p.z-d.cz)**2<3.2&&Math.abs((p.feet??p.y??d.cy)-d.cy)<2))&&!(trancadaFn&&trancadaFn(d.cx,d.cz,d.cy))?1:0;if(d.a===want||!d.meshes)continue;
    d.a=want>d.a?Math.min(1,d.a+dt*3):Math.max(0,d.a-dt*2);const M=d.quitada?ZERO:leafM(d);for(const im of d.meshes){im.setMatrixAt(d.i,M);im.instanceMatrix.needsUpdate=true;}}
   // (el portón del garaje de una casa trancada tampoco: si no, se entraba por ahí)
-  garages.forEach((g,i)=>{const want=!(trancadaFn&&doors.some(d=>d.h===g.h&&!d.o.inner&&trancadaFn(d.cx,d.cz,d.cy)))&&(g.mano||people.some(p=>!p.esJugador&&(p.x-g.cx)**2+(p.z-g.cz)**2<9))?1:0;if(g.a===want)return;g.a=want>g.a?Math.min(1,g.a+dt*1.2):Math.max(0,g.a-dt*1.2);gIm.setMatrixAt(i,g.quitada?ZERO:garageM(g));gIm.instanceMatrix.needsUpdate=true;});}
+  garages.forEach((g,i)=>{const want=(g.mano||people.some(p=>!p.esJugador&&(p.x-g.cx)**2+(p.z-g.cz)**2<9))&&!(trancadaFn&&doors.some(d=>d.h===g.h&&!d.o.inner&&trancadaFn(d.cx,d.cz,d.cy)))?1:0;if(g.a===want)return;g.a=want>g.a?Math.min(1,g.a+dt*1.2):Math.max(0,g.a-dt*1.2);gIm.setMatrixAt(i,g.quitada?ZERO:garageM(g));gIm.instanceMatrix.needsUpdate=true;});}
  // El portón del garaje cerrado estorba (abierto, no).
  const collideAll=(x,z,r=.3,hard=true,feet=0)=>collide(x,z,r,hard,feet)||garages.some(g=>{if(g.a>.6)return false;const dx=x-g.cx,dz=z-g.cz;return dx*dx+dz*dz<(g.o.w/2+r)**2&&(()=>{const [lx,lz]=local(g.h,x,z),[gx,gz]=local(g.h,g.cx,g.cz);return Math.abs(lz-gz)<.25+r&&Math.abs(lx-gx)<g.o.w/2;})();});
  const world=(h,p)=>({x:h.x+p.x*h.c+p.z*h.s,y:h.y+p.y,z:h.z-p.x*h.s+p.z*h.c,porch:!!p.porch});

@@ -14,6 +14,13 @@ import {planoDe,leerPlanesCasas,guardarPlanesCasas} from './mapasGuardados.js';
 export const precarga={estado:{}};
 const hechas=new Map();
 const libre=()=>new Promise(r=>(window.requestIdleCallback||(f=>setTimeout(f,16)))(()=>r(),{timeout:500}));
+// (QUIETA —2026-12-12—: cada paso de la ciudad congela la pantalla de 30 a 700 ms; no se arranca uno mientras la persona está haciendo algo
+//  —arrastrando para girar el personaje, tecleando su nombre, con la rueda—, sino cuando lleva QUIETA ms sin hacerlo. Pasar el ratón por
+//  encima no cuenta. Si entra a la ciudad antes, lo que falta se arma allá de seguido —tomarArmado—)
+const QUIETA=700;let ultimo=-1e9;
+if(typeof window!=='undefined'){const toca=()=>{ultimo=performance.now();};for(const t of ['pointerdown','keydown','wheel','touchmove'])window.addEventListener(t,toca,{passive:true,capture:true});
+ window.addEventListener('pointermove',e=>{if(e.buttons)toca();},{passive:true,capture:true});}
+async function quieta(){for(;;){const f=QUIETA-(performance.now()-ultimo);if(f<=0)return libre();await new Promise(r=>setTimeout(r,f));}}
 const claveDe=a=>`${a.seed}|${a.team}|${a.parks}`;
 // (LO ARMADO —views/demo/armado.js—: el plano entregado de la ciudad, el armador a medias y lo que va armando. Uno solo: el de la última ciudad
 // que se preparó)
@@ -35,7 +42,7 @@ export function precargarCiudad(c,{parks=true}={}){if(!c)return null;const a={se
   const [buildings,downtown,[plants,nature,furniture,office,nature2,casa2,tienda]=[]]=await modelos;
   const plan=A.entregado(r.plano),M={buildings,downtown,plants,nature,nature2,furniture,office:A.juntarOficina(office,casa2,tienda),casa2,tienda};
   armado={clave:k,plan,r:{...r,plano:plan},g:A.armarCiudad(plan,M),P:null,tomado:false,pasos:{}};const Y=armado;
-  for(;;){await libre();if(Y.tomado||armado!==Y)break;const t=performance.now(),x=Y.g.next();if(x.done){Y.P=x.value;break;}Y.pasos[x.value]=Math.round(performance.now()-t);}
+  for(;;){await quieta();if(Y.tomado||armado!==Y)break;const t=performance.now(),x=Y.g.next();if(x.done){Y.P=x.value;break;}Y.pasos[x.value]=Math.round(performance.now()-t);}
   E.pasos=Y.pasos;marca(Y.tomado?'tomadoAMedias':'armada');
   // (los planos de las casas que la ciudad todavía pide aparte —engine/casas-muros.js, con la casa entregada—, de a poco, y todos guardados)
   const cs=(plan.isla?.casas||[]).filter(x=>x.spec);let n=0;
