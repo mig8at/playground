@@ -124,7 +124,7 @@ function widgetScript(auto: boolean): string {
 /** Engancha el widget simulado en un contexto del navegador. No hace nada fuera de local.
  *  `auto`: paga solo, sin esperar el clic — para el caminador sin ventana, donde no hay quién apriete. */
 export async function installWompiWidget(context: BrowserContext, opts: { auto?: boolean } = {}): Promise<void> {
-    if ((process.env.E2E_TARGET || 'dev').toLowerCase() !== 'local') return;
+    if ((process.env.E2E_TARGET || 'local').toLowerCase() !== 'local') return;
     if (process.env.E2E_WOMPI_WIDGET === '0') return;
     await context.exposeBinding('__harnessWompiPay', (_source, p: WidgetPayment) => payInMock(p));
     await context.route(WIDGET_SRC, (route) =>

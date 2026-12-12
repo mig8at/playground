@@ -21,7 +21,7 @@ export type ProfileChange = { id: number; lender: number; perfil: string; before
 export type ProfileSnap = { cambios: ProfileChange[]; file: string };
 
 export async function applyProfiles(list: Array<{ lender: number; perfil: string; activo: boolean }>): Promise<ProfileSnap> {
-    const target = process.env.E2E_TARGET || 'dev';
+    const target = process.env.E2E_TARGET || 'local';
     if (target !== 'local' || !isLocalDb())
         throw new Error(`preparar: sólo en local (el target es ${target}); en la base compartida un perfil apagado lo ven todos`);
     const col = await one(`SELECT 1 AS x FROM information_schema.columns WHERE table_schema = DATABASE()
@@ -56,7 +56,7 @@ async function write(changes: ProfileChange[], kind: string): Promise<ProfileSna
 
 /** La aprobación manual de una entidad (`lender_requirements.manual_approval`), con las mismas guardas. */
 export async function applyManualApproval(list: Array<{ lender: number; activo: boolean }>): Promise<ProfileSnap> {
-    const target = process.env.E2E_TARGET || 'dev';
+    const target = process.env.E2E_TARGET || 'local';
     if (target !== 'local' || !isLocalDb())
         throw new Error(`preparar: sólo en local (el target es ${target}); en la base compartida la entidad la ven todos`);
     const changes: ProfileChange[] = [];

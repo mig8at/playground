@@ -12,7 +12,7 @@
  * NO IMPORTA una copia de los esquemas: importa los del monorepo. Una copia se desincroniza y entonces el
  * chequeo miente, que es peor que no tenerlo.
  *
- * USO:  npx tsx dev/bancolombia-contract.ts            (levantá antes el mock: bin/mock-bancolombia start)
+ * USO:  node dev/bancolombia-contract.ts               (o make harness-contract; levantá antes el mock: bin/mock-bancolombia start)
  *   env: MOCK_BC_URL (http://localhost:8104) · CFE_FRONT_PATH (ruta del frontend-monorepo)
  * Sale 1 si algún contrato falla, y dice el campo exacto.
  *

@@ -241,3 +241,5 @@ enrollment reenroll relock revalidate lbone
 unpublished refusal rollup lref rref deletable scrollback ptmx addon displaced refit mytools httpsurl
 # marketplace, wa-templates, pdf-studio (LibreOffice) y knowledge-flow
 annuity scrape humanize carousel libre docx undecided reapplies parselist
+# jarvis: las grabaciones cuyos cuadros se pueden borrar (recordings prune-frames)
+prunable

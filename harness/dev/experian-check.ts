@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // experian-check — ¿la solicitud OMITIÓ la consulta a Experian, y se puede afirmar?
 //
-//   node dev/experian-check.ts [<uReqId>]     (sin id: la última solicitud creada)
+//   E2E_TARGET=<ambiente> node dev/experian-check.ts [<uReqId>]     (sin id: la última solicitud creada; sin E2E_TARGET, local)
 //
 // Existe porque "no hay fila nueva de buró" NO prueba la omisión: hay tres cosas distintas que
 // producen ese mismo silencio, y hay que descartar dos antes de creerle a la tercera.

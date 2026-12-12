@@ -1,11 +1,13 @@
 #!/usr/bin/env bash
-# asesor — demo del wizard de originaciones contra DEV. Solo 4 comandos (sin flags):
+# advisor — demo del wizard de originaciones contra el ambiente de CFE_TARGET (sin él, LOCAL). Solo 4 comandos (sin flags):
 #   bin/advisor <merchant>           → login de ASESOR (Cognito real) y queda en MONTO; manejás vos a mano.
 #   bin/advisor <merchant> auto      → GUIADO: siembra cada pantalla, vos das "Continuar"; en /lenders elegís
 #                                     el lender y el demo sigue (CreditopX abre 2ª ventana B; aggregator/redirect, 1).
 #   bin/ecommerce <merchant> [auto] → idem, pero ENTRA POR EL CHECKOUT de la tienda mock (no login de asesor).
 # Lee .flows.json (merchants.<m>.branch_hash) y la identidad de connectors (login del asesor). El wizard
-# local (Vite) apunta a DEV; se reusa si está arriba (se reinicia solo si apuntaba a otro backend).
+# local (Vite) apunta al backend del target; se reusa si está arriba (se reinicia solo si apuntaba a otro backend).
+# Otro ambiente se pide: `CFE_TARGET=dev|qa|staging` (el panel lo pasa siempre). Fuera de local ESCRIBE en la base
+# compartida (el scrub del teléfono BORRA usuarios y solicitudes), y para eso pide el permiso de quien llama (abajo).
 set -euo pipefail
 
 E2E="${CFE_E2E:-$HOME/Desktop/CREDITOP/my-tools/harness}"
@@ -21,7 +23,7 @@ case "${CFE_FRONT:-}" in
 esac
 WIZARD="$FRONT/apps/loan-request-wizard"
 FLOWS="$E2E/harness.json"   # el registro de comercios (`pkg/flows.ts`); sin él, `.flows.json` de antes
-TARGET="${CFE_TARGET:-dev}"   # dev por default; CFE_TARGET=local prueba el stack local (sail) sin commitear a dev
+TARGET="${CFE_TARGET:-local}"   # local por default (desde el 2026-12-12; antes dev): otro ambiente se pide con CFE_TARGET
 
 # Lee una clave por la CADENA de env del target (process.env > .env.<target> > env/<target>.env > heredado).
 # Reemplaza a los `grep '^CLAVE=' .env.$TARGET`: desde la partición, los HECHOS del entorno (API, BD) viven
@@ -90,6 +92,22 @@ PREBOOT=0; [ "${2:-}" = "preboot" ] && PREBOOT=1
 # el comercio va PRIMERO: `auto` solo es el 2º arg. `bin/ecommerce auto` (sin comercio) es un error típico.
 [ "$MERCHANT" = "auto" ] && { echo "✗ el comercio va PRIMERO. Ej: bin/advisor pullman auto · bin/ecommerce pullman auto"; exit 1; }
 [ -n "${2:-}" ] && [ "${2:-}" != "auto" ] && [ "${2:-}" != "preboot" ] && { echo "✗ 2º arg inválido: '${2}'. Usá: bin/advisor <comercio> [auto [success|rejected|pending] | preboot]"; exit 1; }
+# ── EL PERMISO PARA ESCRIBIR FUERA DE LOCAL: lo trae quien llama, no este script ─────────────────────────────
+# La corrida escribe en la base del target: el scrub del teléfono de bypass (`dbops scrubphone`), que fuera de local
+# BORRA —no archiva— los usuarios cliente del teléfono y sus `user_requests`, con FOREIGN_KEY_CHECKS=0, y a veces el
+# `assign` del asesor. Ninguna de las dos tiene un permiso angosto (`PERMISOS_ANGOSTOS` en `pkg/db.ts`): el borrado va
+# por varias tablas en una conexión, no sentencia por sentencia. Hasta el 2026-12-12 este script se ponía
+# `I_KNOW_THIS_TOUCHES_SHARED_DEV=1` a sí mismo en esas dos llamadas, o sea que cualquier `CFE_TARGET=qa bin/advisor …`
+# borraba en la compartida sin que nadie lo hubiera pedido. Ahora el permiso tiene que venir del entorno de quien
+# llama: el panel lo pasa cuando Miguel elige un ambiente remoto (`envFor` en `panel/server.ts`); por terminal, se
+# exporta a mano. En local no hace falta nada. `preboot` no toca la base, así que tampoco lo pide.
+if [ "$PREBOOT" != 1 ] && [ "$TARGET" != "local" ] && [ "${I_KNOW_THIS_TOUCHES_SHARED_DEV:-}" != "1" ]; then
+  echo "✗ '$TARGET' es la base COMPARTIDA y esta corrida escribe ahí: el scrub del teléfono de prueba BORRA sus usuarios y solicitudes."
+  echo "  Si es lo que querés, exportá el permiso vos:  I_KNOW_THIS_TOUCHES_SHARED_DEV=1 CFE_TARGET=$TARGET $0 ${*:-<comercio>}"
+  echo "  Si no, corré contra local (sin CFE_TARGET), o usá el panel, que lo pide al elegir el ambiente."
+  exit 2
+fi
+
 # 3er posicional (SOLO con `auto`): cómo RESUELVE el crédito → success (default) | rejected | pending.
 RESULT="${3:-success}"
 case "$RESULT" in success|rejected|pending) ;; *) echo "✗ status inválido: '$RESULT'. Usá: success | rejected | pending"; exit 1;; esac
@@ -203,7 +221,7 @@ fi
 if [ -z "$HASH" ]; then
   log "comercio '$MERCHANT' no está en harness.json — lo resuelvo en $TARGET y lo anoto"
   HASH="$(node bin/dbops.ts list "$MERCHANT" 2>/dev/null | json_pick '[0].hash')"
-  [ -n "$HASH" ] || { echo "✗ no pude resolver '$MERCHANT' en dev (probá: node bin/dbops.ts list $MERCHANT)"; exit 1; }
+  [ -n "$HASH" ] || { echo "✗ no pude resolver '$MERCHANT' en $TARGET (probá: E2E_TARGET=$TARGET node bin/dbops.ts list $MERCHANT)"; exit 1; }
   node bin/flows.ts set "$MERCHANT" "$TARGET" "$HASH" >/dev/null   # en la base de ESTE ambiente
   echo "  ✓ $MERCHANT → $HASH (anotado en harness.json)"
 fi
@@ -251,7 +269,8 @@ else
     ok "load-permiso" "ya en '$MERCHANT' ($HASH) — sin write"
   else
     # query = SUB (cognito_id): el assign matchea/crea la fila users por cognito_id (el email puede diferir).
-    I_KNOW_THIS_TOUCHES_SHARED_DEV=1 node bin/dbops.ts assign "$SUB" "$MERCHANT" "$HASH" "$SUB" >/dev/null \
+    # Sin permiso puesto acá: lo trae quien llama (el chequeo de arriba ya frenó la corrida remota que no lo trae).
+    node bin/dbops.ts assign "$SUB" "$MERCHANT" "$HASH" "$SUB" >/dev/null \
       || { echo "✗ falló el assign (corré: node bin/dbops.ts assign $SUB $MERCHANT $HASH $SUB)"; exit 1; }
     ok "load-permiso" "asignado → '$MERCHANT' ($HASH) [antes: ${CUR:-ninguno}]"
     # Al cambiar la asignación, cerrar la única sesión obliga al siguiente login a leer la sucursal nueva.
@@ -284,7 +303,15 @@ else
 # ⚠ UNA sola llamada, y de ahí se sacan los dos datos. La primera versión de esto llamaba a
 # `scrubphone` dos veces —una por campo—: un borrado duplicado, y encima la segunda no encontraba
 # nada porque la primera ya había borrado, así que el dato que venía a mostrar salía vacío.
-SCRUB="$(I_KNOW_THIS_TOUCHES_SHARED_DEV=1 node bin/dbops.ts scrubphone "$BYPASS_PHONE" 2>/dev/null)"
+# Sin permiso puesto acá: lo trae quien llama (ver «EL PERMISO» arriba). Y si el scrub falla, se corta: antes el error
+# se iba a /dev/null y la línea decía «0 borrado(s)», o sea que una guarda que frenaba el borrado se leía como «no
+# había nada que borrar» y la corrida seguía con el cliente viejo puesto.
+SCRUB_ERR="${TMPDIR:-/tmp}/advisor-scrub.$$.err"
+if ! SCRUB="$(node bin/dbops.ts scrubphone "$BYPASS_PHONE" 2>"$SCRUB_ERR")"; then
+  echo "✗ falló el scrub del teléfono $BYPASS_PHONE en $TARGET:"; head -8 "$SCRUB_ERR" | sed 's/^/    /'
+  rm -f "$SCRUB_ERR"; exit 1
+fi
+rm -f "$SCRUB_ERR"
 DEL="$(printf '%s' "$SCRUB" | json_pick '.users_deleted')"
 ARCH="$(printf '%s' "$SCRUB" | json_pick '.users_archived')"
 # Los FORMATOS en que estaba guardado el teléfono. Se muestran porque un formato inesperado es lo que

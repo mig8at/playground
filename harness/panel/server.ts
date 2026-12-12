@@ -563,11 +563,15 @@ function caseAutofill(o: any = {}, target = 'local'): AutofillData {
  * (rt=0 `completed`, rt=1 `fulfilled`). Fijo a local: el receptor es el monolito viejo de esta máquina.
  */
 async function fireEntityWebhook(uReq: number, lender: number, stateValue: string): Promise<{ ok: boolean; detalle: string; familia?: string; confirmation?: { title: string; message: string; buttonText: string } }> {
-    // ⚠ EL TARGET SE FIJA A `local` A MANO, Y NO ES DEFENSIVO: `pkg/db.ts` toma `E2E_TARGET` y su
-    // default es **dev** (harness/CLAUDE.md lo advierte para `bin/dbops.ts`, y acá pasa igual). Sin
-    // esto el módulo buscaba la transacción de la entidad en la base de DEV, no la encontraba y
-    // respondía «sin transacción: el webhook no tendría a qué apuntar».
+    // ⚠ VA CONTRA LA BASE LOCAL, Y LA BASE LA DECIDE `pkg/env.ts` UNA SOLA VEZ, AL IMPORTARSE (F-187). Este proceso ya
+    // la importó al arrancar (por `pkg/config.ts`, arriba de todo), así que fijar `E2E_TARGET` acá NO cambia la base
+    // del módulo: lo que la hace local es que el panel arranca sin `E2E_TARGET` y el default de la librería es `local`
+    // (desde el 2026-12-12; antes `dev`, y el webhook buscaba la transacción de la entidad en la base de DEV, no la
+    // encontraba y respondía «sin transacción: el webhook no tendría a qué apuntar»). Si el panel arrancó con otro
+    // ambiente, se dice en vez de preguntarle a la base equivocada.
     process.env.E2E_TARGET = 'local';
+    const { TARGET: dbTarget } = await import('../pkg/env.ts');
+    if (dbTarget !== 'local') return { ok: false, detalle: `el panel arrancó con E2E_TARGET=${dbTarget} y este webhook va contra la base local: reiniciá el panel sin E2E_TARGET` };
     const { webhookFamily, integrationWebhook, webhookSelfManager, meddipayWebhook } = await import('../pkg/entity-webhook.ts');
     const fam = await webhookFamily(lender);
     if (!fam) return { ok: false, detalle: 'esta entidad no recibe webhook: es redirección pura o su familia no está cubierta (F-170)' };
@@ -2257,13 +2261,10 @@ const server = createServer(async (req, res) => {
         const lender = Number(body.lender || 0);
         const stateValue = String(body.estado || '');
         if (!uReq || !lender || !stateValue) return json(res, 400, { error: 'faltan uReq, lender o estado' });
-        // ⚠ EL TARGET SE FIJA A `local` A MANO, Y NO ES DEFENSIVO: `pkg/db.ts` toma `E2E_TARGET` y su
-        // default es **dev** (harness/CLAUDE.md lo advierte para `bin/dbops.ts`, y acá pasa igual). Sin
-        // esto el módulo buscaba la transacción de la entidad en la base de DEV, no la encontraba y
-        // respondía «sin transacción: el webhook no tendría a qué apuntar» — un mensaje que suena a que
-        // la corrida quedó mal armada cuando lo que estaba mal era la base a la que se preguntó.
-        // Y va fijo, no configurable: el receptor del webhook es el monolito viejo en localhost, así
-        // que este botón sólo tiene sentido contra local.
+        // ⚠ VA CONTRA LOCAL, fijo y no configurable: el receptor del webhook es el monolito viejo en localhost, así
+        // que este botón sólo tiene sentido contra local. Cómo se asegura la base local (y por qué fijar `E2E_TARGET`
+        // en el proceso no alcanza, F-187): `fireEntityWebhook`. Antes del 2026-12-12 preguntaba a la base de DEV y
+        // respondía «sin transacción: el webhook no tendría a qué apuntar», que suena a corrida mal armada.
         return json(res, 200, await fireEntityWebhook(uReq, lender, stateValue));
     }
 

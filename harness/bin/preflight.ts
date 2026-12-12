@@ -239,7 +239,7 @@ if (isCLI) {
             console.log(`  ${mark} ${c.id.padEnd(22)} ${c.endpoint} · ${c.detail}${c.required ? '' : ' (opcional)'}`);
             if (c.state !== 'ok') console.log(`      ${c.fix}`);
         }
-        console.log('  Un diagnóstico correcto no demuestra que el flujo cierre. Para config/login del wizard: harness-wizard CHECK=1.');
+        console.log('  Un diagnóstico correcto no demuestra que el flujo cierre. Para config/login del wizard: make harness-wizard TARGET=<ambiente> (sólo diagnostica; FIX=1 lo reinicia).');
     }
     if (!ok) process.exit(1);
     console.log(`\n  ✓ configuración coherente para '${TARGET}', y nadie resuelve el ambiente por fuera de la cadena\n`);

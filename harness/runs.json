@@ -1,5 +1,5 @@
 {
-  "$comment": "Corridas con nombre (pkg/runs.ts): un comercio de harness.json, su canal, la entidad y el caso. `make harness-run RUN=<clave> [TARGET=…]` la corre sola con video; en el panel, la vista «Corridas» la deja armada y se avanza tocando Continuar. Una entra acá cuando ya cerró con esas perillas (`measured`).",
+  "$comment": "Corridas con nombre (pkg/runs.ts): un comercio de harness.json, su canal, la entidad y el caso. `make harness-run RUN=<clave> TARGET=…` la corre sola con video; en el panel, la vista «Corridas» la deja armada y se avanza tocando Continuar. Una entra acá cuando ya cerró con esas perillas (`measured`).",
   "runs": {
     "finandina": {
       "name": "Finandina",

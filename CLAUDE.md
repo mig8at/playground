@@ -190,7 +190,7 @@ Elegí **el más chico que conteste la pregunta**. Subir de ambiente agrega ries
 
 | | qué es | regla |
 |---|---|---|
-| `local` | tuyo, Docker | ⚠ **`E2E_TARGET` por defecto es `dev`, NO `local`**: omitirlo pega contra el dev compartido |
+| `local` | tuyo, Docker | **`E2E_TARGET` por defecto es `local`** (desde el 2026-12-12; antes `dev`): otro ambiente se pide con `TARGET=` o `E2E_TARGET=` |
 | `dev` | rama `develop`, **compartido con el equipo** | leer libre; **escribir** pide `I_KNOW_THIS_TOUCHES_SHARED_DEV` a mano (F-53) |
 | `staging` | rama `staging`, backend propio | **comparte la BD con `dev`**. Su `APP_ENV` está en disputa: no des por apagado nada ahí (`harness/CLAUDE.md`) |
 | `prod` | lo real | **SOLO LECTURA**, con una sola excepción: el flujo PÚBLICO de `harness/dev/prod-run.ts`, que corre una persona (OTP por SMS) con una cédula de `PROD_ALLOWED_DOCS` en una sucursal de prueba sin entidades ni Experian, y no pasa del formulario de perfil. Nada escribe en la base por fuera de la app |
@@ -312,8 +312,8 @@ de una tarea (sus citas a canon pasaron a knowledge el 2026-11-18). De una tarea
 
 - Hay una **copia local de la BD** en Docker: contenedor `legacy-backend-mysql-1`, schema `creditop`.
   Usala para verificar contra datos reales en vez de suponer.
-- ⚠ **`E2E_TARGET` por defecto es `dev`** (`harness/pkg/db.ts`). Para local, exportalo:
-  `E2E_TARGET=local`. Y un `||=` de esa variable **no gana a un import estático** que ya resolvió el
+- **`E2E_TARGET` por defecto es `local`** (`harness/pkg/env.ts`, desde el 2026-12-12; antes `dev`). Para otro ambiente,
+  `E2E_TARGET=dev|qa|staging` (o `TARGET=` en `make`). Y un `||=` de esa variable **no gana a un import estático** que ya resolvió el
   target (F-187).
 - El harness del wizard se maneja desde el **panel**: la app Harness de Cockpit, o `make panel` (:5195).
 

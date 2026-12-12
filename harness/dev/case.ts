@@ -1931,7 +1931,7 @@ async function exhaustedProfiles(cases: Case[]): Promise<string[]> {
             AND COALESCE(c.period_loan_limit, c.loan_limit) > 0
             AND c.already_used_loan >= COALESCE(c.period_loan_limit, c.loan_limit)`, ids).catch(() => []);
     if (!rows.length) return [];
-    const fix = (process.env.E2E_TARGET || 'dev').toLowerCase() === 'local' ? ' En local: make harness-quota-reset TARGET=local APPLY=1.' : '';
+    const fix = (process.env.E2E_TARGET || 'local').toLowerCase() === 'local' ? ' En local: make harness-quota-reset TARGET=local APPLY=1.' : '';
     return [`perfiles CreditopX AGOTADOS en este ambiente: su cupo dará profile_quota_exhausted por el estado de la base, no por el caso.${fix}\n      `
         + rows.map((r) => `${r.lender} · ${r.perfil}: $${Number(r.usado).toLocaleString('es-CO')} de $${Number(r.tope).toLocaleString('es-CO')}`).join('\n      ')];
 }
@@ -2194,7 +2194,7 @@ async function main(): Promise<number> {
                         ...await verifyEndpoints(res), ...await verifyTerm(res), ...await verifyImei(res), ...await verifyStoredName(res)];
     REPORT = {
         formato: 'harness.case/v1',
-        target: process.env.E2E_TARGET || 'dev',
+        target: process.env.E2E_TARGET || 'local',
         suite: arg('suite') || null,
         ok: deviations.length === 0 && badList === 0,
         casos: res.map((r) => ({
@@ -2289,7 +2289,7 @@ const code = restored ? mainCode : Math.max(mainCode, 1);
 await (async () => {
     const { appendCases, repoRef, repoPath } = await import('../pkg/failure-log.ts');
     const rep = REPORT as any;
-    const target = process.env.E2E_TARGET || 'dev';
+    const target = process.env.E2E_TARGET || 'local';
     const suite = arg('suite') ? String(arg('suite')).split('/').pop()! : null;
     const { cmdMake } = await import('../pkg/annotation.ts');
     const command = suite
@@ -2315,7 +2315,7 @@ await (async () => {
 await close().catch(() => {});
 if (JSON_OUT) {
     // Sin veredicto (prevuelo, suite mal formada, error) el objeto lo dice igual: un agente nunca recibe stdout vacío.
-    process.stdout.write(JSON.stringify(REPORT ?? { formato: 'harness.case/v1', target: process.env.E2E_TARGET || 'dev',
+    process.stdout.write(JSON.stringify(REPORT ?? { formato: 'harness.case/v1', target: process.env.E2E_TARGET || 'local',
         suite: arg('suite') || null, ok: false, sinVeredicto: true, salida: code,
         detalle: 'la corrida no llegó al veredicto (prevuelo, suite inválida o error): el porqué está en stderr' }) + '\n');
 }

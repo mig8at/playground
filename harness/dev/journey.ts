@@ -19,7 +19,7 @@ const arg = (n: string, d = ''): string => {
     const i = process.argv.indexOf(`--${n}`);
     return i > 0 && process.argv[i + 1] && !process.argv[i + 1].startsWith('--') ? process.argv[i + 1] : d;
 };
-const target = process.env.E2E_TARGET || 'dev';
+const target = process.env.E2E_TARGET || 'local';
 const cat = readCatalog();
 const channelArg = arg('channel');
 if (channelArg && !cat.channels[channelArg]) {

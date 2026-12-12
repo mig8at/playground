@@ -318,12 +318,12 @@ visor-links: ## @dia ¿siguen vivas las pantallas que enlazan las tareas? recorr
 
 
 
-style-ui: ## @dia verifica teclado, arrastre y persistencia de las UIs encendidas (harness, tablero); con datos de prueba. ONLY=<herramienta,…>
-	@ONLY="$(ONLY)" node tools/ui-check.mjs
+style-ui: ## @dia verifica teclado, arrastre y persistencia, con datos de prueba, en las apps de cockpit/apps.json con `ui.interaction` (hoy tablero, harness y keyring; las demás no tienen datos de prueba y se nombran al final). Necesita las UIs CORRIENDO. ONLY=<app,…> · LIST=1 dice cuáles mediría y dónde, sin abrir el navegador
+	@ONLY="$(ONLY)" node tools/ui-check.mjs $(if $(LIST),--list)
 
-style-minimal: ## @dia «mínimo o nada» en las cuatro UIs encendidas: ninguna región mide entre 0 y su mínimo, en cuatro anchos de ventana ni con el teclado. ONLY=<herramienta,…>
-	@node --test tools/ui/workbench.test.mjs >/dev/null && echo '  ✓  workbench.js: la lógica, sin navegador'
-	@ONLY="$(ONLY)" node tools/ui-minimum.mjs
+style-minimal: ## @dia «mínimo o nada» en las apps de la base visual (cockpit/apps.json, `ui.base` panels, con URL): ninguna región mide entre 0 y su mínimo, en cuatro anchos de ventana ni con el teclado. Necesita las UIs CORRIENDO; la que no contesta sale SIN VERIFICAR. ONLY=<app,…> · LIST=1 dice cuáles mediría y dónde, sin abrir el navegador
+	@$(if $(LIST),,node --test tools/ui/workbench.test.mjs >/dev/null && echo '  ✓  workbench.js: la lógica, sin navegador')
+	@ONLY="$(ONLY)" node tools/ui-minimum.mjs $(if $(LIST),--list)
 
 style-components: ## @dia ¿la base pinta lo que dice? dibuja cada componente de tools/ui/spec.json con workbench.css y compara alto, padding, letra, radio e icono contra la especificación. No necesita las herramientas encendidas
 	@node tools/ui-spec.mjs
@@ -331,22 +331,22 @@ style-components: ## @dia ¿la base pinta lo que dice? dibuja cada componente de
 style-guide: ## @dia catálogo interactivo de la UI compartida en http://127.0.0.1:5198
 	@python3 -m http.server 5198 --bind 127.0.0.1 --directory tools/ui
 
-style-sync: ## @dia distribuye tools/ui a las cuatro herramientas
+style-sync: ## @dia distribuye tools/ui a las apps de la base visual: las de cockpit/apps.json con `ui.base` panels, cada una a su `ui.shared` (dice cuántas)
 	@node tools/ui-icons.mjs
 	@python3 tools/ui-sync.py
 
 style-icons: ## @dia genera el bloque de iconos de la base desde Lucide (tools/ui/icons.json); CHECK=1 sólo comprueba
 	@node tools/ui-icons.mjs $(if $(CHECK),--check,)
 
-style-check: ## @dia ¿las cuatro UIs comparten de verdad UN tema? md5 de los `theme.css`, mezclas `in oklch` (que tiñen de rojo), contraste y variables usadas sin declarar
+style-check: ## @dia ¿las apps de la base visual (cockpit/apps.json, `ui.base` panels; la salida dice cuántas) comparten de verdad UN tema? md5 de los `theme.css`, mezclas `in oklch` (que tiñen de rojo), contraste y variables usadas sin declarar; al final, las que tienen interfaz sin la base (pdf-studio con su Tailwind, office)
 	@python3 tools/ui-sync.py --check
 	@node tools/ui-icons.mjs --check
 	@python3 tools/style.py
 
-style-contrast: ## @dia [THEME=light|dark] [PALETTE=nord|catppuccin|vintage|monokaipro|ristretto] [ONLY=<app> ROUTE=/ruta] mide el contraste de lo que SE PINTA en las cuatro UIs (lo que `estilo-check` no puede ver: el color viene de un ancestro y el fondo de otro). Necesita las UIs CORRIENDO. ONLY=<herramienta> · THEME=light|dark fija el tema de las que tienen botón
-	@THEME="$(THEME)" PALETTE="$(PALETTE)" ONLY="$(ONLY)" ROUTE="$(ROUTE)" node tools/contrast.mjs
+style-contrast: ## @dia [THEME=light|dark] [PALETTE=nord|catppuccin|vintage|monokaipro|ristretto] [ONLY=<app> ROUTE=/ruta] mide el contraste de lo que SE PINTA en las apps con interfaz de trabajo de cockpit/apps.json (`ui.base` panels o tailwind, con URL) — lo que `style-check` no puede ver: el color viene de un ancestro y el fondo de otro. Necesita las UIs CORRIENDO. ONLY=<app> · THEME=light|dark fija el tema de las que tienen botón · LIST=1 dice cuáles mediría y dónde, sin abrir el navegador
+	@THEME="$(THEME)" PALETTE="$(PALETTE)" ONLY="$(ONLY)" ROUTE="$(ROUTE)" node tools/contrast.mjs $(if $(LIST),--list)
 
-style-theme: ## @dia cambia el tema de LAS CUATRO UIs de un saque: pegás un export de tweakcn en un archivo y esto lo reparte. FROM=<archivo.css> (sin DE, sólo dice cuál está puesto)
+style-theme: ## @dia cambia el tema de TODAS las apps de la base visual (cockpit/apps.json, `ui.base` panels) de un saque: pegás un export de tweakcn en un archivo y esto lo reparte. FROM=<archivo.css> (sin FROM, sólo dice cuál está puesto)
 	@python3 tools/style.py --tema $(if $(FROM),$(FROM))
 
 
@@ -389,8 +389,8 @@ jev-test: ## @dia la conexión con la API de Jev, sin uso encima hasta que aterr
 # archivos y carpetas; los comentarios siguen en español. La vara del inglés es la stdlib de Go y de
 # Python, NO el diccionario del sistema, que deja pasar `aviso` o `leer`. Lo legítimo que la vara no
 # conoce va a tablero/tools/naming-allow.txt, con su categoría.
-tablero-naming: ## @dia ¿el código de my-tools nombra algo en español? el tablero, lo compartido (connectors, cmd, lib, tools), el harness, el visor y las apps (chat, jarvis, ecommerce, cockpit, captura, keyring, radar, sala, sentinel). wally, correo, goldfish, office. identificadores de Go, Vue/JS y Python, claves JSON, archivos y carpetas. Sale 1 si sí. Falla sólo con un nombre NUEVO: los de antes son deuda conocida (tablero/tools/naming-debt.txt). ALL=1 muestra también la deuda · FREEZE=1 la vuelve a congelar (después de renombrar, para que baje) · WORDS=1 lista las palabras desconocidas
-	@cd tablero/server && go run ./cmd/naming $(if $(WORDS),-words) $(if $(ALL),-all) $(if $(FREEZE),-freeze)
+tablero-naming: ## @dia ¿el código de my-tools nombra algo en español? el tablero, lo compartido (connectors, cmd, lib, tools), el harness, el visor y las apps del registro (cockpit/apps.json: cada una dice qué se lee o por qué no). identificadores de Go, Vue/JS y Python, claves JSON, archivos y carpetas, SÓLO de lo que git sigue. Sale 1 si sí. Falla sólo con un nombre NUEVO: los de antes son deuda conocida (tablero/tools/naming-debt.txt). ALL=1 muestra también la deuda · FREEZE=1 la vuelve a congelar (después de renombrar, para que baje) · WORDS=1 lista las palabras desconocidas · UNTRACKED=1 mira también lo nuevo que todavía no agregaste
+	@cd tablero/server && go run ./cmd/naming $(if $(WORDS),-words) $(if $(ALL),-all) $(if $(FREEZE),-freeze) $(if $(UNTRACKED),-untracked)
 
 tablero-naming-test: ## @dia pruebas del chequeo de nombres: la vara, las formas derivadas y un nombre español inventado en cada lenguaje
 	@cd tablero/server && go test -count=1 ./internal/naming
@@ -545,7 +545,7 @@ tempo-status: ## @dia ¿Tempo corre de fondo?
 tempo-uninstall: ## @dia saca Tempo de fondo (las reglas se quedan)
 	@go run ./tempo/server -uninstall
 
-ui-shot: ## @dia ¿cómo se VE esta interfaz? una captura de una app de my-tools en un Chromium sin ventana, más los errores de consola y los pedidos fallidos (lo que el navegador de la sesión no muestra con el pane oculto). APP=<tablero|harness|chat|jarvis|designer|ecommerce> [ROUTE='#/…' o '/…'] [CLICK='selector;;otro'] [WAIT_FOR=selector] [SELECTOR=sólo ese elemento] [WIDTH=1440] [HEIGHT=900] [THEME=dark|light] [PALETTE=nord|catppuccin|vintage|monokaipro|ristretto] [FULL=1] [OUT=archivo.png] · URL=http://… otra página · COCKPIT=1 la ventana de Cockpit tal como la ve Miguel. No levanta servidores
+ui-shot: ## @dia ¿cómo se VE esta interfaz? una captura de una app de my-tools en un Chromium sin ventana, más los errores de consola y los pedidos fallidos (lo que el navegador de la sesión no muestra con el pane oculto). APP=<id o carpeta de cockpit/apps.json: tablero|harness|chat|designer|…> [ROUTE='#/…' o '/…'] [CLICK='selector;;otro'] [WAIT_FOR=selector] [SELECTOR=sólo ese elemento] [WIDTH=1440] [HEIGHT=900] [THEME=dark|light] [PALETTE=nord|catppuccin|vintage|monokaipro|ristretto] [FULL=1] [OUT=archivo.png] · URL=http://… otra página · COCKPIT=1 la ventana de Cockpit tal como la ve Miguel. No levanta servidores
 	@node tools/ui-shot/main.mjs
 
 tablero-ui-offline: ## @dia prueba la interfaz del tablero SIN servidores: compila, sirve el dist/ desde disco y simula la API en Chromium. No toca datos
@@ -669,14 +669,14 @@ $(foreach p,$(HARNESS_OLD_TARGETS),$(eval $(call harness_old_target,$(word 1,$(s
 harness-contract: ## @har ¿el mock de Bancolombia cumple los esquemas zod del front? (sin browser ni BD)
 	@cd harness && npm run --silent contrato:bancolombia
 
-harness-sandbox: ## @har ¿el BANCO DE VERDAD acepta lo que mandamos? pega contra el gateway real. GROUP=A|B|C|D|E
-	@cd harness && node dev/sandbox-bancolombia.ts $(if $(GROUP),--group $(GROUP)) $(if $(CRED),--cred $(CRED))
+harness-sandbox: ## @har ¿el BANCO DE VERDAD acepta lo que mandamos? pega contra el gateway real. GROUP=A|B|C|D|E [TARGET=dev la base de la que LEE la credencial del banco; default dev, explícito: el harness ya no cae a dev solo]
+	@cd harness && E2E_TARGET=$(or $(TARGET),dev) node dev/sandbox-bancolombia.ts $(if $(GROUP),--group $(GROUP)) $(if $(CRED),--cred $(CRED))
 
 harness-walk: ## @har recorre las pantallas del canal QR clickeando. PRODUCT=bnpl|consumo
-	@cd harness && E2E_TARGET=local npx tsx dev/walk-qr.ts --product $(or $(PRODUCT),bnpl)
+	@cd harness && E2E_TARGET=local node dev/walk-qr.ts --product $(or $(PRODUCT),bnpl)
 
 harness-qr: ## @har el canal QR por API, sin browser: ¿cierra en estado 25 con código? PRODUCT=bnpl|consumo
-	@cd harness && E2E_TARGET=local npx tsx dev/qr-corbeta.ts --product $(or $(PRODUCT),bnpl)
+	@cd harness && E2E_TARGET=local node dev/qr-corbeta.ts --product $(or $(PRODUCT),bnpl)
 
 harness-bureaus: ## @har levanta el mock LOCAL de centrales de riesgo (:8105) — reemplaza el lambda de la empresa
 	@cd harness && node mock-bureaus/server.mjs
@@ -772,7 +772,7 @@ harness-revolving: ## @har EL CREDITOPX ROTATIVO DE PUNTA A PUNTA, con la copia 
 	  $(MAKE) -s harness-walk-wizard TARGET=$(TARGET) CASES='mario-hernadez:200' FLOW=ecommerce CLOSE=1 MANUAL=1 LAMBDA=1 ENGINE=browser AMOUNT=$$a || ok=1; \
 	done; exit $$ok
 
-harness-environment: ## @har ¿la config del target es coherente? [TARGET=qa] [JSON=1] [LIVE=1 consulta API, wizard, MySQL y puertos de mocks; sólo lectura] [MOCKS=bureaus,pdf-mapper exige esos mocks, sólo local] [TIMEOUT_MS=5000 por sonda; máximo 60000]
+harness-environment: ## @har ¿la config del target es coherente? [TARGET=local|dev|qa|staging; sin él, local] [JSON=1] [LIVE=1 consulta API, wizard, MySQL y puertos de mocks; sólo lectura] [MOCKS=bureaus,pdf-mapper exige esos mocks, sólo local] [TIMEOUT_MS=5000 por sonda; máximo 60000]
 	@cd harness && node bin/preflight.ts $(if $(TARGET),$(TARGET)) $(if $(JSON),--json) $(if $(LIVE),--live) $(if $(MOCKS),--mocks '$(MOCKS)') $(if $(TIMEOUT_MS),--timeout-ms '$(TIMEOUT_MS)')
 
 harness-table-restore: ## @har ⚠ RECREA en la base compartida una tabla que sus migraciones dan por creada y no existe (p. ej. netco_signing_documents en dev/qa, 2026-10-15), con el DDL de la base local y sólo si es idéntico al de producción (VPN de prod). Sin APPLY=1 sólo muestra; con APPLY=1 pide I_KNOW_THIS_TOUCHES_SHARED_DEV exportado a mano. TABLE=<tabla> TARGET=qa|dev|staging [APPLY=1]
@@ -796,11 +796,12 @@ harness-plan: ## @har (reemplazado) el plan de corrida pasó a ser las CORRIDAS 
 	@cd harness && node dev/run.ts
 
 # EL AMBIENTE DE LOS RUNNERS DEL HARNESS: `TARGET=` manda y es obligatorio. Hasta el 2026-11-02 estos cuatro
-# targets no lo pasaban: el runner sólo lee `E2E_TARGET`, cuyo default es `dev`, así que `make harness-case
+# targets no lo pasaban: el runner sólo lee `E2E_TARGET`, cuyo default era `dev`, así que `make harness-case
 # TARGET=local` corría contra la base COMPARTIDA y el bloque de la tarea decía `local`. `E2E_TARGET` exportado
 # sigue valiendo solo, pero si los dos están y no coinciden, no se corre. Y `prod` no se acepta: todos crean algo
-# (`pkg/target-policy.ts` lo frena también dentro del proceso).
-harness_target = $(strip $(if $(filter prod,$(TARGET) $(E2E_TARGET)),$(error TARGET=prod: estos comandos crean solicitudes y prod es de sólo lectura. Para leer prod: bin/pg sql · request timeline · client state))$(if $(and $(TARGET),$(E2E_TARGET)),$(if $(filter-out $(TARGET),$(E2E_TARGET)),$(error TARGET=$(TARGET) y E2E_TARGET=$(E2E_TARGET) no coinciden: dejá uno)))$(or $(TARGET),$(E2E_TARGET),$(error falta TARGET=local|dev|qa|staging: sin él la corrida iría contra dev, que es compartido)))
+# (`pkg/target-policy.ts` lo frena también dentro del proceso). Desde el 2026-12-12 el default de la librería
+# (`harness/pkg/env.ts`) es `local`, pero lo que crea solicitudes igual pide el ambiente: no se adivina.
+harness_target = $(strip $(if $(filter prod,$(TARGET) $(E2E_TARGET)),$(error TARGET=prod: estos comandos crean solicitudes y prod es de sólo lectura. Para leer prod: bin/pg sql · request timeline · client state))$(if $(and $(TARGET),$(E2E_TARGET)),$(if $(filter-out $(TARGET),$(E2E_TARGET)),$(error TARGET=$(TARGET) y E2E_TARGET=$(E2E_TARGET) no coinciden: dejá uno)))$(or $(TARGET),$(E2E_TARGET),$(error falta TARGET=local|dev|qa|staging: esto crea solicitudes y el ambiente no se adivina)))
 
 harness-journey: ## @har en qué RECORRIDO cae cada entidad de un comercio (canal · riel · producto · variaciones · desenlace), medido en la base del ambiente; sólo lee. MERCHANT=sonria | LENDER=149,172 [CHANNEL=advisor|self-service|store|bancolombia] [JSON=1] [TARGET=local|dev|qa|staging obligatorio: el ambiente]. Los nombres: harness/journeys.json · el porqué: knowledge/origination-paths
 	@cd harness && E2E_TARGET=$(harness_target) node dev/journey.ts $(if $(MERCHANT),--merchant $(MERCHANT)) $(if $(LENDER),--lender $(LENDER)) $(if $(CHANNEL),--channel $(CHANNEL)) $(if $(JSON),--json)
@@ -819,8 +820,8 @@ harness-extension: ## @har la EXTENSIÓN de Chrome «Probeta» (harness/extensio
 
 	@echo "  Después de cambiarla: recargala desde chrome://extensions."
 
-harness-run: ## @har ⚠ ESCRIBE (en el ambiente de la corrida): una o varias CORRIDAS CON NOMBRE (harness/runs.json: finandina, pullman…) en un celular de 420×900, despacio, y deja el VIDEO de cada una en .mp4 para compartir (harness/.runs/videos/). Es el caminador con el navegador, sin ventana. Sin RUN, la lista. RUN=finandina o RUN=finandina,pullman (a la vez) [TARGET=uno de sus targets; sin él, el primero] [PANEL=1 en vez de correrla, la deja ARMADA en el panel para avanzarla vos tocando Continuar] [SLOW=600 ms por acción] [HEADED=1 con ventana] [VIDEO=0 sin video] [BLOCK=<tarea>]
-	@cd harness && TARGET=$(TARGET) PANEL=$(PANEL) SLOW=$(SLOW) HEADED=$(HEADED) VIDEO=$(VIDEO) BLOCK=$(BLOCK) node dev/run.ts $(RUN)
+harness-run: ## @har ⚠ ESCRIBE (en el ambiente de la corrida): una o varias CORRIDAS CON NOMBRE (harness/runs.json: finandina, pullman…) en un celular de 420×900, despacio, y deja el VIDEO de cada una en .mp4 para compartir (harness/.runs/videos/). Es el caminador con el navegador, sin ventana. Sin RUN, la lista. RUN=finandina o RUN=finandina,pullman (a la vez) TARGET=uno de sus targets (obligatorio para correrla: ESCRIBE) [PANEL=1 en vez de correrla, la deja ARMADA en el panel para avanzarla vos tocando Continuar; ahí TARGET es opcional: sin él, el primero de los suyos] [SLOW=600 ms por acción] [HEADED=1 con ventana] [VIDEO=0 sin video] [BLOCK=<tarea>]
+	@cd harness && TARGET=$(if $(and $(RUN),$(if $(PANEL),,1)),$(harness_target),$(TARGET)) PANEL=$(PANEL) SLOW=$(SLOW) HEADED=$(HEADED) VIDEO=$(VIDEO) BLOCK=$(BLOCK) node dev/run.ts $(RUN)
 
 harness-walk-wizard: ## @har el WIZARD entero por HTTP, sin navegador: pasa por cada pantalla del FRONT (loaders, actions, zod) y la contrasta con la BD. En PARALELO. Si un caso sale mal, consulta PostHog (qué pantalla registró el error). CASES='#e9409aff:77;pullman:77' [FLOW=self-service|merchant|ecommerce — ecommerce entra por el checkout de la tienda y comprueba que la solicitud quede atada al pedido y personal-info bloqueado] [PARALLEL=1] [CLOSE=1 hasta loan-approved] [MANUAL=1 identidad aprobada a mano] [AMOUNT=2000000] [DOWN_PAYMENT=300000 la cuota inicial que carga el asesor: con >0 el action toma la rama del cobro por pasarela, que con 0 no se ejecuta nunca] [PAYMENT=DECLINED qué contesta el mock de Wompi en `/down-payment` —default APPROVED—; esa pantalla se paga contra `make harness-wompi`, con el mínimo o con CUOTA] [INSTALLMENTS=6 en cuántas cuotas cerrar; sin esto toma el MÁS LARGO que ofrezca la entidad, que es el que más ejercita. ⚠ no confundir con CUOTA, que es plata] [ENGINE=browser Chromium sin ventana, corre el JS del cliente y guarda evidencia] [FORENSE=1 consultar PostHog aunque cierre bien] [LAMBDA=1 le dicta al mock de centrales LOCAL, para la cédula y ANTES de arrancar, un empleo (Empleado · el ingreso del caso) y un buró (score del caso, 1 consulta, 1 tarjeta): sin eso Agildata contesta «sin empleo», Experian su reporte fijo, y el cliente cae en la categoría que exige cuota inicial] [BUREAUS=0|1 el buró de las centrales (el lambda dictado, sin sembrar) o sembrado en la base. Por defecto: centrales donde haya lambda con dictado —hoy qa—; sembrado en local, dev y staging] [GATE=approved|rejected qué contestar en un gate MANUAL —una pantalla de decisión, no de avance, como `entidad/resultado` de BCP—. Sin esto el caminador se detiene ahí a propósito: no elige por nadie. ⚠ `rejected` deja la solicitud NEGADA] [MD=1 la corrida como anotación fechada, con su comando adentro, para pegar en la tarea] [BLOCK=<id|slug> la agrega sola, como bloque, a la pila de esa tarea] [DOC=<cédula> NAME='…' SURNAME='…' la persona del caso, en vez de la sintética · AGILNAME='…' el nombre completo que devuelve Ágil Data · EXPEDITION=AAAA-MM-DD la fecha de expedición que se escribe (default 2019-05-10)] [INCOME=<pesos> el ingreso que se le dicta a Ágil Data] [AGE=<años> la edad que devuelve Ágil Data, la que evalúa la regla de edad] [PHONE=<celular> con DOC, el MISMO cliente de una corrida anterior: un segundo crédito, para el crédito activo y el tope del mes] [IDENTITY_LATE=1 la identidad se aprueba en la pantalla de la foto, después del formulario adicional, y se sigue por la acción que corre la etapa extendida, como un cliente real (en vez de MANUAL=1, que la aprueba antes)] [OTP_ASK=1 con ENGINE=browser: el OTP REAL, sin bypass —el backend manda los mensajes de verdad al celular de PHONE— y la corrida espera cada código en harness/.runs/otp-ask/<celular>.code] [TARGET=local|dev|qa|staging obligatorio: el ambiente]
 	@cd harness && E2E_TARGET=$(harness_target) MD=$(MD) BLOCK=$(BLOCK) $(if $(OTP_ASK),E2E_OTP_ASK=1) node dev/walk-wizard.ts $(if $(TIMEOUT),--timeout $(TIMEOUT)) $(if $(CASES),--cases '$(CASES)') $(if $(MERCHANT),--merchant $(MERCHANT)) $(if $(LENDER),--lender $(LENDER)) $(if $(AMOUNT),--amount $(AMOUNT)) $(if $(DOWN_PAYMENT),--down-payment $(DOWN_PAYMENT)) $(if $(PAYMENT),--payment $(PAYMENT)) $(if $(INSTALLMENTS),--installments $(INSTALLMENTS)) $(if $(PARALLEL),--parallel) $(if $(CLOSE),--close) $(if $(MANUAL),--manual) $(if $(FLOW),--flow $(FLOW)) $(if $(ENGINE),--engine $(ENGINE)) $(if $(GATE),--gate $(GATE)) $(if $(LAMBDA),--lambda) $(if $(filter 1,$(BUREAUS)),--centrales) $(if $(filter 0,$(BUREAUS)),--sembrado) $(if $(HEADED),--headed) $(if $(DOC),--doc $(DOC)) $(if $(NAME),--name '$(NAME)') $(if $(SURNAME),--surname '$(SURNAME)') $(if $(AGILNAME),--agilname '$(AGILNAME)') $(if $(EXPEDITION),--expedition $(EXPEDITION)) $(if $(INCOME),--income $(INCOME)) $(if $(AGE),--age $(AGE)) $(if $(PHONE),--phone $(PHONE)) $(if $(IDENTITY_LATE),--identity-late)
@@ -831,8 +832,8 @@ harness-session: ## @har ¿sirve la sesión de ASESOR cacheada para este ambient
 harness-login: ## @har ⚠ abre una ventana y guarda la sesión del ASESOR DE PRUEBA de un comercio (c<hash>-fake@, el que crea el admin) en connectors/.auth/sessions, con la clave compartida del ambiente. MERCHANT=<slug|hash> TARGET=local|dev|qa|staging (default local; front local :5174 usa dev) [ORIGIN=https://…]
 	@cd harness && E2E_TARGET=$(or $(TARGET),local) node dev/session.ts signin --kind advisor --target '$(or $(TARGET),local)' $(if $(MERCHANT),--merchant '$(MERCHANT)') $(if $(ORIGIN),--origin '$(ORIGIN)')
 
-harness-wizard: ## @har ¿el WIZARD local (:5174) está al día con SU configuración? Mide tres cosas —que conteste, que su `.env` no se haya editado después de arrancar (Vite lo lee una sola vez) y que el login que sirve sea el que dice su `.env`— y, si algo falla, lo baja y lo vuelve a levantar con `bin/advisor <comercio> preboot`, el mismo arranque del panel. [CHECK=1 sólo diagnostica] [MERCHANT=pullman el comercio con que arranca] [TARGET=dev|local con qué backend arranca, default dev]
-	@cd harness && E2E_TARGET=$(or $(TARGET),dev) node dev/wizard-ensure.ts $(if $(CHECK),--check) $(if $(MERCHANT),--merchant $(MERCHANT))
+harness-wizard: ## @har ¿el WIZARD local (:5174) está al día con SU configuración? Mide tres cosas —que conteste, que su `.env` no se haya editado después de arrancar (Vite lo lee una sola vez) y que el login que sirve sea el que dice su `.env`—. Por defecto SÓLO diagnostica y no toca nada (sale 3 si hay motivos). [FIX=1 si algo falla, lo baja y lo vuelve a levantar con `bin/advisor <comercio> preboot`, el mismo arranque del panel] [MERCHANT=pullman el comercio con que arranca] [TARGET=local|dev con qué backend lo levanta FIX=1; default local] (CHECK=1, el modo de antes, sigue aceptado: ya es lo que hace solo)
+	@cd harness && E2E_TARGET=$(or $(TARGET),local) node dev/wizard-ensure.ts $(if $(FIX),--fix) $(if $(CHECK),--check) $(if $(MERCHANT),--merchant $(MERCHANT))
 
 harness-sessions: ## @har ¿qué SESIONES de login hay guardadas (admin y asesor), de quién y si siguen sirviendo? Una sola tabla por tipo y ambiente; pregunta al servidor, no se fía de la fecha del archivo. No imprime ningún valor de sesión. [KIND=admin|advisor] [TARGET=local|dev|qa|staging] [ORIGIN=https://… el wizard, para el asesor]
 	@cd harness && node dev/session.ts status $(if $(KIND),--kind $(KIND)) $(if $(TARGET),--target $(TARGET)) $(if $(ORIGIN),--origin $(ORIGIN))
@@ -949,8 +950,8 @@ harness-loki: ## @har ¿por qué terminó así esta solicitud? forense en los lo
 	@test -n "$(TARGET)" || { echo "falta TARGET=local|dev|qa|staging: el forense de logs no adivina el ambiente (antes caía en local y consultaba otro ambiente, F-234)"; exit 2; }
 	@cd harness && E2E_TARGET=$(TARGET) node dev/loki-trace.ts $(UREQ) $(if $(SINCE),--since $(SINCE))
 
-harness-countries: ## @har ¿de qué país es cada entidad? inferencia DRY-RUN desde el cableado. No escribe. [SQL=1]
-	@cd harness && node dev/countries.ts $(if $(SQL),--sql,)
+harness-countries: ## @har ¿de qué país es cada entidad? inferencia DRY-RUN desde el cableado. No escribe. [SQL=1] [TARGET=dev la base que lee; default dev, explícito: el harness ya no cae a dev solo]
+	@cd harness && E2E_TARGET=$(or $(TARGET),dev) node dev/countries.ts $(if $(SQL),--sql,)
 
 # Observabilidad LOCAL: Loki (logs) + Tempo (el que le pone trace_id a esos logs). Misma decisión que con
 # MySQL — se corre el servicio real en Docker, no un mock. Un mock obligaría a reimplementar LogQL y el

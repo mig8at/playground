@@ -60,7 +60,7 @@ En local también consulta los puertos del registro de mocks que comparte con el
 Los mocks son **opcionales** salvo los ids declarados en `MOCKS=`: exige los que use tu caso.
 Un puerto accesible sólo demuestra que hay un proceso escuchando; no valida su contrato.
 La respuesta del wizard tampoco comprueba sus rutas, login ni configuración:
-para eso está `make harness-wizard TARGET=local CHECK=1`.
+para eso está `make harness-wizard TARGET=local` (sólo diagnostica; `FIX=1` lo reinicia).
 
 El diagnóstico distingue una conexión rechazada, una espera agotada, un HTTP de error y un 200
 que no identifica al backend. Cada fallo lleva el comando o la configuración que revisar.

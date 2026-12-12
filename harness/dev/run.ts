@@ -1,10 +1,14 @@
 // Corridas con nombre (`runs.json`) en un celular de 420×900, despacio, con su video en .mp4 para compartir.
 //
 //   make harness-run                          la lista de corridas
-//   make harness-run RUN=finandina            la corre sin ventana: sólo deja el video
-//   make harness-run RUN=finandina,pullman    las dos a la vez, un video cada una
-//   make harness-run RUN=finandina TARGET=local   en otro de sus ambientes (sin TARGET, el primero de `targets`)
-//   make harness-run RUN=finandina HEADED=1 SLOW=1200 VIDEO=0
+//   make harness-run RUN=finandina TARGET=qa          la corre sin ventana en qa: sólo deja el video
+//   make harness-run RUN=finandina,pullman TARGET=local   las dos a la vez, un video cada una
+//   make harness-run RUN=finandina TARGET=qa HEADED=1 SLOW=1200 VIDEO=0
+//   make harness-run RUN=finandina PANEL=1        la deja armada en el panel (sin TARGET, el primero de sus `targets`)
+//
+// ⚠ CORRERLA PIDE `TARGET=` (desde el 2026-12-12), como todo lo que crea solicitudes: antes tomaba el primero de
+// sus `targets`, y finandina, finandina-asesor, onvacation y rogans empiezan por qa, así que sin decirlo escribía en
+// la base compartida. Armarla en el panel (`PANEL=1`) no escribe nada: ahí el ambiente se ve y se cambia antes del ▶.
 //
 // El catálogo y qué es una corrida válida: `pkg/runs.ts` (el mismo que la vista «Corridas» del panel).
 //
@@ -43,7 +47,7 @@ if (names.length === 0) {
     // LA LISTA COMPARA: cada corrida con su recorrido en palabras (canal, riel con sus dos ejes, producto, variaciones) y
     // lo que la hace distinta. Con CHECK=1, el riel declarado contra el de la entidad en la base de cada ambiente.
     const check = process.env.CHECK === '1';
-    console.log('\n  CORRIDAS (harness/runs.json) · make harness-run RUN=<nombre>[,<otra>…] [TARGET=…] [PANEL=1] [CHECK=1]\n');
+    console.log('\n  CORRIDAS (harness/runs.json) · make harness-run RUN=<nombre>[,<otra>…] TARGET=… (o PANEL=1) [CHECK=1]\n');
     for (const [k, r] of Object.entries(runs)) {
         const j = describeJourney(r);
         console.log(`  ▸ ${r.name} (${k}) · ${r.targets.join(', ')}`);
@@ -73,7 +77,15 @@ if (unknown.length) {
     process.exit(2);
 }
 
-// Cada corrida en su ambiente (TARGET= si es uno de los suyos; si no, el primero) y su caso del caminador.
+// Correrla escribe: el ambiente se dice (`make harness-run` lo exige con la macro `harness_target`, y acá se repite
+// para `node dev/run.ts` a mano). Para armarla en el panel no hace falta: sin TARGET, el primero de los suyos.
+if (!wantTarget && process.env.PANEL !== '1') {
+    console.error(`  ✗ falta TARGET=: correr una corrida ESCRIBE en su ambiente y no se adivina`);
+    for (const n of names) console.error(`    ${n} corre en ${runs[n].targets.join(', ')}`);
+    console.error(`    make harness-run RUN=${names.join(',')} TARGET=<uno de esos>   (o PANEL=1 para dejarla armada en el panel)`);
+    process.exit(2);
+}
+// Cada corrida en su ambiente (TARGET=, que tiene que ser uno de los suyos; con PANEL=1 y sin él, el primero) y su caso.
 const resolved: Record<string, Run> = {};
 for (const n of names) {
     const r = runs[n];

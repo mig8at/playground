@@ -120,8 +120,9 @@ if (outcome === 'volver') {
 }
 
 // ── 3 · el desenlace, por el simulador de qa ──
-const { env } = await import(path.join(ROOT, 'harness/pkg/env.ts'));
+// El ambiente va ANTES del import: env.ts lee su .env.<target> y arma el guardia de fetch al cargarse (F-187).
 process.env.E2E_TARGET = 'qa';
+const { env } = await import(path.join(ROOT, 'harness/pkg/env.ts'));
 const sim = String(env('E2E_API_BASE_URL')).replace(/\/api\/?$/, '') + '/simulator/aggregator-result';
 const r = await fetch(sim, { method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json' }, body: JSON.stringify({ user_request_id: walked.ur, status: STATUS[outcome] }) });
 if (!r.ok) { console.error(`  ✗ el simulador dio ${r.status}`); process.exit(1); }

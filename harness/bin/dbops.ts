@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // dbops — CLI de operaciones de DB para harness (sin shellear a backend-mcp). Salida JSON, igual
 // que el Go que reemplaza, para que bin/advisor siga parseando con node json_pick. Target = E2E_TARGET
-// (default dev). Las escrituras a dev exigen I_KNOW_THIS_TOUCHES_SHARED_DEV=1 exportado A MANO en la
+// (default local desde el 2026-12-12; antes dev). Las escrituras a la compartida exigen I_KNOW_THIS_TOUCHES_SHARED_DEV=1 exportado A MANO en la
 // shell (ya NO vive en .env.dev — F-53); el panel lo inyecta solo para sus corridas (panel/server.ts).
 //   node bin/dbops.ts whois <email|sub>
 //   node bin/dbops.ts assign <email|sub> <merchant> [branchHash] [realSub]

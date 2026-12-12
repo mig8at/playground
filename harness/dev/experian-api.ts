@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // experian-api — ¿la firma del flujo apaga la consulta a Experian? Medido por API, sin navegador.
 //
-//   node dev/experian-api.ts <uReqId>
+//   E2E_TARGET=<ambiente> node dev/experian-api.ts <uReqId>     (sin E2E_TARGET, local)
 //
 // Es un EXPERIMENTO CONTROLADO sobre la MISMA solicitud: se pregunta "¿hay que consultar Experian?"
 // antes y después de firmar el flujo, y lo único que cambia entre las dos mediciones es la firma.
