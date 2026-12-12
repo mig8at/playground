@@ -100,5 +100,5 @@ negrita), y sigue con un resumen corto. La herramienta la lee para saber si tien
 - `LISTO:` la meta se cumplió. Decí qué lo prueba. En modo enseñame, la guía en limpio.
 - `NO PUDE:` no se pudo. Decí dónde te trabaste y por qué.
 - `NECESITO:` te falta un dato que sólo la persona tiene. Preguntá exactamente qué.
-- `CONFIRMAR:` vas a hacer algo irreversible (borrar, desactivar, pagar, enviar). Decí qué y pedí un sí.
+- `CONFIRMAR:` vas a hacer algo irreversible (borrar, apagar o desactivar, pagar, enviar, publicar, elegir «production» o «master»). Decí qué y pedí un sí.
 Si te contestan, seguís desde donde quedaste.

@@ -23,18 +23,21 @@ import (
 )
 
 type Flow struct {
-	ID       string     `json:"-"`
-	App      string     `json:"-"`
-	Name     string     `json:"name"`
-	Goal     string     `json:"meta"`
-	Start    string     `json:"start"`
-	Device   string     `json:"device,omitempty"`
-	Created  time.Time  `json:"created"`
-	Verified time.Time  `json:"verified,omitempty"`
-	Source   string     `json:"run,omitempty"`     // la corrida donde se grabó (su video, si está en .data)
-	LastRun  string     `json:"lastRun,omitempty"` // la última repetición
-	Updated  time.Time  `json:"updated,omitempty"` // la última vez que una grabación igual lo actualizó (SaveFlow)
-	Steps    []FlowStep `json:"steps"`
+	ID     string `json:"-"`
+	App    string `json:"-"`
+	Name   string `json:"name"`
+	Goal   string `json:"meta"`
+	Start  string `json:"start"`
+	Device string `json:"device,omitempty"`
+	// Production: el flujo cambia algo de verdad en producción (el admin de VTEX en master). Se marca a mano en su
+	// JSON. En auto no arranca sin confirmación explícita y cada paso que cambia algo espera el sí (replay.go).
+	Production bool       `json:"production,omitempty"`
+	Created    time.Time  `json:"created"`
+	Verified   time.Time  `json:"verified,omitempty"`
+	Source     string     `json:"run,omitempty"`     // la corrida donde se grabó (su video, si está en .data)
+	LastRun    string     `json:"lastRun,omitempty"` // la última repetición
+	Updated    time.Time  `json:"updated,omitempty"` // la última vez que una grabación igual lo actualizó (SaveFlow)
+	Steps      []FlowStep `json:"steps"`
 	// Repairs: los arreglos que propuso una repetición que encontró un elemento cambiado (repair.go). No se aplican
 	// solos: `bin/jarvis flows repairs <app>/<id> --apply` (o --discard).
 	Repairs []FlowRepair `json:"repairs,omitempty"`
@@ -69,6 +72,8 @@ type FlowSummary struct {
 	Params   int       `json:"params"`
 	Photo    string    `json:"photo,omitempty"`   // la última foto de su corrida (la tarjeta de la galería)
 	Repairs  int       `json:"repairs,omitempty"` // arreglos propuestos que esperan que la persona los apruebe (repair.go)
+	// Production: el flujo está marcado de producción (replay.go).
+	Production bool `json:"production,omitempty"`
 }
 
 // envFirst devuelve la primera variable que esté puesta (la nueva y, después, su nombre de antes).
@@ -144,7 +149,7 @@ func listFlows() []FlowSummary {
 		if err != nil {
 			continue
 		}
-		sum := FlowSummary{App: fl.App, ID: fl.ID, Name: fl.Name, Goal: fl.Goal, Steps: len(fl.Steps), Created: fl.Created, Verified: fl.Verified, Source: fl.Source, Device: fl.Device, Repairs: len(fl.Repairs)}
+		sum := FlowSummary{App: fl.App, ID: fl.ID, Name: fl.Name, Goal: fl.Goal, Steps: len(fl.Steps), Created: fl.Created, Verified: fl.Verified, Source: fl.Source, Device: fl.Device, Repairs: len(fl.Repairs), Production: fl.Production}
 		for _, st := range fl.Steps {
 			if st.Param != "" {
 				sum.Params++
@@ -365,12 +370,13 @@ func sameFlow(fl Flow, opts SaveOpts) (*Flow, string, error) {
 }
 
 // mergeInto pone la grabación nueva en el flujo viejo: sus pasos, su corrida y sus datos de ahora; del viejo quedan el
-// id, el nombre (la persona lo puede haber cambiado), cuándo se creó y, si el recorrido es el mismo, lo que la persona
+// id, el nombre (la persona lo puede haber cambiado), cuándo se creó, si es de producción y, si el recorrido es el mismo, lo que la persona
 // decidió en cada paso (dónde para, su texto) y que estaba verificado. Los arreglos propuestos se descartan: la
 // grabación nueva ya es el arreglo.
 func mergeInto(old, fl Flow) Flow {
 	same := fingerprint(old.Steps) == fingerprint(fl.Steps)
 	fl.ID, fl.App, fl.Name, fl.Created, fl.Updated, fl.Repairs = old.ID, old.App, old.Name, old.Created, time.Now(), nil
+	fl.Production = old.Production // lo decidió la persona: una grabación nueva no lo saca
 	if same {
 		fl.Verified = old.Verified
 		off := len(old.Steps) - len(fl.Steps) // una tiene la ida a la entrada y la otra no: se alinean por el final

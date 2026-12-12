@@ -16,6 +16,8 @@ import (
 	"time"
 
 	"github.com/playwright-community/playwright-go"
+
+	"creditop/my-tools/jarvis/irreversible"
 )
 
 // GuideReq es el paso que la interfaz muestra marcado sobre la página, esperando a la persona.
@@ -260,7 +262,7 @@ func (r *Runner) LiveChanges() ([]Change, error) {
 	l.mu.Unlock()
 	var out []Change
 	for _, s := range steps {
-		if s.OK && savesLike.MatchString(s.Target) && strings.HasSuffix(s.Code, ".click()") {
+		if s.OK && irreversible.Saves(s.Target) && strings.HasSuffix(s.Code, ".click()") {
 			out = nil // lo de antes ya se guardó
 			continue
 		}
@@ -287,13 +289,6 @@ func (r *Runner) LiveChanges() ([]Change, error) {
 	}
 	return kept, nil
 }
-
-// destructiveLike reconoce lo IRREVERSIBLE: lo único que, en modo automático, frena y pide el sí de la persona.
-// Guardar, activar o conectar van solos. (El CLI usa el mismo criterio para frenar a Claude.)
-var destructiveLike = regexp.MustCompile(`(?i)^\s*(eliminar|borrar|delete|remove|quitar|desactivar|deactivate|disable|desconectar|disconnect|pagar|pay|comprar|buy|enviar|send|publicar|publish|vaciar|empty|revocar|revoke|dar de baja|cancelar (la |mi )?(cuenta|suscripci))`)
-
-// savesLike reconoce un botón que guarda, activa o confirma algo (el mismo criterio que el CLI usa para frenar).
-var savesLike = regexp.MustCompile(`(?i)^\s*(guardar|save|publicar|publish|activar|activate|desactivar|deactivate|confirmar|confirm|aplicar|apply|enviar|send|conectar|connect|desconectar|eliminar|borrar|delete|remove|pagar|pay|comprar|buy)`)
 
 // LiveCheck evalúa una expresión en la página y dice si dio true (la usa la suite de evals).
 func (r *Runner) LiveCheck(js string) (bool, error) {

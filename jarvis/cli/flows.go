@@ -15,6 +15,7 @@ type flowSummary struct {
 	App, ID, Name string
 	Steps, Params int
 	Verified      time.Time
+	Production    bool
 }
 
 type flowFull struct {
@@ -24,9 +25,11 @@ type flowFull struct {
 	Created  time.Time `json:"created"`
 	Updated  time.Time `json:"updated"`
 	Verified time.Time `json:"verified"`
-	Run      string    `json:"run"`
-	LastRun  string    `json:"lastRun"`
-	Steps    []struct {
+	// Production: cambia algo de verdad en producción; en auto pide confirmación explícita (server/replay.go).
+	Production bool   `json:"production"`
+	Run        string `json:"run"`
+	LastRun    string `json:"lastRun"`
+	Steps      []struct {
 		Action, Target, Value, Instruction, Param string
 		Pause, Secret                             bool
 	} `json:"steps"`
@@ -114,14 +117,18 @@ func flowsList(app string) error {
 		if !f.Verified.IsZero() {
 			checked = "verificado " + f.Verified.Format("2006-01-02")
 		}
-		fmt.Printf("  %-48s %s · %d pasos · %d datos · %s\n", f.App+"/"+f.ID, f.Name, f.Steps, f.Params, checked)
+		prod := ""
+		if f.Production {
+			prod = " · ⚠ PRODUCCIÓN"
+		}
+		fmt.Printf("  %-48s %s · %d pasos · %d datos · %s%s\n", f.App+"/"+f.ID, f.Name, f.Steps, f.Params, checked, prod)
 		n++
 	}
 	if n == 0 {
 		fmt.Println("no hay flujos" + map[bool]string{true: " en " + app, false: ""}[app != ""])
 		return nil
 	}
-	fmt.Println("\n  ver uno: bin/jarvis flows <app>/<id> · borrar: flows rm <app>/<id> · renombrar: flows rename <app>/<id> 'nombre'")
+	fmt.Println("\n  ver uno: bin/jarvis flows show <app>/<id> · borrar: flows rm <app>/<id> · renombrar: flows rename <app>/<id> 'nombre'")
 	return nil
 }
 
@@ -132,6 +139,9 @@ func flowShow(app, id, p string) error {
 	}
 	f := out.Flow
 	fmt.Printf("%s/%s · %s\n", app, id, f.Name)
+	if f.Production {
+		fmt.Println("  ⚠ PRODUCCIÓN: en auto no arranca sin --confirm-production, y cada paso que cambia algo espera el sí")
+	}
 	fmt.Printf("  entra por %s · creado %s", f.Start, f.Created.Format("2006-01-02 15:04"))
 	if !f.Updated.IsZero() {
 		fmt.Printf(" · actualizado %s", f.Updated.Format("2006-01-02 15:04"))

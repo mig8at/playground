@@ -10,15 +10,17 @@ import (
 
 // recordingInfo es lo que contesta /api/live/record (server/record.go).
 type recordingInfo struct {
-	ID       string  `json:"id"`
-	Active   bool    `json:"active"`
-	Frames   int     `json:"frames"`
-	Seconds  float64 `json:"seconds"`
-	Video    string  `json:"video"`
-	Warnings string  `json:"warnings"`
+	ID         string  `json:"id"`
+	Active     bool    `json:"active"`
+	Frames     int     `json:"frames"`
+	Seconds    float64 `json:"seconds"`
+	Video      string  `json:"video"`
+	Warnings   string  `json:"warnings"`
+	FramesKept bool    `json:"framesKept"`
 }
 
-// record graba la pestaña de la sesión: `record start`, `record status`, `record stop [video.mp4]`.
+// record graba la pestaña de la sesión: `record start [--keep-frames]`, `record status`, `record stop [video.mp4]`.
+// Al armar bien el mp4, el servidor borra los cuadros JPEG de esa grabación; --keep-frames los deja.
 func record(args []string) error {
 	if len(args) < 1 {
 		usage()
@@ -26,7 +28,8 @@ func record(args []string) error {
 	var info recordingInfo
 	switch args[0] {
 	case "start":
-		if err := call(http.MethodPost, "/api/live/record", map[string]string{"action": "start"}, &info); err != nil {
+		keep := len(args) > 1 && args[1] == "--keep-frames"
+		if err := call(http.MethodPost, "/api/live/record", map[string]any{"action": "start", "keepFrames": keep}, &info); err != nil {
 			return err
 		}
 		fmt.Printf("grabando (%s): lo que pase en la pestaña queda en el video. Termina con: bin/jarvis record stop [video.mp4]\n", info.ID)
@@ -47,6 +50,9 @@ func record(args []string) error {
 			out, _ = filepath.Abs(args[1])
 		}
 		fmt.Printf("video listo: %s (%.0f s, %d cuadros)\n", out, info.Seconds, info.Frames)
+		if info.FramesKept {
+			fmt.Printf("los cuadros JPEG quedaron en %s (bin/jarvis recordings prune-frames dice cuánto pesan)\n", filepath.Join(filepath.Dir(info.Video), "frames"))
+		}
 	default:
 		usage()
 	}

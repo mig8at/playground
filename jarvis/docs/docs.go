@@ -293,8 +293,9 @@ func parseRecipe(src string) Recipe {
 	switch {
 	case strings.Contains(src, "graphqlInPage("):
 		r.Mode = "session"
-	case strings.Contains(src, "openChrome(") || strings.Contains(src, "connectOverCDP(") || strings.Contains(src, "'bin/jarvis'"):
-		// bin/jarvis: la receta maneja la pestaña en vivo de Jarvis, o sea la pantalla.
+	case strings.Contains(src, "openChrome(") || strings.Contains(src, "openAIStudio(") || strings.Contains(src, "connectOverCDP(") || strings.Contains(src, "'bin/jarvis'"):
+		// bin/jarvis: la receta maneja la pestaña en vivo de Jarvis, o sea la pantalla. openAIStudio es la página de AI
+		// Studio en tu Chrome (recipes/aistudio/page.ts): speak, transcribe e image decían «API con la llave» sin serlo.
 		r.Mode = "screen"
 	default:
 		r.Mode = "api"

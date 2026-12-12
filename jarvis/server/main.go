@@ -495,7 +495,8 @@ func handler(store *Store, tabs *Tabs) http.Handler {
 		w.Header().Set("Cache-Control", "no-store")
 		_, _ = w.Write(png)
 	})
-	// GET /api/live/record — cómo va la grabación · POST {"action": "start"|"stop"} — empezar o terminar (record.go).
+	// GET /api/live/record — cómo va la grabación · POST {"action": "start"|"stop", "keepFrames": bool} — empezar o
+	// terminar (record.go). keepFrames, al empezar: no borrar los cuadros JPEG cuando el mp4 sale bien.
 	mux.HandleFunc("/api/live/record", func(w http.ResponseWriter, r *http.Request) {
 		tab := tabs.pick(w, r)
 		if tab == nil {
@@ -510,12 +511,13 @@ func handler(store *Store, tabs *Tabs) http.Handler {
 			info, err = runner.LiveRecordStatus()
 		} else {
 			var body struct {
-				Action string `json:"action"`
+				Action     string `json:"action"`
+				KeepFrames bool   `json:"keepFrames"`
 			}
 			_ = json.NewDecoder(r.Body).Decode(&body)
 			switch body.Action {
 			case "start":
-				info, err = runner.LiveRecordStart()
+				info, err = runner.LiveRecordStart(body.KeepFrames || os.Getenv("JARVIS_KEEP_FRAMES") == "1")
 			case "stop":
 				info, err = runner.LiveRecordStop()
 			default:
@@ -726,9 +728,12 @@ func handler(store *Store, tabs *Tabs) http.Handler {
 			return
 		}
 		runner := tab.Runner
-		var in struct{ Run, Mode string }
+		var in struct {
+			Run, Mode         string
+			ConfirmProduction bool `json:"confirmProduction"` // un flujo de producción en auto: el sí explícito para arrancar
+		}
 		_ = json.NewDecoder(r.Body).Decode(&in)
-		if err := runner.LiveReplayStart(in.Run, in.Mode); err != nil {
+		if err := runner.LiveReplayStart(in.Run, in.Mode, in.ConfirmProduction); err != nil {
 			writeErr(w, http.StatusConflict, err)
 			return
 		}
@@ -849,7 +854,7 @@ func handler(store *Store, tabs *Tabs) http.Handler {
 		writeJSON(w, http.StatusOK, res)
 	})
 	// GET /api/flows — los flujos (jarvis/flows). POST /api/flows {run, name} — guarda una corrida como flujo.
-	// GET|DELETE /api/flows/<app>/<id> · POST /api/flows/<app>/<id>/replay {mode: auto|teach}
+	// GET|DELETE /api/flows/<app>/<id> · POST /api/flows/<app>/<id>/replay {mode: auto|fill|teach, values, start, confirmProduction}
 	// ── el motor «chrome» (chrome.go): la extensión, Playwright y el estado ──
 	mux.HandleFunc("/api/chrome/bridge", chromeBridge.serveExtension)
 	mux.HandleFunc("/api/chrome/cdp", chromeBridge.servePlaywright)
@@ -939,9 +944,11 @@ func handler(store *Store, tabs *Tabs) http.Handler {
 				Mode   string         `json:"mode"`
 				Values map[int]string `json:"values"` // los datos que la persona cambió, por número de paso
 				Start  string         `json:"start"`  // otra página de entrada (un lote no puede arrancar en «?reset»)
+				// ConfirmProduction: el sí explícito para repetir en auto un flujo marcado "production" (replay.go).
+				ConfirmProduction bool `json:"confirmProduction"`
 			}
 			_ = json.NewDecoder(r.Body).Decode(&in)
-			if err := runner.LiveReplayFlow(app, id, in.Mode, in.Values, in.Start); err != nil {
+			if err := runner.LiveReplayFlow(app, id, in.Mode, in.Values, in.Start, in.ConfirmProduction); err != nil {
 				writeErr(w, http.StatusConflict, err)
 				return
 			}

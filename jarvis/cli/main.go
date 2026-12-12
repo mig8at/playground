@@ -48,12 +48,13 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
-	"regexp"
 	"sort"
 	"strconv"
 	"strings"
 	"syscall"
 	"time"
+
+	"creditop/my-tools/jarvis/irreversible"
 )
 
 var api = envOr("JARVIS_API", "http://127.0.0.1:5203")
@@ -126,13 +127,13 @@ func main() {
 	}
 	// En una sesión de Claude desde la conversación, cada comando aparece en el panel de la interfaz (si no hay
 	// sesión abierta, el servidor lo ignora). Dentro de ask no: sus eventos ya van por su propio canal.
-	inSession := cmd != "ask" && cmd != "start" && cmd != "chrome" && cmd != "think" && cmd != "finish" && cmd != "docs" && cmd != "recipe" && os.Getenv("JARVIS_ASK") == "" && os.Getenv("JARVIS_EVENTS") == ""
+	inSession := cmd != "ask" && cmd != "start" && cmd != "chrome" && cmd != "think" && cmd != "finish" && cmd != "docs" && cmd != "recipe" && cmd != "recordings" && os.Getenv("JARVIS_ASK") == "" && os.Getenv("JARVIS_EVENTS") == ""
 	if inSession {
 		panelEvent("act", "jarvis "+shellLine(os.Args[1:]))
 	}
 	// Si la API de Jarvis está apagada (la app oculta en Cockpit, o nadie la abrió), se levanta sola antes de pedirle
-	// nada. `docs` y `recipe` no la usan.
-	if cmd != "docs" && cmd != "recipe" && cmd != "receta" {
+	// nada. `docs`, `recipe` y `recordings` no la usan.
+	if cmd != "docs" && cmd != "recipe" && cmd != "receta" && cmd != "recordings" {
 		ensureUp()
 	}
 	var err error
@@ -248,6 +249,8 @@ func main() {
 		err = shot(args)
 	case "record":
 		err = record(args)
+	case "recordings":
+		err = recordingsCmd(args)
 	case "steps":
 		err = steps()
 	case "script":
@@ -315,8 +318,11 @@ func help(w io.Writer) {
                         G si lo nombrás (si ya existe, se suma), si no uno con el nombre de la meta. Dos trabajos en
                         paralelo, cada uno con su --session (o su --group), no se pisan
   batch <app>/<flujo> --data datos.csv [--parallel 3] [--group G] [--aside] [--start /ruta] [--mode auto|fill]
+                        [--confirm-production]
                         un flujo repetido con cada fila del CSV (columnas = datos del flujo, por su nombre), en N
-                        sesiones a la vez; lo irreversible espera tu sí (🔔). Al final, un resumen por fila
+                        sesiones a la vez; lo que pesa (borrar, apagar, pagar, enviar, publicar, elegir production o
+                        master; guardar fuera de las apps de práctica) espera tu sí (🔔). Un flujo de producción
+                        ("production": true) no arranca en auto sin --confirm-production. Al final, un resumen por fila
   console [--errors] [--search t] [--all] · network [--failed] [--search t] [--all]   la consola y la red de la
                         sesión (documento, fetch y xhr; --all, todo), sin abrir DevTools. --run <id|last>: las
                         guardadas de una corrida terminada (quedan con ella al hacer finish o al cerrar la sesión)
@@ -332,8 +338,11 @@ func help(w io.Writer) {
   groups [close G [--force] | move N G | color G C]   los grupos y sus sesiones; cerrar uno entero, pasar una
                         sesión a otro (G = - la devuelve a «Jarvis»), cambiarle el color (`+strings.Join(groupColors, ", ")+`)
   project <id> '<nombre>' <url>   un proyecto con nombre propio para un sitio real (sus flujos van a jarvis/flows/<id>)
-  record start | stop [video.mp4] | status   graba la pestaña en video (sólo la página, sin otras ventanas); stop
-                        arma el mp4 con los tiempos reales y, con un archivo, lo copia ahí
+  record start [--keep-frames] | stop [video.mp4] | status   graba la pestaña en video (sólo la página, sin otras
+                        ventanas); stop arma el mp4 con los tiempos reales y, con un archivo, lo copia ahí. Con el mp4
+                        bien armado se borran los cuadros JPEG de esa grabación (--keep-frames los deja)
+  recordings [prune-frames [--apply]]   las grabaciones en .data/recordings con lo que pesan; prune-frames dice
+                        cuánto se libera borrando los cuadros de las que ya tienen su mp4 (sin --apply no borra nada)
   steps · script · report [meta] · reset
   ask [--url URL] [--steps 40] [--answer R] [--guide] "<meta>"   Claude maneja la sesión hasta cumplir la meta`)
 }
@@ -342,7 +351,7 @@ func help(w io.Writer) {
 // sirve para sugerir uno cuando se escribe mal: el switch de main es el que manda.
 var commands = []string{"start", "chrome", "docs", "recipe", "tabs", "groups", "focus", "cleanup", "attention", "console", "network", "batch", "flows", "think", "finish", "project", "ask", "open", "device", "ua", "look",
 	"click", "dblclick", "hover", "check", "uncheck", "fill", "select", "press", "upload", "drag", "point", "changes", "dialog",
-	"scroll", "goto", "back", "forward", "reload", "text", "wait", "value", "download", "read", "shot", "record", "steps", "script", "report",
+	"scroll", "goto", "back", "forward", "reload", "text", "wait", "value", "download", "read", "shot", "record", "recordings", "steps", "script", "report",
 	"reset", "close", "help"}
 
 // suggest propone los comandos que empiezan con lo escrito, o de los que lo escrito es el comienzo («clic» → click,
@@ -807,7 +816,11 @@ func act(action string, args []string, needsValue bool) error {
 	if n, err := strconv.Atoi(args[0]); err == nil && n >= 1 {
 		name = lastName(n - 1)
 	}
-	if err := saveGuard(action, name); err != nil {
+	guardValue := ""
+	if needsValue {
+		guardValue = strings.Join(args[1:], " ")
+	}
+	if err := saveGuard(action, name, guardValue); err != nil {
 		return err
 	}
 	body := map[string]any{"action": action, "version": lastVersion()}
@@ -1225,14 +1238,13 @@ func guideRefuses(action string) error {
 // approvalFile lo escribe ask cuando la persona contesta que sí a un CONFIRMAR, y lo borra al terminar esa vuelta.
 func approvalFile() string { return filepath.Join(must(os.UserCacheDir()), "jarvis", "aprobado") }
 
-// destructiveLike: lo IRREVERSIBLE (el mismo criterio que la repetición del servidor, guide.go). Guardar, activar
-// o conectar van solos.
-var destructiveLike = regexp.MustCompile(`(?i)^\s*(eliminar|borrar|delete|remove|quitar|desactivar|deactivate|disable|desconectar|disconnect|pagar|pay|comprar|buy|enviar|send|publicar|publish|vaciar|empty|revocar|revoke|dar de baja|cancelar (la |mi )?(cuenta|suscripci))`)
-
-// saveGuard frena, cuando la maneja Claude (ask), un clic DESTRUCTIVO (borrar, desactivar, pagar, enviar) en un
-// sitio real sin un sí de la persona en esta vuelta. Lo decide el CLI, no el modelo.
-func saveGuard(action, name string) error {
-	if os.Getenv("JARVIS_ASK") != "1" || (action != "click" && action != "dblclick") || !destructiveLike.MatchString(name) {
+// saveGuard frena, cuando la maneja Claude (ask), un paso IRREVERSIBLE en un sitio real sin un sí de la persona en
+// esta vuelta: un clic que borra, apaga, paga, envía o publica, elegir «production» o «master», desmarcar «Activo». Lo
+// decide el CLI, no el modelo, con el criterio único de jarvis/irreversible (el mismo de la repetición del servidor).
+// Guardar o aplicar NO frena acá: con Claude, «guardar y activar van solos» (Miguel, 2026-11-05); sí en una repetición
+// automática, donde nadie está mirando lo que se guarda.
+func saveGuard(action, name, value string) error {
+	if os.Getenv("JARVIS_ASK") != "1" || irreversible.Step(action, name, value) != irreversible.Irreversible {
 		return nil
 	}
 	var st liveState
@@ -1242,7 +1254,7 @@ func saveGuard(action, name string) error {
 	if _, err := os.Stat(approvalFile()); err == nil {
 		return nil
 	}
-	return fmt.Errorf("«%s» es irreversible en un sitio real y la persona todavía no dijo que sí: terminá con CONFIRMAR, diciendo qué se va a borrar, desactivar, pagar o enviar", name)
+	return fmt.Errorf("%s: es irreversible en un sitio real y la persona todavía no dijo que sí. Terminá con CONFIRMAR, diciendo qué se va a borrar, apagar, pagar, enviar o pasar a producción", irreversible.Why(action, name, value))
 }
 
 func point(args []string) error {

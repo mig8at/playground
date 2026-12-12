@@ -3,6 +3,7 @@
   "meta": "Apagar el auto-onboarding de la app Creditop (master) para la prueba en producción",
   "start": "https://creditop.myvtex.com/admin/apps/creditop.creditop@5.2.0/setup",
   "device": "chrome",
+  "production": true,
   "created": "2026-11-11T17:36:04.362033-05:00",
   "verified": "0001-01-01T00:00:00Z",
   "run": "2026-11-11_17-35-24",

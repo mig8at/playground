@@ -26,7 +26,7 @@ con LISTO / NO PUDE / NECESITO / CONFIRMAR.
   3. `bin/jarvis finish 'LISTO: …'` (o `NO PUDE: …`): guarda lo que pidió `--keep` (el flujo, en
      `jarvis/flows/<proyecto>/`, sólo con LISTO) y dice qué guardó y qué no. Una grabación con el mismo recorrido
      o nombre que un flujo existente **actualiza ése** (no crea otro); `--flow <app>/<id>` elige cuál, `--new-flow`
-     fuerza uno aparte. Los flujos: `bin/jarvis flows [app] | flows <app>/<id> | flows rm | flows rename`. Si una
+     fuerza uno aparte. Los flujos: `bin/jarvis flows [app] | flows show <app>/<id> | flows rm | flows rename`. Si una
      repetición encontró un elemento cambiado, propone el arreglo: mostráselo a Miguel y aplicalo con
      `flows repairs <app>/<id> --apply` sólo si él lo aprueba.
   `bin/jarvis script` da el recorrido como prueba de Playwright.
@@ -59,7 +59,7 @@ con LISTO / NO PUDE / NECESITO / CONFIRMAR.
 - **Corre SÓLO en el Chrome de Miguel** (la extensión Jarvis; el Chromium se sacó el 2026-11-07): `start` y `open`
   abren una pestaña real de su Chrome (grupo «Jarvis»), con su login, así Cloudflare no frena. `bin/jarvis chrome`
   dice si está conectada; si no, no se abre nada (que abra Chrome o recargue la extensión). Para ver un sitio como en
-  un teléfono, `bin/jarvis ua iphone`. Sólo toca las pestañas que él comparte desde la pestaña Jarvis y las que abre
+  un teléfono, `bin/jarvis ua iphone`. Sólo toca las pestañas que abre
   Claude. Un captcha lo resuelve él.
 
 - **Un video de lo que pasa en la pestaña** (un screencast para alguien, una demo): `bin/jarvis record start`, hacer el

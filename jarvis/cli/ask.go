@@ -210,7 +210,7 @@ func runAsk(o askOpts) (askOutcome, error) {
 		kind = "es un sitio de práctica"
 	}
 	// HOY: sin la fecha, no se puede decir si un plazo ya pasó o si una página habla de otro año.
-	mode := "automático: actuás vos; guardar y activar van solos, y sólo frenás con CONFIRMAR antes de algo irreversible (borrar, desactivar, pagar, enviar)"
+	mode := "automático: actuás vos; guardar y activar van solos, y sólo frenás con CONFIRMAR antes de algo irreversible (borrar, apagar o desactivar, pagar, enviar, publicar, pasar algo a producción o a master)"
 	if o.guide {
 		mode = "enseñame: NO tocás la página; marcás cada paso con point y la persona lo hace"
 	}

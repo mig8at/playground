@@ -5,9 +5,13 @@ package main
  *
  *	fill    «autorrellenar» (como el harness con un formulario): la herramienta escribe, elige y marca sola, y en
  *	        cada botón o enlace para y lo toca la persona
- *	auto    la herramienta hace todo y frena sólo en lo destructivo (borrar, desactivar, pagar, enviar: un sí
+ *	auto    la herramienta hace todo y frena en lo que pesa (jarvis/irreversible: borrar, apagar, pagar, enviar,
+ *	        publicar, elegir «production» o «master» y, fuera de las apps de práctica, guardar o aplicar: un sí
  *	        explícito), en una llave (la escribe la persona) o si un elemento ya no está (el panel cambió)
  *	teach   «enseñame»: cada paso lo hace la persona, con la instrucción y el elemento marcados
+ *
+ * Un flujo marcado `"production": true` (el admin de una tienda de verdad, como VTEX en master) no arranca en auto sin
+ * `confirmProduction` (`bin/jarvis batch … --confirm-production`), y aun así cada paso que cambia algo espera el sí.
  *
  * La repetición es una corrida nueva; la de un flujo completo lo da por verificado con la fecha de hoy. */
 
@@ -20,6 +24,8 @@ import (
 	"time"
 
 	"github.com/playwright-community/playwright-go"
+
+	"creditop/my-tools/jarvis/irreversible"
 )
 
 // Ref es el elemento de un paso como se lo vuelve a encontrar: su localizador y el iframe donde vive.
@@ -71,15 +77,19 @@ type Replay struct {
 	Mode    string   `json:"mode"`   // fill (llena los campos sola; los botones los toca la persona) · auto (todo salvo lo destructivo) · teach (todo la persona)
 	Auto    bool     `json:"auto"`   // seguir solo hasta el próximo paso destructivo, que pide una llave o no se encuentra
 	Choices []string `json:"choices,omitempty"`
-	Danger  bool     `json:"danger,omitempty"`  // el paso es destructivo (borra, desactiva, paga, envía): «hacelo» es un sí explícito
-	Missing bool     `json:"missing,omitempty"` // el elemento ya no está en la página
-	Secret  bool     `json:"secret,omitempty"`
-	Note    string   `json:"note,omitempty"` // cómo salió el paso anterior
-	Did     int      `json:"did"`            // los hizo la herramienta
-	ByHand  int      `json:"byHand"`         // los hizo la persona
-	Skipped int      `json:"skipped"`
-	Report  string   `json:"report,omitempty"` // la corrida nueva, al terminar
-	Flow    string   `json:"flow,omitempty"`   // app/id, si se repite un flujo
+	Danger  bool     `json:"danger,omitempty"` // el paso pesa (jarvis/irreversible, o cambia algo en un flujo de producción): «hacelo» es un sí explícito
+	Why     string   `json:"why,omitempty"`    // por qué pesa, en palabras
+	// Production: el flujo está marcado de producción: cada paso que cambia algo espera el sí.
+	Production bool   `json:"production,omitempty"`
+	practice   bool   // una app de práctica de jarvis/apps: guardar no frena (borrar, sí)
+	Missing    bool   `json:"missing,omitempty"` // el elemento ya no está en la página
+	Secret     bool   `json:"secret,omitempty"`
+	Note       string `json:"note,omitempty"` // cómo salió el paso anterior
+	Did        int    `json:"did"`            // los hizo la herramienta
+	ByHand     int    `json:"byHand"`         // los hizo la persona
+	Skipped    int    `json:"skipped"`
+	Report     string `json:"report,omitempty"` // la corrida nueva, al terminar
+	Flow       string `json:"flow,omitempty"`   // app/id, si se repite un flujo
 	// Repaired: pasos cuyo elemento ya no estaba y se reemplazó por uno parecido (repair.go).
 	Repaired int `json:"repaired,omitempty"`
 	repairs  []FlowRepair
@@ -138,8 +148,9 @@ func stepInstruction(s Step) string {
 	return "Hacé clic en " + t
 }
 
-// LiveReplayStart repite una corrida guardada.
-func (r *Runner) LiveReplayStart(runID, mode string) error {
+// LiveReplayStart repite una corrida guardada. Si salió de un flujo de producción (o es su última repetición), pesa
+// igual que el flujo.
+func (r *Runner) LiveReplayStart(runID, mode string, confirmProduction bool) error {
 	data, err := r.store.Run(runID)
 	if err != nil {
 		return err
@@ -155,12 +166,12 @@ func (r *Runner) LiveReplayStart(runID, mode string) error {
 	if len(steps) == 0 {
 		return errors.New("esta corrida no tiene pasos para repetir (es de antes de que se guardaran los localizadores, o no hizo nada)")
 	}
-	return r.startReplay(replaySource{goal: meta.Goal, start: meta.Start, device: meta.Device, run: runID}, steps, mode)
+	return r.startReplay(replaySource{goal: meta.Goal, start: meta.Start, device: meta.Device, run: runID, production: productionRun(runID)}, steps, mode, confirmProduction)
 }
 
 // LiveReplayFlow repite un flujo guardado (jarvis/flows). Con `start`, entra por otra página: un lote que crea varias
 // cosas no puede arrancar cada fila en una entrada que borra lo anterior (la demo de tareas entra por «/?reset»).
-func (r *Runner) LiveReplayFlow(app, id, mode string, values map[int]string, start string) error {
+func (r *Runner) LiveReplayFlow(app, id, mode string, values map[int]string, start string, confirmProduction bool) error {
 	fl, err := getFlow(app, id)
 	if err != nil {
 		return err
@@ -168,18 +179,33 @@ func (r *Runner) LiveReplayFlow(app, id, mode string, values map[int]string, sta
 	if start == "" {
 		start = fl.Start
 	}
-	return r.startReplay(replaySource{goal: fl.Name, start: absURL(app, start), device: fl.Device, flowApp: app, flowID: id}, flowSteps(fl, values), mode)
+	src := replaySource{goal: fl.Name, start: absURL(app, start), device: fl.Device, flowApp: app, flowID: id, production: fl.Production, practice: appOrigin(app) != ""}
+	return r.startReplay(src, flowSteps(fl, values), mode, confirmProduction)
 }
 
 type replaySource struct {
 	goal, start, device string
 	run                 string // la corrida de origen
 	flowApp, flowID     string // o el flujo
+	production          bool   // el flujo (o el de la corrida) está marcado de producción
+	practice            bool   // una app de práctica de jarvis/apps
+}
+
+// errProduction: un flujo de producción en automático sin la confirmación explícita.
+func errProduction(goal string) error {
+	return fmt.Errorf("«%s» es un flujo de PRODUCCIÓN: en automático no arranca sin confirmación explícita (bin/jarvis batch … --confirm-production, o confirmProduction en la API). Aun confirmado, cada paso que cambia algo espera tu sí. Para mirarlo paso a paso: --mode fill", goal)
 }
 
 // startReplay abre (o reusa) la sesión en vivo en el sitio y el dispositivo de la guía, y la recorre.
-func (r *Runner) startReplay(src replaySource, steps []Step, mode string) error {
+func (r *Runner) startReplay(src replaySource, steps []Step, mode string, confirmProduction bool) error {
 	meta := struct{ Goal, Start, Device string }{src.goal, src.start, src.device}
+	if mode != "teach" && mode != "fill" {
+		mode = "auto"
+	}
+	// Antes de abrir nada: un flujo de producción en automático pide el sí explícito para arrancar.
+	if src.production && mode == "auto" && !confirmProduction {
+		return errProduction(meta.Goal)
+	}
 	if l := r.liveSession(); l != nil && l.replay != nil && l.replay.Status != "done" && l.replay.Status != "stopped" {
 		return errors.New("ya hay una repetición en curso")
 	}
@@ -211,10 +237,7 @@ func (r *Runner) startReplay(src replaySource, steps []Step, mode string) error 
 		return err
 	}
 	r.LiveClearSteps() // la repetición es una corrida nueva (con la ida a la entrada como primer paso, si no la tiene)
-	if mode != "teach" && mode != "fill" {
-		mode = "auto"
-	}
-	rp := &Replay{Run: src.run, Goal: meta.Goal, Total: len(steps), Status: "doing", Mode: mode, Auto: mode != "teach", answers: make(chan string, 1)}
+	rp := &Replay{Run: src.run, Goal: meta.Goal, Total: len(steps), Status: "doing", Mode: mode, Auto: mode != "teach", Production: src.production, practice: src.practice, answers: make(chan string, 1)}
 	if src.flowID != "" {
 		rp.Flow = src.flowApp + "/" + src.flowID
 	}
@@ -266,7 +289,7 @@ func (r *Runner) runReplay(l *live, rp *Replay, steps []Step) {
 			break
 		}
 		set(func() {
-			rp.Index, rp.Status, rp.Choices, rp.Danger, rp.Missing, rp.Secret = i, "doing", nil, false, false, false
+			rp.Index, rp.Status, rp.Choices, rp.Danger, rp.Why, rp.Missing, rp.Secret = i, "doing", nil, false, "", false, false
 		})
 		switch st.Action {
 		case "goto", "back", "forward", "reload", "scroll-page":
@@ -392,7 +415,7 @@ func (r *Runner) replayStep(l *live, rp *Replay, st Step, set func(func())) (str
 			}
 		}
 	}
-	danger := (st.Action == "click" || st.Action == "dblclick") && destructiveLike.MatchString(st.Target)
+	danger, why := stepDanger(rp, st)
 	// En autorrelleno, un botón o un enlace lo toca la persona: decide ella cada acción.
 	byPerson := rp.Mode == "teach" || st.Pause || (rp.Mode == "fill" && (st.Action == "click" || st.Action == "dblclick" || st.Action == "press"))
 	// Un campo sin valor en el flujo (raro: el JSON casi siempre lo trae) lo llena la persona.
@@ -420,7 +443,7 @@ func (r *Runner) replayStep(l *live, rp *Replay, st Step, set func(func())) (str
 	l.guide = &GuideReq{ID: l.guideSeq, Instruction: note, Target: st.Target, Box: shown.Box, View: shown.View, Replay: true}
 	startInputs, started := l.inputs, time.Now()
 	auto := rp.Auto && !byPerson && !missing && !st.Secret && !danger
-	rp.Status, rp.Choices, rp.Danger, rp.Missing, rp.Secret = "waiting", choices, danger, missing, st.Secret
+	rp.Status, rp.Choices, rp.Danger, rp.Why, rp.Missing, rp.Secret = "waiting", choices, danger, why, missing, st.Secret
 	l.mu.Unlock()
 	l.markDirty()
 	defer func() {
@@ -515,4 +538,32 @@ func waitPerson(l *live, answers chan string, startInputs int, kind string) stri
 			return "done"
 		}
 	}
+}
+
+// stepDanger: ¿el paso espera el sí de la persona antes de que lo haga la herramienta? Lo irreversible, siempre; guardar
+// o aplicar, fuera de las apps de práctica (ahí el lote de práctica sigue de un tirón, y borrar frena igual); en un
+// flujo de producción, todo lo que cambia algo. El criterio es uno solo, el de jarvis/irreversible (también el del CLI).
+func stepDanger(rp *Replay, st Step) (bool, string) {
+	lvl := irreversible.Step(st.Action, st.Target, st.Value)
+	switch {
+	case lvl == irreversible.Irreversible || (lvl == irreversible.Commit && !rp.practice):
+		return true, irreversible.Why(st.Action, st.Target, st.Value)
+	case rp.Production && irreversible.Changes(st.Action):
+		return true, "flujo de producción: este paso cambia algo"
+	}
+	return false, ""
+}
+
+// productionRun: ¿la corrida es la grabación o la última repetición de un flujo de producción?
+func productionRun(runID string) bool {
+	if runID == "" {
+		return false
+	}
+	files, _ := filepath.Glob(filepath.Join(flowsDir(), "*", "*.json"))
+	for _, f := range files {
+		if fl, err := readFlow(f); err == nil && fl.Production && (fl.Source == runID || fl.LastRun == runID) {
+			return true
+		}
+	}
+	return false
 }
