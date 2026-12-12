@@ -337,10 +337,10 @@
       "runtimeExecutable": "python3",
       "runtimeArgs": [
         "serve.py",
-        "5220"
+        "5218"
       ],
       "cwd": "office",
-      "port": 5220
+      "port": 5218
     },
     {
       "name": "shopify-test-mode",
