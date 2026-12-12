@@ -30,10 +30,6 @@ func main() {
 		os.Exit(1)
 	}
 	doc := traps.Doc(filepath.Join(root, "knowledge"))
-	if err != nil {
-		fmt.Fprintln(os.Stderr, "✗", err)
-		os.Exit(1)
-	}
 	shown, err := filepath.Rel(root, doc)
 	if err != nil {
 		shown = doc
@@ -61,6 +57,9 @@ func main() {
 	os.Exit(exit)
 }
 
+// bucketName: cómo se nombra cada balde roto en el «… y N más».
+var bucketName = map[string]string{citations.Moved: "movidas", citations.Rewritten: "reescritas", citations.Outside: "fuera de rango"}
+
 /* reviewCitations: las citas `archivo:línea` del documento, contra `main`.
  *
  * ⚠ HASTA EL 2026-09-21 ESTE CHEQUEO NO PODÍA PONERSE EN ROJO. Filtraba las líneas del validador que
@@ -71,8 +70,11 @@ func main() {
 func reviewCitations(client *repos.Client, doc, shown string) int {
 	res := citations.New(client).Review([]string{doc})
 	b := res.Buckets
-	fmt.Printf("  %d citas · ✓ %d ancladas · · %d sin ancla · ? %d no existen en main\n",
-		res.Total(), len(b[citations.OK]), len(b[citations.Unanchored]), len(b[citations.Missing]))
+	// El resumen cuenta también lo roto: hasta el 2026-12-12 sólo decía ancladas, sin ancla y no existen, y
+	// las 41 movidas y 2 reescritas sólo se adivinaban por la lista, cortada en 8.
+	fmt.Printf("  %d citas · ✓ %d ancladas · ⚠ %d movidas · ⚠ %d reescritas · ⚠ %d fuera · · %d corridas · · %d sin ancla · ? %d ambiguas · ? %d no existen en main\n",
+		res.Total(), len(b[citations.OK]), len(b[citations.Moved]), len(b[citations.Rewritten]), len(b[citations.Outside]),
+		len(b[citations.Shifted]), len(b[citations.Unanchored]), len(b[citations.Ambiguous]), len(b[citations.Missing]))
 	if !res.Broken() {
 		return 0
 	}
@@ -80,11 +82,15 @@ func reviewCitations(client *repos.Client, doc, shown string) int {
 	fmt.Println("  ✗ citas que ya no apuntan a lo que dicen:")
 	for _, key := range []string{citations.Moved, citations.Rewritten, citations.Outside} {
 		items := citations.Sorted(b[key])
+		rest := 0
 		if len(items) > 8 {
-			items = items[:8]
+			items, rest = items[:8], len(items)-8
 		}
 		for _, it := range items {
 			fmt.Printf("    %s %s %s\n", citations.Pad(it.Where, 22), citations.Pad(it.Citation, 54), it.Note)
+		}
+		if rest > 0 {
+			fmt.Printf("    … y %d %s más\n", rest, bucketName[key])
 		}
 	}
 	fmt.Printf("  → todas: make citations DOC=%s\n", shown)

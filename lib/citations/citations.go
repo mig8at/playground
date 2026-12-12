@@ -154,11 +154,12 @@ type Checker struct {
 	repos   *repos.Client
 	myTools string
 
-	repoOf   map[string][2]string
-	shaAt    map[string]string
-	renames  map[string]map[string]string
-	contents map[string][]string
-	absent   map[string]bool
+	repoOf     map[string][2]string
+	shaAt      map[string]string
+	renames    map[string]map[string]string
+	renameLogs map[string][]renameEvent
+	contents   map[string][]string
+	absent     map[string]bool
 
 	existing map[string]bool
 	byRel    map[string][][2]string
@@ -176,7 +177,8 @@ func New(client *repos.Client) *Checker {
 	return &Checker{
 		repos: client, myTools: client.MyTools, indexed: aliases,
 		repoOf: map[string][2]string{}, shaAt: map[string]string{}, renames: map[string]map[string]string{},
-		contents: map[string][]string{}, absent: map[string]bool{},
+		renameLogs: map[string][]renameEvent{},
+		contents:   map[string][]string{}, absent: map[string]bool{},
 	}
 }
 
@@ -258,18 +260,32 @@ func (c *Checker) shaAtDate(repo, date string) string {
 	return c.shaAt[key]
 }
 
-// renamesSince: {ruta_hoy: ruta_cuando_se_selló}, siguiendo cadenas (un archivo pudo renombrarse dos veces).
+/* renamesSince: {ruta_hoy: ruta_cuando_se_selló}, siguiendo cadenas (un archivo pudo renombrarse dos veces).
+ *
+ * Hasta el 2026-12-12 era un `git log --diff-filter=R -M sha..main` por cada fecha distinta en que se
+ * escribió una cita: 58 en las trampas, 6,7 de los 16 s de `make traps`, y cada uno cuesta lo mismo que la
+ * historia entera (~0,2 s: lo caro es arrancar la detección de renombres, no el largo del rango). Ahora el
+ * log de renombres se lee UNA vez por repo, sobre toda la historia de main (`renameLog`), y para cada sello
+ * se quedan sólo los commits de `sha..main`, que da `git rev-list` (barato). Es el mismo conjunto de commits
+ * que el rango de antes, recorrido en el mismo orden del log: no se corta por fecha, porque con merges un
+ * commit más nuevo que el sello puede ser su ancestro, y uno más viejo, no serlo. */
 func (c *Checker) renamesSince(repo, sha string) map[string]string {
 	key := repo + "\x00" + sha
 	if got, ok := c.renames[key]; ok {
 		return got
 	}
-	out, _ := git(repo, "log", "--diff-filter=R", "-M", "--name-status", "--format=", sha+".."+c.refOf(repo))
+	events := c.renameLog(repo)
 	direct := map[string]string{}
-	for _, ln := range text.SplitLines(out) {
-		p := strings.Split(ln, "\t")
-		if len(p) == 3 && strings.HasPrefix(p[0], "R") {
-			direct[p[2]] = p[1] // nuevo -> viejo
+	if len(events) > 0 {
+		out, _ := git(repo, "rev-list", sha+".."+c.refOf(repo))
+		inRange := map[string]bool{}
+		for _, h := range text.SplitLines(out) {
+			inRange[strings.TrimSpace(h)] = true
+		}
+		for _, ev := range events {
+			if inRange[ev.commit] {
+				direct[ev.now] = ev.was // nuevo -> viejo; en el orden del log, como antes
+			}
 		}
 	}
 	origin := func(p string) string {
@@ -290,6 +306,44 @@ func (c *Checker) renamesSince(repo, sha string) map[string]string {
 	c.renames[key] = res
 	return res
 }
+
+// renameEvent: un renombre de la historia de main: en qué commit, de qué ruta a cuál.
+type renameEvent struct{ commit, was, now string }
+
+// renameLog: todos los renombres de la historia de main del repo, en el orden de `git log` (del más nuevo al
+// más viejo). Una sola lectura por repo; renamesSince la recorta por sello.
+func (c *Checker) renameLog(repo string) []renameEvent {
+	if got, ok := c.renameLogs[repo]; ok {
+		return got
+	}
+	out, _ := git(repo, "log", "--diff-filter=R", "-M", "--name-status", "--format=%H", c.refOf(repo))
+	var events []renameEvent
+	commit := ""
+	for _, ln := range text.SplitLines(out) {
+		if gitHash.MatchString(ln) {
+			commit = ln
+			continue
+		}
+		p := strings.Split(ln, "\t")
+		if len(p) == 3 && strings.HasPrefix(p[0], "R") && commit != "" {
+			events = append(events, renameEvent{commit: commit, was: p[1], now: p[2]})
+		}
+	}
+	c.renameLogs[repo] = events
+	return events
+}
+
+// everRenamedTo: ¿alguna vez un renombre de main dejó un archivo en esta ruta?
+func (c *Checker) everRenamedTo(repo, path string) bool {
+	for _, ev := range c.renameLog(repo) {
+		if ev.now == path {
+			return true
+		}
+	}
+	return false
+}
+
+var gitHash = regexp.MustCompile(`^[0-9a-f]{40}$`)
 
 // content: el archivo tal como está en ese commit, o nil si ahí no existe.
 func (c *Checker) content(repo, sha, path string) []string {
@@ -436,8 +490,12 @@ func (c *Checker) byAnchor(alias, rel string, n, end int, date string, today []s
 	}
 	full := pre + rel
 	was := full
-	if old, ok := c.renamesSince(repo, sha)[full]; ok {
-		was = old
+	// Sólo se recorta el log por sello si el archivo llegó a su ruta por un renombre en algún momento de
+	// la historia: si nunca, tampoco en el rango, y se ahorra el `rev-list` (la mayoría de las citas).
+	if c.everRenamedTo(repo, full) {
+		if old, ok := c.renamesSince(repo, sha)[full]; ok {
+			was = old
+		}
 	}
 	base := c.content(repo, sha, was)
 	if base == nil || n > len(base) || len(base) == 0 {
@@ -524,6 +582,11 @@ func (c *Checker) index() {
 	}
 }
 
+// oldAliases: el nombre con que una cita vieja nombra a un repo → su alias en `tools/repos.json`. Se traduce
+// sólo si el archivo existe con el alias nuevo: un directorio `application/` de verdad dentro de otro repo
+// sigue resolviéndose como antes.
+var oldAliases = map[string]string{"application": "legacy-application"}
+
 // resolve: los candidatos [(alias, relpath)] para una cita tal como está escrita en el doc.
 func (c *Checker) resolve(citation string) [][2]string {
 	// Los docs eliden tramos con `...` o `…`. Es un estilo de escritura, no una ruta rota: se toma lo
@@ -532,6 +595,14 @@ func (c *Checker) resolve(citation string) [][2]string {
 	if strings.Contains(citation, "...") || strings.Contains(citation, "…") {
 		parts := elision.Split(citation, -1)
 		citation = strings.TrimLeft(parts[len(parts)-1], "/")
+	}
+	// Un prefijo viejo se traduce al alias de hoy: el repo `application` pasó a llamarse
+	// `legacy-application`, y las trampas escritas antes lo citan como `application/app/…`. Sin esto, 25
+	// citas de controladores que existen en main caían en «no existe» y nadie las validaba (2026-12-12).
+	if prefix, rest, ok := strings.Cut(citation, "/"); ok {
+		if alias, renamed := oldAliases[prefix]; renamed && c.existing[alias+"/"+rest] {
+			citation = alias + "/" + rest
+		}
 	}
 	// 0) la cita YA trae el alias. Sin este caso primero, el paso 1 le pega otro alias delante y arma
 	//    `legacy-backend/legacy-backend/app/...`: no resuelve y el archivo aparece como inexistente.
