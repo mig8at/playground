@@ -243,3 +243,5 @@ unpublished refusal rollup lref rref deletable scrollback ptmx addon displaced r
 annuity scrape humanize carousel libre docx undecided reapplies parselist
 # jarvis: las grabaciones cuyos cuadros se pueden borrar (recordings prune-frames)
 prunable
+# pdf-studio: el ícono RotateCcw de Lucide (counter-clockwise), desde que la naming lee los .vue con TypeScript
+ccw

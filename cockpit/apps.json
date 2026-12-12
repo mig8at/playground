@@ -203,8 +203,7 @@
       "cockpit": { "url": "http://localhost:5260/", "ready": ["localhost:5260", "127.0.0.1:5261"], "make": "pdf-studio" },
       "ui": { "base": "tailwind" },
       "naming": {
-        "about": "Sus .vue no se leen todavía: son <script setup lang=\"ts\"> y el extractor de Vue (tablero/tools/rename/js/lib.mjs, sfcIds) los parsea como JS y se cae. Sí su TypeScript, su Python y sus rutas.",
-        "js": ["pdf-studio/src/*.ts", "pdf-studio/src/*/*.ts", "pdf-studio/vite.config.ts", "pdf-studio/index.html"],
+        "js": ["pdf-studio/src/*.vue", "pdf-studio/src/*/*.vue", "pdf-studio/src/*.ts", "pdf-studio/src/*/*.ts", "pdf-studio/vite.config.ts", "pdf-studio/index.html"],
         "py": ["pdf-studio/skills/*/scripts/*.py"],
         "paths": ["pdf-studio/src/", "pdf-studio/server/", "pdf-studio/skills/"]
       }

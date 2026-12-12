@@ -165,6 +165,7 @@ pdf-studio/skills/pdf-template/scripts/build_template.py para
 pdf-studio/skills/pdf-template/scripts/docx_prepare.py zin
 pdf-studio/skills/pdf-template/scripts/grid.py gfs
 pdf-studio/src/auto/names.ts es
+pdf-studio/src/pages/AssistantPage.vue nuevos
 repos/server/changes.go Del
 repos/server/changes.go del
 repos/src/App.vue delNote
