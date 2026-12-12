@@ -37,6 +37,30 @@ Van en `game/.env`, que git no sube.
 
 ## Pasos
 
+### 0. Probar la imagen en local, antes de subir
+
+Con el código de hoy, en otro puerto y con un volumen vacío, sin tocar `game-mycity` ni sus datos. La imagen de prueba se compila con
+`GANCHOS=1`: lleva los ganchos de prueba del juego (`src/lib/ganchos.js`), que los recorridos usan para leer el juego. La de producción se
+compila sin ellos. El pago simulado se prende sólo en la de prueba, porque los recorridos compran monedas.
+
+```bash
+cd game && docker build --build-arg GANCHOS=1 -t mycity-prueba:ganchos .
+```
+
+```bash
+docker run -d --name mycity-prueba -p 127.0.0.1:8091:8080 -v mycity-prueba-datos:/datos -e MYCITY_PAGOS_SIMULADO=1 mycity-prueba:ganchos
+```
+
+```bash
+node harness/recorridos/correr.mjs --contra=http://127.0.0.1:8091 --borrable
+```
+
+Al terminar: `docker rm -f mycity-prueba && docker volume rm mycity-prueba-datos`.
+
+El 2026-12-12 pasaron los 4 recorridos (entrar, comprar monedas, pintar con el cupo de baldosas, quedarse sin monedas). La imagen arranca
+en 2 s, arma Bogotá en 2,7 s y usa ~1 GB. Lo guardado sigue igual después de `docker restart`. La imagen de producción no trae
+`window.__demo`.
+
 ### 1. El servidor
 
 - **Tamaño:** 2 vCPU, 4 GB de RAM y 40 GB de disco, con Ubuntu 24.04. El proceso usa ~1 GB y un solo núcleo.
@@ -130,6 +154,8 @@ juego vuelve a conectarse solo.
 - **Entrar con Google de verdad:** hace falta crear el ID de cliente en Google Cloud con el dominio, y ponerlo en `MYCITY_GOOGLE_CLIENT_ID`.
 - **Pagos de verdad:** en producción no se venden monedas mientras no haya un proveedor conectado
   (`servidor/pintura.mjs`, «la compra de monedas»).
+  Sin pagos, cada jugador igual tiene, por ciudad, $ 100.000 de bienvenida, $ 10.000 diarios (`src/engine/moneda.js`) y 4 baldosas
+  gratis; con eso se puede lanzar una beta sin cobrar.
 - **Alertas:** vigilar `/api/salud`, por ejemplo con un monitor externo gratis, y el gráfico de tráfico del proveedor.
 - **Más de un proceso:** por encima de ~4.000 jugadores a la vez en una máquina de la nube hay que repartir las ciudades entre procesos.
   Para lanzar no hace falta.

@@ -8,6 +8,7 @@
 //  · la lista: el tuyo (si ya guardaste uno), el limpio —gris, sólo los ojos— y los personajes armados (engine/personajes.js). Lo pintado
 //    sobre cada uno se recuerda mientras se elige.
 // No sabe del servidor: avisa `aceptar` con {nombre, diseno} (el texto de engine/cubo-diseno.js) o `volver`.
+import {GANCHOS} from '../lib/ganchos.js';
 import {ref,computed,watch,onMounted,onBeforeUnmount} from 'vue';
 import * as THREE from 'three';
 import {CARAS,GROSORES,deTextoDiseno,aTextoDiseno,copiaDe,pintaBrocha,trazo,aRGBA,paletaDe,ampliarPaleta} from '../engine/cubo-diseno.js';
@@ -96,7 +97,7 @@ function aceptar(){if(nombreMal.value||props.guardando)return;emit('aceptar',{no
 function tecla(e){if(seisCaras.value||e.target.closest?.('input,textarea,select'))return;if(e.code==='ArrowLeft'){mover(-1);e.preventDefault();}else if(e.code==='ArrowRight'){mover(1);e.preventDefault();}
  else if((e.ctrlKey||e.metaKey)&&e.code==='KeyZ'){deshacer();e.preventDefault();}}
 onMounted(()=>{armarVista();addEventListener('keydown',tecla);addEventListener('resize',medir);
- if(import.meta.env.DEV)window.__personaje={elegido,lista,mover,disenoDe,pintados,aceptar,nombre,get malla(){return malla;},tocado,abajo,mueve,suelta};});
+ if(GANCHOS)window.__personaje={elegido,lista,mover,disenoDe,pintados,aceptar,nombre,get malla(){return malla;},tocado,abajo,mueve,suelta};});
 onBeforeUnmount(()=>{cancelAnimationFrame(cuadro);removeEventListener('keydown',tecla);removeEventListener('resize',medir);malla?.material.dispose();tex?.dispose();R?.dispose();R?.forceContextLoss?.();
  mallaM?.material.dispose();texM?.dispose();RM?.dispose();RM?.forceContextLoss?.();});
 </script>

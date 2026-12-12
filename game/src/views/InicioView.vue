@@ -11,6 +11,7 @@
 // compre carro y casa, porque no tiene sentido comprar antes». Se compra en la ciudad: la casa en su puerta, el carro en el concesionario)
 // (Sin las herramientas de abajo —el plano 2D y el catálogo— desde el 2026-12-11: se borraron con las vistas de laboratorio.) La entrada vieja —salas, bandos, perfil de policía o ladrón—
 // quedó en before/src/views/InicioView.vue. ?paso=titulo|personaje|pais|ciudad vuelve directo a una pantalla mientras se itera.
+import {GANCHOS} from '../lib/ganchos.js';
 import {ref,computed,watch,onMounted,onBeforeUnmount} from 'vue';
 import {useRoute,useRouter} from 'vue-router';
 import '@fontsource/bungee/400.css';
@@ -56,7 +57,7 @@ async function aceptarPersonaje({nombre,diseno}){const P=personaje.value;P.guard
  if(!P.sesion)try{localStorage.setItem('fuga.usuario',nombre);}catch{}P.nombre=nombre;P.mio=diseno;paso.value='pais';}
 // (la ciudad, preparada desde que se abre la entrada —lib/precarga.js—: los modelos, el plano y las casas. La de la ciudad que se va a
 // elegir: hoy la primera del país —Bogotá—; con más ciudades, la última que se jugó)
-onMounted(()=>{setTimeout(()=>precargarCiudad(PRIMERA),300);if(paso.value==='ciudad')prepararPlanos();if(paso.value==='personaje')leerMio();contarGente();if(import.meta.env.DEV)window.__inicio={paso,paisId,elegirPais,elegirCiudad,planos,precarga};});
+onMounted(()=>{setTimeout(()=>precargarCiudad(PRIMERA),300);if(paso.value==='ciudad')prepararPlanos();if(paso.value==='personaje')leerMio();contarGente();if(GANCHOS)window.__inicio={paso,paisId,elegirPais,elegirCiudad,planos,precarga};});
 </script>
 
 <template>

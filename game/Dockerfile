@@ -9,7 +9,9 @@ WORKDIR /app
 COPY package.json package-lock.json ./
 RUN npm ci --no-audit --no-fund
 COPY . .
-RUN npm run build && rm -f dist/cubo-visibles.html
+# (GANCHOS=1: la imagen de PRUEBA, con los ganchos para los recorridos —src/lib/ganchos.js—; la de producción, sin ellos)
+ARG GANCHOS=0
+RUN VITE_GANCHOS=$GANCHOS npm run build && rm -f dist/cubo-visibles.html
 
 FROM node:26.12.0-slim
 WORKDIR /app
