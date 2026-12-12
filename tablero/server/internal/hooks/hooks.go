@@ -102,8 +102,8 @@ func toolInput(payload map[string]any) map[string]any {
 const header = `# Herramientas de este repo (my-tools) — inyectado al arrancar
 
 ` + "`make <comando>`" + ` desde %s es la puerta única. Antes de decir que NO podés
-acceder a algo (logs, base de datos, documentación de negocio), buscalo en esta lista: casi todo
-lo externo ya está cableado y con credenciales puestas. Acá van SÓLO LOS NOMBRES (⚠ = escribe):
+acceder a algo (logs, base de datos, documentación de negocio), buscalo acá: casi todo lo
+externo ya está cableado y con credenciales. Acá van SÓLO LOS NOMBRES (⚠ = escribe):
 ` + "`make`" + ` sin argumentos da qué hace cada uno y sus parámetros, y ` + "`make | grep <palabra>`" + ` lo busca.
 
 La base, Loki, PostHog, Confluence, Jira y Slack se consultan por ` + "`bin/pg`" + ` (la lista, al final): leer es libre

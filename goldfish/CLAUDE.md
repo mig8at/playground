@@ -7,7 +7,7 @@ Aplica el modelo [Elephant-Goldfish](https://github.com/google/elephant-goldfish
 |---|---|
 | la app (Cockpit: **Goldfish**) | `make goldfish` → :5216 · API :5217 |
 | tus PRs abiertos y los externos | `make goldfish-list [JSON=1]` |
-| **¿qué dijo Goldfish de esta rama?** (validaciones ya hechas, sin la app) | `make goldfish-runs [REPO=…] [GIT_BRANCH=…] [JSON=1]` → `make goldfish-show ID=<id>` (el informe) |
+| **¿qué dijo Goldfish de esta rama?** (validaciones ya hechas, sin la app) | `make goldfish-runs [REPO=…] [GIT_BRANCH=…] [JSON=1]` → `make goldfish-runs ID=<id>` (el informe) |
 | **antes de publicar** (la rama local) | `make goldfish-check REPO=… DESC=<md> BASE=qa [PROVE=1]` (skill `goldfish`; la base, abajo) |
 | la misma rama, después de corregir: sólo lo nuevo | `make goldfish-check … RECHECK=1` (también `goldfish-run PR=… RECHECK=1`) |
 | cuánto pesa una rama, en segundos y sin agentes | `make goldfish-impact REPO=… [GIT_BRANCH=…] BASE=qa [JSON=1]` |
@@ -159,7 +159,7 @@ pushea: el elephant tiene negados `Edit`, `Write` y los `git` que escriben.
 - **Una validación «corriendo» guarda su proceso** (`pid`): al arrancar, el servidor marca cortadas sólo las de un
   proceso muerto.
 - Las validaciones del primer día, por rama local y sin PR, quedan en `.runs/` pero ya no se listan (ni en la app ni en
-  `goldfish-runs`; `goldfish-show ID=… JSON=1` todavía las lee).
+  `goldfish-runs`; `goldfish-runs ID=… JSON=1` todavía las lee).
 - Identificadores en inglés; prompts y comentarios en español. Desde el 2026-11-18 también los VALORES: el veredicto
   (`confirmed · plausible · dismissed · out-of-scope`), lo que dio correrlo (`proven · refuted · untested`) y la
   gravedad (`high · medium · low`) van así en los esquemas, lo guardado y la interfaz; el informe, la consola y la

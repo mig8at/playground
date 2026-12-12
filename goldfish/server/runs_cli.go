@@ -94,7 +94,7 @@ func runsConsole(root, repo, branch string, limit int, asJSON bool) int {
 		}
 		fmt.Printf("%s  %s · %s → %s · %s · %s%s\n    %s\n", s.ID, s.Repo, s.Branch, s.Base, where, s.Status, verdictLine(s.Verdicts), s.Title)
 	}
-	fmt.Println("\nel informe de una: go run ./goldfish/server -show <id>   (make goldfish-show ID=<id>)")
+	fmt.Println("\nel informe de una: go run ./goldfish/server -show <id>   (make goldfish-runs ID=<id>)")
 	return 0
 }
 
