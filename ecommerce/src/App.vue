@@ -213,14 +213,15 @@ const OUTCOMES = [
   { status: 6, label: 'Negar', name: 'Negada', store: 'failed: el comprador vuelve al checkout' },
   { status: 8, label: 'Cancelar', name: 'Cancelado', store: 'cancelled: el pedido se cancela' },
 ]
-// Las tiendas de prueba y dónde se ven sus pedidos. VTEX: la de master (la condición «Creditop qa» manda el pago al
-// conector v5 de develop); su admin pide un usuario en la cuenta creditop. Shopify: la tienda de desarrollo, que paga con
+// Las tiendas de prueba y dónde se ven sus pedidos. VTEX: la de master, cuya condición de pago «Creditop» va a
+// PRODUCCIÓN desde el 2026-11-12 (la compra contra qa la hace `make harness-vtex TARGET=qa`, que la desvía a una
+// afiliación del workspace `pruebas` mientras compra); su admin pide un usuario en la cuenta creditop. Shopify: la tienda de desarrollo, que paga con
 // la app del repo shopify desplegada en dev (contra qa); `status` muestra si la tienda y la app contestan
 // (server/shopify.go), en la pestaña Conexiones de la consola.
 const SHOPIFY_STORE = 'creditop-dev-store'
 const STORES = [
   { name: 'VTEX', links: [
-    { label: 'Tienda', href: 'https://creditop.myvtex.com' },
+    { label: 'Tienda · ⚠ paga en producción', href: 'https://creditop.myvtex.com' },
     { label: 'Admin · pedidos', href: 'https://creditop.myvtex.com/admin/orders' },
     { label: 'Admin · transacciones', href: 'https://creditop.myvtex.com/admin/pci-gateway/#/transactions' },
     { label: 'Admin · apps instaladas', href: 'https://creditop.myvtex.com/admin/apps' },
@@ -239,7 +240,7 @@ const storeView = ref(null) // { store: 'VTEX', kind: 'diagram' }
 // Si la tienda de Shopify y la app de dev contestan: la pestaña Conexiones de la consola. Se mira al abrirla y
 // con su botón.
 const shopifyChecks = ref(null) // [{ name, ok, detail, url }]
-// Qué versión del conector VTEX corre en cada workspace (server/vtex_apps.go): master siempre una publicada; develop
+// Qué versión del conector VTEX corre en cada workspace (server/vtex_apps.go): master siempre una publicada; pruebas
 // una instalada o una linkeada desde la máquina de alguien. Se lee al abrir el bloque VTEX.
 const connector = ref(null) // { loading } | { data: { workspaces: [{ workspace, version, build, source, error }] } } | { error }
 async function loadConnector() {

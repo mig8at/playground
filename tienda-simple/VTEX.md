@@ -7,18 +7,42 @@ los datos que el comprador deja en la tienda Creditop puede **saltarse su onboar
 > Este repo es público. Acá no van tokens, App keys de afiliaciones, cédulas ni teléfonos. Las credenciales viven en el
 > admin de VTEX (Pagos → Proveedores) y en los conectores locales.
 
+## ⚠ Cómo está la cuenta HOY (registrado el 2026-11-12) y cómo se compra
+
+Lo de abajo, desde «Estado de la cuenta al cerrar el día», es la foto del 2026-11-06 y quedó vieja. Desde el
+2026-11-12 (pila de la tarea `integracion-vtex`; lo mismo dice el código del harness, `harness/pkg/vtex.ts`):
+
+- **`master` es PRODUCCIÓN.** La app del conector está ahí en el ambiente Producción y la única condición de pago,
+  «Creditop» (antes «Creditop qa»), apunta a la afiliación «Creditop · producción», una sucursal de prod. **Una compra
+  hecha a mano en `creditop.myvtex.com` crea una solicitud REAL en producción.**
+- **`pruebas` es el workspace de desarrollo**, con la app en QA. Sus afiliaciones, «Creditop · pruebas» y «Creditop ·
+  pruebas Mario», van a qa. Ahí se linkea el conector para probar una versión sin publicar.
+- **La compra de prueba contra qa es `make harness-vtex TARGET=qa`** (o `make jarvis-vtex-purchase TARGET=qa`): apunta
+  la condición a una afiliación de `pruebas` sólo mientras compra, la devuelve al terminar (también con Ctrl-C) y se
+  niega a comprar con una afiliación de `master`.
+- **Nada se instala, publica ni despliega en `master` desde un agente**, ni se cambian afiliaciones o condiciones de
+  pago sin que Miguel lo vea: son configuración de toda la cuenta.
+- **La llave de API de la cuenta** (`VTEX_ACCOUNT`, `VTEX_APP_KEY`, `VTEX_APP_TOKEN`) vive en `connectors/.env`. El
+  harness y Jarvis la buscan en el proceso, después en `connectors/.env` y, sólo si falta ahí, en el viejo
+  `harness/.env.vtex` (`credential()` de `harness/pkg/env.ts`). La app ecommerce la busca en el proceso, después en su
+  propio `ecommerce/.env` y recién después en `connectors/.env` (`env()` de `ecommerce/server/env.go`): una copia vieja en
+  `ecommerce/.env` le gana a la de `connectors/.env`.
+
 ## Qué hay en esta carpeta
 
 | Ruta | Qué es |
 |---|---|
 | `manifest.json`, `store/`, `styles/`, `assets/` | El tema `creditop.tienda-simple` (Store Framework): inicio con la grilla de bicicletas, página de producto, carrito |
 | `checkout-ui-custom/checkout6-custom.css` | El estilo del checkout de VTEX: logo, colores y tipografía de Creditop, «Paga a cuotas con Creditop» |
+| `checkout-ui-custom/checkout6-custom.js` | El script del checkout para el auto-onboarding: si el switch del conector (`/_v/creditop/auto-onboarding`) está prendido, pide nacimiento, expedición y la aceptación, y los guarda en el pedido |
+| `store/blocks/orderplaced.jsonc` | La página de pedido realizado (`vtex.order-placed`, desde la 0.2.2): sin ella «Volver a la tienda» quedaba en blanco |
 | `extras/prototipo-campos-creditop.html` | Prototipo (HTML suelto, datos ficticios) del switch «Auto-onboarding con Creditop» en la app, los campos en el checkout y lo que viaja en el payment-link |
 | `README.md` | Cómo linkear y publicar el tema |
 
-El repo original del tema, con su historial, sigue en `~/Workspace/Work/creditop/tienda-simple` (local, sin remoto).
+El repo original del tema, con su historial, estaba en `~/Workspace/Work/creditop/tienda-simple` (local, sin remoto);
+esa carpeta ya no existe en esta Mac (comprobado el 2026-12-12): lo que queda del tema es esta carpeta.
 
-## Estado de la cuenta `creditop` al cerrar el día
+## Estado de la cuenta `creditop` al cerrar el día (2026-11-06, historia: lo vigente está arriba)
 
 - **Workspaces:** sólo `master`. Se borraron `develop`, `pruebatema`, `estilos`, `conector` y `autoonb` (los de prueba los
   creamos y borramos nosotros; `develop` era una copia de master sin nada linkeado).
@@ -116,7 +140,7 @@ Instalada: 0.2.2 (2026-11-09).
 
 - Setting de QA: se agregó la sucursal de «Creditop qa» a `auto_onboarding_allied_branches`
   (quedó con dos hashes, el que ya estaba y el de «Creditop qa», 2026-11-06 17:01). **Sacarla al terminar** si no se sigue probando.
-- Rama local del conector (repo privado `Creditop-SAS/vtex`, en `~/Workspace/Work/creditop/vtex`):
+- Rama local del conector (repo privado `Creditop-SAS/vtex`, hoy en `~/Desktop/CREDITOP/github/vtex`):
   `exp/payment-link-auto-onboarding`, versión `5.0.4-beta.0`, **sin push y para no publicar**. Manda fechas fijas de
   prueba y las dos aceptaciones con la hora del pago, y va siempre contra develop.
 - **No se pudo subir a VTEX**: `vtex link` y `vtex publish` del conector devolvieron **504 del builder** (CloudFront, ~30 s)
