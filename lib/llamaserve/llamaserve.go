@@ -7,6 +7,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
+	"net"
 	"net/http"
 	"os"
 	"os/exec"
@@ -85,6 +86,18 @@ func (s Spec) Ensure(wait time.Duration) error {
 		s.Touch()
 		return nil
 	}
+	// Si algo ya escucha en el puerto, no se lanza otro: o es el nuestro ocupado (Libra atiende de a un pedido y su
+	// /health espera a que termine la síntesis; llama-server contesta 503 mientras carga) o es otra app. Lanzar uno
+	// nuevo chocaba con el puerto, truncaba el server.log del vivo y pisaba su pid, y Stop quedaba apuntando a un
+	// proceso muerto. Se espera a que el que está conteste.
+	if portBusy(s.Port) {
+		if s.waitHealthy(wait) {
+			s.Touch()
+			return nil
+		}
+		return fmt.Errorf("el puerto %d está tomado y no contesta como %s en %s: ¿otra app en ese puerto? (lsof -iTCP:%d -sTCP:LISTEN)",
+			s.Port, s.Name, wait, s.Port)
+	}
 	if len(s.Command) == 0 {
 		if _, err := exec.LookPath("llama-server"); err != nil {
 			return fmt.Errorf("falta llama-server: %s", machine.InstallHint("llama-server"))
@@ -123,14 +136,33 @@ func (s Spec) Ensure(wait time.Duration) error {
 	if err := w.Start(); err == nil {
 		w.Process.Release()
 	}
+	if s.waitHealthy(wait) {
+		return nil
+	}
+	return fmt.Errorf("el servidor %s no contestó en %s (mirá %s)", s.Name, wait, filepath.Join(s.dir(), "server.log"))
+}
+
+// waitHealthy pregunta /health hasta que conteste listo o pase `wait`.
+func (s Spec) waitHealthy(wait time.Duration) bool {
 	deadline := time.Now().Add(wait)
 	for time.Now().Before(deadline) {
 		if s.Healthy() {
-			return nil
+			return true
 		}
 		time.Sleep(300 * time.Millisecond)
 	}
-	return fmt.Errorf("el servidor %s no contestó en %s (mirá %s)", s.Name, wait, filepath.Join(s.dir(), "server.log"))
+	return false
+}
+
+// portBusy: algo acepta conexiones en 127.0.0.1:port. La conexión la completa el sistema aunque el servidor esté
+// ocupado con otro pedido, así que sirve también para un servidor de un solo hilo.
+func portBusy(port int) bool {
+	c, err := net.DialTimeout("tcp", "127.0.0.1:"+strconv.Itoa(port), 300*time.Millisecond)
+	if err != nil {
+		return false
+	}
+	c.Close()
+	return true
 }
 
 // Stop apaga el servidor que arrancó este paquete (por su pid guardado).
