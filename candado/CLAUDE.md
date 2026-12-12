@@ -222,8 +222,10 @@ Medido el 2026-12-02 con el gateway `d136fff`:
 
     bin/candado status
     bin/candado add <imei> [--locked] [--tenant candado-tenant-b]
-    bin/candado knob release-locked reject|release_unlocked|release_still_locked
+    bin/candado knob release-locked reject_request|reject|release_unlocked|release_still_locked
     bin/candado knob reenroll allow|reject
+    bin/candado knob transitions instant|delay|checkin
+    bin/candado knob shelf ready|queue|random
     bin/candado fault <upload|query|lock|unlock|release> [--status 500] [--code INTERNAL_ERROR] [--times 1]
     bin/candado swap --old <imei> --new <imei> [--order safe|release_first] [--no-unlock] [--relock] [--json]
     bin/candado calls [--n 20]
@@ -286,7 +288,9 @@ las credenciales de Twilio del `.env` local son de relleno (ceros) y el correo v
 `on` cambia sólo esas líneas del `.env` de `~/Desktop/CREDITOP/github/legacy-backend` (`CANDADO_BACKEND_DIR`), guarda la
 anterior y corre `config:clear` en el contenedor; `artisan serve` se reinicia solo al cambiar el `.env`. El contenedor
 llega al gateway (que escucha en 127.0.0.1) por `host.docker.internal`. `off` sólo devuelve el valor si el `.env` sigue
-apuntando a Candado: si alguien lo cambió, no lo toca.
+apuntando a Candado: si alguien lo cambió, no lo toca. ⚠ La copia del backoffice local (`github/legacy-backend-bo-local`,
+contenedor `bo-local-legacy`, de `bin/bo-local`) tiene su propio `.env`: `on` y `off` no la tocan (se edita a mano);
+`status` la muestra aparte.
 
 **Las tenants de la base local.** El gateway real exige `X-Lb-Tenant-Id`, y legacy-backend manda
 `allieds.trustonic_tenant_key`. `candado/tenants.py` (lo corre `gateway.sh` al arrancar) lee de la base local los

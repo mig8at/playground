@@ -34,13 +34,13 @@ const HELP = `candado — el laboratorio del bloqueo de equipos (candado/CLAUDE.
   bin/candado knob release-locked reject_request|reject|release_unlocked|release_still_locked
   bin/candado knob reenroll allow|reject  las hipótesis sobre lo que Trustonic no documenta
   bin/candado knob transitions instant|delay|checkin
+                                          cuándo aplica el teléfono un bloqueo o desbloqueo (mientras, se rechaza otra acción)
   bin/candado knob shelf ready|queue|random
                                           qué le pasa a un recién enrolado: listo, en cola (no se desenrola) o 1 de cada 5
                                           listo, como en la plataforma real
   bin/candado shelf <imei> ready|queue    fija si un enrolado está listo o en cola (para que la prueba no sea azar)
   bin/candado fail-at <paso…>|clear      dónde se cae un cambio, también desde el backoffice: status_old enroll_new status_new lock_new unlock_old release_old
   bin/candado pace <ms>                   pausa por llamada a la plataforma (0 = sin pausas)
-                                          cuándo aplica el teléfono un bloqueo o desbloqueo (mientras, se rechaza otra acción)
   bin/candado checkin <imei>              «el teléfono se conectó»: aplica la acción pendiente
   bin/candado phone <imei> [--locked]     el celular de la vista simple (vendido y enrolado)
   bin/candado phone-reset                 empezar de cero con el mismo celular, enrolado y desbloqueado (las hipótesis se quedan)
@@ -53,7 +53,9 @@ const HELP = `candado — el laboratorio del bloqueo de equipos (candado/CLAUDE.
                                           una llamada suelta al gateway, p. ej. PUT /devices/release --body '{"deviceIds":["…"]}'
   bin/candado reset                       sin equipos, sin llamadas, hipótesis por defecto
   bin/candado backend status|on|off       legacy-backend LOCAL contra Candado: on apunta MERCHANT_GATEWAYS_HOST al
-                                          gateway y MESSAGING_SERVICE_HOST al buzón (guarda los anteriores), off los devuelve
+                                          gateway y MESSAGING_SERVICE_HOST al buzón (guarda los anteriores), off los devuelve.
+                                          Sólo el .env de github/legacy-backend; status muestra además la copia de bo-local,
+                                          que on y off no tocan
   bin/candado backend on --real           igual, pero el gateway es la puerta a la plataforma REAL (tenant de pruebas, con
                                           el gateway QA arriba): sólo IMEI de qa-phones.json; bloquear no pasa nunca
   bin/candado messages [--n 10] [--json]  lo que el backend le pidió mandar a la mensajería (no salió de la Mac)
@@ -162,7 +164,10 @@ async function qa(sub, f) {
   switch (sub) {
     case undefined:
       console.log(`modo QA · gateway ${info.up ? 'arriba' : 'ABAJO (make candado-qa)'} en ${info.gateway} → la plataforma REAL`)
-      console.log(`IMEI permitidos: ${info.imeis.join(', ')} · el celular hoy: ${info.focus} · sólo ${info.ops.join(', ')} · registro: ${info.log}`)
+      console.log(`IMEI permitidos: ${info.imeis.join(', ')} · el celular hoy: ${info.focus} · registro: ${info.log}`)
+      // info.ops son las operaciones del servidor sobre el teléfono; hunt (también del servidor) y ready, assign y otp
+      // (por harness/dev/lab-imei.ts) son aparte: se nombran para que nadie crea que no existen.
+      console.log(`operaciones: ${info.ops.join(', ')}; además hunt, ready, assign y otp (bin/candado help)`)
       console.log(`desenrolar (el cambio de IMEI): ${info.release ? 'PRENDIDO' : 'apagado'} en ${info.config}${!info.release && info.releaseWhy ? ' · ' + info.releaseWhy : ''}`)
       if (info.releasePending) console.log(`⚠ el último cambio dejó sin desenrolar ${info.releasePending}: bin/candado qa retry-release --yes`)
       return
@@ -443,6 +448,18 @@ function backend(action, { real = false } = {}) {
       const where = cur === BACKEND_REAL_TARGET ? '→ Candado, puerta a la plataforma REAL' : ours(name, cur) ? '→ Candado' : '→ NO es Candado'
       console.log(`${name}=${cur ?? '(no está)'}  ${where}`)
       if (name in saved.vars) console.log(`  el anterior guardado: ${saved.vars[name] ?? '(no estaba)'}`)
+    }
+    // La copia de bin/bo-local (bo/CLAUDE.md §«Local») tiene su propio .env, que on y off NO tocan: se dice a dónde
+    // apunta para que un «→ Candado» de arriba no se lea como de las dos.
+    const boLocalEnv = join(homedir(), 'Desktop/CREDITOP/github/legacy-backend-bo-local', '.env')
+    if (existsSync(boLocalEnv) && boLocalEnv !== envFile) {
+      const other = readFileSync(boLocalEnv, 'utf8')
+      console.log(`\nla copia de bo-local (${boLocalEnv}; on y off NO la tocan, se edita a mano):`)
+      for (const name of Object.keys(BACKEND_VARS)) {
+        const cur = envValue(other, name)
+        const where = cur === BACKEND_REAL_TARGET ? '→ Candado, puerta a la plataforma REAL' : ours(name, cur) ? '→ Candado' : '→ NO es Candado'
+        console.log(`${name}=${cur ?? '(no está)'}  ${where}`)
+      }
     }
     return
   }
