@@ -248,7 +248,8 @@ const accessWait = 4 * time.Second
  * 2026-09-28 un curl a dev murió por DNS y se supo recién al ver el error. Sólo los grupos rápidos; las
  * bases, los logs y los servicios los contesta `make keyring`. */
 func accessSection() string {
-	return check.Brief(check.Run(check.Select(check.Quick), accessWait))
+	probes, _ := check.Select(check.Quick) // los grupos rápidos existen siempre
+	return check.Brief(check.Run(probes, accessWait))
 }
 
 // knowledgeSection sólo lee archivos del taller. El arranque nunca sincroniza Canon.

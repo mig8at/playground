@@ -158,3 +158,42 @@ func TestTheGoZoneTestsOnlyTheTouchedPackages(t *testing.T) {
 	}
 	t.Fatal("no hay zona de Go")
 }
+
+// La zona de Go no es una lista a mano: cubre toda carpeta con un .go del módulo raíz, también una herramienta nueva
+// sin commitear, y deja afuera la que tiene su propio go.mod (ecommerce/). Un módulo anidado más abajo no saca a su
+// carpeta de primer nivel.
+func TestTheGoZoneCoversEveryFolderOfTheRootModule(t *testing.T) {
+	root := toyRoot(t)
+	for path, body := range map[string]string{
+		"tempo/server/main.go":           "package main\n",
+		"lib/x/x.go":                     "package x\n",
+		"ecommerce/go.mod":               "module shop\n",
+		"ecommerce/server/main.go":       "package main\n",
+		"tablero/server/cmd/a/main.go":   "package main\n",
+		"tablero/tools/rename/go/go.mod": "module rename\n",
+		"docs/notes.md":                  "nada de Go\n",
+		"main.go":                        "package main\n",
+	} {
+		os.MkdirAll(filepath.Join(root, filepath.Dir(path)), 0o755)
+		os.WriteFile(filepath.Join(root, path), []byte(body), 0o644)
+	}
+	got := strings.Join(goModuleDirs(root), " ")
+	if want := "lib/ tablero/ tempo/"; got != want {
+		t.Errorf("carpetas de la zona de Go: %q, quería %q", got, want)
+	}
+	for _, z := range verifyZones {
+		if z.name == "go" && z.discover == nil {
+			t.Error("la zona de Go tiene que descubrir sus carpetas, no llevarlas a mano")
+		}
+	}
+	// en el repo de verdad: las herramientas que la lista a mano dejaba afuera, y ecommerce no
+	real := strings.Join(goModuleDirs(filepath.Join("..", "..", "..", "..")), " ")
+	for _, dir := range []string{"tempo/", "wally/", "repos/", "minutes/", "vault/", "tablero/", "lib/"} {
+		if !strings.Contains(" "+real+" ", " "+dir+" ") {
+			t.Errorf("la zona de Go del repo no cubre %s: %s", dir, real)
+		}
+	}
+	if strings.Contains(real, "ecommerce/") {
+		t.Errorf("ecommerce/ es otro módulo y no va en la zona: %s", real)
+	}
+}
