@@ -23,7 +23,8 @@ pasa cada minuto, lo guarda en memoria y avisa por Cockpit cuando se cumple una 
   bin/tempo status                     qué hay en la memoria y cómo le fue a cada fuente (cuándo leyó, cuántas filas)
   bin/tempo metrics                    los números de hoy, de la última hora y del mes, y los tops del día
   bin/tempo events [--n 20] [--type sale|request|first_sale|rule]
-                                       lo último que pasó, con su hora real en la base
+                                       lo último que pasó, con su hora real en la base (con la fecha si
+                                       no es de hoy)
   bin/tempo rules                      las reglas, prendidas o no, y cuándo se cumplieron
   bin/tempo rule add --when first-sale --lender Finandina [--once]
   bin/tempo rule add --when sale --merchant Pullman
@@ -309,13 +310,23 @@ func printEvents(ev []Event) {
 		fmt.Println("(sin eventos)")
 		return
 	}
+	now := time.Now()
 	for _, e := range ev {
 		mark := eventMark[e.Type]
 		if mark == "" {
 			mark = "-"
 		}
-		fmt.Printf("%s %s  %s\n", e.At.Format("15:04:05"), mark, e.Text)
+		fmt.Printf("%s %s  %s\n", eventClock(e.At, now), mark, e.Text)
 	}
+}
+
+// eventClock: la hora del evento, con la fecha delante si no es de hoy. `--type first_sale` mezcla días (la primera
+// venta de cada uno puede ser de cualquier día de la ventana) y sólo con la hora no se sabía cuándo fue (2026-12-12).
+func eventClock(at, now time.Time) string {
+	if y, m, d := at.Date(); now.In(at.Location()).Format("2006-01-02") != fmt.Sprintf("%04d-%02d-%02d", y, int(m), d) {
+		return at.Format("02/01 15:04:05")
+	}
+	return at.Format("15:04:05")
 }
 
 func printRules(rs []Rule) {

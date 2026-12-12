@@ -75,9 +75,11 @@ legacy. Tempo prueba la idea en local:
 
 ## Cómo se ataca
 
-- **Cuatro fuentes, cada una a su ritmo**: los nombres cada hora, quién ya vendía cada 6 h, el mes cada 10 min y las
-  solicitudes cada minuto, con 3 minutos de solape y deduplicadas por id.
-- **La memoria guarda la ventana desde las 00:00 de ayer** (~2.500 solicitudes) y produce los eventos.
+- **Cada fuente a su ritmo** (20, en `tempo/server/sources.go`; `bin/tempo status` las lista): las de la base son los
+  nombres cada hora, quién ya vendía cada 6 h, el mes cada 10 min y las solicitudes cada minuto, con 3 minutos de
+  solape y deduplicadas por id; las demás alimentan paneles (atención, cartera, hitos, centrales, preaprobados…). La
+  tabla con el ritmo de cada una, en `tempo/CLAUDE.md` §«Las fuentes».
+- **La memoria guarda los últimos 32 días desde las 00:00** (`WindowDays`, ~40.000 solicitudes) y produce los eventos.
 - **Las métricas y las reglas leen sólo la memoria.**
 - **La primera carga sale marcada como «replay»**: se muestra, pero no avisa.
 - **La pantalla es un canal de TV**: un PROGRAMA que se ve siempre (la «novela») y HITOS que lo

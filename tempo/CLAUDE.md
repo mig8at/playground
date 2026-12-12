@@ -31,8 +31,10 @@ hitos, la línea de tiempo, Papel y El estanque— está en [`panels.md`](panels
 - **Las reglas** (sin interfaz desde el 2026-11-27, Miguel: «quitá la sección Reglas, no la veo útil»; siguen en el
   servidor y por `bin/tempo rule …`. `server/rules.go`, guardadas en `tempo/.data/rules.json`): `first_sale` · `sale` · `request` (con
   parte del nombre de la entidad o del comercio) y `threshold` (una métrica llega a un valor: una vez por día). `--once`
-  la apaga después de cumplirse. Avisan por `lib/notice` (importante, con sonido). El aviso apunta a
-  `cockpit://tempo/#/rules/<id>` (`server/main.go`), pero esa ruta ya no tiene vista: la interfaz cae en los paneles.
+  la apaga después de cumplirse. Avisan por `lib/notice` (importante, con sonido). El aviso abre
+  `cockpit://tempo/#/live/rule.fired` (`server/main.go`): los eventos en vivo filtrados a las reglas que se cumplieron
+  (`#/live/<tipo>` filtra por cualquier tipo de la barra de En vivo; hasta el 2026-12-12 apuntaba a `#/rules/<id>`, que
+  ya no tenía vista).
 
 ⚠ **La hora**: la base guarda en Bogotá aunque MySQL corre en UTC (F-183). Las consultas no usan `NOW()`: las horas van
 como texto armado en Go, en Bogotá.
@@ -98,7 +100,7 @@ Habla con la API: la memoria vive en el servidor (sin él no hay nada que leer).
 |---|---|
 | `bin/tempo status` | qué hay en la memoria y cómo le fue a cada fuente (cuándo leyó, cuántas filas) |
 | `bin/tempo metrics` | los números de hoy, de la última hora y del mes, y los tops del día |
-| `bin/tempo events [--n 20] [--type sale\|request\|first_sale\|rule]` | lo último que pasó, con su hora real en la base (⚠ sin la fecha: un evento de otro día se ve sólo con la hora) |
+| `bin/tempo events [--n 20] [--type sale\|request\|first_sale\|rule]` | lo último que pasó, con su hora real en la base; con la fecha delante (`11/12 13:53:00`) si no es de hoy. En `--json`, `at` entero |
 | `bin/tempo rules` | las reglas, prendidas o no, y cuándo se cumplieron |
 | `bin/tempo rule add --when first-sale\|sale\|request\|threshold …` | una regla nueva: `--lender` o `--merchant` con parte del nombre; `threshold` con `--metric` y `--value`; `--once`, `--name`. Avisa por Cockpit |
 | `bin/tempo rule off\|on\|rm <id>` | apagarla, prenderla o borrarla |
@@ -150,7 +152,7 @@ corre; `make tempo-uninstall` lo saca (las reglas se quedan).
 
 ## Cómo está construido
 
-El servidor es un solo paquete Go (`tempo/server`, 36 archivos y 3 pruebas). Cada archivo abre con un comentario que dice
+El servidor es un solo paquete Go (`tempo/server`, 36 archivos y 4 pruebas). Cada archivo abre con un comentario que dice
 qué hace, por qué y lo que se midió: leelo antes de tocarlo.
 
 | grupo | archivos | qué hacen |
@@ -172,7 +174,7 @@ qué hace, por qué y lo que se midió: leelo antes de tocarlo.
 | | `moments_store.go` | los instantes de los hitos ya encontrados, en disco |
 | **los paneles con fuente propia** | `attention.go` · `portfolio.go` · `centrals.go` · `creditopx_preapproved.go` · `group4.go` | atención y comercios y entidades en el tiempo, la cartera CreditopX, la cascada de las centrales, los preaprobados de CreditopX y las compras desde la app |
 | | `industries.go` · `spread.go` · `extra.go` | las industrias, los montos y la velocidad, y los paneles que salen de la memoria (la venta más grande, el ticket promedio, por ciudad…) |
-| **las pruebas** | `memory_test.go` · `levels_test.go` · `promos_test.go` | el solape sin eventos repetidos, los récords por escalones y los momentos que sobreviven a un reinicio, los sucesos del día |
+| **las pruebas** | `memory_test.go` · `levels_test.go` · `promos_test.go` · `cli_test.go` | el solape sin eventos repetidos, los récords por escalones y los momentos que sobreviven a un reinicio, los sucesos del día, la fecha de un evento viejo en la consola |
 
 Fuera del servidor:
 
