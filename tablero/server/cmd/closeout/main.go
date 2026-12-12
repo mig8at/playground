@@ -100,7 +100,7 @@ type Report struct {
 	// GoneBranches: ramas con actividad ese día cuya carpeta o cuya rama ya no existen (un worktree borrado, una
 	// rama renombrada). Se informan y no cuentan como «sin tarea»: no hay nada que declarar.
 	GoneBranches []string `json:"goneBranches,omitempty"`
-	// UnlinkedIssues: mis issues de los últimos sprints que el tablero muestra sin documento (jira.go).
+	// UnlinkedIssues: mis issues de los últimos 30 días que ninguna tarea tiene en `jira:` (jira.go).
 	UnlinkedIssues []UnlinkedIssue `json:"unlinkedIssues,omitempty"`
 	// StalePRs: pendientes abiertos que citan un PR ya mergeado o cerrado (prs.go). Avisa, no frena.
 	StalePRs      []StalePR `json:"stalePRs,omitempty"`
@@ -648,9 +648,12 @@ func main() {
 	}
 
 	if !*noJira {
-		if issues, err := myRecentIssues(); err != nil {
+		if issues, truncated, err := myRecentIssues(); err != nil {
 			inf.Warnings = append(inf.Warnings, "no se pudo consultar Jira para ver qué issues quedan sin documento: "+err.Error())
 		} else {
+			if truncated {
+				inf.Warnings = append(inf.Warnings, fmt.Sprintf("Jira devolvió el tope de %d issues: el cruce con las tareas pudo quedar incompleto", jiraRecentMax))
+			}
 			text := map[string]string{}
 			for _, t := range tasks {
 				text[t.Slug] = taskText(data, t)

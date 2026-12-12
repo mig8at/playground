@@ -218,7 +218,7 @@ medio del trabajo, decilo en una línea y seguí.
 - Si la tarea declara `ramas:` y no hay un solo comando reconocible en ella, el cierre avisa `▲ tocó
   código y no dice con QUÉ se comprobó`. Avisa, no frena.
 - **El tablero pinta el documento de un issue sólo si una tarea lo nombra en `jira:`.** `make closeout`
-  cruza mis issues de los últimos 4 sprints con esos `jira:`: un issue que una tarea nombra (documento o
+  cruza mis issues de los últimos 30 días (asignados a mí y actualizados; `JIRA_CLOSEOUT_JQL` cambia la consulta) con esos `jira:`, porque el board no tiene sprints desde el 2026-10-23: un issue que una tarea nombra (documento o
   pila) sin tenerlo en `jira:` es `✗` y sale 1; uno que ninguna nombra es `▲`. Cuando se crea el issue
   después que la tarea, sumá la clave a su `jira:` (una tarea puede tener varias). El hook de `Stop` no
   consulta Jira (`-no-jira`).

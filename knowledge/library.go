@@ -243,12 +243,52 @@ type Context struct {
 	Topics  []Topic  `json:"topics"`
 	Missing []string `json:"missing"`
 	Pending []string `json:"pending"`
-	Error   string   `json:"error,omitempty"`
+	// Outlines: por cada referencia de Pending, su resumen y sus secciones con ancla. Con eso un agente lee
+	// con `make knowledge-read ID=tema#ancla` sólo lo que necesita, en vez de quedarse sin nada del tema.
+	Outlines []Outline `json:"outlines"`
+	Error    string    `json:"error,omitempty"`
 }
 
-// Select conserva los temas enteros: el presupuesto nunca recorta una condición a mitad.
+// Outline es el índice de un tema que no entró entero: pesa cientos de bytes y no cuenta en el presupuesto.
+type Outline struct {
+	Ref        string           `json:"ref"`
+	ID         string           `json:"id"`
+	Title      string           `json:"title"`
+	Summary    string           `json:"summary"`
+	File       string           `json:"file"`
+	ReviewedAt string           `json:"reviewedAt"`
+	Bytes      int              `json:"bytes"`
+	Sections   []OutlineSection `json:"sections"`
+}
+
+type OutlineSection struct {
+	ID    string `json:"id"`
+	Title string `json:"title"`
+	Bytes int    `json:"bytes"`
+}
+
+// OutlineOf arma el índice de un tema (o de la sección que trae la referencia) leído con Read.
+func OutlineOf(ref string, t Topic) Outline {
+	o := Outline{Ref: ref, ID: t.ID, Title: t.Title, Summary: t.Summary, File: t.File, ReviewedAt: t.ReviewedAt,
+		Bytes: topicBytes(t), Sections: []OutlineSection{}}
+	for _, s := range t.Sections {
+		o.Sections = append(o.Sections, OutlineSection{ID: s.ID, Title: s.Title, Bytes: len(s.Title) + len(s.Text)})
+	}
+	return o
+}
+
+func topicBytes(t Topic) int {
+	size := len(t.Intro) + len(t.Title)
+	for _, s := range t.Sections {
+		size += len(s.Title) + len(s.Text)
+	}
+	return size
+}
+
+// Select conserva los temas enteros: el presupuesto nunca recorta una condición a mitad. Lo que no entra
+// queda en Pending y, con su índice, en Outlines.
 func (l Library) Select(refs []string, maxBytes int) Context {
-	out := Context{Topics: []Topic{}, Missing: []string{}, Pending: []string{}}
+	out := Context{Topics: []Topic{}, Missing: []string{}, Pending: []string{}, Outlines: []Outline{}}
 	used, seen := 0, map[string]bool{}
 	for _, ref := range refs {
 		if seen[ref] {
@@ -260,12 +300,10 @@ func (l Library) Select(refs []string, maxBytes int) Context {
 			out.Missing = append(out.Missing, ref)
 			continue
 		}
-		size := len(t.Intro) + len(t.Title)
-		for _, s := range t.Sections {
-			size += len(s.Title) + len(s.Text)
-		}
+		size := topicBytes(t)
 		if used+size > maxBytes {
 			out.Pending = append(out.Pending, ref)
+			out.Outlines = append(out.Outlines, OutlineOf(ref, t))
 			continue
 		}
 		out.Topics = append(out.Topics, t)

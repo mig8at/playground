@@ -14,11 +14,11 @@ const knowledgeContextBytes = 12000
 
 func buildKnowledgeContext(refs []string, dir string) knowledge.Context {
 	if len(refs) == 0 {
-		return knowledge.Context{Topics: []knowledge.Topic{}, Missing: []string{}, Pending: []string{}}
+		return knowledge.Context{Topics: []knowledge.Topic{}, Missing: []string{}, Pending: []string{}, Outlines: []knowledge.Outline{}}
 	}
 	library, err := knowledge.Open(dir)
 	if err != nil {
-		return knowledge.Context{Topics: []knowledge.Topic{}, Missing: refs, Pending: []string{}, Error: err.Error()}
+		return knowledge.Context{Topics: []knowledge.Topic{}, Missing: refs, Pending: []string{}, Outlines: []knowledge.Outline{}, Error: err.Error()}
 	}
 	return library.Select(refs, knowledgeContextBytes)
 }
@@ -44,8 +44,20 @@ func printKnowledgeContext(c knowledge.Context) {
 			fmt.Printf("\n  %s · %s\n  %s\n", section.Title, section.ID, strings.ReplaceAll(section.Text, "\n", "\n  "))
 		}
 	}
-	if len(c.Pending) > 0 {
-		fmt.Println("  No entraron completos en el presupuesto: " + strings.Join(c.Pending, ", ") + ". Leelos con make knowledge-read ID=<referencia>.")
+	if len(c.Pending) == 0 {
+		return
+	}
+	// Un tema que no entra entero no se corta: sale su índice, para leer sólo la sección que haga falta.
+	fmt.Printf("\n  No entraron enteros en el presupuesto (%d bytes): %s. Su resumen y sus secciones;\n", knowledgeContextBytes, strings.Join(c.Pending, ", "))
+	fmt.Println("  leé sólo la que necesites con make knowledge-read ID=<tema#ancla> (el tema entero: ID=<tema>).")
+	for _, o := range c.Outlines {
+		fmt.Printf("\n  ▌ %s · %s · %d bytes\n  archivo: %s · revisión registrada: %s\n", o.Title, o.Ref, o.Bytes, o.File, o.ReviewedAt)
+		if o.Summary != "" {
+			fmt.Println("  " + strings.ReplaceAll(o.Summary, "\n", "\n  "))
+		}
+		for _, s := range o.Sections {
+			fmt.Printf("    %s · %s\n", s.ID, s.Title)
+		}
 	}
 }
 

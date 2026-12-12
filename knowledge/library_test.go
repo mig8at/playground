@@ -38,6 +38,14 @@ func TestLocalContextKeepsCompleteRulesAndNamesMissingReferences(t *testing.T) {
 	if len(c.Topics) != 0 || len(c.Pending) != 1 || len(c.Missing) != 1 {
 		t.Fatalf("el presupuesto recortó o silenció contexto: %+v", c)
 	}
+	// Lo que no entra sale con su índice: el resumen y cada sección con su ancla, sin el texto.
+	if len(c.Outlines) != 1 || c.Outlines[0].Summary != "El monto del pedido" || len(c.Outlines[0].Sections) != 1 ||
+		c.Outlines[0].Sections[0].ID != "lender-listing#monto-del-credito" || c.Outlines[0].Sections[0].Title != "Monto del crédito" {
+		t.Fatalf("el tema que no entró quedó sin índice: %+v", c.Outlines)
+	}
+	if c = l.Select([]string{"lender-listing"}, 1<<20); len(c.Topics) != 1 || len(c.Outlines) != 0 {
+		t.Fatalf("un tema que entra no lleva índice: %+v", c)
+	}
 	topic, err := l.Read("lender-listing#monto-del-credito")
 	if err != nil || len(topic.Sections) != 1 {
 		t.Fatalf("lectura: %+v %v", topic, err)
