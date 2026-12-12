@@ -1,4 +1,4 @@
-# EL SERVIDOR DE PRODUCCIÓN (2026-12-10 —game/DESPLIEGUE.md—). Tres piezas:
+# EL SERVIDOR DE PRODUCCIÓN (2026-12-10 —game/DESPLIEGUE.md—). Tres piezas (y el túnel rápido, para la prueba de concepto):
 #  · mycity: el juego (Dockerfile), escuchando sólo en la máquina (127.0.0.1:8080);
 #  · tunel: Cloudflare Tunnel —sin puertos abiertos: Cloudflare pone el HTTPS, la caché y deja pasar el WebSocket— (perfil «tunel»);
 #  · respaldo: Litestream copia la base (datos/pintura.sqlite) a un almacenamiento S3 cada segundo, y la restaura si el volumen está vacío
@@ -26,6 +26,14 @@ services:
     env_file: .env
     volumes: [datos:/datos, ./despliegue/litestream.yml:/etc/litestream.yml:ro]
     depends_on: { mycity: { condition: service_started } }
+  # (la PRUEBA DE CONCEPTO —2026-12-12—: sin dominio ni cuenta de Cloudflare, un túnel rápido le da una dirección https://….trycloudflare.com
+  #  que cambia cada vez que arranca; la dirección sale en `docker compose logs tunel-rapido`. Con dominio, el túnel de abajo)
+  tunel-rapido:
+    profiles: [rapido]
+    image: cloudflare/cloudflared:2024.12.2
+    command: tunnel --no-autoupdate --url http://mycity:8080
+    restart: unless-stopped
+    depends_on: { mycity: { condition: service_healthy } }
   tunel:
     profiles: [tunel]
     image: cloudflare/cloudflared:2024.12.2

@@ -10,8 +10,9 @@ salida, no la CPU.
 |---|---|
 | `Dockerfile` | La imagen: compila el juego con vite y corre `servidor/produccion.mjs`, que escucha en el puerto 8080 |
 | `.dockerignore` | Lo que no entra a la imagen: `harness`, `blender`, `assets-fuente`, `fuentes` y `public/models/pelos-ia` (445 MB que el juego no usa) |
-| `docker-compose.yml` | Tres piezas: `mycity` (el juego), `tunel` (Cloudflare Tunnel) y `respaldo`/`restaurar` (Litestream) |
+| `docker-compose.yml` | Tres piezas: `mycity` (el juego), `tunel` (Cloudflare Tunnel) y `respaldo`/`restaurar` (Litestream); y `tunel-rapido`, el túnel sin dominio de la prueba de concepto |
 | `despliegue/litestream.yml` | La copia continua de la base a un almacenamiento S3 |
+| `despliegue/subir.sh` | Prepara un servidor Ubuntu, sube `game/` y lo levanta; dice la dirección (la prueba de concepto, abajo) |
 
 Medido el 2026-12-10, con la imagen corriendo en local y `medir-carga --contra`:
 
@@ -34,6 +35,54 @@ Van en `game/.env`, que git no sube.
 | `MYCITY_PAGOS_SIMULADO` | — | Con 1, la compra de monedas con pago simulado. **No en producción**: no cobra nada |
 | `TUNNEL_TOKEN` | — | El token del túnel de Cloudflare (paso 4) |
 | `LITESTREAM_BUCKET`, `LITESTREAM_ENDPOINT`, `LITESTREAM_REGION`, `LITESTREAM_ACCESS_KEY_ID`, `LITESTREAM_SECRET_ACCESS_KEY` | — | El almacenamiento de las copias (paso 5) |
+
+## La prueba de concepto: Vultr en Miami, sin dominio (2026-12-12)
+
+Miguel: «el más fácil, el que se pueda probar… un servidor en Miami también puede ser rápido».
+
+**Por qué Vultr en Miami.** Se compararon seis proveedores en sus páginas oficiales el 2026-12-12, con el plan de 4 GB de cada uno:
+
+| proveedor (región) | precio/mes | máquina | tráfico incluido | demora desde Colombia |
+|---|---|---|---|---|
+| **Vultr (Miami)** | $24 (High Performance AMD) · $20 (Regular, 3 TB) | 2 vCPU, 4 GB, 100 GB NVMe | 5 TB | 74 ms |
+| Akamai/Linode (Miami) | $24 | 2 vCPU, 4 GB, 80 GB | 4 TB (TB extra: $5) | no se pudo medir |
+| DigitalOcean (NYC) | $24 | 2 vCPU, 4 GB, 80 GB | 4 TB (GB extra: $0,01) | no se pudo medir |
+| AWS Lightsail (Virginia) | $24 | 2 vCPU, 4 GB, 80 GB | 4 TB | 86 ms |
+| Hetzner (Ashburn) | €32,49 sin IVA | 3 vCPU, 4 GB, 80 GB | 1 o 2 TB (su página se contradice) | 79 ms |
+| Oracle (Bogotá, `sa-bogota-1`) | gratis si la cuenta nace en Bogotá (ARM, 2 núcleos, 12 GB) | — | 10 TB | 7 ms |
+
+- Las demoras se midieron como el tiempo de abrir una conexión desde la conexión de Miguel, una sola.
+- No se confirmó cuánto cobra Vultr por TB extra.
+- Vultr además tiene Ciudad de México, São Paulo y Santiago, que sirven para «una ciudad por país».
+- Hetzner subió sus precios en EE. UU. en 2026, y su página decía «no disponible por ahora».
+- Oracle es lo más rápido, pero lo gratis sólo se crea en la región principal de la cuenta y las máquinas ARM gratis suelen estar agotadas.
+- 5 TB alcanzan para unas 146.000 horas de juego al mes, con los 76 kbit/s por jugador medidos.
+
+**Lo que hace Miguel** (la cuenta y el pago son suyos):
+
+1. Crear la cuenta en vultr.com.
+2. Deploy → Cloud Compute (Shared CPU) → **Miami** → **Ubuntu 24.04** → **High Performance AMD, 2 vCPU, 4 GB, 100 GB NVMe ($24)**.
+3. En «SSH Keys», pegar la llave pública de este computador (`~/.ssh/id_ed25519.pub`).
+4. Deploy, y pasar la IP.
+
+**Lo que hace el script**, desde este computador:
+
+```bash
+game/despliegue/subir.sh <ip>
+```
+
+- La primera vez instala Docker y deja abierto sólo SSH.
+- Sube `game/` (~154 MB) sin lo de trabajo ni lo guardado, compila y levanta el juego.
+- Termina con la dirección: `https://….trycloudflare.com`, un túnel rápido de Cloudflare que no pide dominio ni cuenta.
+- Para subir una versión nueva, se vuelve a correr. Lo guardado (el volumen `datos`) no se toca.
+
+**Lo que la prueba de concepto todavía no tiene:**
+
+- **Una dirección fija:** la del túnel rápido cambia cada vez que el túnel arranca. Con dominio, el túnel con nombre (pasos 3 y 4).
+- **Copias de la base:** lo guardado vive sólo en el disco del servidor. Para la prueba alcanza con los respaldos automáticos de Vultr, que
+  se prenden en el panel y se pagan aparte. Litestream es el paso 5.
+- **Entrar con Google y los pagos** (abajo, «Lo que todavía no está»). Se entra con cuenta y clave, y las monedas son las de bienvenida y
+  las diarias.
 
 ## Pasos
 
@@ -64,9 +113,7 @@ en 2 s, arma Bogotá en 2,7 s y usa ~1 GB. Lo guardado sigue igual después de `
 ### 1. El servidor
 
 - **Tamaño:** 2 vCPU, 4 GB de RAM y 40 GB de disco, con Ubuntu 24.04. El proceso usa ~1 GB y un solo núcleo.
-- **Dónde:**
-  - Hetzner en EE. UU. (Ashburn o Hillsboro) si se busca precio;
-  - un proveedor con región en Bogotá si se busca la menor demora.
+- **Dónde:** Vultr en Miami para la prueba de concepto (arriba). Si hiciera falta menos demora, Oracle en Bogotá.
 - **Docker:** instalarlo (`curl -fsSL https://get.docker.com | sh`).
 - **Sin puertos abiertos:** el túnel de Cloudflare sale desde adentro. Basta con SSH.
 
