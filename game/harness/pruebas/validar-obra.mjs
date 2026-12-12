@@ -27,6 +27,8 @@ try{const p=await nav.abrir('http://localhost:5181/ciudad?lugar=bogota&jugadores
  r.monedas=JSON.parse(await p.evaluar(`(async()=>{const b=document.querySelector('.monedas-btn');if(!b)return JSON.stringify({sinBoton:true});b.click();for(let i=0;i<20&&!document.querySelector('.monedas .total');i++)await new Promise(r=>setTimeout(r,250));const o={dia:/Monedas del día/.test(document.querySelector('.monedas')?.innerText||''),paquetes:document.querySelectorAll('.monedas .paquete').length};window.dispatchEvent(new KeyboardEvent('keydown',{code:'Escape',bubbles:true}));await new Promise(r=>setTimeout(r,200));o.cierra=!document.querySelector('.monedas');return JSON.stringify(o);})()`,{tiempo:20000}));
  r.casa=JSON.parse(await p.evaluar(`(async()=>{${util}const o={};await d.soltarMios();${casa}${abrir}
   o.mira=m?.tipo;o.pedidas=ra?.paredes;o.obra=d.obra&&{paredes:d.obra.paredes};o.panel=!!document.querySelector('.obra');o.editor2d=!!document.querySelector('.herramientas');if(!d.obra)return JSON.stringify(o);
+  // (el balde no se sale del cupo —2026-12-12—: acá se mide el balde y el contorno, no el cupo —eso, en el edificio—: un cupo de sobra)
+  for(let i=0;i<40&&!d.OBRA.en.cupo;i++)${W(100)}if(d.OBRA.en.cupo)d.OBRA.en.cupo={...d.OBRA.en.cupo,cupo:99999};
   const L=d.OBRA.en.laminas;o.acostadas=L.filter(l=>l.w.plano).map(l=>l.w.parte);
   // (un trazo sobre la fachada que mejor se ve de frente: la de más área en pantalla entre las paradas)
   const cam=d.camera.getWorldDirection(d.camera.position.clone()),de=L.filter(l=>!l.w.plano&&l.w.clase==='exterior').map(l=>({l,k:-(l.F.N[0]*cam.x+l.F.N[2]*cam.z)*l.w.ancho*l.w.alto})).sort((a,b)=>b.k-a.k)[0].l;
@@ -73,6 +75,16 @@ try{const p=await nav.abrir('http://localhost:5181/ciudad?lugar=bogota&jugadores
   ${abrir}o.mira=m?.tipo;o.pedidas=ra?.paredes;o.obra=d.obra?.paredes;o.q0=q0;o.ra=ra;o.lote=li;if(d.obra||!/protegida|reservada|usando/.test(ra?.razon||''))break;}if(!d.obra)return JSON.stringify(o);{const ls=d.OBRA.en.laminas,con=ls.filter(l=>l.bald),afuera=ls.filter(l=>l.w.clase==='exterior');d.OBRA.verGrilla(false);const apagadas=con.every(l=>!l.bald.visible);d.OBRA.verGrilla(true);o.baldosas={con:con.length,afuera:afuera.length,lineas:con.reduce((a,l)=>a+l.bald.userData.lineas,0),apagadas,prendidas:con.every(l=>l.bald.visible)};}/* (las líneas rojas de las baldosas —2026-12-10—) */
   d.OBRA.grosor.value=10;d.OBRA.pincel.value=10;const n0=d.obra.n,cam=d.camera.getWorldDirection(d.camera.position.clone());
   for(const {l} of d.OBRA.en.laminas.map(l=>({l,k:-(l.F.N[0]*cam.x+l.F.N[2]*cam.z)*l.w.ancho*l.w.alto})).sort((a,b)=>b.k-a.k).slice(0,3)){const [x,y]=pant(l);let pt=null;for(const dy of [0,-25,25,-50,50])for(const dx of [0,-40,40,-80,80]){if(pt)break;if(d.OBRA.bajo({clientX:R.left+x+dx,clientY:R.top+y+dy}))pt=[x+dx,y+dy];}if(pt)await trazo(pt[0],pt[1],40);}o.pinta=d.obra.n-n0;${W(600)}o.cupo=d.obra.baldosas&&{...d.obra.baldosas};o.cupoPanel=document.querySelector('.obra .cupo span')?.textContent?.trim()||null;
+  // (EL BALDE NO SE SALE DE TUS BALDOSAS —2026-12-12, views/demo/obra.js rellenar—: con el cupo justo en las que ya usa, el balde sobre una
+  // baldosa vacía que no es suya no pinta y lo dice; con una más de cupo, pinta y se queda en el cupo —no rellena la pared entera—)
+  {const O=d.OBRA,E0=O.en,Z=E0.Z,vacio=b=>b&&!E0.g.d[(b.l.parte.f0+b.f)*Z.cols+b.l.parte.c0+b.c],tope={};
+   let pt=null;
+   for(const l of E0.laminas.filter(l=>l.bald&&l.w.clase==='exterior')){const [x,y]=pant(l);for(const dy of [0,-30,30,-60,60])for(const dx of [0,-50,50,-100,100]){if(pt)break;const b=O.bajo({clientX:R.left+x+dx,clientY:R.top+y+dy});
+     if(vacio(b)&&b.l===l&&d.obra.baldosas)pt={x:x+dx,y:y+dy,l};}if(pt)break;}
+   tope.hay=!!pt;if(pt&&E0.cupo){const u0=d.obra.baldosas.usadas;O.herramienta.value='balde';O.pincel.value=6;
+    E0.cupo={...E0.cupo,cupo:u0};const n0=d.obra.n;E('pointerdown',pt.x,pt.y);E('pointerup',pt.x,pt.y);${W(300)}tope.justo={cupo:u0,pinto:d.obra.n-n0,usadas:d.obra.baldosas.usadas,estado:d.obra.estado};
+    E0.cupo={...E0.cupo,cupo:u0+1};const n1=d.obra.n;E('pointerdown',pt.x,pt.y);E('pointerup',pt.x,pt.y);${W(300)}tope.uno={cupo:u0+1,pinto:d.obra.n-n1,usadas:d.obra.baldosas.usadas,estado:d.obra.estado,pared:pt.l.L.cols*pt.l.L.rows};
+    E0.cupo={...E0.cupo,cupo:4};O.herramienta.value='lapiz';}o.tope=tope;}
   // (LO DE ADELANTE TAPA —2026-11-28—: apuntando al centro de cada ventana, puerta o vidriera de las fachadas que miran a la cámara, no hay
   // píxel bajo el puntero: antes el rayo seguía y pintaba la pared de atrás)
   o.huecos=0;o.atraviesa=0;d.camera.updateMatrixWorld();for(const l of d.OBRA.en.laminas){if(l.F.N[0]*cam.x+l.F.N[1]*cam.y+l.F.N[2]*cam.z>-.3)continue;for(const h of (l.w.huecos||[]).filter(h=>h.clase!=='zocalo'&&h.u1-h.u0>.6&&h.y1-h.y0>.6)){const u=(h.u0+h.u1)/2,y=(h.y0+h.y1)/2,v=d.camera.position.clone().set(l.F.O[0]+l.F.T[0]*u+l.F.U[0]*y,l.F.O[1]+l.F.T[1]*u+l.F.U[1]*y,l.F.O[2]+l.F.T[2]*u+l.F.U[2]*y).project(d.camera);if(Math.abs(v.x)>.95||Math.abs(v.y)>.95||v.z>1)continue;o.huecos++;if(d.OBRA.bajo({clientX:R.left+(v.x+1)/2*R.width,clientY:R.top+(1-v.y)/2*R.height}))o.atraviesa++;}}
@@ -106,11 +118,14 @@ else{if(C.obra.paredes!==C.pedidas)fallas.push(`la obra de la casa trae ${C.obra
  if(C.sinPlano?.boton||C.sinPlano?.editor2d||C.sinPlano?.verPlano!=='undefined')fallas.push('todavía hay «Ver en plano» o editor 2D en la obra');
  if(C.fin?.obra||C.fin?.editor||C.fin?.pintando)fallas.push('«Listo» no vuelve a caminar');if(!C.reabre)fallas.push('al reabrir la casa no está lo pintado');}
 if(B.obra){const U=B.cupo;if(!U||!(U.obra>0)||U.cupo!==4||!/Baldosas:/.test(B.cupoPanel||''))fallas.push(`la obra no dice cuántas baldosas usa de su cupo (${JSON.stringify(U)} · «${B.cupoPanel}»)`);}
+if(B.obra){const T=B.tope||{};if(!T.hay)fallas.push('no se encontró una baldosa vacía para probar que el balde no se sale del cupo');else{
+ if(!T.justo||T.justo.pinto!==0||T.justo.usadas!==T.justo.cupo||!/no es tuya/.test(T.justo.estado||''))fallas.push(`con el cupo lleno, el balde pinta una baldosa que no es suya o no lo dice (${JSON.stringify(T.justo)})`);
+ if(!T.uno||!(T.uno.pinto>0)||T.uno.usadas!==T.uno.cupo)fallas.push(`con una baldosa de cupo, el balde no la toma o se pasa (${JSON.stringify(T.uno)})`);}}
 if(B.obra){const K=B.baldosas||{};if(!(K.con>0&&K.lineas>0))fallas.push(`la obra del edificio no muestra dónde van las baldosas (líneas rojas: ${JSON.stringify(K)})`);if(!K.apagadas||!K.prendidas)fallas.push('las líneas de las baldosas no se apagan y se prenden con la cuadrícula');}
 if(B.mira!=='edificio')fallas.push(`el edificio no se señala (${B.mira})`);else{if(B.obra!==B.pedidas)fallas.push(`la obra del edificio trae ${B.obra} paredes de ${B.pedidas}`);if(!(B.pinta>0))fallas.push('en el edificio no se pinta');if(B.fin?.obra||B.fin?.pintando)fallas.push('al cerrar la obra del edificio no se vuelve a caminar');}
 for(const e of r.errores||[])fallas.push('error de la página: '+e);
 console.log(`obra · casa: ${C.obra?.paredes??'—'} paredes (${(C.acostadas||[]).join(' y ')}), trazo ${C.trazo} px, balde ${C.balde} de ${C.techo}, rueda a ${C.rueda} · edificio: ${B.obra??'—'} de ${B.pedidas??'—'} paredes, ${B.pinta} px, ${B.huecos??'—'} huecos probados y ${B.atraviesa??'—'} atravesados`);
-console.log(`  cupo: «${B.cupoPanel||'—'}»`);
+console.log(`  cupo: «${B.cupoPanel||'—'}» · el balde con el cupo lleno pinta ${B.tope?.justo?.pinto??'—'} px; con una más, ${B.tope?.uno?.pinto??'—'} px y usa ${B.tope?.uno?.usadas??'—'} de ${B.tope?.uno?.cupo??'—'}`);
 console.log(`  baldosas: ${B.baldosas?`${B.baldosas.con} de ${B.baldosas.afuera} paredes de afuera con sus líneas rojas (${B.baldosas.lineas} líneas)`:'—'}`);
 console.log(`  contorno: ${C.contorno?.radio?`círculo de ${C.contorno.radio} px en pantalla, ${C.contorno.aro} px de aro, el balde llenó ${C.contorno.adentro} adentro y afuera quedan ${C.contorno.afuera} de ${C.contorno.fondo}`:'—'} · puntico: ${JSON.stringify(C.puntico||null)}`);
 console.log(`  paleta: ${C.paleta?`${C.paleta.antes-1} → ${C.paleta.despues-1} colores con #123abc, ${C.paleta.pintados} px con la punta de 9, cambiar ${C.paleta.cambia?'repinta':'—'}, al reabrir ${C.paleta.reabre?.pintados??'—'} px`:'—'}`);

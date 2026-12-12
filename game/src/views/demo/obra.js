@@ -124,9 +124,23 @@ function pintar(e){const b=bajo(e);if(!b){trazo=null;return;}
 // (el balde: lo que toca del mismo color, dentro de esa pared)
 // (por los cuatro lados, nunca en diagonal: no se escapa por las esquinas de un trazo. Con el píxel de 1 cm una pared tiene cientos de miles:
 //  la pila es de números —c, f en uno—, no de pares)
-function rellenar(b){const l=b.l,{cols,rows}=l.L,de=en.g.d[idx(l,b.c,b.f)],a=pincel.value;if(de===a)return;let pila=new Int32Array(1024),n=0;const mete=(c,f)=>{if(n>=pila.length){const p=new Int32Array(pila.length*2);p.set(pila);pila=p;}pila[n++]=f*cols+c;};mete(b.c,b.f);
- while(n){const q=pila[--n],c=q%cols,f=(q-c)/cols,i=idx(l,c,f);if(!en.Z.mascara[i]||en.g.d[i]!==de)continue;en.g.d[i]=a;texel(l,c,f);if(c+1<cols)mete(c+1,f);if(c>0)mete(c-1,f);if(f+1<rows)mete(c,f+1);if(f>0)mete(c,f-1);}
- l.tex.needsUpdate=true;en.sucio=true;}
+// (EL BALDE NO SE SALE DE TUS BALDOSAS —2026-12-12, Miguel: «¿el balde sólo llena las baldosas permitidas o que compró?»—: hasta entonces
+//  rellenaba la mancha entera y el cupo sólo se miraba al publicar —un clic en una pared vacía tomaba 33 baldosas teniendo 4—. Ahora son
+//  tuyas las que ya usas —lo publicado en otras obras (en.cupo.usadas) y lo de esta— y, mientras quede cupo, las nuevas a las que llega
+//  primero: va a lo ancho desde el clic —una cola, no una pila—, así que se queda con las más cercanas. En el borde de las demás para, como en
+//  el de la pared. Sin cupo del servidor (null) o en una pared de adentro —no va en baldosas— no hay tope. El lápiz no tiene tope: lo de
+//  más se compra antes de publicar)
+function rellenar(b){const l=b.l,{cols,rows}=l.L,de=en.g.d[idx(l,b.c,b.f)],a=pincel.value;if(de===a)return {pintados:0};
+ const D=l.bald?.userData.D,C=en.cupo,tope=D&&C?.cupo!=null?C.cupo:null,tuyas=tope!=null?new Set([...(C.usadas||[]),...baldosasDeLaObra()]):null,ya=new Map();let cortado=0,tomadas=0;
+ const deja=(c,f)=>{if(tope==null)return true;const i=Math.floor((D.u.c0+c)/D.B),j=Math.floor((D.u.f0+f)/D.B),n=i*65536+j;let v=ya.get(n);if(v!==undefined)return v;const k=claveBaldosa(D.u.pieza,i,j);
+  v=tuyas.has(k)||(tuyas.size<tope&&(tuyas.add(k),++tomadas,true));ya.set(n,v);return v;};
+ let cola=new Int32Array(4096),ini=0,fin=0,pintados=0;const mete=(c,f)=>{if(fin>=cola.length){if(ini>cola.length/2){cola.copyWithin(0,ini,fin);fin-=ini;ini=0;}else{const p=new Int32Array(cola.length*2);p.set(cola.subarray(0,fin));cola=p;}}cola[fin++]=f*cols+c;};mete(b.c,b.f);
+ while(ini<fin){const q=cola[ini++],c=q%cols,f=(q-c)/cols,i=idx(l,c,f);if(!en.Z.mascara[i]||en.g.d[i]!==de)continue;if(!deja(c,f)){cortado++;continue;}
+  if(!pintados)guardarPaso();en.g.d[i]=a;texel(l,c,f);pintados++;if(c+1<cols)mete(c+1,f);if(c>0)mete(c-1,f);if(f+1<rows)mete(c,f+1);if(f>0)mete(c,f-1);}
+ if(pintados){l.tex.needsUpdate=true;en.sucio=true;}
+ if(cortado&&obra.value)obra.value.estado=pintados?`El balde paró en el borde de tus baldosas (usas ${tuyas.size} de ${tope}${tomadas?`; tomó ${tomadas} nueva${tomadas===1?'':'s'}`:''}): compra más para seguir.`
+  :`Esa baldosa no es tuya y ya usas las ${tope} de tu cupo: compra más para rellenarla.`;
+ return {pintados,cortado,tomadas};}
 function senalar(b){const cu=en?.cursor;if(!cu)return;if(!b||herramienta.value==='mano'){cu.visible=false;return;}const l=b.l,G=herramienta.value==='lapiz'||herramienta.value==='borrador'?grosor.value:1,g0=-Math.floor((G-1)/2),px=l.L.px,u=l.L.du+(b.c+g0+G/2)*px,y=l.L.dy+(l.L.rows-(b.f+g0)-G/2)*px,s=(l.w.sale||0)+OBRA.sale+.005,F=l.F;
  cu.position.set(F.O[0]+F.T[0]*u+F.U[0]*y+F.N[0]*s,F.O[1]+F.T[1]*u+F.U[1]*y+F.N[1]*s,F.O[2]+F.T[2]*u+F.U[2]*y+F.N[2]*s);cu.quaternion.copy(l.malla.quaternion);cu.scale.set(G*px,G*px,1);
  // (el puntico que se va a pintar —2026-12-10, Miguel: «simplemente el puntico… para no generar ruido»—: del color elegido; el borrador, blanco a medias)
@@ -154,7 +168,8 @@ async function publicar(){if(!en)return;clearTimeout(reloj);await X.publicarEdit
 // EL PUNTERO, LA RUEDA Y LAS TECLAS, para la vista: cada uno dice si la obra se hizo cargo.
 const activa=()=>!!en;
 const alBajar=e=>{if(!activa()||e.button!==0||herramienta.value==='mano')return false;const b=bajo(e);if(!b)return false;
- guardarPaso();if(herramienta.value==='balde'){rellenar(b);contar();programarGuardado();return true;}
+ if(herramienta.value==='balde'){if(rellenar(b).pintados){contar();programarGuardado();}return true;}/* (el balde guarda su paso sólo si pinta algo) */
+ guardarPaso();
  pintando=true;trazo=null;pintar(e);return true;};
 // alMover(e, arrastrando): pintando, pinta; sin arrastrar, señala el píxel y pone el cursor (true: la vista no hace nada más); arrastrando, gira la vista
 const alMover=(e,arrastrando)=>{if(!activa())return false;if(pintando){pintar(e);senalar(bajo(e));return true;}if(arrastrando){en.cursor.visible=false;return false;}
