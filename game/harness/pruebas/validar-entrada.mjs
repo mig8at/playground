@@ -44,9 +44,14 @@ try{
  await punto();const vivo=setInterval(punto,1000);
  const gente=await P.evaluar(`(async()=>{for(let i=0;i<40;i++){const g=[...document.querySelectorAll('.tarjeta.ciudad .gente')].map(e=>e.textContent.trim());if(g.length&&!/^Nadie/.test(g[0]))return g[0];await new Promise(r=>setTimeout(r,500));}return document.querySelector('.tarjeta.ciudad .gente')?.textContent||null;})()`,{tiempo:30000});
  clearInterval(vivo);med.push(`gente en ${ciudad.nombre}: «${gente}»`);if(!gente||!/\d+ persona/.test(gente))fallas.push('la ciudad no dice la gente conectada: '+gente);
+ // (LA CIUDAD PREPARADA EN LA ENTRADA —2026-12-12, lib/precarga.js—: se espera a que la entrada la arme, como quien se demora eligiendo, y
+ //  la ciudad tiene que tomar lo armado —__demo.tiempos.armadoEnLaEntrada— y estar lista enseguida)
+ const pre=JSON.parse(await P.evaluar(`(async()=>{for(let i=0;i<300&&!performance.getEntriesByName('mycity:precarga').length;i++)await new Promise(r=>setTimeout(r,100));const m=performance.getEntriesByName('mycity:precarga')[0];return JSON.stringify(m?m.detail:null);})()`,{tiempo:60000}));
+ if(!pre)fallas.push('la entrada no preparó la ciudad');else med.push(`la entrada preparó la ciudad: armada a los ${(pre.armada/1000).toFixed(1)} s (${Object.entries(pre.pasos||{}).map(([k,v])=>k+' '+v).join(', ')} ms)`);
  if(!await clic('.tarjeta.ciudad'))fallas.push('no hay ciudad para elegir');
- let d=null;for(let k=0;k<60&&!d;k++){await espera(2000);try{d=await P.evaluar(`(()=>{const d=window.__demo;return d?.world&&d.tiempos?.total?{url:location.pathname+location.search,semilla:d.plan?.seed,total:d.tiempos.total,donde:document.querySelector('.where small')?.textContent||''}:null;})()`);}catch{}}
- if(!d)fallas.push('la ciudad no arrancó');else{med.push(`ciudad: ${d.url} · semilla ${d.semilla} · lista en ${(d.total/1000).toFixed(1)} s · «${d.donde.split('·')[0].trim()}»`);
+ let d=null;for(let k=0;k<60&&!d;k++){await espera(2000);try{d=await P.evaluar(`(()=>{const d=window.__demo;return d?.world&&d.tiempos?.total?{armada:!!d.tiempos.armadoEnLaEntrada,url:location.pathname+location.search,semilla:d.plan?.seed,total:d.tiempos.total,donde:document.querySelector('.where small')?.textContent||''}:null;})()`);}catch{}}
+ if(!d)fallas.push('la ciudad no arrancó');else{med.push(`ciudad: ${d.url} · semilla ${d.semilla} · lista en ${(d.total/1000).toFixed(1)} s${d.armada?' (armada en la entrada)':''} · «${d.donde.split('·')[0].trim()}»`);
+  if(pre&&!d.armada)fallas.push('la ciudad no tomó lo que armó la entrada');
   if(!d.url.startsWith(`/${pais.id}/${ciudad.id}`))fallas.push('la ciudad no abre su lugar: '+d.url);
   if(d.semilla!==ciudad.semilla)fallas.push(`la ciudad no usa la semilla de ${ciudad.nombre}: ${d.semilla}`);
   if(!d.donde.includes(`${ciudad.nombre}, ${pais.nombre}`))fallas.push('la ciudad no dice dónde se está: '+d.donde);
