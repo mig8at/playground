@@ -284,11 +284,15 @@ func meta(ctx context.Context, clone string) (remote, fetched string) {
 	return
 }
 
-func (s *scanner) scan(ctx context.Context) Scan {
+func (s *scanner) scan(ctx context.Context) Scan { return s.scanPaths(ctx, s.clones()) }
+
+// scanPaths es scan sobre esos clones nada más: la consola pide UNO (show, changes, update…) y escanear los 35 para
+// encontrarlo tardaba ~1,6 s.
+func (s *scanner) scanPaths(ctx context.Context, clones []string) Scan {
 	start := time.Now()
 	var repos []Repo
 	cfg := loadBases(s.bases)
-	for _, c := range s.clones() {
+	for _, c := range clones {
 		rm, f := meta(ctx, c)
 		repos = append(repos, Repo{Name: filepath.Base(c), Path: c, Remote: rm, Fetched: f, Bases: cfg.forRepo(filepath.Base(c))})
 	}
@@ -421,10 +425,38 @@ func updateClean(ctx context.Context, repo string) Update {
 	if err := fetch(ctx, repo); err != nil {
 		return Update{Result: "error", Detail: "no se pudo traer de GitHub: " + err.Error()}
 	}
-	if out, err := gitOut(ctx, repo, "status", "--porcelain"); err == nil && out != "" {
+	out, err := gitOut(ctx, repo, "status", "--porcelain")
+	if err != nil {
+		// Sin leer el estado no se sabe si hay trabajo de otra sesión: se salta (antes, un error dejaba pasar).
+		return Update{Result: "skipped", Detail: "no se pudo leer si tiene cambios sin commitear (git status: " + firstLine(err) + "): se trajo de GitHub y no se movió"}
+	}
+	if out != "" {
 		return Update{Result: "skipped", Detail: "tiene cambios sin commitear: se trajo de GitHub y no se movió"}
 	}
 	return advance(ctx, repo)
+}
+
+// updateMany pone al día varios repos con fn (update o updateClean), de a 4 para no abrir 35 conexiones a GitHub a la
+// vez. La usan el botón de recargar (postUpdate) y `repos update --all`. Devuelve qué pasó con cada uno, por nombre.
+func updateMany(ctx context.Context, repos []string, fn func(context.Context, string) Update) map[string]Update {
+	results := map[string]Update{}
+	var mu sync.Mutex
+	var wg sync.WaitGroup
+	sem := make(chan struct{}, 4)
+	for _, c := range repos {
+		wg.Add(1)
+		go func(c string) {
+			defer wg.Done()
+			sem <- struct{}{}
+			defer func() { <-sem }()
+			u := fn(ctx, c)
+			mu.Lock()
+			results[filepath.Base(c)] = u
+			mu.Unlock()
+		}(c)
+	}
+	wg.Wait()
+	return results
 }
 
 // advance avanza la rama hasta su upstream si sólo le faltan commits (lo que ya está traído; no sale a la red).

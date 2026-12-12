@@ -1,10 +1,14 @@
 package main
 
-// El botón de recargar pone al día todos los repos con updateClean: el que sólo está atrasado avanza; el que tiene
-// cambios sin commitear (puede ser el de otra sesión) se trae y no se mueve.
+// El botón de recargar (y `repos update`, y `repos update --all`) pone al día con updateClean: el que sólo está atrasado
+// avanza; el que tiene cambios sin commitear (puede ser el de otra sesión) se trae y no se mueve; si no se puede leer
+// su estado, tampoco.
 
 import (
 	"context"
+	"os"
+	"path/filepath"
+	"strings"
 	"testing"
 )
 
@@ -30,10 +34,78 @@ func TestUpdateClean(t *testing.T) {
 			t.Fatalf("la rama se movió de %s a %s", before, after)
 		}
 	})
+	t.Run("git status falla: no se mueve", func(t *testing.T) {
+		l := newLab(t)
+		l.upstreamMoves()
+		// un valor inválido rompe `git status` y deja andar fetch y merge: sin la guarda, avanzaría
+		l.git(l.mine, "config", "status.showUntrackedFiles", "bogus")
+		before := l.git(l.mine, "rev-parse", "HEAD")
+		u := updateClean(context.Background(), l.mine)
+		if u.Result != "skipped" || !strings.Contains(u.Detail, "git status") {
+			t.Fatalf("quería skipped con el motivo, salió %+v", u)
+		}
+		if after := l.git(l.mine, "rev-parse", "HEAD"); after != before {
+			t.Fatalf("la rama se movió de %s a %s", before, after)
+		}
+	})
 	t.Run("al día: no hace nada", func(t *testing.T) {
 		l := newLab(t)
 		if u := updateClean(context.Background(), l.mine); u.Result != "current" {
 			t.Fatalf("quería current, salió %+v", u)
 		}
 	})
+}
+
+// TestCLIUpdate: `repos update <repo>` no mueve un repo con cambios sin commitear salvo con --force, y `--all` es el
+// botón: una línea por repo y sale 1 sólo si alguno dio error.
+func TestCLIUpdate(t *testing.T) {
+	l := newLab(t)
+	t.Setenv("REPOS_ROOT", filepath.Dir(l.mine))
+	mt := t.TempDir()
+	if err := os.MkdirAll(filepath.Join(mt, "repos"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("MY_TOOLS_ROOT", mt)
+	run := func(cmd string, args ...string) (cliOut, int) {
+		t.Helper()
+		out, err := runCLI(cmd, args, false)
+		if err != nil {
+			return out, err.(*cliError).code
+		}
+		return out, out.code
+	}
+
+	l.commit(l.other, "a.txt", "uno\ndos\n")
+	l.git(l.other, "push", "-q")
+	l.write(l.mine, "b.txt", "a medias\n") // no choca con lo que llega
+	before := l.git(l.mine, "rev-parse", "HEAD")
+	out, code := run("update", "mine")
+	if code != 1 || !strings.Contains(out.text, "skipped") || !strings.Contains(out.text, "--force") {
+		t.Fatalf("update con cambios: %d %q", code, out.text)
+	}
+	if l.git(l.mine, "rev-parse", "HEAD") != before {
+		t.Fatal("update sin --force movió un repo con cambios sin commitear")
+	}
+
+	// --all: mine sigue con cambios (skipped), other está al día (current); saltar no es fallar
+	out, code = run("update", "--all")
+	if code != 0 || !strings.Contains(out.text, "mine") || !strings.Contains(out.text, "skipped") ||
+		!strings.Contains(out.text, "current") || !strings.Contains(out.text, "2 repos: 0 updated, 1 current, 1 skipped, 0 error") {
+		t.Fatalf("update --all: %d %q", code, out.text)
+	}
+	if _, code = run("update", "--all", "mine"); code != 2 {
+		t.Fatalf("--all con un repo es mal uso, salió %d", code)
+	}
+
+	out, code = run("update", "mine", "--force")
+	if code != 0 || !strings.Contains(out.text, "updated") {
+		t.Fatalf("update --force: %d %q", code, out.text)
+	}
+	if _, code = run("update", "nope"); code != 3 {
+		t.Fatalf("un repo que no existe sale con 3, salió %d", code)
+	}
+	_, err := runCLI("show", []string{"nope"}, false)
+	if ce, ok := err.(*cliError); !ok || ce.code != 3 || !strings.Contains(ce.fix, "mine") || !strings.Contains(ce.fix, "other") {
+		t.Fatalf("show de uno que no existe: quería 3 con los nombres, salió %v", err)
+	}
 }

@@ -206,7 +206,7 @@ func (s *server) targets(path string) []string {
 
 // postUpdate pone al día un repo ({"path": …}) o todos (sin path, el botón de recargar): por cada uno, qué pasó
 // (git.go, update). Todos usa updateClean, que no mueve un repo con cambios sin commitear, y trae también tus PRs
-// abiertos. De a 4, para no abrir 35 conexiones a GitHub a la vez.
+// abiertos. De a 4 (updateMany), lo mismo que `repos update --all`.
 func (s *server) postUpdate(w http.ResponseWriter, r *http.Request) {
 	var body struct {
 		Path string `json:"path"`
@@ -217,28 +217,11 @@ func (s *server) postUpdate(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, http.StatusNotFound, map[string]string{"error": "no es uno de los repos de la lista"})
 		return
 	}
-	results := map[string]Update{}
-	var mu sync.Mutex
-	var wg sync.WaitGroup
-	sem := make(chan struct{}, 4)
-	for _, c := range targets {
-		wg.Add(1)
-		go func(c string) {
-			defer wg.Done()
-			sem <- struct{}{}
-			defer func() { <-sem }()
-			var u Update
-			if body.Path == "" {
-				u = updateClean(r.Context(), c)
-			} else {
-				u = update(r.Context(), c)
-			}
-			mu.Lock()
-			results[filepath.Base(c)] = u
-			mu.Unlock()
-		}(c)
+	fn := update
+	if body.Path == "" {
+		fn = updateClean
 	}
-	wg.Wait()
+	results := updateMany(r.Context(), targets, fn)
 	if s.scanner.prs != nil && body.Path == "" {
 		s.scanner.prs.refreshOpen()
 	}

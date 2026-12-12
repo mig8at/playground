@@ -38,7 +38,11 @@ Read (no network except refreshing open PRs older than 5 min):
 
 Write:
   repos fetch [<repo>…]                 git fetch (all repos when none given); never moves a branch
-  repos update <repo>                   fetch and fast-forward the branch if it is only behind (never merges or rewrites)
+  repos update <repo> [--force]         fetch and fast-forward the branch if it is only behind (never merges or
+                                        rewrites); skips a repo with uncommitted files (another session may be working
+                                        there). --force moves it anyway, unless git refuses because they collide
+  repos update --all                    the reload button: fetch every repo and fast-forward the clean ones, 4 at a
+                                        time; one line per repo. Exit 1 only if one failed (skipped is not a failure)
   repos base <repo> <base>              switch the repo to that base (qa, lab, develop, main…) and fast-forward it;
                                         refuses, touching nothing, if anything would be lost
   repos prune [<repo>…] [--apply]       your branches whose content is already in main: lists the local branch, the
@@ -50,7 +54,8 @@ Write:
 
 <repo> is the folder name (legacy-backend) or its path. --json on every command.
 Work state: local = something not on GitHub yet (uncommitted, unpushed, a branch without PR) · pr = open PRs with
-everything pushed · - = nothing of yours.
+everything pushed · - = nothing of yours. Only branches off the repo's current base count: a PR to another base does
+not color WORK (show lists it apart).
 Exit: 0 ok · 1 failed or not moved · 2 usage · 3 not found.`
 
 type cliError struct {
@@ -192,10 +197,16 @@ func runCLI(cmd string, args []string, asJSON bool) (cliOut, error) {
 	case "fetch":
 		return cliFetch(ctx, pos)
 	case "update":
-		if len(pos) != 1 {
-			return cliOut{}, usage("update takes one repo")
+		if flags["all"] != "" {
+			if len(pos) != 0 || flags["force"] != "" {
+				return cliOut{}, usage("update --all takes no repo and no --force")
+			}
+			return cliUpdateAll(ctx)
 		}
-		return cliUpdate(ctx, pos[0])
+		if len(pos) != 1 {
+			return cliOut{}, usage("update takes one repo (or --all)")
+		}
+		return cliUpdate(ctx, pos[0], flags["force"] != "")
 	case "prune":
 		return cliPrune(ctx, pos, flags["apply"] != "")
 	case "close":
@@ -219,7 +230,7 @@ func runCLI(cmd string, args []string, asJSON bool) (cliOut, error) {
 
 // splitFlags: --x valor · --x=valor · --x (sin valor, para los que no llevan: mine, refresh).
 func splitFlags(args []string) (map[string]string, []string) {
-	noValue := map[string]bool{"mine": true, "refresh": true, "apply": true}
+	noValue := map[string]bool{"mine": true, "refresh": true, "apply": true, "all": true, "force": true}
 	flags := map[string]string{}
 	var pos []string
 	for i := 0; i < len(args); i++ {
@@ -243,20 +254,53 @@ func splitFlags(args []string) (map[string]string, []string) {
 
 func scanAll(ctx context.Context) Scan { return cliScanner().scan(ctx) }
 
-// findRepo: por nombre de carpeta (sin importar mayúsculas) o por ruta.
-func findRepo(sc Scan, name string) (Repo, error) {
-	abs, _ := filepath.Abs(name)
-	for _, r := range sc.Repos {
-		if strings.EqualFold(r.Name, name) || r.Path == name || r.Path == abs {
-			return r, nil
+// findClones: las rutas de los repos pedidos, por nombre de carpeta (sin importar mayúsculas) o por ruta, sin escanear
+// nada (sólo lista las carpetas). Uno que no es de la lista sale con 3 y los nombres que hay.
+func findClones(s *scanner, names []string) ([]string, error) {
+	clones := s.clones()
+	var out []string
+	seen := map[string]bool{}
+	for _, name := range names {
+		abs, _ := filepath.Abs(name)
+		found := ""
+		for _, c := range clones {
+			if strings.EqualFold(filepath.Base(c), name) || c == name || c == abs {
+				found = c
+				break
+			}
+		}
+		if found == "" {
+			var all []string
+			for _, c := range clones {
+				all = append(all, filepath.Base(c))
+			}
+			sort.Strings(all)
+			return nil, &cliError{code: 3, msg: "no repo named " + name, fix: "repos: " + strings.Join(all, ", ")}
+		}
+		if !seen[found] {
+			seen[found] = true
+			out = append(out, found)
 		}
 	}
-	var names []string
-	for _, r := range sc.Repos {
-		names = append(names, r.Name)
+	return out, nil
+}
+
+// findRepos: los repos pedidos, con su estado, escaneando SÓLO esos (todos son 35 repos, ~1,6 s para encontrar uno).
+func findRepos(ctx context.Context, s *scanner, names []string) ([]Repo, error) {
+	paths, err := findClones(s, names)
+	if err != nil {
+		return nil, err
 	}
-	sort.Strings(names)
-	return Repo{}, &cliError{code: 3, msg: "no repo named " + name, fix: "repos: " + strings.Join(names, ", ")}
+	return s.scanPaths(ctx, paths).Repos, nil
+}
+
+// findRepo: uno, con su estado.
+func findRepo(ctx context.Context, s *scanner, name string) (Repo, error) {
+	repos, err := findRepos(ctx, s, []string{name})
+	if err != nil {
+		return Repo{}, err
+	}
+	return repos[0], nil
 }
 
 func workWord(w string) string {
@@ -323,8 +367,7 @@ func ago(iso string) string {
 }
 
 func cliShow(ctx context.Context, name string) (cliOut, error) {
-	sc := scanAll(ctx)
-	r, err := findRepo(sc, name)
+	r, err := findRepo(ctx, cliScanner(), name)
 	if err != nil {
 		return cliOut{}, err
 	}
@@ -395,8 +438,7 @@ func cliShow(ctx context.Context, name string) (cliOut, error) {
 
 // La rama y la base de changes/diff: por defecto la del repo; la base es la del repo (su trunk).
 func changesTarget(ctx context.Context, name, branch string) (Repo, string, error) {
-	sc := scanAll(ctx)
-	r, err := findRepo(sc, name)
+	r, err := findRepo(ctx, cliScanner(), name)
 	if err != nil {
 		return r, "", err
 	}
@@ -482,8 +524,7 @@ func cliDiff(ctx context.Context, name, file, branch string) (cliOut, error) {
 }
 
 func cliGuide(ctx context.Context, name string) (cliOut, error) {
-	sc := scanAll(ctx)
-	r, err := findRepo(sc, name)
+	r, err := findRepo(ctx, cliScanner(), name)
 	if err != nil {
 		return cliOut{}, err
 	}
@@ -544,17 +585,11 @@ func cliPRs(refresh bool) (cliOut, error) {
 
 func cliFetch(ctx context.Context, names []string) (cliOut, error) {
 	s := cliScanner()
-	var targets []string
-	if len(names) == 0 {
-		targets = s.clones()
-	} else {
-		sc := s.scan(ctx)
-		for _, n := range names {
-			r, err := findRepo(sc, n)
-			if err != nil {
-				return cliOut{}, err
-			}
-			targets = append(targets, r.Path)
+	targets := s.clones()
+	if len(names) > 0 {
+		var err error
+		if targets, err = findClones(s, names); err != nil {
+			return cliOut{}, err
 		}
 	}
 	errs := map[string]string{}
@@ -599,22 +634,62 @@ func updateOut(name string, u Update) cliOut {
 	return cliOut{data: map[string]any{"repo": name, "result": u}, text: fmt.Sprintf("%s: %s — %s\n", name, u.Result, detail), code: code}
 }
 
-func cliUpdate(ctx context.Context, name string) (cliOut, error) {
-	sc := scanAll(ctx)
-	r, err := findRepo(sc, name)
+// cliUpdate: como el botón, no mueve un repo con archivos sin commitear (updateClean); --force, como antes (update:
+// avanza igual y git se niega sólo si lo que llega pisa uno de esos archivos).
+func cliUpdate(ctx context.Context, name string, force bool) (cliOut, error) {
+	paths, err := findClones(cliScanner(), []string{name})
 	if err != nil {
 		return cliOut{}, err
 	}
-	out := updateOut(r.Name, update(ctx, r.Path))
+	fn := updateClean
+	if force {
+		fn = update
+	}
+	repo := filepath.Base(paths[0])
+	u := fn(ctx, paths[0])
+	out := updateOut(repo, u)
 	if out.code != 0 {
-		out.text += "  why and what to do: repos guide " + r.Name + "\n"
+		if !force && strings.Contains(u.Detail, "sin commitear: se trajo") {
+			out.text += "  to move it anyway (git still refuses if your files collide): repos update " + repo + " --force\n"
+		}
+		out.text += "  why and what to do: repos guide " + repo + "\n"
 	}
 	return out, nil
 }
 
+// cliUpdateAll: el botón de recargar por consola. Los mismos repos (clones), la misma función (updateClean) y el mismo
+// lazo de a 4 (updateMany) que postUpdate; una línea por repo. Sale 1 sólo si alguno dio error: saltar uno con cambios
+// es lo esperado.
+func cliUpdateAll(ctx context.Context) (cliOut, error) {
+	s := cliScanner()
+	results := updateMany(ctx, s.clones(), updateClean)
+	if s.prs != nil {
+		s.prs.refresh(true) // como el botón, también tus PRs abiertos (~1 s; acá se espera: el proceso termina enseguida)
+	}
+	names := make([]string, 0, len(results))
+	for n := range results {
+		names = append(names, n)
+	}
+	sort.Strings(names)
+	count := map[string]int{}
+	var b strings.Builder
+	tw := tabwriter.NewWriter(&b, 0, 0, 2, ' ', 0)
+	for _, n := range names {
+		u := results[n]
+		count[u.Result]++
+		fmt.Fprintf(tw, "%s\t%s\t%s\n", n, u.Result, dash(u.Detail))
+	}
+	tw.Flush()
+	fmt.Fprintf(&b, "\n%d repos: %d updated, %d current, %d skipped, %d error\n", len(names), count["updated"], count["current"], count["skipped"], count["error"])
+	code := 0
+	if count["error"] > 0 {
+		code = 1
+	}
+	return cliOut{data: map[string]any{"results": results}, text: b.String(), code: code}, nil
+}
+
 func cliBase(ctx context.Context, name, base string) (cliOut, error) {
-	sc := scanAll(ctx)
-	r, err := findRepo(sc, name)
+	r, err := findRepo(ctx, cliScanner(), name)
 	if err != nil {
 		return cliOut{}, err
 	}
@@ -626,17 +701,14 @@ func cliBase(ctx context.Context, name, base string) (cliOut, error) {
 
 func cliPrune(ctx context.Context, names []string, apply bool) (cliOut, error) {
 	s := cliScanner()
-	sc := s.scan(ctx)
-	repos := sc.Repos
+	var repos []Repo
 	if len(names) > 0 {
-		repos = nil
-		for _, n := range names {
-			r, err := findRepo(sc, n)
-			if err != nil {
-				return cliOut{}, err
-			}
-			repos = append(repos, r)
+		var err error
+		if repos, err = findRepos(ctx, s, names); err != nil {
+			return cliOut{}, err
 		}
+	} else {
+		repos = s.scan(ctx).Repos
 	}
 	open := map[string][]PR{}
 	if s.prs != nil {
@@ -743,8 +815,7 @@ func prState(pr PR) string {
 
 func cliDelete(ctx context.Context, name, branch string, apply bool) (cliOut, error) {
 	s := cliScanner()
-	sc := s.scan(ctx)
-	r, err := findRepo(sc, name)
+	r, err := findRepo(ctx, s, name)
 	if err != nil {
 		return cliOut{}, err
 	}
@@ -788,8 +859,7 @@ func cliDelete(ctx context.Context, name, branch string, apply bool) (cliOut, er
 
 func cliClose(ctx context.Context, name, branch string, apply bool) (cliOut, error) {
 	s := cliScanner()
-	sc := s.scan(ctx)
-	r, err := findRepo(sc, name)
+	r, err := findRepo(ctx, s, name)
 	if err != nil {
 		return cliOut{}, err
 	}
