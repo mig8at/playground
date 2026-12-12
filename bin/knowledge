@@ -18,32 +18,19 @@
 root=$(cd "$(dirname "$0")/.." && pwd -P) || exit 1
 cache="${XDG_CACHE_HOME:-$HOME/.cache}/my-tools"
 
-# build <binario> <paquete> <carpetas que lo vuelven viejo…>: compila si no está o si cambió su código.
-build() {
-  out=$1 pkg=$2
-  shift 2
-  stale=$(find "$@" -name '*.go' -newer "$out" 2>/dev/null | head -n 1)
-  if [ ! -x "$out" ] || [ -n "$stale" ] || [ "$root/go.mod" -nt "$out" ]; then
-    mkdir -p "$(dirname "$out")" || exit 1
-    tmp="$out.$$"
-    if ! (cd "$root" && go build -o "$tmp" "$pkg") >&2; then
-      rm -f "$tmp"
-      echo "knowledge: no compila $pkg" >&2
-      exit 1
-    fi
-    mv -f "$tmp" "$out"
-  fi
-}
+# build <binario> <paquete>: compila si no está o si cambió su código (bin/lib/gobuild.sh, con go list -deps).
+. "$root/bin/lib/gobuild.sh"
+build() { gobuild knowledge "$1" "$2" "$2" || exit 1; }
 
 case "${1:-}" in
 map|search|read|check|touch|affects|clones)
   lib="$cache/knowledge-library"
-  build "$lib" ./cmd/knowledge "$root/cmd/knowledge" "$root/knowledge" "$root/connectors" "$root/lib"
+  build "$lib" ./cmd/knowledge
   cd "$root" && exec "$lib" "$@" ;;
 esac
 
 bin="$cache/knowledge"
-build "$bin" ./knowledge-flow/server "$root/knowledge-flow/server" "$root/connectors" "$root/lib"
+build "$bin" ./knowledge-flow/server
 # Sin argumentos, la ayuda: el binario pelado (con -serve) es el servidor, y acá se viene a consultar.
 [ $# -eq 0 ] && set -- help
 case "$1" in

@@ -7,21 +7,13 @@
 #   bin/repos list [--mine]               bin/repos show legacy-backend
 #   bin/repos changes legacy-backend [--branch feat/x]     bin/repos diff legacy-backend app/X.php
 #   bin/repos guide frontend-monorepo     bin/repos prs
-#   bin/repos fetch [repo…]               bin/repos update legacy-backend      bin/repos base legacy-backend qa
+#   bin/repos fetch [repo…]               bin/repos update legacy-backend [--force]      bin/repos base legacy-backend qa
+#   bin/repos update --all                (el botón de recargar: trae los 35 y avanza los limpios que nadie tocó hace poco)
 #   … --json para un agente · bin/repos help
 root=$(cd "$(dirname "$0")/.." && pwd -P) || exit 1
 bin="${XDG_CACHE_HOME:-$HOME/.cache}/my-tools/repos"
-stale=$(find "$root/repos/server" -name '*.go' -newer "$bin" 2>/dev/null | head -n 1)
-if [ ! -x "$bin" ] || [ -n "$stale" ] || [ "$root/go.mod" -nt "$bin" ]; then
-  mkdir -p "$(dirname "$bin")" || exit 1
-  tmp="$bin.$$"
-  if ! (cd "$root" && go build -o "$tmp" ./repos/server) >&2; then
-    rm -f "$tmp"
-    echo "repos: no compila repos/server" >&2
-    exit 1
-  fi
-  mv -f "$tmp" "$bin"
-fi
+. "$root/bin/lib/gobuild.sh" # recompila sólo si cambió su código (go list -deps)
+gobuild repos "$bin" ./repos/server repos/server || exit 1
 # Sin argumentos, la ayuda: el binario pelado (con -serve) es el servidor, y acá se viene a consultar.
 [ $# -eq 0 ] && set -- help
 cd "$root" && MY_TOOLS_ROOT="$root" exec "$bin" "$@"
