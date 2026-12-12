@@ -38,11 +38,13 @@ cookie de la sesión:
 
 ## Local: `make bo-local` lo levanta
 
-`make bo-local` (o `bin/bo-local`) levanta lo que esté abajo, en orden, y termina probando que el backoffice deje entrar
+`make bo-local` (o `bin/bo-local up`) levanta lo que esté abajo, en orden, y termina probando que el backoffice deje entrar
 (~15 s con todo compilado). `CMD=status` dice qué está arriba y de qué commit de `main` es cada copia (`ARGS=--fetch`:
 cuántos commits se atrasó); `CMD=down` baja lo propio y deja los mocks del harness (`ARGS=--all` los baja también);
 `CMD=logs ARGS=<pieza>`; `CMD=update` trae `main` a las tres copias, vuelve a poner el atajo local de legacy y recompila
 merchant-api (avisa si cambió `composer.lock`, `pnpm-lock.yaml` o hay migraciones nuevas: eso no lo hace solo).
+`bin/bo-local` sin argumentos (o `help`) muestra la ayuda y no levanta nada (antes hacía `up`: un agente que lo probaba
+pelado levantaba seis procesos); `make bo-local` sin `CMD` sigue haciendo `up`.
 
 Las copias de los repos son worktrees sobre `main`, sin rama, en `~/Desktop/CREDITOP/github/<repo>-bo-local`
 (`frontend-monorepo`, `legacy-backend`, `merchant-api`): no se commitea desde ahí. El atajo local de legacy es
@@ -107,7 +109,9 @@ CeluTest de dev a local frenó en su entidad (159 CREDIMOVIL), que la base local
 ambientes, los ids de las entidades tienen que existir en el destino.
 
 `bo merchant health` dice además, debajo de cada regla que falla, **el comando que la arregla** con el comercio, el pdv y
-la entidad ya puestos (`→ bo branch seed 550 2315`); lo que no tiene comando, la pestaña de la pantalla.
+la entidad ya puestos (`→ bo branch seed 550 2315`); lo que no tiene comando, la pestaña de la pantalla. Un comando que
+toma UN pdv o UNA entidad (`branch update`, `lender add`, `credential set`…) sale una línea por cada uno; `branch seed`,
+que toma varios, en una. Hasta 6 por regla, y lo que queda afuera lo dice («… y 3 pdv más»; todos con `--json`).
 
 **`bo merchant setup` es lo mismo por banderas**, para el caso de un solo punto de venta: arma el archivo y llama a
 `apply`. Hace los pasos 1 a 6 de una vez, en este orden, y salta lo que ya está (con un comercio que ya
@@ -254,9 +258,12 @@ el anterior», 502); después de `fail-at clear`, `bo device retry 270 19 releas
 - La ruta sale del código de `main` (`Modules/Backoffice/routes/backoffice.php` en legacy-backend, y el proveedor de
   datos de `apps/backoffice` para lo que va a merchant-api), no de adivinar: el cuerpo que pide cada `POST`/`PUT` está
   en su `FormRequest`.
-- La ayuda (`help`, `-h`, `--help`, sin argumentos) no toca la red; un comando desconocido sale con 2
-  ([`tools/CLAUDE.md`](../tools/CLAUDE.md) §«La ayuda de un CLI no arranca nada»).
+- La ayuda (`help`, `-h`, `--help`, sin argumentos) no toca la red; un comando desconocido sale con 2, y uno al que le
+  faltan argumentos también, con su uso por stderr y antes de la red (`boRequired` cuenta los posicionales del `usage`:
+  lo que no va entre `[]` ni es el valor de una `--bandera`; un `usage` mal escrito frena un comando que andaba)
+  ([`tools/CLAUDE.md`](../tools/CLAUDE.md) §«La ayuda de un CLI no arranca nada»). Sale 1 si el pedido falló y 3 sin
+  sesión.
 - `bo get <ruta>` es para explorar una ruta antes de volverla comando.
 - Un comando que configura algo del comercio se suma también al archivo de `apply`: su clave en `boSpec`, su paso (que
   lee, compara y llama al comando) y su salida en `export` (`cmd/pg/backoffice_apply.go`). Si arregla una regla de la
-  salud, va en `boHealthFix`.
+  salud, va en `boHealthFix` (`<pdv>` o `<entidad>` si el comando toma uno, `<pdv…>` si toma varios).

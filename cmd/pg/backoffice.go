@@ -855,15 +855,17 @@ func boParse(args []string) (target string, a boArgs, yesProd bool) {
 }
 
 // boHealthFix: la regla de la salud → el comando que la arregla. %d es el comercio; <pdv> y <entidad> se completan con
-// los que nombra la regla. Una regla que no está acá se arregla en la pantalla, o es un aviso.
+// los que nombra la regla, un comando por cada uno (esos comandos toman UNO: `branch update 372 2268 2267` arreglaba
+// sólo el 2268 sin decirlo); <pdv…> los junta en uno solo (`branch seed` toma varios). Una regla que no está acá se
+// arregla en la pantalla, o es un aviso.
 var boHealthFix = map[string]string{
 	"sin_puntos_de_venta":                "bo branch create %d --name … --whatsapp +57…",
 	"sin_entidades":                      "bo lender add %d <entidad>   (las que hay: bo lender available %d)",
 	"lender_fuera_del_comercio":          "bo lender add %d <entidad>",
 	"lender_sin_credencial":              "bo credential set %d <entidad> clave=@env:VARIABLE   (los campos: bo credential show %d <entidad>)",
 	"entidad_sin_claves":                 "bo credential set %d <entidad> clave=@env:VARIABLE   (los campos: bo credential show %d <entidad>)",
-	"datacredito_sin_reglas":             "bo branch seed %d <pdv>",
-	"duras_sin_reglas":                   "bo branch seed %d <pdv>",
+	"datacredito_sin_reglas":             "bo branch seed %d <pdv…>",
+	"duras_sin_reglas":                   "bo branch seed %d <pdv…>",
 	"creditopx_sin_costo_administrativo": "bo lender costs %d <entidad> --admin-pct N",
 	"sin_disparador":                     "bo datacredito set %d --trigger derived",
 	"sin_frecuencia":                     "bo datacredito set %d --frequency always",
@@ -904,25 +906,76 @@ func boMerchantHealth(c *bo.Client, a boArgs) error {
 		}
 		fix = strings.ReplaceAll(fix, "%d", strconv.Itoa(id))
 		// La regla nombra dónde falla: un pdv (con su entidad) o, si es del comercio, la entidad.
-		var branchRefs []string
-		lender := ""
-		for i, w := range where {
-			if l := bo.Num(w["lenderId"]); l != 0 && lender == "" {
-				lender = strconv.Itoa(l)
+		var branchRefs, lenders []string
+		seen := map[string]bool{}
+		for _, w := range where {
+			if l := bo.Num(w["lenderId"]); l != 0 && !seen["l"+strconv.Itoa(l)] {
+				seen["l"+strconv.Itoa(l)] = true
+				lenders = append(lenders, strconv.Itoa(l))
 			}
-			if bo.Str(w["scope"]) != "merchant" && i < 6 {
-				branchRefs = append(branchRefs, bo.Str(w["id"]))
+			if ref := bo.Str(w["id"]); bo.Str(w["scope"]) != "merchant" && ref != "" && !seen["b"+ref] {
+				seen["b"+ref] = true
+				branchRefs = append(branchRefs, ref)
 			}
 		}
-		if len(branchRefs) > 0 {
-			fix = strings.ReplaceAll(fix, "<pdv>", strings.Join(branchRefs, " "))
+		lines, more := boHealthLines(fix, branchRefs, lenders)
+		for _, l := range lines {
+			fmt.Printf("      → %s\n", l)
 		}
-		if lender != "" {
-			fix = strings.ReplaceAll(fix, "<entidad>", lender)
+		if more != "" {
+			fmt.Printf("      … %s (todos: bo merchant health %d --json)\n", more, id)
 		}
-		fmt.Printf("      → %s\n", fix)
 	}
 	return nil
+}
+
+// boHealthMax: cuántos comandos (o pdv en uno) sugiere cada regla; el resto se cuenta.
+const boHealthMax = 6
+
+// boHealthLines completa el comando de una regla con lo que ella nombra: uno por entidad (<entidad>) y por pdv (<pdv>),
+// o los pdv juntos (<pdv…>). Sin nada que nombrar, el comando queda con el marcador. more dice lo que quedó afuera
+// del tope («y 3 pdv más»), o "".
+func boHealthLines(fix string, branches, lenders []string) (lines []string, more string) {
+	cut := func(xs []string) ([]string, int) {
+		if len(xs) > boHealthMax {
+			return xs[:boHealthMax], len(xs) - boHealthMax
+		}
+		return xs, 0
+	}
+	var left []string
+	if strings.Contains(fix, "<pdv…>") && len(branches) > 0 {
+		bs, n := cut(branches)
+		fix = strings.ReplaceAll(fix, "<pdv…>", strings.Join(bs, " "))
+		if n > 0 {
+			left = append(left, fmt.Sprintf("y %d pdv más", n))
+		}
+	}
+	lines = []string{fix}
+	expand := func(mark string, xs []string, one, many string) {
+		if !strings.Contains(fix, mark) || len(xs) == 0 {
+			return
+		}
+		xs, n := cut(xs)
+		var out []string
+		for _, l := range lines {
+			for _, x := range xs {
+				out = append(out, strings.ReplaceAll(l, mark, x))
+			}
+		}
+		lines = out
+		if n == 1 {
+			left = append(left, "y 1 "+one+" más")
+		} else if n > 1 {
+			left = append(left, fmt.Sprintf("y %d %s más", n, many))
+		}
+	}
+	expand("<entidad>", lenders, "entidad", "entidades")
+	expand("<pdv>", branches, "pdv", "pdv")
+	if len(lines) > boHealthMax {
+		left = append(left, fmt.Sprintf("y %d comandos más", len(lines)-boHealthMax))
+		lines = lines[:boHealthMax]
+	}
+	return lines, strings.Join(left, ", ")
 }
 
 // boSwitches son las banderas que nunca llevan valor: así `--json 550` no se come el comercio.
@@ -975,6 +1028,10 @@ func runBackoffice(args []string) int {
 		}
 	}
 	target, a, yesProd := boParse(rest)
+	// Faltó un argumento: el uso por stderr y 2, antes de la red (tools/CLAUDE.md §«La ayuda de un CLI no arranca nada»).
+	if c, ok := boCommands[key]; ok && len(a.pos) < boRequired(key, c.usage) {
+		return fail(2, "backoffice: «%s» pide más argumentos · uso: %s", key, c.usage)
+	}
 	e, err := bo.Resolve(target)
 	if err != nil {
 		return fail(2, "%v", err)
@@ -1006,6 +1063,46 @@ func runBackoffice(args []string) int {
 		return 1
 	}
 	return 0
+}
+
+// boRequired: cuántos posicionales pide el uso de un comando: los que no van entre [] ni son el valor de una --bandera
+// («--name N»). Un <…> o un [ … ] con espacios adentro es un solo token.
+func boRequired(key, usage string) int {
+	usage = strings.TrimPrefix(usage, "bo "+key)
+	var tokens []string
+	depth, cur := 0, ""
+	for _, r := range usage {
+		switch {
+		case r == '<' || r == '[':
+			depth++
+		case (r == '>' || r == ']') && depth > 0:
+			depth--
+		case r == ' ' && depth == 0:
+			if cur != "" {
+				tokens = append(tokens, cur)
+			}
+			cur = ""
+			continue
+		}
+		cur += string(r)
+	}
+	if cur != "" {
+		tokens = append(tokens, cur)
+	}
+	n := 0
+	for i := 0; i < len(tokens); i++ {
+		t := tokens[i]
+		switch {
+		case strings.HasPrefix(t, "--"):
+			if i+1 < len(tokens) && !strings.HasPrefix(tokens[i+1], "--") && !strings.HasPrefix(tokens[i+1], "[") {
+				i++ // su valor
+			}
+		case strings.HasPrefix(t, "["), t == "…":
+		default:
+			n++
+		}
+	}
+	return n
 }
 
 // boConnect guarda la sesión. Sin banderas abre el backoffice en el Chrome de Miguel por Jarvis
