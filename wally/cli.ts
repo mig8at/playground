@@ -4,7 +4,7 @@
 //
 //   bin/wally agents                                   los agentes (nombre, intención, temas, peso de su precarga)
 //   bin/wally agent create --name Eevee --intent 'qué hace' [--notes 'lo que tiene que saber' | --notes-file n.md]
-//                          [--file doc.pdf]… [--topic kyc-pipeline]… [--skill pruebas]…   uno nuevo: no le pregunta
+//                          [--file doc.pdf]… [--topic kyc-pipeline]… [--skill sandbox]…   uno nuevo: no le pregunta
 //                          nada al modelo. --skill: las habilidades que trae precargadas (las de su oficio)
 //   bin/wally agent update <nombre> [--intent '…'] [--notes '…' | --notes-file n.md] [--skill s]…   cambia su intención,
 //                          sus notas o las habilidades que trae precargadas (--skill ninguna las saca)
@@ -174,7 +174,9 @@ try {
         out(skills, skills.map((s: any) => `${s.name.padEnd(18)} ${s.about}`).join('\n'));
     } else if (cmd === 'topics') {
         const q = (sub || '').toLowerCase();
-        const { topics } = await api('/api/topics');
+        // La palabra va al servidor, que filtra antes de mirar las fuentes contra main; el filtro de acá queda para un
+        // servidor viejo que no conoce ?q=.
+        const { topics } = await api(`/api/topics${q ? `?q=${encodeURIComponent(q)}` : ''}`);
         const list = topics.filter((t: any) => !q || t.id.includes(q) || t.title.toLowerCase().includes(q));
         out(list, list.map((t: any) => `${t.id.padEnd(34)} ${t.title}${t.changed ? `  (${t.changed} fuentes cambiaron)` : ''}`).join('\n') || 'Ningún tema.');
     } else if (cmd === 'conversations') {

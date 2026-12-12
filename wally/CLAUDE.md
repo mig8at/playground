@@ -17,7 +17,8 @@ los bloques ```` ```command ````, ```` ```file ```` y ```` ```patch ```` (`SEARC
 carpeta `wally/sandbox/` (servida en `/sandbox/`) con su `criteria.json` (páginas: `name`, `page`, `steps` con `click`,
 `type {field, text}`, `select {field, option}`, `check`, `see`, `not_see`; APIs: `request {method, path, body}` y
 `expect {status, contains, not_contains}`); los estados `proposed · running · ran · dismissed · not-allowed`; el modo
-`assistant`; y las habilidades `code`, `tools`, `knowledge-sync`, `sandbox`, `tasks`, `traps`. El texto que lee el
+`assistant`; y las habilidades (`wally/skills/`, 9 al 2026-12-12) `code`, `knowledge`, `knowledge-sync`, `rust`, `sandbox`,
+`sentinel`, `tasks`, `tools`, `traps`. El texto que lee el
 modelo (WALLY.md, las habilidades, las notas entre vueltas) sigue en español. **Los nombres de antes siguen
 funcionando** (`server/legacy.go`): un modelo que los escribe por su historia queda traducido, los dos checadores
 aceptan las claves viejas, lo guardado se migró al cargar y `wally/pruebas/` pasó a `wally/sandbox/` con sus criterios.
