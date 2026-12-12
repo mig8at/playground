@@ -1,0 +1,316 @@
+{
+  "name": "Crear el comercio de prueba CeluTest (Colombia, celulares) en el backoffice de dev/qa",
+  "meta": "Crear el comercio de prueba CeluTest (Colombia, celulares) en el backoffice de dev/qa",
+  "start": "https://backoffice.dev.creditop.com/merchants/new",
+  "device": "chrome",
+  "created": "2026-12-09T15:40:50.568972-05:00",
+  "verified": "0001-01-01T00:00:00Z",
+  "run": "2026-12-09_15-39-23_s5",
+  "updated": "0001-01-01T00:00:00Z",
+  "steps": [
+    {
+      "action": "fill",
+      "target": "Mediarte Tunja",
+      "value": "CeluTest",
+      "instruction": "Escribí «CeluTest» en «Mediarte Tunja»",
+      "why": "Nombre del comercio de prueba",
+      "param": "Mediarte Tunja",
+      "ref": {
+        "loc": {
+          "kind": "role",
+          "role": "textbox",
+          "value": "Mediarte Tunja",
+          "exact": true,
+          "code": "page.getByRole('textbox', { name: 'Mediarte Tunja', exact: true })",
+          "count": 1,
+          "works": true
+        }
+      },
+      "code": "page.getByRole('textbox', { name: 'Mediarte Tunja', exact: true }).fill('CeluTest')"
+    },
+    {
+      "action": "fill",
+      "target": "Descripción · opcional",
+      "value": "Comercio de prueba en Colombia para el flujo de celulares con bloqueo de equipo (IMEI)",
+      "instruction": "Escribí «Comercio de prueba en Colombia para el flujo de celulares con bloqueo de equipo (IMEI)» en «Descripción · opcional»",
+      "why": "Descripción: para qué existe",
+      "param": "Descripción · opcional",
+      "ref": {
+        "loc": {
+          "kind": "role",
+          "role": "textbox",
+          "value": "Descripción · opcional",
+          "exact": true,
+          "code": "page.getByRole('textbox', { name: 'Descripción · opcional', exact: true })",
+          "count": 1,
+          "works": true
+        }
+      },
+      "code": "page.getByRole('textbox', { name: 'Descripción · opcional', exact: true }).fill('Comercio de prueba en Colombia para el flujo de celulares con bloqueo de equipo (IMEI)')"
+    },
+    {
+      "action": "click",
+      "target": "Elegí una",
+      "instruction": "Hacé clic en «Elegí una»",
+      "why": "País: Colombia, para que vaya por el flujo colombiano y no por el formulario dinámico de RD",
+      "ref": {
+        "loc": {
+          "kind": "css",
+          "value": "body \u003e div \u003e main \u003e div \u003e div \u003e div \u003e div:nth-of-type(1) \u003e div:nth-of-type(1) \u003e div:nth-of-type(2) \u003e div:nth-of-type(2) \u003e div:nth-of-type(1) \u003e button",
+          "code": "page.locator('body \u003e div \u003e main \u003e div \u003e div \u003e div \u003e div:nth-of-type(1) \u003e div:nth-of-type(1) \u003e div:nth-of-type(2) \u003e div:nth-of-type(2) \u003e div:nth-of-type(1) \u003e button')",
+          "count": 1,
+          "works": true
+        }
+      },
+      "code": "page.locator('body \u003e div \u003e main \u003e div \u003e div \u003e div \u003e div:nth-of-type(1) \u003e div:nth-of-type(1) \u003e div:nth-of-type(2) \u003e div:nth-of-type(2) \u003e div:nth-of-type(1) \u003e button').click()"
+    },
+    {
+      "action": "click",
+      "target": "Colombia",
+      "instruction": "Hacé clic en «Colombia»",
+      "ref": {
+        "loc": {
+          "kind": "text",
+          "value": "Colombia",
+          "visible": true,
+          "loose": true,
+          "code": "page.getByText('Colombia').filter({ visible: true })",
+          "count": 0,
+          "works": false
+        }
+      },
+      "code": "page.getByText('Colombia').filter({ visible: true }).click()"
+    },
+    {
+      "action": "click",
+      "target": "Elegí una",
+      "instruction": "Hacé clic en «Elegí una»",
+      "ref": {
+        "loc": {
+          "kind": "css",
+          "value": "body \u003e div \u003e main \u003e div \u003e div \u003e div \u003e div:nth-of-type(1) \u003e div:nth-of-type(1) \u003e div:nth-of-type(2) \u003e div:nth-of-type(2) \u003e div:nth-of-type(1) \u003e button",
+          "code": "page.locator('body \u003e div \u003e main \u003e div \u003e div \u003e div \u003e div:nth-of-type(1) \u003e div:nth-of-type(1) \u003e div:nth-of-type(2) \u003e div:nth-of-type(2) \u003e div:nth-of-type(1) \u003e button')",
+          "count": 1,
+          "works": true
+        }
+      },
+      "code": "page.locator('body \u003e div \u003e main \u003e div \u003e div \u003e div \u003e div:nth-of-type(1) \u003e div:nth-of-type(1) \u003e div:nth-of-type(2) \u003e div:nth-of-type(2) \u003e div:nth-of-type(1) \u003e button').click()"
+    },
+    {
+      "action": "press",
+      "target": "Elegí una",
+      "value": "Escape",
+      "instruction": "Apretá Escape en «Elegí una»",
+      "ref": {
+        "loc": {
+          "kind": "css",
+          "value": "body \u003e div:nth-of-type(1) \u003e main \u003e div \u003e div \u003e div \u003e div:nth-of-type(1) \u003e div:nth-of-type(1) \u003e div:nth-of-type(2) \u003e div:nth-of-type(2) \u003e div:nth-of-type(1) \u003e button",
+          "code": "page.locator('body \u003e div:nth-of-type(1) \u003e main \u003e div \u003e div \u003e div \u003e div:nth-of-type(1) \u003e div:nth-of-type(1) \u003e div:nth-of-type(2) \u003e div:nth-of-type(2) \u003e div:nth-of-type(1) \u003e button')",
+          "count": 1,
+          "works": true
+        }
+      },
+      "code": "page.locator('body \u003e div:nth-of-type(1) \u003e main \u003e div \u003e div \u003e div \u003e div:nth-of-type(1) \u003e div:nth-of-type(1) \u003e div:nth-of-type(2) \u003e div:nth-of-type(2) \u003e div:nth-of-type(1) \u003e button').press('Escape')"
+    },
+    {
+      "action": "press",
+      "target": "Elegí una",
+      "value": "Enter",
+      "instruction": "Apretá Enter en «Elegí una»",
+      "why": "Abro el país con el teclado y elijo Colombia, la primera opción",
+      "ref": {
+        "loc": {
+          "kind": "css",
+          "value": "body \u003e div \u003e main \u003e div \u003e div \u003e div \u003e div:nth-of-type(1) \u003e div:nth-of-type(1) \u003e div:nth-of-type(2) \u003e div:nth-of-type(2) \u003e div:nth-of-type(1) \u003e button",
+          "code": "page.locator('body \u003e div \u003e main \u003e div \u003e div \u003e div \u003e div:nth-of-type(1) \u003e div:nth-of-type(1) \u003e div:nth-of-type(2) \u003e div:nth-of-type(2) \u003e div:nth-of-type(1) \u003e button')",
+          "count": 1,
+          "works": true
+        }
+      },
+      "code": "page.locator('body \u003e div \u003e main \u003e div \u003e div \u003e div \u003e div:nth-of-type(1) \u003e div:nth-of-type(1) \u003e div:nth-of-type(2) \u003e div:nth-of-type(2) \u003e div:nth-of-type(1) \u003e button').press('Enter')"
+    },
+    {
+      "action": "press",
+      "target": "Elegí una",
+      "value": "Enter",
+      "instruction": "Apretá Enter en «Elegí una»",
+      "ref": {
+        "loc": {
+          "kind": "css",
+          "value": "body \u003e div:nth-of-type(1) \u003e main \u003e div \u003e div \u003e div \u003e div:nth-of-type(1) \u003e div:nth-of-type(1) \u003e div:nth-of-type(2) \u003e div:nth-of-type(2) \u003e div:nth-of-type(1) \u003e button",
+          "code": "page.locator('body \u003e div:nth-of-type(1) \u003e main \u003e div \u003e div \u003e div \u003e div:nth-of-type(1) \u003e div:nth-of-type(1) \u003e div:nth-of-type(2) \u003e div:nth-of-type(2) \u003e div:nth-of-type(1) \u003e button')",
+          "count": 1,
+          "works": true
+        }
+      },
+      "code": "page.locator('body \u003e div:nth-of-type(1) \u003e main \u003e div \u003e div \u003e div \u003e div:nth-of-type(1) \u003e div:nth-of-type(1) \u003e div:nth-of-type(2) \u003e div:nth-of-type(2) \u003e div:nth-of-type(1) \u003e button').press('Enter')"
+    },
+    {
+      "action": "fill",
+      "target": "901234567",
+      "value": "901999017",
+      "instruction": "Escribí «901999017» en «901234567»",
+      "why": "NIT de prueba (ficticio)",
+      "param": "901234567",
+      "ref": {
+        "loc": {
+          "kind": "role",
+          "role": "textbox",
+          "value": "901234567",
+          "exact": true,
+          "code": "page.getByRole('textbox', { name: '901234567', exact: true })",
+          "count": 1,
+          "works": true
+        }
+      },
+      "code": "page.getByRole('textbox', { name: '901234567', exact: true }).fill('901999017')"
+    },
+    {
+      "action": "click",
+      "target": "Elegí una",
+      "instruction": "Hacé clic en «Elegí una»",
+      "why": "Abro Industria para ver las opciones",
+      "ref": {
+        "loc": {
+          "kind": "css",
+          "value": "body \u003e div \u003e main \u003e div \u003e div \u003e div \u003e div:nth-of-type(1) \u003e div:nth-of-type(1) \u003e div:nth-of-type(3) \u003e div:nth-of-type(2) \u003e div:nth-of-type(2) \u003e button",
+          "code": "page.locator('body \u003e div \u003e main \u003e div \u003e div \u003e div \u003e div:nth-of-type(1) \u003e div:nth-of-type(1) \u003e div:nth-of-type(3) \u003e div:nth-of-type(2) \u003e div:nth-of-type(2) \u003e button')",
+          "count": 1,
+          "works": true
+        }
+      },
+      "code": "page.locator('body \u003e div \u003e main \u003e div \u003e div \u003e div \u003e div:nth-of-type(1) \u003e div:nth-of-type(1) \u003e div:nth-of-type(3) \u003e div:nth-of-type(2) \u003e div:nth-of-type(2) \u003e button').click()"
+    },
+    {
+      "action": "press",
+      "target": "Elegí una",
+      "value": "ArrowDown",
+      "instruction": "Apretá ArrowDown en «Elegí una»",
+      "why": "Industria: Celulares",
+      "ref": {
+        "loc": {
+          "kind": "css",
+          "value": "body \u003e div:nth-of-type(1) \u003e main \u003e div \u003e div \u003e div \u003e div:nth-of-type(1) \u003e div:nth-of-type(1) \u003e div:nth-of-type(3) \u003e div:nth-of-type(2) \u003e div:nth-of-type(2) \u003e button",
+          "code": "page.locator('body \u003e div:nth-of-type(1) \u003e main \u003e div \u003e div \u003e div \u003e div:nth-of-type(1) \u003e div:nth-of-type(1) \u003e div:nth-of-type(3) \u003e div:nth-of-type(2) \u003e div:nth-of-type(2) \u003e button')",
+          "count": 1,
+          "works": true
+        }
+      },
+      "code": "page.locator('body \u003e div:nth-of-type(1) \u003e main \u003e div \u003e div \u003e div \u003e div:nth-of-type(1) \u003e div:nth-of-type(1) \u003e div:nth-of-type(3) \u003e div:nth-of-type(2) \u003e div:nth-of-type(2) \u003e button').press('ArrowDown')"
+    },
+    {
+      "action": "press",
+      "target": "Elegí una",
+      "value": "Enter",
+      "instruction": "Apretá Enter en «Elegí una»",
+      "ref": {
+        "loc": {
+          "kind": "css",
+          "value": "body \u003e div:nth-of-type(1) \u003e main \u003e div \u003e div \u003e div \u003e div:nth-of-type(1) \u003e div:nth-of-type(1) \u003e div:nth-of-type(3) \u003e div:nth-of-type(2) \u003e div:nth-of-type(2) \u003e button",
+          "code": "page.locator('body \u003e div:nth-of-type(1) \u003e main \u003e div \u003e div \u003e div \u003e div:nth-of-type(1) \u003e div:nth-of-type(1) \u003e div:nth-of-type(3) \u003e div:nth-of-type(2) \u003e div:nth-of-type(2) \u003e button')",
+          "count": 1,
+          "works": true
+        }
+      },
+      "code": "page.locator('body \u003e div:nth-of-type(1) \u003e main \u003e div \u003e div \u003e div \u003e div:nth-of-type(1) \u003e div:nth-of-type(1) \u003e div:nth-of-type(3) \u003e div:nth-of-type(2) \u003e div:nth-of-type(2) \u003e button').press('Enter')"
+    },
+    {
+      "action": "click",
+      "target": "Elegí una",
+      "instruction": "Hacé clic en «Elegí una»",
+      "why": "Abro Tamaño para ver las opciones",
+      "ref": {
+        "loc": {
+          "kind": "css",
+          "value": "body \u003e div \u003e main \u003e div \u003e div \u003e div \u003e div:nth-of-type(1) \u003e div:nth-of-type(1) \u003e div:nth-of-type(3) \u003e div:nth-of-type(2) \u003e div:nth-of-type(1) \u003e button",
+          "code": "page.locator('body \u003e div \u003e main \u003e div \u003e div \u003e div \u003e div:nth-of-type(1) \u003e div:nth-of-type(1) \u003e div:nth-of-type(3) \u003e div:nth-of-type(2) \u003e div:nth-of-type(1) \u003e button')",
+          "count": 1,
+          "works": true
+        }
+      },
+      "code": "page.locator('body \u003e div \u003e main \u003e div \u003e div \u003e div \u003e div:nth-of-type(1) \u003e div:nth-of-type(1) \u003e div:nth-of-type(3) \u003e div:nth-of-type(2) \u003e div:nth-of-type(1) \u003e button').click()"
+    },
+    {
+      "action": "press",
+      "target": "Elegí una",
+      "value": "ArrowDown",
+      "instruction": "Apretá ArrowDown en «Elegí una»",
+      "why": "Tamaño: Pequeño",
+      "ref": {
+        "loc": {
+          "kind": "css",
+          "value": "body \u003e div:nth-of-type(1) \u003e main \u003e div \u003e div \u003e div \u003e div:nth-of-type(1) \u003e div:nth-of-type(1) \u003e div:nth-of-type(3) \u003e div:nth-of-type(2) \u003e div:nth-of-type(1) \u003e button",
+          "code": "page.locator('body \u003e div:nth-of-type(1) \u003e main \u003e div \u003e div \u003e div \u003e div:nth-of-type(1) \u003e div:nth-of-type(1) \u003e div:nth-of-type(3) \u003e div:nth-of-type(2) \u003e div:nth-of-type(1) \u003e button')",
+          "count": 1,
+          "works": true
+        }
+      },
+      "code": "page.locator('body \u003e div:nth-of-type(1) \u003e main \u003e div \u003e div \u003e div \u003e div:nth-of-type(1) \u003e div:nth-of-type(1) \u003e div:nth-of-type(3) \u003e div:nth-of-type(2) \u003e div:nth-of-type(1) \u003e button').press('ArrowDown')"
+    },
+    {
+      "action": "press",
+      "target": "Elegí una",
+      "value": "ArrowDown",
+      "instruction": "Apretá ArrowDown en «Elegí una»",
+      "ref": {
+        "loc": {
+          "kind": "css",
+          "value": "body \u003e div:nth-of-type(1) \u003e main \u003e div \u003e div \u003e div \u003e div:nth-of-type(1) \u003e div:nth-of-type(1) \u003e div:nth-of-type(3) \u003e div:nth-of-type(2) \u003e div:nth-of-type(1) \u003e button",
+          "code": "page.locator('body \u003e div:nth-of-type(1) \u003e main \u003e div \u003e div \u003e div \u003e div:nth-of-type(1) \u003e div:nth-of-type(1) \u003e div:nth-of-type(3) \u003e div:nth-of-type(2) \u003e div:nth-of-type(1) \u003e button')",
+          "count": 1,
+          "works": true
+        }
+      },
+      "code": "page.locator('body \u003e div:nth-of-type(1) \u003e main \u003e div \u003e div \u003e div \u003e div:nth-of-type(1) \u003e div:nth-of-type(1) \u003e div:nth-of-type(3) \u003e div:nth-of-type(2) \u003e div:nth-of-type(1) \u003e button').press('ArrowDown')"
+    },
+    {
+      "action": "press",
+      "target": "Elegí una",
+      "value": "ArrowDown",
+      "instruction": "Apretá ArrowDown en «Elegí una»",
+      "ref": {
+        "loc": {
+          "kind": "css",
+          "value": "body \u003e div:nth-of-type(1) \u003e main \u003e div \u003e div \u003e div \u003e div:nth-of-type(1) \u003e div:nth-of-type(1) \u003e div:nth-of-type(3) \u003e div:nth-of-type(2) \u003e div:nth-of-type(1) \u003e button",
+          "code": "page.locator('body \u003e div:nth-of-type(1) \u003e main \u003e div \u003e div \u003e div \u003e div:nth-of-type(1) \u003e div:nth-of-type(1) \u003e div:nth-of-type(3) \u003e div:nth-of-type(2) \u003e div:nth-of-type(1) \u003e button')",
+          "count": 1,
+          "works": true
+        }
+      },
+      "code": "page.locator('body \u003e div:nth-of-type(1) \u003e main \u003e div \u003e div \u003e div \u003e div:nth-of-type(1) \u003e div:nth-of-type(1) \u003e div:nth-of-type(3) \u003e div:nth-of-type(2) \u003e div:nth-of-type(1) \u003e button').press('ArrowDown')"
+    },
+    {
+      "action": "press",
+      "target": "Elegí una",
+      "value": "Enter",
+      "instruction": "Apretá Enter en «Elegí una»",
+      "ref": {
+        "loc": {
+          "kind": "css",
+          "value": "body \u003e div:nth-of-type(1) \u003e main \u003e div \u003e div \u003e div \u003e div:nth-of-type(1) \u003e div:nth-of-type(1) \u003e div:nth-of-type(3) \u003e div:nth-of-type(2) \u003e div:nth-of-type(1) \u003e button",
+          "code": "page.locator('body \u003e div:nth-of-type(1) \u003e main \u003e div \u003e div \u003e div \u003e div:nth-of-type(1) \u003e div:nth-of-type(1) \u003e div:nth-of-type(3) \u003e div:nth-of-type(2) \u003e div:nth-of-type(1) \u003e button')",
+          "count": 1,
+          "works": true
+        }
+      },
+      "code": "page.locator('body \u003e div:nth-of-type(1) \u003e main \u003e div \u003e div \u003e div \u003e div:nth-of-type(1) \u003e div:nth-of-type(1) \u003e div:nth-of-type(3) \u003e div:nth-of-type(2) \u003e div:nth-of-type(1) \u003e button').press('Enter')"
+    },
+    {
+      "action": "click",
+      "target": "Crear Comercio",
+      "instruction": "Hacé clic en «Crear Comercio»",
+      "why": "Crear el comercio",
+      "ref": {
+        "loc": {
+          "kind": "text",
+          "value": "Crear Comercio",
+          "visible": true,
+          "code": "page.getByText('Crear Comercio', { exact: true }).filter({ visible: true })",
+          "count": 0,
+          "works": false
+        }
+      },
+      "code": "page.getByText('Crear Comercio', { exact: true }).filter({ visible: true }).click()"
+    }
+  ]
+}
