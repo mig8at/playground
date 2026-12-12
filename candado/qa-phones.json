@@ -89,7 +89,8 @@
       "imei": "359257860401622",
       "name": "Generado Z Flip 8 · 14",
       "note": "generado desde Candado el 2026-12-07 08:02 con el TAC 35925786 (serie al azar y dígito de Luhn)",
-      "virtual": true
+      "virtual": true,
+      "credit": "lab: equipo de la solicitud 505621 desde 2026-12-10 (antes 359257861495870)"
     },
     {
       "imei": "352007320876963",
@@ -101,13 +102,15 @@
       "imei": "350009770247507",
       "name": "Generado S26 Ultra · 12",
       "note": "generado desde Candado el 2026-12-07 08:02 con el TAC 35000977 (serie al azar y dígito de Luhn)",
-      "virtual": true
+      "virtual": true,
+      "credit": "lab: equipo de la solicitud 505622 desde 2026-12-10 (antes 350009776205855)"
     },
     {
       "imei": "350009771538896",
       "name": "Generado S26 Ultra · 18",
       "note": "generado desde Candado el 2026-12-07 08:31 con el TAC 35000977 (serie al azar y dígito de Luhn)",
-      "virtual": true
+      "virtual": true,
+      "credit": "lab: equipo de la solicitud 505621 desde 2026-12-10 (antes 359257863727320)"
     },
     {
       "imei": "352007320778805",
@@ -119,13 +122,15 @@
       "imei": "350032462504043",
       "name": "Generado S26+ · 19",
       "note": "generado desde Candado el 2026-12-07 08:31 con el TAC 35003246 (serie al azar y dígito de Luhn)",
-      "virtual": true
+      "virtual": true,
+      "credit": "lab: equipo de la solicitud 505623 desde 2026-12-10 (antes 350032467075304)"
     },
     {
       "imei": "352007320905309",
       "name": "Generado S25 Edge · 24",
       "note": "generado desde Candado el 2026-12-07 08:31 con el TAC 35200732 (serie al azar y dígito de Luhn)",
-      "virtual": true
+      "virtual": true,
+      "credit": "lab: equipo de la solicitud 505624 desde 2026-12-10 (antes 352007322649442)"
     },
     {
       "imei": "350032461810342",
