@@ -63,8 +63,13 @@ function laminaDe(w,parte){const L=lienzoDe(w),F=marcoDe(w),an=L.cols*L.px,al=L.
 // La imagen, a un cuarto —una línea de 4 cm—)
 const BALDOSA_LINEA={escala:4,color:'rgba(46,232,138,.9)',usada:'rgba(46,232,138,.24)'};/* (en verde desde el 2026-12-12: es la única cuadrícula; lo sombreado son las baldosas elegidas) */
 function baldosasDe(w,L,geo,pos,q,mascara){const u=X.enPieza?.(w),B=X.ladoBaldosa?.()||BALDOSA.lado;if(!u)return null;const k=BALDOSA_LINEA.escala,W=Math.max(1,Math.ceil(L.cols/k)),H=Math.max(1,Math.ceil(L.rows/k)),cv=document.createElement('canvas');cv.width=W;cv.height=H;
- const D={cv,x:cv.getContext('2d'),u,B,k,W,H,L,mias:''},hay=dibujarBaldosas(D,null);if(!hay)return null;const t=new THREE.CanvasTexture(cv);D.t=t;t.magFilter=THREE.NearestFilter;t.colorSpace=THREE.SRGBColorSpace;
- const m=new THREE.Mesh(geo,new THREE.MeshBasicMaterial({map:t,alphaMap:mascara,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-5,polygonOffsetUnits:-5})/* (como la cuadrícula: no cruza ventanas ni puertas) */);m.position.copy(pos);m.quaternion.copy(q);m.renderOrder=3;m.name='obra-baldosas';m.userData.lineas=hay;m.userData.D=D;return m;}
+ const cvE=document.createElement('canvas');cvE.width=W;cvE.height=H;const D={cv,x:cv.getContext('2d'),xE:cvE.getContext('2d'),u,B,k,W,H,L,mias:''},hay=dibujarBaldosas(D,null);if(!hay)return null;const t=new THREE.CanvasTexture(cv);D.t=t;t.magFilter=THREE.NearestFilter;t.colorSpace=THREE.SRGBColorSpace;
+ const tE=new THREE.CanvasTexture(cvE);D.tE=tE;tE.magFilter=THREE.NearestFilter;tE.colorSpace=THREE.SRGBColorSpace;
+ const m=new THREE.Mesh(geo,new THREE.MeshBasicMaterial({map:t,alphaMap:mascara,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-5,polygonOffsetUnits:-5})/* (como la cuadrícula: no cruza ventanas ni puertas) */);m.position.copy(pos);m.quaternion.copy(q);m.renderOrder=3;m.name='obra-baldosas';
+ // (LAS ELEGIDAS, DEBAJO DE LA PINTURA —2026-12-12—: el velo verde iba encima de todo y sin luz; en la cara en sombra se comía el color
+ //  —el rojo pintado se veía verde oliva—. Va en su lámina, entre la pared y la pintura: lo elegido y vacío se ve verde, lo pintado con su
+ //  color. Las líneas y la baldosa señalada siguen encima. Hija del velo: «Baldosas» (#) las esconde juntas)
+ const e=new THREE.Mesh(geo,new THREE.MeshBasicMaterial({map:tE,alphaMap:mascara,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1}));e.renderOrder=-1;e.name='obra-elegidas';m.add(e);m.userData.lineas=hay;m.userData.D=D;return m;}
 // (las líneas, y en verde suave las baldosas que usa esta obra —las que cuentan para el cupo, engine/cupo.js—; mias: Set de claves)
 // (senal: la baldosa bajo el puntero con «Elegir» —{k, quitar}—: se pinta en TODAS las paredes que toca, no sólo en la de debajo del
 //  puntero —2026-12-12, Miguel: «me sale como si fueran pedacitos»: una fachada son varias paredes, por piso y por tramo, y una baldosa
@@ -73,12 +78,12 @@ const SENAL={poner:'rgba(46,232,138,.5)',quitar:'rgba(255,255,255,.4)'};
 function dibujarBaldosas(D,mias,senal=null){const {x,u,B,k,W,H,L}=D;x.clearRect(0,0,W,H);
  if(senal){x.fillStyle=senal.quitar?SENAL.quitar:SENAL.poner;for(let i=Math.floor(u.c0/B);i*B<u.c0+L.cols;i++)for(let j=Math.floor(u.f0/B);j*B<u.f0+L.rows;j++){if(claveBaldosa(u.pieza,i,j)!==senal.k)continue;
   const c0=Math.max(0,i*B-u.c0),c1=Math.min(L.cols,(i+1)*B-u.c0),f0=Math.max(0,j*B-u.f0),f1=Math.min(L.rows,(j+1)*B-u.f0);x.fillRect(Math.round(c0/k),Math.round(f0/k),Math.max(1,Math.round((c1-c0)/k)),Math.max(1,Math.round((f1-f0)/k)));}}
- if(mias?.size){x.fillStyle=BALDOSA_LINEA.usada;for(let i=Math.floor(u.c0/B);i*B<u.c0+L.cols;i++)for(let j=Math.floor(u.f0/B);j*B<u.f0+L.rows;j++){if(!mias.has(claveBaldosa(u.pieza,i,j)))continue;
+ D.xE?.clearRect(0,0,W,H);if(mias?.size){const x=D.xE||D.x;x.fillStyle=BALDOSA_LINEA.usada;for(let i=Math.floor(u.c0/B);i*B<u.c0+L.cols;i++)for(let j=Math.floor(u.f0/B);j*B<u.f0+L.rows;j++){if(!mias.has(claveBaldosa(u.pieza,i,j)))continue;
   const c0=Math.max(0,i*B-u.c0),c1=Math.min(L.cols,(i+1)*B-u.c0),f0=Math.max(0,j*B-u.f0),f1=Math.min(L.rows,(j+1)*B-u.f0);x.fillRect(Math.round(c0/k),Math.round(f0/k),Math.max(1,Math.round((c1-c0)/k)),Math.max(1,Math.round((f1-f0)/k)));}}
  x.fillStyle=BALDOSA_LINEA.color;let hay=0;
  for(let c=(B-u.c0%B)%B;c<=L.cols;c+=B){x.fillRect(Math.min(W-1,Math.round(c/k)),0,1,H);hay++;}
  for(let f=(B-u.f0%B)%B;f<=L.rows;f+=B){x.fillRect(0,Math.min(H-1,Math.round(f/k)),W,1);hay++;}
- if(D.t)D.t.needsUpdate=true;return hay;}
+ if(D.t)D.t.needsUpdate=true;if(D.tE)D.tE.needsUpdate=true;return hay;}
 const idx=(l,c,f)=>(l.parte.f0+f)*en.Z.cols+l.parte.c0+c;
 function texel(l,c,f){const k=en.g.d[idx(l,c,f)],i=((l.L.rows-1-f)*l.L.cols+c)*4,rgb=k?RGB[k]:null,d=l.datos;if(rgb){d[i]=rgb[0];d[i+1]=rgb[1];d[i+2]=rgb[2];d[i+3]=255;}else d[i]=d[i+1]=d[i+2]=d[i+3]=0;}
 function refrescar(){if(!en)return;for(const l of en.laminas){for(let f=0;f<l.L.rows;f++)for(let c=0;c<l.L.cols;c++)texel(l,c,f);l.tex.needsUpdate=true;}contar();}
@@ -156,15 +161,21 @@ function pintar(e){const x=e.clientX,y=e.clientY,de=ultimo,n=de?Math.ceil(Math.h
 //  la pila es de números —c, f en uno—, no de pares)
 // (EL BALDE NO SE SALE DE TUS BALDOSAS —2026-12-12—: rellena sólo dentro de las elegidas —antes, la mancha entera, y el cupo sólo se miraba
 //  al publicar—. En el borde de las demás para, como en el de la pared. Una pared de adentro no va en baldosas: ahí no hay tope)
-function rellenar(b){const l=b.l,{cols,rows}=l.L,de=en.g.d[idx(l,b.c,b.f)],a=pincel.value;if(de===a)return {pintados:0};
- const D=l.bald?.userData.D,ya=new Map();let cortado=0;
- const deja=(c,f)=>{if(!D)return true;const i=Math.floor((D.u.c0+c)/D.B),j=Math.floor((D.u.f0+f)/D.B),n=i*65536+j;let v=ya.get(n);if(v===undefined){v=en.elegidas.has(claveBaldosa(D.u.pieza,i,j));ya.set(n,v);}return v;};
- let cola=new Int32Array(4096),ini=0,fin=0,pintados=0;const mete=(c,f)=>{if(fin>=cola.length){if(ini>cola.length/2){cola.copyWithin(0,ini,fin);fin-=ini;ini=0;}else{const p=new Int32Array(cola.length*2);p.set(cola.subarray(0,fin));cola=p;}}cola[fin++]=f*cols+c;};mete(b.c,b.f);
- while(ini<fin){const q=cola[ini++],c=q%cols,f=(q-c)/cols,i=idx(l,c,f);if(!en.Z.mascara[i]||en.g.d[i]!==de)continue;if(!deja(c,f)){cortado++;continue;}
-  if(!pintados)guardarPaso();en.g.d[i]=a;texel(l,c,f);pintados++;if(c+1<cols)mete(c+1,f);if(c>0)mete(c-1,f);if(f+1<rows)mete(c,f+1);if(f>0)mete(c,f-1);}
- if(pintados){l.tex.needsUpdate=true;en.sucio=true;}
+// EL BALDE, SOBRE TODA LA FACHADA (2026-12-12, Miguel: «no llena toda el área que seleccioné… que el área de pintura no tenga nada que ver
+// con las divisiones del edificio, sino con las baldosas»): una fachada son varias paredes —por piso y por tramo— y el relleno se frenaba en
+// el borde de cada una. Ahora corre por el lienzo del diseño entero (en.Z: las paredes de cada fachada, una junto a otra en su lugar) y sólo
+// lo frena lo que no se pinta (ventanas, puertas), otro color o el borde de las baldosas elegidas. duenos: de qué lámina es cada píxel.
+function duenos(){if(en.duenos)return en.duenos;const Z=en.Z,o=new Int16Array(Z.cols*Z.rows).fill(-1);
+ en.laminas.forEach((l,n)=>{const p=l.parte;for(let f=0;f<l.L.rows;f++){const b=(p.f0+f)*Z.cols+p.c0;for(let c=0;c<l.L.cols;c++)o[b+c]=n;}});return en.duenos=o;}
+function rellenar(b){const Z=en.Z,W=Z.cols,H=Z.rows,G=en.g.d,O=duenos(),i0=idx(b.l,b.c,b.f),de=G[i0],a=pincel.value;if(de===a)return {pintados:0};
+ const ya=new Map(),tocadas=new Set();let cortado=0;
+ const deja=(n,c,f)=>{const D=en.laminas[n].bald?.userData.D;if(!D)return true;const i=Math.floor((D.u.c0+c)/D.B),j=Math.floor((D.u.f0+f)/D.B),k=(n*65536+i)*65536+j;let v=ya.get(k);if(v===undefined){v=en.elegidas.has(claveBaldosa(D.u.pieza,i,j));ya.set(k,v);}return v;};
+ let cola=new Int32Array(4096),ini=0,fin=0,pintados=0;const mete=q=>{if(fin>=cola.length){if(ini>cola.length/2){cola.copyWithin(0,ini,fin);fin-=ini;ini=0;}else{const p=new Int32Array(cola.length*2);p.set(cola.subarray(0,fin));cola=p;}}cola[fin++]=q;};mete(i0);
+ while(ini<fin){const q=cola[ini++],n=O[q];if(n<0||!Z.mascara[q]||G[q]!==de)continue;const l=en.laminas[n],x=q%W,y=(q-x)/W,c=x-l.parte.c0,f=y-l.parte.f0;if(!deja(n,c,f)){cortado++;continue;}
+  if(!pintados)guardarPaso();G[q]=a;texel(l,c,f);tocadas.add(l);pintados++;if(x+1<W)mete(q+1);if(x>0)mete(q-1);if(y+1<H)mete(q+W);if(y>0)mete(q-W);}
+ for(const l of tocadas)l.tex.needsUpdate=true;if(pintados)en.sucio=true;
  if(cortado&&obra.value)obra.value.estado=pintados?'El balde paró en el borde de tus baldosas elegidas: elige más (T) para seguir.':'Esa baldosa no está elegida: elígela primero (T).';
- return {pintados,cortado};}
+ return {pintados,cortado,paredes:tocadas.size};}
 function senalar(b){const cu=en?.cursor;if(!cu)return;if(en.senal&&(!b||herramienta.value!=='elegir'))senalarBaldosa(null);if(!b||herramienta.value==='mano'){cu.visible=false;return;}
  if(herramienta.value==='elegir'){const k=claveDe(b.l,b.c,b.f);senalarBaldosa(k==null?null:{k,quitar:en.elegidas.has(k)});cu.visible=false;return;}/* (la baldosa entera, en sus láminas: senalarBaldosa) */const l=b.l,G=herramienta.value==='lapiz'||herramienta.value==='borrador'?grosor.value:1,g0=-Math.floor((G-1)/2),px=l.L.px,u=l.L.du+(b.c+g0+G/2)*px,y=l.L.dy+(l.L.rows-(b.f+g0)-G/2)*px,s=(l.w.sale||0)+OBRA.sale+.005,F=l.F;
  cu.position.set(F.O[0]+F.T[0]*u+F.U[0]*y+F.N[0]*s,F.O[1]+F.T[1]*u+F.U[1]*y+F.N[1]*s,F.O[2]+F.T[2]*u+F.U[2]*y+F.N[2]*s);cu.quaternion.copy(l.malla.quaternion);cu.scale.set(G*px,G*px,1);
@@ -186,7 +197,7 @@ function quitarColor(i){if(!en||!(i>0&&i<paleta.value.length)||paleta.value.leng
 const usado=i=>{if(!en)return false;const d=en.g.d;for(let k=0;k<d.length;k++)if(d[k]===i)return true;return false;};
 function verGrilla(v=!obra.value.grilla){if(!en)return;obra.value.grilla=v;for(const l of en.laminas)if(l.bald)l.bald.visible=v;}
 // (cerrar: se llevan las láminas, vuelve lo proyectado y se sale del estudio a caminar)
-function cerrar(){if(!en)return;clearTimeout(reloj);const E=en;en=null;pintando=false;trazo=null;ultimo=null;eligiendo=null;E.grupo.parent?.remove(E.grupo);for(const l of E.laminas){l.tex.dispose();l.mascara.dispose();l.geo.dispose();l.malla.material.dispose();if(l.bald){l.bald.material.map.dispose();l.bald.material.dispose();}}E.cursor.geometry.dispose();E.cursor.material.dispose();for(const c of E.cursor.children){c.geometry.dispose();c.material.dispose();}
+function cerrar(){if(!en)return;clearTimeout(reloj);const E=en;en=null;pintando=false;trazo=null;ultimo=null;eligiendo=null;E.grupo.parent?.remove(E.grupo);for(const l of E.laminas){l.tex.dispose();l.mascara.dispose();l.geo.dispose();l.malla.material.dispose();if(l.bald){l.bald.material.map.dispose();l.bald.material.dispose();for(const e of l.bald.children){e.material.map?.dispose();e.material.dispose();}}}E.cursor.geometry.dispose();E.cursor.material.dispose();for(const c of E.cursor.children){c.geometry.dispose();c.material.dispose();}
  X.recuadro?.setOcultas(null);obra.value=null;X.correrVista?.();X.renderer.domElement.style.cursor='';X.setPintando(false);if(X.edificio.value)X.salirEdificio();}
 async function listo(){if(!en)return;const g=en.g,t=obra.value?.titulo;clearTimeout(reloj);await X.salirEditor(g,t);cerrar();}
 async function publicar(){if(!en)return;clearTimeout(reloj);await X.publicarEditor(en.g,obra.value?.titulo);if(!X.editor.value)cerrar();else if(obra.value)obra.value.estado=X.editor.value.estado;}
