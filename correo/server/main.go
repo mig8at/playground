@@ -10,6 +10,7 @@ package main
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"flag"
 	"fmt"
 	"log"
@@ -39,6 +40,8 @@ type app struct {
 	bodies    map[string]gmail.Message // los cuerpos ya pedidos, en memoria
 	threads   map[string]cachedThread  // los hilos enteros ya pedidos, para la línea de tiempo
 	warming   map[string]bool          // los desgloses que se están armando de fondo (chat_api.go, warm)
+	every     time.Duration            // cada cuánto se lee (para saber cuántas pasadas fallidas son media hora)
+	failing   map[string]*failing      // los seguimientos que no se pudieron leer, por id (trackFailures)
 }
 
 // gmailClient abre la sesión la primera vez que hace falta (y de nuevo si falló: el login puede llegar después).
@@ -72,63 +75,172 @@ func (a *app) pass(notify bool) error {
 	a.checkedAt = time.Now()
 	a.lastErr = ""
 	if err != nil {
-		a.lastErr = err.Error()
+		a.lastErr = oneLine(err)
 	}
 	a.mu.Unlock()
 	return err
 }
 
+// mailbox: lo que la lectura usa de Gmail. Es el cliente real (`*gmail.Client`) o, en las pruebas, uno falso.
+type mailbox interface {
+	Email() string
+	Search(ctx context.Context, q string, max int) ([]string, error)
+	Get(ctx context.Context, id string, body bool) (gmail.Message, error)
+	Thread(ctx context.Context, id string) ([]gmail.Message, error)
+}
+
+// read lee todos los seguimientos. Sin la sesión de Gmail no se lee ninguno, y cuenta como una falla de cada uno.
 func (a *app) read(notify bool) error {
 	c, err := a.gmailClient()
 	if err != nil {
+		failed := map[string]error{}
+		for _, w := range a.store.watches() {
+			failed[w.ID] = err
+		}
+		a.trackFailures(failed, notify)
 		return err
 	}
+	return a.readAll(c, notify)
+}
+
+// readAll lee cada seguimiento por su cuenta: el que falla se anota y se sigue con los demás. Hasta el 2026-12-12 el
+// primero que fallaba cortaba la pasada entera, y con Shopify en 401 (del 14/11 al 07/12) VTEX casi no se leyó: «no
+// llegó nada» se veía igual que «no contestaron». El error dice qué seguimiento falló («VTEX: …»), uno por seguimiento.
+func (a *app) readAll(c mailbox, notify bool) error {
+	var errs []error
+	failed := map[string]error{}
+	for _, w := range a.store.watches() {
+		if err := a.readWatch(c, w, notify); err != nil {
+			errs = append(errs, fmt.Errorf("%s: %w", w.Name, err))
+			failed[w.ID] = err
+		}
+	}
+	a.trackFailures(failed, notify)
+	return errors.Join(errs...)
+}
+
+// readWatch lee un seguimiento: sus últimos correos (de los nuevos, sólo los encabezados), quién escribió último en
+// cada hilo, y avisa de los que no avisaron. Cada uno con su propio plazo: uno colgado no le come el tiempo al otro.
+func (a *app) readWatch(c mailbox, w Watch, notify bool) error {
 	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Minute)
 	defer cancel()
-	for _, w := range a.store.watches() {
-		ids, err := c.Search(ctx, w.Query+" newer_than:60d", keepPerWatch)
-		if err != nil {
-			return fmt.Errorf("%s: %w", w.Name, err)
-		}
-		known := a.store.known(w.ID)
-		var msgs []gmail.Message
-		for _, id := range ids {
-			if m, ok := known[id]; ok {
-				msgs = append(msgs, m)
-				continue
-			}
-			m, err := c.Get(ctx, id, false)
-			if err != nil {
-				return fmt.Errorf("%s: %w", w.Name, err)
-			}
+	ids, err := c.Search(ctx, w.Query+" newer_than:60d", keepPerWatch)
+	if err != nil {
+		return err
+	}
+	known := a.store.known(w.ID)
+	var msgs []gmail.Message
+	for _, id := range ids {
+		if m, ok := known[id]; ok {
 			msgs = append(msgs, m)
+			continue
 		}
-		// Los hilos de lo que se muestra: quién escribió último, para saber si se respondió.
-		threads := map[string]Thread{}
-		for _, m := range msgs {
-			if _, done := threads[m.ThreadID]; done {
-				continue
-			}
-			th, err := c.Thread(ctx, m.ThreadID)
-			if err != nil {
-				return fmt.Errorf("%s: %w", w.Name, err)
-			}
-			threads[m.ThreadID] = threadOf(th, c.Email())
+		m, err := c.Get(ctx, id, false)
+		if err != nil {
+			return err
 		}
-		a.store.setThreads(threads)
-		for _, m := range a.store.update(w.ID, w.Query, msgs, time.Now()) {
-			// Lo nuevo se traduce de fondo: al abrir la conversación ya está en español.
-			if a.translate != nil {
-				a.translate.enqueue(m.ThreadID)
-			}
-			if notify {
-				if err := notice(w, m, threads[m.ThreadID]); err != nil {
-					log.Printf("correo: el aviso de %s no salió: %v", m.ID, err)
-				}
+		msgs = append(msgs, m)
+	}
+	// Los hilos de lo que se muestra: quién escribió último, para saber si se respondió.
+	threads := map[string]Thread{}
+	for _, m := range msgs {
+		if _, done := threads[m.ThreadID]; done {
+			continue
+		}
+		th, err := c.Thread(ctx, m.ThreadID)
+		if err != nil {
+			return err
+		}
+		threads[m.ThreadID] = threadOf(th, c.Email())
+	}
+	a.store.setThreads(threads)
+	for _, m := range a.store.update(w.ID, w.Query, msgs, time.Now()) {
+		// Lo nuevo se traduce de fondo: al abrir la conversación ya está en español.
+		if a.translate != nil {
+			a.translate.enqueue(m.ThreadID)
+		}
+		if notify {
+			if err := notice(w, m, threads[m.ThreadID]); err != nil {
+				log.Printf("correo: el aviso de %s no salió: %v", m.ID, err)
 			}
 		}
 	}
 	return nil
+}
+
+// failingFor: cuánto tiene que durar sin leerse un seguimiento para avisar. Media hora: los cortes de red de un rato
+// (de noche, al cambiar de wifi) se arreglan solos y no merecen un aviso; un 401 que sigue, sí.
+const failingFor = 30 * time.Minute
+
+// failStreak: cuántas pasadas seguidas fallidas son `failingFor`, con la pasada cada `every` (un minuto por
+// defecto: 30). Nunca menos de 3, para que una pasada mala suelta no avise aunque la pasada sea lenta.
+func failStreak(every time.Duration) int {
+	if every <= 0 {
+		every = time.Minute
+	}
+	n := int((failingFor + every - 1) / every)
+	if n < 3 {
+		n = 3
+	}
+	return n
+}
+
+// failing: un seguimiento que no se pudo leer en las últimas pasadas.
+type failing struct {
+	streak int       // pasadas seguidas que fallaron
+	since  time.Time // la primera de ellas
+	warned bool      // ya avisó: no vuelve a avisar hasta que se lea bien
+}
+
+// trackFailures lleva la cuenta de pasadas fallidas de cada seguimiento (`failed`, por id; los que no están se
+// leyeron bien). Al llegar a failStreak seguidas avisa una vez por lib/notice; al leerse bien de nuevo, se olvida.
+func (a *app) trackFailures(failed map[string]error, notify bool) {
+	now := time.Now()
+	limit := failStreak(a.every)
+	var warn []Watch
+	var why []error
+	a.mu.Lock()
+	if a.failing == nil {
+		a.failing = map[string]*failing{}
+	}
+	for _, w := range a.store.watches() {
+		err, bad := failed[w.ID]
+		f := a.failing[w.ID]
+		if !bad {
+			if f != nil && f.warned {
+				log.Printf("correo: %s se volvió a leer (fallaba desde las %s)", w.Name, f.since.Format("2006-01-02 15:04"))
+			}
+			delete(a.failing, w.ID)
+			continue
+		}
+		if f == nil {
+			f = &failing{since: now}
+			a.failing[w.ID] = f
+		}
+		f.streak++
+		if f.streak >= limit && !f.warned && notify {
+			f.warned = true
+			warn, why = append(warn, w), append(why, err)
+		}
+	}
+	since := map[string]time.Time{}
+	for _, w := range warn {
+		since[w.ID] = a.failing[w.ID].since
+	}
+	a.mu.Unlock()
+	for i, w := range warn {
+		if err := sendFailureNotice(w, why[i], since[w.ID]); err != nil {
+			log.Printf("correo: el aviso de que %s no se lee no salió: %v", w.Name, err)
+		}
+	}
+}
+
+// sendFailureNotice: el aviso de un seguimiento que no se lee; las pruebas lo cambian para no avisar de verdad.
+var sendFailureNotice = failureNotice
+
+// oneLine: el error en un renglón (errors.Join separa con saltos de línea), para el log y para `bin/correo list`.
+func oneLine(err error) string {
+	return strings.ReplaceAll(err.Error(), "\n", " · ")
 }
 
 // Overview es lo que pide la interfaz.
@@ -328,7 +440,7 @@ func main() {
 		log.Fatal(err)
 	}
 	data := filepath.Join(root, "correo", ".data")
-	a := &app{store: st, digest: newDigester(data), translate: newTranslator(data), bodies: map[string]gmail.Message{}, threads: map[string]cachedThread{}, warming: map[string]bool{}}
+	a := &app{store: st, digest: newDigester(data), translate: newTranslator(data), bodies: map[string]gmail.Message{}, threads: map[string]cachedThread{}, warming: map[string]bool{}, every: *every}
 	if *once {
 		exitOn(a.pass(false))
 		o := a.overview(*every)
@@ -365,7 +477,7 @@ func main() {
 	go func() {
 		for {
 			if err := a.pass(true); err != nil {
-				log.Printf("correo: %v", err)
+				log.Printf("correo: %s", oneLine(err))
 			}
 			time.Sleep(*every)
 		}

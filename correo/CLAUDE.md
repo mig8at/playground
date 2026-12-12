@@ -200,6 +200,14 @@ seguimiento cuenta sus sin ver, sus por responder y los de los últimos 7 días;
   `correo/bin/correo -notify-test` manda uno de prueba que apunta a la conversación más reciente (2026-11-13: desde el
   tablero, el enlace llevó a Correo en la homologación de VTEX).
 - El numerito de la barra de Cockpit son los sin ver (`badge`).
+- **Un seguimiento que falla no frena a los otros** (2026-12-12, `readAll`): cada uno se lee con su propio plazo y su
+  error se anota aparte. Antes, el primero que fallaba cortaba la pasada: con Shopify en 401 (del 14/11 al 07/12, 1.306
+  errores en el log) VTEX casi no se leyó, y «no llegó nada» se veía igual que «no contestaron». El error de la pasada
+  (`error` de `/api/overview`, el «⚠» de `bin/correo list`) dice cuál falló: «Shopify: Gmail: HTTP 401».
+- **Un seguimiento que no se lee hace media hora avisa** (`trackFailures`, `failingFor`): con la pasada de cada
+  minuto, 30 seguidas fallidas (nunca menos de 3, si `-every` es largo). Es un aviso importante, uno por seguimiento y
+  una sola vez hasta que se vuelva a leer bien; tocarlo abre ese seguimiento. Sin la sesión de Gmail fallan todos. Los
+  cortes de red cortos no llegan a avisar. La cuenta vive en memoria: un reinicio la empieza de cero.
 
 ## De fondo
 
