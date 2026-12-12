@@ -27,12 +27,38 @@ en Cockpit (Configuración → Apariencia) y Cockpit la reparte como el tema (`p
 `make style-contrast THEME=… PALETTE=…`: las doce combinaciones pasan AA en el tablero y ecommerce. Para sumar una:
 su bloque en `theme.css`, su entrada en `PALETTES` y su muestra en el modal de `cockpit/shell`.
 
-## Las tres UIs comparten UN tema, y es un archivo
+## Las apps de la base comparten UN tema, y es un archivo
 
-⚠ **Eran CUATRO hasta el 2026-09-21**, cuando se apagó la viz del árbol de `context/` (:5193). Las
-medidas y los conteos de acá abajo se tomaron con las cuatro y **no se reescriben**: son lo que se
-midió ese día. Lo que sí cambió es dónde viven los archivos —hoy tres copias, no cuatro— y eso lo
-comprueba `make style-check`, que cuenta las que hay y no las que dice este texto.
+**Cuáles son lo dice UN registro: `cockpit/apps.json`** (2026-12-12; el mismo del que Cockpit arma su barra). Hasta ese
+día cada chequeo tenía su lista a mano —`ui-sync.py`, `style.py` (tres), `contrast.mjs`, `ui-minimum.mjs`,
+`ui-check.mjs`, `ui-icons.mjs`, la naming— y ya no coincidían: `contrast` no medía Muelle, `style-minimal` medía cinco y
+la naming no veía siete apps. Hoy cada uno elige por un atributo de la app, y lo que queda afuera de un chequeo queda
+afuera por un valor escrito ahí (el `about` del archivo dice qué es cada uno):
+
+| chequeo | qué apps mide | atributo |
+|---|---|---|
+| `make style-sync` · `style-check` · `style-theme` | las de la base, cada una con su copia | `ui.base: "panels"`, `ui.shared` (`ui.sheets`, `ui.tree`) |
+| `make style-icons CHECK=1` (y dentro de `style-check`) | las de la base que no dibujan íconos propios | `ui.icons: true`; si no, el motivo (hoy: tempo, sabueso, repos) |
+| `make style-minimal` | las de la base con una URL | `ui.base: "panels"` + `dev_url` o `cockpit.url` |
+| `make style-contrast` | toda app con interfaz de trabajo y una URL, use la base o no | `ui.base` `panels` o `tailwind` |
+| `make style-ui` | las que tienen datos de prueba en `tools/ui-check.mjs` | `ui.interaction: true` (hoy tablero, harness y keyring) |
+| `make ui-shot APP=…` | cualquiera con URL, por id (`designer`) o carpeta (`visor`) | `dev_url` / `cockpit.url` |
+| `make tablero-naming` | las que tienen código, con lo que se lee de cada una | `naming` (o `naming.skip` con el motivo) |
+
+`LIST=1` (`make style-ui|style-minimal|style-contrast LIST=1`) dice cuáles mediría cada uno, en qué URL y cuáles deja
+afuera y por qué, sin abrir el navegador. **Una app nueva se agrega UNA vez, en el registro** (`cockpit/CLAUDE.md`,
+«Agregar una app»).
+
+**Lo que tiene interfaz y NO usa la base, a propósito** (`ui.base`, y `make style-check` lo dice al final):
+**PDF Mapper Studio** (`pdf-studio/`) usa su propio Tailwind (`tailwind.config.js`, `src/assets/theme.css`): no recibe
+copias de `tools/ui` ni pasa por los chequeos estáticos, y `make style-contrast` sí lo mide, porque el contraste se mide en
+lo que se pinta. **Office** (`office/`) es una escena en papel cortado, no una interfaz de trabajo: queda fuera de los
+dos. Pasar pdf-studio a la base es una decisión aparte, no un olvido.
+
+⚠ **Eran CUATRO hasta el 2026-09-21**, cuando se apagó la viz del árbol de `context/` (:5193), y después fueron tres.
+Las medidas y los conteos de acá abajo se tomaron con las cuatro y **no se reescriben**: son lo que se midió ese día.
+Lo que sí cambió es dónde viven los archivos —hoy una copia por app de la base— y eso lo comprueba `make style-check`,
+que cuenta las que hay y no las que dice este texto.
 
 **Fuente canónica (2026-09-19):** `tools/ui/theme.css`, `tools/ui/workbench.css` y
 `tools/ui/workbench.js` y `tools/ui/RegionMenu.vue`. Editar allí y ejecutar `make style-sync`; `make style-check` detecta
@@ -54,8 +80,8 @@ paletas escritas a mano, con **cuatro nombres para el mismo concepto** —el tex
 `--mut` y `--mut`; el acento era `--accent`, `--acc` y `--acc`; el rojo era `--fail`, `--bad` y
 `--danger`—, así que no había forma de cambiarles el aspecto sin tocar las cuatro. Hoy:
 
-- **`theme.css` es el archivo que se cambia, y es el MISMO en las tres** (`harness/panel` ·
-  `tablero/src` · `visor/src` · `keyring/src` y las demás de `tools/ui-sync.py`). La fuente vigente es el tema Darkmatter de
+- **`theme.css` es el archivo que se cambia, y es el MISMO en todas las apps de la base** (`harness/panel` ·
+  `tablero/src` · `visor/src` · `keyring/src` y las demás con `ui.base: "panels"` en `cockpit/apps.json`). La fuente vigente es el tema Darkmatter de
   [ShadcnThemer](https://shadcnthemer.com/themes/278e858e-7c4c-4407-a4bc-2d48faadc5c8): al cambiar
   de tema se reemplaza el bloque de tokens y luego se ejecuta `make style-sync`. No lleva reglas
   propias de ninguna herramienta.
@@ -72,7 +98,8 @@ paletas escritas a mano, con **cuatro nombres para el mismo concepto** —el tex
   las cuatro encontró 22 nodos abajo del umbral —10 casos distintos— que el estático no veía: dos <!-- lint:ok -->
   quedado con la piel POR DEFECTO del navegador (#efefef sobre fondo oscuro), una manija de arrastre en
   **1,38:1** pintada con un token de borde, y tres textos con `opacity` apilada encima de la rampa.
-  **Está cableado: `make style-contrast`** lo corre en las cuatro con el Chromium del harness. ⚠ NO
+  **Está cableado: `make style-contrast`** lo corre en las apps del registro con el Chromium del harness (lo
+  midió primero en las cuatro de entonces). ⚠ NO
   levanta servidores —los puertos son tuyos— así que audita lo que esté corriendo y lo que no sale
   `SIN VERIFICAR` con exit 2, nunca en verde. Probado al revés con un `#555` inventado: sale ✗ y con 1.
   ⚠ Y tres trampas que costaron una corrida cada una: **Vite escucha sólo en IPv6**, así que sondear
@@ -117,7 +144,7 @@ paletas escritas a mano, con **cuatro nombres para el mismo concepto** —el tex
 
 ## Y cómo se DIVIDE la pantalla: los nombres son los de VS Code
 
-Hermano de lo anterior, y el mismo mecanismo: **`workbench.css`, idéntico en las cuatro**, al lado de
+Hermano de lo anterior, y el mismo mecanismo: **`workbench.css`, idéntico en todas las de la base**, al lado de
 `theme.css`. El tema dice de qué COLOR es cada cosa; el taller dice QUÉ COSA ES. Son dos ejes y por eso
 son dos archivos — un tema se reemplaza entero y el taller no, porque ahí hay decisiones (cuánto mide
 un sidebar, qué scrollea) que ningún export de tweakcn trae.

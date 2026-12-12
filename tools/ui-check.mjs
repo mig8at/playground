@@ -3,16 +3,22 @@
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 import { mkdir } from 'node:fs/promises';
+import { firstAnswering, loadApps, onlyFilter, printList, urlsOf } from './apps.mjs';
 const require = createRequire(new URL('../harness/package.json', import.meta.url));
 const { chromium } = require('playwright');
 // `ONLY=tablero,keyring` corre sólo esas, como `make style-contrast`: el panel del harness deshabilita
 // su configuración mientras hay una corrida en curso, y ahí sus pruebas de foco no pueden pasar.
-const only = ((process.env.ONLY || process.env.SOLO) || '').split(',').map((x) => x.trim()).filter(Boolean);
-const apps = [
-  ['harness', 'http://localhost:5195'],
-  ['tablero', 'http://localhost:5191'],
-  ['keyring', 'http://localhost:5182'],
-].filter(([name]) => !only.length || only.includes(name));
+// Las apps salen del registro único (cockpit/apps.json): las que tienen datos de prueba acá (`ui.interaction`). Las
+// demás quedan afuera por ese atributo, y se dice cuáles al final: verde acá no habla de ellas.
+const registry = loadApps();
+const apps = registry.filter((app) => app.ui?.interaction).filter(onlyFilter())
+  .map((app) => [app.id, urlsOf(app)]);
+const untested = registry.filter((app) => app.ui?.base === 'panels' && !app.ui?.interaction).map((app) => app.id);
+if (process.argv.includes('--list')) {
+  printList('style-ui', registry.filter((app) => app.ui?.interaction).filter(onlyFilter()),
+    [['no tener ui.interaction (sin datos de prueba en este archivo)', untested]]);
+  process.exit(0);
+}
 const sprint = { id: 1, name: 'Sprint UI', state: 'active', startDate: '2026-09-14', endDate: '2026-09-28' };
 const sample = {
   '/api/sprints': { sprints: [sprint] },
@@ -102,7 +108,8 @@ async function escapeMenu(page, trigger) {
   assert(await trigger.evaluate((el) => el === document.activeElement), 'Escape devuelve el foco');
 }
 try {
-  for (const [name, url] of apps) {
+  for (const [name, urls] of apps) {
+    const { url } = await firstAnswering(urls);
     const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
     const errors = [];
     let blockJira = false;
@@ -420,3 +427,6 @@ try {
     await page.close();
   }
 } finally { await browser.close(); }
+if (!process.env.ONLY && !process.env.SOLO && untested.length) {
+  console.log(`  · sin datos de prueba acá (ui.interaction en cockpit/apps.json), no se miden: ${untested.join(', ')}`);
+}

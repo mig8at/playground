@@ -8,7 +8,11 @@ para CAMBIARLO; cómo se ve (tema, regiones) está en `tools/ui/CLAUDE.md`.
 
 ## Qué apps tiene
 
-La lista vive en UN lugar: `APPS`, en `src-tauri/src/main.rs`. `bin/cockpit status` dice cuáles están arriba.
+La lista vive en UN lugar: **`cockpit/apps.json`**, el registro único de las apps de my-tools (2026-12-12). Cockpit lo
+lee al compilar (`src-tauri/build.rs` arma `APPS` de main.rs: un registro mal escrito frena el build, no el arranque), y
+lo leen también la naming y los chequeos de la base visual (`tools/apps.mjs`, `tools/apps.py`; qué atributo usa cada uno:
+`tools/ui/CLAUDE.md`). Tiene además las que no están en la barra pero se miden (keyring, office, captura, radar, point,
+la extensión de Jarvis y la carcasa). `bin/cockpit status` dice cuáles están arriba.
 
 | id (`bin/cockpit open <id>`) | qué es | carpeta | puerto · API | la levanta |
 |---|---|---|---|---|
@@ -152,7 +156,8 @@ Lo que ya costó, y por qué existe:
 
 | pieza | dónde |
 |---|---|
-| qué apps hay, cómo se levantan, enlaces `cockpit://`, el puerto de control | `src-tauri/src/main.rs` |
+| qué apps hay y cómo se levantan | `apps.json` (lo vuelve `APPS` `src-tauri/build.rs` al compilar) |
+| enlaces `cockpit://`, el puerto de control, el vigilante | `src-tauri/src/main.rs` |
 | la carcasa: la barra (con la **campana** de avisos), la configuración (el engranaje abre un modal como el de canon: Apariencia, Claude, **Modelo** —el de segundo plano, abajo—, **Avisos**, Apps —su estado y Reiniciar, con `apps_state` y `restart_app`— y Cómo se usa), los iframes, el panel «Claude», el botón Frenar | `shell/index.html` (su tema y taller son copias de `tools/ui`: `make style-sync`) |
 | el cliente del puerto de control | `lib/cockpit/` · el CLI: `cmd/cockpit/` (`bin/cockpit`) |
 | qué se ve de cada herramienta y a qué app lleva | `tablero/server/internal/hooks/cockpit.go` (con test) |
@@ -254,10 +259,14 @@ suyo aparte, en su barra.
 **Agregar una app**, en este orden:
 
 1. Que tenga su `make <app>` y sus puertos (`.claude/launch.json` dice cuáles están tomados).
-2. Una entrada en `APPS` (`main.rs`): id, nombre, url, los `host:puerto` que tienen que contestar, y su `make`.
+2. Una entrada en `apps.json`, donde va a estar en la barra: `id`, `name`, `dir`, `about`, `cockpit` (`url`, los
+   `host:puerto` de `ready` y su `make`), `ui` (`base: "panels"` con `shared`, `sheets` y `tree`, e `icons`) y `naming`
+   (qué código se lee, o `skip` con el motivo). Con eso ya la reparten y la miden `make style-sync`, `style-check`,
+   `style-icons`, `style-minimal`, `style-contrast`, `ui-shot` y `tablero-naming`: no hay otra lista que tocar. El `about`
+   de `apps.json` dice qué es cada atributo.
 3. Su ícono en `ICONS` (`shell/index.html`).
-4. El estilo «Paneles» y el tema compartido: sumala a `tools/ui-sync.py` y `tools/style.py`, y `make
-   style-sync` + `make style-check`.
+4. `make style-sync` + `make style-check` (y `make tablero-naming`). Una que no use la base lo dice en `ui.base`
+   (`tailwind`, `own`), no quedándose afuera de una lista.
 5. Si tiene comandos de consola, a qué app llevan: `cockpitTarget`, con su caso en el test.
 6. La fila de la tabla de arriba, y el id en la fila de `bin/cockpit` del `CLAUDE.md` raíz.
 
@@ -265,6 +274,9 @@ suyo aparte, en su barra.
 Aplicaciones y lo abre; si el chat corre de fondo, también lo recompila y lo recarga (`make chat-install`). Tarda unos minutos. Hace falta cuando cambia `cockpit/` o `chat/`; **no** para un
 cambio en tablero, harness, Jarvis, Designer o ecommerce.
 
+- **`apps.json` entra en la app al compilar**: cambiar la barra (agregar una app, su `cockpit`: url, `ready`, `make`,
+  `name`, el orden) pide `make cockpit`; cambiar `ui`, `naming`, `dev_url` o `about` no, porque eso lo leen los
+  chequeos en cada corrida.
 - ⚠ Reinstalar **apaga las apps que Cockpit había levantado** (no las que levantaste vos).
 - ⚠ Después de reinstalar, macOS puede volver a pedir permiso para la carpeta Escritorio, y hasta que Miguel
   lo acepta el servidor del chat queda colgado: no es el código. Lo mismo con los de fondo (`chat-server`,

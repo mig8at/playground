@@ -34,11 +34,14 @@ type Decl struct {
 }
 
 // GoDecls: cada identificador DECLARADO en los .go de un árbol, en el orden en que aparecen.
-func GoDecls(root string, errs io.Writer) []Decl {
+func GoDecls(root string, errs io.Writer) []Decl { return walkGoDecls(root, nil, errs) }
+
+// walkGoDecls: como GoDecls, sólo con los archivos que `keep` acepta (nil: todos los del disco).
+func walkGoDecls(root string, keep func(string) bool, errs io.Writer) []Decl {
 	var out []Decl
 	fset := token.NewFileSet()
 	_ = filepath.Walk(root, func(p string, info os.FileInfo, err error) error {
-		if err != nil || info.IsDir() || !strings.HasSuffix(p, ".go") {
+		if err != nil || info.IsDir() || !strings.HasSuffix(p, ".go") || (keep != nil && !keep(p)) {
 			return nil
 		}
 		f, err := parser.ParseFile(fset, p, nil, 0)
@@ -131,11 +134,14 @@ type Key struct {
 }
 
 // JSONKeys: las etiquetas json de structs y las claves string de mapas literales e índices, sin tests.
-func JSONKeys(root string) []Key {
+func JSONKeys(root string) []Key { return walkJSONKeys(root, nil) }
+
+// walkJSONKeys: como JSONKeys, sólo con los archivos que `keep` acepta (nil: todos los del disco).
+func walkJSONKeys(root string, keep func(string) bool) []Key {
 	var out []Key
 	fset := token.NewFileSet()
 	_ = filepath.Walk(root, func(p string, info os.FileInfo, err error) error {
-		if err != nil || info.IsDir() || !strings.HasSuffix(p, ".go") || strings.HasSuffix(p, "_test.go") {
+		if err != nil || info.IsDir() || !strings.HasSuffix(p, ".go") || strings.HasSuffix(p, "_test.go") || (keep != nil && !keep(p)) {
 			return nil
 		}
 		f, err := parser.ParseFile(fset, p, nil, 0)
@@ -298,10 +304,26 @@ func Glob(board string, patterns []string) []string {
 	return out
 }
 
-// TrackedPaths: los archivos del tablero que git sigue o seguiría si los agregás (los nuevos cuentan
-// antes del commit), y que existen en disco.
+// IncludeUntracked suma a lo que se revisa los archivos nuevos que git todavía no sigue (y no ignora): `-untracked`,
+// para mirar lo propio antes de agregarlo. Por defecto, no (ver TrackedPaths).
+var IncludeUntracked bool
+
+/*
+TrackedPaths: los archivos del tablero que git sigue —los del índice: lo commiteado y lo agregado con `git add`— y que
+existen en disco. Es lo ÚNICO que revisa la naming: sus rutas, y también el Go, el Vue/JS y el Python que lee.
+
+Decisión (2026-12-12): sin `--others`. Hasta ese día contaban también los archivos sin seguimiento no ignorados, y en
+este worktree, compartido por varias sesiones, eso es trabajo a medio hacer de otra sesión o una salida que una
+herramienta generó sin ignorarla: `office/generados/` (sin seguimiento) puso la naming en rojo «en main» sin que main
+tuviera nada. La vara dice lo que hay en git. Lo propio se mira antes con `-untracked` (`make tablero-naming
+UNTRACKED=1`) o al agregarlo.
+*/
 func TrackedPaths(board string) ([]string, error) {
-	out, err := exec.Command("git", "-C", board, "ls-files", "--cached", "--others", "--exclude-standard", "--", ".").Output()
+	args := []string{"-C", board, "ls-files", "--cached"}
+	if IncludeUntracked {
+		args = append(args, "--others", "--exclude-standard")
+	}
+	out, err := exec.Command("git", append(args, "--", ".")...).Output()
 	if err != nil {
 		return nil, fmt.Errorf("git ls-files en %s: %w", board, err)
 	}

@@ -8,13 +8,14 @@
  * Con COCKPIT=1 captura en cambio la ventana de Cockpit, que es lo que ve Miguel (ver `cockpit-window.swift`).
  *
  * NO levanta servidores: si la app no contesta, lo dice y sale 1 (los levanta Cockpit, o su `make`). Sólo lee: no
- * escribe en ninguna API más allá de lo que hagan los clics que le pidas. Las apps y sus URL salen de `APPS` de Cockpit
- * (cockpit/src-tauri/src/main.rs), que es la única lista. */
+ * escribe en ninguna API más allá de lo que hagan los clics que le pidas. Las apps y sus URL salen del registro único,
+ * `cockpit/apps.json` (el mismo del que Cockpit arma su barra). */
 import { createRequire } from 'node:module';
 import { execFileSync } from 'node:child_process';
-import { mkdirSync, readFileSync } from 'node:fs';
+import { mkdirSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { firstAnswering, loadApps, urlsOf } from '../apps.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 const env = (key, fallback = '') => (process.env[key] ?? '').trim() || fallback;
@@ -24,14 +25,15 @@ function fail(message) {
   process.exit(1);
 }
 
-// Las apps de Cockpit: id → URL, leídas de su registro.
-function cockpitApps() {
-  const source = readFileSync(join(root, 'cockpit/src-tauri/src/main.rs'), 'utf8');
+// Las apps con interfaz: id → su id y las URL donde puede estar (la de su `make` y la de Cockpit), del registro único. Se la
+// pide por id (`designer`) o por carpeta (`visor`).
+function registryApps() {
   const apps = {};
-  for (const m of source.matchAll(/id: "([a-z-]+)",[\s\S]*?url: "([^"]+)"/g)) {
-    const url = new URL(m[2]);
-    url.searchParams.delete('cockpit'); // el chat se adapta a Cockpit con este parámetro: acá va como en el navegador
-    apps[m[1]] = url.href;
+  for (const app of loadApps()) {
+    const urls = urlsOf(app);
+    if (!urls.length) continue;
+    apps[app.id] = { id: app.id, urls };
+    if (app.dir !== app.id && !apps[app.dir]) apps[app.dir] = { id: app.id, urls };
   }
   return apps;
 }
@@ -81,9 +83,12 @@ function shootCockpit(app, route) {
 
 // ── la app en un Chromium sin ventana ────────────────────────────────────────────────────────────────────────────
 async function shootHeadless(app, route) {
-  const apps = cockpitApps();
-  const base = env('URL') || apps[app];
-  if (!base) fail(`no hay app «${app}»: ${Object.keys(apps).join(', ')} (o URL=http://…)`);
+  const apps = registryApps();
+  if (!env('URL') && !apps[app]) fail(`no hay app «${app}»: ${Object.keys(apps).join(', ')} (o URL=http://…)`);
+  // De las URL de la app, la primera que contesta (la de su `make` o la de Cockpit).
+  const found = env('URL') ? null : await firstAnswering(apps[app].urls, 3000);
+  if (found && !found.status) fail(`${app} no contesta en ${apps[app].urls.join(' ni en ')}: levantala con \`bin/cockpit open ${apps[app].id}\` o su \`make\``);
+  const base = env('URL') || found.url;
   const url = targetURL(base, route);
   const width = Number(env('WIDTH', '1440'));
   const height = Number(env('HEIGHT', '900'));

@@ -1,4 +1,4 @@
-/* `make style-contrast` — mide el contraste de lo que SE PINTA, en las tres UIs.
+/* `make style-contrast` — mide el contraste de lo que SE PINTA, en las apps del registro (cockpit/apps.json).
  *
  * El chequeo 3 de `estilo-check` sólo puede mirar reglas que fijan color Y fondo en la MISMA regla.
  * Todo lo demás hereda el color de un ancestro y el fondo de otro, y eso no se resuelve leyendo CSS:
@@ -22,39 +22,25 @@ import { readFileSync, existsSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
+import { loadApps, onlyFilter, printList, urlsOf } from './apps.mjs';
 
 const ROOT = dirname(dirname(fileURLToPath(import.meta.url)));
 const require = createRequire(join(ROOT, 'harness', 'package.json'));
 
-/* Los puertos son los de `.claude/launch.json`; el panel no es Vite pero se sirve igual. `alt` es el puerto con que
- * Cockpit levanta esa misma app cuando no coincide (el visor y el chat): se audita el primero que conteste, así la
- * vara mide lo que está abierto en el día a día y no sólo lo que se levantó desde una sesión. */
-const UIS = [
-  { tool: 'harness',  url: 'http://localhost:5195' },
-  { tool: 'tablero',  url: 'http://localhost:5191' },
-  { tool: 'visor', url: 'http://localhost:5186', alt: 'http://localhost:5193' },
-  { tool: 'keyring', url: 'http://localhost:5182' },
-  { tool: 'ecommerce', url: 'http://localhost:5178' },
-  { tool: 'jarvis', url: 'http://localhost:5202' },
-  /* El resto de las apps de Cockpit (2026-11-21): hasta entonces el chequeo medía seis de dieciséis. */
-  { tool: 'chat', url: 'http://localhost:5184', alt: 'http://localhost:5185' },
-  { tool: 'sentinel', url: 'http://localhost:5210' },
-  { tool: 'goldfish', url: 'http://localhost:5216' },
-  { tool: 'correo', url: 'http://localhost:5224' },
-  { tool: 'wally', url: 'http://localhost:5228' },
-  { tool: 'knowledge-flow', url: 'http://localhost:5232' },
-  { tool: 'vault', url: 'http://localhost:5236' },
-  { tool: 'news', url: 'http://localhost:5240' },
-  { tool: 'sabueso', url: 'http://localhost:5244' },
-  /* Las que faltaban (2026-12-09): el chequeo medía quince de veintidós. */
-  { tool: 'minutes', url: 'http://localhost:5248' },
-  { tool: 'flow', url: 'http://localhost:5252' },
-  { tool: 'tempo', url: 'http://localhost:5256' },
-  { tool: 'wa-templates', url: 'http://localhost:5264' },
-  { tool: 'marketplace', url: 'http://localhost:5268' },
-  { tool: 'candado', url: 'http://localhost:5272' },
-  { tool: 'pdf-studio', url: 'http://localhost:5260' },
-];
+/* Las apps salen del registro único (cockpit/apps.json): toda app con interfaz de trabajo y una URL, use la base visual
+ * (`ui.base` panels) o su propio Tailwind (pdf-studio): el contraste se mide en lo que se pinta, sea cual sea la hoja.
+ * Se prueba primero la URL de su `make` (`dev_url`) y después la de Cockpit, y se audita la primera que conteste: la vara
+ * mide lo que está abierto en el día a día y no sólo lo que se levantó desde una sesión. */
+const REGISTRY_APPS = loadApps();
+const MEASURED = (app) => ['panels', 'tailwind'].includes(app.ui?.base) && urlsOf(app).length > 0;
+const UIS = REGISTRY_APPS.filter(MEASURED).map((app) => ({ tool: app.id, dir: app.dir, urls: urlsOf(app) }));
+if (process.argv.includes('--list')) {
+  printList('style-contrast', REGISTRY_APPS.filter(MEASURED).filter(onlyFilter()), [
+    ['no tener interfaz de trabajo (ui.base own o none)', REGISTRY_APPS.filter((app) => !['panels', 'tailwind'].includes(app.ui?.base)).map((app) => `${app.id} (${app.ui?.base})`)],
+    ['no tener URL (ni cockpit.url ni dev_url)', REGISTRY_APPS.filter((app) => ['panels', 'tailwind'].includes(app.ui?.base) && !urlsOf(app).length).map((app) => app.id)],
+  ]);
+  process.exit(0);
+}
 
 /* Algunas vistas no existen hasta que alguien toca algo. Lo mínimo para que el barrido vea el
  * contenido de verdad y no sólo el estado vacío. Si falla, no es un error del chequeo: se anota. */
@@ -106,6 +92,7 @@ catch (e) {
 }
 
 const onlyTool = (process.env.ONLY || process.env.SOLO) || null;
+const wanted = onlyFilter(onlyTool || '');
 const belowThreshold = [];
 let unverified = 0;
 
@@ -114,11 +101,12 @@ console.log('  ⚠ audita lo que está CORRIENDO; no levanta servidores\n');
 
 const headless = await chromium.launch();
 try {
-  for (const { tool, url: first, alt } of UIS) {
-    if (onlyTool && tool !== onlyTool) continue;
-    let url = first;
+  for (const { tool, dir, urls } of UIS) {
+    if (!wanted({ id: tool, dir })) continue;
+    let url = urls[0];
     let status = await statusOf(url);
-    if ((!status || status >= 500) && alt) {
+    for (const alt of urls.slice(1)) {
+      if (status && status < 500) break;
       const other = await statusOf(alt);
       if (other && (other < 500 || !status)) { url = alt; status = other; }
     }
@@ -176,4 +164,4 @@ if (unverified) {
   console.log('     callarlo sería inventar un verde.   make tablero · panel');
   process.exit(2);
 }
-console.log(`  ✓ ${onlyTool ? onlyTool : 'las tres'}, sin texto activo abajo de AA.`);
+console.log(`  ✓ ${onlyTool ? onlyTool : `las ${UIS.length}`}, sin texto activo abajo de AA.`);

@@ -204,46 +204,72 @@ func Harness(root string) Board {
 	}
 }
 
-/*
-Apps son las demás herramientas: chat, Jarvis, ecommerce, Cockpit, Captura, el llavero, radar (sólo consola) y las
+// Registry es el registro único de las apps de my-tools, relativo a la raíz: de ahí salen las pasadas de Apps.
+const Registry = "cockpit/apps.json"
 
-	que siguen. Hasta el 2026-11-11 ninguna tenía vara y un nombre en español entraba sin aviso. Una pasada por app, para que
-	el resumen diga qué leyó de cada una. Lo que es DATO y no código queda afuera a propósito: los flujos y mapas de
-	Jarvis (`flows/`, `maps/`: su nombre es el título de lo que se grabó) y el `testdata` de ecommerce. El Swift y el
-	Rust (Captura, el avisador del chat, la carcasa de Cockpit) no tienen extractor: de ellos se revisan sólo las rutas.
+// registryApp es lo que la naming lee de cada app del registro: su `naming`.
+type registryApp struct {
+	ID     string `json:"id"`
+	Dir    string `json:"dir"`
+	Naming *struct {
+		Skip  string   `json:"skip"`
+		Go    []string `json:"go"`
+		Vue   bool     `json:"vue"`
+		JS    []string `json:"js"`
+		Py    []string `json:"py"`
+		Paths []string `json:"paths"`
+	} `json:"naming"`
+}
+
+/*
+Apps son las demás herramientas, una pasada por app, para que el resumen diga qué leyó de cada una. Salen del registro
+único (`cockpit/apps.json`, 2026-12-12): hasta ese día eran una lista a mano que no veía siete apps con código
+(candado, repos, marketplace, minutes, knowledge-flow, pdf-studio, wa-templates). Cada app dice ahí qué se lee
+(`naming.go` —también sus claves JSON—, `vue`, `js`, `py`, `paths`) o, con `naming.skip`, por qué no tiene pasada acá
+(el tablero, el harness y el visor tienen la suya). Una app sin `naming` es un error: nadie queda afuera por olvido. Lo
+que es DATO y no código queda afuera a propósito: los flujos y mapas de Jarvis (`flows/`, `maps/`: su nombre es el
+título de lo que se grabó) y el `testdata` de ecommerce. El Swift y el Rust (Captura, el avisador del chat, la carcasa
+de Cockpit, el servidor de PDF Studio) no tienen extractor: de ellos se revisan sólo las rutas.
 */
-func Apps(root string) []Board {
+func Apps(root string) ([]Board, error) {
+	raw, err := os.ReadFile(filepath.Join(root, Registry))
+	if err != nil {
+		return nil, fmt.Errorf("el registro de apps: %w", err)
+	}
+	var registry struct {
+		Apps []registryApp `json:"apps"`
+	}
+	if err := json.Unmarshal(raw, &registry); err != nil {
+		return nil, fmt.Errorf("%s: %w", Registry, err)
+	}
+	if len(registry.Apps) == 0 {
+		return nil, fmt.Errorf("%s: no tiene apps", Registry)
+	}
 	decls := filepath.Join(root, "tablero", "tools", "rename", "js", "decls.mjs")
-	app := func(name string, goRoots, js, paths []string) Board {
-		return Board{Name: name, Root: root, GoRoots: goRoots, JSONRoots: goRoots, JSGlobs: js, DeclsScript: decls, PathRoots: paths}
+	var boards []Board
+	for _, app := range registry.Apps {
+		n := app.Naming
+		switch {
+		case n == nil:
+			return nil, fmt.Errorf("%s: «%s» no dice qué lee la naming (naming) ni por qué no (naming.skip)", Registry, app.ID)
+		case n.Skip != "":
+			continue
+		case len(n.Go) == 0 && !n.Vue && len(n.JS) == 0 && len(n.Py) == 0 && len(n.Paths) == 0:
+			return nil, fmt.Errorf("%s: «%s» tiene naming vacío: o lo que se lee, o naming.skip con el motivo", Registry, app.ID)
+		}
+		js := n.JS
+		if n.Vue {
+			// lo que tiene una app de Vite: sus componentes, su JS, su config y su página
+			if app.Dir == "" {
+				return nil, fmt.Errorf("%s: «%s» dice naming.vue y no tiene dir", Registry, app.ID)
+			}
+			dir := app.Dir
+			js = append([]string{dir + "/src/*.vue", dir + "/src/*.js", dir + "/vite.config.js", dir + "/index.html"}, js...)
+		}
+		boards = append(boards, Board{Name: app.ID, Root: root, GoRoots: n.Go, JSONRoots: n.Go, JSGlobs: js, PyGlobs: n.Py,
+			DeclsScript: decls, PathRoots: n.Paths})
 	}
-	vue := func(dir string) []string {
-		return []string{dir + "/src/*.vue", dir + "/src/*.js", dir + "/vite.config.js", dir + "/index.html"}
-	}
-	return []Board{
-		app("chat", []string{"chat/server", "chat/cli", "chat/cmd"}, append(vue("chat"), "chat/src/stores/*.js"),
-			[]string{"chat/server/", "chat/src/", "chat/cli/", "chat/cmd/", "chat/scripts/"}),
-		app("jarvis", []string{"jarvis/server", "jarvis/cli", "jarvis/docs"},
-			append(vue("jarvis"), "jarvis/server/*.js", "jarvis/extension/*.js", "jarvis/extension/*.html", "jarvis/recipes/*.ts",
-				"jarvis/recipes/*/*.ts", "jarvis/dev/*.ts", "jarvis/apps/*/*.js", "jarvis/apps/*/*.html"),
-			[]string{"jarvis/server/", "jarvis/cli/", "jarvis/docs/", "jarvis/src/", "jarvis/extension/", "jarvis/recipes/", "jarvis/dev/", "jarvis/apps/"}),
-		app("ecommerce", []string{"ecommerce/server"}, vue("ecommerce"), []string{"ecommerce/server/", "ecommerce/src/"}),
-		app("cockpit", nil, []string{"cockpit/shell/index.html"}, []string{"cockpit/shell/", "cockpit/src-tauri/src/", "cockpit/build.sh"}),
-		app("captura", nil, nil, []string{"captura/"}),
-		app("keyring", []string{"keyring/check", "keyring/server"}, vue("keyring"), []string{"keyring/check/", "keyring/server/", "keyring/src/"}),
-		app("radar", []string{"radar/scan", "radar/server"}, nil, []string{"radar/scan/", "radar/server/"}),
-		app("sentinel", []string{"sentinel/server"}, vue("sentinel"), []string{"sentinel/server/", "sentinel/src/"}),
-		app("wally", []string{"wally/server"}, append(vue("wally"), "wally/*.mjs", "wally/*.ts"), []string{"wally/server/", "wally/src/", "wally/rust/", "wally/cli.ts", "wally/sandbox-check.mjs", "wally/skills/", "wally/agents/"}),
-		app("correo", []string{"correo/server"}, vue("correo"), []string{"correo/server/", "correo/src/"}),
-		app("vault", []string{"vault/server"}, vue("vault"), []string{"vault/server/", "vault/src/"}),
-		app("news", []string{"news/server"}, vue("news"), []string{"news/server/", "news/src/"}),
-		app("flow", nil, vue("flow"), []string{"flow/src/", "flow/tools/"}),
-		app("sabueso", []string{"sabueso/server"}, vue("sabueso"), []string{"sabueso/server/", "sabueso/src/"}),
-		app("point", []string{"point"}, nil, []string{"point/"}),
-		app("goldfish", []string{"goldfish/server", "goldfish/review"}, vue("goldfish"), []string{"goldfish/server/", "goldfish/review/", "goldfish/src/", "goldfish/bin/"}),
-		app("tempo", []string{"tempo/server"}, append(vue("tempo"), "tempo/src/led/*.js", "tempo/src/paper/*.js"), []string{"tempo/server/", "tempo/src/", "tempo/bin/"}),
-		app("office", nil, []string{"office/*.js", "office/cli/*.mjs", "office/generation/*.mjs", "office/package/*.mjs", "office/package/*.html", "office/*.html"}, []string{"office/"}),
-	}
+	return boards, nil
 }
 
 // Finding es un nombre con palabras que no pasan como inglés.
@@ -271,9 +297,30 @@ func rel(board, path string) string {
 // verde: un extractor que no devuelve nada daría «todo en inglés» sin haber mirado. La de Python sólo
 // cuenta si hay archivos de Python que leer: el día que no quede ninguno, no hay nada que mirar ahí.
 func Check(b Board, baseline map[string]int, allow Allow, errs io.Writer) ([]Finding, []Count, error) {
+	// Sólo lo que git sigue (TrackedPaths): las rutas y también el código que se lee. Lo que hay en el disco sin
+	// seguimiento —o ignorado— no es de la vara.
+	tracked, err := TrackedPaths(b.Root)
+	if err != nil {
+		return nil, nil, err
+	}
+	inGit := make(map[string]bool, len(tracked))
+	for _, p := range tracked {
+		inGit[filepath.Join(b.Root, p)] = true
+	}
+	keep := func(p string) bool { return inGit[filepath.Clean(p)] }
+	only := func(files []string) []string {
+		var out []string
+		for _, f := range files {
+			if keep(f) {
+				out = append(out, f)
+			}
+		}
+		return out
+	}
+
 	var goDecls []Decl
 	for _, r := range b.GoRoots {
-		goDecls = append(goDecls, GoDecls(filepath.Join(b.Root, r), errs)...)
+		goDecls = append(goDecls, walkGoDecls(filepath.Join(b.Root, r), keep, errs)...)
 	}
 	type rootedKey struct {
 		root string
@@ -281,23 +328,18 @@ func Check(b Board, baseline map[string]int, allow Allow, errs io.Writer) ([]Fin
 	}
 	var keys []rootedKey
 	for _, r := range b.JSONRoots {
-		for _, k := range JSONKeys(filepath.Join(b.Root, r)) {
+		for _, k := range walkJSONKeys(filepath.Join(b.Root, r), keep) {
 			keys = append(keys, rootedKey{r, k})
 		}
 	}
 	var jsDecls []Decl
 	if len(b.JSGlobs) > 0 {
-		var err error
-		if jsDecls, err = JSDecls(b.DeclsScript, Glob(b.Root, b.JSGlobs)); err != nil {
+		if jsDecls, err = JSDecls(b.DeclsScript, only(Glob(b.Root, b.JSGlobs))); err != nil {
 			return nil, nil, err
 		}
 	}
-	pyFiles := Glob(b.Root, b.PyGlobs)
+	pyFiles := only(Glob(b.Root, b.PyGlobs))
 	pyDecls, err := PyDecls(pyFiles)
-	if err != nil {
-		return nil, nil, err
-	}
-	tracked, err := TrackedPaths(b.Root)
 	if err != nil {
 		return nil, nil, err
 	}

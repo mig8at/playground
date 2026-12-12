@@ -150,8 +150,11 @@ func board(t *testing.T, files map[string]string) Board {
 		os.MkdirAll(filepath.Dir(filepath.Join(root, rel)), 0o755)
 		os.WriteFile(filepath.Join(root, rel), []byte(text), 0o644)
 	}
-	if out, err := exec.Command("git", "-C", root, "init", "-q").CombinedOutput(); err != nil {
-		t.Fatalf("git init: %v %s", err, out)
+	// La naming lee sólo lo que git sigue: el árbol de prueba se agrega entero.
+	for _, args := range [][]string{{"init", "-q"}, {"add", "-A"}} {
+		if out, err := exec.Command("git", append([]string{"-C", root}, args...)...).CombinedOutput(); err != nil {
+			t.Fatalf("git %s: %v %s", args[0], err, out)
+		}
 	}
 	decls, _ := filepath.Abs("../../../tools/rename/js/decls.mjs")
 	return Board{Name: "prueba", Root: root, GoRoots: []string{"server"}, JSONRoots: []string{"server"}, JSGlobs: []string{"src/*.js", "src/*.vue"},
@@ -256,5 +259,74 @@ func TestDebtRoundTrip(t *testing.T) {
 	debt, err := LoadDebt(path)
 	if err != nil || !debt["a.go caso"] || len(debt) != 1 {
 		t.Fatalf("LoadDebt: %v %v", debt, err)
+	}
+}
+
+// Lo que está en el disco sin seguimiento no es de la vara (2026-12-12: `office/generados/`, sin seguimiento, puso la
+// naming en rojo sin que git tuviera nada): ni su ruta ni su código. Con IncludeUntracked, sí.
+func TestUntrackedFilesAreNotChecked(t *testing.T) {
+	b := board(t, english)
+	for rel, text := range map[string]string{"server/nuevo.go": "package x\n\nfunc leerFecha() {}\n", "generados/personaje.txt": "x\n"} {
+		os.MkdirAll(filepath.Dir(filepath.Join(b.Root, rel)), 0o755)
+		os.WriteFile(filepath.Join(b.Root, rel), []byte(text), 0o644)
+	}
+	allow := Allow{Words: map[string]bool{}, Paths: map[string]string{}}
+	findings, _, err := Check(b, baseline(t), allow, io.Discard)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(findings) != 0 {
+		t.Errorf("leyó archivos sin seguimiento: %v", findings)
+	}
+	IncludeUntracked = true
+	defer func() { IncludeUntracked = false }()
+	findings, _, err = Check(b, baseline(t), allow, io.Discard)
+	if err != nil {
+		t.Fatal(err)
+	}
+	found := map[string]bool{}
+	for _, f := range findings {
+		found[f.Name] = true
+	}
+	for _, want := range []string{"leerFecha", "nuevo.go", "generados", "personaje.txt"} {
+		if !found[want] {
+			t.Errorf("con IncludeUntracked no encontró %q entre %v", want, found)
+		}
+	}
+}
+
+// Las apps salen del registro único: cada una con código tiene pasada o un motivo para no tenerla, y las siete que la
+// lista a mano no veía (hasta el 2026-12-12) están.
+func TestAppsComeFromTheRegistry(t *testing.T) {
+	root, _ := filepath.Abs("../../../..")
+	boards, err := Apps(root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	names := map[string]bool{}
+	for _, b := range boards {
+		names[b.Name] = true
+		if len(b.GoRoots) == 0 && len(b.JSGlobs) == 0 && len(b.PyGlobs) == 0 && len(b.PathRoots) == 0 {
+			t.Errorf("la pasada %s no lee nada", b.Name)
+		}
+	}
+	for _, want := range []string{"chat", "jarvis", "candado", "repos", "marketplace", "minutes", "knowledge", "pdf-studio", "wa-templates"} {
+		if !names[want] {
+			t.Errorf("falta la pasada de %s (hay %v)", want, names)
+		}
+	}
+	for _, own := range []string{"tablero", "harness", "designer"} {
+		if names[own] {
+			t.Errorf("%s tiene pasada propia y además una del registro", own)
+		}
+	}
+}
+
+func TestAnAppWithoutNamingIsAnError(t *testing.T) {
+	root := t.TempDir()
+	os.MkdirAll(filepath.Join(root, "cockpit"), 0o755)
+	os.WriteFile(filepath.Join(root, Registry), []byte(`{"apps": [{"id": "nueva", "dir": "nueva"}]}`), 0o644)
+	if _, err := Apps(root); err == nil || !strings.Contains(err.Error(), "nueva") {
+		t.Errorf("una app sin naming tenía que fallar nombrándola; dio %v", err)
 	}
 }

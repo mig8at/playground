@@ -1,0 +1,329 @@
+{
+  "about": [
+    "EL REGISTRO DE LAS APPS DE MY-TOOLS: la única lista (2026-12-12). Lo leen Cockpit al compilar (src-tauri/build.rs genera APPS de main.rs), la naming (tablero/server/internal/naming), ui-sync, style.py, ui-check, ui-minimum, contrast, ui-icons y ui-shot (por tools/apps.mjs y tools/apps.py).",
+    "Cada chequeo elige por un atributo; lo que queda afuera de uno queda afuera por un valor escrito acá, no por olvido. Una app nueva se agrega UNA vez, acá (cockpit/CLAUDE.md, «Agregar una app»).",
+    "id: el nombre con que la piden ONLY=, APP= y la barra. dir: su carpeta. cockpit (si está en la barra, en este orden): url, ready (host:puerto que tienen que contestar) y make (su target) o sidecar (el chat, que viene adentro). dev_url: dónde la sirve su make o .claude/launch.json cuando no coincide con la de Cockpit (o la única, si no está en la barra); los chequeos prueban dev_url y después cockpit.url.",
+    "ui.base: panels (usa la base visual compartida, tools/ui) · tailwind (su propio Tailwind, sin la base: pdf-studio) · own (una escena, no una interfaz de trabajo: office) · none (sin interfaz). ui.shared: la carpeta donde ui-sync copia tools/ui. ui.bundler false: sin bundler, no lleva RegionMenu.vue. ui.inline_js: workbench.js va incrustado en <shared>/index.html. ui.theme_boot: <shared>/index.html lleva el renglón del tema entre marcadores. ui.sheets y ui.tree: lo que style.py lee como propio de la app. ui.icons: true si make style-icons revisa sus íconos, o el motivo por el que no. ui.interaction: make style-ui tiene datos de prueba para ella (tools/ui-check.mjs).",
+    "naming: qué lee make tablero-naming (go: árboles de Go, también sus claves JSON · vue: los cuatro patrones de una app de Vite · js · py · paths: prefijos de las rutas cuyos nombres se revisan), o skip con el motivo."
+  ],
+  "apps": [
+    {
+      "id": "chat",
+      "name": "Chat",
+      "dir": "chat",
+      "about": "El chat del equipo. Su servidor viene adentro de Cockpit (Go, chat-server).",
+      "cockpit": { "url": "http://127.0.0.1:5185/?cockpit=1", "ready": ["127.0.0.1:5185"], "sidecar": true },
+      "dev_url": "http://localhost:5184",
+      "ui": { "base": "panels", "shared": "chat/src", "sheets": ["chat/src/style.css"], "tree": "chat/src", "icons": true },
+      "naming": {
+        "go": ["chat/server", "chat/cli", "chat/cmd"],
+        "vue": true,
+        "js": ["chat/src/stores/*.js"],
+        "paths": ["chat/server/", "chat/src/", "chat/cli/", "chat/cmd/", "chat/scripts/"]
+      }
+    },
+    {
+      "id": "tablero",
+      "name": "Tablero",
+      "dir": "tablero",
+      "about": "Las tareas: historia, plan, pila y bitácora.",
+      "cockpit": { "url": "http://localhost:5191/", "ready": ["localhost:5191", "127.0.0.1:8787"], "make": "tablero" },
+      "ui": { "base": "panels", "shared": "tablero/src", "sheets": ["tablero/src/styles.css"], "tree": "tablero/src", "icons": true, "interaction": true },
+      "naming": { "skip": "pasada propia: naming.Default (tablero/server, src, tests y tools)" }
+    },
+    {
+      "id": "harness",
+      "name": "Harness",
+      "dir": "harness",
+      "about": "El panel del harness: corre el wizard de punta a punta.",
+      "cockpit": { "url": "http://localhost:5195/", "ready": ["127.0.0.1:5195"], "make": "panel" },
+      "ui": {
+        "base": "panels", "shared": "harness/panel", "bundler": false, "inline_js": true, "theme_boot": true,
+        "sheets": ["harness/panel/index.html"], "icons": true, "interaction": true
+      },
+      "naming": { "skip": "pasada propia: naming.Harness (el TypeScript del harness)" }
+    },
+    {
+      "id": "jarvis",
+      "name": "Jarvis",
+      "dir": "jarvis",
+      "about": "Jarvis maneja tu Chrome con su extensión. Su Vite escucha sólo en IPv6: va con localhost, nunca 127.0.0.1 (jarvis/CLAUDE.md).",
+      "cockpit": { "url": "http://localhost:5202/", "ready": ["localhost:5202", "127.0.0.1:5203"], "make": "jarvis" },
+      "ui": { "base": "panels", "shared": "jarvis/src", "sheets": ["jarvis/src/style.css"], "tree": "jarvis/src", "icons": true },
+      "naming": {
+        "go": ["jarvis/server", "jarvis/cli", "jarvis/docs"],
+        "vue": true,
+        "js": ["jarvis/server/*.js", "jarvis/extension/*.js", "jarvis/extension/*.html", "jarvis/recipes/*.ts", "jarvis/recipes/*/*.ts", "jarvis/dev/*.ts", "jarvis/apps/*/*.js", "jarvis/apps/*/*.html"],
+        "paths": ["jarvis/server/", "jarvis/cli/", "jarvis/docs/", "jarvis/src/", "jarvis/extension/", "jarvis/recipes/", "jarvis/dev/", "jarvis/apps/"]
+      }
+    },
+    {
+      "id": "designer",
+      "name": "Designer",
+      "dir": "visor",
+      "about": "El visor (visor/): un diseño de Figma pantalla por pantalla, al lado de su HTML. En la barra, «Designer».",
+      "cockpit": { "url": "http://localhost:5193/", "ready": ["localhost:5193", "127.0.0.1:5194"], "make": "visor" },
+      "dev_url": "http://localhost:5186",
+      "ui": { "base": "panels", "shared": "visor/src", "sheets": ["visor/src/style.css"], "tree": "visor/src", "icons": true },
+      "naming": { "skip": "pasada propia: naming.Visor" }
+    },
+    {
+      "id": "ecommerce",
+      "name": "Ecommerce",
+      "dir": "ecommerce",
+      "about": "¿Qué le pasó a esta prueba de tienda? Por celular, URL del wizard o número de solicitud (local o qa).",
+      "cockpit": { "url": "http://localhost:5178/", "ready": ["localhost:5178", "127.0.0.1:5179"], "make": "ecommerce" },
+      "ui": { "base": "panels", "shared": "ecommerce/src", "sheets": ["ecommerce/src/style.css"], "tree": "ecommerce/src", "icons": true },
+      "naming": { "go": ["ecommerce/server"], "vue": true, "paths": ["ecommerce/server/", "ecommerce/src/"] }
+    },
+    {
+      "id": "sentinel",
+      "name": "Sentinel",
+      "dir": "sentinel",
+      "about": "El vigía de producción: por entidad y comercio, la última hora contra lo normal, y los despliegues.",
+      "cockpit": { "url": "http://localhost:5210/", "ready": ["localhost:5210", "127.0.0.1:5211"], "make": "sentinel" },
+      "ui": { "base": "panels", "shared": "sentinel/src", "sheets": ["sentinel/src/style.css"], "tree": "sentinel/src", "icons": true },
+      "naming": { "go": ["sentinel/server"], "vue": true, "paths": ["sentinel/server/", "sentinel/src/"] }
+    },
+    {
+      "id": "goldfish",
+      "name": "Goldfish",
+      "dir": "goldfish",
+      "about": "Las ramas por subir de los repos reales y su validación Elephant-Goldfish antes del PR.",
+      "cockpit": { "url": "http://localhost:5216/", "ready": ["localhost:5216", "127.0.0.1:5217"], "make": "goldfish" },
+      "ui": { "base": "panels", "shared": "goldfish/src", "sheets": ["goldfish/src/style.css"], "tree": "goldfish/src", "icons": true },
+      "naming": {
+        "go": ["goldfish/server", "goldfish/review"],
+        "vue": true,
+        "paths": ["goldfish/server/", "goldfish/review/", "goldfish/src/", "goldfish/bin/"]
+      }
+    },
+    {
+      "id": "correo",
+      "name": "Correo",
+      "dir": "correo",
+      "about": "Los correos de los remitentes que se siguen en Gmail, con aviso de macOS. Su API también corre de fondo (make correo-install): si ya contesta, Cockpit usa ésa.",
+      "cockpit": { "url": "http://localhost:5224/", "ready": ["localhost:5224", "127.0.0.1:5225"], "make": "correo" },
+      "ui": { "base": "panels", "shared": "correo/src", "sheets": ["correo/src/style.css"], "tree": "correo/src", "icons": true },
+      "naming": { "go": ["correo/server"], "vue": true, "paths": ["correo/server/", "correo/src/"] }
+    },
+    {
+      "id": "tempo",
+      "name": "Tempo",
+      "dir": "tempo",
+      "about": "El motor de tiempo de la pantalla de notificaciones: trae de producción (Redash, sólo lectura) lo que pasa cada minuto, lo guarda en memoria y avisa cuando se cumple una regla. Su API también corre de fondo (make tempo-install).",
+      "cockpit": { "url": "http://localhost:5256/", "ready": ["localhost:5256", "127.0.0.1:5257"], "make": "tempo" },
+      "ui": {
+        "base": "panels", "shared": "tempo/src", "sheets": ["tempo/src/style.css"], "tree": "tempo/src",
+        "icons": "los `icon: '…'` de tempo/src/led/panels.js son los dibujos del panel LED, no íconos de la base (medido el 2026-12-12)"
+      },
+      "naming": {
+        "go": ["tempo/server"],
+        "vue": true,
+        "js": ["tempo/src/led/*.js", "tempo/src/paper/*.js"],
+        "paths": ["tempo/server/", "tempo/src/", "tempo/bin/"]
+      }
+    },
+    {
+      "id": "wally",
+      "name": "Wally",
+      "dir": "wally",
+      "about": "Un chat con Gemini por la web de AI Studio (bin/aistudio), eligiendo el modelo.",
+      "cockpit": { "url": "http://localhost:5228/", "ready": ["localhost:5228", "127.0.0.1:5229"], "make": "wally" },
+      "ui": { "base": "panels", "shared": "wally/src", "sheets": ["wally/src/style.css"], "tree": "wally/src", "icons": true },
+      "naming": {
+        "go": ["wally/server"],
+        "vue": true,
+        "js": ["wally/*.mjs", "wally/*.ts"],
+        "paths": ["wally/server/", "wally/src/", "wally/rust/", "wally/cli.ts", "wally/sandbox-check.mjs", "wally/skills/", "wally/agents/"]
+      }
+    },
+    {
+      "id": "knowledge",
+      "name": "Knowledge",
+      "dir": "knowledge-flow",
+      "about": "El vigía de knowledge/: mira main y, cuando una fuente cambia, la pone al día con los pasos de knowledge-drift, como un workflow. Su API también corre de fondo (make knowledge-flow-install).",
+      "cockpit": { "url": "http://localhost:5232/", "ready": ["localhost:5232", "127.0.0.1:5233"], "make": "knowledge-flow" },
+      "ui": { "base": "panels", "shared": "knowledge-flow/src", "sheets": ["knowledge-flow/src/style.css"], "tree": "knowledge-flow/src", "icons": true },
+      "naming": { "go": ["knowledge-flow/server"], "vue": true, "paths": ["knowledge-flow/server/", "knowledge-flow/src/"] }
+    },
+    {
+      "id": "vault",
+      "name": "Llavero",
+      "dir": "vault",
+      "about": "Las llaves de Miguel que no se comparten, en llaveros, cifradas con su llave personal. Por consola es bin/pg vault, que no necesita este servidor.",
+      "cockpit": { "url": "http://localhost:5236/", "ready": ["localhost:5236", "127.0.0.1:5237"], "make": "vault" },
+      "ui": { "base": "panels", "shared": "vault/src", "sheets": ["vault/src/style.css"], "tree": "vault/src", "icons": true },
+      "naming": { "go": ["vault/server"], "vue": true, "paths": ["vault/server/", "vault/src/"] }
+    },
+    {
+      "id": "news",
+      "name": "News",
+      "dir": "news",
+      "about": "Lo que pasó en Hugging Face cada semana, con los textos del modelo de fondo.",
+      "cockpit": { "url": "http://localhost:5240/", "ready": ["localhost:5240", "127.0.0.1:5241"], "make": "news" },
+      "ui": { "base": "panels", "shared": "news/src", "sheets": ["news/src/style.css"], "tree": "news/src", "icons": true },
+      "naming": { "go": ["news/server"], "vue": true, "paths": ["news/server/", "news/src/"] }
+    },
+    {
+      "id": "flow",
+      "name": "Flow",
+      "dir": "flow",
+      "about": "El simulador de cómo camina una solicitud, para entender los rieles. Sin backend. El lienzo de Vue Flow y sus nodos: los colores de los rieles son suyos y se mezclan con la tarjeta del tema.",
+      "cockpit": { "url": "http://localhost:5252/", "ready": ["localhost:5252"], "make": "flow" },
+      "ui": { "base": "panels", "shared": "flow/src", "sheets": ["flow/src/styles.css"], "tree": "flow/src", "icons": true },
+      "naming": { "vue": true, "paths": ["flow/src/", "flow/tools/"] }
+    },
+    {
+      "id": "sabueso",
+      "name": "Sabueso",
+      "dir": "sabueso",
+      "about": "Encontrar comercios y entidades que no trabajan con Creditop y llevar la relación.",
+      "cockpit": { "url": "http://localhost:5244/", "ready": ["localhost:5244", "127.0.0.1:5245"], "make": "sabueso" },
+      "ui": {
+        "base": "panels", "shared": "sabueso/src", "sheets": ["sabueso/src/style.css"], "tree": "sabueso/src",
+        "icons": "dibuja íconos propios en sabueso/src/style.css (--ui-icon: url(…), y globe no está en tools/ui/icons.json): medido el 2026-12-12, falta pasarlos a la base"
+      },
+      "naming": { "go": ["sabueso/server"], "vue": true, "paths": ["sabueso/server/", "sabueso/src/"] }
+    },
+    {
+      "id": "minutes",
+      "name": "Minutes",
+      "dir": "minutes",
+      "about": "Grabar una reunión sin tomar notas y quedarse con un recordatorio que cruza lo dicho con lo visto. Por consola es bin/minutes, que no necesita este servidor.",
+      "cockpit": { "url": "http://localhost:5248/", "ready": ["localhost:5248", "127.0.0.1:5249"], "make": "minutes" },
+      "ui": { "base": "panels", "shared": "minutes/src", "sheets": ["minutes/src/style.css"], "tree": "minutes/src", "icons": true },
+      "naming": { "go": ["minutes"], "vue": true, "py": ["minutes/*.py"], "paths": ["minutes/"] }
+    },
+    {
+      "id": "pdf-studio",
+      "name": "PDF Studio",
+      "dir": "pdf-studio",
+      "about": "PDF Mapper Studio: armar la plantilla y el mapper de un documento de firma desde la referencia de la entidad. Su servidor (Rust, :5261) convierte el Word con LibreOffice y es el puente de bin/studio. Usa su propio Tailwind (pdf-studio/tailwind.config.js, src/assets/theme.css), no la base visual de tools/ui.",
+      "cockpit": { "url": "http://localhost:5260/", "ready": ["localhost:5260", "127.0.0.1:5261"], "make": "pdf-studio" },
+      "ui": { "base": "tailwind" },
+      "naming": {
+        "about": "Sus .vue no se leen todavía: son <script setup lang=\"ts\"> y el extractor de Vue (tablero/tools/rename/js/lib.mjs, sfcIds) los parsea como JS y se cae. Sí su TypeScript, su Python y sus rutas.",
+        "js": ["pdf-studio/src/*.ts", "pdf-studio/src/*/*.ts", "pdf-studio/vite.config.ts", "pdf-studio/index.html"],
+        "py": ["pdf-studio/skills/*/scripts/*.py"],
+        "paths": ["pdf-studio/src/", "pdf-studio/server/", "pdf-studio/skills/"]
+      }
+    },
+    {
+      "id": "wa-templates",
+      "name": "Eco",
+      "dir": "wa-templates",
+      "about": "Eco: los templates de WhatsApp de Twilio por grupo (cada cuenta con su número). Prototipo.",
+      "cockpit": { "url": "http://localhost:5264/", "ready": ["localhost:5264", "127.0.0.1:5265"], "make": "wa-templates" },
+      "ui": { "base": "panels", "shared": "wa-templates/src", "sheets": ["wa-templates/src/style.css"], "tree": "wa-templates/src", "icons": true },
+      "naming": { "go": ["wa-templates/server"], "vue": true, "paths": ["wa-templates/server/", "wa-templates/src/"] }
+    },
+    {
+      "id": "marketplace",
+      "name": "Vitrina",
+      "dir": "marketplace",
+      "about": "Vitrina: el cliente escribe sus datos y ve sólo los productos de los comercios que le alcanzan. Dos modos: de ejemplo (mock, por defecto) y reales (prod por los conectores y el catálogo traído de la tienda). Prototipo.",
+      "cockpit": { "url": "http://localhost:5268/", "ready": ["localhost:5268", "127.0.0.1:5269"], "make": "marketplace" },
+      "ui": { "base": "panels", "shared": "marketplace/src", "sheets": ["marketplace/src/style.css"], "tree": "marketplace/src", "icons": true },
+      "naming": {
+        "go": ["marketplace/server", "marketplace/scrape"],
+        "vue": true,
+        "paths": ["marketplace/server/", "marketplace/scrape/", "marketplace/src/"]
+      }
+    },
+    {
+      "id": "candado",
+      "name": "Candado",
+      "dir": "candado",
+      "about": "El laboratorio del bloqueo de equipos: LB One simulado con estado, el merchant-gateways real en local contra él, y el ensayo del cambio de IMEI. El gateway (:5274) tarda en compilar: no se espera.",
+      "cockpit": { "url": "http://localhost:5272/", "ready": ["localhost:5272", "127.0.0.1:5273"], "make": "candado" },
+      "ui": { "base": "panels", "shared": "candado/src", "sheets": ["candado/src/style.css"], "tree": "candado/src", "icons": true },
+      "naming": {
+        "go": ["candado/server"],
+        "vue": true,
+        "js": ["candado/cli/*.mjs"],
+        "py": ["candado/*.py"],
+        "paths": ["candado/server/", "candado/src/", "candado/cli/"]
+      }
+    },
+    {
+      "id": "repos",
+      "name": "Muelle",
+      "dir": "repos",
+      "about": "Muelle: los repos de ~/Desktop/CREDITOP/github y my-tools con su rama, si están atrasados y un botón para ponerlos al día, sin copias ni clones de knowledge; abajo, una consola con pestañas que arranca en my-tools.",
+      "cockpit": { "url": "http://localhost:5280/", "ready": ["localhost:5280", "127.0.0.1:5281"], "make": "repos" },
+      "ui": {
+        "base": "panels", "shared": "repos/src", "sheets": ["repos/src/style.css"], "tree": "repos/src",
+        "icons": "dibuja íconos propios en repos/src/style.css (--ui-icon: url(…), y ban no está en tools/ui/icons.json): medido el 2026-12-12, falta pasarlos a la base"
+      },
+      "naming": { "go": ["repos/server"], "vue": true, "paths": ["repos/server/", "repos/src/"] }
+    },
+    {
+      "id": "keyring",
+      "name": "Keyring",
+      "dir": "keyring",
+      "about": "El llavero de accesos: a qué tengo acceso ahora y cuándo vence (AWS, VPN, bases, Loki, sesiones). No está en la barra de Cockpit: se levanta con make keyring.",
+      "dev_url": "http://localhost:5182",
+      "ui": { "base": "panels", "shared": "keyring/src", "sheets": ["keyring/src/style.css"], "tree": "keyring/src", "icons": true, "interaction": true },
+      "naming": { "go": ["keyring/check", "keyring/server"], "vue": true, "paths": ["keyring/check/", "keyring/server/", "keyring/src/"] }
+    },
+    {
+      "id": "jarvis-extension",
+      "name": "Jarvis (extensión)",
+      "dir": "jarvis",
+      "about": "El panel lateral de la extensión de Chrome de Jarvis: otra superficie con la base visual, sin bundler ni servidor propio.",
+      "ui": {
+        "base": "panels", "shared": "jarvis/extension", "bundler": false,
+        "sheets": ["jarvis/extension/control.css"], "tree": "jarvis/extension", "icons": true
+      },
+      "naming": { "skip": "la cubre la pasada de jarvis (jarvis/extension/*.js y *.html)" }
+    },
+    {
+      "id": "cockpit",
+      "name": "Cockpit",
+      "dir": "cockpit",
+      "about": "La carcasa de Cockpit (la barra de apps): sin regiones propias, sobre el mismo lienzo que las apps. No es una app de la barra: es la barra.",
+      "ui": {
+        "base": "panels", "shared": "cockpit/shell", "bundler": false, "theme_boot": true,
+        "sheets": ["cockpit/shell/index.html"], "icons": true
+      },
+      "naming": { "js": ["cockpit/shell/index.html"], "paths": ["cockpit/shell/", "cockpit/src-tauri/src/", "cockpit/build.sh"] }
+    },
+    {
+      "id": "office",
+      "name": "Office",
+      "dir": "office",
+      "about": "La llamada en papel cortado y el editor de personajes (make office, :5218).",
+      "dev_url": "http://localhost:5218",
+      "ui": { "base": "own" },
+      "naming": {
+        "js": ["office/*.js", "office/cli/*.mjs", "office/generation/*.mjs", "office/package/*.mjs", "office/package/*.html", "office/*.html"],
+        "paths": ["office/"]
+      }
+    },
+    {
+      "id": "captura",
+      "name": "Captura",
+      "dir": "captura",
+      "about": "Swift: sin extractor de nombres, de ella se revisan sólo las rutas.",
+      "ui": { "base": "none" },
+      "naming": { "paths": ["captura/"] }
+    },
+    {
+      "id": "radar",
+      "name": "Radar",
+      "dir": "radar",
+      "about": "Sólo consola (su interfaz se retiró el 2026-11-18).",
+      "ui": { "base": "none" },
+      "naming": { "go": ["radar/scan", "radar/server"], "paths": ["radar/scan/", "radar/server/"] }
+    },
+    {
+      "id": "point",
+      "name": "point",
+      "dir": "point",
+      "about": "Dónde tocar en una captura (bin/point), por consola.",
+      "ui": { "base": "none" },
+      "naming": { "go": ["point"], "paths": ["point/"] }
+    }
+  ]
+}

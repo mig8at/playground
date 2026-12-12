@@ -1,11 +1,12 @@
 // naming: ¿el código de my-tools —el tablero, lo compartido de la raíz (connectors, cmd, lib, tools), el harness,
-// el visor y las apps (`naming.Apps`)— nombra algo en español que no esté en la deuda conocida? Sale 1 si sí. La vara y por qué no es el
-// diccionario del sistema: `internal/naming`.
+// el visor y las apps del registro (`cockpit/apps.json`, `naming.Apps`)— nombra algo en español que no esté en la deuda
+// conocida? Sale 1 si sí. Lee sólo lo que git sigue. La vara y por qué no es el diccionario del sistema: `internal/naming`.
 //
 //	naming                 los nombres que no pasan como inglés
 //	naming -words          sólo las palabras desconocidas y cuántos nombres las usan, para curar la lista
 //	naming -freeze         congela los nombres en español de ahora como deuda conocida (tools/naming-debt.txt)
 //	naming -all            muestra también la deuda conocida, no sólo lo nuevo
+//	naming -untracked      revisa también los archivos nuevos que git todavía no sigue (por defecto, sólo lo de git)
 //	naming -json           los hallazgos en JSON
 //	naming -decls <dir>    cada identificador declarado en el Go de ese árbol (archivo:línea:col, nombre, clase)
 //	naming -json-keys <dir>  cada clave JSON de ese árbol (archivo:línea, clase, contexto, clave)
@@ -34,6 +35,7 @@ func main() {
 	cache := flag.String("cache", "", "dónde guardar la tabla de frecuencias (por defecto data/cache/naming-baseline.json)")
 	freeze := flag.Bool("freeze", false, "congela los nombres en español de ahora como deuda conocida")
 	all := flag.Bool("all", false, "muestra también la deuda conocida")
+	flag.BoolVar(&naming.IncludeUntracked, "untracked", false, "revisa también los archivos nuevos que git todavía no sigue (y no ignora)")
 	flag.Parse()
 
 	switch {
@@ -69,7 +71,11 @@ func main() {
 	var findings []naming.Finding
 	var seen []string
 	boards := []naming.Board{naming.Default(board), naming.Shared(filepath.Dir(board)), naming.Harness(filepath.Dir(board)), naming.Visor(filepath.Dir(board))}
-	boards = append(boards, naming.Apps(filepath.Dir(board))...)
+	apps, err := naming.Apps(filepath.Dir(board))
+	if err != nil {
+		fail(err)
+	}
+	boards = append(boards, apps...)
 	for _, b := range boards {
 		found, counts, err := naming.Check(b, baseline, allow, os.Stderr)
 		if err != nil {

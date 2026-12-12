@@ -10,6 +10,7 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { loadApps, usesSharedBase } from './apps.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const require = createRequire(join(root, 'harness/package.json'));
@@ -60,8 +61,12 @@ if (check) {
   console.log(`  iconos: ${Object.keys(cfg.icons).length} desde ${cfg.library}@${cfg.version} → tools/ui/workbench.css`);
 }
 
-// Nada define un icono fuera del bloque, y nadie pide uno que no existe.
-const tracked = execFileSync('git', ['ls-files', 'tools/ui', 'tablero/src', 'visor/src', 'harness/panel'], { cwd: root, encoding: 'utf8' })
+// Nada define un icono fuera del bloque, y nadie pide uno que no existe. En la base y en las apps del registro
+// (cockpit/apps.json) que la usan con `ui.icons: true`; una que no, lleva en `ui.icons` el motivo, y se dice.
+const registry = loadApps().filter(usesSharedBase);
+const checked = registry.filter((app) => app.ui.icons === true);
+const skipped = registry.filter((app) => app.ui.icons !== true);
+const tracked = execFileSync('git', ['ls-files', 'tools/ui', ...checked.map((app) => app.ui.shared)], { cwd: root, encoding: 'utf8' })
   .split('\n').filter((f) => /\.(css|vue|js|html)$/.test(f) && !f.endsWith('workbench.css'));
 const known = new Set(Object.keys(cfg.icons));
 const unknown = new Map();
@@ -74,4 +79,5 @@ for (const f of tracked) {
   }
 }
 for (const [n, files] of unknown) fail(`«${n}» no está en icons.json (${[...new Set(files)].join(', ')})`);
-if (!process.exitCode) console.log(`  ✓ iconos: ${known.size} de ${cfg.library}@${cfg.version}, ninguno dibujado a mano ni pedido sin existir`);
+if (!process.exitCode) console.log(`  ✓ iconos: ${known.size} de ${cfg.library}@${cfg.version}, ninguno dibujado a mano ni pedido sin existir (la base y ${checked.length} apps)`);
+if (skipped.length) console.log(`    · sin revisar: ${skipped.map((app) => app.id).join(', ')} (el motivo, en ui.icons de cockpit/apps.json)`);

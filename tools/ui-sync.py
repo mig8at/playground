@@ -1,15 +1,24 @@
 #!/usr/bin/env python3
-"""Distribuye la fuente de tools/ui en las tres UIs sin cambiar cómo se sirven."""
-import pathlib
+"""Distribuye la fuente de tools/ui en las apps que usan la base visual sin cambiar cómo se sirven.
+
+Las apps y dónde va cada copia salen del registro único (`cockpit/apps.json`, por tools/apps.py): las de
+`ui.base == "panels"`, cada una a su `ui.shared`."""
 import re
 import sys
 
-ROOT = pathlib.Path(__file__).resolve().parent.parent
+import apps
+
+ROOT = apps.ROOT
 FILES = ('theme.css', 'workbench.css', 'workbench.js', 'RegionMenu.vue')
-DESTINATIONS = ('tablero/src', 'visor/src', 'keyring/src', 'chat/src', 'ecommerce/src', 'jarvis/src', 'jarvis/extension', 'harness/panel', 'cockpit/shell', 'sentinel/src', 'goldfish/src', 'correo/src', 'tempo/src', 'wally/src', 'knowledge-flow/src', 'vault/src', 'news/src', 'sabueso/src', 'minutes/src', 'flow/src', 'wa-templates/src', 'marketplace/src', 'candado/src', 'repos/src')
-# El panel del harness no tiene bundler: el renglón que aplica el tema antes de pintar (`THEME_BOOT` de
-# workbench.js) va escrito en su <head>, entre estos marcadores, y se rellena desde la fuente.
-THEME_BOOT_TARGETS = ('harness/panel/index.html', 'cockpit/shell/index.html')
+SHARED = apps.shared_base()
+DESTINATIONS = tuple(app['ui']['shared'] for app in SHARED)
+# Sin bundler (`ui.bundler: false`: el panel del harness, la extensión Jarvis, la carcasa de Cockpit) un .vue no se usa.
+NO_BUNDLER = {app['ui']['shared'] for app in SHARED if app['ui'].get('bundler') is False}
+# `ui.inline_js`: workbench.js va incrustado en su index.html (el panel del harness, que no tiene bundler).
+INLINE_JS = {app['ui']['shared'] for app in SHARED if app['ui'].get('inline_js')}
+# `ui.theme_boot`: sin bundler, el renglón que aplica el tema antes de pintar (`THEME_BOOT` de workbench.js) va escrito
+# en su <head>, entre estos marcadores, y se rellena desde la fuente.
+THEME_BOOT_TARGETS = tuple(app['ui']['shared'] + '/index.html' for app in SHARED if app['ui'].get('theme_boot'))
 BOOT_START, BOOT_END = '/* <theme-boot> */', '/* </theme-boot> */'
 
 
@@ -37,10 +46,9 @@ def sync(check=False):
     for name in FILES:
         source = (ROOT / 'tools/ui' / name).read_bytes()
         for directory in DESTINATIONS:
-            # Sin bundler (el harness, la extensión Jarvis): un .vue no se puede usar.
-            if name.endswith('.vue') and directory in ('harness/panel', 'jarvis/extension', 'cockpit/shell'):
+            if name.endswith('.vue') and directory in NO_BUNDLER:
                 continue
-            if name == 'workbench.js' and directory == 'harness/panel':
+            if name == 'workbench.js' and directory in INLINE_JS:
                 # El servidor ya entrega index.html sin caché. Incrustar el módulo evita
                 # una ruta nueva y permite actualizar la UI sin reiniciar una corrida.
                 target = ROOT / directory / 'index.html'
@@ -75,7 +83,11 @@ def sync(check=False):
         print('UI compartida desincronizada. Ejecuta make style-sync:')
         print('\n'.join(drift))
         return 1
-    print(f'UI compartida: {len(DESTINATIONS)} destinos sincronizados.' if not drift or not check else '')
+    if not drift or not check:
+        print(f'UI compartida: {len(DESTINATIONS)} destinos sincronizados ({len(SHARED)} apps con la base, de cockpit/apps.json).')
+        outside = apps.outside_base()
+        if outside and not check:   # en `make style-check` lo dice style.py, al final
+            print('  sin la base, a propósito (ui.base): ' + ' · '.join(f'{i} ({b})' for i, b in outside))
     return 0
 
 if __name__ == '__main__':

@@ -1,26 +1,33 @@
-// «Mínimo o nada», medido en las cuatro UIs ENCENDIDAS: ninguna región redimensionable puede medir
-// entre 0 y su mínimo, ni con la ventana en cuatro anchos ni en ningún paso del teclado sobre sus
+// «Mínimo o nada», medido en las UIs de la base que estén ENCENDIDAS (las de cockpit/apps.json): ninguna región
+// redimensionable puede medir entre 0 y su mínimo, ni con la ventana en cuatro anchos ni en ningún paso del teclado sobre sus
 // manijas. Los mínimos se leen de los tokens de workbench.css (`--sidebar-min`, `--panel-min`) de cada
 // app, así que el chequeo no tiene una copia de los números.
 //
 // No levanta servidores —los puertos son tuyos—: lo que no responde sale SIN VERIFICAR y el comando
 // termina con 2, nunca en verde. Toda petición que no sea GET se bloquea en este navegador.
 //
-//   make style-minimal            las cuatro
-//   make style-minimal ONLY=visor una o varias, separadas por coma
+//   make style-minimal            todas las de la base
+//   make style-minimal ONLY=visor una o varias, separadas por coma (por id o por carpeta)
+//   make style-minimal LIST=1     cuáles mediría y dónde, sin abrir el navegador
 import { createRequire } from 'node:module';
 import assert from 'node:assert/strict';
+import { firstAnswering, loadApps, onlyFilter, printList, urlsOf, usesSharedBase } from './apps.mjs';
 
 const require = createRequire(new URL('../harness/package.json', import.meta.url));
 const { chromium } = require('playwright');
 
-const only = ((process.env.ONLY || process.env.SOLO) || '').split(',').map((x) => x.trim()).filter(Boolean);
-const apps = [
-  ['harness', 'http://localhost:5195'], ['tablero', 'http://localhost:5191'],
-  ['visor', 'http://localhost:5186'],
-  ['keyring', 'http://localhost:5182'],
-  ['ecommerce', 'http://localhost:5178'],
-].filter(([name]) => !only.length || only.includes(name));
+// Las apps salen del registro único (cockpit/apps.json): las de la base visual (`ui.base == "panels"`, que son las que
+// tienen regiones de workbench.css) con una URL. Hasta el 2026-12-12 era una lista de cinco.
+const registry = loadApps();
+const measured = registry.filter((app) => usesSharedBase(app) && urlsOf(app).length).filter(onlyFilter());
+if (process.argv.includes('--list')) {
+  printList('style-minimal', measured, [
+    ['no usar la base (ui.base)', registry.filter((app) => app.ui?.base !== 'panels').map((app) => `${app.id} (${app.ui?.base})`)],
+    ['no tener URL (ni cockpit.url ni dev_url)', registry.filter((app) => usesSharedBase(app) && !urlsOf(app).length).map((app) => app.id)],
+  ]);
+  process.exit(0);
+}
+const apps = measured.map((app) => [app.id, urlsOf(app)]);
 const WIDTHS = [1440, 1024, 768, 640];
 
 // Qué mide cada región visible, y contra qué mínimo. El panel se mide en alto.
@@ -48,7 +55,8 @@ function measure() {
 const browser = await chromium.launch();
 let unverified = 0;
 try {
-  for (const [name, url] of apps) {
+  for (const [name, urls] of apps) {
+    const { url } = await firstAnswering(urls);
     const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
     await page.route('**/*', (route) => (route.request().method() === 'GET' ? route.continue() : route.abort()));
     try {
