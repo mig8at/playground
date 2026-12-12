@@ -14,13 +14,20 @@ de my-tools le da veredicto a cada hallazgo contra el código. El método y sus 
 1. **Escribí la descripción del PR que vas a abrir** en un Markdown (en el scratchpad): la primera línea es el
    título; después, qué cambia y por qué, qué se tocó (rutas del repo) y cómo se comprobó (qué se midió y qué dio).
    Con las reglas de siempre: **sin nombrar herramientas internas** (harness, tablero, my-tools, playground, `make`…).
-2. **Corré el chequeo** sobre la rama (la que tenga el clon si no decís otra), contra la base donde va el PR:
+2. **Corré el chequeo** sobre la rama (la que tenga el clon si no decís otra), contra la base donde va el PR. **Decí
+   siempre `BASE=`**: el valor por defecto es `main`, y los PRs no van a main. legacy-backend y frontend-monorepo →
+   `qa` (`lab` si es del backoffice); legacy-application y los microservicios, que no tienen qa → `develop`:
 
-       make goldfish-check REPO=legacy-backend DESC=<ruta al md> BASE=main
+       make goldfish-check REPO=legacy-backend GIT_BRANCH=feat/x DESC=<ruta al md> BASE=qa
        make goldfish-check REPO=frontend-monorepo GIT_BRANCH=fix/x DESC=<md> BASE=qa PROVE=1
+       make goldfish-check REPO=merchant-gateways GIT_BRANCH=feat/y DESC=<md> BASE=develop
+
+   Si por stderr sale `goldfish: ⚠ …` (la rama es una base, o la rama salió de otra base que la que pusiste), frená
+   y corregí `GIT_BRANCH=` o `BASE=` antes de gastar los agentes: el diff que van a leer no es el tuyo.
 
    Antes, si querés saber en segundos cuánto pesa la rama (sin agentes ni costo):
-   `make goldfish-impact REPO=legacy-backend [GIT_BRANCH=…] [BASE=main]`. Es el mismo mapa de impacto que arma el
+   `make goldfish-impact REPO=legacy-backend GIT_BRANCH=… BASE=qa`. Mide contra el `origin/<base>` que ya tiene el
+   clon (no trae nada): la cabecera dice de qué commit y de qué día es. Es el mismo mapa de impacto que arma el
    chequeo: las trampas y las secciones de knowledge que tocan los archivos, cuántos archivos dependen de cada uno, sus
    arreglos en 90 días, migraciones y rutas, y qué vigilar después del despliegue.
 
