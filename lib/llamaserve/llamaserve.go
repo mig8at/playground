@@ -4,7 +4,9 @@
 package llamaserve
 
 import (
+	"encoding/json"
 	"fmt"
+	"io"
 	"net/http"
 	"os"
 	"os/exec"
@@ -24,7 +26,8 @@ type Spec struct {
 	Args []string      // lo que va después de `llama-server` (-m, --embedding…), sin --host ni --port
 	Idle time.Duration // sin uso tanto tiempo, se apaga
 	// Command: otro servidor en vez de llama-server (p. ej. el python de un entorno y su script). Se le agrega
-	// `--port <Port>` y tiene que contestar GET /health con 200 recién cuando está listo. Args no se usa.
+	// `--port <Port>` y tiene que contestar GET /health con 200 y un JSON {"ok": true} (o {"status":"ok"}, como
+	// llama-server) recién cuando está listo: Healthy no acepta otra cosa. Args no se usa.
 	Command []string
 }
 
@@ -39,15 +42,30 @@ func (s Spec) dir() string {
 
 func (s Spec) URL() string { return "http://127.0.0.1:" + strconv.Itoa(s.Port) }
 
-// Healthy: el servidor contesta /health.
-func (s Spec) Healthy() bool {
+// Healthy: el servidor que contesta /health es uno de los nuestros y está listo. No alcanza con un 200: otra app en el
+// mismo puerto (un Vite, que devuelve su index.html para cualquier ruta) también lo da, y entonces los pedidos irían a
+// ella. Cuenta sólo un JSON que diga que está listo: llama-server contesta {"status":"ok"} (503 mientras carga el
+// modelo) y los servidores de speech (tts_server.py, asr_server.py) {"ok": true}.
+func (s Spec) Healthy() bool { return healthyAt(s.URL() + "/health") }
+
+func healthyAt(url string) bool {
 	c := http.Client{Timeout: 2 * time.Second}
-	resp, err := c.Get(s.URL() + "/health")
+	resp, err := c.Get(url)
 	if err != nil {
 		return false
 	}
-	resp.Body.Close()
-	return resp.StatusCode == http.StatusOK
+	defer resp.Body.Close()
+	if resp.StatusCode != http.StatusOK {
+		return false
+	}
+	var body struct {
+		Status string `json:"status"`
+		OK     bool   `json:"ok"`
+	}
+	if json.NewDecoder(io.LimitReader(resp.Body, 64<<10)).Decode(&body) != nil {
+		return false
+	}
+	return body.Status == "ok" || body.OK
 }
 
 // Touch deja la marca de uso que mira el vigía.

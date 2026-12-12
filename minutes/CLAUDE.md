@@ -188,7 +188,7 @@ resumen sale sin momentos en pantalla y sin levantar el modelo de visión.
   mientras estaba alguien dijo «esto», «acá», «les muestro», «como ven»… (`deicticRe`; ⚠ sin `\b`, que en Go es sólo
   ASCII y no cumple «acá»). Quedan las mejores 20.
 - **¿Lo dicho habla de la pantalla?** Qwen3-VL-4B (el de `point`, del registro) recibe la captura y lo dicho mientras
-  estaba a la vista, y devuelve `seen`, `refers`, `evidence` y `key` (0–3). Corre en su propio llama-server en :5252
+  estaba a la vista, y devuelve `seen`, `refers`, `evidence` y `key` (0–3). Corre en su propio llama-server en :5254
   (`lib/llamaserve`, se apaga a los 3 min sin uso). Ronda los 5 s por pantalla.
 - **El resumen** (resumen, decisiones, pendientes, citando `[P3]`) lo escribe Claude Haiku 5.5 (arriba); con
   `--local`, Qwen3-VL-4B, al que hubo que nombrarle qué es una decisión («decidimos», «quedamos en»).

@@ -12,7 +12,9 @@ defecto»):
 ## Cómo está armado
 
 - **Un servidor de python por modelo**, en 127.0.0.1: `tts_server.py` (:5253) y `asr_server.py` (:5255). Cada uno
-  carga su modelo una vez y contesta `GET /health` recién cuando está listo. Corren con el python de su entorno:
+  carga su modelo una vez y contesta `GET /health` recién cuando está listo, con un JSON `{"ok": true}`: `lib/llamaserve`
+  no acepta otro 200 (desde el 2026-12-12; antes un Vite en el mismo puerto pasaba por el servidor). Los demás puertos
+  de modelos: :5250 knowledge, :5251 point, :5254 la visión de Minutes. Corren con el python de su entorno:
   `~/.cache/my-tools/libra-tts/.venv` y `~/.cache/my-tools/cohere-asr/.venv` (claves `env:libra-tts` y
   `env:cohere-asr` del registro), con `HF_HUB_OFFLINE=1`: el modelo ya está bajado y no se consulta la red.
 - **Los levanta y los apaga `lib/speech`** (Go), sobre `lib/llamaserve` (con `Command`): el primero que pide algo lo
