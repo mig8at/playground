@@ -133,7 +133,9 @@ func TestTwoProfilesConnectAtOnce(t *testing.T) {
 	// La persona pasa a la del trabajo.
 	extSend(t, work, "user.view", map[string]any{"tabId": 5, "windowId": 7, "focused": true, "title": "Admin"})
 	extSend(t, home, "user.view", map[string]any{"tabId": 5, "windowId": 1, "focused": false})
-	waitFor(t, "el activo pasa a ser el del trabajo", func() bool { return h.active() == bw })
+	// Los dos avisos llegan por conexiones distintas: se espera a que el puente procese los dos (el del Gmail
+	// «sin foco» puede llegar después del foco del trabajo), no solo a que cambie el activo.
+	waitFor(t, "el activo pasa a ser el del trabajo", func() bool { return h.active() == bw && bw.looking(5) && !bh.looking(5) })
 	if st := h.Status(); st.Profile.Key != "miguel@local-mart.com" || st.View.Title != "Admin" {
 		t.Errorf("el estado de arriba es el del perfil activo: %+v", st.Profile)
 	}
