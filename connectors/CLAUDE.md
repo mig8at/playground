@@ -70,7 +70,8 @@ defecto, desde el 2026-11-24, Gemini (`gemini-4-hydrogen`) por la web de AI Stud
 Chrome con Jarvis): sin costo, ventana de ~1 millón de tokens y cupo DIARIO por modelo (el 24/11 aguantó ~5 millones de
 tokens en 34 preguntas). Si está en pausa (cupo o corte de Google), `model info` dice «NO está listo · en pausa hasta
 HH:MM» y lo agendado espera: el dictamen de Sentinel reintenta cada 30 min y Knowledge retoma solo su corrida. Pide
-Chrome abierto con la extensión. **Claude por este puente queda como opción manual** (`model set claude`): el 24/11 se
+Chrome abierto con la extensión: desde el 2026-12-12 `model info` (y `bin/cockpit doctor`) lo comprueban preguntándole a
+la API de Jarvis (`/api/chrome`, sin abrir nada) y, sin la extensión conectada o sin Jarvis, dicen «NO está listo». **Claude por este puente queda como opción manual** (`model set claude`): el 24/11 se
 cortó y volvió varias veces con 502, y comparte cuenta con el canon de producción del equipo. Gemini por su API
 (`gemini/`) necesita una llave válida en `connectors/.env` (el 24/11 daba 401). ⚠ Sonnet 5.5 piensa antes de escribir: con `--max-tokens 60` lo gastó entero
 pensando y no devolvió texto; el de siempre es el tope del puente (16.384).
@@ -119,8 +120,8 @@ recibía 401 en cada pasada (del 2026-11-14 al 2026-12-07). Además, ante un 401
 ## La base de la app de pagos de Shopify: sólo lectura
 
 `shopifyapp/` lee el Postgres de la app de Shopify desplegada en dev (el RDS `microservices-development`): las tiendas
-configuradas (`CreditopShop`, con el token de la sucursal cifrado) y las sesiones de pago. Usa la misma consulta de sólo
-lectura que la base de canon (`canon.NewDB`). Claves `SHOPIFY_POSTGRES_*` en `connectors/.env.dev`, con un usuario de sólo
+configuradas (`CreditopShop`, con el token de la sucursal cifrado) y las sesiones de pago. Usa la consulta de sólo lectura
+de `connectors/pgreadonly` (`pgreadonly.NewDB`). Claves `SHOPIFY_POSTGRES_*` en `connectors/.env.dev`, con un usuario de sólo
 lectura y contraseña, distinto del `shopify_user` de la app, que entra por IAM. Pide la VPN de dev.
 
 ```sh

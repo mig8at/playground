@@ -9,6 +9,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"net/http"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -30,7 +31,7 @@ type Request struct {
 
 // Answer: lo que contestó y quién.
 type Answer struct {
-	Model      string // claude · gemini (la elección)
+	Model      string // aistudio · claude · gemini (la elección)
 	Text       string
 	StopReason string // sólo Claude: end_turn, max_tokens…
 }
@@ -86,11 +87,49 @@ func InfoFor(ctx context.Context, root, model string) Status {
 			st.Fix = "vuelve sola a esa hora"
 			return st
 		}
+		// Que exista bin/aistudio no dice que conteste: la receta pregunta por Chrome a la API de Jarvis
+		// (jarvis/recipes/aistudio/pool.ts) y falla si la extensión no está conectada. Antes salía «listo» igual, y doctor
+		// y `pg model info` daban ✔ mientras lo agendado fallaba.
+		if why, fix := jarvisChrome(ctx); why != "" {
+			st.Detail, st.Fix = st.Name+" por la web de AI Studio: "+why, fix
+			return st
+		}
 		st.Ready = true
 		st.Detail = st.Name + " por la web de AI Studio, en tu Chrome con Jarvis (de a una pregunta)"
 		st.Fix = "Chrome abierto con la extensión Jarvis"
+	default:
+		st.Detail = fmt.Sprintf("no conozco el modelo %q (hay: %s)", st.Model, strings.Join(cockpit.BackgroundModels, ", "))
 	}
 	return st
+}
+
+// jarvisChromeURL: el estado del puente de Jarvis con Chrome, el mismo que mira la receta de AI Studio.
+var jarvisChromeURL = "http://127.0.0.1:5203/api/chrome"
+
+// jarvisChrome: por qué AI Studio no va a contestar ahora (vacío si está todo) y qué lo arregla. Sólo pregunta el
+// estado: no abre Chrome ni le pregunta nada a Gemini.
+func jarvisChrome(ctx context.Context) (why, fix string) {
+	ctx, cancel := context.WithTimeout(ctx, 2*time.Second)
+	defer cancel()
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, jarvisChromeURL, nil)
+	if err != nil {
+		return err.Error(), ""
+	}
+	res, err := http.DefaultClient.Do(req)
+	if err != nil {
+		return "la API de Jarvis (:5203) no contesta", "make jarvis-install (Jarvis de fondo)"
+	}
+	defer res.Body.Close()
+	var status struct {
+		Connected bool `json:"connected"`
+	}
+	if res.StatusCode != http.StatusOK || json.NewDecoder(res.Body).Decode(&status) != nil {
+		return fmt.Sprintf("la API de Jarvis contestó %d sin su estado", res.StatusCode), "make jarvis-install (Jarvis de fondo)"
+	}
+	if !status.Connected {
+		return "la extensión Jarvis no está conectada (¿Chrome cerrado?)", "abrir Chrome con la extensión Jarvis"
+	}
+	return "", ""
 }
 
 // aistudioPause: si bin/aistudio está en pausa para ese modelo (o para toda la cuenta, «*»), hasta cuándo y por qué.
@@ -197,6 +236,9 @@ func Ask(ctx context.Context, root string, in Request) (Answer, error) {
 			return out, err
 		}
 		out.Text = text
+	default:
+		// Antes un modelo desconocido devolvía una respuesta vacía y sin error.
+		return out, fmt.Errorf("no conozco el modelo %q (hay: %s)", out.Model, strings.Join(cockpit.BackgroundModels, ", "))
 	}
 	return out, nil
 }

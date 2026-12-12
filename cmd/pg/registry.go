@@ -160,7 +160,7 @@ func init() {
 		{Name: "vault diff", Summary: "un .env contra el llavero por nombre y por huella: faltan en el llavero, faltan en el archivo, distinta huella e iguales (nunca un valor). Sin --ring, cada nombre contra el llavero que más se parece al archivo; sale 1 si algo difiere",
 			Usage: "pg vault diff --file .env [--ring R] [--json]", run: runVaultDiff},
 		{Name: "vault run", Summary: "corre un comando con las llaves de un llavero como variables de entorno, sin mostrarlas: así las usa un agente",
-			Usage: "pg vault run --ring R -- <comando> [args]   (para $VAR: -- sh -c '…')", run: runVaultRun},
+			Usage: "pg vault run --ring R[,R2] -- <comando> [args]   (varios llaveros: el último gana; para $VAR: -- sh -c '…')", run: runVaultRun},
 		{Name: "vault set", Summary: "guarda una llave (nueva o con valor nuevo), cifrada con la llave personal; el valor va por stdin",
 			Usage: "pbpaste | pg vault set --ring R --key NOMBRE", run: runVaultSet},
 		{Name: "vault import-env", Summary: "un .env entero a un llavero (lo crea si falta), leído y cifrado sin mostrar valores; imprime sólo nombres y avisa los que guarda distinto (MAYÚSCULAS)",

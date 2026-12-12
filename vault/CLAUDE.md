@@ -17,6 +17,7 @@ Doble clic renombra un llavero o una llave. Al pie de los grupos, **Exportar** e
     bin/pg vault find <texto>                           en qué llavero está una llave (sólo nombres)
     bin/pg vault diff --file .env [--ring R] [--json]   un .env contra el llavero, por nombre y por huella
     bin/pg vault run --ring R -- <comando>              el comando recibe las llaves como variables de entorno
+                                                        (--ring A,B: los dos llaveros; si repiten un nombre, gana B)
     bin/pg vault import-env --ring R --file .env [--only A,B | --except A,B]   un .env entero, sin mostrar valores
     pbpaste | bin/pg vault set --ring R --key NOMBRE
     printf '%s\n' '<contraseña>' | bin/pg vault import --file llavero.zip [--replace]

@@ -314,7 +314,7 @@ func runVaultRun(args []string) int {
 		return fail(2, "pg vault run --ring R -- <comando> [args]")
 	}
 	fs := vaultFlags("run")
-	ring := fs.String("ring", "", "el llavero")
+	ring := fs.String("ring", "", "el llavero; varios separados por coma (ambiente y servicio): el último gana si repiten un nombre")
 	if fs.Parse(args[:sep]) != nil {
 		return 2
 	}
@@ -322,9 +322,14 @@ func runVaultRun(args []string) int {
 	if code != 0 {
 		return code
 	}
-	env, err := p.Env(*ring)
-	if err != nil {
-		return fail(1, "%v", err)
+	// Varios llaveros en una corrida, como `export --ring A,B`: antes había que anidar dos `vault run`.
+	var env [][2]string
+	for _, r := range strings.Split(*ring, ",") {
+		e, err := p.Env(strings.TrimSpace(r))
+		if err != nil {
+			return fail(1, "%v", err)
+		}
+		env = append(env, e...)
 	}
 	cmd := exec.Command(args[sep+1], args[sep+2:]...)
 	cmd.Stdin, cmd.Stdout, cmd.Stderr = os.Stdin, os.Stdout, os.Stderr
