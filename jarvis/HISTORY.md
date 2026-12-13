@@ -6,6 +6,16 @@ cambiar lo que dice** (sólo partido en párrafos, `flujos/` → `flows/` y unas
 valer), para que `CLAUDE.md` diga cómo se usa y qué reglas rigen. **Lo vigente manda en `CLAUDE.md`**: si algo de
 acá lo contradice, acá está viejo.
 
+## 2026-12-13: sin escalón CLI, y el panel sigue al editor
+
+- Se sacó el nivel 4 (CLI): Miguel lo vio como trabajo extra que no aporta; la receta por API ya es el comando.
+- Recorriendo la interfaz por regiones: el panel de abajo mostraba la consola de la última sesión mirada aunque el
+  editor tuviera un flujo o una cuenta sin sesiones. Ahora muestra lo mismo que el editor (la corrida del flujo o la
+  sesión), con su rótulo. Los filtros pasaron al menú de la región (la barra desbordaba a 1024 px), la barra lateral
+  arranca con los proyectos cerrados y «1 flujos» dice «1 flujo».
+- ⚠ Un `watch` lee su fuente en el acto: uno nuevo leía `viewedTab` antes de su declaración y la página no cargaba en un
+  navegador limpio (en el que ya estaba abierto no se veía). Lo atrapó `make style-contrast`; se pasó a `onMounted`.
+
 ## 2026-12-13: la escalera de VTEX
 
 - Primer catálogo de una herramienta real: 13 tareas de VTEX, con su pantalla, sus flujos y sus recetas. Hicieron falta

@@ -17,6 +17,7 @@ const KEEP_SAYS = {
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { vResize, readSize, saveSize, readPref, savePref, fitRegions, cssSize, bindThemeToggle, readHashRoute, hashRoute, setRoute, confirmDialog, toast, registerCommands, bindCommandPalette } from './workbench.js'
 import RunViewer from './RunViewer.vue'
+import RegionMenu from './RegionMenu.vue'
 
 // Cada pedido va a la pestaña que se está mirando (server/tabs.go): sin el encabezado, el servidor usaría la última
 // que se abrió, que puede ser la de Claude.
@@ -586,8 +587,10 @@ async function moveFlow(to) {
   } catch (e) { viewError.value = e.message }
 }
 // Qué carpetas están abiertas (los proyectos, abiertos por defecto; sus Corridas, cerradas).
-const projectOpen = ref(readPref('jarvis.proyectos', {}))
-watch(projectOpen, (v) => savePref('jarvis.proyectos', v), { deep: true })
+// Cerrados por defecto, salvo el que se está mirando (con 13 proyectos y 40 flujos, todos abiertos no entraban). La
+// clave cambió el 2026-12-13 para empezar limpia: la vieja tenía todos en true.
+const projectOpen = ref(readPref('jarvis.projects-open', {}))
+watch(projectOpen, (v) => savePref('jarvis.projects-open', v), { deep: true })
 const isOpen = (key, def = true) => projectOpen.value[key] ?? def
 const toggleOpen = (key, def = true) => { projectOpen.value[key] = !isOpen(key, def) }
 function openProject(app) { projectOpen.value[app] = true; go({ kind: 'project', app }) }
@@ -633,8 +636,29 @@ const fmtDate = (t) => (t && !t.startsWith('0001') ? new Date(t).toLocaleString(
 // ── el panel de abajo: los pasos de la sesión y su script ──
 const panelTab = ref('steps')
 const script = ref('')
-async function loadScript() { try { script.value = await fetch('/api/live/script', { headers: { 'X-Jarvis-Tab': viewTab.value } }).then((r) => r.text()) } catch { script.value = '' } }
-watch([panelTab, () => liveState.value.steps?.length], () => { if (panelTab.value === 'script') loadScript() })
+// ── de qué habla el panel de abajo: de lo mismo que muestra el editor ──
+// En un flujo, de su corrida guardada (sus pasos, su script, su consola y su red, como quedaron); en vivo, de la sesión
+// que se mira, si es de la cuenta elegida; si no, de nada (y lo dice). Antes seguía siempre a la última sesión mirada:
+// abrías un flujo o una cuenta sin sesiones y abajo seguía «sesión 1», de otra cosa.
+const panelOf = computed(() => {
+  if (view.value.kind === 'flow') {
+    const id = flowVideo.value?.run?.id
+    return id ? { kind: 'run', id, label: `la corrida del flujo · ${id}` } : { kind: 'none', label: 'el flujo sin corrida en esta máquina' }
+  }
+  if (view.value.kind === 'live' && viewedTab.value && (!accountFilter.value || accountKey(viewedTab.value) === accountFilter.value)) {
+    const t = viewedTab.value
+    return { kind: 'session', id: t.id, label: `sesión ${t.id}${t.group ? ' · ' + t.group : ''}` }
+  }
+  return { kind: 'none', label: view.value.kind === 'project' ? 'abrí un flujo o una sesión' : 'ninguna sesión' }
+})
+const panelSteps = computed(() => (panelOf.value.kind === 'run' ? flowVideo.value?.steps || [] : panelOf.value.kind === 'session' ? liveState.value.steps || [] : []))
+async function loadScript() {
+  if (panelOf.value.kind === 'run') { script.value = flowVideo.value?.script || ''; return }
+  if (panelOf.value.kind !== 'session') { script.value = ''; return }
+  try { script.value = await fetch('/api/live/script', { headers: { 'X-Jarvis-Tab': viewTab.value } }).then((r) => r.text()) } catch { script.value = '' }
+}
+// Al montar: panelOf lee viewedTab, que se declara más abajo (un watch lee su fuente en el acto).
+onMounted(() => watch([panelTab, () => liveState.value.steps?.length, () => panelOf.value.kind + panelOf.value.id], () => { if (panelTab.value === 'script') loadScript() }))
 
 // ── la consola y la red de la sesión elegida (server/devlog.go) ──
 // Siguen a la sesión que se mira (viewTab): elegir otra pestaña arriba, o abrir una tarjeta de la grilla, cambia lo que
@@ -647,12 +671,25 @@ let devLast = 0
 let devFor = ''
 let devTimer = 0
 async function loadDev() {
-  const tab = viewTab.value
-  if (!tab) return
-  if (tab !== devFor) { devFor = tab; devLast = 0; devCon.value = []; devNet.value = [] }
+  const of = panelOf.value
+  const key = of.kind + ':' + (of.id || '')
+  if (key !== devFor) { devFor = key; devLast = 0; devCon.value = []; devNet.value = [] }
+  if (of.kind === 'none') return
+  if (of.kind === 'run') { // lo guardado de la corrida: se pide una vez, no cambia
+    if (devLast) return
+    try {
+      const d = await fetch(`/api/runs/${encodeURIComponent(of.id)}/devlog`).then((r) => (r.ok ? r.json() : {}))
+      if (key !== devFor) return
+      devCon.value = d.console || []
+      devNet.value = d.network || []
+    } catch { /* sin registro guardado */ }
+    devLast = 1
+    return
+  }
+  const tab = of.id
   try {
     const d = await fetch(`/api/live/devlog?since=${devLast}`, { headers: { 'X-Jarvis-Tab': tab } }).then((r) => r.json())
-    if (tab !== devFor) return
+    if (key !== devFor) return
     if (d.console?.length) devCon.value = [...devCon.value, ...d.console].slice(-500)
     if (d.network?.length) devNet.value = [...devNet.value, ...d.network].slice(-500)
     devLast = d.last || devLast
@@ -660,13 +697,21 @@ async function loadDev() {
 }
 const devShown = computed(() => shown.value.panel && (panelTab.value === 'console' || panelTab.value === 'network'))
 // Al montar: `shown` (las regiones visibles) se declara más abajo.
-onMounted(() => watch([devShown, viewTab], ([on]) => {
+onMounted(() => watch([devShown, () => panelOf.value.kind + panelOf.value.id], ([on]) => {
   clearInterval(devTimer)
   if (on) { loadDev(); devTimer = setInterval(loadDev, 1500) }
 }, { immediate: true }))
 onBeforeUnmount(() => clearInterval(devTimer))
 const isBadLevel = (l) => l === 'error' || l === 'warning' || l === 'excepción'
 const isBadNet = (e) => !!e.failed || e.status >= 400
+// Los filtros van en el menú de la región (la guía: lo secundario, en los tres puntos), y su botón queda marcado
+// mientras alguno está puesto (has-options, como en el tablero): así no se cortan las pestañas en un panel angosto.
+const devMenu = computed(() => [
+  { id: 'bad', label: panelTab.value === 'console' ? 'Sólo errores y avisos' : 'Sólo fallidos (y 4xx/5xx)', checked: devOnlyBad.value },
+  ...(panelTab.value === 'network' ? [{ id: 'all', label: 'También imágenes, estilos y fuentes', checked: devAllNet.value }] : []),
+])
+const devFiltered = computed(() => devOnlyBad.value || (panelTab.value === 'network' && devAllNet.value))
+function devMenuPick(id) { if (id === 'bad') devOnlyBad.value = !devOnlyBad.value; else if (id === 'all') devAllNet.value = !devAllNet.value }
 const conShown = computed(() => devCon.value.filter((e) => !devOnlyBad.value || isBadLevel(e.level)))
 const netShown = computed(() => devNet.value.filter((e) => (devAllNet.value || ['document', 'fetch', 'xhr'].includes(e.type)) && (!devOnlyBad.value || isBadNet(e))))
 const conBad = computed(() => devCon.value.filter((e) => isBadLevel(e.level)).length)
@@ -796,8 +841,8 @@ const status = computed(() => {
         <div v-if="sec.title" class="tree-section">{{ sec.title }}</div>
         <template v-for="g in sec.groups" :key="g.app">
           <!-- la carpeta del proyecto: abrirla muestra su portada en el editor -->
-          <div class="tree-row folder" role="treeitem" :aria-expanded="isOpen(g.app)" :class="{ on: view.kind === 'project' && view.app === g.app }" @click="openProject(g.app)">
-            <button type="button" class="twisty" :aria-label="isOpen(g.app) ? 'Cerrar' : 'Abrir'" @click.stop="toggleOpen(g.app)"><span class="ui-icon" data-icon="chevron" :style="{ transform: isOpen(g.app) ? 'rotate(90deg)' : '' }" aria-hidden="true"></span></button>
+          <div class="tree-row folder" role="treeitem" :aria-expanded="isOpen(g.app, view.app === g.app)" :class="{ on: view.kind === 'project' && view.app === g.app }" @click="openProject(g.app)">
+            <button type="button" class="twisty" :aria-label="isOpen(g.app, view.app === g.app) ? 'Cerrar' : 'Abrir'" @click.stop="toggleOpen(g.app, view.app === g.app)"><span class="ui-icon" data-icon="chevron" :style="{ transform: isOpen(g.app, view.app === g.app) ? 'rotate(90deg)' : '' }" aria-hidden="true"></span></button>
             <span class="node-name">{{ appName(g.app) }}</span>
             <span v-if="levels[g.app]?.best" class="node-level" :title="`Nivel más alto: ${levels[g.app].best} · ${rungName(levels[g.app].best)} (${levelSummary(levels[g.app])})`">N{{ levels[g.app].best }}</span>
             <span class="node-flag">{{ g.list.length }}</span>
@@ -806,7 +851,7 @@ const status = computed(() => {
               <button v-if="g.list.length || !g.url || g.real" type="button" class="region-action" title="Borrar el proyecto: sus flujos y sus corridas" aria-label="Borrar el proyecto" @click.stop="deleteProject(g)"><span class="ui-icon" data-icon="trash" aria-hidden="true"></span></button>
             </span>
           </div>
-          <template v-if="isOpen(g.app)">
+          <template v-if="isOpen(g.app, view.app === g.app)">
             <!-- sus flujos -->
             <div v-for="f in g.list" :key="f.id" class="tree-row leaf" role="treeitem" :class="{ on: view.kind === 'flow' && view.app === f.app && view.id === f.id }" :title="f.meta" @click="go({ kind: 'flow', app: f.app, id: f.id })">
               <span class="leaf-mark" :class="{ ok: fmtDate(f.verified) && !f.repairs, fix: f.repairs }" aria-hidden="true"></span>
@@ -1066,7 +1111,7 @@ const status = computed(() => {
               <button v-for="a in apps" :key="a.id" type="button" class="card app-card" @click="openApp(a)">
                 <strong>{{ a.name }}</strong>
                 <span class="muted small">{{ a.description }}</span>
-                <span class="muted small">{{ flows.filter((f) => f.app === a.id).length }} flujos · abrir en vivo</span>
+                <span class="muted small">{{ flows.filter((f) => f.app === a.id).length === 1 ? '1 flujo' : flows.filter((f) => f.app === a.id).length + ' flujos' }} · abrir en vivo</span>
               </button>
             </div>
           </div>
@@ -1205,40 +1250,39 @@ const status = computed(() => {
     <section v-if="shown.panel" class="panel" aria-label="Pasos, script, consola y red de la sesión">
       <div class="rsz rsz-edge-top" v-resize="panelResize"></div>
       <nav class="tabs">
-        <button type="button" class="tab" :class="{ on: panelTab === 'steps' }" @click="panelTab = 'steps'">Pasos <span class="count">{{ (liveState.steps || []).length }}</span></button>
+        <button type="button" class="tab" :class="{ on: panelTab === 'steps' }" @click="panelTab = 'steps'">Pasos <span class="count">{{ panelSteps.length }}</span></button>
         <button type="button" class="tab" :class="{ on: panelTab === 'script' }" @click="panelTab = 'script'">Script</button>
         <button type="button" class="tab" :class="{ on: panelTab === 'console' }" @click="panelTab = 'console'">Consola <span v-if="conBad" class="count bad">{{ conBad }}</span></button>
         <button type="button" class="tab" :class="{ on: panelTab === 'network' }" @click="panelTab = 'network'">Red <span v-if="netBad" class="count bad">{{ netBad }}</span></button>
-        <template v-if="panelTab === 'console' || panelTab === 'network'">
-          <span class="grow"></span>
-          <span class="dev-of muted small">{{ viewedTab ? `sesión ${viewedTab.id}${viewedTab.group ? ' · ' + viewedTab.group : ''}` : 'ninguna sesión' }}</span>
-          <button type="button" class="toggle btn-xs" :aria-pressed="devOnlyBad" @click="devOnlyBad = !devOnlyBad">{{ panelTab === 'console' ? 'Sólo errores' : 'Sólo fallidos' }}</button>
-          <button v-if="panelTab === 'network'" type="button" class="toggle btn-xs" :aria-pressed="devAllNet" title="También imágenes, estilos y fuentes" @click="devAllNet = !devAllNet">Todo</button>
+        <span class="grow"></span>
+        <span class="dev-of muted small" :title="`Lo que muestra el panel: ${panelOf.label}`">{{ panelOf.label }}</span>
+        <template v-if="panelOf.kind !== 'none' && (panelTab === 'console' || panelTab === 'network')">
+          <RegionMenu :items="devMenu" :active="devFiltered" :title="panelTab === 'console' ? 'Qué mensajes se ven' : 'Qué pedidos se ven'" icon="filter" @toggle="devMenuPick" />
         </template>
       </nav>
       <div class="region-body">
         <template v-if="panelTab === 'steps'">
-          <p v-if="!(liveState.steps || []).length" class="none">Los pasos de la sesión en vivo, con su línea de Playwright.</p>
-          <div v-for="(s, i) in liveState.steps || []" :key="i" class="log-line" :data-kind="s.ok ? 'ok' : 'warn'">
+          <p v-if="!panelSteps.length" class="none">{{ panelOf.kind === 'none' ? 'Abrí un flujo o una sesión: acá van sus pasos, con su línea de Playwright.' : 'Sin pasos todavía.' }}</p>
+          <div v-for="(s, i) in panelSteps" :key="i" class="log-line" :data-kind="s.ok ? 'ok' : 'warn'">
             <span class="what wrap"><span class="ui-icon step-icon" :data-icon="s.manual ? 'pick' : s.ok ? 'check' : 'close'" :title="s.manual ? 'lo hizo la persona' : s.ok ? 'salió bien' : 'falló'" aria-hidden="true"></span> {{ s.code }}<template v-if="s.error"> · {{ s.error }}</template></span>
           </div>
         </template>
         <template v-else-if="panelTab === 'console'">
-          <p v-if="!conShown.length" class="none">{{ devCon.length ? 'Ningún error ni aviso.' : 'Lo que la página de la sesión elegida dice en su consola.' }}</p>
+          <p v-if="!conShown.length" class="none">{{ devCon.length ? 'Ningún error ni aviso.' : 'Lo que la página dijo en su consola.' }}</p>
           <div v-for="e in conShown" :key="e.seq" class="log-line dev-line" :data-kind="isBadLevel(e.level) ? 'warn' : 'ok'">
             <span class="dev-time">{{ hhmmss(e.at) }}</span><span class="dev-level" :class="{ bad: isBadLevel(e.level) }">{{ e.level }}</span>
             <span class="what wrap">{{ e.text }}<span v-if="e.where" class="muted"> · {{ e.where }}</span></span>
           </div>
         </template>
         <template v-else-if="panelTab === 'network'">
-          <p v-if="!netShown.length" class="none">{{ devNet.length ? 'Nada con ese filtro.' : 'Los pedidos de red de la sesión elegida: documento, fetch y xhr («Todo» suma imágenes y estilos).' }}</p>
+          <p v-if="!netShown.length" class="none">{{ devNet.length ? 'Nada con ese filtro.' : 'Los pedidos de red: documento, fetch y xhr («Todo» suma imágenes y estilos).' }}</p>
           <div v-for="e in netShown" :key="e.seq" class="log-line dev-line" :data-kind="isBadNet(e) ? 'warn' : 'ok'" :title="e.url">
             <span class="dev-time">{{ hhmmss(e.at) }}</span><span class="dev-method">{{ e.method }}</span>
             <span class="dev-status" :class="{ bad: isBadNet(e) }">{{ e.failed ? '✗' : e.status }}</span><span class="dev-type muted">{{ e.type }}</span>
             <span class="dev-ms muted">{{ e.ms }} ms</span><span class="what dev-url">{{ e.url }}<span v-if="e.failed" class="bad"> · {{ e.failed }}</span></span>
           </div>
         </template>
-        <pre v-else class="script">{{ script || 'Sin pasos todavía.' }}</pre>
+        <pre v-else class="script">{{ script || (panelOf.kind === 'none' ? 'Abrí un flujo o una sesión: acá va su script de Playwright.' : 'Sin pasos todavía.') }}</pre>
       </div>
     </section>
 
@@ -1441,9 +1485,14 @@ code { font-family: var(--font-mono); font-size: var(--text-sm) }
 .grid-goal { font-size: var(--text-sm) }
 .grid-viewing { font-size: var(--text-xs); color: var(--primary-ink) }
 /* La consola y la red del panel de abajo: una línea por mensaje o pedido, en columnas que no se desarman. */
-.panel .tabs .grow { flex: 1 }
-.panel .tabs .toggle { align-self: center; margin-right: var(--space-1) }
-.dev-of { align-self: center; margin-right: var(--space-2) }
+/* La barra del panel no se corta en un ancho angosto: las pestañas y los filtros quedan enteros y lo que cede es el
+   rótulo de qué se está mostrando (con su texto entero en el tooltip). */
+.panel .tabs { min-width: 0 }
+.panel .tabs .tab { flex: none }
+.panel .tabs .grow { flex: 1; min-width: var(--space-2) }
+.panel .tabs .toggle { flex: none; align-self: center; margin-right: var(--space-1) }
+.panel .tabs .region-action { flex: none; align-self: center }
+.dev-of { align-self: center; margin-right: var(--space-2); min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
 .count.bad { color: var(--status-bad) }
 .dev-line { gap: var(--space-2) }
 .dev-line > span { flex: none }

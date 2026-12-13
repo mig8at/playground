@@ -101,6 +101,11 @@ está apagada (por Cockpit), salvo `docs`, `recipe` y `recordings`, que no la us
   que se edita (nombre, texto de cada paso, sacar pasos, datos, dónde para). Centro: el navegador en vivo, con sus
   controles en el pie (atrás, el punto de conexión, la URL, escritorio o teléfono, seguir a Claude, el tema y las
   regiones). Derecha: **Claude trabajando**. Abajo: Pasos, Script, Consola y Red.
+- **El panel de abajo habla de lo mismo que el editor** (2026-12-13): con un flujo abierto, de su corrida guardada (sus
+  pasos, su script, su consola y su red, `GET /api/runs/<id>/devlog`); en vivo, de la sesión que se mira si es de la
+  cuenta elegida; si no, de nada, y lo dice. Su rótulo dice de qué habla. Antes seguía siempre a la última sesión
+  mirada: con un flujo abierto mostraba la consola de otra cosa. Los filtros (sólo errores, todo) van en su menú, que
+  queda marcado mientras filtran. Los proyectos de la barra arrancan cerrados, salvo el que se mira.
 - **Tiempo real**: UN stream SSE (`/api/events`) con las pestañas, el estado de cada sesión, los eventos de Claude, las
   corridas y los flujos; los cuadros van por `/api/live/frames?tab=N`. Los streams mandan un evento `ping` cada 10 s y
   la interfaz reabre el que pase 25 s sin traer nada.
