@@ -51,7 +51,10 @@
       "id": "installs",
       "name": "Ver en qué tiendas está instalada la app",
       "where": "Dev Dashboard › la app › Instalaciones",
-      "flow": "ver-en-que-tiendas-esta-instalada-la-app-creditop-ecommerce"
+      "flow": "ver-en-que-tiendas-esta-instalada-la-app-creditop-ecommerce",
+      "recipes": [
+        "app-installs"
+      ]
     },
     {
       "id": "uninstall",
@@ -102,6 +105,9 @@
       "flows": [
         "dejar-lista-la-invitacion-de-duncan-estrada-creditop-com-com",
         "ver-el-usuario-de-duncan-y-su-acceso-sin-cambiar-nada"
+      ],
+      "recipes": [
+        "staff-member"
       ]
     },
     {

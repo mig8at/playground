@@ -320,7 +320,9 @@ por API ya es el comando que repite la tarea. La escalera termina en la API.
 - **Shopify** (`levels/shopify.json`, 2026-12-13): 14 tareas que cubren sus 16 flujos (comprar, el desenlace de
   crédito, reembolsar, los pedidos, abrir, autorizar, instalar y desinstalar la app, crear una app, su distribución,
   el estado de las apps de pagos, las credenciales, los usuarios y el soporte). «Ver los pedidos» está en 3b (`store`,
-  sólo lectura, corrió bien); el resto en 1. Dos techos: el estado de las apps de pagos en 2 (Partners no tiene API
+  sólo lectura, corrió bien); el resto en 1. Las instalaciones y los usuarios tienen su receta por pantalla de sólo
+  lectura (`app-installs`, `staff-member`), en rojo hasta que Miguel active la verificación en dos pasos y la passkey
+  que Shopify le pide (`recipes/README.md`, §Shopify). Dos techos: el estado de las apps de pagos en 2 (Partners no tiene API
   para eso, `recipes/shopify/partners.ts`) y las credenciales en 1 (el secreto lo copia la persona). Los demás techos
   no se midieron: que la Admin API pueda o no reembolsar, invitar usuarios o pagar con una app de pagos está sin
   verificar.
