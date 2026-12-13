@@ -273,7 +273,7 @@
       "about": "El panel lateral de la extensión de Chrome de Jarvis: otra superficie con la base visual, sin bundler ni servidor propio.",
       "ui": {
         "base": "panels", "shared": "jarvis/extension", "bundler": false,
-        "sheets": ["jarvis/extension/control.css"], "tree": "jarvis/extension", "icons": true
+        "sheets": ["jarvis/extension/side-panel.css"], "tree": "jarvis/extension", "icons": true
       },
       "naming": { "skip": "la cubre la pasada de jarvis (jarvis/extension/*.js y *.html)" }
     },

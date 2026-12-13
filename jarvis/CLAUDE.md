@@ -38,7 +38,6 @@ está apagada (por Cockpit), salvo `docs`, `recipe` y `recordings`, que no la us
   proyectos son el trabajo con una herramienta, con varios sitios (ver «Proyectos y apps de práctica»).
 - `levels [proyecto] [--json]`: hasta dónde llegamos con cada tarea de una herramienta (la
   escalera, ver «Proyectos y la escalera») y cuál es el siguiente escalón, con el comando que lo prueba.
-- `ask [--url U] [--guide] '<meta>'`: Claude Code (`claude -p`) maneja la sesión solo; gasta el asiento del plan.
 
 ### Las reglas que cambian una decisión
 
@@ -47,16 +46,16 @@ está apagada (por Cockpit), salvo `docs`, `recipe` y `recordings`, que no la us
 - **Contraseñas, llaves y documentos reales: nunca.** Una llave es un paso que hace la persona; su valor no queda ni en
   el script ni en el flujo.
 - **Lo que pesa frena, con un criterio único** (`irreversible/`, ver «Lo que frena»): borrar, apagar o desactivar,
-  pagar, comprar, reembolsar, enviar, publicar, desinstalar, revocar, elegir «production» o «master». Claude con `ask`
-  frena con CONFIRMAR; una repetición automática espera el sí de la persona, y ahí también frena guardar o aplicar
+  pagar, comprar, reembolsar, enviar, publicar, desinstalar, revocar, elegir «production» o «master». Claude, desde la
+  conversación, le pide el sí a Miguel antes (`.claude/skills/jarvis/driving.md`); una repetición automática espera el sí de la persona, y ahí también frena guardar o aplicar
   (salvo en las apps de práctica). **Un flujo `"production": true` no arranca en auto sin `--confirm-production`**, y
   aun así cada paso que cambia algo espera el sí. Hoy lo están los dos de VTEX en master
   (`flows/vtex/pasar-la-app-creditop-master…` y `apagar-el-auto-onboarding…`).
 - **Un muro anti-bots o un captcha no se pasa** ni se investiga cómo pasarlo: es un NO PUDE.
 - **Un flujo nace de una corrida, no se escribe a mano**: sus pasos traen localizadores verificados. Se edita lo que
   decide la persona (datos, pausas, nombre) y la marca `"production"`.
-- **Claude trabaja de fondo**: un comando no trae su pestaña al frente; sólo lo que necesita a la persona (`point`, el
-  modo guía) y los sitios marcados `front`.
+- **Claude trabaja de fondo**: un comando no trae su pestaña al frente; sólo lo que necesita a la persona (un paso de
+  una repetición) y los sitios marcados `front`.
 - **Para un flujo largo, el motor del harness y no `look`/`act`**: analizar antes de cada acción cuesta segundos.
 - Después de cambiar el **servidor**: `bin/cockpit restart jarvis --wait`. ⚠ **No alcanza con `make jarvis-install`** si
   Cockpit tiene Jarvis abierto: su copia (`go run`, compilada cuando se abrió) espera el puerto y toma el relevo en el
@@ -130,7 +129,7 @@ está apagada (por Cockpit), salvo `docs`, `recipe` y `recordings`, que no la us
 
 - **Una pestaña es una sesión**: su página, su Claude, sus pasos, su corrida y su flujo (un `Runner` + un `Asker`).
   Qué pestaña atiende un pedido lo dice `X-Jarvis-Tab` (por consola, `--session N` o `JARVIS_SESSION=N`); sin él, la
-  última que se abrió. `tabs [new [url] | close N]`; `ask` fija la suya.
+  última que se abrió. `tabs [new [url] | close N]`.
 - **Grupos** (`server/groups.go`, `cli/groups.go`): cada meta de `start` va a su grupo de pestañas de Chrome
   (`--group 'VTEX' [--color blue]`, o uno con el nombre de la meta). La sesión la elige y la reserva el SERVIDOR
   (`POST /api/tabs/claim`, 90 s hasta que arranca su Claude). Un pedido con `--group G` y sin `--session` va a la
@@ -144,12 +143,12 @@ está apagada (por Cockpit), salvo `docs`, `recipe` y `recordings`, que no la us
   Claude, una sesión terminada sin uso hace 3 min (`JARVIS_TAB_DONE_IDLE`), una con su meta abierta sin un comando
   hace 10 min (`JARVIS_TAB_IDLE`, `0` apaga el barrido) y las pestañas **huérfanas** (las abrió Jarvis, están en un
   grupo suyo y no las maneja ninguna sesión), con 60 s de gracia. **Nunca**: lo que abrió o compartió la persona, lo
-  que la interfaz mira, un `ask`, una reproducción, un paso de la guía, un login en curso (`inFlight`) ni la ventana
+  que la interfaz mira, una reproducción, un login en curso (`inFlight`) ni la ventana
   aparte de Wally. La última sesión no se borra: queda vacía.
 
 ### Chrome y la extensión
 
-- **La extensión Jarvis** (`extension/`, MV3, versión 0.2.20; se carga «descomprimida» en `chrome://extensions`) se
+- **La extensión Jarvis** (`extension/`, MV3, versión 0.2.21; se carga «descomprimida» en `chrome://extensions`) se
   conecta a `/api/chrome/bridge` y pasa el CDP de las pestañas con `chrome.debugger`; `/api/chrome/cdp` le habla a
   Playwright como si fuera un Chrome (`ConnectOverCDP`). Playwright no baja ningún navegador. `server/chrome.go`.
 - **Cada sesión es una pestaña real.** Las que abre Claude van al grupo «Jarvis» (violeta) y se cierran al terminar;
@@ -181,18 +180,16 @@ está apagada (por Cockpit), salvo `docs`, `recipe` y `recordings`, que no la us
 - **La ventana aparte** (`server/aside.go`): `start --aside` abre la sesión en una ventana propia de Jarvis, sin foco
   y reusada (la misma del pool de AI Studio de Wally); nunca toma una pestaña compartida.
 - **Cuándo una sesión necesita a la persona** (`server/attention.go`): Claude lo pide (`attention '<motivo>'`) o la
-  sesión espera sola (un paso de la guía, una reproducción que espera, un login, un captcha). Se ve: 🔔 en el título,
+  sesión espera sola (una reproducción que espera, un login, un captcha). Se ve: 🔔 en el título,
   su grupo en rojo con «⚠», el número en el ícono de Jarvis y la tarjeta marcada en Cockpit.
+- **No hay forma de compartir una pestaña tuya con Jarvis**: trabaja en las que abre. La «pestaña Jarvis»
+  (`control.html`), que tenía el «Compartir», se sacó en la 0.2.21 (2026-12-13): nada la abría desde el 2026-11-20.
+  `focus check` deja la pestaña medida detrás activando otra de su ventana (o una nueva, si es la única).
 - **El panel lateral** (`extension/side-panel.*`): el ícono de Jarvis lo abre con los grupos de la ventana y sus
   pestañas; la cruz de un grupo lo cierra con un segundo clic. Vista previa: `preview_start jarvis-side-panel` (:5299).
   El ícono sale de `extension/images/icon.svg` con `node jarvis/dev/icons.cjs`.
 - **Que Chrome no las descarte**: cada pestaña de Jarvis va con `autoDiscardable: false`. El ahorro de energía (Chrome
   133+) igual puede congelar una de fondo que gaste mucho CPU.
-- **`control.html`, la «pestaña Jarvis», ya no es un camino vigente.** Sigue en `extension/` (~540 líneas con
-  `control.js` y `control.css`), pero nada la abre salvo `focus check`, que la usa como pantalla para dejar otra pestaña
-  detrás (`chrome.tabs.sendBehind`). Con ella quedaron sin camino su bloque «Herramientas» (lo vigente es `bin/jarvis
-  docs`) y el «Compartir» de pestañas: **hoy no hay forma vigente de compartir una pestaña tuya con Jarvis**; trabaja
-  en las que abre. Qué hacer con ella (borrarla, o volver a abrirla desde el panel lateral) está pendiente de decidir.
 - **Pruebas sin el Chrome de la persona**: `node jarvis/dev/chrome-stand-in.cjs` (un Chromium con la extensión
   cargada) y `dev/two-sessions.cjs`; con dos clientes en su Chrome, `dev/two-clients.cjs`.
 
@@ -228,20 +225,18 @@ la página, sin otras ventanas ni notificaciones de la Mac (`server/record.go`, 
   `bin/jarvis recordings prune-frames` dice cuánto se libera (sin `--apply` no borra nada; con `--apply` borra sólo los
   cuadros de las que tienen su mp4). Lee el disco directo, sin la API.
 
-### Claude: `ask` y la sesión desde la conversación
+### Claude: la sesión desde la conversación
 
-- **`bin/jarvis ask`** corre Claude Code (`claude -p`) sobre la sesión, desde una carpeta neutra (sin el `CLAUDE.md` de
-  este repo, sus hooks ni los MCP) y con permiso sólo para el binario de Jarvis y `Read` (`cli/ask.go`, `cli/ask.md`,
-  `server/ask.go`). Termina con una palabra clave: LISTO, NO PUDE, NECESITO o CONFIRMAR. Lo que termina en LISTO se
-  guarda como flujo. Desde la interfaz, la API corre el mismo comando con `JARVIS_EVENTS=1`.
+- **Claude maneja Jarvis sólo desde la conversación** (decisión de Miguel, 2026-12-13). Se sacaron `bin/jarvis ask`
+  (Claude Code por consola, `claude -p`: ninguna de las 252 corridas guardadas salió de ahí), el modo guía
+  («Enseñame», `ask --guide` y `point`: ninguna corrida lo usó) y el modo `teach` de la repetición. El ciclo y las
+  reglas que recibía `ask` (`cli/ask.md`) pasaron a la skill: `.claude/skills/jarvis/driving.md`.
 - **Desde la conversación** (`cli/main.go`, `cli/keep.go`, `server/keep.go`): `start` abre una sesión en el panel,
   cada comando aparece solo, `think` muestra lo que piensa (y es el subtítulo del próximo paso) y `finish` cierra.
   **Qué se guarda** lo dice `--keep`, en niveles que se incluyen: `none` (sólo investigar: se borra la corrida con sus
   fotos, consola y red), `run` (la corrida, el defecto), `flow` (además el flujo, si terminó en LISTO) y `recipe`
   (además la receta por API de esa corrida, `finish --recipe <nombre>`). `finish --keep …` lo cambia al final. El
   servidor ignora los comandos si no hay sesión abierta.
-- **Modo guía** («Enseñame», `ask --guide`): Claude no toca la página; marca cada paso con `point` y la persona lo hace
-  (`server/guide.go`).
 
 ### Lo que frena: `irreversible/` y los flujos de producción
 
@@ -260,9 +255,9 @@ el valor:
 
 Quién frena con qué:
 
-- **Claude con `ask`** (`saveGuard`, `cli/main.go`): en un sitio real, lo **irreversible** se niega sin el sí de la
-  persona en esa vuelta y Claude termina con CONFIRMAR. Guardar y aplicar van solos (Miguel, 2026-11-05). Qué sitio es
-  de práctica lo decide el CLI (`JARVIS_PRACTICE`, por defecto `*.test`).
+- **Claude desde la conversación**: antes de lo **irreversible** le pide el sí a Miguel (la regla está en
+  `driving.md`; el CLI no lo frena: el freno del CLI, `saveGuard`, era de `ask` y se fue con él). Guardar y aplicar van
+  solos (Miguel, 2026-11-05).
 - **Una repetición** (`server/replay.go`, `stepDanger`): en `auto` (y en `fill`, para lo que llena sola) espera el sí
   de la persona en lo **irreversible** y en lo **commit**, salvo commit en una app de práctica de `apps/` (ahí un lote
   sigue de un tirón; borrar frena igual). El sí se da en Cockpit («Sí, hacelo (irreversible)») o en su pestaña;
@@ -295,8 +290,8 @@ producción y los pasos (acción, localizador estructurado, valor, instrucción,
 
 - **Reproducir** (`server/replay.go`) es sin Claude. La interfaz usa `fill`, «autorrellenar»: escribe, elige y marca
   sola con los datos del JSON, y cada botón o enlace lo toca la persona; también para en una llave, en un «lo hago
-  yo», en un campo sin valor o si el elemento ya no está. El servidor tiene además `auto` (todo salvo lo que pesa) y
-  `teach` (todo la persona). Cada reproducción es una corrida nueva.
+  yo», en un campo sin valor o si el elemento ya no está. El servidor tiene además `auto` (todo salvo lo que pesa). Cada
+  reproducción es una corrida nueva.
 - **Lotes** (`cli/batch.go`): `batch <app>/<flujo> --data datos.csv [--parallel 3] [--group G] [--aside]
   [--start /ruta] [--mode auto|fill] [--timeout 10m] [--confirm-production] [--json]`. Cada columna del CSV es un dato
   del flujo por su nombre (tildes y mayúsculas no importan; una columna que no existe se niega y dice cuáles hay). Las
@@ -345,7 +340,7 @@ por API ya es el comando que repite la tarea. La escalera termina en la API.
   compran (la cuenta `creditop` cobra en producción) o crean productos, no.
 - **El prototipo** son las apps de práctica: Inventario llega al 3b en «Crear un producto» (su API pide la sesión de
   la página o la llave de práctica `practice-inventory`); Demo Tareas tiene el techo en 2
-  (guarda en el navegador); Verificación, en 1 (el código lo escribe la persona); Panel Andino está en 0. Lo que
+  (guarda en el navegador). Panel Andino y Verificación se sacaron el 2026-12-13 (nivel 0, sin flujos). Lo que
   sigue es catalogar las herramientas reales (VTEX, Shopify, el backoffice).
 
 ### Proyectos y apps de práctica
@@ -370,14 +365,11 @@ Las apps de práctica viven en `apps/<id>/app.json` (`name`, `port`,
 relativas a la app.
 
 - **Demo · Tareas** (:5207): crear, actualizar, borrar; trae flujos en `flows/tasks/`.
-- **Panel Andino** (:5206): un admin de tienda con medios de pago, envíos y una app en iframe.
-- **Verificación** (:5208, `apps/verify`): un código de un solo uso que «llega al celular» y un «mantené apretado»,
-  para practicar `attention`.
 - **Inventario** (:5220, `apps/inventory`): la única con API (`"api": true`, `server/practiceapi.go`), para practicar
   las recetas por API. Su API pide credenciales como un admin real: la cookie que deja la página al abrirse o la llave
   de práctica (`apiKey` en su `app.json`, `Authorization: Bearer`); sin ninguna, 401.
-- Para practicar sesiones en paralelo: `dev/parallel-tasks.sh [N]`, `dev/two-groups.sh`; para mirarlas,
-  `dev/parallel-demo.sh [pausa]` (2 grupos × 3 sesiones, abre Cockpit en «Todas»); `dev/attention-demo.sh [N]`.
+- Para practicar sesiones en paralelo: `dev/parallel-tasks.sh [N]`. (Panel Andino, Verificación y las demos que las
+  usaban —`two-groups.sh`, `parallel-demo.sh`, `attention-demo.sh`— se sacaron el 2026-12-13; están en git.)
 
 ### Recetas, mapas y documentación por herramienta
 
@@ -418,9 +410,7 @@ relativas a la app.
 - **En la práctica, en tu Chrome**: `bin/jarvis open <url>` y `look`. Las recetas se prueban corriéndolas.
 - **La extensión sin tu Chrome**: `node jarvis/dev/chrome-stand-in.cjs` (un navegador de prueba con la extensión
   cargada; no es un motor para trabajar). JS de la extensión: `node --check`.
-- **`ask` sin gastar**: `JARVIS_CLAUDE=<script>`, un Claude simulado que habla `stream-json`; la configuración
-  `jarvis-prueba` (`.claude/launch.json`) levanta otra copia de la interfaz con él. Las evals se sacaron el
-  2026-11-07 (gastaban tokens; su historia está en git: `jarvis/evals/`, `cli/evals.go`).
+- Las evals se sacaron el 2026-11-07 (gastaban tokens; su historia está en git: `jarvis/evals/`, `cli/evals.go`).
 
 ## Decisiones que no se deshacen
 
@@ -434,10 +424,10 @@ relativas a la app.
   del código: `make tablero-naming` lo acepta sólo ahí), los flags de las recetas (`recipes/args.ts`),
   `JARVIS_SESION`, `JARVIS_FLUJOS`, `JARVIS_MANOS` y un `proyecto.json` viejo. Las apps de práctica imitan un admin en
   castellano: sus textos, datos e `id` del HTML siguen en español a propósito (los flujos los usan como selectores).
-- **Qué sitio es de práctica lo decide el CLI**, no el modelo (`JARVIS_PRACTICE`, por defecto `*.test`). Las apps
-  locales cuentan como reales para Claude a propósito: así se entrena el frenar antes de lo irreversible.
-- **Sólo lo que pesa frena** (decidido el 2026-11-05, ampliado el 2026-12-12): el criterio es `irreversible/`, el mismo
-  en el CLI y en la reproducción. Con Claude, guardar y activar van solos.
+- **Las apps de práctica cuentan como sitios reales para Claude** a propósito: así se entrena el frenar antes de lo
+  irreversible. (Qué era de práctica para `ask` lo decía `JARVIS_PRACTICE`; se fue con `ask`.)
+- **Sólo lo que pesa frena** (decidido el 2026-11-05, ampliado el 2026-12-12): el criterio es `irreversible/`, el de la
+  reproducción y el de `driving.md`. Con Claude, guardar y activar van solos.
 - **Un muro anti-bots o un captcha no se pasa.** **Contraseñas, llaves y documentos reales: nunca.**
 - **Un flujo nace de una corrida, no se escribe a mano.**
 - Se sacaron (2026-11-05) el explorador de sitios, la investigación de páginas públicas, las descargas de contenido,
@@ -499,21 +489,13 @@ El detalle y la historia de cada una, con las ya resueltas: [`HISTORY.md`](HISTO
   mismo (el CLI manda el nombre).
 - **El cuadro de un paso se mide ANTES de actuar** (`shotBefore`) y **las fotos esperan a que la página cargue**.
 - **El error de una acción suma la causa del registro de Playwright** (`callLogWhy`: quién tapa el clic, no se ve…).
-- **En la pantalla de usuarios del Panel Andino «Correo» aparece dos veces**: `fill 'Correo'` se niega; se apunta al
+- **Un texto que aparece dos veces** (un «Correo» en el título y en el campo): `fill 'Correo'` se niega; se apunta al
   campo por su número del `look`.
 
-**De Claude (`ask`)**
+**De Claude**
 
-- **Claude Code de consola necesita su propia sesión**: `CLAUDE_CODE_OAUTH_TOKEN` exportada (de `claude setup-token`).
-  Una meta lanzada desde la interfaz hereda el entorno de la API: sin ese token en la shell de `make jarvis`, el panel
-  muestra el error de login.
-- **Claude Code corre en su propia sesión (`setsid`)**: un Ctrl-C o el «Frenar» no le llegan solos (`runClaude` se los
-  pasa a su grupo), y la respuesta a un NECESITO/CONFIRMAR se lee de `/dev/tty`.
-- **Sin la palabra clave**, `ask` la pide reescrita una vez, y la reconoce aunque venga con Markdown.
-- **`\b` en Go (RE2) es sólo ASCII**: después de la «í» de «sí» no hay límite de palabra. `affirmative` e
-  `irreversible/` usan `([^\pL]|$)`.
-- **El costo de una corrida depende de la caché de prompts** (US$ 0,066 con 2 400 tokens escritos a caché, US$ 0,325
-  con 13 900): la telemetría de `ask` (modelo y tokens) está para comparar eso.
+- **`\b` en Go (RE2) es sólo ASCII**: después de una letra con tilde no hay límite de palabra. `irreversible/` usa
+  `([^\pL]|$)`.
 - **`look` muestra primero lo que está en pantalla**, agrupa los repetidos y corta en 40 (`--search`, `--all`).
 
 **De la interfaz**

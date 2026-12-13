@@ -32,7 +32,7 @@ const step = computed(() => (frame.value ? steps.value[frame.value.step] : null)
 // Qué hace el paso, en palabras: sale del código de Playwright que quedó en el script.
 function describe(s) {
   if (!s) return ''
-  if (s.guide) return s.guide // en el modo guía, lo que se le pidió a la persona
+  if (s.guide) return s.guide // un paso que hizo la persona: lo que se le pidió
   const c = s.code || ''
   const t = s.target ? `«${s.target}»` : ''
   const arg = (c.match(/\.(?:fill|selectOption|press)\('((?:[^'\\]|\\.)*)'\)\s*$/) || [])[1]

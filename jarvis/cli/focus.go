@@ -38,7 +38,7 @@ func focusCmd(args []string) error {
 		if v.Follow {
 			fmt.Println("siguiendo a Claude: cada comando trae su pestaña al frente (bin/jarvis focus follow off lo apaga)")
 		} else {
-			fmt.Println("de fondo por defecto: un comando no trae la pestaña, salvo en los sitios «al frente» y en el modo guía")
+			fmt.Println("de fondo por defecto: un comando no trae la pestaña, salvo en los sitios «al frente»")
 		}
 		if len(v.Hosts) == 0 {
 			fmt.Println("ningún sitio con perfil todavía: bin/jarvis focus check mide el de la sesión")
@@ -111,7 +111,7 @@ func focusCmd(args []string) error {
 		if on {
 			fmt.Println("siguiendo a Claude: cada comando trae su pestaña al frente")
 		} else {
-			fmt.Println("de fondo por defecto: sólo van al frente los sitios que lo necesitan y el modo guía")
+			fmt.Println("de fondo por defecto: sólo van al frente los sitios que lo necesitan")
 		}
 		return nil
 	}

@@ -1,9 +1,8 @@
 package main
 
-/* El modo guía: en vez de actuar, Claude MARCA en la página en vivo el elemento que la persona tiene que tocar, con
- * una instrucción corta, y espera a que lo haga (con su clic o su teclado en el editor, o con «Hecho» / «No lo
- * encuentro»). Cada paso queda con su foto de antes y el cuadro marcado, como cualquier otro: la corrida termina
- * siendo una guía con fotos («cómo se configura X en este panel») que se puede volver a ver.
+/* El paso que hace la persona: una repetición (replay.go) MARCA en la página en vivo el elemento que le toca, con su
+ * instrucción, y registra lo que hizo como un paso más (recordManual). Hasta el 2026-12-13 Claude también podía
+ * marcar pasos así (el modo guía, `bin/jarvis point` y `ask --guide`): se sacó porque no se usaba.
  *
  * Y lo que cambió en cada campo (antes → después) en una acción de Claude: es lo que se muestra antes de guardar
  * una configuración, con las llaves y contraseñas tapadas. */
@@ -20,7 +19,7 @@ import (
 	"creditop/my-tools/jarvis/irreversible"
 )
 
-// GuideReq es el paso que la interfaz muestra marcado sobre la página, esperando a la persona.
+// GuideReq es el paso de una repetición que la interfaz muestra marcado sobre la página, esperando a la persona.
 type GuideReq struct {
 	ID          int    `json:"id"`
 	Instruction string `json:"instruction"`
@@ -30,114 +29,11 @@ type GuideReq struct {
 	Replay      bool   `json:"replay,omitempty"` // es un paso de una repetición (replay.go), no de Claude
 }
 
-// GuideResult es cómo terminó: lo hizo (y qué), dijo que no lo encuentra, o no hizo nada a tiempo.
-type GuideResult struct {
-	Done bool   `json:"done"`
-	How  string `json:"how"`
-	Code string `json:"code,omitempty"`
-}
-
 // Change es lo que cambió en un campo con una acción: el antes y el después (tapados si es un secreto).
 type Change struct {
 	Field  string `json:"field"`
 	Before string `json:"before"`
 	After  string `json:"after"`
-}
-
-// guideAnswer es lo que contesta la persona desde la interfaz: «Hecho» o «No lo encuentro» (con una nota).
-type guideAnswer struct {
-	done bool
-	note string
-}
-
-const guideWait = 100 * time.Second // menos que el tope de un comando de Claude Code (2 min)
-
-// LiveGuide marca un elemento con una instrucción y espera a que la persona lo haga.
-func (r *Runner) LiveGuide(in LiveAct, instruction string) (GuideResult, error) {
-	l := r.liveSession()
-	if l == nil {
-		return GuideResult{}, errors.New("no hay sesión en vivo")
-	}
-	instruction = strings.TrimSpace(instruction)
-	if instruction == "" {
-		return GuideResult{}, errors.New("falta la instrucción: qué tiene que hacer la persona, en una línea")
-	}
-	l.mu.Lock()
-	cur := l.current
-	l.mu.Unlock()
-	if cur == nil {
-		var err error
-		if cur, err = r.liveAnalyze(l); err != nil {
-			return GuideResult{}, err
-		}
-	}
-	target, base, c, err := r.liveTarget(l, cur, in.Control, in.Text)
-	if err != nil {
-		return GuideResult{}, err
-	}
-	name, kind := in.Text, ""
-	if c != nil {
-		name, kind = c.Name, c.Kind
-	}
-	var shown Step
-	r.shotBefore(l, target, &shown)
-
-	l.mu.Lock()
-	l.guideSeq++
-	req := &GuideReq{ID: l.guideSeq, Instruction: instruction, Target: name, Box: shown.Box, View: shown.View}
-	l.guide = req
-	l.guideAnswers = make(chan guideAnswer, 1)
-	answers := l.guideAnswers
-	startInputs := l.inputs
-	started := time.Now()
-	l.pendingWhy = "" // en la guía, el porqué ya va en la instrucción
-	l.mu.Unlock()
-	defer func() {
-		l.mu.Lock()
-		if l.guide == req {
-			l.guide = nil
-		}
-		l.mu.Unlock()
-	}()
-
-	// Se da por hecho cuando la persona tocó la página y después se quedó quieta un momento: un clic se
-	// resuelve rápido; en un campo se espera más, porque escribe de a poco.
-	quiet := 1200 * time.Millisecond
-	if kind == "field" || kind == "select" {
-		quiet = 3 * time.Second
-	}
-	res := GuideResult{}
-	deadline := time.Now().Add(guideWait)
-wait:
-	for time.Now().Before(deadline) {
-		select {
-		case a := <-answers:
-			res.Done = a.done
-			res.How = map[bool]string{true: "dijo que ya lo hizo", false: "dijo que no lo encuentra"}[a.done]
-			if a.note != "" {
-				res.How += ": «" + a.note + "»"
-			}
-			break wait
-		case <-time.After(200 * time.Millisecond):
-		}
-		l.mu.Lock()
-		touched, last := l.inputs > startInputs, l.lastInput
-		l.mu.Unlock()
-		if touched && time.Since(last) >= quiet {
-			res.Done, res.How = true, "lo hizo en la página"
-			break
-		}
-	}
-	if res.How == "" {
-		return GuideResult{How: fmt.Sprintf("no hizo nada en %.0f s", guideWait.Seconds())}, nil
-	}
-	if !res.Done {
-		return res, nil
-	}
-
-	step := r.recordManual(l, target, base, name, kind, instruction, shown, targetRef(c, in.Text, base), started)
-	res.Code = step.Code
-	return res, nil
 }
 
 // recordManual registra un paso que hizo la persona: la línea del script es lo que se le pidió, con el valor que
@@ -191,26 +87,6 @@ func (r *Runner) LiveNarrate(text string) {
 	l.mu.Lock()
 	l.pendingWhy = text
 	l.mu.Unlock()
-}
-
-// LiveGuideAnswer es el «Hecho» o «No lo encuentro» de la interfaz.
-func (r *Runner) LiveGuideAnswer(done bool, note string) error {
-	l := r.liveSession()
-	if l == nil {
-		return errors.New("no hay sesión en vivo")
-	}
-	l.mu.Lock()
-	ch := l.guideAnswers
-	waiting := l.guide != nil
-	l.mu.Unlock()
-	if !waiting || ch == nil {
-		return errors.New("no hay ningún paso de la guía esperando")
-	}
-	select {
-	case ch <- guideAnswer{done: done, note: strings.TrimSpace(note)}:
-	default:
-	}
-	return nil
 }
 
 var secretName = regexp.MustCompile(`(?i)llave|key|secret|token|contrase|password|clave|pin\b|cvv`)

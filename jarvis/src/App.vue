@@ -303,22 +303,12 @@ fetch('/api/runs').then((r) => (r.ok ? r.json() : [])).then((v) => { if (!runs.v
 
 
 // ── Claude trabajando ──
-const askReply = ref('')
-const askError = ref('')
-async function answerAsk(text) {
-  askError.value = ''
-  try { await api('/api/ask/answer', { method: 'POST', body: JSON.stringify({ text }) }); askReply.value = '' } catch (e) { askError.value = e.message }
-}
-async function stopAsk() { try { await api('/api/ask/stop', { method: 'POST' }) } catch (e) { askError.value = e.message } }
 const KW_CLASS = { LISTO: 'kw-ok', 'NO PUDE': 'kw-bad', NECESITO: 'kw-ask', CONFIRMAR: 'kw-ask' }
 const plainText = (t) => (t || '').replace(/(\*\*|__)(.+?)\1/g, '$2')
 const keywordOf = (t) => ['LISTO', 'NO PUDE', 'NECESITO', 'CONFIRMAR'].find((k) => (t || '').replace(/^[\s*_#>`]+/, '').toUpperCase().startsWith(k)) || ''
 const stripKeyword = (t) => plainText(t).replace(/^\s*[*_#>`]*\s*(LISTO|NO PUDE|NECESITO|CONFIRMAR)\s*:?[*_]*\s*/i, '')
-const askKeyword = computed(() => [...askEvents.value].reverse().find((e) => e.k === 'ask')?.t || '')
-const askQuestion = computed(() => (askState.value.waiting ? stripKeyword([...askEvents.value].reverse().find((e) => e.k === 'result')?.t) : ''))
 const askFlow = computed(() => askEvents.value.find((e) => e.k === 'flow')?.t || '')
 const timeline = computed(() => askEvents.value.filter((e) => !['out', 'ask', 'report', 'flow', 'site'].includes(e.k)))
-function guideText(cmd) { return cmd.match(/^jarvis point\s+(?:\S+|'[^']*')\s+'(.*)'\s*$/)?.[1] || '' }
 const agentShown = computed(() => askState.value.running || askEvents.value.length > 0)
 // El sidebar derecho: la información del flujo abierto, o Claude trabajando (con pestañas si hay las dos).
 const flowOpen = computed(() => view.value.kind === 'flow' && !!flowData.value)
@@ -462,12 +452,6 @@ async function openURL(raw) {
 async function openApp(a) {
   liveError.value = ''
   try { await api(`/api/live/start?url=${encodeURIComponent(a.url)}${await profileParam()}`, { method: 'POST' }); go({ kind: 'live' }) } catch (e) { liveError.value = e.message }
-}
-// La guía de Claude (modo enseñame): «Hecho» / «No lo encuentro».
-const guideNote = ref('')
-const guideStuck = ref(false)
-async function answerGuide(done) {
-  try { await api('/api/live/guide/answer', { method: 'POST', body: JSON.stringify({ done, note: done ? '' : guideNote.value }) }); guideNote.value = ''; guideStuck.value = false } catch (e) { liveError.value = e.message }
 }
 // La reproducción de un flujo.
 async function replayAnswer(choice) { try { await api('/api/live/replay/answer', { method: 'POST', body: JSON.stringify({ choice }) }) } catch (e) { liveError.value = e.message } }
@@ -1101,18 +1085,6 @@ const status = computed(() => {
                 <button type="button" class="region-action" title="Cerrar" aria-label="Cerrar" @click="replayHidden = replay.report"><span class="ui-icon" data-icon="close" aria-hidden="true"></span></button>
               </template>
             </div>
-            <!-- El paso que marca Claude en modo enseñame: va AFUERA de la página, para no tapar lo que hay que tocar. -->
-            <div v-else-if="guide" class="guide-bar">
-              <span class="bar-what">👉 {{ guide.instruction }}</span>
-              <template v-if="!guideStuck">
-                <button type="button" class="btn btn-sm" @click="answerGuide(true)">Hecho</button>
-                <button type="button" class="btn btn-ghost btn-sm" @click="guideStuck = true">No lo encuentro</button>
-              </template>
-              <form v-else class="bar-form" @submit.prevent="answerGuide(false)">
-                <input v-model="guideNote" class="input input-sm" placeholder="Qué ves (opcional)" aria-label="Qué ves" />
-                <button type="submit" class="btn btn-sm">Avisar</button>
-              </form>
-            </div>
             <div class="live-stage" :class="{ phone: isMobile }" :style="liveFit">
               <canvas ref="liveCanvas" class="live-canvas" tabindex="0" aria-label="La página en vivo: hacé clic y escribí como en un navegador"
                 @click="onCanvasClick" @wheel.prevent="onCanvasWheel" @keydown="onCanvasKey" @paste="onCanvasPaste"></canvas>
@@ -1202,7 +1174,7 @@ const status = computed(() => {
           <div class="alert-desc">
             <p>Al repetir el flujo, un elemento ya no estaba y Jarvis siguió con uno parecido. El flujo no cambió: aplicalo si es el correcto.</p>
             <ul class="repair-list">
-              <li v-for="r in flowRepairs" :key="r.step">Paso {{ r.step + 1 }}: «{{ r.old }}» por <strong>«{{ r.new }}»</strong> · parecido {{ Math.round(r.score * 100) }} %<template v-if="r.run"> · <a :href="`#/corrida/${r.run}`">ver la repetición</a></template></li>
+              <li v-for="r in flowRepairs" :key="r.step">Paso {{ r.step + 1 }}: «{{ r.old }}» por <strong>«{{ r.new }}»</strong> · parecido {{ Math.round(r.score * 100) }} %<template v-if="r.run && r.run === flowVideo?.run?.id"> · es la repetición del video</template></li>
             </ul>
             <div class="flow-actions">
               <button type="button" class="btn btn-outline btn-sm" title="Los pasos usan los elementos nuevos desde la próxima repetición" @click="resolveRepairs('apply')">Aplicar</button>
@@ -1245,18 +1217,16 @@ const status = computed(() => {
       <template v-else>
       <div class="region-head">
         <span>Claude</span>
-        <span v-if="askState.running" class="badge badge-xs" :class="askState.waiting ? 'kw-ask' : 'kw-none'">{{ askState.waiting ? 'espera tu respuesta' : askState.external ? 'desde la conversación' : 'trabajando…' }}</span>
+        <span v-if="askState.running" class="badge badge-xs kw-none">trabajando</span>
         <span v-if="askState.running && askState.keep" class="badge badge-xs kw-none" :title="KEEP_SAYS[askState.keep]">{{ KEEP_LABEL[askState.keep] }}</span>
         <div class="region-actions">
-          <button v-if="askState.running" type="button" class="region-action" title="Frenar" aria-label="Frenar" @click="stopAsk"><span class="ui-icon" data-icon="stop" aria-hidden="true"></span></button>
-          <button v-else type="button" class="region-action" title="Limpiar" aria-label="Limpiar" @click="askEvents = []"><span class="ui-icon" data-icon="close" aria-hidden="true"></span></button>
+          <button v-if="!askState.running" type="button" class="region-action" title="Limpiar" aria-label="Limpiar" @click="askEvents = []"><span class="ui-icon" data-icon="close" aria-hidden="true"></span></button>
         </div>
       </div>
       <div class="region-body agent">
         <p class="agent-goal">{{ askState.meta }}</p>
         <template v-for="e in timeline" :key="e.n">
           <p v-if="e.k === 'think'" class="ev-think">{{ plainText(e.t) }}</p>
-          <p v-else-if="e.k === 'act' && guideText(e.t)" class="ev-guide">👉 {{ guideText(e.t) }}</p>
           <code v-else-if="e.k === 'act'" class="ev-act">{{ e.t }}</code>
           <p v-else-if="e.k === 'look'" class="ev-note">mira la pantalla</p>
           <code v-else-if="e.k === 'fail' || e.k === 'err'" class="ev-fail">✗ {{ e.t }}</code>
@@ -1264,27 +1234,8 @@ const status = computed(() => {
             <span class="badge badge-xs kw" :class="KW_CLASS[keywordOf(e.t)] || 'kw-none'">{{ keywordOf(e.t) || '¿?' }}</span>
             <div class="ev-result-text">{{ stripKeyword(e.t) }}</div>
           </div>
-          <p v-else-if="e.k === 'answer'" class="ev-answer">› {{ e.t }}</p>
           <p v-else class="ev-note">{{ e.t }}</p>
         </template>
-        <div v-if="askState.waiting" class="alert alert-warn ask-card" role="status">
-          <span class="alert-icon ui-icon" data-icon="help" aria-hidden="true"></span>
-          <div class="alert-title">{{ askKeyword === 'CONFIRMAR' ? 'Te pide confirmar' : 'Te pregunta' }}</div>
-          <div class="alert-desc">
-          <div class="ev-result-text">{{ askQuestion }}</div>
-          <div v-if="askKeyword === 'CONFIRMAR'" class="bar-form">
-            <button type="button" class="btn btn-destructive btn-sm" @click="answerAsk('sí')">Sí, hacelo</button>
-            <button type="button" class="btn btn-outline btn-sm" @click="answerAsk('no')">No</button>
-          </div>
-          <form class="bar-form" @submit.prevent="askReply.trim() && answerAsk(askReply)">
-            <input v-model="askReply" class="input input-sm" :placeholder="askKeyword === 'CONFIRMAR' ? 'u otra respuesta…' : 'tu respuesta…'" aria-label="Tu respuesta" />
-            <button type="submit" class="btn btn-outline btn-sm" :disabled="!askReply.trim()">Enviar</button>
-          </form>
-          <button type="button" class="btn btn-ghost btn-sm" @click="answerAsk('')">Terminar sin contestar</button>
-          </div>
-        </div>
-        <p v-if="askError" class="err">{{ askError }}</p>
-        <p v-if="!askState.running && askState.exit" class="err">El proceso terminó: {{ askState.exit }}</p>
         <div v-if="!askState.running && askFlow" class="agent-done">
           <button v-if="askFlow" type="button" class="btn btn-sm" @click="go({ kind: 'flow', app: askFlow.split('/')[0], id: askFlow.split('/')[1] })">Abrir el flujo</button>
         </div>
@@ -1627,16 +1578,13 @@ code { font-family: var(--font-mono); font-size: var(--text-sm) }
 .agent p { margin: 0 }
 .agent-goal { font-weight: 600 }
 .ev-think { line-height: 1.5; white-space: pre-wrap }
-.ev-guide { font-weight: 600; line-height: 1.45 }
 .ev-act, .ev-fail { font-family: var(--font-mono); font-size: var(--text-sm); overflow-wrap: anywhere; color: var(--fg-2) }
 .ev-act::before { content: '→ '; color: var(--fg-3) }
 .ev-fail { color: var(--status-bad) }
 .ev-note { color: var(--fg-3); font-size: var(--text-sm) }
-.ev-answer { color: var(--fg-2) }
 .ev-result { display: flex; flex-direction: column; gap: var(--space-1); padding: var(--space-2) var(--space-3); border-left: 2px solid var(--border); background: var(--hover) }
 .ev-result .kw { align-self: flex-start }
 .ev-result-text { white-space: pre-wrap; line-height: 1.5 }
-.ask-card .alert-desc { gap: var(--space-2); color: var(--foreground) }
 .agent-done { display: flex; flex-wrap: wrap; gap: var(--space-2) }
 .script { margin: 0; padding: var(--space-2) var(--gutter); font-family: var(--font-mono); font-size: var(--text-sm); white-space: pre-wrap }
 </style>

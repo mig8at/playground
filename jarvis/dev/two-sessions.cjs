@@ -1,8 +1,8 @@
 // Escenario de Jarvis: dos sesiones en Chrome a la vez, el grupo «Jarvis», traer al frente la pestaña donde actúa
-// Claude, cerrar una a mano (termina su sesión) y soltar el depurador al final. Deja una foto de la pestaña Jarvis.
+// Claude, cerrar una a mano (termina su sesión) y soltar el depurador al final.
 // Necesita `make jarvis` arriba y nada más conectado como Jarvis.
 //
-//   node jarvis/dev/two-sessions.cjs [carpeta para la foto]
+//   node jarvis/dev/two-sessions.cjs
 const os = require('os'), fs = require('fs'), path = require('path')
 const { execFile } = require('child_process')
 const cache = path.join(os.homedir(), 'Library/Caches/ms-playwright-go')
@@ -33,8 +33,8 @@ const first = (s) => s.split('\n').find((l) => /^[✓✗]|ERROR|sesión abierta|
   const mine = await ctx.newPage(); await mine.goto('http://localhost:5202/') // una pestaña de la persona, sin compartir
   console.log('A:', first(await nav({}, 'empezar', '--chrome', '--url', 'http://127.0.0.1:5207/?restaurar', 'A: tareas')))
   const tabsA = await api('/api/tabs'); const A = tabsA.find((t) => t.device === 'chrome' && t.url.includes(':5207'))
-  console.log('B:', first(await nav({}, 'empezar', '--chrome', '--url', 'http://127.0.0.1:5206/?restaurar', 'B: panel andino')))
-  const tabs = await api('/api/tabs'); const B = tabs.find((t) => t.device === 'chrome' && t.url.includes(':5206'))
+  console.log('B:', first(await nav({}, 'empezar', '--chrome', '--url', 'http://127.0.0.1:5220/?reset', 'B: inventario')))
+  const tabs = await api('/api/tabs'); const B = tabs.find((t) => t.device === 'chrome' && t.url.includes(':5220'))
   console.log('sesiones en chrome:', tabs.filter((t) => t.device === 'chrome').map((t) => `${t.id}→chrome ${t.chromeTab} (${t.meta || t.url})`).join(' · '))
 
   const groups = await sw.evaluate(async () => (await chrome.tabGroups.query({})).map((g) => `${g.title}/${g.color}`))
@@ -45,15 +45,6 @@ const first = (s) => s.split('\n').find((l) => /^[✓✗]|ERROR|sesión abierta|
   console.log('A actúa:', first(await nav({ JARVIS_SESION: A.id }, 'check', '3')), '· activa', await active(), 'esperada', A.chromeTab)
   console.log('B actúa:', first(await nav({ JARVIS_SESION: B.id }, 'look')).slice(0, 40), '· activa', await active(), 'esperada', B.chromeTab)
   console.log('A actúa:', first(await nav({ JARVIS_SESION: A.id }, 'uncheck', '3')), '· activa', await active(), 'esperada', A.chromeTab)
-
-  // La pestaña Jarvis con las dos sesiones.
-  const id = new URL(sw.url()).host
-  const control = await ctx.newPage()
-  await control.setViewportSize({ width: 1200, height: 900 })
-  await control.goto(`chrome-extension://${id}/control.html`)
-  await control.waitForTimeout(3000)
-  await control.screenshot({ path: path.join(process.argv[2] || os.tmpdir(), 'jarvis-control.png'), fullPage: true })
-  console.log('foto de la pestaña Jarvis:', path.join(process.argv[2] || os.tmpdir(), 'jarvis-control.png'))
 
   // La persona cierra a mano la pestaña de B.
   await sw.evaluate((id) => chrome.tabs.remove(id), B.chromeTab)

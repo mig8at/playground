@@ -14,7 +14,7 @@ package main
  *   - background: medido que anda detrás (`focus check`) o puesto a mano;
  *   - sin perfil: de fondo, hasta que algo diga lo contrario.
  * `follow` (focus follow on) vuelve a lo de antes: cada comando trae su pestaña, para mirar a Claude trabajar.
- * Lo que necesita a la persona (`point`, el modo guía) va siempre al frente. */
+ * Lo que necesita a la persona (un paso de una repetición) va siempre al frente. */
 
 import (
 	"encoding/json"
@@ -181,15 +181,15 @@ func (s *FocusStore) View() FocusView {
 
 // ── la sesión ──
 
-// focusChrome decide, para un comando de Claude, si la pestaña de la sesión va al frente: con `force` (lo que
-// necesita a la persona), con «seguir» prendido o si el sitio es `front`. Si no, la deja donde esté y anota que la
+// focusChrome decide, para un comando de Claude, si la pestaña de la sesión va al frente: con «seguir» prendido o si
+// el sitio es `front`. Si no, la deja donde esté y anota que la
 // acción corre de fondo (para aprender si falla).
-func (r *Runner) focusChrome(force bool) {
+func (r *Runner) focusChrome() {
 	l := r.liveSession()
 	if l == nil || l.device != deviceChrome {
 		return
 	}
-	front := force || focusStore.WantsFront(focusHost(l.page.URL()))
+	front := focusStore.WantsFront(focusHost(l.page.URL()))
 	l.mu.Lock()
 	l.background = !front
 	tab := l.chromeTab
@@ -197,8 +197,7 @@ func (r *Runner) focusChrome(force bool) {
 	if !front {
 		return
 	}
-	if force || tab == 0 {
-		// Lo que necesita a la persona (el modo guía) se le trae aunque esté mirando otra: ahí le toca actuar.
+	if tab == 0 {
 		_ = l.page.BringToFront()
 		return
 	}

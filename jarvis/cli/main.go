@@ -16,8 +16,6 @@
 //	bin/jarvis value <n> [esperado]           el valor de un campo; con esperado, queda como toHaveValue
 //	bin/jarvis download <n|texto|url>         baja lo que apunta un enlace (un export, un reporte) a .data/descargas
 //	bin/jarvis read [--from N|--search t]     el texto de la pantalla, legible: los textos de ayuda de una configuración
-//	bin/jarvis point <n> '<instrucción>'      modo guía: marca el elemento en la página en vivo y espera a que la
-//	                                             persona lo haga (guide.go del servidor)
 //	bin/jarvis changes                        lo que cambió en cada campo desde el último guardar (antes → después)
 //	bin/jarvis chrome                         ¿está conectada la extensión de Chrome? ¿qué pestañas compartió la persona?
 //	bin/jarvis start [--url U] '<meta>'       abre una sesión de Claude desde la conversación: el panel de la interfaz
@@ -28,7 +26,6 @@
 //	bin/jarvis steps | script | reset         los pasos hechos, como script de Playwright, o de cero
 //	bin/jarvis report [meta]                  el paso a paso con una foto por paso (md, html y script)
 //	bin/jarvis close                          cierra la sesión en vivo
-//	bin/jarvis ask [--url URL] "<meta>"       Claude maneja la sesión en vivo hasta cumplir la meta (ask.go)
 //
 // Después de cada acción muestra la página como quedó. Los números valen para el ÚLTIMO `look`: si la página
 // cambió entre medio, la acción se niega en vez de tocar otro elemento.
@@ -53,8 +50,6 @@ import (
 	"strings"
 	"syscall"
 	"time"
-
-	"creditop/my-tools/jarvis/irreversible"
 )
 
 var api = envOr("JARVIS_API", "http://127.0.0.1:5203")
@@ -137,8 +132,8 @@ func main() {
 		unknownCommand(cmd)
 	}
 	// En una sesión de Claude desde la conversación, cada comando aparece en el panel de la interfaz (si no hay
-	// sesión abierta, el servidor lo ignora). Dentro de ask no: sus eventos ya van por su propio canal.
-	inSession := cmd != "ask" && cmd != "start" && cmd != "chrome" && cmd != "think" && cmd != "finish" && cmd != "docs" && cmd != "recipe" && cmd != "recordings" && cmd != "levels" && os.Getenv("JARVIS_ASK") == "" && os.Getenv("JARVIS_EVENTS") == ""
+	// sesión abierta, el servidor lo ignora).
+	inSession := cmd != "start" && cmd != "chrome" && cmd != "think" && cmd != "finish" && cmd != "docs" && cmd != "recipe" && cmd != "recordings" && cmd != "levels"
 	if inSession {
 		panelEvent("act", "jarvis "+shellLine(os.Args[1:]))
 	}
@@ -186,8 +181,6 @@ func main() {
 		err = finish(args)
 	case "project", "projects":
 		err = projectCmd(args)
-	case "ask":
-		err = ask(args)
 	case "open":
 		err = open(args)
 	case "device":
@@ -211,8 +204,6 @@ func main() {
 		err = act(cmd, args, false)
 	case "fill", "select", "press", "upload", "drag":
 		err = act(cmd, args, true)
-	case "point":
-		err = point(args)
 	case "changes":
 		err = changes()
 	case "dialog":
@@ -233,14 +224,8 @@ func main() {
 		if len(args) < 1 {
 			usage()
 		}
-		if err = guideRefuses("goto"); err != nil {
-			break
-		}
 		err = nav("goto", args[0])
 	case "back", "forward", "reload":
-		if err = guideRefuses(cmd); err != nil {
-			break
-		}
 		err = nav(cmd, "")
 	case "text":
 		err = text(args)
@@ -307,7 +292,7 @@ func help(w io.Writer) {
   press <n> <tecla> · upload <n> <archivo> · drag <n> <destino> · dialog accept|dismiss
   (<n> es el número del último look, o un texto visible entre comillas: click "Revisar el informe")
   scroll [n] · goto <url> · back · reload · text [buscar] · wait <texto> [s] · value <n> [esperado] · download <n|texto|url> · read [--from N | --search texto] · shot [--full] <archivo.png>
-  point <n> '<instrucción>' (modo guía: marca y espera a la persona) · changes (lo que cambió en cada campo)
+  changes (lo que cambió en cada campo)
   docs [<herramienta> [apis|screens|cases|overview]] [--json]   lo que Jarvis sabe de cada herramienta (sin servidor)
   recipe <herramienta> <receta> [args]   corre una receta (bin/jarvis docs <herramienta> las lista)
   chrome   tus perfiles de Chrome: los conectados (cuenta, nombre, cuál es el activo: el de la ventana con el foco), los que
@@ -345,7 +330,7 @@ func help(w io.Writer) {
                         (las que quedaron sin sesión tras un reinicio). Sin --apply sólo muestra; el barrido de
                         fondo cierra lo mismo solo (las terminadas a los 3 min, las olvidadas a los 10)
   focus [check | set <sitio> front|background|auto | follow on|off]   Claude trabaja de fondo (no te trae la pestaña)
-                        salvo en los sitios «al frente» y en el modo guía; check mide el de la sesión con la
+                        salvo en los sitios «al frente»; check mide el de la sesión con la
                         pestaña detrás; follow on vuelve a traerla en cada comando
   groups [close G [--force] | move N G | color G C]   los grupos y sus sesiones; cerrar uno entero, pasar una
                         sesión a otro (G = - la devuelve a «Jarvis»), cambiarle el color (`+strings.Join(groupColors, ", ")+`)
@@ -361,14 +346,13 @@ func help(w io.Writer) {
                         bien armado se borran los cuadros JPEG de esa grabación (--keep-frames los deja)
   recordings [prune-frames [--apply]]   las grabaciones en .data/recordings con lo que pesan; prune-frames dice
                         cuánto se libera borrando los cuadros de las que ya tienen su mp4 (sin --apply no borra nada)
-  steps · script · report [meta] · reset
-  ask [--url URL] [--steps 40] [--answer R] [--guide] "<meta>"   Claude maneja la sesión hasta cumplir la meta`)
+  steps · script · report [meta] · reset`)
 }
 
 // commands son los comandos que entiende main (los de antes, en castellano, se traducen al entrar: legacy.go). Sólo
 // sirve para sugerir uno cuando se escribe mal: el switch de main es el que manda.
-var commands = []string{"start", "chrome", "docs", "recipe", "tabs", "groups", "levels", "focus", "cleanup", "attention", "console", "network", "batch", "flows", "think", "finish", "project", "ask", "open", "device", "ua", "look",
-	"click", "dblclick", "hover", "check", "uncheck", "fill", "select", "press", "upload", "drag", "point", "changes", "dialog",
+var commands = []string{"start", "chrome", "docs", "recipe", "tabs", "groups", "levels", "focus", "cleanup", "attention", "console", "network", "batch", "flows", "think", "finish", "project", "open", "device", "ua", "look",
+	"click", "dblclick", "hover", "check", "uncheck", "fill", "select", "press", "upload", "drag", "changes", "dialog",
 	"scroll", "goto", "back", "forward", "reload", "text", "wait", "value", "download", "read", "shot", "record", "recordings", "steps", "script", "report",
 	"reset", "close", "help"}
 
@@ -836,22 +820,6 @@ func act(action string, args []string, needsValue bool) error {
 	if strings.TrimSpace(args[0]) == "" {
 		return errors.New("falta el elemento: un número del último look o su texto")
 	}
-	if action != "hover" {
-		if err := guideRefuses(action); err != nil {
-			return err
-		}
-	}
-	name := args[0]
-	if n, err := strconv.Atoi(args[0]); err == nil && n >= 1 {
-		name = lastName(n - 1)
-	}
-	guardValue := ""
-	if needsValue {
-		guardValue = strings.Join(args[1:], " ")
-	}
-	if err := saveGuard(action, name, guardValue); err != nil {
-		return err
-	}
 	body := map[string]any{"action": action, "version": lastVersion()}
 	// El objetivo es el número de un elemento del último look o, si no es un número, su texto visible.
 	if n, err := strconv.Atoi(args[0]); err == nil && n >= 1 {
@@ -1234,8 +1202,20 @@ func writeReportInfo(info map[string]any) (string, error) {
 	return out.URL, nil
 }
 
-// lastRunID es la corrida que dejó el último reporte (ask la guarda como flujo).
+// lastRunID es la corrida que dejó el último reporte (finish la guarda como flujo).
 var lastRunID string
+
+// keyword saca la palabra con que empieza la respuesta final, aunque venga con adornos de Markdown
+// («**CONFIRMAR:**», «> LISTO:», «# NO PUDE»).
+func keyword(text string) string {
+	head := strings.ToUpper(strings.TrimLeft(strings.TrimSpace(text), "*_#>` \t"))
+	for _, k := range []string{"LISTO", "NO PUDE", "NECESITO", "CONFIRMAR"} {
+		if strings.HasPrefix(head, k) {
+			return k
+		}
+	}
+	return "?"
+}
 
 func script() error {
 	var s string
@@ -1253,73 +1233,7 @@ func trim(s string, n int) string {
 	return s
 }
 
-// ── modo guía y cambios ──
-
-// guideRefuses: con JARVIS_GUIDE=1 (ask --guia) Claude no toca la página: la persona lo hace y él marca con
-// point. Mirar, leer, bajar y pasar el mouse sí.
-func guideRefuses(action string) error {
-	if os.Getenv("JARVIS_GUIDE") != "1" {
-		return nil
-	}
-	return fmt.Errorf("modo guía: no hacés %s vos. Marcá el elemento con `point <n> '<qué tiene que hacer>'` y esperá a que la persona lo haga", action)
-}
-
-// approvalFile lo escribe ask cuando la persona contesta que sí a un CONFIRMAR, y lo borra al terminar esa vuelta.
-func approvalFile() string { return filepath.Join(must(os.UserCacheDir()), "jarvis", "aprobado") }
-
-// saveGuard frena, cuando la maneja Claude (ask), un paso IRREVERSIBLE en un sitio real sin un sí de la persona en
-// esta vuelta: un clic que borra, apaga, paga, envía o publica, elegir «production» o «master», desmarcar «Activo». Lo
-// decide el CLI, no el modelo, con el criterio único de jarvis/irreversible (el mismo de la repetición del servidor).
-// Guardar o aplicar NO frena acá: con Claude, «guardar y activar van solos» (Miguel, 2026-11-05); sí en una repetición
-// automática, donde nadie está mirando lo que se guarda.
-func saveGuard(action, name, value string) error {
-	if os.Getenv("JARVIS_ASK") != "1" || irreversible.Step(action, name, value) != irreversible.Irreversible {
-		return nil
-	}
-	var st liveState
-	if err := call(http.MethodGet, "/api/live/state", nil, &st); err != nil || isPractice(st.URL) {
-		return err
-	}
-	if _, err := os.Stat(approvalFile()); err == nil {
-		return nil
-	}
-	return fmt.Errorf("%s: es irreversible en un sitio real y la persona todavía no dijo que sí. Terminá con CONFIRMAR, diciendo qué se va a borrar, apagar, pagar, enviar o pasar a producción", irreversible.Why(action, name, value))
-}
-
-func point(args []string) error {
-	if len(args) < 2 {
-		usage()
-	}
-	if strings.TrimSpace(args[0]) == "" {
-		return errors.New("falta el elemento: un número del último look o su texto")
-	}
-	body := map[string]any{"version": lastVersion(), "instruction": strings.Join(args[1:], " ")}
-	if n, err := strconv.Atoi(args[0]); err == nil && n >= 1 {
-		body["control"] = n - 1
-		body["name"] = lastName(n - 1)
-	} else {
-		body["text"] = args[0]
-	}
-	fmt.Println("esperando a la persona (hasta 100 s)…")
-	var res struct {
-		Done bool
-		How  string
-		Code string
-	}
-	if err := call(http.MethodPost, "/api/live/guide", body, &res); err != nil {
-		return err
-	}
-	if !res.Done {
-		fmt.Printf("✗ %s\n\n", res.How)
-	} else {
-		fmt.Printf("✓ %s", res.How)
-		if res.Code != "" {
-			fmt.Printf(" · %s", res.Code)
-		}
-		fmt.Print("\n\n")
-	}
-	return look(true)
-}
+// ── cambios ──
 
 func changes() error {
 	var list []struct{ Field, Before, After string }
@@ -1551,7 +1465,7 @@ func listTabs() ([]tabInfo, error) {
 }
 
 // pinTab fija la pestaña de este comando (la última, si no se dijo) y la deja en el entorno: lo que lance después
-// (el Claude de ask y sus comandos) le habla a ESA, aunque mientras tanto se abran otras.
+// le habla a ESA, aunque mientras tanto se abran otras.
 func pinTab() {
 	if tabID == "" {
 		tabs, _ := listTabs()

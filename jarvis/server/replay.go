@@ -8,7 +8,8 @@ package main
  *	auto    la herramienta hace todo y frena en lo que pesa (jarvis/irreversible: borrar, apagar, pagar, enviar,
  *	        publicar, elegir «production» o «master» y, fuera de las apps de práctica, guardar o aplicar: un sí
  *	        explícito), en una llave (la escribe la persona) o si un elemento ya no está (el panel cambió)
- *	teach   «enseñame»: cada paso lo hace la persona, con la instrucción y el elemento marcados
+ *
+ * Hubo un tercero, `teach` («enseñame»: todo lo hacía la persona); se sacó el 2026-12-13 porque no se usaba.
  *
  * Un flujo marcado `"production": true` (el admin de una tienda de verdad, como VTEX en master) no arranca en auto sin
  * `confirmProduction` (`bin/jarvis batch … --confirm-production`), y aun así cada paso que cambia algo espera el sí.
@@ -74,7 +75,7 @@ type Replay struct {
 	Index   int      `json:"index"` // el paso que se está repitiendo (de 0)
 	Total   int      `json:"total"`
 	Status  string   `json:"status"` // waiting (elige la persona) · doing · person (la persona lo está haciendo) · done · stopped
-	Mode    string   `json:"mode"`   // fill (llena los campos sola; los botones los toca la persona) · auto (todo salvo lo destructivo) · teach (todo la persona)
+	Mode    string   `json:"mode"`   // fill (llena los campos sola; los botones los toca la persona) · auto (todo salvo lo destructivo)
 	Auto    bool     `json:"auto"`   // seguir solo hasta el próximo paso destructivo, que pide una llave o no se encuentra
 	Choices []string `json:"choices,omitempty"`
 	Danger  bool     `json:"danger,omitempty"` // el paso pesa (jarvis/irreversible, o cambia algo en un flujo de producción): «hacelo» es un sí explícito
@@ -199,7 +200,10 @@ func errProduction(goal string) error {
 // startReplay abre (o reusa) la sesión en vivo en el sitio y el dispositivo de la guía, y la recorre.
 func (r *Runner) startReplay(src replaySource, steps []Step, mode string, confirmProduction bool) error {
 	meta := struct{ Goal, Start, Device string }{src.goal, src.start, src.device}
-	if mode != "teach" && mode != "fill" {
+	if mode == "teach" { // se sacó: mejor decirlo que repetir en automático lo que alguien pidió hacer a mano
+		return errors.New("el modo teach se sacó (2026-12-13): para hacer vos los botones, --mode fill")
+	}
+	if mode != "fill" {
 		mode = "auto"
 	}
 	// Antes de abrir nada: un flujo de producción en automático pide el sí explícito para arrancar.
@@ -237,7 +241,7 @@ func (r *Runner) startReplay(src replaySource, steps []Step, mode string, confir
 		return err
 	}
 	r.LiveClearSteps() // la repetición es una corrida nueva (con la ida a la entrada como primer paso, si no la tiene)
-	rp := &Replay{Run: src.run, Goal: meta.Goal, Total: len(steps), Status: "doing", Mode: mode, Auto: mode != "teach", Production: src.production, practice: src.practice, answers: make(chan string, 1)}
+	rp := &Replay{Run: src.run, Goal: meta.Goal, Total: len(steps), Status: "doing", Mode: mode, Auto: true, Production: src.production, practice: src.practice, answers: make(chan string, 1)}
 	if src.flowID != "" {
 		rp.Flow = src.flowApp + "/" + src.flowID
 	}
@@ -417,7 +421,7 @@ func (r *Runner) replayStep(l *live, rp *Replay, st Step, set func(func())) (str
 	}
 	danger, why := stepDanger(rp, st)
 	// En autorrelleno, un botón o un enlace lo toca la persona: decide ella cada acción.
-	byPerson := rp.Mode == "teach" || st.Pause || (rp.Mode == "fill" && (st.Action == "click" || st.Action == "dblclick" || st.Action == "press"))
+	byPerson := st.Pause || (rp.Mode == "fill" && (st.Action == "click" || st.Action == "dblclick" || st.Action == "press"))
 	// Un campo sin valor en el flujo (raro: el JSON casi siempre lo trae) lo llena la persona.
 	if (st.Action == "fill" || st.Action == "select") && st.Value == "" {
 		byPerson = true

@@ -4,7 +4,7 @@ package main
  * Chrome tiene el foco. Sirve para dos cosas:
  *   - no robarle la vista: cuando una sesión tiene que ir al frente (un sitio «front») y la persona está mirando otra
  *     pestaña de ESA ventana, la sesión se muda a la ventana aparte y se activa ahí (`chrome.tabs.surface`), en vez de
- *     cambiarle la pestaña. Lo que la necesita a ella (el modo guía) sí se le trae: ahí le toca actuar;
+ *     cambiarle la pestaña. Lo que la necesita a ella (un paso de una repetición) sí se le trae: ahí le toca actuar;
  *   - mostrarlo: `tabs`, `chrome` y la vista «Todas» marcan la sesión que está mirando. */
 
 import (

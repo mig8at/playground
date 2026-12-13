@@ -44,20 +44,10 @@ async function setLists(next) {
   Object.assign(lists, next)
   await chrome.storage.local.set({ shared: lists.shared, opened: lists.opened, groupTitles: lists.groupTitles })
   notifyShared()
-  broadcastStatus()
 }
 
 function notifyShared() {
   send({ method: 'tabs.shared', params: [allowedIds()] })
-}
-
-async function share(tabId) {
-  await setLists({ shared: [...new Set([...lists.shared, tabId])] })
-}
-
-async function unshare(tabId) {
-  await setLists({ shared: lists.shared.filter((id) => id !== tabId), opened: lists.opened.filter((id) => id !== tabId) })
-  try { await chrome.debugger.detach({ tabId }) } catch { /* no estaba enganchada */ }
 }
 
 // ── la conexión ──
@@ -103,7 +93,6 @@ async function connect() {
   if (ws && (ws.readyState === WebSocket.OPEN || ws.readyState === WebSocket.CONNECTING)) return
   clearTimeout(retry)
   status = 'conectando'
-  broadcastStatus()
   probing = true
   try {
     await fetch(PROBE, { cache: 'no-store', signal: AbortSignal.timeout(2000) })
@@ -111,7 +100,6 @@ async function connect() {
     profile = await profileInfo().catch(() => ({ email: '', id: '' }))
   } catch {
     status = 'desconectado'
-    broadcastStatus()
     scheduleRetry()
     return
   } finally {
@@ -122,7 +110,6 @@ async function connect() {
     ws = new WebSocket(SERVER + '?' + new URLSearchParams({ profile: profile.id, email: profile.email }))
   } catch {
     status = 'desconectado'
-    broadcastStatus()
     scheduleRetry()
     return
   }
@@ -142,13 +129,11 @@ async function connect() {
     notifyView()
     clearInterval(heartbeat)
     heartbeat = setInterval(() => send({ method: 'extension.ping', params: [] }), 20000)
-    broadcastStatus()
   }
   ws.onclose = () => {
     status = 'desconectado'
     clearInterval(heartbeat)
     ws = null
-    broadcastStatus()
     scheduleRetry()
   }
   ws.onerror = () => { /* onclose reintenta */ }
@@ -257,17 +242,14 @@ async function handle(method, params) {
     }
     case 'chrome.tabs.sendBehind': {
       // Deja la pestaña detrás de verdad, para medir si el sitio anda de fondo (bin/jarvis focus check): al frente
-      // de su ventana va la pestaña Jarvis de esa ventana; si no hay, otra cualquiera de la ventana; si es la única,
-      // se abre la pestaña Jarvis ahí. No se toca el contenido de ninguna.
+      // de su ventana va otra pestaña cualquiera de esa ventana; si es la única, una pestaña nueva en blanco. No se
+      // toca el contenido de ninguna. (Hasta la 0.2.20 iba al frente la «pestaña Jarvis», control.html, que se sacó.)
       const [tabId] = params
       guard(tabId)
       const tab = await chrome.tabs.get(tabId)
-      const url = chrome.runtime.getURL('control.html')
-      const [control] = await chrome.tabs.query({ url, windowId: tab.windowId })
       const others = (await chrome.tabs.query({ windowId: tab.windowId })).filter((t) => t.id !== tabId)
-      const target = control || others[0]
-      if (target) await chrome.tabs.update(target.id, { active: true })
-      else await chrome.tabs.create({ url, windowId: tab.windowId, pinned: true, index: 0, active: true })
+      if (others[0]) await chrome.tabs.update(others[0].id, { active: true })
+      else await chrome.tabs.create({ windowId: tab.windowId, active: true })
       return { active: (await chrome.tabs.get(tabId)).active }
     }
     case 'attention.set': {
@@ -460,29 +442,8 @@ chrome.tabs.onRemoved.addListener((tabId) => {
   setLists({ shared: lists.shared.filter((id) => id !== tabId), opened: lists.opened.filter((id) => id !== tabId) })
 })
 
-// ── la pestaña Jarvis (control.html) ──
-
-async function statusPayload() {
-  await loaded
-  return { type: 'status', status, shared: lists.shared, opened: lists.opened }
-}
-
-async function broadcastStatus() {
-  chrome.runtime.sendMessage(await statusPayload()).catch(() => { /* la pestaña Jarvis está cerrada */ })
-}
-
-chrome.runtime.onMessage.addListener((msg, _sender, reply) => {
-  ;(async () => {
-    if (msg.type === 'share') await share(msg.tabId)
-    if (msg.type === 'unshare') await unshare(msg.tabId)
-    if (msg.type === 'reconnect') connect()
-    reply(await statusPayload())
-  })()
-  return true
-})
-
-// El ícono abre el panel lateral (side-panel.html: los grupos abiertos y sus pestañas). La pestaña Jarvis ya no se abre
-// sola (2026-11-20, decisión de Miguel: lo de ver está en Cockpit).
+// El ícono abre el panel lateral (side-panel.html: los grupos abiertos y sus pestañas). La «pestaña Jarvis»
+// (control.html) se sacó el 2026-12-13: nada la abría desde el 2026-11-20 (lo de ver está en Cockpit).
 chrome.sidePanel?.setPanelBehavior({ openPanelOnActionClick: true }).catch(() => {})
 
 chrome.alarms.create('navegador-keepalive', { periodInMinutes: 1 })

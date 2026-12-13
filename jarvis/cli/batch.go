@@ -180,7 +180,7 @@ func batchCmd(args []string) error {
 	// Un flujo de producción: en auto, sólo con el sí explícito, y se dice ANTES de reservar sesiones. La marca se lee
 	// también del archivo: una API de fondo de antes del 2026-12-12 no la devuelve, y el lote no tiene que pasar por eso.
 	fl.Production = fl.Production || flowFileIsProduction(app, id)
-	if fl.Production && mode != "fill" && mode != "teach" {
+	if fl.Production && mode != "fill" {
 		if !confirmProduction {
 			return fmt.Errorf("«%s» es un flujo de PRODUCCIÓN (\"production\": true en jarvis/flows/%s/%s.json): en --mode auto no arranca sin --confirm-production, y aun así cada paso que cambia algo espera tu sí. Para mirarlo paso a paso: --mode fill", fl.Name, app, id)
 		}

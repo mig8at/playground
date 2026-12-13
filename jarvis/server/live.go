@@ -56,7 +56,7 @@ type Step struct {
 	Before string `json:"before,omitempty"`
 	Box    *Box   `json:"box,omitempty"`
 	View   *Box   `json:"view,omitempty"`
-	// En el modo guía, lo que se le pidió a la persona (el paso lo hizo ella, no Claude).
+	// En un paso que hizo la persona (en una repetición), lo que se le pidió.
 	Guide  string  `json:"guide,omitempty"`
 	Manual bool    `json:"manual,omitempty"`
 	Change *Change `json:"change,omitempty"` // lo que cambió en el campo (antes → después), para mostrar antes de guardar
@@ -205,14 +205,13 @@ type live struct {
 	downloads       []savedDownload
 	downloadSeq     int
 
-	// El modo guía (guide.go): el paso marcado que espera a la persona, y cuánto tocó ella la página.
-	guide        *GuideReq
-	guideSeq     int
-	guideAnswers chan guideAnswer
-	inputs       int
-	lastInput    time.Time
-	lastClick    *Box // dónde hizo clic la persona por última vez (px de la ventana): el punto del paso en el video
-	lastClickAt  time.Time
+	// El paso de una repetición que espera a la persona (guide.go), y cuánto tocó ella la página.
+	guide       *GuideReq
+	guideSeq    int
+	inputs      int
+	lastInput   time.Time
+	lastClick   *Box // dónde hizo clic la persona por última vez (px de la ventana): el punto del paso en el video
+	lastClickAt time.Time
 
 	// Lo que Claude pensó antes de su próxima acción (lo manda ask): el «por qué» del subtítulo de ese paso.
 	pendingWhy string

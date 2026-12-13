@@ -6,6 +6,22 @@ cambiar lo que dice** (sólo partido en párrafos, `flujos/` → `flows/` y unas
 valer), para que `CLAUDE.md` diga cómo se usa y qué reglas rigen. **Lo vigente manda en `CLAUDE.md`**: si algo de
 acá lo contradice, acá está viejo.
 
+## 2026-12-13: Jarvis se enfoca en Claude manejando tu Chrome
+
+Medido sobre las 252 corridas guardadas: 115 salieron de Claude desde la conversación, 27 son repeticiones (todas en
+apps de práctica) y ninguna de `bin/jarvis ask` ni del modo guía. Miguel eligió sacar lo que no se usaba:
+
+- `bin/jarvis ask` (Claude Code por consola, `claude -p`, ~1.000 líneas: `cli/ask.go`, `cli/ask.md`, el proceso en
+  `server/ask.go`, `/api/ask` POST, `/answer` y `/stop`, la tarjeta de pregunta y «Frenar» del panel). El panel
+  «Claude» queda para la conversación. Con él se fueron `saveGuard` y `JARVIS_PRACTICE`, que sólo valían dentro de
+  `ask`. Sus reglas de manejo pasaron a `.claude/skills/jarvis/driving.md`.
+- El modo guía (`point`, `ask --guide`, «Hecho / No lo encuentro») y el modo `teach` de la repetición. El cuadro que
+  marca el paso de la persona sigue: lo usa la repetición en `fill`.
+- La «pestaña Jarvis» (`extension/control.*`, ~600 líneas) y su «Compartir»: nada la abría. `focus check` activa otra
+  pestaña de la ventana. La extensión pasa a la 0.2.21.
+- Panel Andino y Verificación (nivel 0, sin flujos) y las demos que las usaban.
+- El enlace «ver la repetición» de un arreglo, que llevaba a una ruta que no existe.
+
 ## 2026-12-13: sin escalón CLI, y el panel sigue al editor
 
 - Se sacó el nivel 4 (CLI): Miguel lo vio como trabajo extra que no aporta; la receta por API ya es el comando.

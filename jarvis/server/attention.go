@@ -5,8 +5,8 @@ package main
  * A una pestaña de Jarvis no le hace falta el foco para funcionar (de fondo sigue visible y dibujando: focus.go); lo
  * que de verdad «exige foco» es que necesite a la PERSONA. Eso pasa cuando:
  *   - Claude lo pide (`bin/jarvis attention '<motivo>'`): un código que llegó al celular, una llave, un login;
- *   - el modo guía espera que haga un paso, una reproducción espera que decida o que lo haga ella, Claude le hizo una
- *     pregunta (CONFIRMAR, NECESITO), hay un login en una ventana emergente o un captcha / muro anti-bots.
+ *   - una reproducción espera que decida o que lo haga ella, hay un login en una ventana emergente o un captcha / muro
+ *     anti-bots.
  * Lo que pidió Claude dura hasta `attention --clear`, hasta que termina su meta (`finish`) o hasta que se cierra la
  * sesión; lo demás dura lo que dura ese estado.
  *
@@ -48,8 +48,6 @@ func (t *Tab) Attention() string {
 		return "La reproducción espera que elijas qué hacer"
 	case st.Replay != nil && st.Replay.Status == "person":
 		return "La reproducción espera que lo hagas vos"
-	case t.Asker.State(-1).Waiting:
-		return "Claude te hizo una pregunta"
 	case st.Popup != "":
 		return "Un login en una ventana emergente"
 	case st.Page != nil:

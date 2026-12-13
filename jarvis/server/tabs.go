@@ -17,7 +17,6 @@ import (
 	"net/http"
 	"sort"
 	"strconv"
-	"strings"
 	"sync"
 	"time"
 )
@@ -167,10 +166,10 @@ func (t *Tabs) pick(w http.ResponseWriter, r *http.Request) *Tab {
 	if fromCLI(r) || r.Method != http.MethodGet {
 		t.Touch(tab)
 	}
-	// La pestaña va al frente sólo si hace falta (focus.go): lo que necesita a la persona (el modo guía), «seguir a
-	// Claude» prendido o un sitio que no anda de fondo. Si no, Claude trabaja detrás y no te mueve la vista.
+	// La pestaña va al frente sólo si hace falta (focus.go): «seguir a Claude» prendido o un sitio que no anda de
+	// fondo. Si no, Claude trabaja detrás y no te mueve la vista.
 	if fromCLI(r) {
-		tab.Runner.focusChrome(strings.HasPrefix(r.URL.Path, "/api/live/guide"))
+		tab.Runner.focusChrome()
 	}
 	return tab
 }
