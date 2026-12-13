@@ -26,6 +26,8 @@ type ReportInfo struct {
 	Model   string         `json:"model,omitempty"`
 	Tokens  map[string]int `json:"tokens,omitempty"`
 	Source  string         `json:"source,omitempty"` // ask · evals · a mano
+	// Project: el proyecto que se eligió al abrir la sesión (`start --project`); su flujo se guarda ahí.
+	Project string `json:"project,omitempty"`
 }
 
 // RunMeta es el run.json de una corrida: lo que necesita la lista de corridas de la interfaz.
@@ -85,6 +87,9 @@ func (r *Runner) LiveReport(info ReportInfo) (string, error) {
 	// Para la interfaz: la corrida en JSON (la lista de corridas y su visor leen esto, no el html).
 	if info.Source == "" {
 		info.Source = "a mano"
+	}
+	if info.Project == "" {
+		info.Project = r.Project()
 	}
 	meta := RunMeta{ID: filepath.Base(dir), Site: site.Name, Start: start, At: began, Steps: len(steps), Failed: failed, Sources: len(sources), Device: device, ReportInfo: info}
 	if err := writeJSONFile(filepath.Join(dir, "run.json"), meta); err != nil {

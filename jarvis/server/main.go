@@ -1019,6 +1019,16 @@ func handler(store *Store, tabs *Tabs) http.Handler {
 				return
 			}
 			writeJSON(w, http.StatusOK, runner.LiveState(false))
+		case len(parts) == 3 && parts[2] == "move" && r.Method == http.MethodPost:
+			// POST /api/flows/<app>/<id>/move {project} — el flujo pasa a otro proyecto.
+			var in struct{ Project string }
+			_ = json.NewDecoder(r.Body).Decode(&in)
+			newID, err := MoveFlow(app, id, in.Project)
+			if err != nil {
+				writeErr(w, http.StatusBadRequest, err)
+				return
+			}
+			writeJSON(w, http.StatusOK, map[string]string{"app": in.Project, "id": newID})
 		case len(parts) == 3 && parts[2] == "repairs" && r.Method == http.MethodPost:
 			// POST /api/flows/<app>/<id>/repairs {action: apply|discard}: los arreglos que propuso una repetición.
 			var in struct{ Action string }
@@ -1058,8 +1068,13 @@ func handler(store *Store, tabs *Tabs) http.Handler {
 			writeJSON(w, http.StatusOK, map[string]any{"app": fl.App, "id": fl.ID, "flow": fl})
 		}
 	})
+	// GET /api/projects — los proyectos (con nombre propio y de práctica) con sus sitios.
 	// POST /api/projects {id, nombre, url} — un proyecto con nombre propio para un sitio real.
 	mux.HandleFunc("/api/projects", func(w http.ResponseWriter, r *http.Request) {
+		if r.Method == http.MethodGet {
+			writeJSON(w, http.StatusOK, listAll())
+			return
+		}
 		var in struct{ ID, Name, URL string }
 		_ = json.NewDecoder(r.Body).Decode(&in)
 		if err := createProject(in.ID, in.Name, in.URL); err != nil {
@@ -1069,7 +1084,18 @@ func handler(store *Store, tabs *Tabs) http.Handler {
 		writeJSON(w, http.StatusOK, ok)
 	})
 	// DELETE /api/projects/<app> — borra un proyecto: sus flujos y sus corridas.
+	// POST /api/projects/<app>/sites {host} — le suma un sitio (host o «*.dominio»).
 	mux.HandleFunc("/api/projects/", func(w http.ResponseWriter, r *http.Request) {
+		if id, ok := strings.CutSuffix(strings.TrimPrefix(r.URL.Path, "/api/projects/"), "/sites"); ok && r.Method == http.MethodPost {
+			var in struct{ Host string }
+			_ = json.NewDecoder(r.Body).Decode(&in)
+			if err := addProjectSite(id, in.Host); err != nil {
+				writeErr(w, http.StatusBadRequest, err)
+				return
+			}
+			writeJSON(w, http.StatusOK, ok)
+			return
+		}
 		if r.Method != http.MethodDelete {
 			writeErr(w, http.StatusMethodNotAllowed, fmt.Errorf("DELETE"))
 			return
@@ -1158,11 +1184,12 @@ func handler(store *Store, tabs *Tabs) http.Handler {
 		runner := tab.Runner
 		asker := tab.Asker
 		var in struct {
-			Action string `json:"action"`
-			Goal   string `json:"meta"`
-			Kind   string `json:"k"`
-			Text   string `json:"t"`
-			Keep   string `json:"keep"`
+			Action  string `json:"action"`
+			Goal    string `json:"meta"`
+			Kind    string `json:"k"`
+			Text    string `json:"t"`
+			Keep    string `json:"keep"`
+			Project string `json:"project"`
 		}
 		_ = json.NewDecoder(r.Body).Decode(&in)
 		if err := checkKeep(in.Keep); err != nil {
@@ -1177,6 +1204,11 @@ func handler(store *Store, tabs *Tabs) http.Handler {
 			writeJSON(w, http.StatusOK, map[string]string{"discarded": runner.DiscardRun()})
 			return
 		case "begin":
+			if in.Project != "" && !projectExists(in.Project) {
+				writeErr(w, http.StatusBadRequest, fmt.Errorf("no existe el proyecto «%s»: bin/jarvis project list", in.Project))
+				return
+			}
+			runner.SetProject(in.Project)
 			runner.SetKeep(in.Keep)
 			if err := asker.Begin(in.Goal, in.Keep); err != nil {
 				writeErr(w, http.StatusConflict, err)

@@ -61,3 +61,16 @@ func (r *Runner) DiscardRun() string {
 	}
 	return dir
 }
+
+// SetProject fija el proyecto de la meta que empieza ("" = el de su primer sitio).
+func (r *Runner) SetProject(p string) {
+	r.mu.Lock()
+	r.project = p
+	r.mu.Unlock()
+}
+
+func (r *Runner) Project() string {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	return r.project
+}

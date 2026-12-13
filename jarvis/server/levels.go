@@ -162,6 +162,9 @@ func loadFlowInfos(app string) map[string]flowInfo {
 	out := map[string]flowInfo{}
 	files, _ := filepath.Glob(filepath.Join(jarvisDir(), "flows", app, "*.json"))
 	for _, f := range files {
+		if b := filepath.Base(f); b == "project.json" || b == "proyecto.json" {
+			continue // la ficha del proyecto, no un flujo
+		}
 		b, err := os.ReadFile(f)
 		if err != nil {
 			continue

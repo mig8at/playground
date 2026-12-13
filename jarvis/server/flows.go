@@ -74,6 +74,77 @@ type FlowSummary struct {
 	Repairs  int       `json:"repairs,omitempty"` // arreglos propuestos que esperan que la persona los apruebe (repair.go)
 	// Production: el flujo está marcado de producción (replay.go).
 	Production bool `json:"production,omitempty"`
+	// Sites: los sitios por los que pasa (donde arranca y cada goto), para ver qué toca un proyecto fuera de los suyos.
+	Sites []string `json:"sites,omitempty"`
+}
+
+// runProject es el proyecto de una corrida: el que se eligió al abrir la sesión o, si no, el de su primer sitio.
+func runProject(m RunMeta) string {
+	if m.Project != "" && projectExists(m.Project) {
+		return m.Project
+	}
+	return appFor(m.Start)
+}
+
+// flowSites: los hosts de un flujo, sin repetir y en orden de aparición (los de una app local no cuentan: son relativos).
+func flowSites(fl Flow) []string {
+	var out []string
+	seen := map[string]bool{}
+	add := func(raw string) {
+		u, err := url.Parse(raw)
+		if err != nil || u.Host == "" || seen[u.Host] {
+			return
+		}
+		seen[u.Host] = true
+		out = append(out, u.Host)
+	}
+	add(fl.Start)
+	for _, st := range fl.Steps {
+		if st.Action == "goto" {
+			add(st.Value)
+		}
+	}
+	return out
+}
+
+// MoveFlow pasa un flujo a otro proyecto (su archivo va a flows/<proyecto>/; si el id ya está, toma uno libre).
+func MoveFlow(app, id, to string) (string, error) {
+	if !projectExists(to) {
+		return "", fmt.Errorf("no existe el proyecto «%s» (bin/jarvis project list)", to)
+	}
+	if to == app {
+		return id, nil
+	}
+	flowsMu.Lock()
+	defer flowsMu.Unlock()
+	from, err := flowPath(app, id)
+	if err != nil {
+		return "", err
+	}
+	if _, err := os.Stat(from); err != nil {
+		return "", fmt.Errorf("no existe el flujo %s/%s", app, id)
+	}
+	newID := id
+	for i := 2; ; i++ {
+		p, _ := flowPath(to, newID)
+		if _, err := os.Stat(p); errors.Is(err, os.ErrNotExist) {
+			break
+		}
+		newID = fmt.Sprintf("%s-%d", id, i)
+	}
+	dest, _ := flowPath(to, newID)
+	if err := os.MkdirAll(filepath.Dir(dest), 0o755); err != nil {
+		return "", err
+	}
+	if err := os.Rename(from, dest); err != nil {
+		return "", err
+	}
+	// Una carpeta de sitio que quedó vacía (sin project.json) se va: el proyecto sale de la lista.
+	if rest, _ := os.ReadDir(filepath.Dir(from)); len(rest) == 0 {
+		_ = os.Remove(filepath.Dir(from))
+	}
+	hub.Publish("flows", listFlows())
+	return newID, nil
 }
 
 // envFirst devuelve la primera variable que esté puesta (la nueva y, después, su nombre de antes).
@@ -122,13 +193,9 @@ func appFor(start string) string {
 	if err != nil {
 		return "otros"
 	}
-	// Un proyecto con nombre propio que agrupa ese host (VTEX, Grafana…).
-	for id, p := range listProjects() {
-		for _, h := range p.Hosts {
-			if strings.EqualFold(h, u.Host) {
-				return id
-			}
-		}
+	// Un proyecto con nombre propio que tiene ese host entre sus sitios (VTEX, Shopify…).
+	if id := projectForHost(u.Host); id != "" {
+		return id
 	}
 	for _, a := range listApps() {
 		if strings.HasSuffix(u.Host, fmt.Sprintf(":%d", a.Port)) && (u.Hostname() == "127.0.0.1" || u.Hostname() == "localhost") {
@@ -149,7 +216,7 @@ func listFlows() []FlowSummary {
 		if err != nil {
 			continue
 		}
-		sum := FlowSummary{App: fl.App, ID: fl.ID, Name: fl.Name, Goal: fl.Goal, Steps: len(fl.Steps), Created: fl.Created, Verified: fl.Verified, Source: fl.Source, Device: fl.Device, Repairs: len(fl.Repairs), Production: fl.Production}
+		sum := FlowSummary{App: fl.App, ID: fl.ID, Name: fl.Name, Goal: fl.Goal, Steps: len(fl.Steps), Created: fl.Created, Verified: fl.Verified, Source: fl.Source, Device: fl.Device, Repairs: len(fl.Repairs), Production: fl.Production, Sites: flowSites(fl)}
 		for _, st := range fl.Steps {
 			if st.Param != "" {
 				sum.Params++
@@ -263,7 +330,8 @@ func (s *Store) SaveFlow(runID, name string, opts SaveOpts) (Flow, string, error
 	if len(fl.Steps) == 0 {
 		return Flow{}, "", errors.New("la corrida no tiene pasos para repetir")
 	}
-	fl.App = appFor(meta.Start)
+	// El proyecto de la sesión (`start --project`) manda: el trabajo de Shopify que arrancó en YouTube es de Shopify.
+	fl.App = runProject(meta)
 	// En una app local, las URLs quedan relativas a la app: el flujo sigue andando aunque cambie el puerto.
 	if origin := appOrigin(fl.App); origin != "" {
 		fl.Start = strings.TrimPrefix(fl.Start, origin)
@@ -526,7 +594,7 @@ func (s *Store) DeleteProject(app string) (int, int, error) {
 	}
 	runs := 0
 	for _, r := range s.Runs() {
-		if appFor(r.Start) != app {
+		if runProject(r) != app {
 			continue
 		}
 		if err := os.RemoveAll(filepath.Join(s.dir, "runs", r.ID)); err == nil {

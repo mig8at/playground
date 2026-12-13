@@ -42,7 +42,7 @@ type flowFull struct {
 }
 
 func flowsCmd(args []string) error {
-	if len(args) == 0 || !strings.Contains(args[0], "/") && args[0] != "show" && args[0] != "rm" && args[0] != "rename" && args[0] != "repairs" {
+	if len(args) == 0 || !strings.Contains(args[0], "/") && args[0] != "show" && args[0] != "rm" && args[0] != "rename" && args[0] != "repairs" && args[0] != "move" {
 		app := ""
 		if len(args) > 0 {
 			app = args[0]
@@ -75,6 +75,15 @@ func flowsCmd(args []string) error {
 			return err
 		}
 		fmt.Printf("%s/%s se llama «%s» (el id no cambia: los lotes y las recetas lo siguen nombrando igual)\n", app, id, name)
+	case "move":
+		if len(rest) < 2 {
+			return fmt.Errorf("flows move <app>/<id> <proyecto> (bin/jarvis project list los lista)")
+		}
+		var out struct{ App, ID string }
+		if err := call(http.MethodPost, p+"/move", map[string]string{"project": rest[1]}, &out); err != nil {
+			return err
+		}
+		fmt.Printf("%s/%s pasó al proyecto %s: ahora es %s/%s\n", app, id, rest[1], out.App, out.ID)
 	case "repairs":
 		action := ""
 		for _, a := range rest[1:] {

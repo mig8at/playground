@@ -184,14 +184,8 @@ func main() {
 		err = panelEvent("think", strings.Join(args, " "))
 	case "finish":
 		err = finish(args)
-	case "project":
-		if len(args) < 3 {
-			usage()
-		}
-		err = call(http.MethodPost, "/api/projects", map[string]string{"id": args[0], "name": args[1], "url": args[2]}, nil)
-		if err == nil {
-			fmt.Printf("proyecto «%s» (jarvis/flows/%s/): los flujos de %s quedan ahí\n", args[1], args[0], args[2])
-		}
+	case "project", "projects":
+		err = projectCmd(args)
 	case "ask":
 		err = ask(args)
 	case "open":
@@ -327,12 +321,12 @@ func help(w io.Writer) {
                         flow además el flujo, si terminó en LISTO · recipe además la receta por API (finish --recipe <nombre>)
   finish [--keep …] [--recipe nombre] [--flow app/id | --new-flow] 'LISTO: …'   --keep cambia al final lo que se pidió en start;
                         una grabación con el mismo recorrido (o nombre) que un flujo ACTUALIZA ése; --flow elige cuál, --new-flow fuerza uno nuevo
-  flows [app] · flows show <app>/<id> · flows rm <app>/<id> · flows rename <app>/<id> 'nombre'
+  flows [app] · flows show <app>/<id> · flows rm <app>/<id> · flows rename <app>/<id> 'nombre' · flows move <app>/<id> <proyecto>
                         · flows repairs <app>/<id> [--apply | --discard]   los flujos guardados, y los arreglos que propuso una repetición
   tabs [new [url] | close N]   las pestañas abiertas (cada una, su sesión); nueva abre otra (con la página).
                         Cualquier comando: --session N (o JARVIS_SESSION=N), o --group G (la última sesión de ese
                         grupo); sin eso, la última que se abrió.
-  start [--group G] [--color C] [--aside] [--profile P] [--url U] '<meta>'   (--aside: en una ventana aparte de Jarvis, sin foco: tu ventana queda limpia; --profile: en ese perfil de Chrome)   cada meta va a su sesión, en su grupo de pestañas de Chrome:
+  start [--project P] [--group G] [--color C] [--aside] [--profile P] [--url U] '<meta>'   (--aside: en una ventana aparte de Jarvis, sin foco: tu ventana queda limpia; --profile: en ese perfil de Chrome)   cada meta va a su sesión, en su grupo de pestañas de Chrome:
                         G si lo nombrás (si ya existe, se suma), si no uno con el nombre de la meta. Dos trabajos en
                         paralelo, cada uno con su --session (o su --group), no se pisan
   batch <app>/<flujo> --data datos.csv [--parallel 3] [--group G] [--aside] [--start /ruta] [--mode auto|fill]
@@ -359,7 +353,10 @@ func help(w io.Writer) {
                         con Claude · 2 interfaz automatizada · 3a API con tu sesión · 3b API propia · 4 CLI. Lo calcula
                         con la evidencia (flujo verificado, recetas que corrieron bien, CLI comprobado); check corre la
                         comprobación del CLI de cada tarea. El catálogo de tareas: jarvis/levels/<proyecto>.json
-  project <id> '<nombre>' <url>   un proyecto con nombre propio para un sitio real (sus flujos van a jarvis/flows/<id>)
+  project list [--json] · project <id> '<nombre>' <url> · project site <id> <host|*.dominio>   los proyectos son el
+                        TRABAJO con una herramienta (VTEX, Shopify), no un dominio: tienen nombre y varios sitios. Una
+                        sesión que arranca en uno de sus sitios guarda ahí; si el trabajo pasa por otro (subir a
+                        YouTube el video de Shopify), abrila con start --project <id> o movelo después (flows move)
   record start [--keep-frames] | stop [video.mp4] | status   graba la pestaña en video (sólo la página, sin otras
                         ventanas); stop arma el mp4 con los tiempos reales y, con un archivo, lo copia ahí. Con el mp4
                         bien armado se borran los cuadros JPEG de esa grabación (--keep-frames los deja)
@@ -1366,8 +1363,12 @@ func shellLine(args []string) string {
 }
 
 func begin(args []string) error {
-	start, keep := "", keepRun
-	for len(args) > 1 && args[0] == "--keep" || len(args) > 0 && (args[0] == "--url" || args[0] == "--aside" || strings.HasPrefix(args[0], "--c") || args[0] == "--movil") {
+	start, keep, project := "", keepRun, ""
+	for len(args) > 1 && (args[0] == "--keep" || args[0] == "--project") || len(args) > 0 && (args[0] == "--url" || args[0] == "--aside" || strings.HasPrefix(args[0], "--c") || args[0] == "--movil") {
+		if args[0] == "--project" {
+			project, args = args[1], args[2:]
+			continue
+		}
 		if args[0] == "--keep" {
 			if !validKeep(args[1]) {
 				return fmt.Errorf("--keep %q no existe: none · run · flow · recipe", args[1])
@@ -1413,7 +1414,7 @@ func begin(args []string) error {
 			return err
 		}
 	}
-	if err := call(http.MethodPost, "/api/ask/external", map[string]string{"action": "begin", "meta": goal, "keep": keep}, nil); err != nil {
+	if err := call(http.MethodPost, "/api/ask/external", map[string]string{"action": "begin", "meta": goal, "keep": keep, "project": project}, nil); err != nil {
 		return err
 	}
 	where := ""

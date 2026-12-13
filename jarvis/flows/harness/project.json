@@ -1,0 +1,9 @@
+{
+  "name": "Harness",
+  "description": "Las herramientas locales de pruebas de my-tools: el panel del harness (:5195) y la tienda demo del canal ecommerce (:8113).",
+  "hosts": [
+    "localhost:5195",
+    "localhost:8113"
+  ],
+  "start": "http://localhost:5195"
+}

@@ -9,11 +9,11 @@ func TestStepFromRecordedFlows(t *testing.T) {
 		action, target, value string
 		want                  Level
 	}{
-		// creditop-myvtex-com/pasar-la-app-creditop-master-a-ambiente-produccion…: master pasa a producción y se guarda.
+		// vtex/pasar-la-app-creditop-master-a-ambiente-produccion…: master pasa a producción y se guarda.
 		{"vtex master → producción", "select", "Ambiente de Creditop", "production", Irreversible},
 		{"vtex master → producción", "click", "SAVE", "", Commit},
 		{"vtex master → producción", "reload", "recargar", "", None},
-		// creditop-myvtex-com/apagar-el-auto-onboarding…: se desmarca y se guarda (el desmarcar solo no se reconoce:
+		// vtex/apagar-el-auto-onboarding…: se desmarca y se guarda (el desmarcar solo no se reconoce:
 		// por eso el flujo va marcado "production": true y ahí frena todo lo que cambia algo).
 		{"vtex apagar auto-onboarding", "uncheck", "Auto-onboarding con Creditop", "", None},
 		{"vtex apagar auto-onboarding", "click", "SAVE", "", Commit},

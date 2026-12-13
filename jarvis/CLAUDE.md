@@ -34,6 +34,8 @@ está apagada (por Cockpit), salvo `docs`, `recipe` y `recordings`, que no la us
   `make jarvis-recipe APP=… RECIPE=… ARGS='…'`): lo que Jarvis sabe de cada herramienta y sus recetas, sin servidor.
 - `record start [--keep-frames]` · `record stop [video.mp4]` · `recordings [prune-frames [--apply]]`.
 - `tabs` · `groups` · `cleanup [--apply]` · `focus [check | set <sitio> front|background|auto | follow on|off]`.
+- `project list` · `project site <id> <host>` · `flows move <app>/<id> <proyecto>` · `start --project <id>`: los
+  proyectos son el trabajo con una herramienta, con varios sitios (ver «Proyectos y apps de práctica»).
 - `levels [proyecto] [--json]` · `levels check <proyecto>`: hasta dónde llegamos con cada tarea de una herramienta (la
   escalera, ver «Proyectos y la escalera») y cuál es el siguiente escalón, con el comando que lo prueba.
 - `ask [--url U] [--guide] '<meta>'`: Claude Code (`claude -p`) maneja la sesión solo; gasta el asiento del plan.
@@ -49,14 +51,17 @@ está apagada (por Cockpit), salvo `docs`, `recipe` y `recordings`, que no la us
   frena con CONFIRMAR; una repetición automática espera el sí de la persona, y ahí también frena guardar o aplicar
   (salvo en las apps de práctica). **Un flujo `"production": true` no arranca en auto sin `--confirm-production`**, y
   aun así cada paso que cambia algo espera el sí. Hoy lo están los dos de VTEX en master
-  (`flows/creditop-myvtex-com/pasar-la-app-creditop-master…` y `apagar-el-auto-onboarding…`).
+  (`flows/vtex/pasar-la-app-creditop-master…` y `apagar-el-auto-onboarding…`).
 - **Un muro anti-bots o un captcha no se pasa** ni se investiga cómo pasarlo: es un NO PUDE.
 - **Un flujo nace de una corrida, no se escribe a mano**: sus pasos traen localizadores verificados. Se edita lo que
   decide la persona (datos, pausas, nombre) y la marca `"production"`.
 - **Claude trabaja de fondo**: un comando no trae su pestaña al frente; sólo lo que necesita a la persona (`point`, el
   modo guía) y los sitios marcados `front`.
 - **Para un flujo largo, el motor del harness y no `look`/`act`**: analizar antes de cada acción cuesta segundos.
-- Después de cambiar el **servidor**: `bin/cockpit restart jarvis --wait` (o `make jarvis-install`). Después de cambiar
+- Después de cambiar el **servidor**: `bin/cockpit restart jarvis --wait`. ⚠ **No alcanza con `make jarvis-install`** si
+  Cockpit tiene Jarvis abierto: su copia (`go run`, compilada cuando se abrió) espera el puerto y toma el relevo en el
+  hueco del reinicio, con el código viejo (la API nueva da 404 o 400; pasó dos veces el 2026-12-13). `lsof -nP
+  -iTCP:5203 -sTCP:LISTEN` dice quién lo tiene: `jarvis-se` es la de fondo, `server` la de Cockpit. Después de cambiar
   la **extensión**: recargarla en `chrome://extensions`. El **CLI** se recompila solo al cambiar `cli/`, `docs/` o
   `irreversible/`.
 - **El código en inglés, la interfaz y la prosa en español**; los nombres viejos siguen andando como alias
@@ -328,8 +333,22 @@ depende de la pantalla.
 
 ### Proyectos y apps de práctica
 
-Cada app es un **proyecto** con sus flujos (`server/apps.go`, `apps/`, `flows/`). `bin/jarvis project <id> '<nombre>'
-<url>` le da nombre propio a un sitio real. Las apps de práctica viven en `apps/<id>/app.json` (`name`, `port`,
+**Un proyecto es el TRABAJO con una herramienta, no un dominio** (decisión de Miguel, 2026-12-13): VTEX, Shopify, AI
+Studio, el backoffice. Vive en `flows/<id>/project.json` (`name`, `description`, `hosts`, `start`), al lado de sus
+flujos; el id es el mismo de su carpeta de recetas (`recipes/vtex`, `recipes/shopify`).
+
+- **Sus sitios** (`hosts`) aceptan comodín (`*.myvtex.com` toma las tres tiendas) y puerto (`localhost:5195`). Una
+  sesión que arranca en uno de ellos guarda ahí sola; un host que no es de nadie queda en una carpeta con su nombre
+  (`www-youtube-com`), que se ve entre los proyectos hasta que se mueve.
+- **Un flujo puede pasar por sitios que no son del proyecto**: el correo de Shopify se mandó desde Gmail, la compra de
+  VTEX se cierra en la originación. Se abre la sesión con `start --project <id>` (el flujo va ahí aunque arranque en
+  YouTube) o se mueve después: `flows move <app>/<id> <proyecto>`, o el selector «Proyecto» del flujo en la interfaz.
+  La portada del proyecto muestra sus sitios y, aparte, «también pasa por» los demás, con cuántos flujos.
+- `bin/jarvis project list` (con los sitios y lo que queda sin proyecto) · `project <id> '<nombre>' <url>` (uno nuevo)
+  · `project site <id> <host|*.dominio>` (un sitio más). En la interfaz, los proyectos van arriba y las apps de
+  práctica abajo, bajo «Práctica».
+
+Las apps de práctica viven en `apps/<id>/app.json` (`name`, `port`,
 `description`, `start`): la API las sirve al arrancar y las trata como sitios REALES, y un flujo guarda sus URLs
 relativas a la app.
 

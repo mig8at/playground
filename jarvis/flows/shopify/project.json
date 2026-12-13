@@ -1,0 +1,9 @@
+{
+  "name": "Shopify",
+  "description": "La app de pagos de Creditop en Shopify: el admin de las tiendas, el Dev Dashboard, Partners y las compras en creditop-dev-store, con los correos y videos que salen de ese trabajo.",
+  "hosts": [
+    "*.shopify.com",
+    "*.myshopify.com"
+  ],
+  "start": "https://admin.shopify.com"
+}

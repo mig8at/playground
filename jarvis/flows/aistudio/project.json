@@ -1,0 +1,8 @@
+{
+  "name": "AI Studio",
+  "description": "Gemini por la web de AI Studio (Wally y el modelo de fondo).",
+  "hosts": [
+    "aistudio.google.com"
+  ],
+  "start": "https://aistudio.google.com"
+}

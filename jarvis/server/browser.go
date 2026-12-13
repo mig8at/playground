@@ -70,6 +70,8 @@ type Runner struct {
 	attention string
 	// keep: qué se guarda de la meta en curso (keep.go). Vacío: como siempre.
 	keep string
+	// project: el proyecto de la meta en curso (`start --project`); el flujo que salga se guarda ahí.
+	project string
 }
 
 func NewRunner(store *Store) *Runner { return &Runner{store: store} }

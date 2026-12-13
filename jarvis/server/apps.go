@@ -28,6 +28,8 @@ type App struct {
 	// APIKey: la llave de PRÁCTICA de esa API (no es un secreto: vale sólo para la app de práctica en tu Mac). Con
 	// ella, una receta llama a la API sin Chrome ni sesión: el nivel 3b de la escalera (levels.go).
 	APIKey string `json:"apiKey,omitempty"`
+	// Hosts: los sitios de un proyecto con nombre propio (Project).
+	Hosts []string `json:"hosts,omitempty"`
 }
 
 func (a App) Addr() string { return fmt.Sprintf("127.0.0.1:%d", a.Port) }
@@ -65,12 +67,81 @@ func listApps() []App {
 	return out
 }
 
-// Project es un proyecto con nombre propio para sitios reales (VTEX, Grafana…): agrupa los flujos de uno o varios
-// hosts. Vive en jarvis/flows/<id>/project.json, al lado de sus flujos.
+// Project es un proyecto con nombre propio para sitios reales (VTEX, Shopify, AI Studio…): agrupa el TRABAJO con una
+// herramienta, no un dominio. Vive en jarvis/flows/<id>/project.json, al lado de sus flujos.
+//   - Hosts son sus sitios: una sesión que arranca en uno de ellos guarda acá sin que nadie lo diga. Aceptan comodín
+//     («*.myvtex.com» toma creditop.myvtex.com y autoonb--creditop.myvtex.com) y puerto («localhost:5195»).
+//   - Un flujo puede pasar por sitios que no son suyos (subir el video de Shopify a YouTube, reenviar un correo desde
+//     Gmail): queda en el proyecto de su sesión (`start --project`) o se mueve después (`flows move`).
 type Project struct {
-	Name  string   `json:"name"`
-	Hosts []string `json:"hosts"`
-	Start string   `json:"start"` // dónde se abre en vivo
+	Name        string   `json:"name"`
+	Description string   `json:"description,omitempty"`
+	Hosts       []string `json:"hosts"`
+	Start       string   `json:"start"` // dónde se abre en vivo
+}
+
+// hostMatches: «*.myvtex.com» toma cualquier subdominio (y myvtex.com); sin comodín, el host exacto (con su puerto).
+func hostMatches(pattern, host string) bool {
+	pattern, host = strings.ToLower(strings.TrimSpace(pattern)), strings.ToLower(host)
+	if base, ok := strings.CutPrefix(pattern, "*."); ok {
+		return host == base || strings.HasSuffix(host, "."+base)
+	}
+	return pattern == host
+}
+
+// projectForHost es el proyecto con nombre propio que tiene ese host entre sus sitios ("" si ninguno). Gana el patrón
+// más largo: «admin.shopify.com» le gana a «*.shopify.com».
+func projectForHost(host string) string {
+	best, bestLen := "", 0
+	for id, p := range listProjects() {
+		for _, h := range p.Hosts {
+			if hostMatches(h, host) && len(h) > bestLen {
+				best, bestLen = id, len(h)
+			}
+		}
+	}
+	return best
+}
+
+// projectExists: un proyecto con nombre propio o una app de práctica.
+func projectExists(id string) bool {
+	if _, ok := listProjects()[id]; ok {
+		return true
+	}
+	for _, a := range listApps() {
+		if a.ID == id {
+			return true
+		}
+	}
+	return false
+}
+
+// addProjectSite suma un sitio (host o patrón con comodín) a un proyecto con nombre propio.
+func addProjectSite(id, host string) error {
+	ps := listProjects()
+	p, ok := ps[id]
+	if !ok {
+		return fmt.Errorf("no hay un proyecto «%s» con nombre propio (bin/jarvis project list)", id)
+	}
+	host = strings.ToLower(strings.TrimSpace(host))
+	if u, err := url.Parse(withScheme(host)); err == nil && u.Host != "" && !strings.HasPrefix(host, "*.") {
+		host = u.Host
+	}
+	if host == "" {
+		return fmt.Errorf("falta el sitio")
+	}
+	for _, h := range p.Hosts {
+		if h == host {
+			return nil
+		}
+	}
+	p.Hosts = append(p.Hosts, host)
+	b, _ := json.MarshalIndent(p, "", "  ")
+	if err := os.WriteFile(filepath.Join(flowsDir(), id, "project.json"), append(b, '\n'), 0o644); err != nil {
+		return err
+	}
+	hub.Publish("apps", listAll())
+	return nil
 }
 
 // listProjects son los proyectos con nombre propio (project.json; los de antes del 2026-11-07, proyecto.json), con su id.
@@ -96,7 +167,11 @@ func listProjects() map[string]Project {
 func listAll() []App {
 	all := listApps()
 	for id, p := range listProjects() {
-		all = append(all, App{ID: id, Name: p.Name, Description: "Sitio real: " + strings.Join(p.Hosts, ", "), URL: p.Start, Real: true})
+		desc := p.Description
+		if desc == "" {
+			desc = "Sitio real: " + strings.Join(p.Hosts, ", ")
+		}
+		all = append(all, App{ID: id, Name: p.Name, Description: desc, URL: p.Start, Real: true, Hosts: p.Hosts})
 	}
 	sort.Slice(all, func(i, j int) bool { return all[i].Name < all[j].Name })
 	return all

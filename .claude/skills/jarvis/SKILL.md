@@ -69,6 +69,10 @@ con LISTO / NO PUDE / NECESITO / CONFIRMAR.
   Un perfil cerrado se abre solo, sin ventana. Una sesión abierta sigue en su perfil aunque él cambie de ventana. Si
   una página pide contraseña, mirá primero si cayó en el perfil equivocado (`start` dice en cuál abrió).
 
+- **Cada trabajo va en su PROYECTO** (VTEX, Shopify, AI Studio…: `bin/jarvis project list`), no en el dominio. Si la
+  meta es de una herramienta pero arranca o pasa por otro sitio (YouTube, Gmail), abrí la sesión con
+  `start --project <id>`; un flujo que quedó en una carpeta de host se pasa con `flows move <app>/<id> <proyecto>`.
+
 - **¿Hasta dónde llegamos con una herramienta?** `bin/jarvis levels <proyecto>`: cada tarea en su escalón (0 entendida ·
   1 a mano con Claude · 2 interfaz automatizada · 3a API con tu sesión · 3b API propia · 4 CLI), calculado con la
   evidencia, y el siguiente escalón con su comando. Al terminar una tarea nueva en una herramienta, declarala en

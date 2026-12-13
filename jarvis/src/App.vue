@@ -550,6 +550,41 @@ const flowGroups = computed(() => {
   for (const f of flows.value) (g[f.app] ||= []).push(f)
   return Object.entries(g).map(([app, list]) => ({ app, list, url: apps.value.find((a) => a.id === app)?.url, real: apps.value.find((a) => a.id === app)?.real }))
 })
+// La barra lateral en dos partes: los proyectos de verdad (VTEX, Shopify…: el trabajo con una herramienta, que puede
+// pasar por varios sitios) y, abajo, las apps de práctica. Un sitio que todavía no es de ningún proyecto sale con su
+// carpeta (el host) entre los de verdad: se pasa a uno con «Mover a otro proyecto».
+const isPractice = (id) => apps.value.some((a) => a.id === id && !a.real)
+const byName = (a, b) => appName(a.app).localeCompare(appName(b.app), 'es')
+const sidebarSections = computed(() => [
+  { key: 'real', title: '', groups: flowGroups.value.filter((g) => !isPractice(g.app)).sort(byName) },
+  { key: 'practice', title: 'Práctica', groups: flowGroups.value.filter((g) => isPractice(g.app)).sort(byName) },
+].filter((s) => s.groups.length))
+// hostMatches: «*.myvtex.com» toma cualquier subdominio (igual que server/apps.go).
+function hostMatches(pattern, host) {
+  pattern = pattern.toLowerCase(); host = host.toLowerCase()
+  if (pattern.startsWith('*.')) { const base = pattern.slice(2); return host === base || host.endsWith('.' + base) }
+  return pattern === host
+}
+// projectSites: los sitios del proyecto y, aparte, por cuáles más pasan sus flujos (con cuántos flujos cada uno).
+function projectSites(id) {
+  const own = apps.value.find((a) => a.id === id)?.hosts || []
+  const count = {}
+  for (const f of flows.value) if (f.app === id) for (const h of f.sites || []) count[h] = (count[h] || 0) + 1
+  const outside = Object.entries(count).filter(([h]) => !own.some((p) => hostMatches(p, h))).map(([host, n]) => ({ host, n })).sort((a, b) => b.n - a.n)
+  return { own, outside }
+}
+// Mover un flujo a otro proyecto (el trabajo de Shopify que se grabó en YouTube, por ejemplo).
+const projectChoices = computed(() => [...apps.value].sort((a, b) => (a.real === b.real ? a.name.localeCompare(b.name, 'es') : a.real ? -1 : 1)))
+async function moveFlow(to) {
+  if (!to || to === view.value.app) return
+  viewError.value = ''
+  try {
+    const out = await api(`/api/flows/${view.value.app}/${view.value.id}/move`, { method: 'POST', body: JSON.stringify({ project: to }) })
+    toast('Flujo movido', { icon: 'folder', description: `Ahora está en ${appName(out.app)}` })
+    projectOpen.value[out.app] = true
+    go({ kind: 'flow', app: out.app, id: out.id })
+  } catch (e) { viewError.value = e.message }
+}
 // Qué carpetas están abiertas (los proyectos, abiertos por defecto; sus Corridas, cerradas).
 const projectOpen = ref(readPref('jarvis.proyectos', {}))
 watch(projectOpen, (v) => savePref('jarvis.proyectos', v), { deep: true })
@@ -764,7 +799,9 @@ const status = computed(() => {
           <p v-else-if="!loaded" class="none" role="status">Conectando con la API…</p>
           <p v-else class="none">No hay proyectos: las apps de jarvis/apps aparecen acá.</p>
         </template>
-        <template v-for="g in flowGroups" :key="g.app">
+        <template v-for="sec in sidebarSections" :key="sec.key">
+        <div v-if="sec.title" class="tree-section">{{ sec.title }}</div>
+        <template v-for="g in sec.groups" :key="g.app">
           <!-- la carpeta del proyecto: abrirla muestra su portada en el editor -->
           <div class="tree-row folder" role="treeitem" :aria-expanded="isOpen(g.app)" :class="{ on: view.kind === 'project' && view.app === g.app }" @click="openProject(g.app)">
             <button type="button" class="twisty" :aria-label="isOpen(g.app) ? 'Cerrar' : 'Abrir'" @click.stop="toggleOpen(g.app)"><span class="ui-icon" data-icon="chevron" :style="{ transform: isOpen(g.app) ? 'rotate(90deg)' : '' }" aria-hidden="true"></span></button>
@@ -791,6 +828,7 @@ const status = computed(() => {
             <p v-if="!g.list.length" class="none tree-none">Sin flujos todavía.</p>
           </template>
         </template>
+        </template>
       </div>
     </aside>
 
@@ -811,6 +849,13 @@ const status = computed(() => {
             <header class="flow-head">
               <h1>{{ appName(project.id) }}</h1>
               <p v-if="project.app" class="muted">{{ project.app.description }}</p>
+              <div v-if="projectSites(project.id).own.length || projectSites(project.id).outside.length" class="project-sites">
+                <span v-for="h in projectSites(project.id).own" :key="h" class="site-chip" title="Un sitio del proyecto: lo que arranca ahí se guarda acá">{{ h }}</span>
+                <template v-if="projectSites(project.id).outside.length">
+                  <span class="muted small">también pasa por</span>
+                  <span v-for="o in projectSites(project.id).outside" :key="o.host" class="site-chip other" :title="`${o.n} flujo(s) de ${appName(project.id)} pasan por acá`">{{ o.host }}<span class="site-n">{{ o.n }}</span></span>
+                </template>
+              </div>
             </header>
             <section v-if="levels[project.id]?.tasks?.length" class="ladder">
               <h2>Hasta dónde llegamos</h2>
@@ -1059,6 +1104,13 @@ const status = computed(() => {
           <p class="muted">{{ flowSteps.length }} pasos<template v-if="flowData.flow.device === 'mobile'"> · móvil</template> · creado {{ fmtDate(flowData.flow.created) }}
             <template v-if="fmtDate(flowData.flow.verified)"> · verificado {{ fmtDate(flowData.flow.verified) }}</template></p>
           <p class="muted small"><code>jarvis/flows/{{ flowData.app }}/{{ flowData.id }}.json</code></p>
+          <label class="flow-project small">
+            <span class="muted">Proyecto</span>
+            <select class="input input-sm" :value="flowData.app" aria-label="Mover a otro proyecto" title="Mover a otro proyecto: el flujo es del trabajo, no del sitio donde se grabó" @change="moveFlow($event.target.value)">
+              <option v-if="!projectChoices.some((a) => a.id === flowData.app)" :value="flowData.app">{{ flowData.app }} (sin proyecto)</option>
+              <option v-for="a in projectChoices" :key="a.id" :value="a.id">{{ a.name }}{{ a.real ? '' : ' · práctica' }}</option>
+            </select>
+          </label>
           <div class="flow-actions">
             <button type="button" class="btn" title="Llena los campos solo con estos datos; en cada botón para y lo tocás vos" @click="playFlow('fill')">Reproducir</button>
           </div>
@@ -1290,6 +1342,14 @@ code { font-family: var(--font-mono); font-size: var(--text-sm) }
 .run-dot { flex: none; width: 8px; height: 8px; margin: 0 4px; border-radius: 50% }
 .tree-none { padding-left: calc(var(--gutter) + 22px) }
 /* la portada de un proyecto */
+/* Los proyectos: las apps de práctica van abajo, con su título; los sitios de un proyecto, como fichas. */
+.tree-section { padding: var(--space-3) var(--space-3) var(--space-1); font-size: var(--text-xs); font-weight: 600; color: var(--fg-3); text-transform: uppercase; letter-spacing: .04em }
+.project-sites { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1); margin-top: var(--space-2) }
+.site-chip { display: inline-flex; align-items: center; gap: var(--space-1); padding: 1px var(--space-2); border: 1px solid var(--border); border-radius: var(--radius-sm); font-family: var(--font-mono); font-size: var(--text-xs); color: var(--fg-2) }
+.site-chip.other { border-style: dashed }
+.site-n { color: var(--fg-3) }
+.flow-project { display: flex; align-items: center; gap: var(--space-2); margin-top: var(--space-2) }
+.flow-project select { max-width: 220px }
 /* La escalera: una fila por tarea y un punto por escalón. Lleno es logrado; rojo, falló la última vez; un aro, está la
    pieza y falta que corra; tenue, todavía no; tachado, no se puede (el techo de la herramienta). */
 .ladder { margin-bottom: var(--space-6) }

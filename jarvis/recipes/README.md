@@ -217,7 +217,7 @@ respuesta en Markdown.
 ## DeepSeek (por la web, con tu sesión de chat.deepseek.com)
 
 Lo mismo que AI Studio contra DeepSeek: maneja su web en tu Chrome, en la ventana aparte de Jarvis, y por consola
-funciona como una API. Se aprendió con Jarvis el 2026-11-17 (`flows/chat-deepseek-com/`). ⚠ **Escribe en tu cuenta**:
+funciona como una API. Se aprendió con Jarvis el 2026-11-17 (`flows/deepseek/`). ⚠ **Escribe en tu cuenta**:
 DeepSeek no tiene chat temporal y cada pregunta queda en su historial. ⚠ Es una empresa china: lo que se manda queda en
 sus servidores, así que nada de datos de clientes, credenciales ni contexto o código interno de Creditop sin decidirlo.
 

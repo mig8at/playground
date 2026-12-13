@@ -73,7 +73,7 @@ func TestVTEXMasterFlowsAreProduction(t *testing.T) {
 		"pasar-la-app-creditop-master-a-ambiente-produccion-para-la-p",
 		"apagar-el-auto-onboarding-de-la-app-creditop-master-para-la",
 	} {
-		fl, err := getFlow("creditop-myvtex-com", id)
+		fl, err := getFlow("vtex", id)
 		if err != nil {
 			t.Fatalf("%s: %v", id, err)
 		}

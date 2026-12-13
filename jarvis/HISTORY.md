@@ -6,6 +6,20 @@ cambiar lo que dice** (sólo partido en párrafos, `flujos/` → `flows/` y unas
 valer), para que `CLAUDE.md` diga cómo se usa y qué reglas rigen. **Lo vigente manda en `CLAUDE.md`**: si algo de
 acá lo contradice, acá está viejo.
 
+## 2026-12-13: los proyectos son el trabajo, no el dominio
+
+- La barra lateral mostraba carpetas por host (`admin-shopify-com`, `creditop-myvtex-com`…): Shopify estaba partido en
+  cuatro y el correo de Shopify vivía en `mail-google-com`. Miguel pidió nombres claros y que un proyecto junte las
+  páginas por las que pasa su trabajo, aunque no sean de su dominio (subir a YouTube el video de Shopify).
+- Ya existía `project.json` con varios hosts, sin usar. Se le sumaron comodines, descripción, el proyecto de la sesión
+  (`start --project`, que gana al primer sitio), `flows move` y los sitios de cada flujo. Los 41 flujos de sitios
+  reales pasaron con `git mv` a diez proyectos (VTEX 14, Shopify 16, Harness 4…), con el mismo id que sus recetas.
+- Probado de punta a punta: una sesión que arrancó en Inventario con `--project tasks` guardó su flujo en Demo Tareas,
+  `flows move` lo pasó a Inventario y se borró. En la interfaz, el selector «Proyecto» del flujo y «también pasa por»
+  en la portada.
+- ⚠ Al reinstalar con `make jarvis-install`, la copia de Cockpit (compilada al abrirse) tomó el puerto en el hueco del
+  reinicio, dos veces: la API nueva daba 404. Se reinicia con `bin/cockpit restart jarvis --wait`.
+
 ## 2026-12-13: las cuentas en la interfaz y la escalera de cada proyecto
 
 - **Las pestañas son las cuentas.** Primero se probó separar la tira de pestañas por cuenta con un rótulo; Miguel

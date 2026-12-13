@@ -1,0 +1,8 @@
+{
+  "name": "Google Calendar",
+  "description": "Google Calendar.",
+  "hosts": [
+    "calendar.google.com"
+  ],
+  "start": "https://calendar.google.com"
+}
