@@ -64,6 +64,7 @@ type task struct {
 	Branches []string // los patrones de `ramas:`, ya partidos por coma
 	Jira     []string // las claves de `jira:`: el vínculo que pinta su documento en el tablero
 	Mail     []string // los seguimientos de Correo de `correo:` (correo.go)
+	Jarvis   []string // `jarvis:`: proyectos de Jarvis y corridas vinculadas (jarvis.go)
 	Body     string
 	Path     string
 }
@@ -206,6 +207,12 @@ func readTaskFile(path string) (task, error) {
 			for _, k := range strings.Split(strings.Trim(value(l), "[]"), ",") {
 				if k = strings.Trim(strings.TrimSpace(k), `"'`); k != "" {
 					t.Mail = append(t.Mail, k)
+				}
+			}
+		case strings.HasPrefix(l, "jarvis:"):
+			for _, k := range strings.Split(strings.Trim(value(l), "[]"), ",") {
+				if k = strings.Trim(strings.TrimSpace(k), `"'`); k != "" {
+					t.Jarvis = append(t.Jarvis, k)
 				}
 			}
 		}

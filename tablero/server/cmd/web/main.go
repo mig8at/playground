@@ -775,6 +775,9 @@ func main() {
 
 	// La pila de la tarea es un JSONL privado y versionable, distinto de entries/: entries mide tiempo y
 	// puede subir a Jira; los bloques de la pila documentan la tarea y no salen de acá.
+	// lo de Jarvis de una tarea (jarvis.go): sus proyectos, su escalera y sus corridas; vincular una corrida
+	mux.HandleFunc("/api/jarvis", a.jarvis)
+
 	mux.HandleFunc("/api/task-context", func(w http.ResponseWriter, r *http.Request) {
 		cors(w)
 		if r.Method == http.MethodOptions {

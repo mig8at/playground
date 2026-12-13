@@ -3,6 +3,7 @@ package main
 import (
 	"encoding/json"
 	"fmt"
+	"net/http"
 	"os"
 	"path/filepath"
 	"sort"
@@ -128,13 +129,18 @@ func oneLine(s string, max int) string {
 	return s
 }
 
-// jarvisSection es la parte del bloque que nombra lo corrido con Jarvis.
-func jarvisSection(runs []jarvisRun) string {
+// jarvisSection es la parte del bloque que nombra lo corrido con Jarvis. `scoped`: ya se dejaron sólo las de la
+// tarea (las de sus proyectos de `jarvis:` y las vinculadas); si no, son todas las del lapso.
+func jarvisSection(runs []jarvisRun, scoped bool) string {
 	if len(runs) == 0 {
 		return ""
 	}
 	var b strings.Builder
-	b.WriteString("Con Jarvis (las corridas del lapso; sacá las que no son de esta tarea):\n")
+	if scoped {
+		b.WriteString("Con Jarvis (las corridas del lapso de los proyectos de la tarea o vinculadas a ella):\n")
+	} else {
+		b.WriteString("Con Jarvis (las corridas del lapso; sacá las que no son de esta tarea):\n")
+	}
 	for _, r := range runs {
 		goal := strings.NewReplacer("[", "(", "]", ")").Replace(oneLine(r.Goal, 120))
 		fmt.Fprintf(&b, "- %s · [%s](jarvis:%s) en %s, %d pasos", r.At.Format("15:04"), goal, r.ID, r.Site, r.Steps)
@@ -153,4 +159,58 @@ func jarvisSection(runs []jarvisRun) string {
 		b.WriteString("\n")
 	}
 	return b.String()
+}
+
+// jarvisAPI es la API de Jarvis (la de fondo): dice de qué proyecto es cada corrida, con la misma regla que su
+// interfaz (el proyecto de su flujo, el de la sesión o el de su sitio).
+func jarvisAPI() string {
+	if u := os.Getenv("JARVIS_API"); u != "" {
+		return strings.TrimRight(u, "/")
+	}
+	return "http://127.0.0.1:5203"
+}
+
+// scopeJarvisRuns deja las corridas de la tarea: las vinculadas por id en `jarvis:` y las de sus proyectos. Sin
+// `jarvis:`, o con Jarvis apagado, devuelve todas y `false`: el bloque pide sacar las ajenas a mano, como antes.
+func scopeJarvisRuns(runs []jarvisRun, links []string) ([]jarvisRun, bool) {
+	if len(links) == 0 || len(runs) == 0 {
+		return runs, false
+	}
+	want := map[string]bool{}
+	for _, l := range links {
+		want[l] = true
+	}
+	project, ok := jarvisRunProjects()
+	if !ok {
+		return runs, false
+	}
+	var out []jarvisRun
+	for _, r := range runs {
+		if want[r.ID] || want[project[r.ID]] {
+			out = append(out, r)
+		}
+	}
+	return out, true
+}
+
+// jarvisRunProjects: corrida → proyecto, según Jarvis. false si no contesta.
+func jarvisRunProjects() (map[string]string, bool) {
+	c := http.Client{Timeout: 3 * time.Second}
+	resp, err := c.Get(jarvisAPI() + "/api/runs?flows=1")
+	if err != nil {
+		return nil, false
+	}
+	defer resp.Body.Close()
+	var list []struct {
+		ID        string `json:"id"`
+		ProjectID string `json:"projectId"`
+	}
+	if resp.StatusCode != http.StatusOK || json.NewDecoder(resp.Body).Decode(&list) != nil {
+		return nil, false
+	}
+	out := map[string]string{}
+	for _, r := range list {
+		out[r.ID] = r.ProjectID
+	}
+	return out, true
 }

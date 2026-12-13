@@ -361,7 +361,7 @@ func resume(data string, tasks []task, snap branchesSnap, ref string, asJSON boo
 			"id": t.ID, "slug": t.Slug, "title": t.Title, "stage": t.Stage, "daysUntouched": t.Days(),
 			"delivery": delivery(snap, t.ID), "branches": snap.Tasks[strconv.Itoa(t.ID)].Branches,
 			"pending": pend, "worklog": bit, "context": contextInfo, "missing": missing,
-			"knowledge": localContext, "knowledgeSuggested": suggested, "chat": t.Chat, "correo": t.Mail,
+			"knowledge": localContext, "knowledgeSuggested": suggested, "chat": t.Chat, "correo": t.Mail, "jarvis": t.Jarvis,
 		}
 		_ = json.NewEncoder(os.Stdout).Encode(output)
 		return 0
@@ -465,6 +465,10 @@ func resume(data string, tasks []task, snap branchesSnap, ref string, asJSON boo
 	printKnowledgeSuggested(suggested)
 	printChat(t.Chat)
 	printMail(t.Mail)
+	if len(t.Jarvis) > 0 {
+		// Lo de Jarvis de la tarea (`jarvis:`): proyectos y corridas vinculadas. Se ven en la pestaña Jarvis del tablero.
+		fmt.Printf("\n  ── Jarvis ──\n  %s · la escalera: bin/jarvis levels <proyecto> · las corridas: la pestaña Jarvis de la tarea\n", strings.Join(t.Jarvis, ", "))
+	}
 	fmt.Println()
 	return 0
 }

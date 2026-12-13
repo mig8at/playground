@@ -306,6 +306,7 @@ func (s *Store) readEffort(slug string) (Effort, string, error) {
 		KnowledgeTopics: strings.Join(yamlList(fm["knowledge"]), ","),
 		ChatThreads:     strings.Join(yamlList(fm["chat"]), ","),
 		BranchPatterns:  fm["ramas"],
+		JarvisLinks:     strings.Join(yamlList(fm["jarvis"]), ","),
 	}
 	if e.Stage == "" {
 		e.Stage = "evaluation"
@@ -634,6 +635,10 @@ type Effort struct {
 	// `branches.go`—, porque una lista de ramas a mano miente en silencio en cuanto algo se mergea o se
 	// renombra. Vacío = la tarea no toca código (o todavía no se sabe).
 	BranchPatterns string `json:"branchPatterns"`
+	// Lo de Jarvis que es de esta tarea (`jarvis:` en el frontmatter, separados por coma): un PROYECTO de Jarvis
+	// (`shopify`: la pestaña Jarvis muestra sus corridas y su escalera) o una CORRIDA vinculada (su id,
+	// `2026-12-13_13-30-27_s1`). Lo elige la tarea, desde el tablero: Jarvis no sabe de tareas (decisión del 2026-11-13).
+	JarvisLinks string `json:"jarvis,omitempty"`
 }
 
 // rereadIfChanged vuelve a leer las tareas si algún `.md` cambió en disco desde la última lectura.
@@ -865,6 +870,9 @@ func (s *Store) writeEffort(id int64) error {
 	if e.BranchPatterns != "" {
 		fmt.Fprintf(&b, "ramas: %s\n", escapeYAML(e.BranchPatterns))
 	}
+	if e.JarvisLinks != "" {
+		fmt.Fprintf(&b, "jarvis: [%s]\n", strings.Join(yamlList(e.JarvisLinks), ", "))
+	}
 	b.WriteString("---\n\n")
 	b.WriteString(withTrailingNewline(e.TechNotes))
 	if e.JiraDescription != "" {
@@ -1026,4 +1034,61 @@ func slugOf(title string, id int64, used map[string]bool) string {
 		s = fmt.Sprintf("%s-%d", s, id)
 	}
 	return s
+}
+
+// SetJarvisLinks reescribe SÓLO la línea `jarvis:` del frontmatter de la tarea (la agrega antes del cierre si no
+// está; sin vínculos la saca). No pasa por writeEffort, que rearma el frontmatter entero y no conoce todas las claves
+// (`correo:`, por ejemplo).
+func (s *Store) SetJarvisLinks(id int64, links []string) error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	e := s.find(id)
+	if e == nil {
+		return fmt.Errorf("no existe la tarea %d", id)
+	}
+	path := s.layout.TaskPath(s.slugs[id])
+	raw, err := os.ReadFile(path)
+	if err != nil {
+		return err
+	}
+	lines := strings.Split(string(raw), "\n")
+	if len(lines) < 2 || strings.TrimSpace(lines[0]) != "---" {
+		return fmt.Errorf("%s no empieza con frontmatter", path)
+	}
+	end := -1
+	for i := 1; i < len(lines); i++ {
+		if strings.TrimSpace(lines[i]) == "---" {
+			end = i
+			break
+		}
+	}
+	if end < 0 {
+		return fmt.Errorf("%s: el frontmatter no cierra", path)
+	}
+	line := ""
+	if len(links) > 0 {
+		line = "jarvis: [" + strings.Join(links, ", ") + "]"
+	}
+	out := append([]string{}, lines[:end]...)
+	found := false
+	for i := 1; i < len(out); i++ {
+		if strings.HasPrefix(out[i], "jarvis:") {
+			found = true
+			if line == "" {
+				out = append(out[:i], out[i+1:]...)
+			} else {
+				out[i] = line
+			}
+			break
+		}
+	}
+	if !found && line != "" {
+		out = append(out, line)
+	}
+	out = append(out, lines[end:]...)
+	if err := writeAtomic(path, []byte(strings.Join(out, "\n"))); err != nil {
+		return err
+	}
+	e.JarvisLinks = strings.Join(links, ",")
+	return nil
 }

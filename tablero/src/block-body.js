@@ -108,7 +108,7 @@ const VISOR = /^visor:([A-Za-z0-9][A-Za-z0-9-]*)\/([0-9]+-[0-9]+)(?:@([0-9a-f]{1
 // Un tema del conocimiento local (`knowledge/`), o una de sus secciones: `knowledge:<tema>[#<ancla>]`.
 const KNOWLEDGE = /^knowledge:([a-z][a-z0-9]*(?:-[a-z0-9]+)*)(?:#([a-z0-9]+(?:-[a-z0-9]+)*))?$/;
 // Una corrida de Jarvis: `jarvis:<id>`, con el id que es la hora en que empezó (`2026-11-13_12-40-53`).
-const JARVIS = /^jarvis:(\d{4}-\d{2}-\d{2}_\d{2}-\d{2}-\d{2})$/;
+const JARVIS = /^jarvis:(\d{4}-\d{2}-\d{2}_\d{2}-\d{2}-\d{2}(?:_s\d+)?)$/;
 // Dónde corre el visor. Es local, como el tablero: el enlace lo abre la misma máquina.
 export const VISOR_ORIGIN = 'http://localhost:5193';
 // Dónde corre la interfaz de Jarvis, que muestra una corrida como video con sus pasos.

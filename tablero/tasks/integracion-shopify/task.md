@@ -9,6 +9,7 @@ jira_title: "Integración Shopify: app de pagos con enlace de pago y pedidos atr
 chat: ['#shopify', duncan]
 ramas: shopify:core-801, core-689-shopify-platform
 correo: [shopify]
+jarvis: [shopify, 2026-12-11_14-44-52_s1]
 ---
 
 ## Pendientes

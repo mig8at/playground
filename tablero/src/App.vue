@@ -1120,9 +1120,53 @@ function toggleBranchConsole() {
  * las pestañas dejan un solo riel compacto y un cuerpo continuo. La evidencia para continuar vive
  * en el centro; Jira abre primero porque es la consulta secundaria más frecuente. */
 const activeAuxView = ref('jira');
+
+// ── LO DE JARVIS DE LA TAREA (`jarvis:` del task.md; /api/jarvis, server/cmd/web/jarvis.go) ──────────────────
+// La tarea nombra proyectos de Jarvis (`shopify`) y corridas vinculadas (su id). La pestaña muestra cada proyecto con
+// su escalera y sus corridas recientes; vincular o desvincular escribe sólo la línea `jarvis:`. Jarvis no sabe de
+// tareas: la relación la elige el tablero.
+const jarvisLinksOf = (key) => {
+  const raw = efforts.value.find((e) => e.id === effortFor(key))?.jarvis || '';
+  return raw.split(',').map((s) => s.trim()).filter(Boolean);
+};
+const jarvisView = ref(null);
+const jarvisLoading = ref(false);
+let jarvisRequest = 0;
+async function loadJarvis() {
+  const id = effortFor(active.value?.Key);
+  if (!id) { jarvisView.value = null; return; }
+  const n = ++jarvisRequest;
+  jarvisLoading.value = true;
+  try {
+    const j = await (await fetch(`${SERVER}/api/jarvis?effort=${id}`)).json();
+    if (n === jarvisRequest) jarvisView.value = j;
+  } catch (e) {
+    if (n === jarvisRequest) jarvisView.value = { error: 'El tablero no contestó: ' + e.message, projects: [], runs: [] };
+  } finally {
+    if (n === jarvisRequest) jarvisLoading.value = false;
+  }
+}
+async function setJarvisLink(runId, link) {
+  const id = effortFor(active.value?.Key);
+  const r = await fetch(`${SERVER}/api/jarvis`, { method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ effort: id, [link ? 'add' : 'remove']: runId }) });
+  const j = await r.json();
+  if (j.error) { jarvisView.value = { ...jarvisView.value, error: j.error }; return; }
+  const e = efforts.value.find((x) => x.id === id);
+  if (e) e.jarvis = j.links.join(',');
+  await loadJarvis();
+}
+const jarvisRunsOf = (project) => (jarvisView.value?.runs || []).filter((r) => !r.linked && r.projectId === project);
+const jarvisLinkedRuns = computed(() => (jarvisView.value?.runs || []).filter((r) => r.linked));
+const jarvisWhen = (at) => {
+  const d = new Date(at);
+  return isNaN(d) ? '' : d.toLocaleDateString('es-CO', { day: 'numeric', month: 'short' }) + ' · ' +
+    d.toLocaleTimeString('es-CO', { hour: '2-digit', minute: '2-digit', hour12: false });
+};
 const auxOpen = (id) => activeAuxView.value === id;
 // Salir de Artifacts cierra el visor (y devuelve el ancho si se había ensanchado).
 watch(activeAuxView, (view) => { if (view !== 'artifacts') closeArtifact(); });
+watch([activeAuxView, () => active.value?.Key], ([view]) => { if (view === 'jarvis') loadJarvis(); });
 // Elige la vista Y muestra la región. Desde el riel da lo mismo —si lo ves, la región está abierta—,
 // pero el avance de pendientes del encabezado vive afuera: con la región plegada (o una ventana de
 // ≤1050px, donde arranca plegada) cambiaba la pestaña de algo oculto y el clic no hacía nada visible.
@@ -1454,6 +1498,8 @@ const taskTabs = computed(() => {
     // desaparecer y hacer parecer que Tablero no tiene lugar para sus artifacts.
     { id: 'artifacts', label: 'Artifacts', count: key ? taskArtifacts(key).length : 0 },
   ];
+  // Jarvis sólo si la tarea nombra algo suyo en `jarvis:`: una pestaña vacía pidiendo que la llenen no sirve.
+  if (jarvisLinksOf(key).length) tabs.push({ id: 'jarvis', label: 'Jarvis', count: jarvisLinksOf(key).length });
   return tabs;
 });
 watch(auxViews, (views) => {
@@ -2803,6 +2849,35 @@ function documentAction(id) {
             <p v-if="!taskArtifacts(active.Key).length" class="nota">Esta tarea todavía no tiene artifacts.</p>
             </template>
           </template>
+          <template v-if="v.id === 'jarvis'">
+            <p class="nota">Lo que se hizo con Jarvis para esta tarea: los proyectos que nombra en <code>jarvis:</code> y las corridas que vinculaste. Se abren en Jarvis.</p>
+            <p v-if="jarvisLoading && !jarvisView" class="nota">Preguntándole a Jarvis…</p>
+            <p v-if="jarvisView?.error" class="nota jarvis-error">{{ jarvisView.error }}</p>
+            <template v-if="jarvisView">
+              <section v-if="jarvisLinkedRuns.length" class="jarvis-group">
+                <h4>Vinculadas<span class="badge badge-outline badge-xs hcnt">{{ jarvisLinkedRuns.length }}</span></h4>
+                <div v-for="run in jarvisLinkedRuns" :key="run.id" class="jarvis-run">
+                  <span class="badge badge-outline artifact-type" :class="'kw-' + (run.keyword || '').toLowerCase().replace(' ', '-')">{{ run.keyword || '—' }}</span>
+                  <a class="artifact-txt" :href="run.url" target="_blank" rel="noopener"><b>{{ run.meta }}</b><span class="artifact-file">{{ jarvisWhen(run.at) }} · {{ run.projectId }} · {{ run.steps }} pasos<template v-if="run.flowName"> · flujo «{{ run.flowName }}»</template></span></a>
+                  <button type="button" class="btn btn-ghost btn-sm" @click="setJarvisLink(run.id, false)" :title="'Desvincular ' + run.id">Desvincular</button>
+                </div>
+              </section>
+              <section v-for="p in jarvisView.projects" :key="p.id" class="jarvis-group">
+                <h4>
+                  <a :href="p.url" target="_blank" rel="noopener" class="link">{{ p.name }} ↗</a>
+                  <span v-if="p.best" class="badge badge-outline badge-xs hcnt" :title="`el escalón más alto al que llegó una de sus ${p.tasks} tareas`">N{{ p.best }}</span>
+                  <button type="button" class="btn btn-ghost btn-sm jarvis-unlink" @click="setJarvisLink(p.id, false)" :title="'Sacar ' + p.name + ' de la tarea'">Sacar</button>
+                </h4>
+                <p v-if="!p.known" class="nota">Jarvis no tiene un proyecto «{{ p.id }}»: <code>bin/jarvis project list</code>.</p>
+                <p v-else-if="!jarvisRunsOf(p.id).length" class="nota">Sin otras corridas de este proyecto.</p>
+                <div v-for="run in jarvisRunsOf(p.id)" :key="run.id" class="jarvis-run">
+                  <span class="badge badge-outline artifact-type">{{ run.keyword || '—' }}</span>
+                  <a class="artifact-txt" :href="run.url" target="_blank" rel="noopener"><b>{{ run.meta }}</b><span class="artifact-file">{{ jarvisWhen(run.at) }} · {{ run.steps }} pasos<template v-if="run.failed"> · {{ run.failed }} fallaron</template><template v-if="run.flowName"> · flujo «{{ run.flowName }}»</template></span></a>
+                  <button type="button" class="btn btn-ghost btn-sm" @click="setJarvisLink(run.id, true)" :title="'Vincular ' + run.id + ' a esta tarea'">Vincular</button>
+                </div>
+              </section>
+            </template>
+          </template>
         </section>
       </template>
     </aside>
@@ -3169,6 +3244,17 @@ function documentAction(id) {
   overflow: hidden; text-overflow: ellipsis; white-space: nowrap; margin-top: 2px }
 .artifact-open { color: var(--mut); font-size: var(--text-sm) }
 .artifact-row:hover .artifact-open { color: var(--acc) }
+/* La pestaña Jarvis: cada proyecto con sus corridas; la corrida se abre en Jarvis y se vincula con su botón. */
+.jarvis-group { margin-bottom: 18px }
+.jarvis-group h4 { display: flex; align-items: center; gap: 8px; margin: 0 0 8px }
+.jarvis-unlink { margin-left: auto }
+.jarvis-run { display: flex; align-items: center; gap: 12px; padding: 8px 0; border-top: 1px solid var(--line) }
+.jarvis-run .artifact-txt { color: var(--txt); text-decoration: none }
+.jarvis-run .artifact-txt:hover b { color: var(--acc) }
+.jarvis-run .artifact-txt b { font-size: var(--text-sm); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden }
+.jarvis-run .artifact-file { white-space: normal }
+.jarvis-run .btn { flex: none }
+.jarvis-error { color: var(--warn) }
 /* El visor ocupa la pestaña a sangre, como la vista previa de Jira: subbanda arriba y el artifact abajo. */
 .artifact-tab-panel { padding: 0; overflow: hidden }
 .artifact-bar { display: flex; align-items: center; gap: var(--space-1); flex: none; min-height: var(--region-head-h);
