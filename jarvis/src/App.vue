@@ -96,7 +96,7 @@ watch(liveMode, (m) => savePref('jarvis.liveMode', m))
 // #/all abre directo la vista «Todas» (bin/cockpit open jarvis '#/all': la demo de paralelismo la usa).
 const wantsAll = () => readHashRoute().parts[0] === 'all'
 if (wantsAll()) liveMode.value = 'grid'
-window.addEventListener('hashchange', () => { if (wantsAll()) { liveMode.value = 'grid'; view.value = { kind: 'live' } } })
+window.addEventListener('hashchange', () => { if (wantsAll()) { accountFilter.value = ''; liveMode.value = 'grid'; view.value = { kind: 'live' } } })
 const thumbs = ref({}) // id de la sesión → la imagen (data URL)
 const lastActed = ref('') // la sesión donde Claude hizo algo por última vez: su tarjeta se marca
 // Los colores de los grupos de pestañas, como los pinta Chrome (chrome.tabGroups.Color).
@@ -105,43 +105,88 @@ const GROUP_COLORS = { grey: '#5f6368', blue: '#1a73e8', red: '#d93025', yellow:
 const gridTabs = computed(() => tabs.value.filter((t) => t.active || thumbs.value[t.id]))
 
 // ── las cuentas ──
-// Cada sesión corre en un perfil de Chrome (una cuenta de Google). Con sesiones en más de una cuenta, la tira de
-// pestañas y la vista «Todas» se parten por cuenta, como las ventanas de Chrome; los grupos siguen siendo de las
-// tareas. Con una sola cuenta no se muestra nada de esto.
-const tabProfile = ref({}) // id → la cuenta de una pestaña todavía vacía (la abrió «+» mirando esa cuenta)
+// Las pestañas de arriba son las CUENTAS (los perfiles de Chrome con Jarvis): cada una muestra sus sesiones en vista
+// previa y una tarjeta abre la sesión en grande. Los grupos siguen siendo de las tareas, adentro de cada cuenta.
+// Decisión de Miguel (2026-12-13): una pestaña por página sobraba, las vistas previas ya las muestran.
+const tabProfile = ref({}) // id → la cuenta de una sesión todavía vacía (la abrió «+» o una página desde una cuenta)
 const accountKey = (t) => t?.profileKey || tabProfile.value[t?.id] || ''
+const chromeProfiles = ref([]) // los perfiles de Chrome con Jarvis, conectados o cerrados (GET /api/chrome)
+async function loadProfiles() {
+  try {
+    const d = await fetch('/api/chrome').then((r) => r.json())
+    chromeProfiles.value = (d.profiles || []).filter((p) => p.jarvis && p.key)
+  } catch { /* la API no contesta: quedan las cuentas de las sesiones */ }
+}
+loadProfiles()
+setInterval(loadProfiles, 15_000)
 const accountInfo = computed(() => {
   const m = {}
-  for (const t of tabs.value) {
-    if (!t.profileKey || m[t.profileKey]) continue
-    const email = t.profileEmail || ''
-    m[t.profileKey] = { key: t.profileKey, name: t.profileName || (email || t.profileKey).split('@')[0], email }
+  const add = (key, name, email, connected) => {
+    if (!key) return
+    const cur = m[key] || { key, name: '', email: '', connected: false }
+    cur.name ||= name || (email || key).split('@')[0]
+    cur.email ||= email || ''
+    cur.connected ||= !!connected
+    m[key] = cur
   }
+  for (const p of chromeProfiles.value) add(p.key, p.name, p.email, p.connected)
+  for (const t of tabs.value) add(t.profileKey, t.profileName, t.profileEmail, true)
   return m
 })
+// accountList: una pestaña por cuenta, con cuántas sesiones tiene y si alguna trabaja o te necesita.
+const accountList = computed(() => Object.values(accountInfo.value).map((a) => {
+  const mine = tabs.value.filter((t) => accountKey(t) === a.key && (t.active || t.busy))
+  return { ...a, count: mine.length, busy: mine.some((t) => t.busy), attention: mine.find((t) => t.attention)?.attention || '' }
+}))
 const multiAccount = computed(() => Object.keys(accountInfo.value).length > 1)
-const accountFilter = ref('') // la cuenta de la que se ven las sesiones; vacío, todas
+const accountFilter = ref('') // la cuenta cuyas sesiones se ven; vacío, todas («Todas»)
 watch(accountInfo, (m) => { if (accountFilter.value && !m[accountFilter.value]) accountFilter.value = '' })
-// sections parte una lista de sesiones por cuenta, en el orden en que aparecen; las vacías sin cuenta van al final.
-// Con el filtro puesto, las otras cuentas quedan con su rótulo y sin sesiones: así se cambia de cuenta de un toque.
+// sections parte las sesiones de «Todas» por cuenta, en el orden de las pestañas; las vacías sin cuenta, al final.
 function sections(list) {
+  const f = accountFilter.value
+  if (f) return [{ id: f, account: accountInfo.value[f] || null, tabs: list.filter((t) => accountKey(t) === f) }]
   if (!multiAccount.value) return [{ id: '-', account: null, tabs: list }]
-  const order = []
+  const order = Object.keys(accountInfo.value)
   const by = {}
   for (const t of list) {
     const k = accountInfo.value[accountKey(t)] ? accountKey(t) : ''
-    if (!by[k]) { by[k] = []; order.push(k) }
-    by[k].push(t)
+    ;(by[k] ||= []).push(t)
   }
-  for (const k of Object.keys(accountInfo.value)) if (!by[k]) { by[k] = []; order.push(k) }
-  const f = accountFilter.value
-  return order.filter((k) => k || !f).sort((a, b) => (a === '') - (b === ''))
-    .map((k) => ({ id: k || '-', account: accountInfo.value[k] || null, tabs: f && k !== f ? [] : by[k] }))
+  return [...order, ''].filter((k) => by[k]?.length).map((k) => ({ id: k || '-', account: accountInfo.value[k] || null, tabs: by[k] }))
 }
-const tabSections = computed(() => sections(tabs.value))
-const gridSections = computed(() => sections(gridTabs.value))
 const accountInitial = (a) => (a.name || a.email || '?').trim().charAt(0).toUpperCase()
-function toggleAccount(k) { accountFilter.value = accountFilter.value === k ? '' : k }
+// La pestaña de la cuenta está prendida si se ven sus vistas previas o una sesión suya en grande.
+function accountOn(k) {
+  if (view.value.kind !== 'live') return false
+  return liveMode.value === 'grid' ? accountFilter.value === k : accountKey(viewedTab.value) === k
+}
+// pickAccount: sus sesiones en vista previa; con una sola, ésa en grande. Otro toque estando en grande vuelve a las
+// vistas previas.
+function pickAccount(k) {
+  const mine = tabs.value.filter((t) => accountKey(t) === k && (t.active || t.busy))
+  const showingIt = liveMode.value === 'one' && view.value.kind === 'live' && accountKey(viewedTab.value) === k
+  accountFilter.value = k
+  if (mine.length === 1 && !showingIt) {
+    pickTab(mine[0].id)
+    liveMode.value = 'one'
+  } else liveMode.value = 'grid'
+  go({ kind: 'live' })
+}
+function showAll() {
+  const on = liveMode.value === 'grid' && !accountFilter.value
+  accountFilter.value = ''
+  liveMode.value = on ? 'one' : 'grid'
+  go({ kind: 'live' })
+}
+// emptyTab: una sesión vacía para la cuenta k (reusa una vacía si hay; si no, crea una) y la deja a la vista.
+async function emptyTab(k) {
+  let t = tabs.value.find((x) => !x.active && !x.busy && !x.profileKey)
+  if (!t) t = await api('/api/tabs', { method: 'POST' })
+  if (k) tabProfile.value = { ...tabProfile.value, [t.id]: k }
+  viewTab.value = t.id
+  return t
+}
+const gridSections = computed(() => sections(gridTabs.value))
 function lastStep(id) {
   const steps = liveStates.value[id]?.steps || []
   const s = steps[steps.length - 1]
@@ -182,12 +227,10 @@ watch(gridShown, (on) => {
 }, { immediate: true })
 
 async function newTab() {
-  // La pestaña nueva es de la cuenta que se está mirando (la del filtro, o la de la pestaña a la vista).
-  const k = accountFilter.value || accountKey(viewedTab.value)
+  // La sesión nueva es de la cuenta que se está mirando (la de las vistas previas, o la de la sesión a la vista).
   try {
-    const t = await api('/api/tabs', { method: 'POST' })
-    if (k) tabProfile.value = { ...tabProfile.value, [t.id]: k }
-    viewTab.value = t.id
+    await emptyTab(accountFilter.value || accountKey(viewedTab.value))
+    liveMode.value = 'one'
     go({ kind: 'live' })
   } catch (e) { liveError.value = e.message }
 }
@@ -395,9 +438,12 @@ async function liveStop() { try { await api('/api/live/stop', { method: 'POST' }
 // Abrir cualquier página en vivo: en una pestaña de tu Chrome (la extensión Jarvis), con tu sesión.
 const urlInput = ref('')
 const opening = ref(false)
-// Una página se abre en la cuenta de la pestaña que se mira; sin cuenta, en el perfil activo de Chrome.
-function profileParam() {
-  const k = accountKey(viewedTab.value)
+// Una página se abre en la cuenta que se mira. Desde las vistas previas de una cuenta, en una sesión nueva de esa
+// cuenta (no encima de la que quedó a la vista); si no, en la sesión a la vista y en su cuenta.
+async function profileParam() {
+  if (liveMode.value === 'grid' && view.value.kind === 'live' && accountFilter.value) await emptyTab(accountFilter.value)
+  const k = viewedTab.value?.profileKey || tabProfile.value[viewTab.value] || ''
+  liveMode.value = 'one'
   return k ? `&profile=${encodeURIComponent(k)}` : ''
 }
 async function openURL(raw) {
@@ -406,11 +452,11 @@ async function openURL(raw) {
   if (!/^https?:\/\//i.test(u)) u = (/^(localhost|127\.|\[::1\])/.test(u) ? 'http://' : 'https://') + u
   opening.value = true
   liveError.value = ''
-  try { await api(`/api/live/start?url=${encodeURIComponent(u)}${profileParam()}`, { method: 'POST' }); urlInput.value = ''; go({ kind: 'live' }) } catch (e) { liveError.value = e.message } finally { opening.value = false }
+  try { await api(`/api/live/start?url=${encodeURIComponent(u)}${await profileParam()}`, { method: 'POST' }); urlInput.value = ''; go({ kind: 'live' }) } catch (e) { liveError.value = e.message } finally { opening.value = false }
 }
 async function openApp(a) {
   liveError.value = ''
-  try { await api(`/api/live/start?url=${encodeURIComponent(a.url)}${profileParam()}`, { method: 'POST' }); go({ kind: 'live' }) } catch (e) { liveError.value = e.message }
+  try { await api(`/api/live/start?url=${encodeURIComponent(a.url)}${await profileParam()}`, { method: 'POST' }); go({ kind: 'live' }) } catch (e) { liveError.value = e.message }
 }
 // La guía de Claude (modo enseñame): «Hecho» / «No lo encuentro».
 const guideNote = ref('')
@@ -620,7 +666,7 @@ const urlField = ref(null)
 registerCommands([
   { id: 'open-page', label: 'Abrir una página', group: 'Navegador', icon: 'external', keywords: ['url', 'sitio'], run: () => { sidebarOpen.value = true; setTimeout(() => urlField.value?.focus(), 0) } },
   { id: 'new-tab', label: 'Abrir una pestaña nueva', group: 'Navegador', icon: 'plus', run: () => newTab() },
-  { id: 'grid', label: 'Ver todas las sesiones a la vez', group: 'Navegador', icon: 'apps', keywords: ['todas', 'grilla', 'paralelo'], run: () => { liveMode.value = liveMode.value === 'grid' ? 'one' : 'grid'; go({ kind: 'live' }) } },
+  { id: 'grid', label: 'Ver todas las sesiones a la vez', group: 'Navegador', icon: 'apps', keywords: ['todas', 'grilla', 'paralelo'], run: () => showAll() },
   { id: 'follow', label: 'Seguir a Claude (o dejar de seguirlo)', group: 'Navegador', icon: 'eye', run: () => { followClaude.value = !followClaude.value } },
   { id: 'replay', label: 'Reproducir este flujo', group: 'Flujo', icon: 'play', when: () => flowOpen.value, run: () => playFlow('fill') },
   { id: 'sidebar', label: 'Mostrar u ocultar los proyectos', group: 'Disposición', icon: 'sidebar', run: () => toggle('jarvis.sidebar-open', 'sidebar') },
@@ -775,16 +821,20 @@ const status = computed(() => {
       <!-- en vivo -->
       <template v-else>
         <nav class="tabs live-tabs" aria-label="Pestañas">
-          <template v-for="sec in tabSections" :key="sec.id">
-            <button v-if="sec.account" type="button" class="account-chip" :class="{ on: accountFilter === sec.account.key }"
-              :aria-pressed="accountFilter === sec.account.key"
-              :title="accountFilter === sec.account.key ? 'Ver las sesiones de todas las cuentas' : `Ver sólo las sesiones de ${sec.account.name}${sec.account.email ? ' (' + sec.account.email + ')' : ''}`"
-              @click="toggleAccount(sec.account.key)">
-              <span class="account-avatar" aria-hidden="true">{{ accountInitial(sec.account) }}</span>
-              <span class="account-name">{{ sec.account.name }}</span>
-              <span v-if="!sec.tabs.length" class="account-count">{{ tabs.filter((t) => accountKey(t) === sec.account.key).length }}</span>
-            </button>
-            <div v-for="t in sec.tabs" :key="t.id" class="tab" :class="{ on: t.id === viewTab }" :title="t.attention ? `Te necesita: ${t.attention}` : t.busy ? `Claude: ${t.meta}` : t.url">
+          <template v-if="accountList.length">
+            <div v-for="a in accountList" :key="a.key" class="tab account-tab" :class="{ on: accountOn(a.key), closed: !a.connected }"
+              :title="a.attention ? `Te necesita: ${a.attention}` : `${a.email || a.name}: ${a.count === 1 ? '1 sesión' : a.count + ' sesiones'}${a.connected ? '' : ' (perfil cerrado: se abre solo al abrir una página)'}`">
+              <button type="button" class="tab-label" @click="pickAccount(a.key)">
+                <span class="account-avatar" aria-hidden="true">{{ accountInitial(a) }}</span>
+                <span>{{ a.name }}</span>
+                <span v-if="a.attention" class="tab-attention" :aria-label="`Te necesita: ${a.attention}`"></span>
+                <span v-else-if="a.busy" class="tab-busy" aria-label="Claude trabajando"></span>
+                <span v-if="a.count" class="account-count">{{ a.count }}</span>
+              </button>
+            </div>
+          </template>
+          <template v-else>
+            <div v-for="t in tabs" :key="t.id" class="tab" :class="{ on: t.id === viewTab }" :title="t.attention ? `Te necesita: ${t.attention}` : t.busy ? `Claude: ${t.meta}` : t.url">
               <button type="button" class="tab-label" @click="pickTab(t.id)">
                 <span v-if="t.attention" class="tab-attention" :aria-label="`Te necesita: ${t.attention}`"></span>
                 <span v-else-if="t.busy" class="tab-busy" aria-label="Claude trabajando"></span>
@@ -793,11 +843,11 @@ const status = computed(() => {
               <button type="button" class="tab-close" :aria-label="`Cerrar la pestaña ${tabLabel(t)}`" @click="closeTab(t.id)"><span class="ui-icon" data-icon="close" aria-hidden="true"></span></button>
             </div>
           </template>
-          <button type="button" class="region-action new-tab" title="Pestaña nueva: otra sesión en paralelo" aria-label="Pestaña nueva" @click="newTab"><span class="ui-icon" data-icon="plus" aria-hidden="true"></span></button>
+          <button type="button" class="region-action new-tab" title="Sesión nueva en esta cuenta" aria-label="Sesión nueva" @click="newTab"><span class="ui-icon" data-icon="plus" aria-hidden="true"></span></button>
           <span class="grow"></span>
-          <button type="button" class="region-action grid-toggle" :class="{ on: liveMode === 'grid' }" :aria-pressed="liveMode === 'grid'"
-            :title="liveMode === 'grid' ? 'Ver una sesión en grande' : 'Ver todas las sesiones a la vez (cómo trabaja Claude en paralelo)'"
-            :aria-label="liveMode === 'grid' ? 'Ver una sesión' : 'Ver todas las sesiones'" @click="liveMode = liveMode === 'grid' ? 'one' : 'grid'">
+          <button type="button" class="region-action grid-toggle" :class="{ on: liveMode === 'grid' && !accountFilter }" :aria-pressed="liveMode === 'grid' && !accountFilter"
+            :title="liveMode === 'grid' && !accountFilter ? 'Ver una sesión en grande' : 'Todas: las sesiones de todas las cuentas a la vez'"
+            :aria-label="liveMode === 'grid' && !accountFilter ? 'Ver una sesión' : 'Ver todas las sesiones'" @click="showAll">
             <span class="ui-icon" data-icon="apps" aria-hidden="true"></span>
           </button>
         </nav>
@@ -806,7 +856,7 @@ const status = computed(() => {
           <p v-if="viewError" class="err pad">{{ viewError }}</p>
           <div v-if="gridShown && gridSections.some((x) => x.tabs.length)" class="live-grid" aria-label="Todas las sesiones en vivo">
             <template v-for="sec in gridSections" :key="sec.id">
-              <div v-if="sec.account && sec.tabs.length" class="grid-account">
+              <div v-if="sec.account && sec.tabs.length && !accountFilter" class="grid-account">
                 <span class="account-avatar" aria-hidden="true">{{ accountInitial(sec.account) }}</span>
                 <span class="grid-account-name">{{ sec.account.name }}</span>
                 <span v-if="sec.account.email" class="muted small">{{ sec.account.email }}</span>
@@ -830,6 +880,10 @@ const status = computed(() => {
                 <span class="grid-step muted small">{{ lastStep(t.id) || t.url }}</span>
               </button>
             </template>
+          </div>
+          <div v-else-if="gridShown && accountFilter" class="home">
+            <h1>Ninguna sesión en {{ accountInfo[accountFilter]?.name }}</h1>
+            <p class="muted">Abrí una página a la izquierda o tocá + y se abre en esta cuenta{{ accountInfo[accountFilter]?.connected ? '' : ' (el perfil está cerrado: Jarvis lo abre solo, sin ventana)' }}.</p>
           </div>
           <div v-else-if="gridShown" class="home">
             <h1>Ninguna sesión en vivo</h1>
@@ -1191,19 +1245,12 @@ code { font-family: var(--font-mono); font-size: var(--text-sm) }
 .live-tabs .tab { flex: 0 1 auto; min-width: 72px }
 .live-tabs .tab-label { flex: 1 1 auto }
 .live-tabs .new-tab, .live-tabs .grid-toggle { flex: none }
-/* Las cuentas: un rótulo por cuenta al principio de su tramo de pestañas y una franja en «Todas». La marca es la
-   inicial en un círculo, como el avatar de Chrome, y no un color: los colores son de los grupos. */
-.account-chip { align-self: center; flex: none; display: inline-flex; align-items: center; gap: var(--space-1); height: 24px;
-  margin: 0 var(--space-1) 0 var(--space-3); padding: 0 var(--space-2) 0 2px; border: 1px solid var(--border); border-radius: 999px;
-  background: none; color: var(--fg-2); font: inherit; font-size: var(--text-xs); cursor: pointer }
-.account-chip:first-child { margin-left: var(--space-1) }
-.account-chip:hover, .account-chip:focus-visible { color: var(--foreground); border-color: var(--fg-3) }
-.account-chip.on { color: var(--foreground); border-color: var(--foreground) }
+/* Las cuentas son las pestañas: la inicial en un círculo, como el avatar de Chrome (no un color: los colores son de
+   los grupos), el nombre y cuántas sesiones tiene. Un perfil cerrado va más tenue. */
+.account-tab.closed .tab-label { opacity: .6 }
 .account-avatar { flex: none; display: grid; place-items: center; width: 18px; height: 18px; border-radius: 50%;
-  border: 1px solid var(--fg-3); font-size: 10px; font-weight: 600; line-height: 1; color: var(--foreground) }
-.account-chip .account-avatar { border-color: transparent; background: var(--muted) }
-.account-name { font-weight: 600 }
-.account-count { color: var(--fg-3) }
+  background: var(--muted); font-size: 10px; font-weight: 600; line-height: 1; color: var(--foreground) }
+.account-count { flex: none; font-size: var(--text-xs); color: var(--fg-3) }
 .grid-account { grid-column: 1 / -1; display: flex; align-items: center; gap: var(--space-2); min-width: 0; padding-top: var(--space-1);
   font-size: var(--text-sm) }
 .grid-account:not(:first-child) { margin-top: var(--space-2); padding-top: var(--space-3); border-top: 1px solid var(--border) }
