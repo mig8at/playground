@@ -901,8 +901,7 @@ func handler(store *Store, tabs *Tabs) http.Handler {
 		writeJSON(w, http.StatusOK, chromeHub.Status())
 	})
 	// ── la escalera (levels.go): hasta dónde llegamos con cada tarea de cada proyecto ──
-	// GET /api/levels — todos los proyectos · GET /api/levels/<app> — uno · POST /api/levels/<app>/check — corre la
-	// comprobación del CLI de cada tarea (un comando que sólo lee) y anota la evidencia.
+	// GET /api/levels — todos los proyectos · GET /api/levels/<app> — uno.
 	mux.HandleFunc("/api/levels", func(w http.ResponseWriter, r *http.Request) {
 		out := []ProjectLevels{}
 		for _, id := range levelApps() {
@@ -912,17 +911,9 @@ func handler(store *Store, tabs *Tabs) http.Handler {
 	})
 	mux.HandleFunc("/api/levels/", func(w http.ResponseWriter, r *http.Request) {
 		rest := strings.Trim(strings.TrimPrefix(r.URL.Path, "/api/levels/"), "/")
-		id, action, _ := strings.Cut(rest, "/")
+		id, _, _ := strings.Cut(rest, "/")
 		if id == "" || strings.ContainsAny(id, ".\\") {
 			writeErr(w, http.StatusNotFound, errNotFound)
-			return
-		}
-		if action == "check" {
-			if r.Method != http.MethodPost {
-				writeErr(w, http.StatusMethodNotAllowed, fmt.Errorf("POST"))
-				return
-			}
-			writeJSON(w, http.StatusOK, checkCLIs(id))
 			return
 		}
 		writeJSON(w, http.StatusOK, projectLevels(id))

@@ -7,23 +7,23 @@ package main
  *	2   Interfaz automatizada  el flujo se repitió solo, sin Claude y sin arreglos (verificado)
  *	3a  API con tu sesión      una receta repite los pedidos desde tu Chrome, con tu login, y corrió bien
  *	3b  API propia             una receta llama a la API con su llave, sin navegador, y corrió bien
- *	4   CLI                    comandos propios sobre la API, y su comprobación corrió bien
+ *
+ * Hubo un 4 (un CLI propio sobre la API) y se sacó el mismo día: Miguel lo vio como trabajo extra que no aporta, porque
+ * la receta por API ya es el comando que repite la tarea.
  *
  * El nivel se mide por TAREA, no por herramienta (en VTEX, crear un producto va por API y lo que sólo existe en el
  * admin va por pantalla), y lo CALCULA Jarvis con la evidencia: nadie lo marca a mano. Si la herramienta cambia y una
  * receta empieza a fallar, el escalón queda en rojo y el nivel baja solo.
  *
- * Qué tareas tiene un proyecto lo dice levels/<app>.json (el catálogo: la tarea, su pantalla, su flujo, sus recetas y
- * su CLI). Un flujo que el catálogo no nombra también es una tarea, con lo que se sabe de él. La evidencia de las
- * recetas y del CLI la anotan ellas en .data/evidence.jsonl (recipes/args.ts, `bin/jarvis levels check`). */
+ * Qué tareas tiene un proyecto lo dice levels/<app>.json (el catálogo: la tarea, su pantalla, sus flujos y sus
+ * recetas). Un flujo que el catálogo no nombra también es una tarea, con lo que se sabe de él. La evidencia de las
+ * recetas la anotan ellas en .data/evidence.jsonl (recipes/args.ts). */
 
 import (
 	"bufio"
-	"context"
 	"encoding/json"
 	"fmt"
 	"os"
-	"os/exec"
 	"path/filepath"
 	"sort"
 	"strings"
@@ -39,7 +39,6 @@ var Rungs = []struct{ ID, Name string }{
 	{"2", "Interfaz automatizada"},
 	{"3a", "API con tu sesión"},
 	{"3b", "API propia"},
-	{"4", "CLI"},
 }
 
 func rungIndex(id string) int {
@@ -72,13 +71,7 @@ type CatalogTask struct {
 	// 1 con que haya una y el 2 con que una se haya repetido sola.
 	Flows   []string `json:"flows,omitempty"`
 	Recipes []string `json:"recipes,omitempty"` // sus recetas en recipes/<recipeApp>/ (el camino lo dice cada receta)
-	CLI     *TaskCLI `json:"cli,omitempty"`
 	Ceiling *Ceiling `json:"ceiling,omitempty"` // el techo de esta tarea, si es más bajo que el de la herramienta
-}
-
-type TaskCLI struct {
-	Command string `json:"command"` // cómo se usa, para mostrarlo
-	Check   string `json:"check"`   // un comando que SÓLO LEE y prueba que el CLI anda (lo corre `levels check`)
 }
 
 // Rung es un escalón de una tarea: si se llegó y con qué evidencia.
@@ -112,7 +105,7 @@ type ProjectLevels struct {
 	Histogram map[string]int `json:"histogram"` // cuántas tareas hay en cada escalón
 }
 
-// evidence: la última corrida de cada receta y de cada CLI (kind·app·id).
+// evidence: la última corrida de cada receta (kind·app·id).
 type evidenceLine struct {
 	Kind string    `json:"kind"`
 	App  string    `json:"app"`
@@ -139,21 +132,6 @@ func loadEvidence() map[string]evidenceLine {
 		}
 	}
 	return out
-}
-
-// recordEvidence agrega una línea (lo usa la comprobación del CLI desde la API).
-func recordEvidence(e evidenceLine) error {
-	if err := os.MkdirAll(dataDir(), 0o700); err != nil {
-		return err
-	}
-	f, err := os.OpenFile(evidenceFile(), os.O_APPEND|os.O_CREATE|os.O_WRONLY, 0o600)
-	if err != nil {
-		return err
-	}
-	defer f.Close()
-	b, _ := json.Marshal(e)
-	_, err = f.Write(append(b, '\n'))
-	return err
 }
 
 type flowInfo struct {
@@ -365,16 +343,6 @@ func computeTask(app string, t CatalogTask, flows map[string]flowInfo, ev map[st
 		}
 		rung(want.id, state, says, cmd, at)
 	}
-	// 4 · el CLI
-	if t.CLI == nil {
-		rung("4", "missing", "sin comandos propios todavía", "", time.Time{})
-	} else if e, ran := ev["cli·"+app+"·"+t.ID]; !ran {
-		rung("4", "pending", "está el CLI, falta comprobarlo", t.CLI.Command, time.Time{})
-	} else if e.OK {
-		rung("4", "ok", "comprobado: "+t.CLI.Check, t.CLI.Command, e.At)
-	} else {
-		rung("4", "failed", "la comprobación falló: "+e.Says, t.CLI.Command, e.At)
-	}
 	// El techo: lo que está por encima no se puede alcanzar (se dice por qué).
 	if ceil != nil {
 		top := rungIndex(ceil.Level)
@@ -416,43 +384,5 @@ func levelApps() []string {
 		}
 	}
 	sort.Strings(out)
-	return out
-}
-
-// CLICheck es el resultado de comprobar el CLI de una tarea.
-type CLICheck struct {
-	Task string `json:"task"`
-	OK   bool   `json:"ok"`
-	Says string `json:"says"`
-}
-
-// checkCLIs corre la comprobación (`cli.check`, un comando que sólo lee) de cada tarea del catálogo que tiene CLI,
-// desde la raíz del repo, y anota si anduvo: es la evidencia del escalón 4.
-func checkCLIs(app string) []CLICheck {
-	out := []CLICheck{}
-	cat, err := loadCatalog(app)
-	if err != nil {
-		return out
-	}
-	for _, t := range cat.Tasks {
-		if t.CLI == nil || t.CLI.Check == "" {
-			continue
-		}
-		ctx, cancel := context.WithTimeout(context.Background(), 60*time.Second)
-		cmd := exec.CommandContext(ctx, "sh", "-c", t.CLI.Check)
-		cmd.Dir = filepath.Dir(jarvisDir())
-		b, err := cmd.CombinedOutput()
-		cancel()
-		says := strings.TrimSpace(string(b))
-		if len(says) > 200 {
-			says = says[:200] + "…"
-		}
-		c := CLICheck{Task: t.ID, OK: err == nil, Says: says}
-		if err != nil && says == "" {
-			c.Says = err.Error()
-		}
-		_ = recordEvidence(evidenceLine{Kind: "cli", App: app, ID: t.ID, OK: c.OK, At: time.Now(), Says: c.Says})
-		out = append(out, c)
-	}
 	return out
 }

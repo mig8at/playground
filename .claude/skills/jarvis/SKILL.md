@@ -74,7 +74,7 @@ con LISTO / NO PUDE / NECESITO / CONFIRMAR.
   `start --project <id>`; un flujo que quedó en una carpeta de host se pasa con `flows move <app>/<id> <proyecto>`.
 
 - **¿Hasta dónde llegamos con una herramienta?** `bin/jarvis levels <proyecto>`: cada tarea en su escalón (0 entendida ·
-  1 a mano con Claude · 2 interfaz automatizada · 3a API con tu sesión · 3b API propia · 4 CLI), calculado con la
+  1 a mano con Claude · 2 interfaz automatizada · 3a API con tu sesión · 3b API propia), calculado con la
   evidencia, y el siguiente escalón con su comando. Al terminar una tarea nueva en una herramienta, declarala en
   `jarvis/levels/<proyecto>.json`; para subirla, el escalón siguiente que dice `levels`.
 

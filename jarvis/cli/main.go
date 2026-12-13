@@ -349,10 +349,9 @@ func help(w io.Writer) {
                         pestaña detrás; follow on vuelve a traerla en cada comando
   groups [close G [--force] | move N G | color G C]   los grupos y sus sesiones; cerrar uno entero, pasar una
                         sesión a otro (G = - la devuelve a «Jarvis»), cambiarle el color (`+strings.Join(groupColors, ", ")+`)
-  levels [proyecto] [--json] | levels check <proyecto>   hasta dónde llegamos con cada tarea: 0 entendida · 1 a mano
-                        con Claude · 2 interfaz automatizada · 3a API con tu sesión · 3b API propia · 4 CLI. Lo calcula
-                        con la evidencia (flujo verificado, recetas que corrieron bien, CLI comprobado); check corre la
-                        comprobación del CLI de cada tarea. El catálogo de tareas: jarvis/levels/<proyecto>.json
+  levels [proyecto] [--json]   hasta dónde llegamos con cada tarea: 0 entendida · 1 a mano con Claude · 2 interfaz
+                        automatizada · 3a API con tu sesión · 3b API propia. Lo calcula con la evidencia (flujos
+                        repetidos solos, recetas que corrieron bien). El catálogo: jarvis/levels/<proyecto>.json
   project list [--json] · project <id> '<nombre>' <url> · project site <id> <host|*.dominio>   los proyectos son el
                         TRABAJO con una herramienta (VTEX, Shopify), no un dominio: tienen nombre y varios sitios. Una
                         sesión que arranca en uno de sus sitios guarda ahí; si el trabajo pasa por otro (subir a

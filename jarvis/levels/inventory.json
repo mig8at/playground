@@ -8,11 +8,7 @@
       "recipes": [
         "create-product",
         "create-product-api"
-      ],
-      "cli": {
-        "command": "node jarvis/apps/inventory/cli.ts create --name \"Casco\" --price 350000 --stock 20",
-        "check": "node jarvis/apps/inventory/cli.ts list --json"
-      }
+      ]
     },
     {
       "id": "create-and-publish",

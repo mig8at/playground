@@ -44,36 +44,12 @@ type levelProject struct {
 }
 
 var rungNames = map[string]string{"0": "entendida", "1": "a mano con Claude", "2": "interfaz automatizada",
-	"3a": "API con tu sesión", "3b": "API propia", "4": "CLI"}
+	"3a": "API con tu sesión", "3b": "API propia"}
 
 // rungMark: ✓ logrado · ✗ falló la última vez · ○ falta que corra · · todavía no · — no se puede (el techo).
 var rungMark = map[string]string{"ok": "✓", "failed": "✗", "pending": "○", "missing": "·", "blocked": "—"}
 
 func levelsCmd(args []string) error {
-	if len(args) > 0 && args[0] == "check" {
-		if len(args) < 2 {
-			return fmt.Errorf("uso: bin/jarvis levels check <proyecto>")
-		}
-		var out []struct {
-			Task string `json:"task"`
-			OK   bool   `json:"ok"`
-			Says string `json:"says"`
-		}
-		if err := call(http.MethodPost, "/api/levels/"+args[1]+"/check", nil, &out); err != nil {
-			return err
-		}
-		if len(out) == 0 {
-			fmt.Printf("%s no tiene tareas con CLI en jarvis/levels/%s.json\n", args[1], args[1])
-		}
-		for _, c := range out {
-			mark := "✓"
-			if !c.OK {
-				mark = "✗ " + firstLineOf(c.Says)
-			}
-			fmt.Printf("  %s  %s\n", c.Task, mark)
-		}
-		return nil
-	}
 	asJSON := false
 	app := ""
 	for _, a := range args {
@@ -113,7 +89,7 @@ func levelsCmd(args []string) error {
 		if p.Ceiling != nil {
 			fmt.Printf("  techo: %s · %s. %s\n", p.Ceiling.Level, rungNames[p.Ceiling.Level], p.Ceiling.Why)
 		}
-		fmt.Println("                                         0  1  2  3a 3b 4")
+		fmt.Println("                                         0  1  2  3a 3b")
 		for _, t := range p.Tasks {
 			marks := make([]string, 0, len(t.Rungs))
 			for _, r := range t.Rungs {
@@ -154,9 +130,4 @@ func orNone(s string) string {
 		return "sin empezar"
 	}
 	return s + " · " + rungNames[s]
-}
-
-func firstLineOf(s string) string {
-	line, _, _ := strings.Cut(s, "\n")
-	return line
 }

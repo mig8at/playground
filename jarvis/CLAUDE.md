@@ -36,7 +36,7 @@ está apagada (por Cockpit), salvo `docs`, `recipe` y `recordings`, que no la us
 - `tabs` · `groups` · `cleanup [--apply]` · `focus [check | set <sitio> front|background|auto | follow on|off]`.
 - `project list` · `project site <id> <host>` · `flows move <app>/<id> <proyecto>` · `start --project <id>`: los
   proyectos son el trabajo con una herramienta, con varios sitios (ver «Proyectos y apps de práctica»).
-- `levels [proyecto] [--json]` · `levels check <proyecto>`: hasta dónde llegamos con cada tarea de una herramienta (la
+- `levels [proyecto] [--json]`: hasta dónde llegamos con cada tarea de una herramienta (la
   escalera, ver «Proyectos y la escalera») y cuál es el siguiente escalón, con el comando que lo prueba.
 - `ask [--url U] [--guide] '<meta>'`: Claude Code (`claude -p`) maneja la sesión solo; gasta el asiento del plan.
 
@@ -311,7 +311,9 @@ depende de la pantalla.
 | 2 | Interfaz automatizada | el flujo (o una variante) se repitió solo, sin Claude y sin arreglos, o una receta por pantalla corrió bien |
 | 3a | API con tu sesión | una receta repite los pedidos desde tu Chrome, con tu login, y corrió bien |
 | 3b | API propia | una receta llama a la API con una llave, sin navegador, y corrió bien |
-| 4 | CLI | comandos propios sobre la API, y su comprobación (`cli.check`, sólo lee) corrió bien |
+
+Hubo un nivel 4 (un CLI propio sobre la API) y se sacó el mismo día (Miguel: «trabajo extra que no aporta»): la receta
+por API ya es el comando que repite la tarea. La escalera termina en la API.
 
 - **Se mide por TAREA, no por herramienta** (en VTEX, crear un producto va por API y lo que sólo existe en el admin
   va por pantalla). **Lo calcula Jarvis con la evidencia** (`server/levels.go`): nadie lo marca a mano. Cada escalón se
@@ -319,21 +321,21 @@ depende de la pantalla.
   rojo y se avisa (⚠) sin bajarlo.
 - **El catálogo** es `jarvis/levels/<proyecto>.json`: cada tarea con `id`, `name`, `where`, `flow` (y `flows`, sus
   variantes: comprar en otro workspace es la misma tarea), `recipes` (el camino
-  de cada una lo dice su código: `docs`), `cli` (`command` y `check`) y, si hace falta, `ceiling` (el techo, con el
+  de cada una lo dice su código: `docs`) y, si hace falta, `ceiling` (el techo, con el
   porqué). Un flujo que el catálogo no nombra también cuenta como tarea: los proyectos reales sin catálogo se ven por
   sus flujos.
 - **La evidencia** está en `.data/evidence.jsonl`: cada receta anota al terminar si salió bien (`recipes/args.ts`, sólo
-  las que lo importan) y `levels check <proyecto>` (o «Comprobar el CLI» en la portada) corre el `check` de cada CLI.
-  El 2 sale del flujo verificado (una repetición completa en automático o con `batch`).
+  las que lo importan). El 2 sale del flujo verificado (una repetición completa en automático o con `batch`) o de una
+  receta por pantalla que corrió bien.
 - **Dónde se ve**: la portada de cada proyecto («Hasta dónde llegamos»: una fila por tarea, un punto por escalón y su
-  detalle al tocarla) y el nivel más alto en la barra lateral (`N4`). `GET /api/levels[/<proyecto>]`.
+  detalle al tocarla) y el nivel más alto en la barra lateral (`N3b`). `GET /api/levels[/<proyecto>]`.
 - **VTEX es el primero real** (`levels/vtex.json`, 2026-12-13): 13 tareas que cubren sus 14 flujos. Colección, cupón,
   pedido y configuración de pagos están en 3b (sus recetas por API corrieron bien); las compras, el ambiente y el
   auto-onboarding de la app siguen en 1 (falta repetir sus flujos solos); los sinónimos tienen techo 3a (no hay API
   con la llave). Para juntar evidencia sin riesgo se corren las recetas reversibles y las de sólo lectura; las que
   compran (la cuenta `creditop` cobra en producción) o crean productos, no.
-- **El prototipo** son las apps de práctica: Inventario llega al 4 en «Crear un producto» (su API pide la sesión de la
-  página o la llave de práctica `practice-inventory`, y tiene `apps/inventory/cli.ts`); Demo Tareas tiene el techo en 2
+- **El prototipo** son las apps de práctica: Inventario llega al 3b en «Crear un producto» (su API pide la sesión de
+  la página o la llave de práctica `practice-inventory`); Demo Tareas tiene el techo en 2
   (guarda en el navegador); Verificación, en 1 (el código lo escribe la persona); Panel Andino está en 0. Lo que
   sigue es catalogar las herramientas reales (VTEX, Shopify, el backoffice).
 
@@ -364,7 +366,7 @@ relativas a la app.
   para practicar `attention`.
 - **Inventario** (:5220, `apps/inventory`): la única con API (`"api": true`, `server/practiceapi.go`), para practicar
   las recetas por API. Su API pide credenciales como un admin real: la cookie que deja la página al abrirse o la llave
-  de práctica (`apiKey` en su `app.json`, `Authorization: Bearer`); sin ninguna, 401. Su CLI: `apps/inventory/cli.ts`.
+  de práctica (`apiKey` en su `app.json`, `Authorization: Bearer`); sin ninguna, 401.
 - Para practicar sesiones en paralelo: `dev/parallel-tasks.sh [N]`, `dev/two-groups.sh`; para mirarlas,
   `dev/parallel-demo.sh [pausa]` (2 grupos × 3 sesiones, abre Cockpit en «Todas»); `dev/attention-demo.sh [N]`.
 

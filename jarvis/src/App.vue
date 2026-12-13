@@ -602,7 +602,6 @@ const RUNGS = [
   { id: '2', short: 'Interfaz', long: 'Interfaz automatizada: el flujo se repite solo, sin Claude' },
   { id: '3a', short: 'Tu sesión', long: 'API con tu sesión: una receta repite los pedidos desde tu Chrome' },
   { id: '3b', short: 'API', long: 'API propia: una receta llama a la API con su llave, sin navegador' },
-  { id: '4', short: 'CLI', long: 'CLI: comandos propios sobre la API' },
 ]
 const rungName = (id) => RUNGS.find((r) => r.id === id)?.long.split(':')[0] || ''
 const STATE_SAYS = { ok: 'logrado', failed: 'falló la última vez', pending: 'falta que corra', missing: 'todavía no', blocked: 'no se puede' }
@@ -617,12 +616,6 @@ loadLevels()
 setInterval(() => loadLevels(), 30_000)
 watch(() => view.value.kind === 'project' && view.value.app, (app) => { if (app) loadLevels(app) })
 const openTask = ref('') // la tarea con su detalle abierto
-const checking = ref(false)
-async function checkCLI(app) {
-  checking.value = true
-  viewError.value = ''
-  try { await api(`/api/levels/${app}/check`, { method: 'POST' }); await loadLevels(app) } catch (e) { viewError.value = e.message } finally { checking.value = false }
-}
 // levelSummary: «CLI: 1 · A mano con Claude: 1», de lo más alto a lo más bajo.
 function levelSummary(p) {
   if (!p?.tasks?.length) return ''
@@ -900,9 +893,6 @@ const status = computed(() => {
                   </template>
                 </tbody>
               </table>
-              <div v-if="levels[project.id].tasks.some((t) => t.rungs.some((r) => r.id === '4' && r.state !== 'missing' && r.state !== 'blocked'))" class="flow-actions">
-                <button type="button" class="btn btn-outline btn-sm" :disabled="checking" @click="checkCLI(project.id)">{{ checking ? 'Comprobando…' : 'Comprobar el CLI' }}</button>
-              </div>
             </section>
             <section>
               <h2>Flujos</h2>
