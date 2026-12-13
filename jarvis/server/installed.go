@@ -41,6 +41,7 @@ type InstalledProfile struct {
 	Name   string `json:"name"`            // el nombre que le puso la persona en Chrome
 	Email  string `json:"email,omitempty"` // la cuenta de Google del perfil (vacía sin sesión)
 	Jarvis bool   `json:"jarvis"`          // tiene la extensión Jarvis cargada y prendida
+	Alias  string `json:"alias,omitempty"` // el nombre que le puso la persona en Jarvis (chrome name), por su cuenta
 }
 
 func chromeDataDir() string {
@@ -149,6 +150,20 @@ func (h *ChromeHub) installed() []InstalledProfile {
 	return list
 }
 
+// installedNamed son los perfiles de Chrome con el alias que les puso la persona en Jarvis (`chrome name`, guardado
+// por cuenta): así `--profile personal` encuentra el perfil aunque esté cerrado.
+func (h *ChromeHub) installedNamed() []InstalledProfile {
+	list := append([]InstalledProfile(nil), h.installed()...)
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	for i := range list {
+		if list[i].Email != "" {
+			list[i].Alias = h.names[profileKey(list[i].Email, "")]
+		}
+	}
+	return list
+}
+
 // forgetInstalled hace que la próxima lectura vaya a los archivos (las pruebas cambian la carpeta).
 func forgetInstalled() {
 	installedCache.mu.Lock()
@@ -162,7 +177,7 @@ func (h *ChromeHub) installedFor(email string) *InstalledProfile {
 	if email == "" {
 		return nil
 	}
-	for _, p := range h.installed() {
+	for _, p := range h.installedNamed() {
 		if strings.ToLower(p.Email) == email {
 			p := p
 			return &p
@@ -189,11 +204,11 @@ func matchInstalled(list []InstalledProfile, sel string) ([]InstalledProfile, bo
 	want := strings.ToLower(strings.TrimSpace(sel))
 	var exact, partial []InstalledProfile
 	for _, p := range list {
-		dir, email, name := strings.ToLower(p.Dir), strings.ToLower(p.Email), strings.ToLower(p.Name)
+		dir, email, name, alias := strings.ToLower(p.Dir), strings.ToLower(p.Email), strings.ToLower(p.Name), strings.ToLower(p.Alias)
 		switch {
-		case want == dir || want == email || (name != "" && want == name):
+		case want == dir || want == email || (name != "" && want == name) || (alias != "" && want == alias):
 			exact = append(exact, p)
-		case strings.Contains(email, want) || strings.Contains(name, want):
+		case strings.Contains(email, want) || strings.Contains(name, want) || (alias != "" && strings.Contains(alias, want)):
 			partial = append(partial, p)
 		}
 	}
@@ -225,7 +240,7 @@ func (h *ChromeHub) ensure(sel string) (*ChromeBridge, error) {
 	if strings.TrimSpace(sel) == "" {
 		return h.find(sel)
 	}
-	if cands, exact := matchInstalled(h.installed(), sel); exact && len(cands) == 1 && cands[0].Jarvis {
+	if cands, exact := matchInstalled(h.installedNamed(), sel); exact && len(cands) == 1 && cands[0].Jarvis {
 		if b := h.connectedFor(cands[0]); b != nil {
 			return b, nil
 		}
@@ -235,7 +250,7 @@ func (h *ChromeHub) ensure(sel string) (*ChromeBridge, error) {
 	if err == nil {
 		return b, nil
 	}
-	cands, _ := matchInstalled(h.installed(), sel)
+	cands, _ := matchInstalled(h.installedNamed(), sel)
 	var withJarvis, without []InstalledProfile
 	for _, p := range cands {
 		if p.Jarvis {
@@ -299,8 +314,16 @@ func installedLabel(p InstalledProfile) string {
 	if who == "" {
 		who = "sin cuenta de Google"
 	}
-	if p.Name != "" {
-		return fmt.Sprintf("«%s» (%s)", p.Name, who)
+	if n := p.displayName(); n != "" {
+		return fmt.Sprintf("«%s» (%s)", n, who)
 	}
 	return who
+}
+
+// displayName: el alias de Jarvis si lo tiene; si no, el nombre de Chrome.
+func (p InstalledProfile) displayName() string {
+	if p.Alias != "" {
+		return p.Alias
+	}
+	return p.Name
 }

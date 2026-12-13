@@ -64,7 +64,8 @@ con LISTO / NO PUDE / NECESITO / CONFIRMAR.
 - **Varios perfiles de Chrome** (Miguel tiene «creditop.com», con `miguel@creditop.com`, y «miguel», su Gmail), cada
   uno con la extensión: `bin/jarvis chrome` los lista todos —conectados, con Jarvis pero cerrados, sin Jarvis— y marca
   con `*` el activo (el de la ventana con el foco). Sin `--profile`, `start` abre en el activo; si la meta es de otra
-  cuenta (su Gmail, un admin de Google), pasale `start --profile miguel …` (el nombre de Chrome, la cuenta o una parte).
+  cuenta, pasale su alias: `start --profile personal …` (`mig8at@gmail.com`) o `--profile creditop`
+  (`miguel@creditop.com`); también sirven el nombre de Chrome, la cuenta o una parte.
   Un perfil cerrado se abre solo, sin ventana. Una sesión abierta sigue en su perfil aunque él cambie de ventana. Si
   una página pide contraseña, mirá primero si cayó en el perfil equivocado (`start` dice en cuál abrió).
 

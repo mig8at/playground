@@ -1,13 +1,31 @@
 package main
 
 import (
+	"context"
 	"encoding/json"
+	"net/http"
+	"net/http/httptest"
+	"net/url"
 	"os"
 	"path/filepath"
 	"strings"
 	"testing"
 	"time"
+
+	"github.com/coder/websocket"
 )
+
+// dialExt conecta una extensión de mentira desde otra goroutine (como Chrome al abrir un perfil): no puede usar
+// t.Fatal, así que un error se anota con t.Error y la prueba lo ve al vencer ensure.
+func dialExt(t *testing.T, srv *httptest.Server, email, id string) {
+	u := "ws" + strings.TrimPrefix(srv.URL, "http") + "/api/chrome/bridge?" + url.Values{"email": {email}, "profile": {id}}.Encode()
+	c, _, err := websocket.Dial(context.Background(), u, &websocket.DialOptions{HTTPHeader: http.Header{"Origin": {"chrome-extension://jarvis"}}})
+	if err != nil {
+		t.Error(err)
+		return
+	}
+	t.Cleanup(func() { _ = c.Close(websocket.StatusNormalClosure, "") })
+}
 
 // fakeChrome arma una carpeta de Chrome de mentira: Local State con los perfiles y, por perfil, la carpeta de la
 // extensión que tiene cargada ("" = ninguna) y sus motivos de desactivación.
@@ -95,7 +113,7 @@ func TestEnsureOpensAClosedProfile(t *testing.T) {
 		launched = append(launched, dir)
 		go func() {
 			time.Sleep(50 * time.Millisecond)
-			connectExt(t, h, srv, "miguel.personal@gmail.com", "profile-bbbb")
+			dialExt(t, srv, "miguel.personal@gmail.com", "profile-bbbb")
 		}()
 		return nil
 	}
@@ -137,5 +155,49 @@ func TestEnsureTimesOut(t *testing.T) {
 	t.Cleanup(func() { profileWait = old })
 	if _, err := h.ensure("miguel"); err == nil || !strings.Contains(err.Error(), "no se conectó") {
 		t.Fatalf("ensure sin conexión: %v", err)
+	}
+}
+
+// Los alias de Jarvis (`chrome name`) sirven con Chrome cerrado (pedido de Miguel, 2026-12-13: «personal» y
+// «creditop»): se guardan por cuenta, salen en el estado y `--profile personal` abre ese perfil.
+func TestAliasOpensAClosedProfile(t *testing.T) {
+	h, srv := testHub(t)
+	t.Setenv("JARVIS_CHROME_DIR", fakeChrome(t, map[string][3]string{
+		"Default":   {"creditop.com", "miguel@creditop.com", extPath},
+		"Profile 6": {"miguel", "mig8at@gmail.com", extPath},
+	}, ""))
+	forgetInstalled()
+	if err := h.setNameKey(profileKey("mig8at@gmail.com", ""), "personal"); err != nil {
+		t.Fatal(err)
+	}
+	if err := h.setNameKey(profileKey("miguel@creditop.com", ""), "creditop"); err != nil {
+		t.Fatal(err)
+	}
+	var names []string
+	for _, p := range h.Status().Profiles {
+		names = append(names, p.Name)
+	}
+	if strings.Join(names, ",") != "creditop,personal" {
+		t.Fatalf("con Chrome cerrado, los nombres: %v", names)
+	}
+	var launched []string
+	launchChromeProfile = func(dir string) error {
+		launched = append(launched, dir)
+		email := map[string]string{"Default": "miguel@creditop.com", "Profile 6": "mig8at@gmail.com"}[dir]
+		go dialExt(t, srv, email, "id-"+dir)
+		return nil
+	}
+	t.Cleanup(func() { launchChromeProfile = func(string) error { return nil } })
+	for _, sel := range []string{"personal", "creditop"} {
+		b, err := h.ensure(sel)
+		if err != nil {
+			t.Fatalf("ensure(%s): %v", sel, err)
+		}
+		if b.Profile().Name != sel {
+			t.Fatalf("ensure(%s) dio %+v", sel, b.Profile())
+		}
+	}
+	if strings.Join(launched, ",") != "Profile 6,Default" {
+		t.Fatalf("abrió %v", launched)
 	}
 }

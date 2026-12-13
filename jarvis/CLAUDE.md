@@ -146,7 +146,9 @@ está apagada (por Cockpit), salvo `docs`, `recipe` y `recordings`, que no la us
   `miguel@creditop.com`). `--profile <perfil cerrado>` lo abre con `--no-startup-window` (se carga sin ventana; la
   extensión se conecta en menos de 1 s) y espera hasta 20 s; la primera pestaña abre una ventana propia sin el foco
   (desde la 0.2.20). Entre varios conectados, uno con ventana gana como activo sobre uno cargado sin ventanas.
-  `JARVIS_CHROME_DIR` cambia la carpeta de Chrome (las pruebas usan una de mentira).
+  `JARVIS_CHROME_DIR` cambia la carpeta de Chrome (las pruebas usan una de mentira). Los alias de `chrome name` se
+  guardan por cuenta y sirven también con el perfil cerrado: Miguel tiene «personal» (`mig8at@gmail.com`) y
+  «creditop» (`miguel@creditop.com`).
 - **De fondo** (`server/focus.go`, `cli/focus.go`): una pestaña nueva se abre SIEMPRE detrás; al frente sólo va lo que
   necesita a la persona, los sitios marcados `front` en `focus.json` y todo con `focus follow on`. `focus check` mide si
   el sitio anda de fondo y lo guarda; `focus set` lo fija a mano. La extensión avisa qué pestaña mira la persona

@@ -287,11 +287,11 @@ func (h *ChromeHub) Status() ChromeStatus {
 		st.Profiles = append(st.Profiles, info)
 	}
 	// Los perfiles de Chrome que no están conectados (cerrados, o sin la extensión): installed.go.
-	for _, p := range h.installed() {
+	for _, p := range h.installedNamed() {
 		if p.Email != "" && seen[strings.ToLower(p.Email)] {
 			continue
 		}
-		st.Profiles = append(st.Profiles, ProfileInfo{ChromeProfile: ChromeProfile{Key: profileKey(p.Email, ""), Email: p.Email, Name: p.Name, Dir: p.Dir}, Jarvis: p.Jarvis})
+		st.Profiles = append(st.Profiles, ProfileInfo{ChromeProfile: ChromeProfile{Key: profileKey(p.Email, ""), Email: p.Email, Name: p.displayName(), Dir: p.Dir}, Jarvis: p.Jarvis})
 	}
 	return st
 }
@@ -321,8 +321,12 @@ func (h *ChromeHub) loadNames(path string) {
 
 // setName le pone (o le saca, con "") un nombre a un perfil y lo guarda.
 func (h *ChromeHub) setName(b *ChromeBridge, name string) error {
+	return h.setNameKey(b.Profile().Key, name)
+}
+
+// setNameKey le pone el nombre a la clave de un perfil (su cuenta), esté conectado o no.
+func (h *ChromeHub) setNameKey(key, name string) error {
 	name = strings.TrimSpace(name)
-	key := b.Profile().Key
 	h.mu.Lock()
 	if name == "" {
 		delete(h.names, key)
@@ -331,10 +335,13 @@ func (h *ChromeHub) setName(b *ChromeBridge, name string) error {
 	}
 	path := h.namesPath
 	raw, _ := json.MarshalIndent(h.names, "", "  ")
+	b := h.bridges[key]
 	h.mu.Unlock()
-	b.mu.Lock()
-	b.profile.Name = name
-	b.mu.Unlock()
+	if b != nil {
+		b.mu.Lock()
+		b.profile.Name = name
+		b.mu.Unlock()
+	}
 	if path == "" {
 		return nil
 	}
@@ -392,16 +399,21 @@ func (h *ChromeHub) serveName(w http.ResponseWriter, r *http.Request) {
 		writeErr(w, http.StatusBadRequest, err)
 		return
 	}
-	b, err := h.find(body.Profile)
-	if err != nil {
+	// Un perfil conectado, o uno de Chrome con cuenta aunque esté cerrado (installed.go): el nombre se guarda por cuenta.
+	key := ""
+	if b, err := h.find(body.Profile); err == nil {
+		key = b.Profile().Key
+	} else if cands, _ := matchInstalled(h.installedNamed(), body.Profile); len(cands) == 1 && cands[0].Email != "" {
+		key = profileKey(cands[0].Email, "")
+	} else {
 		writeErr(w, http.StatusNotFound, err)
 		return
 	}
-	if err := h.setName(b, body.Name); err != nil {
+	if err := h.setNameKey(key, body.Name); err != nil {
 		writeErr(w, http.StatusInternalServerError, err)
 		return
 	}
-	writeJSON(w, http.StatusOK, b.Profile())
+	writeJSON(w, http.StatusOK, ChromeProfile{Key: key, Email: key, Name: strings.TrimSpace(body.Name)})
 }
 
 // ── la sesión y su perfil ──
