@@ -75,7 +75,7 @@ está apagada (por Cockpit), salvo `docs`, `recipe` y `recordings`, que no la us
 | el método para aprender una herramienta | `GUIDE.md` |
 | las apps de práctica | `apps/<id>/` |
 | scripts de prueba y demos | `dev/` |
-| lo que no va a git | `.data/` (corridas en `runs/`, grabaciones en `recordings/`, descargas; los perfiles de Chromium por host son de antes del 2026-11-07 y ya no se usan) |
+| lo que no va a git | `.data/` (corridas en `runs/`, grabaciones en `recordings/`, descargas; los perfiles de Chromium por host, de antes del 2026-11-07, se borraron el 2026-12-13) |
 | la historia y las mediciones | `HISTORY.md` |
 
 ## Referencia
