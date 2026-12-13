@@ -6,6 +6,15 @@ cambiar lo que dice** (sólo partido en párrafos, `flujos/` → `flows/` y unas
 valer), para que `CLAUDE.md` diga cómo se usa y qué reglas rigen. **Lo vigente manda en `CLAUDE.md`**: si algo de
 acá lo contradice, acá está viejo.
 
+## 2026-12-13: la escalera de VTEX
+
+- Primer catálogo de una herramienta real: 13 tareas de VTEX, con su pantalla, sus flujos y sus recetas. Hicieron falta
+  dos cambios en el cálculo: las variantes de una tarea (`flows`: las cuatro compras con auto-onboarding son una) y
+  las recetas por pantalla, que cuentan para el 2 (manejan la interfaz solas, sin Claude).
+- Evidencia real con lo que no deja rastro: la colección y el cupón por API (creada y borrada, creado y archivado), la
+  configuración de pagos y el último pedido (sólo leen). Cuatro tareas quedaron en 3b. Las compras y los productos no
+  se corrieron: la cuenta cobra en producción.
+
 ## 2026-12-13: los proyectos son el trabajo, no el dominio
 
 - La barra lateral mostraba carpetas por host (`admin-shopify-com`, `creditop-myvtex-com`…): Shopify estaba partido en

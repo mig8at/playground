@@ -308,7 +308,7 @@ depende de la pantalla.
 |---|---|---|
 | 0 | Entendida | la tarea está declarada con su pantalla (`where`) |
 | 1 | A mano con Claude | hay flujo: se hizo en vivo al menos una vez |
-| 2 | Interfaz automatizada | el flujo se repitió solo, sin Claude y sin arreglos (verificado) |
+| 2 | Interfaz automatizada | el flujo (o una variante) se repitió solo, sin Claude y sin arreglos, o una receta por pantalla corrió bien |
 | 3a | API con tu sesión | una receta repite los pedidos desde tu Chrome, con tu login, y corrió bien |
 | 3b | API propia | una receta llama a la API con una llave, sin navegador, y corrió bien |
 | 4 | CLI | comandos propios sobre la API, y su comprobación (`cli.check`, sólo lee) corrió bien |
@@ -317,7 +317,8 @@ depende de la pantalla.
   va por pantalla). **Lo calcula Jarvis con la evidencia** (`server/levels.go`): nadie lo marca a mano. Cada escalón se
   mide por separado (una tarea puede tener API sin flujo): el nivel es el más alto que anda, y uno que falló queda en
   rojo y se avisa (⚠) sin bajarlo.
-- **El catálogo** es `jarvis/levels/<proyecto>.json`: cada tarea con `id`, `name`, `where`, `flow`, `recipes` (el camino
+- **El catálogo** es `jarvis/levels/<proyecto>.json`: cada tarea con `id`, `name`, `where`, `flow` (y `flows`, sus
+  variantes: comprar en otro workspace es la misma tarea), `recipes` (el camino
   de cada una lo dice su código: `docs`), `cli` (`command` y `check`) y, si hace falta, `ceiling` (el techo, con el
   porqué). Un flujo que el catálogo no nombra también cuenta como tarea: los proyectos reales sin catálogo se ven por
   sus flujos.
@@ -326,6 +327,11 @@ depende de la pantalla.
   El 2 sale del flujo verificado (una repetición completa en automático o con `batch`).
 - **Dónde se ve**: la portada de cada proyecto («Hasta dónde llegamos»: una fila por tarea, un punto por escalón y su
   detalle al tocarla) y el nivel más alto en la barra lateral (`N4`). `GET /api/levels[/<proyecto>]`.
+- **VTEX es el primero real** (`levels/vtex.json`, 2026-12-13): 13 tareas que cubren sus 14 flujos. Colección, cupón,
+  pedido y configuración de pagos están en 3b (sus recetas por API corrieron bien); las compras, el ambiente y el
+  auto-onboarding de la app siguen en 1 (falta repetir sus flujos solos); los sinónimos tienen techo 3a (no hay API
+  con la llave). Para juntar evidencia sin riesgo se corren las recetas reversibles y las de sólo lectura; las que
+  compran (la cuenta `creditop` cobra en producción) o crean productos, no.
 - **El prototipo** son las apps de práctica: Inventario llega al 4 en «Crear un producto» (su API pide la sesión de la
   página o la llave de práctica `practice-inventory`, y tiene `apps/inventory/cli.ts`); Demo Tareas tiene el techo en 2
   (guarda en el navegador); Verificación, en 1 (el código lo escribe la persona); Panel Andino está en 0. Lo que

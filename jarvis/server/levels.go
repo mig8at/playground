@@ -21,6 +21,7 @@ import (
 	"bufio"
 	"context"
 	"encoding/json"
+	"fmt"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -63,10 +64,13 @@ type Ceiling struct {
 }
 
 type CatalogTask struct {
-	ID      string   `json:"id"`
-	Name    string   `json:"name"`
-	Where   string   `json:"where,omitempty"`   // en qué pantalla se hace (el escalón 0)
-	Flow    string   `json:"flow,omitempty"`    // el id de su flujo en flows/<app>/
+	ID    string `json:"id"`
+	Name  string `json:"name"`
+	Where string `json:"where,omitempty"` // en qué pantalla se hace (el escalón 0)
+	Flow  string `json:"flow,omitempty"`  // el id de su flujo en flows/<app>/
+	// Flows: otras variantes de la misma tarea (comprar en otro workspace, otra corrida). Cuentan igual que Flow: el
+	// 1 con que haya una y el 2 con que una se haya repetido sola.
+	Flows   []string `json:"flows,omitempty"`
 	Recipes []string `json:"recipes,omitempty"` // sus recetas en recipes/<recipeApp>/ (el camino lo dice cada receta)
 	CLI     *TaskCLI `json:"cli,omitempty"`
 	Ceiling *Ceiling `json:"ceiling,omitempty"` // el techo de esta tarea, si es más bajo que el de la herramienta
@@ -226,6 +230,9 @@ func projectLevels(app string) ProjectLevels {
 	named := map[string]bool{}
 	for _, t := range tasks {
 		named[t.Flow] = true
+		for _, f := range t.Flows {
+			named[f] = true
+		}
 	}
 	// Los flujos que el catálogo no nombra también son tareas: en un proyecto sin catálogo, todas.
 	var loose []string
@@ -269,25 +276,69 @@ func computeTask(app string, t CatalogTask, flows map[string]flowInfo, ev map[st
 	} else {
 		rung("0", "pending", "falta decir en qué pantalla se hace", "", time.Time{})
 	}
-	// 1 y 2 · el flujo
-	fl, hasFlow := flows[t.Flow]
+	// 1 y 2 · el flujo (o sus variantes) y las recetas por pantalla. Una receta por pantalla que corre sola, sin
+	// Claude, también es la interfaz automatizada: maneja la pantalla con localizadores, como el flujo repetido.
+	var have []flowInfo
+	for _, id := range append([]string{t.Flow}, t.Flows...) {
+		if fl, ok := flows[id]; ok && id != "" {
+			have = append(have, fl)
+		}
+	}
+	var screens []string
+	for _, rid := range t.Recipes {
+		if modes[rid] == "screen" {
+			screens = append(screens, rid)
+		}
+	}
 	switch {
-	case !hasFlow:
-		rung("1", "missing", "todavía no se hizo con Claude", "bin/jarvis start --url … '"+t.Name+"'", time.Time{})
-		rung("2", "missing", "sin flujo no hay qué repetir", "", time.Time{})
+	case len(have) > 0:
+		says := "flujo «" + have[0].Name + "»"
+		if len(have) > 1 {
+			says = fmt.Sprintf("%d flujos («%s» y %d más)", len(have), have[0].Name, len(have)-1)
+		}
+		rung("1", "ok", says, "", have[0].Created)
+	case len(screens) > 0:
+		rung("1", "ok", "se aprendió en vivo: está la receta por pantalla «"+screens[0]+"»", "", time.Time{})
 	default:
-		rung("1", "ok", "flujo «"+fl.Name+"»", "", fl.Created)
+		rung("1", "missing", "todavía no se hizo con Claude", "bin/jarvis start --url … '"+t.Name+"'", time.Time{})
+	}
+	rung2 := Rung{ID: "2", State: "missing", Says: "sin flujo ni receta por pantalla no hay qué repetir"}
+	try2 := func(state, says, cmd string, at time.Time) {
+		// gana lo mejor: ok > failed > pending > missing (un arreglo pendiente se ve aunque otra variante ande)
+		rank := map[string]int{"missing": 0, "pending": 1, "failed": 2, "ok": 3}
+		if rank[state] > rank[rung2.State] {
+			rung2 = Rung{ID: "2", State: state, Says: says, Cmd: cmd}
+			if !at.IsZero() {
+				rung2.At = at.Local().Format(dayFmt)
+			}
+		}
+	}
+	for _, fl := range have {
 		play := "bin/jarvis batch " + app + "/" + fl.ID + " --data datos.csv"
 		// (un CSV con una fila por repetición y una columna por dato del flujo: bin/jarvis flows show los lista)
 		switch {
 		case fl.Repairs > 0:
-			rung("2", "failed", "al repetirlo cambió un elemento: tiene arreglos propuestos", "bin/jarvis flows repairs "+app+"/"+fl.ID, fl.Verified)
+			try2("failed", "al repetir «"+fl.Name+"» cambió un elemento: tiene arreglos propuestos", "bin/jarvis flows repairs "+app+"/"+fl.ID, fl.Verified)
 		case !fl.Verified.IsZero():
-			rung("2", "ok", "se repitió solo, sin arreglos", play, fl.Verified)
+			try2("ok", "«"+fl.Name+"» se repitió solo, sin arreglos", play, fl.Verified)
 		default:
-			rung("2", "pending", "se grabó pero nunca se repitió solo", play+" --mode auto", time.Time{})
+			try2("pending", "se grabó pero nunca se repitió solo", play+" --mode auto", time.Time{})
 		}
 	}
+	for _, rid := range screens {
+		cmd := "make jarvis-recipe APP=" + app + " RECIPE=" + rid
+		e, ran := ev["recipe·"+app+"·"+rid]
+		switch {
+		case !ran:
+			try2("pending", "receta por pantalla «"+rid+"»: está, falta que corra bien una vez", cmd, time.Time{})
+		case e.OK:
+			try2("ok", "receta por pantalla «"+rid+"» corrió bien", cmd, e.At)
+		default:
+			try2("failed", "receta por pantalla «"+rid+"»: la última corrida falló", cmd, e.At)
+		}
+	}
+	rung2.Name = Rungs[rungIndex("2")].Name
+	tl.Rungs = append(tl.Rungs, rung2)
 	// 3a y 3b · las recetas, por su camino
 	for _, want := range []struct{ id, mode, none string }{
 		{"3a", "session", "ninguna receta repite sus pedidos con tu sesión"},

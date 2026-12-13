@@ -1,0 +1,123 @@
+{
+  "tasks": [
+    {
+      "id": "purchase",
+      "name": "Comprar en la tienda pagando con Creditop",
+      "where": "la tienda › checkout › Creditop como medio de pago",
+      "flow": "comprar-una-bicicleta-en-la-tienda-vtex-pagando-con-creditop",
+      "flows": [
+        "compra-de-prueba-contra-produccion-llegar-al-formulario-de-c"
+      ],
+      "recipes": [
+        "discount-purchase"
+      ]
+    },
+    {
+      "id": "autoonboarding-purchase",
+      "name": "Comprar con el auto-onboarding prendido",
+      "where": "workspace autoonb › checkout › Creditop",
+      "flow": "corrida-b-switch-prendido-de-la-tienda-al-credito-con-la-cop",
+      "flows": [
+        "comprar-en-autoonb-con-el-switch-prendido-y-ver-que-creditop",
+        "comprar-en-autoonb-con-el-switch-prendido-y-ver-que-creditop-2",
+        "comprar-en-la-tienda-de-pruebas-workspace-autoonb-pagando-co"
+      ]
+    },
+    {
+      "id": "credit-outcome",
+      "name": "Llevar una compra VTEX al desenlace de crédito",
+      "where": "la solicitud de la compra en la originación (ecommerce y wizard)",
+      "flow": "cerrar-el-credito-de-la-compra-vtex-504726-con-la-copia-de-m",
+      "flows": [
+        "aprobar-la-solicitud-de-la-compra-vtex-desde-ecommerce-v2"
+      ],
+      "recipes": [
+        "credit-outcome"
+      ]
+    },
+    {
+      "id": "order",
+      "name": "Ver qué pasó con un pedido",
+      "where": "Orders › All orders y Orders › Transactions",
+      "recipes": [
+        "order"
+      ]
+    },
+    {
+      "id": "payment-config",
+      "name": "Ver cómo está Creditop como medio de pago",
+      "where": "Store Settings › Payments › Providers y Settings, y Apps › My Apps",
+      "flow": "ver-las-afiliaciones-de-creditop-en-master-y-su-workspace",
+      "recipes": [
+        "creditop-payment"
+      ]
+    },
+    {
+      "id": "app-environment",
+      "name": "Cambiar el ambiente de la app Creditop (producción o QA)",
+      "where": "Apps › My Apps › Creditop › ambiente, en cada workspace",
+      "flow": "pasar-la-app-creditop-master-a-ambiente-produccion-para-la-p",
+      "flows": [
+        "poner-la-app-creditop-en-el-ambiente-qa-dentro-del-workspace"
+      ]
+    },
+    {
+      "id": "autoonboarding-switch",
+      "name": "Prender o apagar el auto-onboarding de la app Creditop",
+      "where": "Apps › My Apps › Creditop › auto-onboarding",
+      "flow": "apagar-el-auto-onboarding-de-la-app-creditop-master-para-la"
+    },
+    {
+      "id": "test-suite",
+      "name": "Correr la Payment Provider Test Suite",
+      "where": "Payment Provider Test Suite, contra el conector enlazado",
+      "flow": "correr-la-payment-provider-test-suite-contra-el-conector-5-2"
+    },
+    {
+      "id": "checkout-shots",
+      "name": "Capturar el checkout con Creditop",
+      "where": "la tienda › checkout",
+      "flow": "capturas-del-checkout-con-creditop-para-la-ficha-de-la-app-s"
+    },
+    {
+      "id": "create-product",
+      "name": "Crear un producto vendible",
+      "where": "Catalog › Products and SKUs",
+      "recipes": [
+        "create-product-screen",
+        "create-product"
+      ]
+    },
+    {
+      "id": "collection",
+      "name": "Crear y borrar una colección",
+      "where": "Catalog › Collections",
+      "recipes": [
+        "collection-screen",
+        "collection"
+      ]
+    },
+    {
+      "id": "coupon",
+      "name": "Crear y archivar un cupón",
+      "where": "Promotions › Coupons",
+      "recipes": [
+        "coupon-screen",
+        "coupon"
+      ]
+    },
+    {
+      "id": "synonym",
+      "name": "Crear y borrar un sinónimo del buscador",
+      "where": "Storefront › Synonyms",
+      "recipes": [
+        "synonym-screen",
+        "synonym"
+      ],
+      "ceiling": {
+        "level": "3a",
+        "why": "Los sinónimos de Intelligent Search no tienen API con la llave de la cuenta (probado el 2026-11-07: 404 en las rutas candidatas): sólo el GraphQL del admin con tu sesión."
+      }
+    }
+  ]
+}
