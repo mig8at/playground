@@ -1,15 +1,12 @@
 package main
 
 /* QUÉ PESTAÑA ESTÁ MIRANDO LA PERSONA: la extensión avisa (`user.view`) la pestaña activa de la ventana con foco y si
- * Chrome tiene el foco. Sirve para dos cosas:
- *   - no robarle la vista: cuando una sesión tiene que ir al frente (un sitio «front») y la persona está mirando otra
- *     pestaña de ESA ventana, la sesión se muda a la ventana aparte y se activa ahí (`chrome.tabs.surface`), en vez de
- *     cambiarle la pestaña. Lo que la necesita a ella (un paso de una repetición) sí se le trae: ahí le toca actuar;
- *   - mostrarlo: `tabs`, `chrome` y la vista «Todas» marcan la sesión que está mirando. */
+ * Chrome tiene el foco. Sirve para mostrarlo (`tabs`, `chrome` y la vista «Todas» marcan la sesión que está mirando) y
+ * para saber qué perfil es el activo (profiles.go). Hasta el 2026-12-13 también servía para no robarle la vista al
+ * traer al frente un sitio «front» (`chrome.tabs.surface`): el foco por sitio se sacó, Claude trabaja siempre detrás. */
 
 import (
 	"encoding/json"
-	"strings"
 	"time"
 )
 
@@ -46,19 +43,4 @@ func (b *ChromeBridge) View() UserView {
 func (b *ChromeBridge) looking(tabID int) bool {
 	v := b.View()
 	return tabID != 0 && v.Focused && v.TabID == tabID
-}
-
-// surface activa la pestaña de la sesión sin robarle la vista a la persona (ver arriba). Devuelve si se mudó a la
-// ventana aparte. Con una extensión vieja (sin chrome.tabs.surface), activa como antes.
-func (b *ChromeBridge) surface(tabID int) (bool, error) {
-	raw, err := b.call("chrome.tabs.surface", tabID)
-	if err != nil {
-		if strings.Contains(err.Error(), "no sé hacer") {
-			_, err = b.call("chrome.tabs.activate", tabID)
-		}
-		return false, err
-	}
-	var res struct{ Moved bool }
-	_ = json.Unmarshal(raw, &res)
-	return res.Moved, nil
 }

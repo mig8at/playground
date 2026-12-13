@@ -166,11 +166,6 @@ func (t *Tabs) pick(w http.ResponseWriter, r *http.Request) *Tab {
 	if fromCLI(r) || r.Method != http.MethodGet {
 		t.Touch(tab)
 	}
-	// La pestaña va al frente sólo si hace falta (focus.go): «seguir a Claude» prendido o un sitio que no anda de
-	// fondo. Si no, Claude trabaja detrás y no te mueve la vista.
-	if fromCLI(r) {
-		tab.Runner.focusChrome()
-	}
 	return tab
 }
 

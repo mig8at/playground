@@ -9,8 +9,8 @@ const KEEP_SAYS = {
 }
 /* Jarvis · la interfaz. Flujos para usar herramientas complejas: le decís a Claude qué querés hacer en una app,
  * lo ves trabajar en vivo (el navegador real en el editor y lo que piensa a la derecha) y lo que aprende queda como
- * FLUJO (jarvis/flows, JSON en git): se reproduce navegando de nuevo, con sus datos precargados o abiertos, y
- * para donde tiene que actuar la persona (o en lo irreversible).
+ * FLUJO (jarvis/flows, JSON en git): su video, sus pasos y sus datos, de donde sale su receta (por pantalla o por
+ * API). Hasta el 2026-12-13 un flujo también se reproducía sin Claude: se sacó.
  *
  * Todo llega por UN stream en tiempo real (/api/events, server/events.go); los cuadros del navegador, por el suyo
  * (/api/live/frames). La ruta: #/ (en vivo), #/project/<app> (su portada), #/flow/<app>/<id>. */
@@ -372,25 +372,14 @@ function watchEditor() {
   resizeObs.observe(editorBody.value)
 }
 const isMobile = computed(() => liveState.value.device === 'mobile')
-const guide = computed(() => (isLive.value ? liveState.value.guide : null))
-const replay = computed(() => (isLive.value ? liveState.value.replay : null))
-const replayHidden = ref('')
-const replayShown = computed(() => replay.value && replay.value.report !== replayHidden.value)
-const replayActive = computed(() => replay.value && !['done', 'stopped'].includes(replay.value.status))
 // El navegador tiene el tamaño FIJO de su dispositivo: acá se escala para entrar entero (sin agrandarse).
 const liveFit = computed(() => {
   // El tamaño de lo que se está transmitiendo: la página, o una ventana emergente (más chica) mientras está abierta.
   const w = (liveState.value.popup && frameMeta.value?.deviceWidth) || liveState.value.width || 1280
   const h = (liveState.value.popup && frameMeta.value?.deviceHeight) || liveState.value.height || 800
-  const pad = (isMobile.value ? 48 : 16) + (guide.value || replayShown.value || liveState.value.popup ? 76 : 0)
+  const pad = (isMobile.value ? 48 : 16) + (liveState.value.popup ? 76 : 0)
   const sc = Math.min((editorBox.value.w - pad) / w, (editorBox.value.h - pad) / h, 1)
   return sc > 0 ? { width: `${Math.floor(w * sc)}px`, height: `${Math.floor(h * sc)}px` } : {}
-})
-const guideStyle = computed(() => {
-  const g = guide.value
-  if (!g?.box || !g.view?.w) return null
-  const pct = (n, d) => `${(n / d) * 100}%`
-  return { left: pct(g.box.x, g.view.w), top: pct(g.box.y, g.view.h), width: pct(g.box.w, g.view.w), height: pct(g.box.h, g.view.h) }
 })
 function toPage(e) {
   const r = liveCanvas.value.getBoundingClientRect()
@@ -453,8 +442,6 @@ async function openApp(a) {
   liveError.value = ''
   try { await api(`/api/live/start?url=${encodeURIComponent(a.url)}${await profileParam()}`, { method: 'POST' }); go({ kind: 'live' }) } catch (e) { liveError.value = e.message }
 }
-// La reproducción de un flujo.
-async function replayAnswer(choice) { try { await api('/api/live/replay/answer', { method: 'POST', body: JSON.stringify({ choice }) }) } catch (e) { liveError.value = e.message } }
 const viewError = ref('')
 
 // ── un flujo abierto (su video es el de su última corrida, que vive en .data) ──
@@ -490,21 +477,6 @@ function editStepText(i, el) {
 }
 async function removeStep(i) {
   if (await confirmDialog({ title: `¿Sacar el paso ${i + 1} del flujo?`, description: `«${flowSteps.value[i].instruction || flowSteps.value[i].action}»`, confirm: 'Sacar', destructive: true })) saveFlowStep(i, { delete: true })
-}
-// Los arreglos que propuso una repetición (server/repair.go): un elemento había cambiado y se siguió con uno
-// parecido. No se escriben solos en el flujo: se aplican o se descartan acá (o con bin/jarvis flows repairs).
-const flowRepairs = computed(() => flowData.value?.flow.repairs || [])
-const repairOf = (i) => flowRepairs.value.find((r) => r.step === i)
-async function resolveRepairs(action) {
-  viewError.value = ''
-  try {
-    await api(`/api/flows/${view.value.app}/${view.value.id}/repairs`, { method: 'POST', body: JSON.stringify({ action }) })
-    toast(action === 'apply' ? 'Arreglo aplicado' : 'Arreglo descartado', { icon: 'check', description: action === 'apply' ? 'La próxima repetición usa los elementos nuevos' : 'El flujo queda como estaba' })
-  } catch (e) { viewError.value = e.message }
-}
-async function playFlow(m) {
-  viewError.value = ''
-  try { await api(`/api/flows/${view.value.app}/${view.value.id}/replay`, { method: 'POST', body: JSON.stringify({ mode: m }) }); go({ kind: 'live' }) } catch (e) { viewError.value = e.message }
 }
 // Borrar lo que ya no hace falta (algo que sólo se quería entender): un flujo, o un proyecto entero.
 async function deleteFlowOf(f) {
@@ -607,10 +579,6 @@ watch(projectOpen, (v) => savePref('jarvis.projects-open', v), { deep: true })
 const isOpen = (key, def = true) => projectOpen.value[key] ?? def
 const toggleOpen = (key, def = true) => { projectOpen.value[key] = !isOpen(key, def) }
 function openProject(app) { projectOpen.value[app] = true; go({ kind: 'project', app }) }
-async function playFlowOf(f, m) {
-  viewError.value = ''
-  try { await api(`/api/flows/${f.app}/${f.id}/replay`, { method: 'POST', body: JSON.stringify({ mode: m }) }); go({ kind: 'live' }) } catch (e) { viewError.value = e.message }
-}
 // ── la escalera: hasta dónde llegamos con cada tarea de cada proyecto (server/levels.go) ──
 const RUNGS = [
   { id: '0', short: 'Entendida', long: 'Entendida: se sabe qué hace y en qué pantalla' },
@@ -788,7 +756,6 @@ registerCommands([
   { id: 'new-tab', label: 'Abrir una pestaña nueva', group: 'Navegador', icon: 'plus', run: () => newTab() },
   { id: 'grid', label: 'Ver todas las sesiones a la vez', group: 'Navegador', icon: 'apps', keywords: ['todas', 'grilla', 'paralelo'], run: () => showAll() },
   { id: 'follow', label: 'Seguir a Claude (o dejar de seguirlo)', group: 'Navegador', icon: 'eye', run: () => { followClaude.value = !followClaude.value } },
-  { id: 'replay', label: 'Reproducir este flujo', group: 'Flujo', icon: 'play', when: () => flowOpen.value, run: () => playFlow('fill') },
   { id: 'sidebar', label: 'Mostrar u ocultar los proyectos', group: 'Disposición', icon: 'sidebar', run: () => toggle('jarvis.sidebar-open', 'sidebar') },
   { id: 'panel', label: 'Mostrar u ocultar los pasos, la consola y la red', group: 'Disposición', icon: 'console', run: () => toggle('jarvis.panel-open', 'panel') },
   { id: 'aux', label: 'Mostrar u ocultar el panel de Claude', group: 'Disposición', icon: 'detail', run: () => toggle('jarvis.aux-open', 'aux') },
@@ -820,14 +787,12 @@ onBeforeUnmount(() => {
 // En vivo el pie muestra la URL en su campo: el rótulo va sin ella.
 const liveStatusLabel = computed(() => {
   if (!connected.value) return 'sin conexión con la API'
-  if (askState.value.running) return askState.value.waiting ? 'Claude espera tu respuesta' : 'Claude trabajando'
-  if (replayActive.value) return `reproduciendo · paso ${replay.value.index + 1} de ${replay.value.total}`
+  if (askState.value.running) return 'Claude trabajando'
   return 'en vivo'
 })
 const status = computed(() => {
   if (!connected.value) return 'sin conexión con la API'
-  if (askState.value.running) return askState.value.waiting ? 'Claude espera tu respuesta' : 'Claude trabajando…'
-  if (replayActive.value) return `reproduciendo · paso ${replay.value.index + 1} de ${replay.value.total}`
+  if (askState.value.running) return 'Claude trabajando…'
   if (isLive.value) return `en vivo · ${liveState.value.url}`
   return 'listo'
 })
@@ -867,12 +832,10 @@ const status = computed(() => {
           <template v-if="isOpen(g.app, view.app === g.app)">
             <!-- sus flujos -->
             <div v-for="f in g.list" :key="f.id" class="tree-row leaf" role="treeitem" :class="{ on: view.kind === 'flow' && view.app === f.app && view.id === f.id }" :title="f.meta" @click="go({ kind: 'flow', app: f.app, id: f.id })">
-              <span class="leaf-mark" :class="{ ok: fmtDate(f.verified) && !f.repairs, fix: f.repairs }" aria-hidden="true"></span>
+              <span class="leaf-mark" aria-hidden="true"></span>
               <span class="node-name">{{ f.name }}</span>
-              <span v-if="f.repairs" class="node-fix" :title="`${f.repairs} arreglo(s) propuesto(s): un elemento había cambiado`">{{ f.repairs }} arreglo{{ f.repairs > 1 ? 's' : '' }}</span>
               <span class="node-flag">{{ f.steps }}</span>
               <span class="node-actions">
-                <button type="button" class="region-action" title="Reproducir: los campos se llenan solos, los botones los tocás vos" aria-label="Reproducir" @click.stop="playFlowOf(f, 'fill')"><span class="ui-icon" data-icon="play" aria-hidden="true"></span></button>
                 <button type="button" class="region-action" title="Borrar el flujo" aria-label="Borrar el flujo" @click.stop="deleteFlowOf(f)"><span class="ui-icon" data-icon="trash" aria-hidden="true"></span></button>
               </span>
             </div>
@@ -884,7 +847,7 @@ const status = computed(() => {
     </aside>
 
     <main class="editor">
-      <!-- la portada de un proyecto: sus flujos para reproducir y abrirlo en vivo -->
+      <!-- la portada de un proyecto: sus flujos y abrirlo en vivo -->
       <template v-if="view.kind === 'project' && project">
         <div class="region-head">
           <span class="ellipsis">Proyecto</span>
@@ -963,10 +926,7 @@ const status = computed(() => {
                   </button>
                   <div class="pflow-body">
                     <button type="button" class="pflow-name" @click="go({ kind: 'flow', app: f.app, id: f.id })">{{ f.name }}</button>
-                    <span class="muted small">{{ f.steps }} pasos<template v-if="f.params"> · {{ f.params }} datos</template> · {{ fmtDate(f.verified) ? `verificado ${fmtDate(f.verified)}` : `creado ${fmtDate(f.created)}` }}</span>
-                    <div class="flow-actions">
-                      <button type="button" class="btn btn-outline btn-sm" title="Llena los campos solo; los botones los tocás vos" @click="playFlowOf(f, 'fill')">Reproducir</button>
-                    </div>
+                    <span class="muted small">{{ f.steps }} pasos<template v-if="f.params"> · {{ f.params }} datos</template> · creado {{ fmtDate(f.created) }}</span>
                   </div>
                 </div>
               </div>
@@ -985,7 +945,7 @@ const status = computed(() => {
         </div>
         <div class="region-body run-body">
           <p v-if="viewError" class="err pad">{{ viewError }}</p>
-          <RunViewer v-if="flowVideo" :run="flowVideo" :replayable="false" :bare="true" />
+          <RunViewer v-if="flowVideo" :run="flowVideo" :bare="true" />
           <div v-else-if="flowData" class="home">
             <h1>Sin video todavía</h1>
             <p class="muted">Este flujo no tiene su corrida en esta máquina. Reproducilo una vez (a la derecha) y queda el video.</p>
@@ -1056,39 +1016,14 @@ const status = computed(() => {
               </button>
             </template>
           </div>
-          <div v-else-if="isLive && !gridShown" class="live-wrap" :class="{ guiding: guide || replayShown || liveState.popup }">
+          <div v-else-if="isLive && !gridShown" class="live-wrap" :class="{ guiding: liveState.popup }">
             <div v-if="liveState.popup" class="guide-bar popup-bar">
               <span class="bar-what">Ventana emergente: {{ hostOf(liveState.popup) }}</span>
               <span class="muted small">La manejás acá como cualquier página; cuando termina (un login), se cierra sola y vuelve la página.</span>
             </div>
-            <!-- La reproducción: el paso, cómo salió el anterior y qué hacer con éste. -->
-            <div v-if="replayShown" class="guide-bar">
-              <div class="bar-text">
-                <span class="bar-count">{{ replayActive ? `Reproduciendo · paso ${replay.index + 1} de ${replay.total}` : replay.status === 'done' ? 'Terminado' : 'Frenado' }}</span>
-                <span v-if="replayActive && guide" class="bar-what">👉 {{ guide.instruction }}</span>
-                <span v-else-if="replayActive" class="muted">{{ replay.status === 'person' ? 'Hacelo en la página…' : 'llenando…' }}</span>
-                <span v-else class="muted">{{ replay.did }} los hizo la herramienta · {{ replay.byHand }} vos · {{ replay.skipped }} saltados</span>
-                <span v-if="replay.note && replayActive" class="bar-note">{{ replay.note }}</span>
-              </div>
-              <template v-if="replayActive && replay.status === 'waiting'">
-                <button v-if="replay.choices?.includes('do')" type="button" class="btn btn-sm" :class="{ 'btn-destructive': replay.danger }" @click="replayAnswer('do')">{{ replay.danger ? 'Sí, hacelo (irreversible)' : 'Hacelo vos' }}</button>
-                <button type="button" class="btn btn-outline btn-sm" @click="replayAnswer('self')">Lo hago yo</button>
-                <button type="button" class="btn btn-ghost btn-sm" @click="replayAnswer('skip')">Saltar</button>
-              </template>
-              <template v-else-if="replayActive && replay.status === 'person'">
-                <button type="button" class="btn btn-sm" @click="replayAnswer('done')">Hecho</button>
-                <button type="button" class="btn btn-ghost btn-sm" @click="replayAnswer('skip')">Saltar</button>
-              </template>
-              <button v-if="replayActive" type="button" class="btn btn-ghost btn-sm" @click="replayAnswer('stop')">Terminar</button>
-              <template v-else>
-                <button v-if="replay.flow" type="button" class="btn btn-outline btn-sm" @click="go({ kind: 'flow', app: replay.flow.split('/')[0], id: replay.flow.split('/')[1] })">Ver el flujo</button>
-                <button type="button" class="region-action" title="Cerrar" aria-label="Cerrar" @click="replayHidden = replay.report"><span class="ui-icon" data-icon="close" aria-hidden="true"></span></button>
-              </template>
-            </div>
             <div class="live-stage" :class="{ phone: isMobile }" :style="liveFit">
               <canvas ref="liveCanvas" class="live-canvas" tabindex="0" aria-label="La página en vivo: hacé clic y escribí como en un navegador"
                 @click="onCanvasClick" @wheel.prevent="onCanvasWheel" @keydown="onCanvasKey" @paste="onCanvasPaste"></canvas>
-              <div v-if="guideStyle" :key="guide.id" class="guide-box" :style="guideStyle"></div>
             </div>
           </div>
           <div v-else class="home">
@@ -1153,8 +1088,7 @@ const status = computed(() => {
       <article class="flow side">
         <header class="flow-head">
           <h1 class="editable" contenteditable="plaintext-only" spellcheck="false" title="Clic para cambiarle el nombre" @keydown.enter.prevent="$event.target.blur()" @blur="renameFlow($event.target.innerText)">{{ flowData.flow.name }}</h1>
-          <p class="muted">{{ flowSteps.length }} pasos<template v-if="flowData.flow.device === 'mobile'"> · móvil</template> · creado {{ fmtDate(flowData.flow.created) }}
-            <template v-if="fmtDate(flowData.flow.verified)"> · verificado {{ fmtDate(flowData.flow.verified) }}</template></p>
+          <p class="muted">{{ flowSteps.length }} pasos<template v-if="flowData.flow.device === 'mobile'"> · móvil</template> · creado {{ fmtDate(flowData.flow.created) }}</p>
           <p class="muted small"><code>jarvis/flows/{{ flowData.app }}/{{ flowData.id }}.json</code></p>
           <label class="flow-project small">
             <span class="muted">Proyecto</span>
@@ -1163,50 +1097,28 @@ const status = computed(() => {
               <option v-for="a in projectChoices" :key="a.id" :value="a.id">{{ a.name }}{{ a.real ? '' : ' · práctica' }}</option>
             </select>
           </label>
-          <div class="flow-actions">
-            <button type="button" class="btn" title="Llena los campos solo con estos datos; en cada botón para y lo tocás vos" @click="playFlow('fill')">Reproducir</button>
-          </div>
+          <p class="muted small">Su receta por pantalla: <code>make jarvis-recipe-from FLOW=jarvis/flows/{{ flowData.app }}/{{ flowData.id }}.json APP={{ flowData.app }}</code></p>
         </header>
-
-        <div v-if="flowRepairs.length" class="alert alert-warn" role="status">
-          <span class="alert-icon ui-icon" data-icon="alert" aria-hidden="true"></span>
-          <div class="alert-title">{{ flowRepairs.length === 1 ? 'Un arreglo propuesto' : `${flowRepairs.length} arreglos propuestos` }}</div>
-          <div class="alert-desc">
-            <p>Al repetir el flujo, un elemento ya no estaba y Jarvis siguió con uno parecido. El flujo no cambió: aplicalo si es el correcto.</p>
-            <ul class="repair-list">
-              <li v-for="r in flowRepairs" :key="r.step">Paso {{ r.step + 1 }}: «{{ r.old }}» por <strong>«{{ r.new }}»</strong> · parecido {{ Math.round(r.score * 100) }} %<template v-if="r.run && r.run === flowVideo?.run?.id"> · es la repetición del video</template></li>
-            </ul>
-            <div class="flow-actions">
-              <button type="button" class="btn btn-outline btn-sm" title="Los pasos usan los elementos nuevos desde la próxima repetición" @click="resolveRepairs('apply')">Aplicar</button>
-              <button type="button" class="btn btn-ghost btn-sm" title="El flujo queda como estaba" @click="resolveRepairs('discard')">Descartar</button>
-            </div>
-          </div>
-        </div>
 
         <section v-if="flowParams.length" class="flow-data">
           <h2>Datos del flujo</h2>
-          <p class="muted small">Al reproducir se escriben solos y los botones los tocás vos. Cambialos acá; marcá «lo escribo yo» para que pare y lo escribas vos.</p>
+          <p class="muted small">Lo que se escribió o eligió: son los parámetros de la receta que salga del flujo, con estos valores por defecto.</p>
           <div v-for="p in flowParams" :key="p.i" class="data-row">
             <label :for="`dato-${p.i}`">{{ p.param }}</label>
-            <input :id="`dato-${p.i}`" class="input input-sm" :value="p.value" :disabled="p.pause" @change="saveFlowStep(p.i, { value: $event.target.value })" />
-            <label class="check"><input type="checkbox" :checked="p.pause" @change="saveFlowStep(p.i, { pause: $event.target.checked })" /> lo escribo yo</label>
+            <input :id="`dato-${p.i}`" class="input input-sm" :value="p.value" @change="saveFlowStep(p.i, { value: $event.target.value })" />
           </div>
         </section>
 
         <section>
           <h2>Pasos</h2>
           <ol class="flow-steps">
-            <li v-for="(s, i) in flowSteps" :key="i" :class="{ stop: s.pause }">
+            <li v-for="(s, i) in flowSteps" :key="i">
               <span class="flow-n">{{ i + 1 }}</span>
               <div class="flow-step-body">
                 <div class="flow-what editable" contenteditable="plaintext-only" spellcheck="false" title="Clic para cambiar el texto del paso" @keydown.enter.prevent="$event.target.blur()" @blur="editStepText(i, $event.target)">{{ s.instruction || s.action }}</div>
                 <div v-if="s.why" class="muted small">{{ s.why }}</div>
-                <div v-if="repairOf(i)" class="step-fix small">arreglo propuesto: «{{ repairOf(i).new }}»</div>
               </div>
-              <label v-if="!s.param && !s.secret && ['click', 'dblclick', 'check', 'uncheck', 'select', 'press'].includes(s.action)" class="check small" title="Que pare acá y lo haga la persona">
-                <input type="checkbox" :checked="s.pause" @change="saveFlowStep(i, { pause: $event.target.checked })" /> lo hago yo
-              </label>
-              <span v-else-if="s.secret" class="muted small">lo escribe la persona</span>
+              <span v-if="s.secret" class="muted small">lo escribe la persona</span>
               <button type="button" class="region-action step-del" title="Sacar este paso del flujo" :aria-label="`Sacar el paso ${i + 1}`" @click="removeStep(i)"><span class="ui-icon" data-icon="trash" aria-hidden="true"></span></button>
             </li>
           </ol>
@@ -1289,7 +1201,7 @@ const status = computed(() => {
           <button type="button" class="region-action" title="Atrás" aria-label="Atrás" @click="liveNav('back')"><span class="ui-icon" data-icon="chevron" aria-hidden="true" style="transform: rotate(180deg)"></span></button>
         </div>
         <!-- El punto dice si la página en vivo está conectada (verde) o no (gris). El texto aparece sólo cuando dice
-             algo más que «en vivo»: Claude trabajando, una reproducción. -->
+             algo más que «en vivo»: Claude trabajando. -->
         <!-- El punto también recarga: en reposo dice el estado y, con el mouse o el foco encima, se vuelve ⟳. -->
         <button type="button" class="sb-dot-btn" :class="{ on: connected }" :title="`${connected ? liveStatusLabel : 'sin conexión con la API'} · clic para recargar`" :aria-label="`${connected ? liveStatusLabel : 'sin conexión con la API'}: recargar la página`" @click="liveNav('reload')">
           <span class="sb-dot" aria-hidden="true"></span>
@@ -1330,7 +1242,6 @@ const status = computed(() => {
 .pad { padding: var(--space-3) var(--gutter) }
 .ellipsis { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0 }
 code { font-family: var(--font-mono); font-size: var(--text-sm) }
-.check { display: inline-flex; align-items: center; gap: var(--space-1); white-space: nowrap }
 .kw { flex: none }
 .kw-ok { background: var(--status-ok); color: var(--kw-ink) }
 .kw-bad { background: var(--status-bad); color: var(--kw-ink) }
@@ -1362,12 +1273,7 @@ code { font-family: var(--font-mono); font-size: var(--text-sm) }
 .tree-row:hover > .node-flag, .tree-row.on > .node-flag { display: none }
 .tree-row.leaf .node-flag { font-variant-numeric: tabular-nums }
 .leaf-mark { flex: none; width: 8px; height: 8px; margin: 0 4px; border-radius: 2px; border: 1.5px solid var(--fg-3) }
-.leaf-mark.ok { background: var(--status-ok); border-color: var(--status-ok) }
-.leaf-mark.fix { background: var(--kw-ask); border-color: var(--kw-ask) }
-.node-fix { flex: none; font-size: var(--text-xs, 11px); color: var(--kw-ask); white-space: nowrap }
-.step-fix { color: var(--kw-ask) }
 /* El aviso de la base (.alert) en ámbar: espera a la persona. El color semántico va en la hoja de Jarvis, no en la base. */
-.repair-list { margin: 0; padding-left: var(--space-4); display: grid; gap: var(--space-1) }
 .step-icon { vertical-align: -3px }
 .run-dot { flex: none; width: 8px; height: 8px; margin: 0 4px; border-radius: 50% }
 .tree-none { padding-left: calc(var(--gutter) + 22px) }
@@ -1418,7 +1324,6 @@ code { font-family: var(--font-mono); font-size: var(--text-sm) }
 .pflow-shot:hover img { opacity: 1 }
 .pflow-play { position: absolute; inset: 0; margin: auto; width: 46px; height: 46px; border-radius: 50%; display: grid; place-items: center; background: var(--stage-chip); color: var(--stage-ink) }
 .pflow-body { display: flex; flex-direction: column; gap: var(--space-1); padding: var(--space-3) }
-.pflow-body .flow-actions { margin-top: var(--space-2) }
 .pflow-name { padding: 0; border: 0; background: none; color: inherit; font: inherit; font-weight: 600; text-align: left; cursor: pointer }
 .pflow-name:hover { text-decoration: underline }
 
@@ -1519,13 +1424,8 @@ code { font-family: var(--font-mono); font-size: var(--text-sm) }
 .live-stage.phone .live-canvas { border-radius: 18px }
 .live-canvas { display: block; width: 100%; height: 100%; background: var(--card); outline: none }
 .guide-bar { justify-self: stretch; margin: 0 var(--space-3); display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); padding: var(--space-2) var(--space-3); border: 2px solid var(--primary); border-radius: var(--radius-control); background: var(--card) }
-.bar-text { flex: 1; min-width: 200px; display: flex; flex-direction: column; gap: 2px }
 .bar-count, .bar-note { font-size: var(--text-sm); color: var(--fg-3) }
 .bar-what { flex: 1; min-width: 0; font-weight: 600; line-height: 1.4 }
-.bar-form { display: flex; gap: var(--space-2); align-items: center }
-.bar-form .input { flex: 1; min-width: 0 }
-.guide-box { position: absolute; z-index: 2; pointer-events: none; border: 3px solid var(--primary); border-radius: var(--radius-control); animation: guide-pulse 1.4s ease-in-out infinite }
-@keyframes guide-pulse { 50% { outline: 6px solid color-mix(in srgb, var(--primary) 35%, transparent); outline-offset: 2px } }
 
 /* inicio */
 .home { padding: var(--space-6); max-width: 900px; display: flex; flex-direction: column; gap: var(--space-3) }
@@ -1548,22 +1448,19 @@ code { font-family: var(--font-mono); font-size: var(--text-sm) }
 .flow h1 { margin: 0 0 var(--space-1); font-size: var(--text-title); font-weight: 600 }
 .flow h2 { margin: 0 0 var(--space-2); font-size: var(--text-base); font-weight: 600 }
 .flow-head p { margin: 0 }
-.flow-actions { display: flex; gap: var(--space-2); margin-top: var(--space-3) }
 .flow-data { display: flex; flex-direction: column; gap: var(--space-2) }
 .flow.side { padding: var(--space-3) var(--gutter); gap: var(--space-4) }
 .flow.side h1 { font-size: var(--text-base) }
 .flow.side > section > h2 { display: flex; align-items: center; height: var(--view-head-h); margin: 0 calc(-1 * var(--gutter)) var(--space-2);
   padding: 0 var(--gutter); border-top: 1px solid var(--border); font-size: var(--text-sm) }
 .flow.side > .alert { margin: 0 calc(-1 * var(--gutter)); width: auto }
-.flow.side .flow-actions { flex-wrap: wrap }
-.flow.side .data-row { grid-template-columns: 1fr auto }
+.flow.side .data-row { grid-template-columns: 1fr }
 .flow.side .data-row > label:first-child { grid-column: 1 / -1; margin-bottom: -6px }
 .flow-data p { margin: 0 }
-.data-row { display: grid; grid-template-columns: minmax(140px, 220px) 1fr auto; gap: var(--space-3); align-items: center }
+.data-row { display: grid; grid-template-columns: minmax(140px, 220px) 1fr; gap: var(--space-3); align-items: center }
 .data-row > label:first-child { font-weight: 600 }
 .flow-steps { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column }
 .flow-steps li { display: flex; align-items: flex-start; gap: var(--space-3); padding: var(--space-2) 0; border-top: 1px solid var(--border) }
-.flow-steps li.stop { box-shadow: inset 3px 0 0 var(--kw-ask); padding-left: var(--space-2) }
 .flow-n { flex: none; width: 24px; color: var(--fg-3); font-variant-numeric: tabular-nums }
 .flow-step-body { flex: 1; min-width: 0 }
 .flow-what { font-weight: 600 }

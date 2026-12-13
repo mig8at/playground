@@ -162,7 +162,7 @@ func (t *Tabs) Claim(byClaude bool, name, color, url string, auto, aside bool, p
 	t.claimMu.Lock()
 	defer t.claimMu.Unlock()
 	key := groupKey(name)
-	host := focusHost(withScheme(url))
+	host := siteHost(withScheme(url))
 	now := time.Now()
 	t.mu.Lock()
 	last := t.last
@@ -179,7 +179,7 @@ func (t *Tabs) Claim(byClaude bool, name, color, url string, auto, aside bool, p
 			continue
 		}
 		switch {
-		case host != "" && st.Active && focusHost(st.URL) == host && tab.Runner.Aside() == aside && (profile == "" || st.Profile == profile):
+		case host != "" && st.Active && siteHost(st.URL) == host && tab.Runner.Aside() == aside && (profile == "" || st.Profile == profile):
 			bySite = tab
 		case key != "" && group != "" && groupKey(group) == key:
 			free = tab
@@ -276,4 +276,14 @@ func (b *ChromeBridge) groupTab(tabID int, name, color string) error {
 		return fmt.Errorf("la extensión es vieja: recargala en chrome://extensions")
 	}
 	return err
+}
+
+// siteHost es la clave de un sitio: el host de la URL, sin «www.» (admin.shopify.com, localhost:5207). Con ella se
+// reusa una sesión libre que ya está en el sitio pedido (Tabs.Claim).
+func siteHost(raw string) string {
+	u, err := url.Parse(raw)
+	if err != nil || u.Host == "" {
+		return ""
+	}
+	return strings.TrimPrefix(strings.ToLower(u.Host), "www.")
 }

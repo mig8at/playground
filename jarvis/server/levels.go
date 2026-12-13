@@ -4,7 +4,8 @@ package main
  *
  *	0   Entendida              se sabe qué hace y dónde está (la tarea declarada con su pantalla)
  *	1   A mano con Claude      se hizo en vivo al menos una vez (hay flujo: un flujo nace de una corrida)
- *	2   Interfaz automatizada  el flujo se repitió solo, sin Claude y sin arreglos (verificado)
+ *	2   Interfaz automatizada  una receta por pantalla (sale de un flujo) corrió bien
+ *	                           (hasta el 2026-12-13 también contaba un flujo repetido solo; la repetición se sacó)
  *	3a  API con tu sesión      una receta repite los pedidos desde tu Chrome, con tu login, y corrió bien
  *	3b  API propia             una receta llama a la API con su llave, sin navegador, y corrió bien
  *
@@ -135,9 +136,8 @@ func loadEvidence() map[string]evidenceLine {
 }
 
 type flowInfo struct {
-	ID, Name          string
-	Created, Verified time.Time
-	Repairs           int
+	ID, Name string
+	Created  time.Time
 }
 
 func loadFlowInfos(app string) map[string]flowInfo {
@@ -152,16 +152,14 @@ func loadFlowInfos(app string) map[string]flowInfo {
 			continue
 		}
 		var fl struct {
-			Name     string            `json:"name"`
-			Created  time.Time         `json:"created"`
-			Verified time.Time         `json:"verified"`
-			Repairs  []json.RawMessage `json:"repairs"`
+			Name    string    `json:"name"`
+			Created time.Time `json:"created"`
 		}
 		if json.Unmarshal(b, &fl) != nil {
 			continue
 		}
 		id := strings.TrimSuffix(filepath.Base(f), ".json")
-		out[id] = flowInfo{ID: id, Name: fl.Name, Created: fl.Created, Verified: fl.Verified, Repairs: len(fl.Repairs)}
+		out[id] = flowInfo{ID: id, Name: fl.Name, Created: fl.Created}
 	}
 	return out
 }
@@ -280,9 +278,9 @@ func computeTask(app string, t CatalogTask, flows map[string]flowInfo, ev map[st
 	default:
 		rung("1", "missing", "todavía no se hizo con Claude", "bin/jarvis start --url … '"+t.Name+"'", time.Time{})
 	}
-	rung2 := Rung{ID: "2", State: "missing", Says: "sin flujo ni receta por pantalla no hay qué repetir"}
+	rung2 := Rung{ID: "2", State: "missing", Says: "sin flujo no hay de dónde sacar la receta por pantalla"}
 	try2 := func(state, says, cmd string, at time.Time) {
-		// gana lo mejor: ok > failed > pending > missing (un arreglo pendiente se ve aunque otra variante ande)
+		// gana lo mejor: ok > failed > pending > missing
 		rank := map[string]int{"missing": 0, "pending": 1, "failed": 2, "ok": 3}
 		if rank[state] > rank[rung2.State] {
 			rung2 = Rung{ID: "2", State: state, Says: says, Cmd: cmd}
@@ -291,17 +289,9 @@ func computeTask(app string, t CatalogTask, flows map[string]flowInfo, ev map[st
 			}
 		}
 	}
-	for _, fl := range have {
-		play := "bin/jarvis batch " + app + "/" + fl.ID + " --data datos.csv"
-		// (un CSV con una fila por repetición y una columna por dato del flujo: bin/jarvis flows show los lista)
-		switch {
-		case fl.Repairs > 0:
-			try2("failed", "al repetir «"+fl.Name+"» cambió un elemento: tiene arreglos propuestos", "bin/jarvis flows repairs "+app+"/"+fl.ID, fl.Verified)
-		case !fl.Verified.IsZero():
-			try2("ok", "«"+fl.Name+"» se repitió solo, sin arreglos", play, fl.Verified)
-		default:
-			try2("pending", "se grabó pero nunca se repitió solo", play+" --mode auto", time.Time{})
-		}
+	if len(have) > 0 && len(screens) == 0 {
+		// Del flujo sale el esqueleto de la receta por pantalla: ése es el escalón.
+		try2("pending", "hay flujo y falta su receta por pantalla", "make jarvis-recipe-from FLOW=jarvis/flows/"+app+"/"+have[0].ID+".json APP="+app, time.Time{})
 	}
 	for _, rid := range screens {
 		cmd := "make jarvis-recipe APP=" + app + " RECIPE=" + rid

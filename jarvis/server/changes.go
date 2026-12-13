@@ -1,77 +1,26 @@
 package main
 
-/* El paso que hace la persona: una repetición (replay.go) MARCA en la página en vivo el elemento que le toca, con su
- * instrucción, y registra lo que hizo como un paso más (recordManual). Hasta el 2026-12-13 Claude también podía
- * marcar pasos así (el modo guía, `bin/jarvis point` y `ask --guide`): se sacó porque no se usaba.
- *
- * Y lo que cambió en cada campo (antes → después) en una acción de Claude: es lo que se muestra antes de guardar
- * una configuración, con las llaves y contraseñas tapadas. */
+/* Lo que cambió en cada campo (antes → después) en una acción de Claude: es lo que se muestra antes de guardar una
+ * configuración, con las llaves y contraseñas tapadas. Y el «por qué» de Claude antes de su próxima acción (think).
+ * Hasta el 2026-12-13 este archivo (guide.go) también marcaba en la página el paso que hacía la persona, en el modo
+ * guía y en la repetición de un flujo: los dos se sacaron. */
 
 import (
 	"errors"
 	"fmt"
 	"regexp"
 	"strings"
-	"time"
 
 	"github.com/playwright-community/playwright-go"
 
 	"creditop/my-tools/jarvis/irreversible"
 )
 
-// GuideReq es el paso de una repetición que la interfaz muestra marcado sobre la página, esperando a la persona.
-type GuideReq struct {
-	ID          int    `json:"id"`
-	Instruction string `json:"instruction"`
-	Target      string `json:"target"`
-	Box         *Box   `json:"box,omitempty"`
-	View        *Box   `json:"view,omitempty"`
-	Replay      bool   `json:"replay,omitempty"` // es un paso de una repetición (replay.go), no de Claude
-}
-
 // Change es lo que cambió en un campo con una acción: el antes y el después (tapados si es un secreto).
 type Change struct {
 	Field  string `json:"field"`
 	Before string `json:"before"`
 	After  string `json:"after"`
-}
-
-// recordManual registra un paso que hizo la persona: la línea del script es lo que se le pidió, con el valor que
-// quedó (sin secretos), y el punto es su clic de verdad si lo hubo.
-func (r *Runner) recordManual(l *live, target playwright.Locator, base, name, kind, instruction string, shown Step, ref *Ref, since time.Time) Step {
-	step := Step{Target: name, OK: true, Manual: true, Guide: instruction, Before: shown.Before, Box: shown.Box, View: shown.View, Ref: ref, Point: center(shown.Box)}
-	l.mu.Lock()
-	if l.lastClick != nil && l.lastClickAt.After(since) {
-		step.Point = l.lastClick
-	}
-	l.mu.Unlock()
-	switch kind {
-	case "field":
-		step.Action = "fill"
-		v, _ := target.InputValue(playwright.LocatorInputValueOptions{Timeout: playwright.Float(2000)})
-		if isSecret(target, name) {
-			step.Code = fmt.Sprintf("// la persona escribió %s (un secreto: no va en el script)", name)
-			step.Raw, step.Secret = true, true
-		} else {
-			step.Code = fmt.Sprintf("%s.fill('%s')", base, jsQuote(v))
-			step.Value = v
-		}
-	case "select":
-		v, _ := target.InputValue(playwright.LocatorInputValueOptions{Timeout: playwright.Float(2000)})
-		step.Code = fmt.Sprintf("%s.selectOption('%s')", base, jsQuote(v))
-		step.Action, step.Value = "select", v
-	case "check":
-		if on, err := target.IsChecked(playwright.LocatorIsCheckedOptions{Timeout: playwright.Float(2000)}); err == nil && !on {
-			step.Code, step.Action = base+".uncheck()", "uncheck"
-		} else {
-			step.Code, step.Action = base+".check()", "check"
-		}
-	default:
-		step.Code, step.Action = base+".click()", "click"
-	}
-	r.recordStep(l, step)
-	l.markDirty()
-	return step
 }
 
 // LiveNarrate guarda lo que Claude pensó antes de actuar: es el «por qué» del subtítulo del próximo paso.

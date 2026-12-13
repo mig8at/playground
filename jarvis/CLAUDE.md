@@ -3,8 +3,8 @@
 > **Para qué existe:** aprender y automatizar el uso de **herramientas complejas** (un panel de administración, un
 > backoffice, una tienda en VTEX o Shopify). Le decís a Claude qué querés hacer en una app; lo hace en **tu Chrome**,
 > con la extensión Jarvis, mientras lo ves trabajar, y lo que aprende queda como **flujo**: un JSON en `jarvis/flows/`
-> que se **reproduce** navegando de nuevo (con sus datos precargados, parando donde tiene que actuar la persona) o se
-> **enseña** paso a paso. El login lo hacés **a mano**. Leer o investigar páginas públicas NO es para esto: Claude lo
+> con su video, sus pasos y sus datos, del que sale la **receta** que la repite (por pantalla o, mejor, por API). El
+> login lo hacés **a mano**. Leer o investigar páginas públicas NO es para esto: Claude lo
 > hace mejor directo. No es el harness: el wizard de Creditop con datos de dominio se prueba allá.
 >
 > Se llamó **navegador** hasta el 2026-11-07 (`navegador/`, `bin/navegador`, `make navegador`, `NAVEGADOR_*`): una cita
@@ -27,13 +27,11 @@ está apagada (por Cockpit), salvo `docs`, `recipe` y `recordings`, que no la us
   `look` o un texto visible.
 - `console [--errors]` · `network [--failed]` (y `--run <id|last>` para una corrida terminada).
 - `attention '<motivo>'` cuando hace falta la persona (un código, una llave, un login); `--clear` lo saca.
-- `flows [app]` · `flows show <app>/<id>` · `flows rm|rename <app>/<id>` · `flows repairs <app>/<id> [--apply|--discard]`.
-- `batch <app>/<flujo> --data datos.csv [--parallel 3] [--mode auto|fill] [--confirm-production]`: un flujo con cada
-  fila de un CSV, en varias sesiones a la vez.
+- `flows [app]` · `flows show <app>/<id>` · `flows rm|rename <app>/<id>` · `flows move <app>/<id> <proyecto>`.
 - `docs [herramienta [apis|screens|cases|overview]]` y `recipe <herramienta> <receta>` (o
   `make jarvis-recipe APP=… RECIPE=… ARGS='…'`): lo que Jarvis sabe de cada herramienta y sus recetas, sin servidor.
 - `record start [--keep-frames]` · `record stop [video.mp4]` · `recordings [prune-frames [--apply]]`.
-- `tabs` · `groups` · `cleanup [--apply]` · `focus [check | set <sitio> front|background|auto | follow on|off]`.
+- `tabs` · `groups` · `cleanup [--apply]`.
 - `project list` · `project site <id> <host>` · `flows move <app>/<id> <proyecto>` · `start --project <id>`: los
   proyectos son el trabajo con una herramienta, con varios sitios (ver «Proyectos y apps de práctica»).
 - `levels [proyecto] [--json]`: hasta dónde llegamos con cada tarea de una herramienta (la
@@ -47,15 +45,15 @@ está apagada (por Cockpit), salvo `docs`, `recipe` y `recordings`, que no la us
   el script ni en el flujo.
 - **Lo que pesa frena, con un criterio único** (`irreversible/`, ver «Lo que frena»): borrar, apagar o desactivar,
   pagar, comprar, reembolsar, enviar, publicar, desinstalar, revocar, elegir «production» o «master». Claude, desde la
-  conversación, le pide el sí a Miguel antes (`.claude/skills/jarvis/driving.md`); una repetición automática espera el sí de la persona, y ahí también frena guardar o aplicar
-  (salvo en las apps de práctica). **Un flujo `"production": true` no arranca en auto sin `--confirm-production`**, y
-  aun así cada paso que cambia algo espera el sí. Hoy lo están los dos de VTEX en master
+  conversación, le pide el sí a Miguel antes (`.claude/skills/jarvis/driving.md`). Un flujo `"production": true` es un
+  aviso para quien lo lee o le saca una receta: hoy lo están los dos de VTEX en master
   (`flows/vtex/pasar-la-app-creditop-master…` y `apagar-el-auto-onboarding…`).
 - **Un muro anti-bots o un captcha no se pasa** ni se investiga cómo pasarlo: es un NO PUDE.
 - **Un flujo nace de una corrida, no se escribe a mano**: sus pasos traen localizadores verificados. Se edita lo que
-  decide la persona (datos, pausas, nombre) y la marca `"production"`.
-- **Claude trabaja de fondo**: un comando no trae su pestaña al frente; sólo lo que necesita a la persona (un paso de
-  una repetición) y los sitios marcados `front`.
+  decide la persona (datos, texto de los pasos, nombre) y la marca `"production"`.
+- **Un flujo no se repite solo** (se sacó el 2026-12-13): para hacer la tarea de nuevo, su receta.
+- **Claude trabaja de fondo**: un comando nunca trae su pestaña al frente (desde el 2026-12-13, sin excepciones por
+  sitio).
 - **Para un flujo largo, el motor del harness y no `look`/`act`**: analizar antes de cada acción cuesta segundos.
 - Después de cambiar el **servidor**: `bin/cockpit restart jarvis --wait`. ⚠ **No alcanza con `make jarvis-install`** si
   Cockpit tiene Jarvis abierto: su copia (`go run`, compilada cuando se abrió) espera el puerto y toma el relevo en el
@@ -70,9 +68,9 @@ está apagada (por Cockpit), salvo `docs`, `recipe` y `recordings`, que no la us
 
 | qué | dónde |
 |---|---|
-| el CLI (`bin/jarvis`) | `cli/` (`main.go` despacha; un archivo por tema: `batch.go`, `flows.go`, `record.go`, `recordings.go`…) |
-| la API (:5203) | `server/` (`main.go` las rutas; `live.go`, `replay.go`, `flows.go`, `chrome.go`…) |
-| qué frena (lo irreversible) | `irreversible/` (lo usan el CLI y el servidor) |
+| el CLI (`bin/jarvis`) | `cli/` (`main.go` despacha; un archivo por tema: `flows.go`, `record.go`, `recordings.go`…) |
+| la API (:5203) | `server/` (`main.go` las rutas; `live.go`, `steps.go`, `flows.go`, `chrome.go`…) |
+| qué es irreversible | `irreversible/` (el criterio; lo describe `driving.md`) |
 | la interfaz (:5202, Vue) | `src/App.vue`, `src/RunViewer.vue` |
 | la extensión de Chrome | `extension/` (`background.js` el puente, `side-panel.*` el panel lateral) |
 | los flujos | `flows/<app>/<id>.json` |
@@ -94,10 +92,10 @@ está apagada (por Cockpit), salvo `docs`, `recipe` y `recordings`, que no la us
   cerrado; el servidor de `make jarvis` espera el puerto y la interfaz usa la de fondo. `make jarvis-status` ·
   `make jarvis-uninstall`; su salida, `~/Library/Logs/my-tools-jarvis.log`. Al reiniciarse, la extensión se reconecta
   sola.
-- **La interfaz** es Vue en **:5202**, para MIRAR y reproducir: lo que hay que hacer se le pide a Claude. Izquierda,
+- **La interfaz** es Vue en **:5202**, para MIRAR: lo que hay que hacer se le pide a Claude. Izquierda,
   «Abrir una página» y el árbol de **proyectos** con sus **flujos** (borrar un flujo o un proyecto entero:
-  `DELETE /api/projects/<app>`, con sus corridas). Con un flujo abierto: su video y, a la derecha, Reproducir y lo
-  que se edita (nombre, texto de cada paso, sacar pasos, datos, dónde para). Centro: el navegador en vivo, con sus
+  `DELETE /api/projects/<app>`, con sus corridas). Con un flujo abierto: su video y, a la derecha, lo que se edita
+  (nombre, texto de cada paso, sacar pasos, datos) y el comando de su receta por pantalla. Centro: el navegador en vivo, con sus
   controles en el pie (atrás, el punto de conexión, la URL, escritorio o teléfono, seguir a Claude, el tema y las
   regiones). Derecha: **Claude trabajando**. Abajo: Pasos, Script, Consola y Red.
 - **El panel de abajo habla de lo mismo que el editor** (2026-12-13): con un flujo abierto, de su corrida guardada (sus
@@ -143,12 +141,11 @@ está apagada (por Cockpit), salvo `docs`, `recipe` y `recordings`, que no la us
   Claude, una sesión terminada sin uso hace 3 min (`JARVIS_TAB_DONE_IDLE`), una con su meta abierta sin un comando
   hace 10 min (`JARVIS_TAB_IDLE`, `0` apaga el barrido) y las pestañas **huérfanas** (las abrió Jarvis, están en un
   grupo suyo y no las maneja ninguna sesión), con 60 s de gracia. **Nunca**: lo que abrió o compartió la persona, lo
-  que la interfaz mira, una reproducción, un login en curso (`inFlight`) ni la ventana
-  aparte de Wally. La última sesión no se borra: queda vacía.
+  que la interfaz mira, un login en curso (`inFlight`) ni la ventana aparte de Wally. La última sesión no se borra: queda vacía.
 
 ### Chrome y la extensión
 
-- **La extensión Jarvis** (`extension/`, MV3, versión 0.2.21; se carga «descomprimida» en `chrome://extensions`) se
+- **La extensión Jarvis** (`extension/`, MV3, versión 0.2.22; se carga «descomprimida» en `chrome://extensions`) se
   conecta a `/api/chrome/bridge` y pasa el CDP de las pestañas con `chrome.debugger`; `/api/chrome/cdp` le habla a
   Playwright como si fuera un Chrome (`ConnectOverCDP`). Playwright no baja ningún navegador. `server/chrome.go`.
 - **Cada sesión es una pestaña real.** Las que abre Claude van al grupo «Jarvis» (violeta) y se cierran al terminar;
@@ -172,19 +169,16 @@ está apagada (por Cockpit), salvo `docs`, `recipe` y `recordings`, que no la us
   `JARVIS_CHROME_DIR` cambia la carpeta de Chrome (las pruebas usan una de mentira). Los alias de `chrome name` se
   guardan por cuenta y sirven también con el perfil cerrado: Miguel tiene «personal» (`mig8at@gmail.com`) y
   «creditop» (`miguel@creditop.com`).
-- **De fondo** (`server/focus.go`, `cli/focus.go`): una pestaña nueva se abre SIEMPRE detrás; al frente sólo va lo que
-  necesita a la persona, los sitios marcados `front` en `focus.json` y todo con `focus follow on`. `focus check` mide si
-  el sitio anda de fondo y lo guarda; `focus set` lo fija a mano. La extensión avisa qué pestaña mira la persona
-  (`server/view.go`): una sesión de un sitio `front` que tiene que activarse mientras ella mira otra se muda a la
-  ventana aparte.
+- **De fondo**: una pestaña nueva se abre SIEMPRE detrás y ningún comando la trae al frente. El foco por sitio
+  (`focus check|set|follow`, `focus.json`) se sacó el 2026-12-13: nunca se marcó un sitio. La extensión avisa qué
+  pestaña mira la persona (`server/view.go`): lo marcan `tabs`, `chrome` y la vista «Todas».
 - **La ventana aparte** (`server/aside.go`): `start --aside` abre la sesión en una ventana propia de Jarvis, sin foco
   y reusada (la misma del pool de AI Studio de Wally); nunca toma una pestaña compartida.
 - **Cuándo una sesión necesita a la persona** (`server/attention.go`): Claude lo pide (`attention '<motivo>'`) o la
-  sesión espera sola (una reproducción que espera, un login, un captcha). Se ve: 🔔 en el título,
+  sesión espera sola (un login en una ventana emergente, un captcha). Se ve: 🔔 en el título,
   su grupo en rojo con «⚠», el número en el ícono de Jarvis y la tarjeta marcada en Cockpit.
 - **No hay forma de compartir una pestaña tuya con Jarvis**: trabaja en las que abre. La «pestaña Jarvis»
   (`control.html`), que tenía el «Compartir», se sacó en la 0.2.21 (2026-12-13): nada la abría desde el 2026-11-20.
-  `focus check` deja la pestaña medida detrás activando otra de su ventana (o una nueva, si es la única).
 - **El panel lateral** (`extension/side-panel.*`): el ícono de Jarvis lo abre con los grupos de la ventana y sus
   pestañas; la cruz de un grupo lo cierra con un segundo clic. Vista previa: `preview_start jarvis-side-panel` (:5299).
   El ícono sale de `extension/images/icon.svg` con `node jarvis/dev/icons.cjs`.
@@ -258,47 +252,31 @@ Quién frena con qué:
 - **Claude desde la conversación**: antes de lo **irreversible** le pide el sí a Miguel (la regla está en
   `driving.md`; el CLI no lo frena: el freno del CLI, `saveGuard`, era de `ask` y se fue con él). Guardar y aplicar van
   solos (Miguel, 2026-11-05).
-- **Una repetición** (`server/replay.go`, `stepDanger`): en `auto` (y en `fill`, para lo que llena sola) espera el sí
-  de la persona en lo **irreversible** y en lo **commit**, salvo commit en una app de práctica de `apps/` (ahí un lote
-  sigue de un tirón; borrar frena igual). El sí se da en Cockpit («Sí, hacelo (irreversible)») o en su pestaña;
-  `batch` avisa con 🔔 y el motivo.
 - **Un flujo de producción** (`"production": true` en su JSON, al lado de `device`; se marca a mano y una grabación
-  nueva no se lo saca): en `auto` **no arranca** sin `--confirm-production` en `batch` (o `confirmProduction` en
-  `POST /api/flows/<app>/<id>/replay` y `/api/live/replay/start`), y aun confirmado **cada paso que cambia algo**
-  (clic, escribir, elegir, marcar, teclear) espera el sí. Una corrida que salió de uno pesa igual. `flows` lo marca
-  «⚠ PRODUCCIÓN».
+  nueva no se lo saca): `flows` lo marca «⚠ PRODUCCIÓN». Hasta el 2026-12-13 también frenaba su repetición en
+  automático (`--confirm-production`, `stepDanger`): la repetición se sacó y la marca queda como aviso.
 
 ### Flujos
 
-`flows/<app>/<id>.json` (`server/flows.go`, `server/repair.go`, `cli/flows.go`): meta, inicio, dispositivo, si es de
-producción y los pasos (acción, localizador estructurado, valor, instrucción, porqué).
+`flows/<app>/<id>.json` (`server/flows.go`, `server/steps.go`, `cli/flows.go`): meta, inicio, dispositivo, si es de
+producción y los pasos (acción, localizador estructurado, valor, instrucción, porqué). Es el registro de cómo se hizo
+y la base de su receta: por pantalla (`make jarvis-recipe-from`) o por API (`make jarvis-recipe-api`).
 
-- Un paso que escribe o elige es un **dato** (`param`: se cambia antes de reproducir); `pause` lo deja para la persona.
-  Una reproducción completa sin arreglos lo marca **verificado**.
+- Un paso que escribe o elige es un **dato** (`param`): es un parámetro de la receta, con ese valor por defecto.
+- **Un flujo no se repite solo** (2026-12-13): la repetición sin Claude (`replay.go`, el «Reproducir» que autorrellenaba,
+  el modo automático), los lotes (`batch` con un CSV), la autorreparación (`repairs`), las pausas (`pause`) y la marca
+  de verificado se sacaron. Medido antes: de 47 flujos, sólo 6 de las apps de práctica se repitieron alguna vez y la
+  autorreparación nunca propuso un arreglo. Los campos viejos (`verified`, `pause`, `lastRun`) quedan en los JSON y no
+  se leen (salvo `lastRun`, que `flows show` muestra).
 - **Un flujo, no dos iguales**: una grabación con el mismo recorrido que uno de la app (los mismos pasos sobre los
   mismos elementos, sin mirar los datos) o con el mismo nombre ACTUALIZA ése; quedan su id, su nombre, cuándo se creó,
   si es de producción y lo que decidió la persona. `finish --flow <app>/<id>` elige cuál; `--new-flow` fuerza uno
   aparte.
-- `flows [app]` los lista, `flows show <app>/<id>` muestra uno (pasos, datos, cuándo se creó, actualizó y verificó;
+- `flows [app]` los lista, `flows show <app>/<id>` muestra uno (pasos, datos, cuándo se creó y actualizó;
   `flows <app>/<id>` también anda), `flows rm` lo borra y `flows rename` le cambia el nombre (el id no cambia).
-- **Se repara solo**: si al repetir un elemento ya no está, busca uno del mismo tipo con un nombre parecido y, si UNO
-  gana claro (al menos 0,5 de parecido y 0,15 sobre el segundo), sigue con ése. El arreglo queda PROPUESTO en el flujo
-  (`repairs`) y se aprueba con `flows repairs <app>/<id> --apply` (o `--discard`), o en Cockpit. Lo que pesa frena
-  igual (mira el nombre nuevo). No repara un elemento sin nada parecido ni dos igual de parecidos.
+### Corridas
 
-### Reproducir, lotes y corridas
-
-- **Reproducir** (`server/replay.go`) es sin Claude. La interfaz usa `fill`, «autorrellenar»: escribe, elige y marca
-  sola con los datos del JSON, y cada botón o enlace lo toca la persona; también para en una llave, en un «lo hago
-  yo», en un campo sin valor o si el elemento ya no está. El servidor tiene además `auto` (todo salvo lo que pesa). Cada
-  reproducción es una corrida nueva.
-- **Lotes** (`cli/batch.go`): `batch <app>/<flujo> --data datos.csv [--parallel 3] [--group G] [--aside]
-  [--start /ruta] [--mode auto|fill] [--timeout 10m] [--confirm-production] [--json]`. Cada columna del CSV es un dato
-  del flujo por su nombre (tildes y mayúsculas no importan; una columna que no existe se niega y dice cuáles hay). Las
-  filas se reparten entre N sesiones de un grupo (por defecto «Lote · <flujo>»). Un flujo que entra por una página que
-  borra lo anterior (el «/?reset» de la demo) necesita `--start`. Al final, un resumen por fila: cómo terminó, pasos
-  de la herramienta y de la persona, errores de consola y de red, segundos y su corrida.
-- **Corridas** (`server/report.go`): cada trabajo o reproducción guarda en `.data/runs/<id>/` sus fotos de antes y
+- **Corridas** (`server/report.go`): cada trabajo guarda en `.data/runs/<id>/` sus fotos de antes y
   después de cada paso, el punto de la interacción, el porqué, el script y la consola y la red. No se muestran
   sueltas: son el video («Cómo se hizo») del flujo. **Al tablero llegan por el cierre**: `make closeout TASK=N` las
   pone en el bloque del día como `jarvis:<id>` (Jarvis no escribe en el tablero).
@@ -312,7 +290,7 @@ depende de la pantalla.
 |---|---|---|
 | 0 | Entendida | la tarea está declarada con su pantalla (`where`) |
 | 1 | A mano con Claude | hay flujo: se hizo en vivo al menos una vez |
-| 2 | Interfaz automatizada | el flujo (o una variante) se repitió solo, sin Claude y sin arreglos, o una receta por pantalla corrió bien |
+| 2 | Interfaz automatizada | una receta por pantalla (sale del flujo: `make jarvis-recipe-from`) corrió bien |
 | 3a | API con tu sesión | una receta repite los pedidos desde tu Chrome, con tu login, y corrió bien |
 | 3b | API propia | una receta llama a la API con una llave, sin navegador, y corrió bien |
 
@@ -329,18 +307,20 @@ por API ya es el comando que repite la tarea. La escalera termina en la API.
   porqué). Un flujo que el catálogo no nombra también cuenta como tarea: los proyectos reales sin catálogo se ven por
   sus flujos.
 - **La evidencia** está en `.data/evidence.jsonl`: cada receta anota al terminar si salió bien (`recipes/args.ts`, sólo
-  las que lo importan). El 2 sale del flujo verificado (una repetición completa en automático o con `batch`) o de una
-  receta por pantalla que corrió bien.
+  las que lo importan). El 2 sale de una receta por pantalla que corrió bien; con flujo y sin esa receta, el 2 queda
+  pendiente con el comando que la escribe. Hasta el 2026-12-13 también contaba un flujo repetido solo (verificado): la
+  repetición se sacó y esas tareas bajaron al 1.
 - **Dónde se ve**: la portada de cada proyecto («Hasta dónde llegamos»: una fila por tarea, un punto por escalón y su
   detalle al tocarla) y el nivel más alto en la barra lateral (`N3b`). `GET /api/levels[/<proyecto>]`.
 - **VTEX es el primero real** (`levels/vtex.json`, 2026-12-13): 13 tareas que cubren sus 14 flujos. Colección, cupón,
   pedido y configuración de pagos están en 3b (sus recetas por API corrieron bien); las compras, el ambiente y el
-  auto-onboarding de la app siguen en 1 (falta repetir sus flujos solos); los sinónimos tienen techo 3a (no hay API
+  auto-onboarding de la app siguen en 1 (falta su receta por pantalla); los sinónimos tienen techo 3a (no hay API
   con la llave). Para juntar evidencia sin riesgo se corren las recetas reversibles y las de sólo lectura; las que
   compran (la cuenta `creditop` cobra en producción) o crean productos, no.
 - **El prototipo** son las apps de práctica: Inventario llega al 3b en «Crear un producto» (su API pide la sesión de
   la página o la llave de práctica `practice-inventory`); Demo Tareas tiene el techo en 2
-  (guarda en el navegador). Panel Andino y Verificación se sacaron el 2026-12-13 (nivel 0, sin flujos). Lo que
+  (guarda en el navegador) y está en 1 desde el 2026-12-13: sus flujos estaban verificados por repetición y todavía no
+  tienen receta por pantalla. Panel Andino y Verificación se sacaron el 2026-12-13 (nivel 0, sin flujos). Lo que
   sigue es catalogar las herramientas reales (VTEX, Shopify, el backoffice).
 
 ### Proyectos y apps de práctica
@@ -426,8 +406,8 @@ relativas a la app.
   castellano: sus textos, datos e `id` del HTML siguen en español a propósito (los flujos los usan como selectores).
 - **Las apps de práctica cuentan como sitios reales para Claude** a propósito: así se entrena el frenar antes de lo
   irreversible. (Qué era de práctica para `ask` lo decía `JARVIS_PRACTICE`; se fue con `ask`.)
-- **Sólo lo que pesa frena** (decidido el 2026-11-05, ampliado el 2026-12-12): el criterio es `irreversible/`, el de la
-  reproducción y el de `driving.md`. Con Claude, guardar y activar van solos.
+- **Sólo lo que pesa frena** (decidido el 2026-11-05, ampliado el 2026-12-12): el criterio es `irreversible/` y lo aplica
+  `driving.md`. Con Claude, guardar y activar van solos.
 - **Un muro anti-bots o un captcha no se pasa.** **Contraseñas, llaves y documentos reales: nunca.**
 - **Un flujo nace de una corrida, no se escribe a mano.**
 - Se sacaron (2026-11-05) el explorador de sitios, la investigación de páginas públicas, las descargas de contenido,
@@ -463,8 +443,8 @@ El detalle y la historia de cada una, con las ya resueltas: [`HISTORY.md`](HISTO
   entre pestañas. Lo que funciona: que dos cambios distintos nunca escriban la misma clave (una por tarea, por
   invitación, por sección) y el evento `storage`. Al probar una app real en paralelo, es lo primero que hay que mirar.
 - **Una pestaña de Jarvis detrás NO se oculta para la página** (`visibilityState` `visible`, animaciones y
-  temporizadores andando), probablemente por el screencast. Si el screencast se apaga, deja de valer: `focus check` lo
-  vuelve a medir.
+  temporizadores andando), probablemente por el screencast. Si el screencast se apaga, deja de valer (`focus check`,
+  que lo medía, se sacó el 2026-12-13: la medición está en `HISTORY.md`).
 - **Una pestaña nueva nace activa en la ventana aparte** y después se muda inactiva a la ventana de la persona (desde la
   0.2.15): abierta detrás y sin foco no se terminaba de armar (381 px de ancho, miniatura negra).
 - **`Runner.State().Busy` es true en TODA sesión con página** (la sesión en vivo corre como un trabajo): para «está
@@ -476,7 +456,7 @@ El detalle y la historia de cada una, con las ya resueltas: [`HISTORY.md`](HISTO
 **De Playwright y la página**
 
 - **El driver de Playwright se arma desde npm** (`server/driver.go`): el CDN de playwright-go ya no publica los zips.
-  Queda en `~/.cache/ms-playwright-go/<versión>/`; `replay.cjs` usa ese mismo `playwright-core`.
+  Queda en `~/.cache/ms-playwright-go/<versión>/`.
 - **Vite escucha sólo en IPv6**: las URLs van con `localhost`, nunca `127.0.0.1:5202`.
 - **Los manejadores de eventos de playwright-go corren en el hilo del driver**: llamar ahí a algo que espera respuesta
   (Evaluate, Screenshot, Accept de un diálogo) lo traba. Anotan y mandan a un canal o una goroutine.
@@ -505,5 +485,3 @@ El detalle y la historia de cada una, con las ya resueltas: [`HISTORY.md`](HISTO
 - **Ctrl+V en la página en vivo** pega con el evento `paste` (`onCanvasPaste`): el navegador manejado tiene su propio
   portapapeles, vacío.
 - **Dos ediciones de un flujo que llegan juntas se pisaban**: leer, cambiar y escribir un flujo va con `flowsMu`.
-- **En automático, la repetición pasa un instante por `waiting`** antes de actuar sola: un cliente que corta en
-  `waiting` cree que espera a la persona (`batch` avisa recién a los 2,5 s).

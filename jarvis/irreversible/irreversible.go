@@ -1,6 +1,7 @@
-// Package irreversible es el criterio ÚNICO de Jarvis para saber si un paso cambia algo que no se deshace solo. Lo
-// usan el CLI (saveGuard: cuando Claude maneja la sesión con ask) y el servidor (la repetición de un flujo, también la
-// de `bin/jarvis batch --mode auto`).
+// Package irreversible es el criterio ÚNICO de Jarvis para saber si un paso cambia algo que no se deshace solo. Hoy lo
+// usa el servidor para ver qué guardó una corrida (changes.go) y lo describe la skill (driving.md: antes de lo
+// irreversible, Claude le pide el sí a Miguel). Hasta el 2026-12-13 frenaba también a `ask` (saveGuard) y a la
+// repetición de un flujo (stepDanger): las dos se sacaron.
 //
 // Antes eran dos regex copiadas (cli/main.go y server/guide.go) que miraban sólo el nombre de un botón y no veían
 // «SAVE», «apagar» ni elegir «production»: un flujo grabado sobre el admin de VTEX en master (pasar la app a
@@ -10,9 +11,9 @@
 // Dos niveles, porque no todos frenan en todos lados:
 //   - Irreversible: borrar, apagar o desactivar, pagar, comprar, reembolsar, enviar, publicar, desinstalar, revocar…,
 //     y elegir un valor que apunta a producción (production, master…) o que apaga algo (inactivo, disabled…).
-//     Frena siempre: a Claude (CONFIRMAR) y a una repetición automática (el sí de la persona).
-//   - Commit: guardar o aplicar un cambio (guardar, save, aplicar, apply). Frena una repetición automática fuera de
-//     las apps de práctica; a Claude con ask no (decisión de Miguel del 2026-11-05: «guardar y activar van solos»).
+//     Claude le pide el sí a Miguel antes.
+//   - Commit: guardar o aplicar un cambio (guardar, save, aplicar, apply). No frena a Claude (decisión de Miguel del
+//     2026-11-05: «guardar y activar van solos»).
 package irreversible
 
 import (

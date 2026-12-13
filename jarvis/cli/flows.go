@@ -1,7 +1,7 @@
 package main
 
-// bin/jarvis flows: los flujos guardados por su identidad (<app>/<id>), para verlos, borrarlos, renombrarlos y aprobar
-// los arreglos que propuso una repetición (server/repair.go). Una grabación igual ya no crea otro: actualiza éste.
+// bin/jarvis flows: los flujos guardados por su identidad (<app>/<id>), para verlos, borrarlos, renombrarlos y moverlos
+// de proyecto. Una grabación igual ya no crea otro: actualiza éste.
 
 import (
 	"fmt"
@@ -14,35 +14,27 @@ import (
 type flowSummary struct {
 	App, ID, Name string
 	Steps, Params int
-	Verified      time.Time
 	Production    bool
 }
 
 type flowFull struct {
-	Name     string    `json:"name"`
-	Goal     string    `json:"meta"`
-	Start    string    `json:"start"`
-	Created  time.Time `json:"created"`
-	Updated  time.Time `json:"updated"`
-	Verified time.Time `json:"verified"`
-	// Production: cambia algo de verdad en producción; en auto pide confirmación explícita (server/replay.go).
+	Name    string    `json:"name"`
+	Goal    string    `json:"meta"`
+	Start   string    `json:"start"`
+	Created time.Time `json:"created"`
+	Updated time.Time `json:"updated"`
+	// Production: cambia algo de verdad en producción (se marca a mano en su JSON).
 	Production bool   `json:"production"`
 	Run        string `json:"run"`
 	LastRun    string `json:"lastRun"`
 	Steps      []struct {
 		Action, Target, Value, Instruction, Param string
-		Pause, Secret                             bool
+		Secret                                    bool
 	} `json:"steps"`
-	Repairs []struct {
-		Step     int
-		Old, New string
-		Score    float64
-		Run      string
-	} `json:"repairs"`
 }
 
 func flowsCmd(args []string) error {
-	if len(args) == 0 || !strings.Contains(args[0], "/") && args[0] != "show" && args[0] != "rm" && args[0] != "rename" && args[0] != "repairs" && args[0] != "move" {
+	if len(args) == 0 || !strings.Contains(args[0], "/") && args[0] != "show" && args[0] != "rm" && args[0] != "rename" && args[0] != "move" {
 		app := ""
 		if len(args) > 0 {
 			app = args[0]
@@ -84,30 +76,8 @@ func flowsCmd(args []string) error {
 			return err
 		}
 		fmt.Printf("%s/%s pasó al proyecto %s: ahora es %s/%s\n", app, id, rest[1], out.App, out.ID)
-	case "repairs":
-		action := ""
-		for _, a := range rest[1:] {
-			switch a {
-			case "--apply":
-				action = "apply"
-			case "--discard":
-				action = "discard"
-			}
-		}
-		if action == "" {
-			return flowShow(app, id, p)
-		}
-		var out struct{ Count int }
-		if err := call(http.MethodPost, p+"/repairs", map[string]string{"action": action}, &out); err != nil {
-			return err
-		}
-		if action == "apply" {
-			fmt.Printf("apliqué %d arreglo(s) en %s/%s: la próxima repetición usa los elementos nuevos\n", out.Count, app, id)
-		} else {
-			fmt.Printf("descarté %d arreglo(s) de %s/%s: el flujo queda como estaba\n", out.Count, app, id)
-		}
 	default:
-		return fmt.Errorf("flows: list · show · rm · rename · repairs")
+		return fmt.Errorf("flows: list · show · rm · rename · move")
 	}
 	return nil
 }
@@ -122,15 +92,11 @@ func flowsList(app string) error {
 		if app != "" && f.App != app {
 			continue
 		}
-		checked := "sin verificar"
-		if !f.Verified.IsZero() {
-			checked = "verificado " + f.Verified.Format("2006-01-02")
-		}
 		prod := ""
 		if f.Production {
 			prod = " · ⚠ PRODUCCIÓN"
 		}
-		fmt.Printf("  %-48s %s · %d pasos · %d datos · %s%s\n", f.App+"/"+f.ID, f.Name, f.Steps, f.Params, checked, prod)
+		fmt.Printf("  %-48s %s · %d pasos · %d datos%s\n", f.App+"/"+f.ID, f.Name, f.Steps, f.Params, prod)
 		n++
 	}
 	if n == 0 {
@@ -149,14 +115,11 @@ func flowShow(app, id, p string) error {
 	f := out.Flow
 	fmt.Printf("%s/%s · %s\n", app, id, f.Name)
 	if f.Production {
-		fmt.Println("  ⚠ PRODUCCIÓN: en auto no arranca sin --confirm-production, y cada paso que cambia algo espera el sí")
+		fmt.Println("  ⚠ PRODUCCIÓN: cambia algo de verdad; lo irreversible se le pregunta a Miguel antes")
 	}
 	fmt.Printf("  entra por %s · creado %s", f.Start, f.Created.Format("2006-01-02 15:04"))
 	if !f.Updated.IsZero() {
 		fmt.Printf(" · actualizado %s", f.Updated.Format("2006-01-02 15:04"))
-	}
-	if !f.Verified.IsZero() {
-		fmt.Printf(" · verificado %s", f.Verified.Format("2006-01-02"))
 	}
 	fmt.Printf("\n  grabado en la corrida %s", f.Run)
 	if f.LastRun != "" {
@@ -168,17 +131,7 @@ func flowShow(app, id, p string) error {
 		if s.Param != "" {
 			extra = fmt.Sprintf("  [dato «%s»: %q]", s.Param, s.Value)
 		}
-		if s.Pause {
-			extra += "  [lo hace la persona]"
-		}
 		fmt.Printf("  %2d. %s%s\n", i+1, s.Instruction, extra)
-	}
-	if len(f.Repairs) > 0 {
-		fmt.Printf("\n  ⚠ %d arreglo(s) propuesto(s) por una repetición (el elemento había cambiado):\n", len(f.Repairs))
-		for _, r := range f.Repairs {
-			fmt.Printf("    paso %d: «%s» → «%s» (parecido %.0f%%, corrida %s)\n", r.Step+1, r.Old, r.New, r.Score*100, r.Run)
-		}
-		fmt.Printf("  aplicarlos: bin/jarvis flows repairs %s/%s --apply · descartarlos: --discard\n", app, id)
 	}
 	return nil
 }

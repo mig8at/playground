@@ -158,14 +158,10 @@ func main() {
 		err = groupsCmd(args)
 	case "levels":
 		err = levelsCmd(args)
-	case "focus":
-		err = focusCmd(args)
 	case "cleanup":
 		err = cleanupCmd(args)
 	case "attention":
 		err = attentionCmd(args)
-	case "batch":
-		err = batchCmd(args)
 	case "flows":
 		err = flowsCmd(args)
 	case "console":
@@ -307,19 +303,13 @@ func help(w io.Writer) {
   finish [--keep …] [--recipe nombre] [--flow app/id | --new-flow] 'LISTO: …'   --keep cambia al final lo que se pidió en start;
                         una grabación con el mismo recorrido (o nombre) que un flujo ACTUALIZA ése; --flow elige cuál, --new-flow fuerza uno nuevo
   flows [app] · flows show <app>/<id> · flows rm <app>/<id> · flows rename <app>/<id> 'nombre' · flows move <app>/<id> <proyecto>
-                        · flows repairs <app>/<id> [--apply | --discard]   los flujos guardados, y los arreglos que propuso una repetición
+                        los flujos guardados (de cada uno sale su receta: make jarvis-recipe-from · make jarvis-recipe-api)
   tabs [new [url] | close N]   las pestañas abiertas (cada una, su sesión); nueva abre otra (con la página).
                         Cualquier comando: --session N (o JARVIS_SESSION=N), o --group G (la última sesión de ese
                         grupo); sin eso, la última que se abrió.
   start [--project P] [--group G] [--color C] [--aside] [--profile P] [--url U] '<meta>'   (--aside: en una ventana aparte de Jarvis, sin foco: tu ventana queda limpia; --profile: en ese perfil de Chrome)   cada meta va a su sesión, en su grupo de pestañas de Chrome:
                         G si lo nombrás (si ya existe, se suma), si no uno con el nombre de la meta. Dos trabajos en
                         paralelo, cada uno con su --session (o su --group), no se pisan
-  batch <app>/<flujo> --data datos.csv [--parallel 3] [--group G] [--aside] [--start /ruta] [--mode auto|fill]
-                        [--confirm-production]
-                        un flujo repetido con cada fila del CSV (columnas = datos del flujo, por su nombre), en N
-                        sesiones a la vez; lo que pesa (borrar, apagar, pagar, enviar, publicar, elegir production o
-                        master; guardar fuera de las apps de práctica) espera tu sí (🔔). Un flujo de producción
-                        ("production": true) no arranca en auto sin --confirm-production. Al final, un resumen por fila
   console [--errors] [--search t] [--all] · network [--failed] [--search t] [--all]   la consola y la red de la
                         sesión (documento, fetch y xhr; --all, todo), sin abrir DevTools. --run <id|last>: las
                         guardadas de una corrida terminada (quedan con ella al hacer finish o al cerrar la sesión)
@@ -329,9 +319,6 @@ func help(w io.Writer) {
   cleanup [--apply]     qué se puede cerrar y por qué: sesiones de Claude terminadas u olvidadas y pestañas huérfanas
                         (las que quedaron sin sesión tras un reinicio). Sin --apply sólo muestra; el barrido de
                         fondo cierra lo mismo solo (las terminadas a los 3 min, las olvidadas a los 10)
-  focus [check | set <sitio> front|background|auto | follow on|off]   Claude trabaja de fondo (no te trae la pestaña)
-                        salvo en los sitios «al frente»; check mide el de la sesión con la
-                        pestaña detrás; follow on vuelve a traerla en cada comando
   groups [close G [--force] | move N G | color G C]   los grupos y sus sesiones; cerrar uno entero, pasar una
                         sesión a otro (G = - la devuelve a «Jarvis»), cambiarle el color (`+strings.Join(groupColors, ", ")+`)
   levels [proyecto] [--json]   hasta dónde llegamos con cada tarea: 0 entendida · 1 a mano con Claude · 2 interfaz
@@ -351,7 +338,7 @@ func help(w io.Writer) {
 
 // commands son los comandos que entiende main (los de antes, en castellano, se traducen al entrar: legacy.go). Sólo
 // sirve para sugerir uno cuando se escribe mal: el switch de main es el que manda.
-var commands = []string{"start", "chrome", "docs", "recipe", "tabs", "groups", "levels", "focus", "cleanup", "attention", "console", "network", "batch", "flows", "think", "finish", "project", "open", "device", "ua", "look",
+var commands = []string{"start", "chrome", "docs", "recipe", "tabs", "groups", "levels", "cleanup", "attention", "console", "network", "flows", "think", "finish", "project", "open", "device", "ua", "look",
 	"click", "dblclick", "hover", "check", "uncheck", "fill", "select", "press", "upload", "drag", "changes", "dialog",
 	"scroll", "goto", "back", "forward", "reload", "text", "wait", "value", "download", "read", "shot", "record", "recordings", "steps", "script", "report",
 	"reset", "close", "help"}

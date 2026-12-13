@@ -458,7 +458,6 @@ func handler(store *Store, tabs *Tabs) http.Handler {
 			return
 		}
 		err := runner.LiveNav(in.Action, in.URL)
-		runner.noteFocusResult(err)
 		if err != nil {
 			var note *NavNote
 			if errors.As(err, &note) {
@@ -483,7 +482,6 @@ func handler(store *Store, tabs *Tabs) http.Handler {
 			return
 		}
 		step, err := runner.LiveAct(in)
-		runner.noteFocusResult(err)
 		if err != nil {
 			writeJSON(w, http.StatusUnprocessableEntity, map[string]any{"error": err.Error(), "step": step})
 			return
@@ -713,39 +711,6 @@ func handler(store *Store, tabs *Tabs) http.Handler {
 		}
 		writeJSON(w, http.StatusOK, ch)
 	})
-	// POST /api/live/replay/start {run} — repite una corrida sin Claude, paso a paso, con la persona eligiendo.
-	// POST /api/live/replay/answer {choice: do|self|done|skip|stop|auto|manual}
-	mux.HandleFunc("/api/live/replay/start", func(w http.ResponseWriter, r *http.Request) {
-		tab := tabs.pick(w, r)
-		if tab == nil {
-			return
-		}
-		runner := tab.Runner
-		var in struct {
-			Run, Mode         string
-			ConfirmProduction bool `json:"confirmProduction"` // un flujo de producción en auto: el sí explícito para arrancar
-		}
-		_ = json.NewDecoder(r.Body).Decode(&in)
-		if err := runner.LiveReplayStart(in.Run, in.Mode, in.ConfirmProduction); err != nil {
-			writeErr(w, http.StatusConflict, err)
-			return
-		}
-		writeJSON(w, http.StatusOK, runner.LiveState(false))
-	})
-	mux.HandleFunc("/api/live/replay/answer", func(w http.ResponseWriter, r *http.Request) {
-		tab := tabs.pick(w, r)
-		if tab == nil {
-			return
-		}
-		runner := tab.Runner
-		var in struct{ Choice string }
-		_ = json.NewDecoder(r.Body).Decode(&in)
-		if err := runner.LiveReplayAnswer(in.Choice); err != nil {
-			writeErr(w, http.StatusConflict, err)
-			return
-		}
-		writeJSON(w, http.StatusOK, ok)
-	})
 	// POST /api/live/narrate {text} — lo que Claude pensó antes de su próxima acción (el «por qué» del subtítulo).
 	mux.HandleFunc("/api/live/narrate", func(w http.ResponseWriter, r *http.Request) {
 		tab := tabs.pick(w, r)
@@ -804,50 +769,8 @@ func handler(store *Store, tabs *Tabs) http.Handler {
 		tab.Runner.SetAttention(in.Reason)
 		writeJSON(w, http.StatusOK, map[string]string{"attention": tab.Attention()})
 	})
-	// GET /api/focus — qué sitios van al frente (focus.go) · PUT {host, mode} — lo pone a mano (mode "" lo borra) ·
-	// PUT {follow} — «seguir a Claude»: cada comando trae su pestaña.
-	mux.HandleFunc("/api/focus", func(w http.ResponseWriter, r *http.Request) {
-		if r.Method == http.MethodPut {
-			var in struct {
-				Host   string
-				Mode   string
-				Follow *bool
-			}
-			if err := json.NewDecoder(r.Body).Decode(&in); err != nil {
-				writeErr(w, http.StatusBadRequest, err)
-				return
-			}
-			var err error
-			switch {
-			case in.Follow != nil:
-				err = focusStore.SetFollow(*in.Follow)
-			case in.Mode == "":
-				err = focusStore.Set(focusHost("https://"+in.Host), nil)
-			default:
-				err = focusStore.Set(focusHost("https://"+in.Host), &FocusProfile{Mode: in.Mode, Source: "manual"})
-			}
-			if err != nil {
-				writeErr(w, http.StatusBadRequest, err)
-				return
-			}
-		}
-		writeJSON(w, http.StatusOK, focusStore.View())
-	})
-	// POST /api/live/focus-check — mide si el sitio de la sesión anda con la pestaña detrás y lo guarda.
-	mux.HandleFunc("/api/live/focus-check", func(w http.ResponseWriter, r *http.Request) {
-		tab := tabs.pick(w, r)
-		if tab == nil {
-			return
-		}
-		res, err := tab.Runner.FocusCheck()
-		if err != nil {
-			writeErr(w, http.StatusConflict, err)
-			return
-		}
-		writeJSON(w, http.StatusOK, res)
-	})
 	// GET /api/flows — los flujos (jarvis/flows). POST /api/flows {run, name} — guarda una corrida como flujo.
-	// GET|DELETE /api/flows/<app>/<id> · POST /api/flows/<app>/<id>/replay {mode: auto|fill, values, start, confirmProduction}
+	// GET|DELETE /api/flows/<app>/<id> · POST /api/flows/<app>/<id>/move {project} · PUT /api/flows/<app>/<id>
 	// ── el motor «chrome» (chrome.go): la extensión, Playwright y el estado ──
 	// Un puente por perfil de Chrome (profiles.go): /api/chrome dice el activo y la lista; /api/chrome/name le pone
 	// un nombre a uno.
@@ -942,11 +865,6 @@ func handler(store *Store, tabs *Tabs) http.Handler {
 		writeJSON(w, http.StatusOK, listFlows())
 	})
 	mux.HandleFunc("/api/flows/", func(w http.ResponseWriter, r *http.Request) {
-		tab := tabs.pick(w, r)
-		if tab == nil {
-			return
-		}
-		runner := tab.Runner
 		parts := strings.Split(strings.TrimPrefix(r.URL.Path, "/api/flows/"), "/")
 		if len(parts) < 2 {
 			http.NotFound(w, r)
@@ -954,20 +872,6 @@ func handler(store *Store, tabs *Tabs) http.Handler {
 		}
 		app, id := parts[0], parts[1]
 		switch {
-		case len(parts) == 3 && parts[2] == "replay" && r.Method == http.MethodPost:
-			var in struct {
-				Mode   string         `json:"mode"`
-				Values map[int]string `json:"values"` // los datos que la persona cambió, por número de paso
-				Start  string         `json:"start"`  // otra página de entrada (un lote no puede arrancar en «?reset»)
-				// ConfirmProduction: el sí explícito para repetir en auto un flujo marcado "production" (replay.go).
-				ConfirmProduction bool `json:"confirmProduction"`
-			}
-			_ = json.NewDecoder(r.Body).Decode(&in)
-			if err := runner.LiveReplayFlow(app, id, in.Mode, in.Values, in.Start, in.ConfirmProduction); err != nil {
-				writeErr(w, http.StatusConflict, err)
-				return
-			}
-			writeJSON(w, http.StatusOK, runner.LiveState(false))
 		case len(parts) == 3 && parts[2] == "move" && r.Method == http.MethodPost:
 			// POST /api/flows/<app>/<id>/move {project} — el flujo pasa a otro proyecto.
 			var in struct{ Project string }
@@ -978,16 +882,6 @@ func handler(store *Store, tabs *Tabs) http.Handler {
 				return
 			}
 			writeJSON(w, http.StatusOK, map[string]string{"app": in.Project, "id": newID})
-		case len(parts) == 3 && parts[2] == "repairs" && r.Method == http.MethodPost:
-			// POST /api/flows/<app>/<id>/repairs {action: apply|discard}: los arreglos que propuso una repetición.
-			var in struct{ Action string }
-			_ = json.NewDecoder(r.Body).Decode(&in)
-			fl, n, err := FlowRepairs(app, id, in.Action)
-			if err != nil {
-				writeErr(w, http.StatusConflict, err)
-				return
-			}
-			writeJSON(w, http.StatusOK, map[string]any{"app": fl.App, "id": fl.ID, "count": n})
 		case r.Method == http.MethodPut:
 			var in struct {
 				Name  string     `json:"name"`

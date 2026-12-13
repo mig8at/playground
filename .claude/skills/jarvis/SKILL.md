@@ -1,6 +1,6 @@
 ---
 name: jarvis
-description: Jarvis — manejar el Chrome de Miguel con bin/jarvis (la extensión Jarvis) para hacer o aprender algo en una herramienta compleja (un panel admin, un backoffice) y dejarlo como flujo reproducible (jarvis/flows) y script de Playwright. Usala cuando Miguel pida «usá Jarvis…», «usá el navegador para…», «hacelo en mi Chrome», «entrá a esta página y…», «enseñame cómo se hace X en…», «armá el flujo de…», o cuando haya que practicar en las apps locales (jarvis/apps: Demo Tareas :5207, Inventario :5220). No es para el wizard de Creditop con datos de dominio: eso es el harness.
+description: Jarvis — manejar el Chrome de Miguel con bin/jarvis (la extensión Jarvis) para hacer o aprender algo en una herramienta compleja (un panel admin, un backoffice) y dejarlo como flujo (jarvis/flows), del que sale su receta y su script de Playwright. Usala cuando Miguel pida «usá Jarvis…», «usá el navegador para…», «hacelo en mi Chrome», «entrá a esta página y…», «enseñame cómo se hace X en…», «armá el flujo de…», o cuando haya que practicar en las apps locales (jarvis/apps: Demo Tareas :5207, Inventario :5220). No es para el wizard de Creditop con datos de dominio: eso es el harness.
 ---
 
 # Jarvis · cumplir una meta en una página
@@ -19,24 +19,24 @@ con LISTO / NO PUDE / NECESITO / CONFIRMAR.
   1. `bin/jarvis start --keep <nivel> --url <url de la app> '<la meta>'` abre la sesión en el panel (y el
      navegador). **`--keep` dice qué queda al terminar; elegilo según para qué es la meta**: investigar o mirar algo →
      `none` (no queda nada); hacer una tarea una vez → `run` (la corrida: fotos, consola y red; es el defecto);
-     aprender cómo se hace, para reproducirlo → `flow`; automatizarlo por API → `recipe` (y en `finish`,
+     aprender cómo se hace, para sacarle una receta → `flow`; automatizarlo por API → `recipe` (y en `finish`,
      `--recipe <nombre-en-inglés>`). Si a mitad de camino sale algo que vale guardar, `finish --keep flow` lo sube.
   2. Antes de cada acción, `bin/jarvis think '<por qué, en una línea>'`: es lo que Miguel lee en el panel y
      el subtítulo del paso en el video del flujo. Cada comando aparece solo en el panel.
   3. `bin/jarvis finish 'LISTO: …'` (o `NO PUDE: …`): guarda lo que pidió `--keep` (el flujo, en
      `jarvis/flows/<proyecto>/`, sólo con LISTO) y dice qué guardó y qué no. Una grabación con el mismo recorrido
      o nombre que un flujo existente **actualiza ése** (no crea otro); `--flow <app>/<id>` elige cuál, `--new-flow`
-     fuerza uno aparte. Los flujos: `bin/jarvis flows [app] | flows show <app>/<id> | flows rm | flows rename`. Si una
-     repetición encontró un elemento cambiado, propone el arreglo: mostráselo a Miguel y aplicalo con
-     `flows repairs <app>/<id> --apply` sólo si él lo aprueba.
+     fuerza uno aparte. Los flujos: `bin/jarvis flows [app] | flows show <app>/<id> | flows rm | flows rename | flows move`.
+     De un flujo sale su receta: por pantalla, `make jarvis-recipe-from FLOW=jarvis/flows/<app>/<id>.json APP=<app>`;
+     por API, `make jarvis-recipe-api …`. Un flujo no se repite solo (se sacó el 2026-12-13): para hacerlo de nuevo, la
+     receta.
   `bin/jarvis script` da el recorrido como prueba de Playwright.
 - **Varias cosas en paralelo: sesiones y grupos.** Cada sesión es aparte (su página, sus pasos, su flujo) y va a
   su **grupo de pestañas de Chrome**: `start --group 'VTEX' [--color blue] '<meta>'` la pone en ése (si Miguel nombró
   la tarea, usá su nombre); sin `--group`, Jarvis arma uno con la meta. `start` elige y reserva la sesión en el
   servidor (dos a la vez nunca toman la misma) y dice su número: desde ahí, cada comando de esa meta va con
-  `--session N` (si no, cae en la última que se abrió, que puede ser otra). Claude trabaja **de fondo**: un comando no le trae la
-  pestaña a Miguel, salvo los sitios `front` (`bin/jarvis focus`; `focus check` mide el de la sesión,
-  `focus follow on` vuelve a traerla siempre). Si un sitio se porta raro detrás, `focus check` antes de suponer.
+  `--session N` (si no, cae en la última que se abrió, que puede ser otra). Claude trabaja **de fondo**: un comando nunca le trae
+  la pestaña a Miguel (en la interfaz, «seguir a Claude» le muestra dónde trabaja sin moverle Chrome).
 - **Trabajo de fondo que Miguel no necesita ver: `start --aside`.** La sesión va a la ventana aparte de Jarvis y su
   ventana queda limpia; la sigue en la vista «Todas» de la interfaz.
 - **Si una página se porta raro, mirá su consola y su red antes de suponer:** `bin/jarvis console --errors` y
@@ -48,7 +48,7 @@ con LISTO / NO PUDE / NECESITO / CONFIRMAR.
   Claude en ese grupo. `bin/jarvis groups` los lista; `groups close G`, `groups move N G` y `groups color G C`. `bin/jarvis tabs`
   las lista; `tabs nueva [url]` abre una (con la página, p. ej. una app de tu localhost) y `tabs cerrar N` cierra una. Dos pestañas del mismo sitio comparten el login.
 - **Lo que termina en LISTO queda como flujo** en `jarvis/flows/<app>/` (o desde la interfaz, «Guardar como
-  flujo» sobre una corrida): se reproduce sin Claude, con sus datos precargados o abiertos.
+  flujo» sobre una corrida): su video, sus pasos y sus datos, y de ahí sale su receta.
 - **Corre SÓLO en el Chrome de Miguel** (la extensión Jarvis; el Chromium se sacó el 2026-11-07): `start` y `open`
   abren una pestaña real de su Chrome (grupo «Jarvis»), con su login, así Cloudflare no frena. `bin/jarvis chrome`
   dice si está conectada; si no, no se abre nada (que abra Chrome o recargue la extensión). Para ver un sitio como en

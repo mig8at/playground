@@ -19,7 +19,6 @@ func rungStates(t TaskLevel) string {
 func TestComputeTask(t *testing.T) {
 	now := time.Now()
 	flows := map[string]flowInfo{
-		"verified": {ID: "verified", Name: "Crear", Created: now, Verified: now},
 		"recorded": {ID: "recorded", Name: "Borrar", Created: now},
 	}
 	modes := map[string]string{"by-session": "session", "by-key": "api", "by-screen": "screen", "by-ui": "screen"}
@@ -35,13 +34,13 @@ func TestComputeTask(t *testing.T) {
 		broken int
 		states string
 	}{
-		{CatalogTask{ID: "full", Where: "Inicio", Flow: "verified", Recipes: []string{"by-session", "by-key", "by-screen"}}, nil,
+		{CatalogTask{ID: "full", Where: "Inicio", Flow: "recorded", Recipes: []string{"by-session", "by-key", "by-ui"}}, nil,
 			"3a", 1, "0:ok 1:ok 2:ok 3a:ok 3b:failed"},
 		{CatalogTask{ID: "half", Where: "Inicio", Flow: "recorded"}, nil,
 			"1", 0, "0:ok 1:ok 2:pending 3a:missing 3b:missing"},
 		{CatalogTask{ID: "new"}, nil,
 			"", 0, "0:pending 1:missing 2:missing 3a:missing 3b:missing"},
-		{CatalogTask{ID: "capped", Where: "Inicio", Flow: "verified"}, &Ceiling{Level: "2", Why: "sin API"},
+		{CatalogTask{ID: "capped", Where: "Inicio", Flow: "recorded", Recipes: []string{"by-ui"}}, &Ceiling{Level: "2", Why: "sin API"},
 			"2", 0, "0:ok 1:ok 2:ok 3a:blocked 3b:blocked"},
 		// Una receta por pantalla que corrió bien es la interfaz automatizada, aunque no haya flujo.
 		{CatalogTask{ID: "screen-only", Where: "Inicio", Recipes: []string{"by-ui"}}, nil,
@@ -49,9 +48,9 @@ func TestComputeTask(t *testing.T) {
 		// Una receta por pantalla que todavía no corrió deja el 2 pendiente.
 		{CatalogTask{ID: "screen-untested", Where: "Inicio", Recipes: []string{"by-screen"}}, nil,
 			"1", 0, "0:ok 1:ok 2:pending 3a:missing 3b:missing"},
-		// Con variantes, alcanza con que una se haya repetido sola.
-		{CatalogTask{ID: "variants", Where: "Inicio", Flow: "recorded", Flows: []string{"verified"}}, nil,
-			"2", 0, "0:ok 1:ok 2:ok 3a:missing 3b:missing"},
+		// Un flujo con su receta por pantalla escrita que todavía no corrió: el 2 sigue pendiente.
+		{CatalogTask{ID: "flow-and-screen", Where: "Inicio", Flow: "recorded", Recipes: []string{"by-screen"}}, nil,
+			"1", 0, "0:ok 1:ok 2:pending 3a:missing 3b:missing"},
 	}
 	for _, c := range cases {
 		got := computeTask("app", c.task, flows, ev, modes, c.ceil)

@@ -6,6 +6,26 @@ cambiar lo que dice** (sólo partido en párrafos, `flujos/` → `flows/` y unas
 valer), para que `CLAUDE.md` diga cómo se usa y qué reglas rigen. **Lo vigente manda en `CLAUDE.md`**: si algo de
 acá lo contradice, acá está viejo.
 
+## 2026-12-13: sin repetición, lotes, arreglos ni foco por sitio
+
+La segunda tanda del mismo día. Medido sobre los 47 flujos guardados y la configuración:
+
+- **Repetir un flujo sin Claude** (`server/replay.go`, `POST /api/flows/<app>/<id>/replay`, `/api/live/replay/*`, el
+  «Reproducir» de la interfaz que autorrellenaba, el modo `auto`): sólo 6 flujos se repitieron alguna vez entero, los
+  6 de Demo Tareas e Inventario. Ningún flujo de un proyecto real.
+- **Lotes** (`bin/jarvis batch` con un CSV): todas sus corridas fueron de práctica.
+- **La autorreparación** (`server/repair.go`, `flows repairs`): nunca propuso un arreglo en ningún flujo.
+- **Las pausas** (`pause`, «lo hago yo») y la marca **verificado**: sólo tenían sentido para la repetición.
+- **El foco por sitio** (`server/focus.go`, `cli/focus.go`, `focus check|set|follow`, `focus.json`, y en la extensión
+  `chrome.tabs.surface` y `chrome.tabs.sendBehind`): `focus.json` nunca guardó un sitio. Claude trabaja siempre detrás.
+
+Lo que quedó: el flujo es el registro de cómo se hizo y la base de su receta. En la escalera, el nivel 2 pasa a ser
+sólo «una receta por pantalla corrió bien» (con flujo y sin esa receta queda pendiente, con el comando que la
+escribe); Demo Tareas bajó de 2 a 1 porque su 2 venía de flujos verificados por repetición. Las ayudas que guardan un
+paso y lo dicen en palabras (`Ref`, `replayable`, `stepInstruction`) pasaron a `server/steps.go`; lo que guide.go
+conservaba (lo que cambió en cada campo, el «por qué» de Claude) pasó a `server/changes.go`. La ventana aparte
+(`--aside`) queda: la usa Wally. La extensión pasa a la 0.2.22.
+
 ## 2026-12-13: Jarvis se enfoca en Claude manejando tu Chrome
 
 Medido sobre las 252 corridas guardadas: 115 salieron de Claude desde la conversación, 27 son repeticiones (todas en

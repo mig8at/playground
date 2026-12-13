@@ -5,8 +5,7 @@
  * /api/run-files/<id>/. Una corrida vieja (sin foto de antes ni cuadro) se ve igual, sólo con las de después. */
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 
-const props = defineProps({ run: { type: Object, required: true }, replayable: { type: Boolean, default: true }, bare: { type: Boolean, default: false } })
-const emit = defineEmits(['replay'])
+const props = defineProps({ run: { type: Object, required: true }, bare: { type: Boolean, default: false } })
 const meta = computed(() => props.run.run || {})
 const steps = computed(() => props.run.steps || [])
 const shot = (name) => `/api/run-files/${encodeURIComponent(meta.value.id)}/${encodeURIComponent(name)}`
@@ -141,7 +140,6 @@ onMounted(() => {
 })
 onBeforeUnmount(() => { obs?.disconnect(); clearTimeout(timer); window.removeEventListener('keydown', onKey); window.speechSynthesis?.cancel() })
 // Se puede repetir si algún paso trae su localizador (o es moverse o comprobar): las corridas viejas no.
-const canReplay = computed(() => steps.value.some((s) => s.ok && (s.ref || ['goto', 'expect'].includes(s.action))))
 
 // Otra corrida: desde el principio, con las fotos precargadas para que el video no parpadee.
 watch(() => meta.value.id, () => {
@@ -165,7 +163,6 @@ watch(cur, async () => {
       <div class="run-title">
         <span v-if="meta.keyword" class="badge kw" :class="kwClass(meta.keyword)">{{ meta.keyword }}</span>
         <h1>{{ meta.meta || 'Corrida sin meta' }}</h1>
-        <button v-if="canReplay && replayable" type="button" class="btn btn-sm replay-btn" title="Recorrerla de nuevo en la sesión en vivo, paso a paso: en cada uno elegís si lo hace la herramienta, lo hacés vos o lo saltás" @click="emit('replay')">Reproducir esta corrida</button>
       </div>
       <p class="muted small">
         {{ meta.site }}<template v-if="meta.device === 'mobile'"> · móvil</template> · {{ fmtDate(meta.at) }} · {{ meta.steps }} pasos<template v-if="meta.failed">, {{ meta.failed }} fallidos</template>
@@ -270,7 +267,6 @@ watch(cur, async () => {
 .subs-why { font-size: var(--text-base); color: var(--subs-ink-2) }
 .ctl-tog { font-size: var(--text-sm); padding: 0 var(--space-2) }
 .ctl-tog[aria-pressed="false"] { opacity: .55 }
-.replay-btn { margin-left: auto; flex: none }
 .phase { position: absolute; top: var(--space-2); left: var(--space-2); font-size: var(--text-sm); padding: 2px 8px; border-radius: 999px; background: var(--stage-chip); color: var(--stage-ink) }
 .big-play { position: absolute; right: var(--space-3); bottom: var(--space-3); width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; background: var(--stage-chip); color: var(--stage-ink) }
 .big-play .ui-icon { width: 20px; height: 20px }

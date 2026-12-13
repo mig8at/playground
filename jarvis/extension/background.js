@@ -240,18 +240,6 @@ async function handle(method, params) {
       }
       return out
     }
-    case 'chrome.tabs.sendBehind': {
-      // Deja la pestaña detrás de verdad, para medir si el sitio anda de fondo (bin/jarvis focus check): al frente
-      // de su ventana va otra pestaña cualquiera de esa ventana; si es la única, una pestaña nueva en blanco. No se
-      // toca el contenido de ninguna. (Hasta la 0.2.20 iba al frente la «pestaña Jarvis», control.html, que se sacó.)
-      const [tabId] = params
-      guard(tabId)
-      const tab = await chrome.tabs.get(tabId)
-      const others = (await chrome.tabs.query({ windowId: tab.windowId })).filter((t) => t.id !== tabId)
-      if (others[0]) await chrome.tabs.update(others[0].id, { active: true })
-      else await chrome.tabs.create({ windowId: tab.windowId, active: true })
-      return { active: (await chrome.tabs.get(tabId)).active }
-    }
     case 'attention.set': {
       // Las pestañas que necesitan a la persona (server/attention.go): el número en el ícono, el motivo al pasar por
       // encima, y su grupo en rojo con «⚠» delante del nombre mientras dure (después vuelve a como estaba). El 🔔 del
@@ -280,33 +268,6 @@ async function handle(method, params) {
       }
       await chrome.storage.session.set({ marked })
       return {}
-    }
-    case 'chrome.tabs.surface': {
-      // Que la pestaña de una sesión quede activa SIN robarte la vista: si en tu ventana (la última con foco, la tengas
-      // delante o no) tenés activa otra pestaña, la sesión se muda a la ventana aparte de Jarvis y se activa ahí; si no,
-      // se activa en su ventana. Devuelve si se mudó.
-      const [tabId] = params
-      guard(tabId)
-      const tab = await chrome.tabs.get(tabId)
-      const win = await chrome.windows.getLastFocused({ windowTypes: ['normal'] }).catch(() => null)
-      const { asideWindowId } = await chrome.storage.session.get('asideWindowId')
-      // La ventana de la persona es la última que tuvo foco: aunque ahora esté en otra app, la pestaña activa ahí es la
-      // que va a encontrar al volver, y no se le cambia.
-      const inYourWay = !!win && win.id === tab.windowId && !tab.active && tab.windowId !== asideWindowId
-      if (!inYourWay) {
-        await chrome.tabs.update(tabId, { active: true })
-        return { moved: false }
-      }
-      let aside = null
-      if (asideWindowId) aside = await chrome.windows.get(asideWindowId).catch(() => null)
-      if (aside) {
-        await chrome.tabs.move(tabId, { windowId: aside.id, index: -1 })
-        await chrome.tabs.update(tabId, { active: true })
-      } else {
-        const w = await chrome.windows.create({ tabId, focused: false })
-        await chrome.storage.session.set({ asideWindowId: w.id })
-      }
-      return { moved: true }
     }
     case 'chrome.tabs.setGroup': {
       // La sesión tiene un grupo propio (bin/jarvis start --group): su pestaña sale del «Jarvis» y va al de su tarea.
