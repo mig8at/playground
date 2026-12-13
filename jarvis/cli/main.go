@@ -493,8 +493,8 @@ type liveState struct {
 		Notices  []string
 	}
 	Steps []struct {
-		Code, Error string
-		OK          bool
+		Code, Error, Note string
+		OK, Manual        bool
 	}
 	Dialogs []string
 	Height  int
@@ -1151,14 +1151,22 @@ func steps() error {
 	if err := call(http.MethodGet, "/api/live/state", nil, &st); err != nil {
 		return err
 	}
+	// Quién hizo cada paso: Claude (sus comandos) o la persona a mano, en el editor o en la pestaña de Chrome.
 	for i, s := range st.Steps {
 		mark := "✓"
 		if !s.OK {
 			mark = "✗"
 		}
-		fmt.Printf("%2d %s %s", i+1, mark, s.Code)
+		who := "Claude"
+		if s.Manual {
+			who = "vos   "
+		}
+		fmt.Printf("%2d %s %s  %s", i+1, mark, who, s.Code)
 		if s.Error != "" {
 			fmt.Printf("  (%s)", s.Error)
+		}
+		if s.Note != "" {
+			fmt.Printf("  · %s", s.Note)
 		}
 		fmt.Println()
 	}

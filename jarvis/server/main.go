@@ -457,7 +457,7 @@ func handler(store *Store, tabs *Tabs) http.Handler {
 			writeErr(w, http.StatusBadRequest, err)
 			return
 		}
-		err := runner.LiveNav(in.Action, in.URL)
+		err := runner.LiveNavBy(in.Action, in.URL, !fromCLI(r))
 		if err != nil {
 			var note *NavNote
 			if errors.As(err, &note) {

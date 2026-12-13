@@ -1119,6 +1119,7 @@ const status = computed(() => {
                 <div v-if="s.why" class="muted small">{{ s.why }}</div>
               </div>
               <span v-if="s.secret" class="muted small">lo escribe la persona</span>
+              <span v-else-if="s.manual" class="muted small">lo hiciste vos</span>
               <button type="button" class="region-action step-del" title="Sacar este paso del flujo" :aria-label="`Sacar el paso ${i + 1}`" @click="removeStep(i)"><span class="ui-icon" data-icon="trash" aria-hidden="true"></span></button>
             </li>
           </ol>
@@ -1172,7 +1173,7 @@ const status = computed(() => {
         <template v-if="panelTab === 'steps'">
           <p v-if="!panelSteps.length" class="none">{{ panelOf.kind === 'none' ? 'Abrí un flujo o una sesión: acá van sus pasos, con su línea de Playwright.' : 'Sin pasos todavía.' }}</p>
           <div v-for="(s, i) in panelSteps" :key="i" class="log-line" :data-kind="s.ok ? 'ok' : 'warn'">
-            <span class="what wrap"><span class="ui-icon step-icon" :data-icon="s.manual ? 'pick' : s.ok ? 'check' : 'close'" :title="s.manual ? 'lo hizo la persona' : s.ok ? 'salió bien' : 'falló'" aria-hidden="true"></span> {{ s.code }}<template v-if="s.error"> · {{ s.error }}</template></span>
+            <span class="what wrap"><span class="ui-icon step-icon" :data-icon="s.manual ? 'pick' : s.ok ? 'check' : 'close'" :title="s.manual ? 'lo hiciste vos' : s.ok ? 'salió bien' : 'falló'" aria-hidden="true"></span> <span v-if="s.manual" class="muted">vos ·</span> {{ s.code }}<template v-if="s.error"> · {{ s.error }}</template></span>
           </div>
         </template>
         <template v-else-if="panelTab === 'console'">

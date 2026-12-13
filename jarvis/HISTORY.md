@@ -6,6 +6,17 @@ cambiar lo que dice** (sólo partido en párrafos, `flujos/` → `flows/` y unas
 valer), para que `CLAUDE.md` diga cómo se usa y qué reglas rigen. **Lo vigente manda en `CLAUDE.md`**: si algo de
 acá lo contradice, acá está viejo.
 
+## 2026-12-13: quién hizo cada paso
+
+Miguel: «saber cuándo un cambio es de uno o de Claude». Hasta acá sólo quedaban los pasos de Claude (sus comandos): lo
+que la persona hacía a mano en la página no aparecía en ningún lado, y el campo `manual` de los pasos ya no lo marcaba
+nadie desde que se fue el modo guía. Ahora `manual.js` escucha en la página los clics y los campos al soltarse y el
+servidor los anota como pasos de la persona, con su localizador verificado si el elemento sigue ahí. Probado en Demo
+Tareas, desde el editor (`/api/live/input`): Claude abrió el formulario, la persona escribió título y notas y tocó
+«Crear tarea», Claude buscó y la persona recargó; los siete pasos salieron en orden y con su dueño, y el flujo los
+marcó «lo hiciste vos». El primer intento dejaba el campo después del clic que lo soltaba (se procesaban en paralelo):
+ahora van de a uno. Un clic real en la pestaña de Chrome pasa por los mismos eventos, pero no se probó con la mano.
+
 ## 2026-12-13: sin repetición, lotes, arreglos ni foco por sitio
 
 La segunda tanda del mismo día. Medido sobre los 47 flujos guardados y la configuración:

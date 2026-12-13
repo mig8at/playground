@@ -168,6 +168,9 @@ func (d *devlog) attach(p playwright.Page) {
 			d.takeResponse(t[len(respMark):])
 			return
 		}
+		if strings.HasPrefix(m.Text(), manualMark) { // un paso de la persona (manual.go), no es consola
+			return
+		}
 		where := ""
 		if loc := m.Location(); loc.URL != "" {
 			where = loc.URL

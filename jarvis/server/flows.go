@@ -52,6 +52,8 @@ type FlowStep struct {
 	Param string `json:"param,omitempty"`
 	Ref   *Ref   `json:"ref,omitempty"`
 	Code  string `json:"code,omitempty"` // la línea de Playwright, para leerla
+	// Manual: lo hizo la persona a mano (en el editor o en la pestaña de Chrome), no Claude (manual.go).
+	Manual bool `json:"manual,omitempty"`
 }
 
 // FlowSummary es lo que lista la interfaz.
@@ -314,7 +316,7 @@ func (s *Store) SaveFlow(runID, name string, opts SaveOpts) (Flow, string, error
 		if !replayable(st) {
 			continue
 		}
-		fs := FlowStep{Action: st.Action, Target: st.Target, Value: st.Value, Instruction: stepInstruction(st), Why: st.Why, Secret: st.Secret, Ref: st.Ref, Code: st.Code}
+		fs := FlowStep{Action: st.Action, Target: st.Target, Value: st.Value, Instruction: stepInstruction(st), Why: st.Why, Secret: st.Secret, Ref: st.Ref, Code: st.Code, Manual: st.Manual}
 		if (st.Action == "fill" || st.Action == "select") && !st.Secret {
 			fs.Param = st.Target
 		}

@@ -196,6 +196,15 @@ está apagada (por Cockpit), salvo `docs`, `recipe` y `recordings`, que no la us
   lo que pesa: una consulta por candidato (`EvaluateAll`: cuántos encuentra y de qué control es cada uno), se para en
   el primero que sirve y se prueban 12 controles a la vez. En YouTube (150 elementos) `look` pasó de 12,5 s a 0,9 s
   (2026-12-13). Un análisis de más de 2 s deja en el log cuánto fue el script, los iframes y la verificación.
+- **Quién hizo cada paso** (`server/manual.go`, `server/manual.js`, 2026-12-13): lo que la persona hace a mano en la
+  página de una sesión (clics, lo que escribe o elige, desde el editor o directo en la pestaña de Chrome, y la
+  navegación desde la interfaz) queda en los pasos marcado `manual`, al lado de los de Claude: `steps` dice «Claude»
+  o «vos», el script lo comenta «a mano», y el flujo y la interfaz dicen «lo hiciste vos». Un script en la página
+  manda cada evento por la consola; lo que llega mientras Claude actúa (y hasta 1,2 s después) es de Claude, y un
+  campo que Claude llenó y se suelta después tampoco cuenta. Lo escrito en una contraseña, tarjeta o código queda como
+  secreto, sin su valor. Sin localizador (no entran al flujo): lo de adentro de un iframe; sin verificar: un clic que
+  ya navegó. No se ven: las teclas sueltas (un Enter que envía), lo que se tipea en la barra de direcciones de Chrome
+  y lo que pasa en una ventana emergente.
 - **Consola y red por sesión** (`server/devlog.go`, `cli/devlog.go`): lo que la página dice en la consola y sus
   pedidos (tope de 500 por lista). Al `finish` o al cerrarse la sesión quedan con la corrida
   (`.data/runs/<id>/devlog.json`) y se leen con `--run <id|last>`.

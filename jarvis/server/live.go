@@ -190,6 +190,7 @@ type live struct {
 
 	// Una pestaña nueva se procesa en paralelo; si la abrió una acción, su goto va DESPUÉS de ese paso.
 	acting       bool
+	actedAt      time.Time // cuándo terminó la última acción de Claude: lo que llega justo después es de ella (manual.go)
 	popupsFlying int
 	popupSteps   []Step
 
@@ -341,6 +342,7 @@ func (r *Runner) runLive(ctx context.Context, site Site, start string, ready cha
 	l.dev = newDevlog()
 	l.dev.attach(page)
 	l.dev.watchResponses(page)
+	r.watchManual(l, page)
 	page.OnDialog(func(d playwright.Dialog) {
 		l.mu.Lock()
 		dismiss := l.dismissDialogs
@@ -668,6 +670,28 @@ type NavNote struct{ Note string }
 
 func (n *NavNote) Error() string { return n.Note }
 
+// LiveNavBy es LiveNav marcando de quién fue: la persona desde la interfaz (manual) o Claude desde el CLI.
+func (r *Runner) LiveNavBy(action, target string, manual bool) error {
+	l := r.liveSession()
+	n := 0
+	if l != nil {
+		l.mu.Lock()
+		n = len(l.steps)
+		l.mu.Unlock()
+	}
+	err := r.LiveNav(action, target)
+	if manual && l != nil {
+		l.mu.Lock()
+		for i := n; i < len(l.steps); i++ {
+			if replayableNav[l.steps[i].Action] {
+				l.steps[i].Manual = true
+			}
+		}
+		l.mu.Unlock()
+	}
+	return err
+}
+
 // LiveNav: ir a una URL, atrás, adelante o recargar.
 func (r *Runner) LiveNav(action, target string) error {
 	l := r.liveSession()
@@ -866,7 +890,7 @@ func (r *Runner) performAct(l *live, cur *Page, in LiveAct, target playwright.Lo
 	l.dialogs = nil
 	l.acting = true
 	l.mu.Unlock()
-	defer func() { l.mu.Lock(); l.acting = false; l.mu.Unlock() }()
+	defer func() { l.mu.Lock(); l.acting, l.actedAt = false, time.Now(); l.mu.Unlock() }()
 
 	// Lo que había en el campo antes: con lo que queda después, es el cambio que se muestra antes de guardar.
 	var before string
@@ -1091,7 +1115,11 @@ func (r *Runner) recordSteps(l *live, steps []Step, main int) {
 		if !s.OK {
 			mark = "warn"
 		}
-		r.say(mark, "paso · %s%s", s.Code, map[bool]string{true: "", false: " · " + s.Error}[s.OK])
+		who := "paso"
+		if s.Manual {
+			who = "paso tuyo"
+		}
+		r.say(mark, "%s · %s%s", who, s.Code, map[bool]string{true: "", false: " · " + s.Error}[s.OK])
 	}
 }
 
@@ -1238,6 +1266,13 @@ func (r *Runner) LiveScript() string {
 		}
 		if s.Guide != "" {
 			fmt.Fprintf(&b, "  // guía: %s\n", strings.ReplaceAll(s.Guide, "\n", " "))
+		}
+		if s.Manual && strings.HasPrefix(s.Code, "//") {
+			fmt.Fprintf(&b, "  %s\n", s.Code)
+			continue
+		}
+		if s.Manual {
+			b.WriteString("  // a mano (la persona):\n")
 		}
 		if s.OK && s.Raw {
 			fmt.Fprintf(&b, "  %s\n", s.Code)
