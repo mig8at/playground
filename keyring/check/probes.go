@@ -23,6 +23,7 @@ import (
 	"creditop/my-tools/connectors/slack"
 	sqlc "creditop/my-tools/connectors/sql"
 	"creditop/my-tools/connectors/twilio"
+	"creditop/my-tools/lib/cockpit"
 )
 
 var targets = []string{"local", "dev", "qa", "staging", "prod"}
@@ -380,16 +381,23 @@ func probeTwilio(ctx context.Context) Check {
 	return c
 }
 
+// probeGemini mira la llave de Gemini por API. Sólo es imprescindible si el modelo de fondo elegido en Cockpit es
+// «gemini»: con AI Studio por la web o Claude, una llave que falta o no vale es un aviso, no una falla (decisión de
+// Miguel, 2026-12-13: la llave daba 401 desde el 24/11 y dejaba `make keyring` siempre en 1).
 func probeGemini(ctx context.Context) Check {
 	c := Check{Name: "gemini"}
+	failState, suffix := Fail, ""
+	if m := cockpit.LoadSettings().BackgroundModel; m != "gemini" {
+		failState, suffix = Warn, " (opcional: el modelo de fondo es «"+m+"»)"
+	}
 	cfg, err := gemini.LoadConfig()
 	if err != nil {
-		c.State, c.Detail = Fail, firstLine(err.Error())
+		c.State, c.Detail = failState, firstLine(err.Error())+suffix
 		return c
 	}
 	models, err := gemini.New(cfg).Models()
 	if err != nil {
-		c.State, c.Detail = Fail, firstLine(err.Error())
+		c.State, c.Detail = failState, firstLine(err.Error())+suffix
 		return c
 	}
 	c.State, c.Detail = OK, fmt.Sprintf("%d modelos disponibles", len(models))
