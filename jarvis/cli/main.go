@@ -314,10 +314,12 @@ func help(w io.Writer) {
   point <n> '<instrucción>' (modo guía: marca y espera a la persona) · changes (lo que cambió en cada campo)
   docs [<herramienta> [apis|screens|cases|overview]] [--json]   lo que Jarvis sabe de cada herramienta (sin servidor)
   recipe <herramienta> <receta> [args]   corre una receta (bin/jarvis docs <herramienta> las lista)
-  chrome   ¿la extensión de Chrome está conectada? y en qué perfiles (cuenta, nombre, cuál es el activo: el de la ventana con el foco)
+  chrome   tus perfiles de Chrome: los conectados (cuenta, nombre, cuál es el activo: el de la ventana con el foco), los que
+                        tienen Jarvis pero están cerrados y los que no lo tienen (lo lee de los archivos de Chrome)
   chrome name <perfil> '<nombre>'   le pone un nombre a un perfil («Trabajo»): Chrome no deja que la extensión lea el suyo
   start|open|tabs new … --profile <cuenta o nombre>   abre en ESE perfil de Chrome (una parte alcanza: --profile local-mart);
-                        sin --profile, en el de la ventana con el foco. Una sesión ya abierta sigue en su perfil
+                        sin --profile, en el de la ventana con el foco. Una sesión ya abierta sigue en su perfil. Un perfil
+                        con Jarvis que está cerrado se abre solo (sin ventana) y se espera a que se conecte
   start [--url U] '<meta>' · think '<texto>' · finish 'LISTO: …'   una sesión de Claude desde la conversación, a la vista en el panel
   start --keep none|run|flow|recipe '<meta>'   qué queda al terminar: none sólo investiga (no guarda nada) · run la corrida (defecto) ·
                         flow además el flujo, si terminó en LISTO · recipe además la receta por API (finish --recipe <nombre>)
@@ -1682,25 +1684,56 @@ func chromeStatus() error {
 		Clients   int            `json:"clients"`
 		View      chromeView     `json:"view"`
 		Profiles  []struct {
-			Key      string     `json:"key"`
-			Email    string     `json:"email"`
-			Name     string     `json:"name"`
-			Active   bool       `json:"active"`
-			Version  string     `json:"version"`
-			View     chromeView `json:"view"`
-			Attached int        `json:"attached"`
+			Key       string     `json:"key"`
+			Email     string     `json:"email"`
+			Name      string     `json:"name"`
+			Dir       string     `json:"dir"`
+			Connected bool       `json:"connected"`
+			Jarvis    bool       `json:"jarvis"`
+			Active    bool       `json:"active"`
+			Version   string     `json:"version"`
+			View      chromeView `json:"view"`
+			Attached  int        `json:"attached"`
 		} `json:"profiles"`
 	}
 	if err := call(http.MethodGet, "/api/chrome", nil, &st); err != nil {
 		return err
 	}
-	if !st.Connected {
+	connected, closed := 0, 0
+	for _, p := range st.Profiles {
+		switch {
+		case p.Connected:
+			connected++
+		case p.Jarvis:
+			closed++
+		}
+	}
+	if !st.Connected && closed == 0 {
 		fmt.Println("Jarvis NO está conectado: cargá la extensión en chrome://extensions (jarvis/extension, «Cargar descomprimida») y tocá su ícono: la pestaña Jarvis tiene que decir «conectado»")
 		return nil
 	}
 	if len(st.Profiles) > 0 {
-		fmt.Printf("perfiles de Chrome con Jarvis conectado: %d (* el activo: sin --profile, una sesión nueva abre ahí)\n", len(st.Profiles))
+		fmt.Printf("perfiles de Chrome: %d conectado(s), %d con Jarvis pero cerrado(s) (* el activo: sin --profile, una sesión nueva abre ahí)\n", connected, closed)
 		for _, p := range st.Profiles {
+			if !p.Connected {
+				who := p.Email
+				if who == "" {
+					who = "sin cuenta de Google"
+				}
+				if p.Name != "" {
+					who = "«" + p.Name + "» " + who
+				}
+				if p.Jarvis {
+					sel := p.Name
+					if sel == "" {
+						sel = p.Email
+					}
+					fmt.Printf("  %s · con Jarvis, cerrado: --profile '%s' lo abre solo, sin ventana\n", who, sel)
+				} else {
+					fmt.Printf("  %s · sin Jarvis (se carga en chrome://extensions de ese perfil)\n", who)
+				}
+				continue
+			}
 			mark := " "
 			if p.Active {
 				mark = "*"
@@ -1723,6 +1756,10 @@ func chromeStatus() error {
 		}
 		fmt.Println("  elegir uno: start --profile <cuenta, parte de ella o nombre> · ponerle nombre: chrome name <perfil> '<nombre>'")
 		fmt.Println()
+	}
+	if !st.Connected {
+		fmt.Println("ningún perfil conectado ahora: start --profile <perfil> abre uno de los de arriba")
+		return nil
 	}
 	fmt.Printf("en el activo: versión %v · %d pestaña(s) que se pueden manejar · %d enganchada(s)\n", st.Extension["version"], len(st.Shared), len(st.Attached))
 	if st.Driving {

@@ -148,7 +148,7 @@ type ChromeStatus struct {
 	Clients   int            `json:"clients"`  // cuántos: las sesiones de Jarvis y, en paralelo, el harness u otro
 	View      UserView       `json:"view"`     // qué pestaña está mirando la persona (view.go)
 	Profile   ChromeProfile  `json:"profile"`  // de qué perfil es este estado (el activo)
-	Profiles  []ProfileInfo  `json:"profiles"` // los perfiles con la extensión conectada (profiles.go)
+	Profiles  []ProfileInfo  `json:"profiles"` // los conectados y después los de Chrome sin conectar (profiles.go, installed.go)
 }
 
 func (b *ChromeBridge) Status() ChromeStatus {

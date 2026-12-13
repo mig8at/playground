@@ -17,8 +17,8 @@
 `bin/jarvis help` tiene todos; la ayuda y un comando mal escrito no levantan nada. Lo demás levanta la API de fondo si
 está apagada (por Cockpit), salvo `docs`, `recipe` y `recordings`, que no la usan.
 
-- `bin/jarvis chrome`: ¿la extensión está conectada, y en qué perfiles? Sin ella, `open`, `start` y `ask` lo dicen y
-  no abren nada. Con varios perfiles de Chrome, `start --profile <cuenta o nombre>` elige uno (sin eso, el activo).
+- `bin/jarvis chrome`: tus perfiles de Chrome, conectados, con Jarvis pero cerrados, o sin Jarvis. `start --profile
+  <cuenta o nombre de Chrome>` elige uno (sin eso, el activo) y, si está cerrado, lo abre solo, sin ventana.
 - `bin/jarvis start [--url U] [--group G] [--aside] [--keep none|run|flow|recipe] '<meta>'` → `think '<texto>'` →
   `finish 'LISTO: …'`: trabajar a la vista de Miguel (el panel de Claude de Cockpit). `--keep` dice qué queda (por
   defecto `run`: la corrida, sin flujo).
@@ -125,7 +125,7 @@ está apagada (por Cockpit), salvo `docs`, `recipe` y `recordings`, que no la us
 
 ### Chrome y la extensión
 
-- **La extensión Jarvis** (`extension/`, MV3, versión 0.2.19; se carga «descomprimida» en `chrome://extensions`) se
+- **La extensión Jarvis** (`extension/`, MV3, versión 0.2.20; se carga «descomprimida» en `chrome://extensions`) se
   conecta a `/api/chrome/bridge` y pasa el CDP de las pestañas con `chrome.debugger`; `/api/chrome/cdp` le habla a
   Playwright como si fuera un Chrome (`ConnectOverCDP`). Playwright no baja ningún navegador. `server/chrome.go`.
 - **Cada sesión es una pestaña real.** Las que abre Claude van al grupo «Jarvis» (violeta) y se cierran al terminar;
@@ -137,8 +137,16 @@ está apagada (por Cockpit), salvo `docs`, `recipe` y `recordings`, que no la us
   conectarse (la cuenta, o un id propio si no tiene) y le toca su propio puente; nada se comparte entre perfiles. Cada
   sesión queda atada al perfil donde abrió: `start --profile <cuenta, una parte o nombre>` (`JARVIS_PROFILE`; también
   `open` y `tabs new`) lo elige; sin eso, el de la ventana con el foco. `bin/jarvis chrome` los lista y
-  `chrome name <perfil> 'Trabajo'` le pone nombre (una extensión no lo puede leer). Lo que no sabe de perfiles (el
-  motor del harness, una extensión anterior) va al activo. Probado con pruebas; en el Chrome de Miguel, todavía no.
+  `chrome name <perfil> 'Trabajo'` le pone otro nombre. Lo que no sabe de perfiles (el motor del harness, una
+  extensión anterior) va al activo. Andando en el Chrome de Miguel desde el 2026-12-13 (sus dos perfiles conectados).
+- **Los perfiles con Jarvis instalado, aunque estén cerrados** (`server/installed.go`, 2026-12-13): el servidor lee los
+  archivos de Chrome de la Mac (`Local State` y `Secure Preferences` de cada perfil, sólo lectura) y sabe qué perfiles
+  hay, con su nombre y su cuenta, y en cuáles está Jarvis prendido. Un perfil toma el nombre que tiene en Chrome, y un
+  nombre exacto gana sobre una parte de una cuenta (`--profile miguel` es el perfil «miguel», no
+  `miguel@creditop.com`). `--profile <perfil cerrado>` lo abre con `--no-startup-window` (se carga sin ventana; la
+  extensión se conecta en menos de 1 s) y espera hasta 20 s; la primera pestaña abre una ventana propia sin el foco
+  (desde la 0.2.20). Entre varios conectados, uno con ventana gana como activo sobre uno cargado sin ventanas.
+  `JARVIS_CHROME_DIR` cambia la carpeta de Chrome (las pruebas usan una de mentira).
 - **De fondo** (`server/focus.go`, `cli/focus.go`): una pestaña nueva se abre SIEMPRE detrás; al frente sólo va lo que
   necesita a la persona, los sitios marcados `front` en `focus.json` y todo con `focus follow on`. `focus check` mide si
   el sitio anda de fondo y lo guarda; `focus set` lo fija a mano. La extensión avisa qué pestaña mira la persona

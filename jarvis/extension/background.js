@@ -222,7 +222,12 @@ async function handle(method, params) {
         }
         return { id: born.id }
       }
-      const tab = await chrome.tabs.create({ url: props.url || 'about:blank', active: props.active !== false })
+      // Un perfil abierto por Jarvis sin ventana (`--no-startup-window`, server/installed.go) no tiene dónde poner una
+      // pestaña: `chrome.tabs.create` falla con «No current window». Ahí se abre una ventana propia, sin el foco.
+      const wins = await chrome.windows.getAll({ windowTypes: ['normal'] }).catch(() => [])
+      const tab = wins.length
+        ? await chrome.tabs.create({ url: props.url || 'about:blank', active: props.active !== false })
+        : (await chrome.windows.create({ url: props.url || 'about:blank', focused: false })).tabs[0]
       await setLists({ opened: [...lists.opened, tab.id] })
       await keepAlive(tab.id)
       await addToGroup(tab)

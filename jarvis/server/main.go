@@ -201,7 +201,7 @@ func handler(store *Store, tabs *Tabs) http.Handler {
 		_ = json.NewDecoder(r.Body).Decode(&body)
 		// El perfil de Chrome (profiles.go): una sesión de otro perfil no se reutiliza aunque esté en el mismo sitio.
 		profile := ""
-		if b, err := chromeHub.find(body.Profile); err != nil {
+		if b, err := chromeHub.ensure(body.Profile); err != nil {
 			writeErr(w, http.StatusBadRequest, err)
 			return
 		} else if b.connected() {
@@ -279,7 +279,7 @@ func handler(store *Store, tabs *Tabs) http.Handler {
 		// ?profile=<cuenta o nombre>: en qué perfil de Chrome (profiles.go); sin él, el activo (la ventana con el foco).
 		want := ""
 		if sel := q.Get("profile"); sel != "" {
-			b, err := chromeHub.find(sel)
+			b, err := chromeHub.ensure(sel) // un perfil con Jarvis cerrado se abre (installed.go)
 			if err != nil {
 				writeErr(w, http.StatusBadRequest, err)
 				return
