@@ -287,8 +287,11 @@ y la base de su receta: por pantalla (`make jarvis-recipe-from`) o por API (`mak
 
 - **Corridas** (`server/report.go`): cada trabajo guarda en `.data/runs/<id>/` sus fotos de antes y
   después de cada paso, el punto de la interacción, el porqué, el script y la consola y la red. No se muestran
-  sueltas: son el video («Cómo se hizo») del flujo. **Al tablero llegan por el cierre**: `make closeout TASK=N` las
-  pone en el bloque del día como `jarvis:<id>` (Jarvis no escribe en el tablero).
+  sueltas: son el video («Cómo se hizo») del flujo. **Al tablero llegan desde la tarea** (2026-12-13): la tarea nombra
+  en `jarvis:` un proyecto o una corrida y su pestaña Jarvis las muestra (por `GET /api/runs?project=<id>`, que dice
+  el proyecto de cada corrida —el de su flujo, el de la sesión o el de su sitio— y el flujo que dejó); el cierre
+  (`make closeout TASK=N`) las pone en el bloque del día como `jarvis:<id>`. Jarvis no sabe de tareas ni escribe en el
+  tablero.
 
 ### Proyectos y la escalera
 

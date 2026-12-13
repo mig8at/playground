@@ -952,8 +952,15 @@ func handler(store *Store, tabs *Tabs) http.Handler {
 	})
 	// GET /api/runs — las corridas con reporte (meta, palabra final, costo), las más nuevas primero.
 	// GET /api/runs/<id> — una corrida completa: pasos con sus fotos, fuentes y script.
+	// GET /api/runs[?project=<id>] — las corridas, más nuevas primero. Con ?project= o ?flows=1, cada una dice de qué
+	// proyecto es y qué flujo dejó (runListing): así el tablero muestra las de un proyecto sin repetir la regla.
 	mux.HandleFunc("/api/runs", func(w http.ResponseWriter, r *http.Request) {
-		writeJSON(w, http.StatusOK, store.Runs())
+		q := r.URL.Query()
+		if q.Get("project") == "" && q.Get("flows") == "" {
+			writeJSON(w, http.StatusOK, store.Runs())
+			return
+		}
+		writeJSON(w, http.StatusOK, runListing(store.Runs(), q.Get("project")))
 	})
 	mux.HandleFunc("/api/runs/", func(w http.ResponseWriter, r *http.Request) {
 		// GET /api/runs/<id|last>/devlog — la consola y la red guardadas de la corrida (devlog.go).

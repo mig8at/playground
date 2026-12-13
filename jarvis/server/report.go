@@ -154,3 +154,34 @@ func (r *Runner) newRunDir() string {
 	}
 	return filepath.Join(r.store.dir, "runs", name)
 }
+
+// RunListed es una corrida con su proyecto y el flujo que dejó, para quien la mira desde afuera (el tablero).
+type RunListed struct {
+	RunMeta
+	ProjectID string `json:"projectId"`
+	Flow      string `json:"flow,omitempty"`     // <app>/<id> del flujo que salió de ella
+	FlowName  string `json:"flowName,omitempty"` // su nombre
+}
+
+// runListing: las corridas con su proyecto (el de su flujo si dejó uno, que pudo moverse de proyecto; si no, el de la
+// sesión o el de su sitio) y, con `project`, sólo las de ese proyecto.
+func runListing(runs []RunMeta, project string) []RunListed {
+	byRun := map[string]FlowSummary{}
+	for _, f := range listFlows() {
+		if f.Source != "" {
+			byRun[f.Source] = f
+		}
+	}
+	out := []RunListed{}
+	for _, m := range runs {
+		it := RunListed{RunMeta: m, ProjectID: runProject(m)}
+		if f, ok := byRun[m.ID]; ok {
+			it.ProjectID, it.Flow, it.FlowName = f.App, f.App+"/"+f.ID, f.Name
+		}
+		if project != "" && it.ProjectID != project {
+			continue
+		}
+		out = append(out, it)
+	}
+	return out
+}
