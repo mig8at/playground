@@ -6,6 +6,23 @@ cambiar lo que dice** (sólo partido en párrafos, `flujos/` → `flows/` y unas
 valer), para que `CLAUDE.md` diga cómo se usa y qué reglas rigen. **Lo vigente manda en `CLAUDE.md`**: si algo de
 acá lo contradice, acá está viejo.
 
+## 2026-12-13: los perfiles de Chrome y el análisis rápido
+
+- **Los perfiles con Jarvis instalado** (`server/installed.go`): el servidor lee los archivos de Chrome de la Mac y ve
+  también los perfiles cerrados. `--profile <perfil cerrado>` lo carga con `--no-startup-window`. Medido en el Chrome
+  de Miguel: la extensión se conecta en menos de 1 s y no aparece ninguna ventana. La primera pestaña ahí fallaba con
+  «No current window»; la 0.2.20 abre una ventana propia sin el foco. Los alias de `chrome name` se guardan por cuenta
+  y sirven con el perfil cerrado («personal» y «creditop»). Con Chrome cerrado del todo, `start --profile personal` y
+  `--profile creditop` con YouTube anduvieron los dos.
+- **El análisis** tardaba en esa prueba 57 s en «creditop». No era el perfil (example.com: 2,3 s en los dos), sino
+  verificar los localizadores: en YouTube, 154 elementos y 684 candidatos, de a uno y con dos consultas cada uno, el
+  95 % del análisis (6 s con la página quieta, 45 s mientras cargaba). Tres cambios: parar en el primer candidato que
+  sirve (los demás no se usaban), 12 controles a la vez y una sola consulta por candidato con `EvaluateAll`. Se
+  comprobó que no cambia lo que se elige: `look --all` dio idéntico antes y después en 11 pantallas de las apps de
+  práctica (con un `nth` en Pagos y un iframe en creditoya). Resultado en YouTube: `look` de 12,5 s a 0,9 s, `open`
+  de 24,8 s a 6 s y el `start` de la prueba de 57,7 s a 6,5 s. Gmail queda en ~6 s por `look`: la página nunca se
+  queda quieta y la espera llega a su tope (a propósito, `settle`).
+
 ## 2026-12-12: lo que frena y los cuadros de las grabaciones
 
 De la revisión de herramientas de ese día (`tablero/tasks/miguel/artifacts/tool-review-2026-12-12/`, J1 y J3):

@@ -14,6 +14,8 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"fmt"
+	"log"
+	"net/url"
 	"os"
 	"strings"
 	"sync"
@@ -214,7 +216,9 @@ func (r *Runner) analyze(p playwright.Page, t *tap) *Page {
 	final := p.URL()
 	page := &Page{URL: final, FinalURL: final, At: time.Now()}
 	page.ID = pageID(final)
+	t0 := time.Now()
 	raw, err := p.Evaluate(analyzeJS)
+	tJS := time.Since(t0)
 	if err != nil {
 		page.Error = "analizar: " + err.Error()
 	} else if s, ok := raw.(string); ok {
@@ -227,9 +231,21 @@ func (r *Runner) analyze(p playwright.Page, t *tap) *Page {
 			page.Error = "leer el análisis: " + err.Error()
 		} else {
 			page.Title, page.Notices = a.Title, a.Notices
+			t1 := time.Now()
 			controls := append(a.Controls, frameControls(p, len(a.Controls))...)
+			tFrames := time.Since(t1)
+			t2 := time.Now()
 			verifyControls(p, controls)
 			page.Controls = controls
+			// Un análisis lento deja dónde se fue el tiempo (sin esto, YouTube tardaba 12 s y no se sabía por qué).
+			if total := time.Since(t0); total > 2*time.Second {
+				locs := 0
+				for _, c := range controls {
+					locs += len(c.Locators)
+				}
+				log.Printf("jarvis: análisis lento (%s): %.1f s · script %.1f s · iframes %.1f s · verificar %.1f s (%d elementos, %d localizadores)",
+					urlHost(final), total.Seconds(), tJS.Seconds(), tFrames.Seconds(), time.Since(t2).Seconds(), len(controls), locs)
+			}
 		}
 	}
 	page.Console = t.drain()
@@ -336,4 +352,12 @@ func firstLine(s string) string {
 		s = s[:i]
 	}
 	return truncate(s, 200)
+}
+
+// urlHost: el host de una URL, para el log.
+func urlHost(raw string) string {
+	if u, err := url.Parse(raw); err == nil && u.Host != "" {
+		return u.Host
+	}
+	return raw
 }

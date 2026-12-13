@@ -177,7 +177,10 @@ está apagada (por Cockpit), salvo `docs`, `recipe` y `recordings`, que no la us
 - **Sesión en vivo** (`server/live.go`, `server/browser.go`): una pestaña transmitida por CDP, acciones por
   localizador, diálogos y descargas. Para que un sitio se vea como en un teléfono: `bin/jarvis ua iphone`.
 - **Análisis** (`server/analyze.js`, `server/locators.go`, `server/frames.go`): lo interactivo de la pantalla con sus
-  localizadores verificados (también en iframes) y los avisos (incluido MURO ANTI-BOTS). No saca captura.
+  localizadores verificados (también en iframes) y los avisos (incluido MURO ANTI-BOTS). No saca captura. Verificar es
+  lo que pesa: una consulta por candidato (`EvaluateAll`: cuántos encuentra y de qué control es cada uno), se para en
+  el primero que sirve y se prueban 12 controles a la vez. En YouTube (150 elementos) `look` pasó de 12,5 s a 0,9 s
+  (2026-12-13). Un análisis de más de 2 s deja en el log cuánto fue el script, los iframes y la verificación.
 - **Consola y red por sesión** (`server/devlog.go`, `cli/devlog.go`): lo que la página dice en la consola y sus
   pedidos (tope de 500 por lista). Al `finish` o al cerrarse la sesión quedan con la corrida
   (`.data/runs/<id>/devlog.json`) y se leen con `--run <id|last>`.

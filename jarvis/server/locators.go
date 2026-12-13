@@ -13,6 +13,7 @@ package main
 import (
 	"fmt"
 	"strconv"
+	"sync"
 
 	"github.com/playwright-community/playwright-go"
 )
@@ -123,59 +124,92 @@ func baseLocator(p playwright.Page, l Locator, frame string) playwright.Locator 
 	}
 }
 
-// verifyControls prueba cada candidato contra la página tal como está.
+// verifyControls prueba los candidatos de cada control contra la página tal como está y elige el primero que sirve.
+//
+// Cada prueba es una ida y vuelta por el puente de la extensión. En YouTube (150 elementos, 650 candidatos) probarlos
+// todos de a uno tardaba 6 s, y 45 s mientras la página cargaba: el 95 % del análisis (medido el 2026-12-13). Ahora
+// se para en el primer candidato que sirve (los demás no se usan: al actuar va el mejor) y los controles se prueban
+// de a verifyWorkers a la vez.
 func verifyControls(p playwright.Page, controls []Control) {
-	quick := playwright.Float(1500)
+	jobs := make(chan int)
+	var wg sync.WaitGroup
+	for w := 0; w < verifyWorkers; w++ {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			for i := range jobs {
+				verifyControl(p, &controls[i])
+			}
+		}()
+	}
 	for i := range controls {
-		c := &controls[i]
-		c.Best = -1
-		want := strconv.Itoa(c.ID)
-		if c.Frame != "" {
-			want = strconv.Itoa(c.FrameID)
+		jobs <- i
+	}
+	close(jobs)
+	wg.Wait()
+}
+
+// verifyWorkers: cuántos controles se prueban a la vez.
+const verifyWorkers = 12
+
+func verifyControl(p playwright.Page, c *Control) {
+	c.Best = -1
+	want := strconv.Itoa(c.ID)
+	if c.Frame != "" {
+		want = strconv.Itoa(c.FrameID)
+	}
+	// Una sola consulta por candidato: cuántos encuentra y, de cada uno, a qué control pertenece. Antes eran dos
+	// (contar y después confirmar), y el caso nth hasta diez más, cada una recorriendo el DOM entero.
+	found := make([][]string, len(c.Locators))
+	for j := range c.Locators {
+		l := &c.Locators[j]
+		ids, err := ownersOf(locatorFor(p, *l, c.Frame))
+		if err != nil {
+			continue
 		}
-		for j := range c.Locators {
-			l := &c.Locators[j]
-			loc := locatorFor(p, *l, c.Frame)
-			n, err := loc.Count()
-			if err != nil {
-				continue
-			}
-			l.Count = n
-			// Sirve si encuentra uno solo y es este control o algo adentro de él (el texto de un botón, su ícono):
-			// un clic ahí es un clic en el control.
-			if n == 1 {
-				got, err := loc.Evaluate(`e => e.closest('[data-navegador-id]')?.getAttribute('data-navegador-id') ?? ''`, nil, playwright.LocatorEvaluateOptions{Timeout: quick})
-				l.Works = err == nil && got == want
-			}
-			if l.Works && c.Best < 0 {
-				c.Best = j
-			}
+		found[j] = ids
+		l.Count = len(ids)
+		// Sirve si encuentra uno solo y es este control o algo adentro de él (el texto de un botón, su ícono):
+		// un clic ahí es un clic en el control.
+		l.Works = len(ids) == 1 && ids[0] == want
+		if l.Works {
+			c.Best = j
+			break
 		}
-		// Si ningún candidato por rol sirvió porque el nombre se repite, se busca cuál de esos es: así queda
-		// getByRole(…).nth(i) antes de caer en una ruta CSS.
-		if c.Best < 0 || c.Locators[c.Best].Kind == "css" {
-			if nth, at, ok := nthCandidate(p, c, want); ok {
-				c.Locators = append(c.Locators[:at], append([]Locator{nth}, c.Locators[at:]...)...)
-				c.Best = at
-			}
+	}
+	// Si ningún candidato por rol sirvió porque el nombre se repite, se busca cuál de esos es: así queda
+	// getByRole(…).nth(i) antes de caer en una ruta CSS.
+	if c.Best < 0 || c.Locators[c.Best].Kind == "css" {
+		if nth, at, ok := nthCandidate(c, want, found); ok {
+			c.Locators = append(c.Locators[:at], append([]Locator{nth}, c.Locators[at:]...)...)
+			c.Best = at
 		}
 	}
 }
 
+// ownersOf: de cada elemento que encuentra el localizador, el control (data-navegador-id) al que pertenece.
+func ownersOf(loc playwright.Locator) ([]string, error) {
+	raw, err := loc.EvaluateAll(`els => els.map(e => e.closest('[data-navegador-id]')?.getAttribute('data-navegador-id') ?? '')`)
+	if err != nil {
+		return nil, err
+	}
+	list, _ := raw.([]any)
+	ids := make([]string, len(list))
+	for i, v := range list {
+		ids[i], _ = v.(string)
+	}
+	return ids, nil
+}
+
 // nthCandidate busca, entre los que encuentra el primer rol con nombre que se repite, en qué posición está el
 // control (hasta 10). Devuelve el candidato y dónde va: justo después de los candidatos por rol.
-func nthCandidate(p playwright.Page, c *Control, want string) (Locator, int, bool) {
+func nthCandidate(c *Control, want string, found [][]string) (Locator, int, bool) {
 	for j, l := range c.Locators {
-		if l.Kind != "role" || l.Count < 2 || l.Count > 10 {
+		if l.Kind != "role" || l.Count < 2 || l.Count > 10 || j >= len(found) {
 			continue
 		}
-		all, err := locatorFor(p, l, c.Frame).All()
-		if err != nil {
-			continue
-		}
-		for k, el := range all {
-			got, err := el.Evaluate(`e => e.closest('[data-navegador-id]')?.getAttribute('data-navegador-id') ?? ''`, nil, playwright.LocatorEvaluateOptions{Timeout: playwright.Float(1500)})
-			if err != nil || got != want {
+		for k, got := range found[j] {
+			if got != want {
 				continue
 			}
 			suffix := fmt.Sprintf(".nth(%d)", k)
