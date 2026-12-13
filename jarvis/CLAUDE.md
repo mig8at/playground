@@ -322,10 +322,12 @@ por API ya es el comando que repite la tarea. La escalera termina en la API.
   el estado de las apps de pagos, las credenciales, los usuarios y el soporte). «Ver los pedidos» está en 3b (`store`,
   sólo lectura, corrió bien); el resto en 1. Las instalaciones y los usuarios tienen su receta por pantalla de sólo
   lectura (`app-installs`, `staff-member`), en rojo hasta que Miguel active la verificación en dos pasos y la passkey
-  que Shopify le pide (`recipes/README.md`, §Shopify). Dos techos: el estado de las apps de pagos en 2 (Partners no tiene API
-  para eso, `recipes/shopify/partners.ts`) y las credenciales en 1 (el secreto lo copia la persona). Los demás techos
-  no se midieron: que la Admin API pueda o no reembolsar, invitar usuarios o pagar con una app de pagos está sin
-  verificar.
+  que Shopify le pide (`recipes/README.md`, §Shopify). Los techos, cada uno con su porqué en el catálogo (la documentación de
+  Shopify, vista el 2026-12-13): en 2 comprar y el desenlace (el pago con la app lo inicia sólo el checkout), la
+  distribución y el estado de las apps (Partners, sin API), los usuarios (la API sólo los lee, y en Plus o Advanced) y
+  desinstalar (una app sólo se desinstala a sí misma); en 1 las credenciales (el secreto lo copia la persona). Pueden
+  llegar a API: reembolsar (`refundCreate`, con el permiso de pedidos que la app de Jarvis ya tiene), ver las
+  instalaciones (Partner API, eventos `RELATIONSHIP_INSTALLED`) y crear una app (`shopify app init` sin preguntas).
 - **El prototipo** son las apps de práctica: Inventario llega al 3b en «Crear un producto» (su API pide la sesión de
   la página o la llave de práctica `practice-inventory`); Demo Tareas tiene el techo en 2
   (guarda en el navegador) y está en 1 desde el 2026-12-13: sus flujos estaban verificados por repetición y todavía no
