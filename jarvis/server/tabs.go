@@ -259,6 +259,10 @@ type TabInfo struct {
 	Attention string `json:"attention,omitempty"`
 	// Profile: en qué perfil de Chrome corre (profiles.go), como se lo nombra.
 	Profile string `json:"profile,omitempty"`
+	// ProfileKey, ProfileName y ProfileEmail: lo mismo por partes, para que la interfaz separe las sesiones por cuenta.
+	ProfileKey   string `json:"profileKey,omitempty"`
+	ProfileName  string `json:"profileName,omitempty"`
+	ProfileEmail string `json:"profileEmail,omitempty"`
 }
 
 func (t *Tabs) Info() []TabInfo {
@@ -279,7 +283,8 @@ func (t *Tabs) Info() []TabInfo {
 		as := tab.Asker.State(-1)
 		out = append(out, TabInfo{ID: tab.ID, Site: st.Site, Title: st.Title, URL: st.URL, Active: st.Active,
 			Goal: as.Goal, Busy: as.Running, Keep: as.Keep, Last: tab.ID == last, ByClaude: tab.ByClaude, IdleSec: idle[tab.ID],
-			Device: st.Device, ChromeTab: st.ChromeTab, Group: group[tab.ID][0], Color: group[tab.ID][1], Aside: tab.Runner.Aside(), Viewing: tab.Runner.viewing(st.ChromeTab), Attention: tab.Attention(), Profile: st.ProfileLabel})
+			Device: st.Device, ChromeTab: st.ChromeTab, Group: group[tab.ID][0], Color: group[tab.ID][1], Aside: tab.Runner.Aside(), Viewing: tab.Runner.viewing(st.ChromeTab), Attention: tab.Attention(), Profile: st.ProfileLabel,
+			ProfileKey: st.Profile, ProfileName: st.ProfileName, ProfileEmail: st.ProfileEmail})
 	}
 	return out
 }

@@ -97,6 +97,12 @@ está apagada (por Cockpit), salvo `docs`, `recipe` y `recordings`, que no la us
 - **Tiempo real**: UN stream SSE (`/api/events`) con las pestañas, el estado de cada sesión, los eventos de Claude, las
   corridas y los flujos; los cuadros van por `/api/live/frames?tab=N`. Los streams mandan un evento `ping` cada 10 s y
   la interfaz reabre el que pase 25 s sin traer nada.
+- **Las cuentas en la interfaz** (2026-12-13): con sesiones en más de una cuenta de Chrome, la tira de pestañas se parte
+  en tramos con un rótulo por cuenta (la inicial en un círculo y su nombre; no un color, que es de los grupos) y
+  «Todas» pone una franja por cuenta con su correo. Tocar un rótulo deja sólo esa cuenta (las otras quedan con su
+  rótulo y cuántas sesiones tienen); otro toque las vuelve. El «+» abre en la cuenta que se mira y una página se abre
+  en la cuenta de su pestaña (`?profile=`). Con una sola cuenta no se ve nada de esto. Los datos vienen de
+  `profileKey`, `profileName` y `profileEmail` de cada pestaña (`GET /api/tabs`).
 - **La vista «Todas»** (el botón a la derecha de las pestañas; `#/all`): una grilla con cada sesión en vivo, su grupo,
   la meta y el último paso. Sus miniaturas van por UN stream (`/api/live/thumbs`, `server/thumbs.go`: un cuadro por
   segundo y sólo si cambió), porque un navegador abre a lo sumo 6 por servidor, y no cuentan como mirar.

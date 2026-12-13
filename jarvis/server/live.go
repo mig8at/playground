@@ -143,6 +143,8 @@ type LiveState struct {
 	ChromeTab    int       `json:"chromeTab,omitempty"` // con el motor «chrome», la pestaña de Chrome donde corre
 	Profile      string    `json:"profile,omitempty"`   // en qué perfil de Chrome (su clave, profiles.go)
 	ProfileLabel string    `json:"profileLabel,omitempty"`
+	ProfileName  string    `json:"profileName,omitempty"`  // su nombre (el alias de Jarvis o el de Chrome)
+	ProfileEmail string    `json:"profileEmail,omitempty"` // su cuenta de Google
 }
 
 type live struct {
@@ -593,7 +595,7 @@ func (r *Runner) LiveState(fresh bool) LiveState {
 	l.mu.Lock()
 	defer l.mu.Unlock()
 	return LiveState{
-		Profile: profile.Key, ProfileLabel: profile.Label(),
+		Profile: profile.Key, ProfileLabel: profile.Label(), ProfileName: profile.Name, ProfileEmail: profile.Email,
 		Tab: r.tab, Active: true, Site: l.site.Slug, URL: l.page.URL(), Title: title, Width: l.w, Height: l.h, Device: l.device, Guide: l.guide, Replay: l.replayCopy(), Popup: l.popupURL(),
 		Version: l.version, Analyzing: l.analyzing, Page: l.current, Steps: append([]Step{}, l.steps...),
 		Dialogs: append([]string{}, l.recentDialogs...), Dismiss: l.dismissDialogs, ScrollY: scrollY, ChromeTab: l.chromeTab,
