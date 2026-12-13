@@ -245,3 +245,5 @@ annuity scrape humanize carousel libre docx undecided reapplies parselist
 prunable
 # pdf-studio: el ícono RotateCcw de Lucide (counter-clockwise), desde que la naming lee los .vue con TypeScript
 ccw
+# la escalera de Jarvis (jarvis/server/levels.go): «rung» es el escalón de una escalera, en inglés
+rung

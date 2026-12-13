@@ -69,6 +69,11 @@ con LISTO / NO PUDE / NECESITO / CONFIRMAR.
   Un perfil cerrado se abre solo, sin ventana. Una sesión abierta sigue en su perfil aunque él cambie de ventana. Si
   una página pide contraseña, mirá primero si cayó en el perfil equivocado (`start` dice en cuál abrió).
 
+- **¿Hasta dónde llegamos con una herramienta?** `bin/jarvis levels <proyecto>`: cada tarea en su escalón (0 entendida ·
+  1 a mano con Claude · 2 interfaz automatizada · 3a API con tu sesión · 3b API propia · 4 CLI), calculado con la
+  evidencia, y el siguiente escalón con su comando. Al terminar una tarea nueva en una herramienta, declarala en
+  `jarvis/levels/<proyecto>.json`; para subirla, el escalón siguiente que dice `levels`.
+
 - **Un video de lo que pasa en la pestaña** (un screencast para alguien, una demo): `bin/jarvis record start`, hacer el
   recorrido y `bin/jarvis record stop video.mp4`. Sale sólo la página, a los tiempos reales (pide ffmpeg).
 

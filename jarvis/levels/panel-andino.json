@@ -1,0 +1,19 @@
+{
+  "tasks": [
+    {
+      "id": "payment-method",
+      "name": "Activar un medio de pago",
+      "where": "Configuración › Pagos"
+    },
+    {
+      "id": "shipping",
+      "name": "Configurar un envío",
+      "where": "Configuración › Envíos"
+    },
+    {
+      "id": "user",
+      "name": "Invitar un usuario",
+      "where": "Configuración › Usuarios"
+    }
+  ]
+}

@@ -79,7 +79,7 @@ func main() {
 	go sweepTabs(tabs, IdleLimit(os.Getenv("JARVIS_TAB_IDLE")))
 	go syncAttention(tabs)
 	for _, a := range listApps() {
-		go serveDir(a.Addr(), filepath.Join("apps", a.ID), a.Name, a.API)
+		go serveDir(a.Addr(), filepath.Join("apps", a.ID), a.Name, a.API, a.APIKey)
 	}
 	if err := serve(ln, store, tabs); err != nil {
 		fail(err)
@@ -101,16 +101,31 @@ func sweepTabs(tabs *Tabs, idle time.Duration) {
 }
 
 // serveDir sirve una app local (jarvis/apps/<app>) en su puerto: el navegador la trata como un sitio aparte.
-func serveDir(addr, sub, name string, withAPI bool) {
+//
+// Su API pide credenciales, como la de un admin real: la cookie de sesión que deja la página al abrirse (lo que usa
+// la página y una receta «con tu sesión», desde tu Chrome) o la llave de práctica de la app (`apiKey` en su app.json,
+// en `Authorization: Bearer …`: una receta «por API», sin navegador). Sin ninguna de las dos, 401.
+func serveDir(addr, sub, name string, withAPI bool, apiKey string) {
 	_, file, _, _ := runtime.Caller(0)
 	dir := filepath.Join(filepath.Dir(filepath.Dir(file)), sub)
 	fs := http.FileServer(http.Dir(dir))
 	api := newPracticeAPI()
+	session := fmt.Sprintf("s%x", time.Now().UnixNano())
 	h := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Cache-Control", "no-store")
 		if withAPI && strings.HasPrefix(r.URL.Path, "/api/") {
+			c, _ := r.Cookie("practice_session")
+			bySession := c != nil && c.Value == session
+			byKey := apiKey != "" && r.Header.Get("Authorization") == "Bearer "+apiKey
+			if !bySession && !byKey {
+				writeErr(w, http.StatusUnauthorized, fmt.Errorf("sin sesión ni llave: abrí la app en el navegador o mandá Authorization: Bearer <apiKey>"))
+				return
+			}
 			api.ServeHTTP(w, r)
 			return
+		}
+		if withAPI {
+			http.SetCookie(w, &http.Cookie{Name: "practice_session", Value: session, Path: "/", HttpOnly: true, SameSite: http.SameSiteLaxMode})
 		}
 		fs.ServeHTTP(w, r)
 	})
@@ -884,6 +899,33 @@ func handler(store *Store, tabs *Tabs) http.Handler {
 	mux.HandleFunc("/api/chrome/name", chromeHub.serveName)
 	mux.HandleFunc("/api/chrome", func(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, http.StatusOK, chromeHub.Status())
+	})
+	// ── la escalera (levels.go): hasta dónde llegamos con cada tarea de cada proyecto ──
+	// GET /api/levels — todos los proyectos · GET /api/levels/<app> — uno · POST /api/levels/<app>/check — corre la
+	// comprobación del CLI de cada tarea (un comando que sólo lee) y anota la evidencia.
+	mux.HandleFunc("/api/levels", func(w http.ResponseWriter, r *http.Request) {
+		out := []ProjectLevels{}
+		for _, id := range levelApps() {
+			out = append(out, projectLevels(id))
+		}
+		writeJSON(w, http.StatusOK, out)
+	})
+	mux.HandleFunc("/api/levels/", func(w http.ResponseWriter, r *http.Request) {
+		rest := strings.Trim(strings.TrimPrefix(r.URL.Path, "/api/levels/"), "/")
+		id, action, _ := strings.Cut(rest, "/")
+		if id == "" || strings.ContainsAny(id, ".\\") {
+			writeErr(w, http.StatusNotFound, errNotFound)
+			return
+		}
+		if action == "check" {
+			if r.Method != http.MethodPost {
+				writeErr(w, http.StatusMethodNotAllowed, fmt.Errorf("POST"))
+				return
+			}
+			writeJSON(w, http.StatusOK, checkCLIs(id))
+			return
+		}
+		writeJSON(w, http.StatusOK, projectLevels(id))
 	})
 	// ── la documentación de cada herramienta (jarvis/docs: recetas, grabaciones, mapa y barrido) ──
 	// GET /api/docs — las herramientas, con lo que hay de cada una · GET /api/docs/<app> — todo lo de una.

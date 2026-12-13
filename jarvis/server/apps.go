@@ -25,6 +25,9 @@ type App struct {
 	Real        bool   `json:"real,omitempty"` // un proyecto con nombre propio de un sitio real (no una app de práctica)
 	// API: la app tiene, en su puerto, una API JSON en memoria (/api/<colección>: practiceapi.go).
 	API bool `json:"api,omitempty"`
+	// APIKey: la llave de PRÁCTICA de esa API (no es un secreto: vale sólo para la app de práctica en tu Mac). Con
+	// ella, una receta llama a la API sin Chrome ni sesión: el nivel 3b de la escalera (levels.go).
+	APIKey string `json:"apiKey,omitempty"`
 }
 
 func (a App) Addr() string { return fmt.Sprintf("127.0.0.1:%d", a.Port) }

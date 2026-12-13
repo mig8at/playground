@@ -1,0 +1,32 @@
+{
+  "tasks": [
+    {
+      "id": "create-product",
+      "name": "Crear un producto",
+      "where": "Inicio › «Nuevo producto»",
+      "flow": "crear-un-producto-en-el-inventario",
+      "recipes": [
+        "create-product",
+        "create-product-api"
+      ],
+      "cli": {
+        "command": "node jarvis/apps/inventory/cli.ts create --name \"Casco\" --price 350000 --stock 20",
+        "check": "node jarvis/apps/inventory/cli.ts list --json"
+      }
+    },
+    {
+      "id": "create-and-publish",
+      "name": "Crear y publicar un producto",
+      "where": "Inicio › «Nuevo producto» y después «Publicar» en su fila",
+      "flow": "crear-y-publicar-un-producto-en-el-inventario",
+      "recipes": [
+        "create-and-publish-product"
+      ]
+    },
+    {
+      "id": "delete-product",
+      "name": "Borrar un producto",
+      "where": "Inicio › «Eliminar» en su fila"
+    }
+  ]
+}

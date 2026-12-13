@@ -138,7 +138,7 @@ func main() {
 	}
 	// En una sesión de Claude desde la conversación, cada comando aparece en el panel de la interfaz (si no hay
 	// sesión abierta, el servidor lo ignora). Dentro de ask no: sus eventos ya van por su propio canal.
-	inSession := cmd != "ask" && cmd != "start" && cmd != "chrome" && cmd != "think" && cmd != "finish" && cmd != "docs" && cmd != "recipe" && cmd != "recordings" && os.Getenv("JARVIS_ASK") == "" && os.Getenv("JARVIS_EVENTS") == ""
+	inSession := cmd != "ask" && cmd != "start" && cmd != "chrome" && cmd != "think" && cmd != "finish" && cmd != "docs" && cmd != "recipe" && cmd != "recordings" && cmd != "levels" && os.Getenv("JARVIS_ASK") == "" && os.Getenv("JARVIS_EVENTS") == ""
 	if inSession {
 		panelEvent("act", "jarvis "+shellLine(os.Args[1:]))
 	}
@@ -161,6 +161,8 @@ func main() {
 		err = tabsCmd(args)
 	case "groups":
 		err = groupsCmd(args)
+	case "levels":
+		err = levelsCmd(args)
 	case "focus":
 		err = focusCmd(args)
 	case "cleanup":
@@ -353,6 +355,10 @@ func help(w io.Writer) {
                         pestaña detrás; follow on vuelve a traerla en cada comando
   groups [close G [--force] | move N G | color G C]   los grupos y sus sesiones; cerrar uno entero, pasar una
                         sesión a otro (G = - la devuelve a «Jarvis»), cambiarle el color (`+strings.Join(groupColors, ", ")+`)
+  levels [proyecto] [--json] | levels check <proyecto>   hasta dónde llegamos con cada tarea: 0 entendida · 1 a mano
+                        con Claude · 2 interfaz automatizada · 3a API con tu sesión · 3b API propia · 4 CLI. Lo calcula
+                        con la evidencia (flujo verificado, recetas que corrieron bien, CLI comprobado); check corre la
+                        comprobación del CLI de cada tarea. El catálogo de tareas: jarvis/levels/<proyecto>.json
   project <id> '<nombre>' <url>   un proyecto con nombre propio para un sitio real (sus flujos van a jarvis/flows/<id>)
   record start [--keep-frames] | stop [video.mp4] | status   graba la pestaña en video (sólo la página, sin otras
                         ventanas); stop arma el mp4 con los tiempos reales y, con un archivo, lo copia ahí. Con el mp4
@@ -365,7 +371,7 @@ func help(w io.Writer) {
 
 // commands son los comandos que entiende main (los de antes, en castellano, se traducen al entrar: legacy.go). Sólo
 // sirve para sugerir uno cuando se escribe mal: el switch de main es el que manda.
-var commands = []string{"start", "chrome", "docs", "recipe", "tabs", "groups", "focus", "cleanup", "attention", "console", "network", "batch", "flows", "think", "finish", "project", "ask", "open", "device", "ua", "look",
+var commands = []string{"start", "chrome", "docs", "recipe", "tabs", "groups", "levels", "focus", "cleanup", "attention", "console", "network", "batch", "flows", "think", "finish", "project", "ask", "open", "device", "ua", "look",
 	"click", "dblclick", "hover", "check", "uncheck", "fill", "select", "press", "upload", "drag", "point", "changes", "dialog",
 	"scroll", "goto", "back", "forward", "reload", "text", "wait", "value", "download", "read", "shot", "record", "recordings", "steps", "script", "report",
 	"reset", "close", "help"}

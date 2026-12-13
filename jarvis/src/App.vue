@@ -560,6 +560,40 @@ async function playFlowOf(f, m) {
   viewError.value = ''
   try { await api(`/api/flows/${f.app}/${f.id}/replay`, { method: 'POST', body: JSON.stringify({ mode: m }) }); go({ kind: 'live' }) } catch (e) { viewError.value = e.message }
 }
+// ── la escalera: hasta dónde llegamos con cada tarea de cada proyecto (server/levels.go) ──
+const RUNGS = [
+  { id: '0', short: 'Entendida', long: 'Entendida: se sabe qué hace y en qué pantalla' },
+  { id: '1', short: 'A mano', long: 'A mano con Claude: se hizo en vivo al menos una vez' },
+  { id: '2', short: 'Interfaz', long: 'Interfaz automatizada: el flujo se repite solo, sin Claude' },
+  { id: '3a', short: 'Tu sesión', long: 'API con tu sesión: una receta repite los pedidos desde tu Chrome' },
+  { id: '3b', short: 'API', long: 'API propia: una receta llama a la API con su llave, sin navegador' },
+  { id: '4', short: 'CLI', long: 'CLI: comandos propios sobre la API' },
+]
+const rungName = (id) => RUNGS.find((r) => r.id === id)?.long.split(':')[0] || ''
+const STATE_SAYS = { ok: 'logrado', failed: 'falló la última vez', pending: 'falta que corra', missing: 'todavía no', blocked: 'no se puede' }
+const levels = ref({}) // app → su escalera
+async function loadLevels(app) {
+  try {
+    if (app) levels.value = { ...levels.value, [app]: await fetch(`/api/levels/${app}`).then((r) => r.json()) }
+    else levels.value = Object.fromEntries((await fetch('/api/levels').then((r) => r.json())).map((p) => [p.app, p]))
+  } catch { /* la API no contesta: queda la última */ }
+}
+loadLevels()
+setInterval(() => loadLevels(), 30_000)
+watch(() => view.value.kind === 'project' && view.value.app, (app) => { if (app) loadLevels(app) })
+const openTask = ref('') // la tarea con su detalle abierto
+const checking = ref(false)
+async function checkCLI(app) {
+  checking.value = true
+  viewError.value = ''
+  try { await api(`/api/levels/${app}/check`, { method: 'POST' }); await loadLevels(app) } catch (e) { viewError.value = e.message } finally { checking.value = false }
+}
+// levelSummary: «CLI: 1 · A mano con Claude: 1», de lo más alto a lo más bajo.
+function levelSummary(p) {
+  if (!p?.tasks?.length) return ''
+  return [...RUNGS].reverse().filter((r) => p.histogram?.[r.id]).map((r) => `${rungName(r.id)}: ${p.histogram[r.id]}`)
+    .concat(p.histogram?.[''] ? [`Sin empezar: ${p.histogram['']}`] : []).join(' · ')
+}
 const project = computed(() => (view.value.kind === 'project' ? {
   id: view.value.app, app: apps.value.find((a) => a.id === view.value.app),
   flows: flows.value.filter((f) => f.app === view.value.app),
@@ -735,6 +769,7 @@ const status = computed(() => {
           <div class="tree-row folder" role="treeitem" :aria-expanded="isOpen(g.app)" :class="{ on: view.kind === 'project' && view.app === g.app }" @click="openProject(g.app)">
             <button type="button" class="twisty" :aria-label="isOpen(g.app) ? 'Cerrar' : 'Abrir'" @click.stop="toggleOpen(g.app)"><span class="ui-icon" data-icon="chevron" :style="{ transform: isOpen(g.app) ? 'rotate(90deg)' : '' }" aria-hidden="true"></span></button>
             <span class="node-name">{{ appName(g.app) }}</span>
+            <span v-if="levels[g.app]?.best" class="node-level" :title="`Nivel más alto: ${levels[g.app].best} · ${rungName(levels[g.app].best)} (${levelSummary(levels[g.app])})`">N{{ levels[g.app].best }}</span>
             <span class="node-flag">{{ g.list.length }}</span>
             <span class="node-actions">
               <button v-if="g.url" type="button" class="region-action" title="Abrirlo en vivo" aria-label="Abrirlo en vivo" @click.stop="openApp({ url: g.url })"><span class="ui-icon" data-icon="play" aria-hidden="true"></span></button>
@@ -777,6 +812,53 @@ const status = computed(() => {
               <h1>{{ appName(project.id) }}</h1>
               <p v-if="project.app" class="muted">{{ project.app.description }}</p>
             </header>
+            <section v-if="levels[project.id]?.tasks?.length" class="ladder">
+              <h2>Hasta dónde llegamos</h2>
+              <p class="muted small">{{ levelSummary(levels[project.id]) }}<template v-if="!levels[project.id].catalog"> · sin catálogo de tareas: cada flujo cuenta como una (jarvis/levels/{{ project.id }}.json las declara)</template></p>
+              <p v-if="levels[project.id].ceiling" class="ladder-ceiling small"><span class="ui-icon" data-icon="alert" aria-hidden="true"></span>Techo: {{ levels[project.id].ceiling.level }} · {{ rungName(levels[project.id].ceiling.level) }}. {{ levels[project.id].ceiling.why }}</p>
+              <table class="ladder-table">
+                <thead>
+                  <tr>
+                    <th scope="col">Tarea</th>
+                    <th v-for="r in RUNGS" :key="r.id" scope="col" class="rung-col" :title="r.long"><span class="rung-num">{{ r.id }}</span><span class="rung-short">{{ r.short }}</span></th>
+                    <th scope="col">Nivel</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <template v-for="t in levels[project.id].tasks" :key="t.id">
+                    <tr class="ladder-row" :class="{ open: openTask === t.id }" @click="openTask = openTask === t.id ? '' : t.id">
+                      <th scope="row" class="ladder-task">
+                        <span class="ui-icon twisty-icon" data-icon="chevron" :style="{ transform: openTask === t.id ? 'rotate(90deg)' : '' }" aria-hidden="true"></span>
+                        <span class="ellipsis">{{ t.name }}</span>
+                      </th>
+                      <td v-for="r in t.rungs" :key="r.id" class="rung-col">
+                        <span class="rung-dot" :class="r.state" :title="`${rungName(r.id)} · ${STATE_SAYS[r.state]}${r.says ? ': ' + r.says : ''}${r.at ? ' (' + r.at + ')' : ''}`" :aria-label="`${rungName(r.id)}: ${STATE_SAYS[r.state]}`"></span>
+                      </td>
+                      <td class="ladder-level">
+                        <span v-if="t.level" class="level-chip">{{ t.level }} · {{ rungName(t.level) }}</span>
+                        <span v-else class="muted small">sin empezar</span>
+                        <span v-if="t.broken" class="level-broken" :title="`${t.broken} escalón(es) fallaron la última vez`">⚠ {{ t.broken }}</span>
+                      </td>
+                    </tr>
+                    <tr v-if="openTask === t.id" class="ladder-detail">
+                      <td :colspan="RUNGS.length + 2">
+                        <ol class="rung-list">
+                          <li v-for="r in t.rungs" :key="r.id" :class="r.state">
+                            <span class="rung-dot" :class="r.state" aria-hidden="true"></span>
+                            <span class="rung-name">{{ r.id }} · {{ rungName(r.id) }}</span>
+                            <span class="muted">{{ STATE_SAYS[r.state] }}<template v-if="r.says">: {{ r.says }}</template><template v-if="r.at"> · {{ r.at }}</template></span>
+                            <code v-if="r.cmd" class="rung-cmd">{{ r.cmd }}</code>
+                          </li>
+                        </ol>
+                      </td>
+                    </tr>
+                  </template>
+                </tbody>
+              </table>
+              <div v-if="levels[project.id].tasks.some((t) => t.rungs.some((r) => r.id === '4' && r.state !== 'missing' && r.state !== 'blocked'))" class="flow-actions">
+                <button type="button" class="btn btn-outline btn-sm" :disabled="checking" @click="checkCLI(project.id)">{{ checking ? 'Comprobando…' : 'Comprobar el CLI' }}</button>
+              </div>
+            </section>
             <section>
               <h2>Flujos</h2>
               <p v-if="!project.flows.length" class="muted">Todavía no tiene. Pedíselo a Claude en la conversación: lo que aprenda en {{ appName(project.id) }} queda acá.</p>
@@ -1208,6 +1290,37 @@ code { font-family: var(--font-mono); font-size: var(--text-sm) }
 .run-dot { flex: none; width: 8px; height: 8px; margin: 0 4px; border-radius: 50% }
 .tree-none { padding-left: calc(var(--gutter) + 22px) }
 /* la portada de un proyecto */
+/* La escalera: una fila por tarea y un punto por escalón. Lleno es logrado; rojo, falló la última vez; un aro, está la
+   pieza y falta que corra; tenue, todavía no; tachado, no se puede (el techo de la herramienta). */
+.ladder { margin-bottom: var(--space-6) }
+.ladder-ceiling { display: flex; gap: var(--space-1); align-items: flex-start; color: var(--fg-2) }
+.ladder-ceiling .ui-icon { flex: none; margin-top: 2px }
+.ladder-table { width: 100%; border-collapse: collapse; font-size: var(--text-sm); margin-top: var(--space-2) }
+.ladder-table th, .ladder-table td { padding: var(--space-1) var(--space-2); border-bottom: 1px solid var(--border); text-align: left; font-weight: 400 }
+.ladder-table thead th { color: var(--fg-3); font-size: var(--text-xs); vertical-align: bottom }
+.rung-col { width: 64px; text-align: center !important }
+.rung-num { display: block; font-weight: 600; color: var(--fg-2) }
+.rung-short { display: block; white-space: nowrap }
+.ladder-row { cursor: pointer }
+.ladder-row:hover { background: var(--hover) }
+.ladder-task { display: flex; align-items: center; gap: var(--space-1); min-width: 0; max-width: 320px; color: var(--foreground) }
+.twisty-icon { flex: none; color: var(--fg-3) }
+.ladder-level { white-space: nowrap }
+.level-chip { font-size: var(--text-xs); font-weight: 600; color: var(--foreground) }
+.level-broken { margin-left: var(--space-2); font-size: var(--text-xs); color: var(--status-bad) }
+.rung-dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; vertical-align: middle; box-sizing: border-box }
+.rung-dot.ok { background: var(--status-ok) }
+.rung-dot.failed { background: var(--status-bad) }
+.rung-dot.pending { border: 2px solid var(--fg-2) }
+.rung-dot.missing { background: var(--muted) }
+.rung-dot.blocked { width: 12px; height: 2px; border-radius: 1px; background: var(--fg-3) }
+.ladder-detail td { background: var(--card); padding: var(--space-2) var(--space-3) }
+.rung-list { margin: 0; padding: 0; list-style: none; display: grid; gap: var(--space-1) }
+.rung-list li { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) }
+.rung-name { font-weight: 600; min-width: 190px }
+.rung-cmd { flex-basis: 100%; margin-left: 18px; font-family: var(--font-mono); font-size: var(--text-xs); color: var(--fg-2); overflow-wrap: anywhere }
+.node-level { flex: none; margin-left: auto; padding: 0 5px; border-radius: var(--radius-sm); background: var(--muted); font-size: var(--text-xs); font-weight: 600; color: var(--fg-2) }
+.node-level + .node-flag { margin-left: var(--space-1) }
 .project-flows { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: var(--space-3) }
 .pflow { display: flex; flex-direction: column; border: 1px solid var(--border); border-radius: var(--radius-control); overflow: hidden; background: var(--card) }
 .pflow-shot { position: relative; padding: 0; border: 0; background: var(--stage-bg); aspect-ratio: 16 / 9; cursor: pointer; overflow: hidden }
@@ -1246,8 +1359,10 @@ code { font-family: var(--font-mono); font-size: var(--text-sm) }
 .live-tabs .tab-label { flex: 1 1 auto }
 .live-tabs .new-tab, .live-tabs .grid-toggle { flex: none }
 /* Las cuentas son las pestañas: la inicial en un círculo, como el avatar de Chrome (no un color: los colores son de
-   los grupos), el nombre y cuántas sesiones tiene. Un perfil cerrado va más tenue. */
-.account-tab.closed .tab-label { opacity: .6 }
+   los grupos), el nombre y cuántas sesiones tiene. Un perfil cerrado va en gris y con el círculo punteado (sin opacity:
+   la vara de contraste no la ve). */
+.account-tab.closed .tab-label { color: var(--fg-3) }
+.account-tab.closed .account-avatar { background: none; border: 1px dashed var(--fg-3); color: var(--fg-3) }
 .account-avatar { flex: none; display: grid; place-items: center; width: 18px; height: 18px; border-radius: 50%;
   background: var(--muted); font-size: 10px; font-weight: 600; line-height: 1; color: var(--foreground) }
 .account-count { flex: none; font-size: var(--text-xs); color: var(--fg-3) }

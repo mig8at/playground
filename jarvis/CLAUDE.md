@@ -34,6 +34,8 @@ está apagada (por Cockpit), salvo `docs`, `recipe` y `recordings`, que no la us
   `make jarvis-recipe APP=… RECIPE=… ARGS='…'`): lo que Jarvis sabe de cada herramienta y sus recetas, sin servidor.
 - `record start [--keep-frames]` · `record stop [video.mp4]` · `recordings [prune-frames [--apply]]`.
 - `tabs` · `groups` · `cleanup [--apply]` · `focus [check | set <sitio> front|background|auto | follow on|off]`.
+- `levels [proyecto] [--json]` · `levels check <proyecto>`: hasta dónde llegamos con cada tarea de una herramienta (la
+  escalera, ver «Proyectos y la escalera») y cuál es el siguiente escalón, con el comando que lo prueba.
 - `ask [--url U] [--guide] '<meta>'`: Claude Code (`claude -p`) maneja la sesión solo; gasta el asiento del plan.
 
 ### Las reglas que cambian una decisión
@@ -292,6 +294,38 @@ producción y los pasos (acción, localizador estructurado, valor, instrucción,
   sueltas: son el video («Cómo se hizo») del flujo. **Al tablero llegan por el cierre**: `make closeout TASK=N` las
   pone en el bloque del día como `jarvis:<id>` (Jarvis no escribe en el tablero).
 
+### Proyectos y la escalera
+
+Cada proyecto mide **hasta dónde llegamos con cada tarea** (decisión de Miguel, 2026-12-13): cuanto más arriba, menos
+depende de la pantalla.
+
+| nivel | nombre | la vara |
+|---|---|---|
+| 0 | Entendida | la tarea está declarada con su pantalla (`where`) |
+| 1 | A mano con Claude | hay flujo: se hizo en vivo al menos una vez |
+| 2 | Interfaz automatizada | el flujo se repitió solo, sin Claude y sin arreglos (verificado) |
+| 3a | API con tu sesión | una receta repite los pedidos desde tu Chrome, con tu login, y corrió bien |
+| 3b | API propia | una receta llama a la API con una llave, sin navegador, y corrió bien |
+| 4 | CLI | comandos propios sobre la API, y su comprobación (`cli.check`, sólo lee) corrió bien |
+
+- **Se mide por TAREA, no por herramienta** (en VTEX, crear un producto va por API y lo que sólo existe en el admin
+  va por pantalla). **Lo calcula Jarvis con la evidencia** (`server/levels.go`): nadie lo marca a mano. Cada escalón se
+  mide por separado (una tarea puede tener API sin flujo): el nivel es el más alto que anda, y uno que falló queda en
+  rojo y se avisa (⚠) sin bajarlo.
+- **El catálogo** es `jarvis/levels/<proyecto>.json`: cada tarea con `id`, `name`, `where`, `flow`, `recipes` (el camino
+  de cada una lo dice su código: `docs`), `cli` (`command` y `check`) y, si hace falta, `ceiling` (el techo, con el
+  porqué). Un flujo que el catálogo no nombra también cuenta como tarea: los proyectos reales sin catálogo se ven por
+  sus flujos.
+- **La evidencia** está en `.data/evidence.jsonl`: cada receta anota al terminar si salió bien (`recipes/args.ts`, sólo
+  las que lo importan) y `levels check <proyecto>` (o «Comprobar el CLI» en la portada) corre el `check` de cada CLI.
+  El 2 sale del flujo verificado (una repetición completa en automático o con `batch`).
+- **Dónde se ve**: la portada de cada proyecto («Hasta dónde llegamos»: una fila por tarea, un punto por escalón y su
+  detalle al tocarla) y el nivel más alto en la barra lateral (`N4`). `GET /api/levels[/<proyecto>]`.
+- **El prototipo** son las apps de práctica: Inventario llega al 4 en «Crear un producto» (su API pide la sesión de la
+  página o la llave de práctica `practice-inventory`, y tiene `apps/inventory/cli.ts`); Demo Tareas tiene el techo en 2
+  (guarda en el navegador); Verificación, en 1 (el código lo escribe la persona); Panel Andino está en 0. Lo que
+  sigue es catalogar las herramientas reales (VTEX, Shopify, el backoffice).
+
 ### Proyectos y apps de práctica
 
 Cada app es un **proyecto** con sus flujos (`server/apps.go`, `apps/`, `flows/`). `bin/jarvis project <id> '<nombre>'
@@ -304,7 +338,8 @@ relativas a la app.
 - **Verificación** (:5208, `apps/verify`): un código de un solo uso que «llega al celular» y un «mantené apretado»,
   para practicar `attention`.
 - **Inventario** (:5220, `apps/inventory`): la única con API (`"api": true`, `server/practiceapi.go`), para practicar
-  las recetas por API.
+  las recetas por API. Su API pide credenciales como un admin real: la cookie que deja la página al abrirse o la llave
+  de práctica (`apiKey` en su `app.json`, `Authorization: Bearer`); sin ninguna, 401. Su CLI: `apps/inventory/cli.ts`.
 - Para practicar sesiones en paralelo: `dev/parallel-tasks.sh [N]`, `dev/two-groups.sh`; para mirarlas,
   `dev/parallel-demo.sh [pausa]` (2 grupos × 3 sesiones, abre Cockpit en «Todas»); `dev/attention-demo.sh [N]`.
 

@@ -6,6 +6,19 @@ cambiar lo que dice** (sólo partido en párrafos, `flujos/` → `flows/` y unas
 valer), para que `CLAUDE.md` diga cómo se usa y qué reglas rigen. **Lo vigente manda en `CLAUDE.md`**: si algo de
 acá lo contradice, acá está viejo.
 
+## 2026-12-13: las cuentas en la interfaz y la escalera de cada proyecto
+
+- **Las pestañas son las cuentas.** Primero se probó separar la tira de pestañas por cuenta con un rótulo; Miguel
+  prefirió que las pestañas fueran directamente las cuentas, porque las vistas previas ya muestran las páginas. Una
+  cuenta con una sola sesión la abre en grande; con varias, muestra sus vistas previas.
+- **La escalera.** Miguel propuso cuatro niveles (cursor, comandos sin cursor, APIs sin interfaz y CLI). Se ajustaron:
+  la línea entre el 1 y el 2 no es el cursor (Jarvis ya toca por localizador), sino si hace falta Claude cada vez;
+  el nivel de API se partió en «con tu sesión» y «propia» (sin navegador); se sumó el 0 (entendida); el nivel va por
+  tarea y lo calcula Jarvis. Se prototipó en las apps de práctica antes de las herramientas reales. «Crear un
+  producto» de Inventario subió los seis escalones corriendo cada pieza: el flujo verificado por `batch` en
+  automático, la receta con tu sesión, la receta nueva por API con la llave de práctica y el CLI nuevo. Con una llave
+  equivocada, el 3b quedó en rojo y volvió a verde al corregirla.
+
 ## 2026-12-13: los perfiles de Chrome y el análisis rápido
 
 - **Los perfiles con Jarvis instalado** (`server/installed.go`): el servidor lee los archivos de Chrome de la Mac y ve

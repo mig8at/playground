@@ -1,0 +1,32 @@
+{
+  "ceiling": {
+    "level": "2",
+    "why": "Demo · Tareas guarda todo en el navegador (localStorage): no tiene red ni API, así que no puede pasar de la interfaz automatizada."
+  },
+  "tasks": [
+    {
+      "id": "create",
+      "name": "Crear una tarea",
+      "where": "Inicio › campo de la tarea y «Agregar»",
+      "flow": "crear-una-tarea"
+    },
+    {
+      "id": "update",
+      "name": "Actualizar una tarea",
+      "where": "Inicio › «Editar» en la tarea",
+      "flow": "actualizar-una-tarea"
+    },
+    {
+      "id": "complete",
+      "name": "Marcar una tarea como completada",
+      "where": "Inicio › la casilla de la tarea",
+      "flow": "marcar-una-tarea-como-completada-en-la-pestana-que-comparti"
+    },
+    {
+      "id": "delete",
+      "name": "Borrar una tarea",
+      "where": "Inicio › «Borrar» en la tarea",
+      "flow": "borrar-una-tarea"
+    }
+  ]
+}
