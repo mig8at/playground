@@ -106,6 +106,10 @@ está apagada (por Cockpit), salvo `docs`, `recipe` y `recordings`, que no la us
   cuenta elegida; si no, de nada, y lo dice. Su rótulo dice de qué habla. Antes seguía siempre a la última sesión
   mirada: con un flujo abierto mostraba la consola de otra cosa. Los filtros (sólo errores, todo) van en su menú, que
   queda marcado mientras filtran. Los proyectos de la barra arrancan cerrados, salvo el que se mira.
+- **La portada es «Lo último»** (2026-12-13): sin sesiones (también en «Todas» y en una cuenta sin sesiones) muestra
+  las 8 corridas más nuevas, con su palabra clave, su proyecto y su sitio, y «Ver el flujo» si dejó uno (o es una
+  repetición de uno) o «Abrir la página» si no. Antes repetía «Abrir una página» y las tarjetas de los proyectos, que
+  ya están en la barra: ahora sólo salen con la barra oculta.
 - **Tiempo real**: UN stream SSE (`/api/events`) con las pestañas, el estado de cada sesión, los eventos de Claude, las
   corridas y los flujos; los cuadros van por `/api/live/frames?tab=N`. Los streams mandan un evento `ping` cada 10 s y
   la interfaz reabre el que pase 25 s sin traer nada.

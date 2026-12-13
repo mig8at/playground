@@ -13,6 +13,9 @@ acá lo contradice, acá está viejo.
   editor tuviera un flujo o una cuenta sin sesiones. Ahora muestra lo mismo que el editor (la corrida del flujo o la
   sesión), con su rótulo. Los filtros pasaron al menú de la región (la barra desbordaba a 1024 px), la barra lateral
   arranca con los proyectos cerrados y «1 flujos» dice «1 flujo».
+- La portada repetía la barra lateral («Abrir una página» y los proyectos). Ahora es «Lo último»: las corridas más
+  nuevas, con su flujo o su página, y es también el vacío de «Todas» y de una cuenta sin sesiones (antes, tres textos
+  sueltos sin nada que tocar).
 - ⚠ Un `watch` lee su fuente en el acto: uno nuevo leía `viewedTab` antes de su declaración y la página no cargaba en un
   navegador limpio (en el que ya estaba abierto no se veía). Lo atrapó `make style-contrast`; se pasó a `onMounted`.
 

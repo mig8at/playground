@@ -247,6 +247,8 @@ const askState = computed(() => askStates.value[viewTab.value] || { running: fal
 const askEvents = computed(() => askEventsBy.value[viewTab.value] || [])
 const flows = ref([])
 const apps = ref([])
+// Las corridas guardadas, para la portada («Lo último»): llegan al arrancar y por el stream cuando cambian.
+const runs = ref([])
 const connected = ref(false)
 // La lista de proyectos nace vacía y llega por el stream: «vacía» sólo quiere decir «no hay» después de la primera
 // entrega (loaded). Antes de eso se está conectando, o la API no contesta (offline): tres estados, tres textos.
@@ -295,7 +297,9 @@ function connect() {
   })
   on('flows', (v) => { flows.value = v; if (view.value.kind === 'flow') loadView(view.value) })
   on('apps', (v) => { apps.value = v; loaded.value = true })
+  on('runs', (v) => { runs.value = v || [] })
 }
+fetch('/api/runs').then((r) => (r.ok ? r.json() : [])).then((v) => { if (!runs.value.length) runs.value = v || [] }).catch(() => {})
 
 
 // ── Claude trabajando ──
@@ -545,6 +549,31 @@ async function deleteFlow() {
 
 // ── la barra lateral ──
 const appName = (id) => apps.value.find((a) => a.id === id)?.name || id
+
+// ── la portada: lo último que se hizo ──
+// Cuando no hay sesiones, la portada mostraba «Abrir una página» y las tarjetas de los proyectos: lo mismo que la
+// barra lateral, dos veces. Ahora muestra lo último que se hizo (las corridas guardadas, de la más nueva), cada una
+// con su flujo si dejó uno, o para volver a abrir su página. Las dos cosas de antes quedan sólo con la barra oculta.
+const RUN_KW = { LISTO: 'kw-ok', 'NO PUDE': 'kw-bad', NECESITO: 'kw-ask', CONFIRMAR: 'kw-ask' }
+const recentRuns = computed(() => {
+  const byRun = new Map(flows.value.map((f) => [f.run, f]))
+  return [...runs.value].sort((a, b) => String(b.id).localeCompare(String(a.id))).slice(0, 8).map((r) => {
+    // El flujo: el que nació de esta corrida o, si es una repetición («flujo app/id»), el repetido.
+    const rep = /^flujo (\S+)\/(\S+)$/.exec(r.source || '')
+    const f = byRun.get(r.id) || (rep && flows.value.find((x) => x.app === rep[1] && x.id === rep[2]))
+    const project = f?.app || r.project || ''
+    return { id: r.id, title: r.meta || hostOf(r.start) || r.id, kw: r.keyword || '', kwClass: RUN_KW[r.keyword] || 'kw-none', replay: !!rep, flow: f || null, project: project ? appName(project) : '', host: hostOf(r.start), start: r.start, when: ago(r.at), failed: r.failed || 0 }
+  })
+})
+function ago(t) {
+  const d = (Date.now() - new Date(t).getTime()) / 1000
+  if (!(d >= 0)) return ''
+  if (d < 90) return 'recién'
+  if (d < 3600) return `hace ${Math.round(d / 60)} min`
+  if (d < 86400) return `hace ${Math.round(d / 3600)} h`
+  if (d < 2 * 86400) return 'ayer'
+  return new Date(t).toLocaleDateString('es-CO', { day: 'numeric', month: 'short' })
+}
 // Los proyectos: cada app del registro (aunque todavía no tenga flujos) y los sitios reales que ya tienen alguno.
 const flowGroups = computed(() => {
   const g = Object.fromEntries(apps.value.map((a) => [a.id, []]))
@@ -645,11 +674,11 @@ const panelOf = computed(() => {
     const id = flowVideo.value?.run?.id
     return id ? { kind: 'run', id, label: `la corrida del flujo · ${id}` } : { kind: 'none', label: 'el flujo sin corrida en esta máquina' }
   }
-  if (view.value.kind === 'live' && viewedTab.value && (!accountFilter.value || accountKey(viewedTab.value) === accountFilter.value)) {
+  if (view.value.kind === 'live' && !gridShown.value && viewedTab.value && (!accountFilter.value || accountKey(viewedTab.value) === accountFilter.value)) {
     const t = viewedTab.value
     return { kind: 'session', id: t.id, label: `sesión ${t.id}${t.group ? ' · ' + t.group : ''}` }
   }
-  return { kind: 'none', label: view.value.kind === 'project' ? 'abrí un flujo o una sesión' : 'ninguna sesión' }
+  return { kind: 'none', label: view.value.kind === 'project' || gridShown.value ? 'abrí un flujo o una sesión' : 'ninguna sesión' }
 })
 const panelSteps = computed(() => (panelOf.value.kind === 'run' ? flowVideo.value?.steps || [] : panelOf.value.kind === 'session' ? liveState.value.steps || [] : []))
 async function loadScript() {
@@ -1043,15 +1072,7 @@ const status = computed(() => {
               </button>
             </template>
           </div>
-          <div v-else-if="gridShown && accountFilter" class="home">
-            <h1>Ninguna sesión en {{ accountInfo[accountFilter]?.name }}</h1>
-            <p class="muted">Abrí una página a la izquierda o tocá + y se abre en esta cuenta{{ accountInfo[accountFilter]?.connected ? '' : ' (el perfil está cerrado: Jarvis lo abre solo, sin ventana)' }}.</p>
-          </div>
-          <div v-else-if="gridShown" class="home">
-            <h1>Ninguna sesión en vivo</h1>
-            <p class="muted">Cuando Claude trabaje en varias pestañas a la vez, cada una aparece acá en vivo.</p>
-          </div>
-          <div v-else-if="isLive" class="live-wrap" :class="{ guiding: guide || replayShown || liveState.popup }">
+          <div v-else-if="isLive && !gridShown" class="live-wrap" :class="{ guiding: guide || replayShown || liveState.popup }">
             <div v-if="liveState.popup" class="guide-bar popup-bar">
               <span class="bar-what">Ventana emergente: {{ hostOf(liveState.popup) }}</span>
               <span class="muted small">La manejás acá como cualquier página; cuando termina (un login), se cierra sola y vuelve la página.</span>
@@ -1099,21 +1120,45 @@ const status = computed(() => {
             </div>
           </div>
           <div v-else class="home">
-            <h1>Jarvis</h1>
-            <p class="muted">Pedile a Claude en la conversación qué querés hacer o aprender en una app: lo hace en un navegador real y lo ves trabajar acá. Lo que aprende queda como flujo en su proyecto: se reproduce navegando de nuevo, con sus datos precargados, y para donde tenés que actuar vos.</p>
-            <h2>Abrir una página</h2>
-            <form class="open-url big" @submit.prevent="openURL(urlInput)">
-              <input v-model="urlInput" class="input" type="text" inputmode="url" placeholder="https://… (si pide login, entrás vos acá; el perfil lo recuerda)" aria-label="Abrir una página" spellcheck="false" />
-              <button type="submit" class="btn" :disabled="!urlInput.trim() || opening">Abrir en vivo</button>
-            </form>
-            <h2>Proyectos</h2>
-            <div class="apps">
-              <button v-for="a in apps" :key="a.id" type="button" class="card app-card" @click="openApp(a)">
-                <strong>{{ a.name }}</strong>
-                <span class="muted small">{{ a.description }}</span>
-                <span class="muted small">{{ flows.filter((f) => f.app === a.id).length === 1 ? '1 flujo' : flows.filter((f) => f.app === a.id).length + ' flujos' }} · abrir en vivo</span>
-              </button>
-            </div>
+            <!-- La portada es también el vacío de «Todas» y de una cuenta sin sesiones: el mismo «Lo último» debajo. -->
+            <template v-if="gridShown && accountFilter">
+              <h1>Ninguna sesión en {{ accountInfo[accountFilter]?.name }}</h1>
+              <p class="muted">Abrí una página a la izquierda o tocá + y se abre en esta cuenta{{ accountInfo[accountFilter]?.connected ? '' : ' (el perfil está cerrado: Jarvis lo abre solo, sin ventana)' }}.</p>
+            </template>
+            <h1 v-else>Jarvis</h1>
+            <p v-if="!(gridShown && accountFilter)" class="muted">Pedile a Claude en la conversación qué querés hacer o aprender en una app: lo hace en tu Chrome y lo ves trabajar acá. Lo que aprende queda como flujo en su proyecto, a la izquierda.</p>
+            <template v-if="!shown.sidebar">
+              <form class="open-url big" @submit.prevent="openURL(urlInput)">
+                <input v-model="urlInput" class="input" type="text" inputmode="url" placeholder="https://… (si pide login, entrás vos acá; el perfil lo recuerda)" aria-label="Abrir una página" spellcheck="false" />
+                <button type="submit" class="btn" :disabled="!urlInput.trim() || opening">Abrir en vivo</button>
+              </form>
+            </template>
+            <template v-if="recentRuns.length">
+              <h2>Lo último</h2>
+              <ul class="recent">
+                <li v-for="r in recentRuns" :key="r.id" class="recent-row">
+                  <span class="kw badge badge-xs" :class="r.kwClass">{{ r.kw || (r.replay ? 'REPETICIÓN' : 'CORRIDA') }}</span>
+                  <span class="recent-what">
+                    <span class="ellipsis" :title="r.title">{{ r.title }}</span>
+                    <span class="muted small ellipsis">{{ [r.project, r.host].filter(Boolean).join(' · ') }}{{ r.failed ? ` · ${r.failed} paso${r.failed === 1 ? '' : 's'} con error` : '' }}</span>
+                  </span>
+                  <span class="muted small recent-when">{{ r.when }}</span>
+                  <button v-if="r.flow" type="button" class="btn btn-outline btn-xs" :title="`Abrir el flujo «${r.flow.name}»`" @click="go({ kind: 'flow', app: r.flow.app, id: r.flow.id })">Ver el flujo</button>
+                  <button v-else-if="r.start" type="button" class="btn btn-ghost btn-xs" :title="`Abrir ${r.start} en una sesión`" :disabled="opening" @click="openURL(r.start)">Abrir la página</button>
+                </li>
+              </ul>
+            </template>
+            <p v-else class="muted">Todavía no hay nada hecho en esta máquina.</p>
+            <template v-if="!shown.sidebar">
+              <h2>Proyectos</h2>
+              <div class="apps">
+                <button v-for="a in apps" :key="a.id" type="button" class="card app-card" @click="openApp(a)">
+                  <strong>{{ a.name }}</strong>
+                  <span class="muted small">{{ a.description }}</span>
+                  <span class="muted small">{{ flows.filter((f) => f.app === a.id).length === 1 ? '1 flujo' : flows.filter((f) => f.app === a.id).length + ' flujos' }} · abrir en vivo</span>
+                </button>
+              </div>
+            </template>
           </div>
         </div>
       </template>
@@ -1539,6 +1584,12 @@ code { font-family: var(--font-mono); font-size: var(--text-sm) }
 .apps { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: var(--space-3) }
 .app-card { display: flex; flex-direction: column; gap: var(--space-1); text-align: left; padding: var(--space-3) var(--space-4); border: 1px solid var(--border); border-radius: var(--radius-control); background: var(--card); color: inherit; font: inherit; cursor: pointer }
 .app-card:hover { border-color: var(--primary) }
+.recent { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; border: 1px solid var(--border); border-radius: var(--radius-control) }
+.recent-row { display: flex; align-items: center; gap: var(--space-3); padding: var(--space-2) var(--space-3); min-width: 0 }
+.recent-row + .recent-row { border-top: 1px solid var(--border) }
+.recent-what { display: flex; flex-direction: column; flex: 1; min-width: 0 }
+.recent-when { flex: none; white-space: nowrap }
+.recent-row .btn { flex: none; min-width: 7.5rem; justify-content: center }
 
 /* un flujo */
 .run-body { container-type: inline-size }
