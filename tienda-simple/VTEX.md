@@ -139,7 +139,7 @@ Instalada: 0.2.2 (2026-11-09).
 ### El experimento que quedó a medias
 
 - Setting de QA: se agregó la sucursal de «Creditop qa» a `auto_onboarding_allied_branches`
-  (quedó con dos hashes, el que ya estaba y el de «Creditop qa», 2026-11-06 17:01). **Sacarla al terminar** si no se sigue probando.
+  (quedó con dos hashes, el que ya estaba y el de «Creditop qa», 2026-11-06 17:01). Se sacó el 2026-12-13 (quedan `c390eed9`, `1126106a`, `a236f0c8` y `ffc3e31e`).
 - Rama local del conector (repo privado `Creditop-SAS/vtex`, hoy en `~/Desktop/CREDITOP/github/vtex`):
   `exp/payment-link-auto-onboarding`, versión `5.0.4-beta.0`, **sin push y para no publicar**. Manda fechas fijas de
   prueba y las dos aceptaciones con la hora del pago, y va siempre contra develop.
