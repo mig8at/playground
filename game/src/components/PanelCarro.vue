@@ -3,6 +3,7 @@
 // Abre con el carro del salón que se eligió; arriba, el carro girando en 3D (lib/autos3d.js, el mismo de la calle) con el color elegido;
 // debajo, su marca, su modelo y su estilo, el precio, la plata y lo que falta; los colores (engine/concesionario.js COLORES) y los triángulos
 // (o ← →) para recorrer todo el catálogo, esté o no en el salón. No sabe del juego: avisa `comprar` con {ref, color} o `cerrar`.
+import {GANCHOS} from '../lib/ganchos.js';
 import {ref,computed,watch,onMounted,onBeforeUnmount} from 'vue';
 import * as THREE from 'three';
 import {CATALOGO,COLORES,modeloDe,colorDe,nombreModelo,carroDe} from '../engine/concesionario.js';
@@ -30,7 +31,7 @@ onMounted(()=>{addEventListener('keydown',tecla);try{R=new THREE.WebGLRenderer({
  cam=new THREE.PerspectiveCamera(30,320/190,.1,60);
  mats=[materialPintura({color:C.value.hex}),materialFijo(),materialVidrio()];
  armarCarro();const anda=t=>{cuadro=requestAnimationFrame(anda);const dt=reloj?(t-reloj)/1000:0;reloj=t;if(carro)carro.rotation.y+=dt*.6;R.render(escena,cam);};cuadro=requestAnimationFrame(anda);
- if(import.meta.env.DEV)window.__carro={i,color,mover,M};});
+ if(GANCHOS)window.__carro={i,color,mover,M};});
 onBeforeUnmount(()=>{removeEventListener('keydown',tecla);cancelAnimationFrame(cuadro);mats?.slice(0,2).forEach(m=>m.dispose());R?.dispose();R?.forceContextLoss?.();});
 </script>
 

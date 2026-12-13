@@ -40,6 +40,7 @@ type CleanupItem struct {
 	Kind      string `json:"kind"` // session · orphan
 	Session   string `json:"session,omitempty"`
 	ChromeTab int    `json:"chromeTab,omitempty"`
+	Profile   string `json:"profile,omitempty"` // de qué perfil de Chrome es la pestaña huérfana (su clave)
 	Title     string `json:"title,omitempty"`
 	URL       string `json:"url,omitempty"`
 	Group     string `json:"group,omitempty"`
@@ -116,14 +117,19 @@ func (t *Tabs) applySession(it CleanupItem) bool {
 	return t.Close(it.Session) == nil
 }
 
-// chromeOrphans pregunta a la extensión qué pestañas abrió y devuelve las huérfanas: en un grupo (o sea, de una
-// sesión), sin depurador enganchado ni sesión que la use, y abiertas hace más de orphanGrace. Una extensión vieja no
-// sabe contestar: no hay huérfanas.
+// chromeOrphans pregunta a la extensión de cada perfil qué pestañas abrió y devuelve las huérfanas: en un grupo (o
+// sea, de una sesión), sin depurador enganchado ni sesión que la use, y abiertas hace más de orphanGrace. Una
+// extensión vieja no sabe contestar: no hay huérfanas.
 func chromeOrphans(now time.Time) []CleanupItem {
-	if !chromeBridge.connected() {
-		return nil
+	var out []CleanupItem
+	for _, b := range chromeHub.connectedBridges() {
+		out = append(out, b.orphans(now)...)
 	}
-	raw, err := chromeBridge.call("chrome.tabs.listOpened")
+	return out
+}
+
+func (b *ChromeBridge) orphans(now time.Time) []CleanupItem {
+	raw, err := b.call("chrome.tabs.listOpened")
 	if err != nil {
 		return nil
 	}
@@ -137,7 +143,7 @@ func chromeOrphans(now time.Time) []CleanupItem {
 	if json.Unmarshal(raw, &list) != nil {
 		return nil
 	}
-	b := chromeBridge
+	key := b.Profile().Key
 	var out []CleanupItem
 	for _, tb := range list {
 		if tb.GroupID < 0 {
@@ -147,13 +153,11 @@ func chromeOrphans(now time.Time) []CleanupItem {
 		_, attached := b.attached[tb.ID]
 		born, known := b.openedAt[tb.ID]
 		b.mu.Unlock()
-		chromePW.mu.Lock()
-		inUse := chromePW.inUse[tb.ID]
-		chromePW.mu.Unlock()
+		inUse := b.isInUse(tb.ID)
 		if attached || inUse || (known && now.Sub(born) < orphanGrace) {
 			continue
 		}
-		out = append(out, CleanupItem{Kind: "orphan", ChromeTab: tb.ID, Title: tb.Title, URL: tb.URL, Group: tb.Group,
+		out = append(out, CleanupItem{Kind: "orphan", ChromeTab: tb.ID, Profile: key, Title: tb.Title, URL: tb.URL, Group: tb.Group,
 			Reason: "la abrió Jarvis y ya no la maneja ninguna sesión (se reinició el servidor o se recargó la extensión)"})
 	}
 	return out
@@ -164,7 +168,11 @@ func closeOrphan(it CleanupItem) bool {
 	if it.ChromeTab == 0 {
 		return false
 	}
-	_, err := chromeBridge.call("chrome.tabs.remove", it.ChromeTab)
+	b := chromeHub.byKey(it.Profile)
+	if b == nil {
+		return false
+	}
+	_, err := b.call("chrome.tabs.remove", it.ChromeTab)
 	return err == nil
 }
 

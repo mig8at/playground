@@ -61,6 +61,9 @@ type Runner struct {
 	groupColor string
 	// aside: la pestaña de la sesión va en la ventana aparte de Jarvis, no en la de la persona (aside.go).
 	aside bool
+	// profile: en qué perfil de Chrome abre su próxima página (la clave, profiles.go); vacío, el activo. Lo pide
+	// `start --profile`; la sesión ya abierta queda atada al suyo (live.chrome).
+	profile string
 	// attention: Claude necesita a la persona en esta sesión, y por qué (attention.go). Vacío, no.
 	attention string
 	// keep: qué se guarda de la meta en curso (keep.go). Vacío: como siempre.

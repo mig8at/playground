@@ -133,12 +133,14 @@ func placeInGroup(goal, start string) (string, error) {
 	// La elección es del servidor, de una vez (Tabs.Claim): elegir acá, con la lista de recién, dejaba que dos
 	// `start` a la vez tomaran la misma sesión vacía.
 	// Con el sitio, el servidor reutiliza una sesión libre que ya está ahí (su pestaña) en vez de abrir otra.
-	var nt struct{ ID, Group, Reused, URL string }
-	body := map[string]any{"group": groupName, "color": groupColor, "url": start, "auto": !explicit, "aside": asideMode}
+	// Y el perfil de Chrome (--profile, o el de la ventana con el foco): el servidor lo resuelve ahora y la sesión abre
+	// en ése aunque la persona cambie de ventana antes de que cargue.
+	var nt struct{ ID, Group, Reused, URL, Profile string }
+	body := map[string]any{"group": groupName, "color": groupColor, "url": start, "auto": !explicit, "aside": asideMode, "profile": profileFlag}
 	if err := call(http.MethodPost, "/api/tabs/claim", body, &nt); err != nil {
 		return "", err
 	}
-	tabID, groupName = nt.ID, nt.Group
+	tabID, groupName, profileKey = nt.ID, nt.Group, nt.Profile
 	if nt.Reused == "site" {
 		reuse := fmt.Sprintf("reutilizo la sesión %s, que ya estaba en %s (sin abrir otra pestaña)", nt.ID, nt.URL)
 		if note != "" {

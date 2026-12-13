@@ -1,17 +1,13 @@
 // LA CARGA DEL MUNDO, fuera de la vista (cortado de DemoView.vue con harness/cortar-bloque.mjs, 2026-11-28).
 // crearCarga(X): X es lo que la vista le presta —cada X.nombre se lee (y, si lleva set, se cambia) al usarlo—; devuelve lo que la vista usa de acá.
 import {generateBlueprint} from '../../engine/blueprint.js';
-import {entregaDe} from '../../engine/entrega.js';
-import {CELL,buildWorld,EYE} from '../../lib/world3d.js';
-import {ISLA3D,buildIsland} from '../../lib/island3d.js';
-import {createBarrios} from '../../lib/barrios3d.js';
+import {CELL,EYE} from '../../lib/world3d.js';
 import {paredesDeLaCiudad} from '../../engine/muros.js';
 import {paredesDeCasas} from '../../engine/casas-muros.js';
 import {createRecuadro} from '../../lib/recuadro3d.js';
-import {createCasas} from '../../lib/casas3d.js';
-import {createHouses} from '../../lib/vivienda3d.js';
 import {crearNiebla} from '../../lib/niebla3d.js';
-import {dibujarPlano,revisarContrato,revisarSuelo,revisarAndenes} from '../../lib/plano3d.js';
+import {armarCiudad,entregado} from './armado.js';
+import {revisarContrato,revisarSuelo,revisarAndenes} from '../../lib/plano3d.js';
 import * as THREE from 'three';
 import {createAnimals} from '../../lib/animals3d.js';
 import {etiquetar,filasDeCapas} from '../../lib/capas3d.js';
@@ -28,6 +24,7 @@ import {drawWorldStage} from '../../lib/drawPlan.js';
 import {makeCubo,moverCubo,ponerDiseno} from '../../lib/cubo3d.js';
 import {usuarioActual,accionMural} from '../../lib/pinturaGuardada.js';
 import {ALCANCE} from '../../engine/medidas.js';
+import {ciudadDe} from '../../engine/lugares.js';
 
 export function crearCarga(X){
 function load(ready=null){
@@ -38,7 +35,7 @@ if(X.world){X.scene.remove(X.world.group);X.world.dispose();X.barrios?.dispose()
  const want={seed:X.seed.value,team:X.team.value,parks:X.parks};X.plan=ready&&ready.seed===want.seed&&ready.team===want.team?ready:generateBlueprint(want);
  // (2026-11-21, Miguel: la ciudad se muestra como se vende, con las viviendas vacías —engine/entrega.js—: sólo el baño y
  // la cocina)
- if(!X.plan.entrega){const entero=X.plan.entero;X.plan=entregaDe(X.plan);if(entero)Object.defineProperty(X.plan,'entero',{value:entero,enumerable:false});/* (la entrega copia el plano: su `entero` —el del cascarón— sigue con él) */}
+ X.plan=entregado(X.plan);/* (views/demo/armado.js: la entrega copia el plano y su `entero` —el del cascarón— sigue con él) */
  X.balcones.clear();X.OCULTO_.hermLote=null;
  X.city=X.plan.map;lap('plano');let vs=7;const vr=()=>((vs=(vs*9301+49297)%233280)/233280);
  // (prueba: el plano con sólo sus lotes —renumerados: el 3D supone que el número de cada lote es su lugar en la lista—, y
@@ -47,32 +44,24 @@ if(X.world){X.scene.remove(X.world.group);X.world.dispose();X.barrios?.dispose()
  if(X.PRUEBA){X.plan={...X.plan,lots:X.PRUEBA_LOTES.map(id=>X.plan.lots.find(L=>L.id===id)).filter(Boolean).map((L,i)=>({...L,id:i}))};const ps=X.plan.lots.flatMap(L=>L.parts),M=2*CELL;
   const x0=Math.min(...ps.map(p=>p.x))-M,z0=Math.min(...ps.map(p=>p.y))-M,x1=Math.max(...ps.map(p=>p.x+p.w))+M,z1=Math.max(...ps.map(p=>p.y+p.h))+M;
   vacio=new Uint8Array(X.city.W*X.city.H);for(let y=0;y<X.city.H;y++)for(let x=0;x<X.city.W;x++){const cx=(x+.5)*CELL,cz=(y+.5)*CELL;if(cx<x0||cx>x1||cz<z0||cz>z1)vacio[y*X.city.W+x]=1;}}
- X.world=buildWorld(X.city,{plan:X.plan,vacio,downtown:X.downtown,nature:X.nature,furniture:X.furniture||X.office?{...(X.furniture||{}),...(X.office||{})}:null,arboles:!X.CIUDAD_LIMPIA,mobiliario:!X.plan.equipamiento});lap('ciudad');
- // (con el plano, faroles, bancas, cebras, árboles… los pone su contrato —plano3d.js—: ni la ciudad, ni la isla ni los barrios los ponen por su cuenta)
- ISLA3D.faroles=!X.plan.equipamiento;
- // La isla alrededor: playa, montañas y mar; los pueblos, casas, senderos, globo y parapente salen del plano (etapa 9).
- X.island=buildIsland(X.city,{plan:X.plan,buildings:X.buildings,plants:X.plants,nature:X.nature,furniture:X.furniture||X.office?{...(X.furniture||{}),...(X.office||{})}:null});X.world.group.add(X.island.group);lap('isla');
- // Los barrios residenciales de las manzanas de la montaña: edificios como los de la ciudad, con su parque alrededor.
- X.barrios=createBarrios(X.PRUEBA?{...X.plan,isla:{...X.plan.isla,barrios:[]}}:X.plan,{downtown:X.downtown,nature:X.nature,furniture:X.furniture||X.office?{...(X.furniture||{}),...(X.office||{})}:null,ocultar:X.island.rampaEn,mobiliario:!X.plan.equipamiento});X.world.group.add(X.barrios.group);lap('barrios');
+ // LAS PARTES DE LA CIUDAD (views/demo/armado.js): las que ya armó la entrada mientras se elegía —lib/precarga.js, con este mismo plano—, o
+ // armadas acá de un tirón: la calle, la isla, los barrios, los jardines y las casas del monte, y lo del plano (árboles, faroles…)
+ {const pre=X.PRUEBA?null:X.tomarArmado?.(X.plan);let P=pre;
+  if(!P){const g=armarCiudad(X.plan,{buildings:X.buildings,downtown:X.downtown,plants:X.plants,nature:X.nature,nature2:X.nature2,furniture:X.furniture,office:X.office,casa2:X.casa2,tienda:X.tienda},{limpia:X.CIUDAD_LIMPIA,prueba:X.PRUEBA,vacio});let r;while(!(r=g.next()).done)lap(r.value);P=r.value;}
+  else lap('armado en la entrada');X.tiempos.armadoEnLaEntrada=!!pre;
+  X.world=P.world;X.island=P.island;X.barrios=P.barrios;X.casas=P.casas;X.viviendas=P.viviendas;X.planoVista=P.planoVista;}
  // La gente de la isla rodea los edificios de los barrios (y los árboles y faroles de sus jardines).
  // Las casas de las manzanas de la montaña, con su jardín.
- // (los grafitis guardados en el plano —'fuga.grafitis', engine/grafiti.js—: cada uno, en su paño de muro)
+ // (los grafitis guardados —engine/grafiti.js—: cada uno, en su paño de muro)
  // (2026-11-21: vienen de la base —lib/pinturaGuardada.js—, conciliados con las paredes de este plano; llegan cuando llegan)
  // (el recuadro de la pared que se pinta —lib/recuadro3d.js; 2026-11-24, Miguel: «cuando paso por una pared, quiero ver un
  // recuadro donde podré hacer pixel art»—; una pared de adentro que da a otra zona del mismo departamento abierto no es pared)
  /* (las de los edificios, del plano ENTERO aunque la ciudad sea el cascarón —lib/capas3d.js planoCascaron `entero`—: las mismas que conoce el servidor de murales; en el cascarón, sólo las de afuera —adentro no hay nada—) */const todasLasParedes=[...(X.plan.entero?paredesDeLaCiudad(X.plan.entero).filter(w=>w.clase==='exterior'||X.plan.lots[w.lote]?.armado/* (y las de adentro del edificio armado: el de mi propiedad) */):paredesDeLaCiudad(X.plan)),...paredesDeCasas(X.plan)];/* (y las de las casas del monte —engine/casas-muros.js—) */X.paredesCasa=new Map(todasLasParedes.filter(w=>w.casa!=null).map(w=>[w.numero,w]));X.paredes=todasLasParedes;X.paredFija=X.paredBajo=null;X.cajasLotes=X.plan.lots.flatMap(L=>L.levels?.length?(L.parts||[]).map(p=>({id:L.id,x0:p.x,x1:p.x+p.w,z0:p.y,z1:p.y+p.h,y1:L.floors*3+(X.world.lots.get(L.id)?.raise||0)+.6})):[]);X.recuadro?.dispose();X.recuadro=createRecuadro(todasLasParedes,{abierta:w=>{if(w.clase!=='interior')return false;const L=X.plan.lots[w.lote],lv=L?.levels?.[w.nivel],q=lv?.rooms.find(r=>r.id===w.cuarto);if(!q||q.unit==null)return false;
   const x=w.c.x-w.n[0]*.3,z=w.c.z-w.n[1]*.3;return lv.rooms.some(r=>r!==q&&r.unit===q.unit&&r.abierto&&q.abierto&&x>r.x&&x<r.x+r.w&&z>r.y&&z<r.y+r.h);}});X.world.group.add(X.recuadro.group);X.pared.value=null;/* (la proyección de la cuadrícula: se viste lo que ya hay; lo que se arme después, al pintar) */requestAnimationFrame(()=>X.recuadro?.vestir(X.scene));
  X.grafitis?.dispose();X.grafitis=null;X.seleccion=[];X.seleccionN.value=0;X.adentroSel.value=false;X.cargarPintura();
- X.casas=createCasas(X.PRUEBA?{...X.plan,isla:{...X.plan.isla,casas:[]}}:X.plan,{nature:X.nature,nature2:X.nature2,rampaEn:X.island.rampaEn});X.world.group.add(X.casas.group);X.world.piezas?.agregar(X.casas.piezas,X.casas.refrescarPiezas);/* (el jardín de cada casa —cerca, buzón, caminito, lo plantado en su lote—, al catálogo, con su casa) */lap('casas');
- // Las casas armadas (vivienda3d.js): se entra, se sube y se ve por las ventanas.
- X.viviendas=createHouses((X.PRUEBA?[]:X.plan.isla?.casas||[]).filter(c=>c.spec).map(X.itemDeCasa),{kit:X.kitCasas()});X.world.group.add(X.viviendas.group);X.world.piezas?.agregar(X.viviendas.piezas,X.viviendas.refrescarPiezas);/* (las casas, al catálogo —lib/piezas3d.js—) */lap('viviendas');
- // (lo que queda entero detrás de la niebla no se dibuja: las casas del monte, por baldosas —niebla3d.js—)
- X.niebla=crearNiebla([X.viviendas.group]);// (el plano se suma al dibujarlo, más abajo)
- // La vegetación y el equipamiento del plano, por el contrato del 2D con el 3D (src/engine/contrato3d.js): cada cosa en
- // su lugar, con su giro y su medida, sobre el suelo del 3D. window.__contrato.revisar() compara lo dibujado con el plano.
- // (el suelo: el piso que hay justo encima del terreno —adentro de una casa del monte, su planta baja; afuera, el terreno—)
- const sueloPlano=(x,z)=>{const g=groundHere(x,z,0);return groundHere(x,z,g+1);};
- X.planoVista=dibujarPlano(X.plan,{kits:{nature2:X.nature2,plants:X.plants},suelo:sueloPlano});X.world.group.add(X.planoVista.group);X.world.piezas?.agregar(X.planoVista.piezas,X.planoVista.refrescarPiezas);/* (cada farol, semáforo y banca del plano, una fila del catálogo —2026-11-28—) */lap('plano 3d');X.niebla=crearNiebla([X.viviendas.group,X.planoVista.group]);
+ // (lo que queda entero detrás de la niebla no se dibuja: las casas del monte y lo del plano, por baldosas —niebla3d.js—; window.__contrato.revisar()
+ // compara lo dibujado con el plano —src/engine/contrato3d.js—)
+ X.niebla=crearNiebla([X.viviendas.group,X.planoVista.group]);
  {const pv=X.planoVista;window.__contrato={esperado:pv.esperado,registro:pv.registro,choques:pv.choques,collide:pv.collide,revisar:()=>revisarContrato(pv.esperado,pv.registro),
   // suelo(n): n puntos al azar (fijo) por zona caminable —calles del monte, playa, monte natural, veredas de la ciudad—
   suelo:(n=300)=>{let q=7;const rnd=()=>(q=(q*16807)%2147483647)/2147483647,cs=X.plan.isla.cells,pts=[],W=X.world.size;
@@ -102,7 +91,7 @@ makeAvatar();lap('muñeco');
  const conPlano=(X.plan.isla?.casas||[]).map((c,i)=>c.spec?i:-1).filter(i=>i>=0);
  X.acciones=createAcciones({plan:X.plan,world:X.world,player:X.player,avatar:()=>X.avatar,viviendas:()=>X.viviendas,alVentana:(k,abierta)=>X.anotar('ventanas',k,abierta)});X.accionTexto.value='';
  // (lo que quedó abierto la última vez en esta ciudad: las ventanas, por su clave; las puertas, por su lugar)
- X.estado=cargarEstado(X.seed.value,X.team.value);X.armarSalones();X.INMO_?.armar();X.armarCalcasCiudad();
+ lap('acciones');X.estado=cargarEstado(X.seed.value,X.team.value);X.armarSalones();X.INMO_?.armar();X.armarCalcasCiudad();lap('salones');
  // (lo que se ve por las aberturas lo decide el motor —engine/portales.js—: la cámara y lo abierto, del estado del mundo)
  // (2026-11-22, Miguel: «sí, las casas»: con las aberturas de las casas del monte —engine/portales.js aberturasDeCasas—; lo que
  // da para ellas lo aplica vistaCasas: sus vidrios marcados y, de cada casa, sólo los cuartos que se ven —la casa donde está la
@@ -120,18 +109,21 @@ makeAvatar();lap('muñeco');
  // de adentro sin armar)
  // (?portales=1: las aberturas marcadas desde el arranque)
  if(X.route.query.portales!=null){X.world.portales?.(true);X.barrios.portales?.(true);X.verPortales=true;}
- if(!X.PRUEBA){const R=cerradurasDe(X.plan);trancar(R,conPlano);X.cerradoAlPasear=adentroCerrado(X.plan,R);X.world.setCerrados?.(X.cerradoAlPasear);}
+ lap('estado');if(!X.PRUEBA){const R=cerradurasDe(X.plan);trancar(R,conPlano);X.cerradoAlPasear=adentroCerrado(X.plan,R);X.world.setCerrados?.(X.cerradoAlPasear);}lap('cerraduras');
  // (compilar los shaders ya, en paralelo, en vez de a la primera vez que cada cosa aparece en cámara: eso eran los tirones
  // al girar o al entrar a un edificio)
  // (2026-11-22, Miguel: «al entrar al 3D sigo teniendo un flash de cambio de color»: el color plano se ponía recién en
  // el bucle, después de compilar con los materiales de color, y los primeros cuadros salían con color. Ahora se pone acá,
  // antes de compilar: lo que se compila y lo primero que se ve ya es de color plano)
- X.colorPlano||(X.colorPlano=createColorPlano());X.colorPlano.aplicar(X.world.group);
- X.renderer.compileAsync?.(X.scene,X.camera).catch(()=>{});
+ X.colorPlano||(X.colorPlano=createColorPlano());X.colorPlano.aplicar(X.world.group);lap('color');
+ X.renderer.compileAsync?.(X.scene,X.camera).catch(()=>{});lap('compilar');
  // (en la ciudad sola se aparece donde dice el plano —engine/aparecer.js—: el sitio del andén con menos gente. Todavía no
  // hay gente de verdad, así que es el más cercano al centro; cuando la haya, se le pasa acá)
  if(!X.PRUEBA){const a=aparecerEn(X.plan,[],{sitios:sitiosDe(X.plan)});if(a.ok)X.world.spawn={...X.world.spawn,x:a.x,z:a.z};}
- Object.assign(X.player,{x:X.world.spawn.x,z:X.world.spawn.z,feet:X.world.groundAt(X.world.spawn.x,X.world.spawn.z),vy:0});
+ // (EL LUGAR DE LA DIRECCIÓN —?x=&y=&z=&r=, router.js—: se aparece ahí, sin la regla del andén. z, los pies —si no, el suelo—; r, el rumbo)
+ const Q=X.route.query,qx=parseFloat(Q.x),qy=parseFloat(Q.y),qz=parseFloat(Q.z),qr=parseFloat(Q.r);let pies=null;
+ if(!X.PRUEBA&&Number.isFinite(qx)&&Number.isFinite(qy)){X.world.spawn={...X.world.spawn,x:qx,z:qy,...(Number.isFinite(qr)?{yaw:qr*Math.PI/180}:{})};if(Number.isFinite(qz))pies=qz;}
+ Object.assign(X.player,{x:X.world.spawn.x,z:X.world.spawn.z,feet:pies??X.world.groundAt(X.world.spawn.x,X.world.spawn.z),vy:0});
  // (?pintables=1: sobre las fachadas cercanas, blanco lo que se pinta y gris lo que no —lib/grafitis3d.js—)
  X.mapaPint?.dispose();X.mapaPint=null;if(X.route.query.pintables!=null){X.mapaPint=createMapaPintable(X.plan,{x:X.player.x,z:X.player.z,radio:+X.route.query.pintables>1?+X.route.query.pintables:90});X.world.group.add(X.mapaPint.group);}
  if(X.PRUEBA){const L=X.plan.lots[0],d=L?.levels?.[0]?.doors?.find(d=>d.street);
@@ -142,9 +134,22 @@ makeAvatar();lap('muñeco');
  X.world.setNight(X.night.value);X.island.setNight(X.night.value);X.barrios.setNight(X.night.value);X.viviendas.setNight(X.night.value);X.lightClock=0;
  // El minimapa: el mundo entero del plano (la isla, el monte con sus carreteras y casas, y la ciudad), el mismo de
  // /generador en la etapa de lotes. mapOff es la esquina de la isla, en casillas (queda negativa: la ciudad no es el origen).
- X.baseMap=document.createElement('canvas');const o=drawWorldStage(X.baseMap,X.plan,{cell:X.MAP_CELL,stage:3,fronts:false});X.mapOff={x:o.x0,y:o.y0};
- X.router.replace({query:{...X.route.query,jugadores:X.team.value,ciudad:X.seed.value}});
+ lap('aparecer');
+ // (2026-12-12: el minimapa, DESPUÉS de mostrar la ciudad —eran ~200 ms de la carga—: dron.js no lo dibuja hasta que esté; si la ciudad
+ //  cambió mientras tanto, no se pone)
+ X.baseMap=null;{const plan=X.plan;setTimeout(()=>{if(X.plan!==plan)return;const c=document.createElement('canvas'),o=drawWorldStage(c,plan,{cell:X.MAP_CELL,stage:3,fronts:false});X.mapOff={x:o.x0,y:o.y0};X.baseMap=c;},0);}
+ lap('minimapa');X.router.replace({query:consulta({jugadores:X.team.value,ciudad:X.seed.value})});
 }
+// (la consulta de la dirección con lo de q: en /colombia/bogota, la semilla y el tamaño sólo si no son los de la ciudad —router.js—)
+function consulta(q){const o={...X.route.query,...q},L=X.route.params.lugar&&ciudadDe(X.route.params.lugar);
+ if(L){if(+o.ciudad===L.semilla)delete o.ciudad;if(+o.jugadores===L.tamano)delete o.jugadores;}return o;}
+// EL LUGAR DEL PERSONAJE EN LA DIRECCIÓN (cada segundo, desde DemoView): x, y —el plano—, z —los pies— y r —el rumbo—. Sólo caminando: en
+// el dron se queda el último —en la obra y en el taller el personaje no se mueve—; y sólo si cambió (medio metro o 5°): replace, sin llenar el historial.
+let ultimoLugar='';
+function escribirLugar(){if(!X.world||X.PRUEBA||X.drone?.value)return;const p=X.player,r=((X.euler.y*180/Math.PI)%360+360)%360;
+ const v={x:+p.x.toFixed(1),y:+p.z.toFixed(1),z:+p.feet.toFixed(1),r:Math.round(r)},Q=X.route.query;
+ if(Q.x!=null&&Math.hypot(v.x-Q.x,v.y-Q.y)<.5&&Math.abs(v.z-Q.z)<.3&&Math.abs(((v.r-Q.r+540)%360)-180)<5)return;
+ const k=JSON.stringify(v);if(k===ultimoLugar)return;ultimoLugar=k;X.router.replace({query:consulta(Object.fromEntries(Object.entries(v).map(([a,b])=>[a,String(b)])))});}
 // Las puertas de las viviendas: la altura de cada una (el piso del apartamento o el de la casa) y las trancadas, que
 // frenan al jugador a esa altura y cuyas hojas no se abren solas. Sólo abre el dueño.
 function trancar(R,conPlano){X.cerraduras=R;
@@ -234,4 +239,4 @@ function caminar(mx,mz){
  const x=X.player.x,z=X.player.z;if(!hit(x+mx,z))X.player.x+=mx;if(!hit(X.player.x,z+mz))X.player.z+=mz;
  if(!ayudaEsquinas||(X.player.x-x)**2+(X.player.z-z)**2>.09*(mx*mx+mz*mz))return;
  for(const a of [.26,.52,.79,1.05,1.31])for(const sg of [1,-1]){const c=Math.cos(a),sn=Math.sin(a)*sg,k=Math.max(.5,c),rx=(mx*c-mz*sn)*k,rz=(mx*sn+mz*c)*k;if(!hit(x+rx,z+rz)){X.player.x=x+rx;X.player.z=z+rz;return;}}}
- return {ponerDuenos,fps,puertaParaE,casaParaE,caminar,enPared,groundHere,alternarPuerta,load,puertasCerca,otherCity,setTeam,get ayudaEsquinas(){return ayudaEsquinas;},set ayudaEsquinas(v){ayudaEsquinas=v;}};}
+ return {escribirLugar,ponerDuenos,fps,puertaParaE,casaParaE,caminar,enPared,groundHere,alternarPuerta,load,puertasCerca,otherCity,setTeam,get ayudaEsquinas(){return ayudaEsquinas;},set ayudaEsquinas(v){ayudaEsquinas=v;}};}

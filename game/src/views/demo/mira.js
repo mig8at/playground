@@ -5,7 +5,7 @@ import * as THREE from 'three';
 import {carroDe} from '../../engine/concesionario.js';
 import {createHouses} from '../../lib/vivienda3d.js';
 import {paredesTapadas} from '../../engine/muros.js';
-import {propiedadDePared,claseDePropiedad,razonParaNoTomar,razonDeLimite} from '../../engine/duenos.js';
+import {propiedadDePared,razonParaNoTomar,razonDeLimite} from '../../engine/duenos.js';
 import {accionMural} from '../../lib/pinturaGuardada.js';
 import {propiedadesDe} from '../../engine/propiedades.js';
 import {dinero,razonParaNoComprar} from '../../engine/moneda.js';

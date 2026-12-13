@@ -53,18 +53,11 @@ export function escribirPieles(datos,clave,paredes,grillaDe){const dir=path.join
  const indice={ciudad:clave,creado:new Date().toISOString(),px:GRAFITI.px,pieles,bytes,pixeles};writeFileSync(path.join(dir,'indice.json'),JSON.stringify(indice));return indice;}
 
 // SERVIRLAS (lo que haría S3 + una CDN): /pieles/<ciudad>/<archivo>.png con caché de un año —su nombre cambia con su versión—; indice.json, sin caché.
-// (las baldosas que manda el editor: sólo WebP de verdad —RIFF…WEBP—, con su clave f-i-j)
-const webpsDe=o=>o&&typeof o==='object'?Object.fromEntries(Object.entries(o).filter(([k])=>/^\d+-\d+-\d+$/.test(k)).map(([k,b])=>[k,Buffer.from(String(b),'base64')]).filter(([,b])=>b.length>12&&b.subarray(0,4).toString()==='RIFF'&&b.subarray(8,12).toString()==='WEBP')):null;
 export function crearPieles({datos,vivas=null}){const raiz=path.resolve(datos,PIELES.carpeta);/* (vivas: crearBaldosasVivas —el índice de baldosas al día sale de su memoria; y, si escribe, POST AVISOS.ruta pinta un rectángulo de una pieza—) */
  return async(req,res,next)=>{const u=new URL(req.url,'http://x');
-  if(u.pathname==='/api/baldosas/libre'&&vivas?.pintarLibre){if(req.method!=='POST'){res.statusCode=405;res.end();return;}let t='';for await(const d of req){t+=d;if(t.length>AVISOS.cuerpo){res.statusCode=413;res.end('muy grande');return;}}
-   try{const o=JSON.parse(t);await vivas.preparar(carpetaCiudad(String(o.ciudad)));const r=vivas.pintarLibre(String(o.ciudad),{usuario:String(o.usuario||''),token:o.token,diseno:o.diseno|0,pieza:String(o.pieza),x:o.x|0,y:o.y|0,w:o.w|0,h:o.h|0,rgba:Buffer.from(String(o.rgba||''),'base64'),codificadas:webpsDe(o.baldosas)});
-    res.statusCode=r.ok?200:403;res.setHeader('Content-Type','application/json');res.end(JSON.stringify(r));}catch(e){res.statusCode=400;res.end(String(e?.message||e));}return;}
   if(u.pathname===AVISOS.ruta&&vivas?.escribe){if(req.method!=='POST'){res.statusCode=405;res.end();return;}let t='';for await(const d of req){t+=d;if(t.length>AVISOS.cuerpo){res.statusCode=413;res.end('muy grande');return;}}
-   try{const o=JSON.parse(t),rgba=Buffer.from(String(o.rgba||''),'base64'),codificadas=webpsDe(o.baldosas),r=vivas.pintar(String(o.ciudad),String(o.pieza),{x:o.x|0,y:o.y|0,w:o.w|0,h:o.h|0,rgba,codificadas});/* (las baldosas del editor: sólo WebP de verdad —RIFF…WEBP—) */res.setHeader('Content-Type','application/json');res.end(JSON.stringify(r));}
+   try{const o=JSON.parse(t),rgba=Buffer.from(String(o.rgba||''),'base64'),r=vivas.pintar(String(o.ciudad),String(o.pieza),{x:o.x|0,y:o.y|0,w:o.w|0,h:o.h|0,rgba});res.setHeader('Content-Type','application/json');res.end(JSON.stringify(r));}
    catch(e){res.statusCode=400;res.end(String(e?.message||e));}return;}
-  if(u.pathname===AVISOS.ruta.replace(/pintar$/,'original')&&vivas){/* (lo pintado es público: también para el lienzo libre del juego) *//* (el original sin pérdida de una pieza, para el editor: comprimido, como está en el disco —cols y rows en u32 y sus RGBA—) */const C=await vivas.preparar(carpetaCiudad(String(u.searchParams.get('ciudad')||''))),id=String(u.searchParams.get('pieza')||''),f=C&&/^[\w-]+$/.test(id)?path.join(C.dir,BALDOSAS.carpeta,'maestros',id+'.rgba.z'):null;
-   let b=null;try{b=f&&readFileSync(f);}catch{}if(!b&&f&&C.I.piezas?.[id]){const e=C.I.piezas[id],h=Buffer.alloc(8);h.writeUInt32LE(e.cols,0);h.writeUInt32LE(e.rows,4);b=deflateSync(Buffer.concat([h,Buffer.alloc(e.cols*e.rows*4)]),{level:1});}/* (nunca pintada: vacía) */if(!b){res.statusCode=404;res.end('no hay ese original');return;}/* (sin existsSync: más abajo, en esta misma función, hay otro con ese nombre) */res.writeHead(200,{'Content-Type':'application/octet-stream','Content-Length':b.length,'Cache-Control':'no-store'});res.end(b);return;}
   if(!u.pathname.startsWith('/'+PIELES.carpeta+'/'))return next();
   const {createReadStream,existsSync,statSync}=await import('node:fs');let f;try{f=path.resolve(raiz,'.'+decodeURIComponent(u.pathname.slice(PIELES.carpeta.length+1)));}catch{res.statusCode=400;res.end();return;}
   if(vivas&&f.endsWith(path.sep+'baldosas.json')){let C=null;try{C=await vivas.preparar(path.basename(path.dirname(f)));}catch(e){res.statusCode=500;res.end('las baldosas: '+String(e?.message||e));return;}if(C){mandar(req,res,200,JSON.stringify(C.I),{'Content-Type':'application/json','Cache-Control':'no-cache','Access-Control-Allow-Origin':'*'});return;}}/* (comprimido: servidor/comprimir.mjs) */
@@ -146,7 +139,7 @@ export async function escribirBaldosasColor(datos,clave,piezas,{px=GRAFITI.px,co
 //  · pintar(ciudad, pieza, {x, y, w, h, rgba}): pega el rectángulo —en píxeles ×1 de la pieza, desde arriba a la izquierda— en su original sin
 //    pérdida (el maestro, guardado por escribirBaldosasColor con maestros) y rehace SÓLO las baldosas que toca en cada nivel. Una pieza en
 //    PNG de paleta sigue igual —sus niveles con el color que más se repite—; una en WebP sale, mientras tanto, en PNG a todo color —el
-//    servidor no tiene codificador WebP: lo mandaría el editor ya codificado—: su versión lleva entonces «.png» (v.png), y el juego lo lee.
+//    servidor no tiene codificador WebP—: su versión lleva entonces «.png» (v.png), y el juego lo lee.
 //  · escribe: sólo entonces existe POST AVISOS.ruta, que pinta —un prototipo sin cuentas: lo prende quien mide, con MYCITY_BALDOSAS_PRUEBA=1—.
 export const AVISOS={registro:20000,porMensaje:2000,ruta:'/api/baldosas/pintar',cuerpo:8*1024*1024,celda:64,cerca:200,porCelda:2000,gracia:10*60*1000,barrerCada:60*1000,guardarCada:2000};
 // LO VIEJO DEL DISCO (2026-12-08, Miguel: «borra las baldosas viejas del disco»): cada baldosa es inmutable —su versión va en el nombre— y
@@ -197,39 +190,18 @@ export function crearBaldosasVivas({datos,escribe=false,piezasDe=null,pintura=nu
  // (los cambios desde una marca: {m, c: [[clave, versión]…]} —sin nada nuevo, null—, o {m, todo: true} si son demasiados o el registro ya no llega)
  function cambios(carpeta,desde){const C=ciudad(carpeta);if(!C||desde==null||desde>=C.I.marca)return null;const R=C.registro;if(!R.length||R[0][0]>desde+1||C.I.marca-desde>AVISOS.porMensaje)return {m:C.I.marca,todo:true};
   let a=0,b=R.length;while(a<b){const h=(a+b)>>1;if(R[h][0]<=desde)a=h+1;else b=h;}const ult=new Map();for(let k=a;k<R.length;k++)ult.set(R[k][1],R[k][2]);/* (de una misma baldosa, la última) */return {m:C.I.marca,c:[...ult]};}
- // (codificadas: {"f-i-j": Buffer} —las baldosas que el editor ya codificó en WebP (engine/baldosas-calculo.js: las mismas que saca el
- // servidor del mismo original)—; para una pieza en WebP se guardan tal cual, con su versión. La que falte sale, como antes, en PNG a todo
- // color (versión «v.png»). En una pieza de paleta no se usan: el PNG de paleta es sin pérdida y más chico)
  // (un cambio de baldosa: sube la marca, al registro y a la celda de su pieza)
  function anotar(C,id,k,v,out){const m=++C.I.marca;C.registro.push([m,k,v]);out.push([k,v]);const ck=celdaPieza(C,id);if(ck){const L=C.celdas.get(ck)||C.celdas.set(ck,{r:[],recortada:0}).get(ck);L.r.push([m,k,v]);if(L.r.length>AVISOS.porCelda){const q=L.r.splice(0,L.r.length-AVISOS.porCelda);L.recortada=q.at(-1)[0];}}}
- // EL LIENZO LIBRE (2026-12-08, Miguel: «sí, el lienzo libre» —components/EditorMural.vue con color libre; lib/editorBaldosas.js—): un
- // rectángulo de una pieza, de quien tiene reservadas las paredes de su diseño (servidor/pintura.mjs reservaDe: su cuenta, su diseño, su
- // reserva). Se pega SÓLO dentro de esas paredes —la unión de sus máscaras—: lo demás del rectángulo no cuenta. Lo pintado así es público ya.
- function pintarLibre(clave,{usuario,token,diseno,pieza,x,y,w,h,rgba,codificadas}){const C=ciudades.get(carpetaCiudad(clave));if(!C?.porPared||!pintura)throw Error('esa ciudad no tiene baldosas');
-  const r=pintura().reservaDe({ciudad:clave,usuario,token,diseno});if(!r.ok)return {ok:false,razon:r.razon};const mias=new Set(r.paredes),mascara=new Uint8Array(w*h);let hay=0;
-  for(const pa of C.porPared.values()){if(pa.pieza!==pieza||!mias.has(String(pa.numero)))continue;
-   for(let f=0;f<pa.rows;f++){const yy=pa.f0+f-y;if(yy<0||yy>=h)continue;for(let c=0;c<pa.cols;c++){const xx=pa.c0+c-x;if(xx<0||xx>=w||!pa.mascara[f*pa.cols+c])continue;mascara[yy*w+xx]=1;hay++;}}}
-  if(!hay)return {ok:false,razon:'Esa parte no es de tus paredes.'};const res=pintar(clave,pieza,{x,y,w,h,rgba,mascara,codificadas});
-  // (y lo libre de cada pared tocada, a la base —lo que vale si la pieza se rehace: otra base del plano, o sin índice—; vacía, se saca)
-  const M=maestroDe(path.join(C.dir,BALDOSAS.carpeta),pieza,C.I.piezas[pieza]);let paredes=0;
-  for(const pa of C.porPared.values()){if(pa.pieza!==pieza||!mias.has(String(pa.numero)))continue;if(pa.c0>=x+w||pa.c0+pa.cols<=x||pa.f0>=y+h||pa.f0+pa.rows<=y)continue;
-   const o=new Uint8Array(pa.cols*pa.rows*4);let algo=false;for(let f=0;f<pa.rows;f++)for(let c=0;c<pa.cols;c++){if(!pa.mascara[f*pa.cols+c])continue;const m=((pa.f0+f)*M.cols+pa.c0+c)*4;if(!M.rgba[m+3])continue;o.set(M.rgba.subarray(m,m+4),(f*pa.cols+c)*4);algo=true;}
-   pintura().ponerLibre(clave,String(pa.numero),algo?{h:pa.h,cols:pa.cols,rows:pa.rows,rgba:o}:null);paredes++;}
-  return {ok:true,...res,paredes};}
- function pintar(clave,id,{x,y,w,h,rgba,mascara=null,codificadas=null}){/* (mascara: w × h, sólo se pega donde es 1 —una pared dentro de su fachada no pisa a la de al lado—) */const carpeta=carpetaCiudad(clave),C=ciudad(carpeta);if(!C)throw Error('esa ciudad no tiene baldosas');const e=C.I.piezas[id];if(!e)throw Error('no hay esa pieza');
+ function pintar(clave,id,{x,y,w,h,rgba,mascara=null}){/* (mascara: w × h, sólo se pega donde es 1 —una pared dentro de su fachada no pisa a la de al lado—) */const carpeta=carpetaCiudad(clave),C=ciudad(carpeta);if(!C)throw Error('esa ciudad no tiene baldosas');const e=C.I.piezas[id];if(!e)throw Error('no hay esa pieza');
   const M=maestroDe(path.join(C.dir,BALDOSAS.carpeta),id,e);if(!M)throw Error('esa pieza no tiene original');if(!(w>0&&h>0)||rgba.length!==w*h*4)throw Error('el rectángulo no cuadra');
   const r=pegar(M,{x,y,w,h,rgba,mascara});if(!r)throw Error('el rectángulo cae fuera de la pieza');
   const dir=path.join(C.dir,BALDOSAS.carpeta);guardarMaestro(dir,id,M);
-  const B=BALDOSAS.lado,out=[],formato={editor:0,png:0,vacias:0};
-  // (una pieza de paleta que recibe baldosas del editor —el lienzo libre— pasa a WebP: sus baldosas de siempre siguen siendo los mismos
-  // archivos, pero su versión dice ahora «.png»; avisadas, el juego las pide por el mismo nombre)
-  if(codificadas&&Object.keys(codificadas).length&&e.ext==='png'){e.ext='webp';formato.aWebp=true;for(const f of C.I.niveles){const ni=Math.ceil(Math.ceil(M.cols/f)/B);e.b[f]=String(e.b[f]||'').split(',').map((v,idx)=>{if(!v||v.includes('.'))return v;const v2=v+'.png';anotar(C,id,`${id}-${f}-${idx%ni}-${Math.floor(idx/ni)}`,v2,out);return v2;}).join(',');}}
+  const B=BALDOSAS.lado,out=[],formato={png:0,vacias:0};
   const moda=e.ext==='png';
   for(const {f,i,j} of tocadas(M,r.x0,r.y0,r.x1,r.y1,C.I.niveles,B)){const vs=String(e.b[f]||'').split(','),ni=Math.ceil(Math.ceil(M.cols/f)/B),nj=Math.ceil(Math.ceil(M.rows/f)/B);while(vs.length<ni*nj)vs.push('');
     const T=baldosaDe(M,f,i,j,moda,B);let hay=false;for(let k=3;k<T.rgba.length;k+=4)if(T.rgba[k]){hay=true;break;}
-    let v='';if(hay){const del=!moda&&codificadas?.[`${f}-${i}-${j}`];let buf;
-     if(del){buf=del;formato.editor++;}else{const pal=moda?paletaDe(T.rgba):null;buf=pal?pngPaleta(T.tc,T.tr,pal.d,pal.paleta):pngRGBA(T.tc,T.tr,T.rgba);formato.png++;}
-     const h8=createHash('sha1').update(buf).digest('hex').slice(0,8);v=del?h8+'.webp':moda?h8:h8+'.png';/* (la del editor dice «.webp»: quien cargó el índice antes de que la pieza pasara a WebP la pide igual por su nombre) *//* (otro formato que el de su pieza: lo dice la versión) */writeFileSync(path.join(dir,nombre(C,e,id,f,i,j,v)),buf);}
+    let v='';if(hay){const pal=moda?paletaDe(T.rgba):null,buf=pal?pngPaleta(T.tc,T.tr,pal.d,pal.paleta):pngRGBA(T.tc,T.tr,T.rgba);formato.png++;
+     const h8=createHash('sha1').update(buf).digest('hex').slice(0,8);v=moda?h8:h8+'.png';/* (otro formato que el de su pieza: lo dice la versión) */writeFileSync(path.join(dir,nombre(C,e,id,f,i,j,v)),buf);}
     else formato.vacias++;
     const idx=j*ni+i;if(vs[idx]!==v){if(vs[idx])C.retirar.push([Date.now(),id,f,idx,vs[idx],nombre(C,e,id,f,i,j,vs[idx])]);vs[idx]=v;anotar(C,id,`${id}-${f}-${i}-${j}`,v,out);}
     e.b[f]=vs.join(',');}
@@ -254,15 +226,13 @@ export function crearBaldosasVivas({datos,escribe=false,piezasDe=null,pintura=nu
  // (una pared guardada → sus RGBA y su máscara, en el tamaño de su parte; borrada u otra huella: todo transparente)
  const rgbaDe=(parte,r)=>{const n=parte.cols*parte.rows,o=new Uint8Array(n*4);if(!r||r.h!==parte.h||r.cols!==parte.cols||r.rows!==parte.rows)return o;const g=deTexto(r.t,r.cols,r.rows);if(!g)return o;
   const pal=paletaDeTexto(r.t);/* (la paleta de esa pared) */for(let k=0;k<n;k++){const c=pal[g.d[k]];if(!g.d[k]||!c)continue;o[k*4]=parseInt(c.slice(1,3),16);o[k*4+1]=parseInt(c.slice(3,5),16);o[k*4+2]=parseInt(c.slice(5,7),16);o[k*4+3]=255;}return o;};
- // (lo que vale en una pared: lo libre si lo tiene —con su huella y su tamaño—, si no lo de paleta. servidor/pintura.mjs «lo libre, por pared»)
- const fuente=(pa,r,l)=>l&&l.h===pa.h&&l.cols===pa.cols&&l.rows===pa.rows&&l.rgba.length===pa.cols*pa.rows*4?l.rgba:rgbaDe(pa,r);
  async function preparar(carpeta){let C=ciudad(carpeta);if(!piezasDe)return C;if(preparando.has(carpeta))return preparando.get(carpeta);
   const clave=carpeta.replace('-','|'),pr=(async()=>{const Z=await piezasDe(clave);if(!Z)return C;
    if(C&&(C.I.base==null||C.I.base===Z.version)&&(C.I.px??.05)===GRAFITI.px){/* (de otra densidad —el píxel de 5 cm—: se rehace) */C.porPared??=Z.porPared;if(!C.huerfanas)barrerHuerfanas(C);return C;}/* (sin base: lo dejó una medición) */
-   const guardadas=pintura?.()?.leer(clave)?.paredes||{},libres=pintura?.()?.libres?.(clave)||{},t=performance.now();
+   const guardadas=pintura?.()?.leer(clave)?.paredes||{},t=performance.now();
    // (2026-12-10, con el píxel de 1 cm: sólo la pieza que tiene algo pintado lleva su imagen —todas juntas, vacías, eran unos 3 GB—; la vacía
    // va al índice sin baldosas ni original, y su original nace al pintarla —maestroDe—)
-   const piezas=Z.piezas.map(P=>{let rgba=null;for(const pa of P.partes){const g=guardadas[pa.numero],l=libres[pa.numero];if(!g&&!l)continue;const o=fuente(pa,g,l);
+   const piezas=Z.piezas.map(P=>{let rgba=null;for(const pa of P.partes){const g=guardadas[pa.numero];if(!g)continue;const o=rgbaDe(pa,g);
      for(let f=0;f<pa.rows;f++)for(let c=0;c<pa.cols;c++){const l=f*pa.cols+c;if(o[l*4+3]){rgba??=new Uint8Array(P.cols*P.rows*4);rgba.set(o.subarray(l*4,l*4+4),((pa.f0+f)*P.cols+pa.c0+c)*4);}}}
     return {id:P.id,lote:P.lote,cols:P.cols,rows:P.rows,rgba,muro:P.muro,u0:P.u0,vb:P.vb};});
    const I=await escribirBaldosasColor(datos,clave,piezas,{maestros:true,codificar:async()=>{throw Error('lo pintado en el juego no pasa de 255 colores');}});
@@ -271,9 +241,9 @@ export function crearBaldosasVivas({datos,escribe=false,piezasDe=null,pintura=nu
   preparando.set(carpeta,pr);return pr;}
  function alPintar(clave,numeros){const C=ciudades.get(carpetaCiudad(clave));if(!C?.porPared||!pintura)return [];const B=pintura(),out=[];
   const r=B.paredes(clave,numeros.filter(n=>C.porPared.has(String(n))))?.paredes||{};
-  for(const n of numeros){const pa=C.porPared.get(String(n));if(!pa)continue;const o=fuente(pa,r[n],B.libreDe?.(clave,n));
+  for(const n of numeros){const pa=C.porPared.get(String(n));if(!pa)continue;const o=rgbaDe(pa,r[n]);
    try{out.push(...pintar(clave,pa.pieza,{x:pa.c0,y:pa.f0,w:pa.cols,h:pa.rows,rgba:o,mascara:pa.mascara}).c);}catch(e){out.push(['error',String(e?.message||e)]);}}
   return out;}
  // (para medir: lo del disco de una ciudad)
  const estado=carpeta=>{const C=ciudades.get(carpeta);return C?{marca:C.I.marca,desde:C.desde,retirar:C.retirar.length,borradas:C.borradas,bytesBorrados:C.bytesBorrados,huerfanas:C.huerfanas||null}:null;};
- return {escribe,ciudad,preparar,alPintar,cambios,cambiosCerca,pintar,pintarLibre,barrer:carpeta=>{const C=ciudades.get(carpeta);return C?barrer(C):0;},estado,cerrar(){clearInterval(reloj);for(const C of ciudades.values())if(C.guardando){clearTimeout(C.guardando);C.guardando=null;escribirIndice(C);}},marca:carpeta=>ciudad(carpeta)?.I.marca??null};}
+ return {escribe,ciudad,preparar,alPintar,cambios,cambiosCerca,pintar,barrer:carpeta=>{const C=ciudades.get(carpeta);return C?barrer(C):0;},estado,cerrar(){clearInterval(reloj);for(const C of ciudades.values())if(C.guardando){clearTimeout(C.guardando);C.guardando=null;escribirIndice(C);}},marca:carpeta=>ciudad(carpeta)?.I.marca??null};}

@@ -1,6 +1,6 @@
 // EL MODO EDIFICIO, EL ESTUDIO Y LA CASA DE MUÑECAS, fuera de la vista (cortado de DemoView.vue con harness/cortar-bloque.mjs, 2026-11-28).
 // crearEstudio(X): X es lo que la vista le presta —cada X.nombre se lee (y, si lleva set, se cambia) al usarlo—; devuelve lo que la vista usa de acá.
-import {entregaCasa} from '../../engine/entrega.js';
+import {specDeCasa} from '../../engine/entrega.js';
 import {reactive,ref} from 'vue';
 import * as THREE from 'three';
 import {CELL,buildWorld} from '../../lib/world3d.js';
@@ -15,7 +15,7 @@ const PM=()=>X.plan.entero||X.plan;/* (el plano de los muros: el entero aunque l
 // la rueda acerca. Se elige y se pinta como en el modo pintar (clic, Mayús+clic, Enter abre el editor). F o Esc (sin nada elegido) vuelve.
 const ORBITA={min:6,max:120};let orbita=null;
 // (una casa del monte como la arma vivienda3d —sus colores y cortinas del 2D— y el kit de sus muebles: para crearlas todas y para aislar una)
-function itemDeCasa(c0){const c={...c0,spec:entregaCasa(c0.spec)};return {spec:c.colores||c.cortinas?{...c.spec,...(c.colores?{colores2d:c.colores}:{}),...(c.cortinas?{cortinas2d:c.cortinas}:{})}:c.spec,x:c.x,y:c.nivel,z:c.z,ry:c.ry};}
+function itemDeCasa(c){return {spec:specDeCasa(c),x:c.x,y:c.nivel,z:c.z,ry:c.ry};}/* (engine/entrega.js specDeCasa) */
 const kitCasas=()=>X.furniture||X.casa2?{...(X.furniture||{}),...(X.casa2||{}),...(X.tienda||{})}:null;
 const esCasa=l=>typeof l==='string'&&l[0]==='c';
 // EL ESTUDIO (2026-11-24, Miguel: «deberíamos poder aislar cualquier elemento del mapa… moví el editor del edificio y empiezan a aparecer

@@ -2,7 +2,6 @@
    en cuatro etapas (_1 a _4: de brote a crecida) y el fruto cosechado (_Crop, que no se usa acá). Sin texturas: el color
    de cada parte va en su .mtl. Se cargan una vez y se dibujan con instancias (una malla por modelo y material). */
 import * as THREE from 'three';
-import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {OBJLoader} from 'three/addons/loaders/OBJLoader.js';
 import {MeshoptSimplifier} from 'three/addons/libs/meshopt_simplifier.module.js';
 await MeshoptSimplifier.ready;
@@ -51,8 +50,6 @@ export const FURNITURE=['Door_1','Door_2','Door_4','Door_6','Couch_Small2','Tabl
  'Kitchen_Cabinet1','Light_Floor3','Trashcan_Small1',
  // El baño, las camas y la repisa (del mismo paquete; se sumaron el 2026-10-10).
  'Bathroom_Toilet','Bathroom_Sink','Bathroom_Mirror1','Bathroom_Shower1','Bathroom_Bathtub','Bathroom_WashingMachine','Bed_King','Bed_Single','Bed_Bunk','Bookshelf'];
-let furnitureCache=null;
-export function loadFurniture(){if(!furnitureCache)furnitureCache=loadSet('/models/Casa/',FURNITURE,{scale:{default:.52}});return furnitureCache;}
 // Las casas armadas (vivienda3d.js): los muebles, todas las puertas (menos la 8, de 2.600 triángulos) y las ventanas.
 export const HOUSE_KIT=[...new Set([...FURNITURE,'Door_3','Door_5','Door_7','Door_9','Door_Double','Window_Large1','Window_Large2','Window_Small1','Window_Small2','Window_Small3',
  'Window_Round1','Window_Round2','Window_Round3','Kitchen_Cabinet1'])];
@@ -172,7 +169,7 @@ export const PLANTA_LEJOS={enteraHasta:240,liviana:.08,vuelve:.95,niebla:.7};
 export const RATIOS_PLANTA=[1,.45,.18,.08];
 export function plantasConNiebla(near,far){if(!(far>near))return;detalleConNiebla(near,far);PLANTA_LEJOS.enteraHasta=umbralDetalle(1);}
 // (los niveles de los personajes —characters3d, personajes3d—: siguen con sus cuatro pasos)
-export const NIVELES_PLANTA=[{ratio:1,desde:0},{ratio:.45,desde:25},{ratio:.18,desde:50},{ratio:.08,desde:90}],VUELVE_PLANTA=.85;// (2026-11-22: el tercer paso, 8 % desde 90 m —Miguel: «agrega el tercer paso»—)
+export const NIVELES_PLANTA=[{ratio:1,desde:0},{ratio:.45,desde:25},{ratio:.18,desde:50},{ratio:.08,desde:90}];// (2026-11-22: el tercer paso, 8 % desde 90 m —Miguel: «agrega el tercer paso»—)
 // (los índices de una parte, simplificados a ratio de sus triángulos: se juntan antes los vértices repetidos —los de las
 // costuras de normales— para que el simplificador vea una sola malla)
 function simplificar(posAttr,idx,ratio){if(ratio>=1)return idx;const n=posAttr.count,pos=new Float32Array(n*3);for(let i=0;i<n;i++){pos[i*3]=posAttr.getX(i);pos[i*3+1]=posAttr.getY(i);pos[i*3+2]=posAttr.getZ(i);}
@@ -254,4 +251,3 @@ export function plantBatched(kit,name,items,group,{shadow=true,capa=null}={}){
  const setVe=fn=>{if(fn===ve)return;ve=fn;items.forEach((it,i)=>aplicar(i));};
  return {setCeldas,setLejos,setVe,n:items.length,meshes:todas.map(t=>t.bm),/* (para medir: cada planta, si se dibuja —en su malla o en su cartel— y en qué nivel) */estado:()=>items.map((it,i)=>({x:it.x,y:it.y,z:it.z,ve:!!vis[i],nivel:nivel[i]})),get cartel(){return cartel?.bm||null;},carteles:()=>cartel?items.filter((it,i)=>vis[i]&&enCartel(i)).length:0};}
 // (compatibilidad: la distancia del último nivel)
-export const LEJOS_PLANTA={lejos:PLANTA_LEJOS.enteraHasta,cerca:PLANTA_LEJOS.enteraHasta*PLANTA_LEJOS.vuelve};

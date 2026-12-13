@@ -112,15 +112,6 @@ function cerrar(bp,A,lotes,celdas){const V=VISIBLES;
 export const VISIBLES_CALLE={margen:35,cerca:14,elevacion:[-6,70,4]};
 // (los rayos a saltos: lo que se usaba hasta el 2026-11-24 —visiblesCalle es ahora el recorrido exacto sobre las cajitas—; queda para
 // comparar: en 4 ciudades, 1.200 puntos, dejaba escapar 2 lotes que se veían y dibujaba el p90 46 % de los lotes contra 29 %)
-export function visiblesCalleRayos(bp,cam,margen=VISIBLES_CALLE.margen,alcance=VISIBLES.alcance,{traza=false}={}){const A=alturasDe(bp),lotes=new Set(),celdas=new Set(),C=VISIBLES_CALLE;
- const hf=Math.atan(Math.tan((cam.fov||72)*Math.PI/360)*(cam.aspect||1.6))*180/Math.PI,ancho=Math.min(180,hf+margen);
- // (three: la cámara mira hacia −z girada yaw; adelante = (−sin yaw, −cos yaw). El rayo va por (cos a, sin a) en (x, z))
- const base=Math.atan2(-Math.cos(cam.yaw),-Math.sin(cam.yaw));
- if(traza)abanico.traza=[];abanico(A,cam.x,cam.y,cam.z,base,-ancho,ancho,C.elevacion,-1,lotes,celdas,alcance);const rayos=abanico.traza;abanico.traza=null;
- {const r=Math.ceil(C.cerca/CELL)+1,cx0=Math.floor(cam.x/CELL),cz0=Math.floor(cam.z/CELL);
-  for(let cz=cz0-r;cz<=cz0+r;cz++)for(let cx=cx0-r;cx<=cx0+r;cx++){if(cx<0||cz<0||cx>=A.W||cz>=A.H)continue;const m=A.lote[cz*A.W+cx];
-   if(m>=0&&Math.hypot(Math.max(cx*CELL-cam.x,0,cam.x-(cx+1)*CELL),Math.max(cz*CELL-cam.z,0,cam.z-(cz+1)*CELL))<C.cerca)lotes.add(m);}}
- const r=cerrar(bp,A,lotes,celdas);if(rayos)r.traza={x:cam.x,z:cam.z,base,ancho:ancho*Math.PI/180,alcance,cerca:C.cerca,rayos};return r;}
 
 // EL RECORRIDO EXACTO SOBRE LAS CAJITAS (2026-11-24, Miguel: «cajitas sobre los edificios, como cuando se hacen las colisiones, que
 // sólo se marca el pedacito que choca» → «sí, hazlo»): lo mismo que visiblesCalle, sin rayos a saltos. Las cajitas son las de
@@ -242,14 +233,6 @@ export function visiblesCalleExacta(bp,cam,margen=VISIBLES_CALLE.margen,alcance=
 // y sus dos costados— llega sin que lo tape un edificio de la ciudad. Cachea por casilla y altura: los rayos salen de a
 // uno por casilla, no por objeto.
 export const FUERA={casilla:12,ancho:1.5};/* (ancho: el medio ancho de lo que se mira de afuera —una palmera, una casa—, para los rumbos de al lado) */
-export function visibilidadFueraRayos(bp,cam,margen=VISIBLES_CALLE.margen,alcance=VISIBLES.alcance){const A=alturasDe(bp),C=VISIBLES_CALLE,S=FUERA.casilla,cache=new Map();
- const hf=Math.atan(Math.tan((cam.fov||72)*Math.PI/360)*(cam.aspect||1.6))+margen*Math.PI/180,base=Math.atan2(-Math.cos(cam.yaw),-Math.sin(cam.yaw));
- const llega=(x,y,z)=>{const dx=x-cam.x,dy=y-cam.y,dz=z-cam.z,d=Math.hypot(dx,dy,dz);if(d<1e-6)return true;return rayo(A,cam.x,cam.y,cam.z,dx/d,dy/d,dz/d,-1,d)<0;};
- return (x,z,alto=10)=>{const dx=x-cam.x,dz=z-cam.z,d=Math.hypot(dx,dz);if(d<C.cerca)return true;if(d>alcance+S)return false;
-  const da=Math.abs(Math.atan2(Math.sin(Math.atan2(dz,dx)-base),Math.cos(Math.atan2(dz,dx)-base)));if(da>Math.min(Math.PI,hf+Math.atan2(S,d)))return false;
-  const bx=Math.floor(x/S),bz=Math.floor(z/S),h=Math.ceil(alto/4)*4,k=((bx+2048)*4096+(bz+2048))*64+Math.max(0,Math.min(63,h/4));let v=cache.get(k);if(v!==undefined)return v;
-  const cx=(bx+.5)*S,cz=(bz+.5)*S,ex=cx-cam.x,ez=cz-cam.z,el=Math.hypot(ex,ez)||1,px=-ez/el*S/2,pz=ex/el*S/2;
-  v=llega(cx,h,cz)||llega(cx+px,h,cz+pz)||llega(cx-px,h,cz-pz);cache.set(k,v);return v;};}
 // Lo que se ve desde la calle: el recorrido exacto sobre las cajitas.
 export const visiblesCalle=(...a)=>visiblesCalleExacta(...a);
 // Lo de afuera de la grilla desde la calle: con el horizonte exacto (visiblesCalleExacta → fuera).

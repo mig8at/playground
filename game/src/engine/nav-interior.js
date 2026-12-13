@@ -88,14 +88,3 @@ export const NAV_RES=RES;
 // un piso, la distancia de cada celda libre a la más cercana que no lo es (las paredes y los muebles ya inflados por el
 // radio); el ancho libre de una sección es 2·(radio + esa distancia en su centro). Por espacio de paso (pasillo, hall),
 // a lo largo de su eje —a más de bordes m de sus puntas—, el más angosto: {id, tipo, ancho, x, z}.
-export function anchosDePaso(piso,espacios,{tipos=['pasillo','hall'],bordes=.6}={}){const g=piso.g,{nx,nz,libre}=g,N=nx*nz,dt=new Int32Array(N).fill(1e9),q=new Int32Array(N);let h=0,t=0;
- for(let k=0;k<N;k++)if(!libre[k]){dt[k]=0;q[t++]=k;}
- while(h<t){const k=q[h++],i=k%nx,j=(k-i)/nx;for(const [di,dj] of [[1,0],[-1,0],[0,1],[0,-1]]){const ii=i+di,jj=j+dj;if(ii<0||jj<0||ii>=nx||jj>=nz)continue;const k2=jj*nx+ii;if(dt[k2]>dt[k]+1){dt[k2]=dt[k]+1;q[t++]=k2;}}}
- const out=[];
- espacios.forEach((e,ei)=>{if(!tipos.includes(e.tipo))return;const largoX=e.x1-e.x0>=e.z1-e.z0,L0=largoX?e.x0:e.z0,L1=largoX?e.x1:e.z1,A0=largoX?e.z0:e.x0,A1=largoX?e.z1:e.x1;let peor=null;
-  for(let u=L0+bordes;u<=L1-bordes;u+=RES){let mx=0,ma=null;for(let a=A0;a<=A1;a+=RES){const k=g.idx(largoX?u:a,largoX?a:u);if(k<0||g.dueno[k]!==ei||!libre[k])continue;if(dt[k]>mx){mx=dt[k];ma=a;}}
-   if(ma==null)continue;const ancho=2*(R+(mx-.5)*RES);if(!peor||ancho<peor.ancho)peor={id:e.id,tipo:e.tipo,ancho:+ancho.toFixed(2),x:+(largoX?u:ma).toFixed(2),z:+(largoX?ma:u).toFixed(2)};}
-  if(peor)out.push(peor);});
- return out;}
-export function espaciosDeLote(L,nivel=0){const lv=L.levels.find(l=>l.level===nivel);return [...lv.rooms.map(q=>({id:'r'+q.id,tipo:q.type,x0:q.x,x1:q.x+q.w,z0:q.y,z1:q.y+q.h})),...(lv.corridor||[]).map((c,i)=>({id:'c'+i,tipo:'pasillo',x0:c.x,x1:c.x+c.w,z0:c.y,z1:c.y+c.h})),...(lv.core?[{id:'nucleo',tipo:'nucleo',x0:lv.core.x,x1:lv.core.x+lv.core.w,z0:lv.core.y,z1:lv.core.y+lv.core.h}]:[])];}
-export function espaciosDeHogar(P,nivel=0){const lv=P.levels.find(l=>l.level===nivel);return lv.rooms.map(q=>({id:'r'+q.id,tipo:q.type,x0:q.u0,x1:q.u1,z0:q.v0,z1:q.v1}));}

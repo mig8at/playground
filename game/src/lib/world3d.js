@@ -5,18 +5,9 @@
    liviana. Nada de esto cambia las reglas: es sólo cómo se ve. */
 import * as THREE from 'three';
 import {City} from '../engine/index.js';
-import {CALLE,CIRCULACION,MANSARDA} from '../engine/medidas.js';
-import {alturaMansarda} from '../engine/techos.js';
-import {adMaterials,setAdsNight} from './ads3d.js';
-import {STYLES,buildDowntown,LOWPOLY} from './downtown3d.js';
+import {LOWPOLY} from './downtown3d.js';
 import {facadeStyle} from '../engine/fachada.js';
-import {liftFor} from './sitting3d.js';
-import {plantInstances} from './nature3d.js';
-import {buildTown} from './town3d.js';
-import {OBJETOS,placeParts,partsMesh,kitModel} from './objetos3d.js';
-import {celdasDePiso,huecosDePiso,cuartosVisibles} from '../engine/cuartos-visibles.js';
-import {VISIBLES_CALLE} from '../engine/visibles.js';
-import {conCapa,etiquetar} from './capas3d.js';
+import {conCapa} from './capas3d.js';
 import {crearCatalogo} from './piezas3d.js';
 import {crearVeredas} from './mundo/veredas.js';
 import {crearPintura} from './mundo/pintura.js';
@@ -67,7 +58,6 @@ const BRICK_PAINTS=[null,null,'#7fb3a6','#6b8fb8','#a59ad1','#d9b45a','#e3a3a0',
 const PAINTS={ladrillo:BRICK_PAINTS,claro:BRICK_PAINTS,piedra:['#f4e9d4','#ecd2c2','#d5e6db','#dcd8ec','#f3e0ae','#e6e6e6','#cfe0ea','#f2c9b8','#c9e3c4'],
  metal:[null,'#3f4f78','#4a4f57','#3e5e4e','#6b4a5e','#2f5f73']};
 const PAINT_ON={ladrillo:['MI_RedBrick','MI_RedBrick_Pale'],claro:['MI_RedBrick','MI_RedBrick_Pale'],piedra:['MI_Trim'],metal:['MI_Trim_Dark']};
-const STONE_TINTS=['#f4e9d4','#ecd2c2','#d5e6db','#dcd8ec','#f3e0ae','#e6e6e6','#cfe0ea'];
 // Las ventanas de la textura y su relieve en 3D comparten estas medidas (fracciones del vano y metros sobre el piso).
 const WIN={at:[.297,.703],w:.875,bottom:.84,top:2.44};
 

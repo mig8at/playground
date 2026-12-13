@@ -35,6 +35,14 @@ try{
  const sp=await pedir(P,'/ciudad?lugar=bogota');if(sp.estado!==200||sp.cuerpo!==ix.cuerpo)falla('una ruta del juego no da la página',{estado:sp.estado});
  const no=await pedir(P,'/no-existe.png');if(no.estado!==404)falla('un archivo que no existe no da 404',{estado:no.estado});
  const fuera=await pedir(P,'/%2e%2e/package.json');if(fuera.estado===200)falla('se puede leer fuera de dist/',{estado:fuera.estado,cuerpo:fuera.cuerpo.slice(0,60)});
+ // 3b. LO DE PRODUCCIÓN (2026-12-10, game/DESPLIEGUE.md): /api/salud contesta con la CPU, la memoria y las conexiones; con directo:false el
+ // guardado sin obra se niega (403), y con porIP:2 la tercera conexión de presencia desde la misma dirección recibe 429
+ {const sa=await pedir(P,'/api/salud');let J=null;try{J=JSON.parse(sa.cuerpo);}catch{}med.salud=J;if(sa.estado!==200||!J?.ok||typeof J.cpu!=='number'||typeof J.memoriaMB!=='number'||J.conexiones==null)falla('/api/salud no dice cómo está el servidor',{estado:sa.estado,cuerpo:sa.cuerpo.slice(0,120)});
+  const r2=crearRutas({raiz:RAIZ,datos:DATOS,cargar:p=>p==='/src/engine/blueprint.js'?Promise.resolve(Bm):import(pathToFileURL(join(RAIZ,p)).href),directo:false,porIP:2}),S2=crearServidor({dist:DIST,rutas:r2});await new Promise(r=>S2.listen(0,'127.0.0.1',r));const P2=S2.address().port;
+  const g=await pedir(P2,'/api/pintura',{metodo:'POST',cuerpo:{ciudad:'1|3',cambios:{}}});med.directo=g.estado;if(g.estado!==403)falla('en producción el guardado sin obra no se niega',{estado:g.estado,cuerpo:g.cuerpo.slice(0,120)});
+  const ws=()=>new Promise(ok=>{const q=http.request({host:'127.0.0.1',port:P2,path:'/api/presencia',headers:{Connection:'Upgrade',Upgrade:'websocket','Sec-WebSocket-Key':'dGhlIHNhbXBsZSBub25jZQ==','Sec-WebSocket-Version':'13'}});q.on('upgrade',(res,sock)=>ok({estado:101,sock}));q.on('response',res=>{ok({estado:res.statusCode});res.resume();});q.on('error',()=>ok({estado:0}));q.end();});
+  const c1=await ws(),c2=await ws(),c3=await ws();med.porIP=[c1.estado,c2.estado,c3.estado];if(c1.estado!==101||c2.estado!==101||c3.estado!==429)falla('el tope de conexiones por dirección no funciona',{estados:med.porIP});
+  for(const c of [c1,c2,c3])c.sock?.destroy();/* (como el servidor al apagarse: la presencia y las conexiones primero —esperar el close con un WebSocket abierto lo colgaba—) */r2.vivo?.cerrar();r2.baldosas?.cerrar();S2.close();S2.closeAllConnections?.();}
  // 4. las rutas
  const ind=await pedir(P,'/api/plano/indice?seed=1&team=3&parks=true');let I=null;try{I=JSON.parse(ind.cuerpo);}catch{}
  if(ind.estado!==200||!I?.base?.version||!I.capas?.length)falla('/api/plano/indice no trae la base y las capas',{estado:ind.estado,cuerpo:ind.cuerpo.slice(0,120)});
@@ -55,6 +63,7 @@ vistos.length=0;
  await pg.cerrar();}
 catch(e){falla('el servidor propio falló',{error:String(e?.stack||e).slice(0,300)});}
 finally{await nav?.cerrar();await new Promise(r=>servidor?servidor.close(r):r());rmSync(DIST,{recursive:true,force:true});rmSync(DATOS,{recursive:true,force:true});}
+console.log(`  producción: salud ${med.salud?`cpu ${med.salud.cpu}%, ${med.salud.memoriaMB} MB, ${med.salud.conexiones} conexiones`:'—'} · guardado sin obra → ${med.directo??'—'} · conexiones por dirección → ${(med.porIP||[]).join(', ')}`);
 console.log(`produccion · compilado en ${med.compilar||'?'} s · el juego desde el servidor propio: ${med.calle?`«${med.calle}» en ${med.carga} s`:'no cargó'} · ${Math.round((Date.now()-t0)/1000)} s`);
 for(const [k,f] of fallas)console.log(`  ${f.n}\t${k}\n        ${f.ej.map(e=>JSON.stringify(e)).join('\n        ')}`);
 console.log(`fallas: ${[...fallas.values()].reduce((a,f)=>a+f.n,0)}`);process.exit(fallas.size?1:0);

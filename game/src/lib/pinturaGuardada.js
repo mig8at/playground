@@ -1,51 +1,20 @@
-// Lo pintado, entre el navegador y la base (servidor/pintura.mjs, 2026-11-21). El plano y el paseo 3D leen y guardan por
-// acá. La base manda; 'fuga.grafitis' del navegador queda como copia: es lo que se usa si el servidor no está (la versión
-// compilada, sin /api) y lo que se sube la primera vez (lo pintado antes de que hubiera base).
+// Lo pintado, entre el navegador y la base (servidor/pintura.mjs, 2026-11-21): el paseo 3D lee por acá, y pinta con las acciones de los
+// murales (accionMural: crear, borrador, publicar…). La base manda (desde el 2026-12-11 sin copia en el navegador).
 import {conciliar,versionDeParedes,claveCiudad} from '../engine/grafiti.js';
 
-const LOCAL='fuga.grafitis';
-export const leerLocal=()=>{try{const o=JSON.parse(localStorage.getItem(LOCAL)||'{}');for(const k of Object.keys(o))for(const id of Object.keys(o[k]||{}))if(!o[k][id]?.t)delete o[k][id];return o;}catch{return {};}};
-export const guardarLocal=o=>{try{localStorage.setItem(LOCAL,JSON.stringify(o));}catch{}};
-const pedir=async(metodo,cuerpo,clave)=>{try{const r=await fetch('/api/pintura'+(metodo==='GET'?'?ciudad='+encodeURIComponent(clave):''),metodo==='GET'?{}:{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(cuerpo)});
-  if(!/json/.test(r.headers.get('content-type')||''))return null;return await r.json();}catch{return null;}};
-
-// Trae lo pintado de una ciudad y lo pone de acuerdo con sus paredes de HOY (engine/grafiti.js conciliar): lo vigente, lo
-// que se mudó de número y lo que quedó huérfano; y deja la base igual. paredes: paredesDeLaCiudad(plano).
-// Devuelve {vigentes, mudadas, huerfanas (cuántas, contando las ya apartadas), base (si contestó), version}.
-export async function sincronizar(seed,team,paredes){const clave=claveCiudad(seed,team),todo=leerLocal(),local=todo[clave]||{},V=versionDeParedes(paredes),S=await pedir('GET',null,clave),hay=!!S&&!S.error;
- // (lo del navegador que la base no tiene: se sube; si están los dos, gana la base)
- // (2026-11-29, con varios jugadores: la copia del navegador sólo se sube si la base nunca tuvo esta ciudad —S.version nula: lo pintado antes
- // de que hubiera base—. Después manda la base sola: si no, una pared que otro borró o cambió volvía a subirse desde la copia vieja de cada navegador)
- const C=conciliar(paredes,hay?(S.version?S.paredes:{...local,...S.paredes}):local);
- if(hay){const cambios={};for(const [n,s] of Object.entries(C.vigentes)){const b=S.paredes[n];if(!b||b.h!==s.h||b.t!==s.t)cambios[n]=s;}
-  const mudadas=C.mudadas.filter(m=>S.paredes[m.de]),huerfanas=Object.keys(C.huerfanas).filter(n=>S.paredes[n]);
-  if(Object.keys(cambios).length||mudadas.length||huerfanas.length||S.version!==V.version)await pedir('POST',{ciudad:clave,version:V.version,total:V.paredes,cambios,mudadas,huerfanas});}
- // (las huérfanas no se pierden: la base aparta las suyas, y las que sólo estaban en este navegador quedan en
- // 'fuga.grafitis.huerfanas', por ciudad)
- if(Object.keys(C.huerfanas).length)try{const H=JSON.parse(localStorage.getItem(LOCAL+'.huerfanas')||'{}');H[clave]={...(H[clave]||{}),...C.huerfanas};localStorage.setItem(LOCAL+'.huerfanas',JSON.stringify(H));}catch{}
- todo[clave]=C.vigentes;guardarLocal(todo);
- return {vigentes:C.vigentes,mudadas:C.mudadas,huerfanas:Object.keys(C.huerfanas).length+(hay?S.huerfanas:0),base:hay,version:V.version};}
-
-// LO MISMO CON EL ÍNDICE (2026-12-08, Miguel: «arranca» —bajar sólo lo cercano, con el detalle según la distancia—): para el paseo 3D. La base
+// LO PINTADO DE UNA CIUDAD, POR SU ÍNDICE (2026-12-08, Miguel: «arranca» —bajar sólo lo cercano, con el detalle según la distancia—): para el paseo 3D. La base
 // manda lo pintado SIN píxeles (servidor/pintura.mjs indicePintura) y se concilia igual: lo de la base va marcado con t '@<versión>' —no son
 // píxeles—; los píxeles se piden después, cada pared con el detalle que le toca por la distancia (views/demo/pintar.js). Una mudanza de lo de
-// la base sube con sus píxeles, que se piden a su número viejo; si no se consiguen, no se muda. (El plano 2D sigue con sincronizar: lo dibuja todo)
+// la base no se sube desde acá (ver abajo).
 const leerIndice=async clave=>{try{const r=await fetch('/api/pintura?indice=1&ciudad='+encodeURIComponent(clave));if(!/json/.test(r.headers.get('content-type')||''))return null;return await r.json();}catch{return null;}};
 export const esMarca=s=>typeof s?.t==='string'&&s.t[0]==='@';
-export async function sincronizarIndice(seed,team,paredes){const clave=claveCiudad(seed,team),todo=leerLocal(),local=todo[clave]||{},V=versionDeParedes(paredes),S=await leerIndice(clave),hay=!!S&&!S.error;
+// (SÓLO LEE desde el 2026-12-11 —Miguel: «borrar todo el código viejo y en desuso»—: ya no hay copia en el navegador —'fuga.grafitis'— ni se
+// sube nada sin obra —el servidor de producción no lo deja—; lo que se mudó de número se ve cuando la base lo muda)
+export async function sincronizarIndice(seed,team,paredes){const clave=claveCiudad(seed,team),V=versionDeParedes(paredes),S=await leerIndice(clave),hay=!!S&&!S.error;
  const marcadas={};if(hay)for(const [n,b] of Object.entries(S.paredes||{}))marcadas[n]={h:b.h,cols:b.cols,rows:b.rows,t:'@'+b.v};
- const C=conciliar(paredes,hay?(S.version?marcadas:{...local,...marcadas}):local);
- if(hay){const cambios={};for(const [n,s] of Object.entries(C.vigentes)){const b=marcadas[n];if(!b||b.h!==s.h||b.t!==s.t)cambios[n]=s;}
-  const sinPixeles=C.mudadas.filter(m=>esMarca(cambios[m.a]));
-  if(sinPixeles.length){const P=await leerParedes(seed,team,sinPixeles.map(m=>m.de));for(const m of sinPixeles){const p=P?.[m.de];if(p?.t){cambios[m.a]={...cambios[m.a],t:p.t};C.vigentes[m.a]={...C.vigentes[m.a],t:p.t};}else delete cambios[m.a];}}
-  for(const n of Object.keys(cambios))if(esMarca(cambios[n]))delete cambios[n];
-  const mudadas=C.mudadas.filter(m=>marcadas[m.de]&&cambios[m.a]),huerfanas=Object.keys(C.huerfanas).filter(n=>marcadas[n]);
-  if(Object.keys(cambios).length||mudadas.length||huerfanas.length||S.version!==V.version)await pedir('POST',{ciudad:clave,version:V.version,total:V.paredes,cambios,mudadas,huerfanas});}
- if(Object.keys(C.huerfanas).length)try{const H=JSON.parse(localStorage.getItem(LOCAL+'.huerfanas')||'{}');H[clave]={...(H[clave]||{}),...Object.fromEntries(Object.entries(C.huerfanas).filter(([,s])=>!esMarca(s)))};localStorage.setItem(LOCAL+'.huerfanas',JSON.stringify(H));}catch{}
- /* (la copia del navegador: sólo lo que tiene píxeles) */todo[clave]=Object.fromEntries(Object.entries(C.vigentes).filter(([,s])=>!esMarca(s)));guardarLocal(todo);
+ const C=conciliar(paredes,marcadas);
  return {vigentes:C.vigentes,mudadas:C.mudadas,huerfanas:Object.keys(C.huerfanas).length+(hay?S.huerfanas:0),base:hay,version:V.version};}
 // Guarda (o borra, con null) paredes recién pintadas. cambios: {numero: {h, cols, rows, t} | null}.
-export async function guardarPintura(seed,team,cambios){if(!Object.keys(cambios).length)return {ok:true};const r=await pedir('POST',{ciudad:claveCiudad(seed,team),cambios});return r||{ok:false,razon:'La base no contestó: quedó sólo en este navegador.'};}
 
 // LOS MURALES (2026-11-24, engine/murales.js): quién soy —por ahora un nombre: ?usuario= o 'fuga.usuario'; todavía no hay cuentas—,
 // los diseños publicados con sus votos y su protección, las reservas, y votar.

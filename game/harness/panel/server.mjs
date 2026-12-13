@@ -34,6 +34,21 @@ const ultimas=()=>leerJson(ULTIMA)||{};
 function anotarPrueba(r){const u=ultimas();u[r.n]={...r,fecha:Date.now()};writeFileSync(ULTIMA,JSON.stringify(u,null,1));}
 async function juegoEnLinea(){try{const r=await fetch(JUEGO,{signal:AbortSignal.timeout(1500)});return r.ok;}catch{return false;}}
 
+// ---------- las pruebas pesadas (2026-12-11, Miguel: «desde el harness podamos hacer todas las pruebas pesadas de videojuegos») ----------
+// Las mediciones largas —movilidad, muchos jugadores, la carga del servidor, la memoria, las baldosas— y los recorridos: cada una se corre
+// desde el panel y cada corrida queda en su historial (WORK/pesadas/<id>.json, las últimas PESADAS_HISTORIA, con su salida).
+const PESADAS=[
+ {id:'movilidad',t:'Movilidad',d:'Caminar, volar y girar por la ciudad con las teclas de verdad: cuadros por segundo, el peor cuadro, los tirones y la memoria. Sin el tope de 60.',f:'pruebas/medir-movilidad.mjs',args:['--sin-tope']},
+ {id:'multitud',t:'Muchos jugadores en pantalla',d:'Jugadores simulados por la red caminando delante de la cámara, por escalones: cuántos aguanta la pantalla.',f:'pruebas/medir-multitud.mjs',args:[]},
+ {id:'carga',t:'Jugadores conectados al servidor',d:'Miles de jugadores simulados por WebSocket contra el servidor propio: la demora de la presencia, el refresco, la CPU y los bytes por jugador.',f:'pruebas/medir-carga.mjs',args:['--via=ws','--jugadores=100,1000,2000,4000','--ciudades=10','--segundos=10']},
+ {id:'memoria',t:'Memoria de la ciudad',d:'El montón de JavaScript, la geometría por grupo y lo que pesan el plano y el mundo, con la ciudad lista.',f:'pruebas/medir-memoria.mjs',args:[]},
+ {id:'baldosas',t:'Baldosas con la ciudad pintada',d:'Toda la ciudad pintada (el peor caso): cuánto tarda en verse lo que se ve, cuántas baldosas y cuántos MB.',f:'pruebas/medir-baldosas.mjs',args:['--rapido']},
+ {id:'recorridos',t:'Recorridos (jugar como un usuario)',d:'Entrar, comprar monedas, pintar y publicar, con el ratón y el teclado de verdad, en un servidor propio con base temporal.',f:'recorridos/correr.mjs',args:[]}];
+const PESADAS_DIR=join(WORK,'pesadas'),PESADAS_HISTORIA=15;mkdirSync(PESADAS_DIR,{recursive:true});
+const historial=id=>leerJson(join(PESADAS_DIR,id+'.json'))||[];
+function anotarPesada(id,reg){const h=[...historial(id),reg].slice(-PESADAS_HISTORIA);writeFileSync(join(PESADAS_DIR,id+'.json'),JSON.stringify(h));}
+const pesadas=()=>PESADAS.map(P=>({id:P.id,t:P.t,d:P.d,cmd:['node','harness/'+P.f,...P.args].join(' '),historial:historial(P.id)}));
+
 // ---------- los trabajos (uno a la vez) ----------
 const NODE=process.execPath;
 const PASOS={
@@ -44,6 +59,7 @@ const PASOS={
  armar:v=>[...PASOS.textos(v),...PASOS.audio(),...PASOS.montaje(v)],
  tomas:()=>tomas().flatMap(t=>PASOS.toma(t.id)),
  // el probador: rápido (1 ciudad, sin las lentas: el del día a día), completo (4 ciudades, todo) o un nivel (rápido)
+ pesada:id=>{const P=PESADAS.find(x=>x.id===id);if(!P)throw Error('no hay esa prueba pesada: '+id);return [{t:`Prueba pesada · ${P.t}`,cmd:NODE,cwd:JUEGO_DIR,args:[join(HARNESS,P.f),...P.args],pesada:id}];},
  probar:modo=>[{t:modo==='completo'?'Probador completo':modo==='rapido'?'Probador rápido':`Probador · nivel ${modo}`,cmd:NODE,cwd:JUEGO_DIR,
   args:[PROBAR,'--eventos',...(modo==='completo'?[]:['--rapido']),...(/^\d+$/.test(modo)?['--nivel='+modo,'--seguir']:[])]}]};
 let job=null,hijo=null,parado=false;const clientes=new Set();
@@ -56,13 +72,14 @@ async function lanzar(nombre){if(job)throw Error('ya hay un trabajo corriendo: '
  const pasos=PASOS[k](arg);job={nombre,label:pasos.length>1?`${k==='armar'?'Armar':'Grabar'} «${arg||'todas'}» (${pasos.length} pasos)`:pasos[0].t,inicio:Date.now(),pasos:pasos.map(p=>p.t),paso:0};parado=false;
  emitir({tipo:'estado',job});log(`▶ ${job.label}`,'cab');
  (async()=>{let ok=true;for(const [i,p] of pasos.entries()){if(parado){ok=false;break;}job.paso=i;emitir({tipo:'estado',job});log(`— ${p.t}`,'cab');
-   const code=await new Promise(res=>{hijo=spawn(p.cmd,p.args,{cwd:p.cwd||HARNESS,env:{...process.env,FORCE_COLOR:'0',JUEGO_URL:JUEGO}});
+   const salida=[],t0=Date.now();const code=await new Promise(res=>{hijo=spawn(p.cmd,p.args,{cwd:p.cwd||HARNESS,env:{...process.env,FORCE_COLOR:'0',JUEGO_URL:JUEGO}});
     const linea=s=>{if(s.startsWith('LISTA '))return;// (la de una corrida viene filtrada: la del panel es la completa, de --lista)
      if(s.startsWith('PRUEBA ')){const r=JSON.parse(s.slice(7));anotarPrueba(r);emitir({tipo:'prueba',r:{...r,fecha:Date.now()}});log(`${r.error?'✗ error':r.fallas?'✗ '+r.fallas+' fallas':'✓'}  ${r.nivel} · ${r.n}  (${r.seg} s)`,r.error||r.fallas?'err':'ok');return;}
-     if(s.startsWith('CUADRO ')){const f=s.slice(7).trim();if(f.startsWith(TOMAS))emitir({tipo:'cuadro',url:'/archivos/tomas/'+f.slice(TOMAS.length+1),t:Date.now()});}else if(s.trim())log(s);};
+     if(s.startsWith('CUADRO ')){const f=s.slice(7).trim();if(f.startsWith(TOMAS))emitir({tipo:'cuadro',url:'/archivos/tomas/'+f.slice(TOMAS.length+1),t:Date.now()});}else if(s.trim()){log(s);if(p.pesada)salida.push(s);}};
     let resto='';const leer=b=>{const t=resto+b.toString();const ls=t.split('\n');resto=ls.pop();ls.forEach(linea);};
-    hijo.stdout.on('data',leer);hijo.stderr.on('data',b=>b.toString().split('\n').filter(Boolean).forEach(s=>log(s,/error|Error|✗/.test(s)?'err':'log')));hijo.on('close',c=>{if(resto)linea(resto);res(c);});});
-   hijo=null;if(code!==0){ok=false;log(parado?'■ detenido':`✗ falló (salida ${code})`,'err');break;}}
+    hijo.stdout.on('data',leer);hijo.stderr.on('data',b=>b.toString().split('\n').filter(Boolean).forEach(s=>{log(s,/error|Error|✗/.test(s)?'err':'log');if(p.pesada)salida.push(s);}));hijo.on('close',c=>{if(resto)linea(resto);res(c);});});
+   hijo=null;if(p.pesada&&!parado){const reg={fecha:Date.now(),seg:Math.round((Date.now()-t0)/1000),ok:code===0,codigo:code,salida:salida.slice(-400)};anotarPesada(p.pesada,reg);emitir({tipo:'pesada',id:p.pesada,reg});}/* (la pesada: su corrida, al historial —también si falló: medir es eso—) */
+   if(code!==0){ok=false;log(parado?'■ detenido':`✗ falló (salida ${code})`,'err');break;}}
   const fin={nombre:job.nombre,label:job.label,ok,seg:Math.round((Date.now()-job.inicio)/1000)};job=null;emitir({tipo:'fin',fin});if(ok)log(`✓ listo en ${fin.seg} s`,'ok');})();}
 function detener(){if(!job)return;parado=true;hijo?.kill('SIGTERM');}
 // el servidor del juego: si no está, se enciende (aparte del panel: sigue si el panel se cierra)
@@ -89,7 +106,7 @@ const json=(res,o,c=200)=>res.writeHead(c,{'Content-Type':'application/json','Ca
 http.createServer(async(req,res)=>{const u=new URL(req.url,'http://x'),p=u.pathname;
  try{
   if(p==='/api/eventos'){res.writeHead(200,{'Content-Type':'text/event-stream','Cache-Control':'no-store',Connection:'keep-alive'});for(const ev of HISTORIA)res.write(`data: ${JSON.stringify(ev)}\n\n`);res.write(`data: ${JSON.stringify({tipo:'estado',job})}\n\n`);clientes.add(res);req.on('close',()=>clientes.delete(res));return;}
-  if(p==='/api/estado')return json(res,{juego:{url:JUEGO,enLinea:await juegoEnLinea()},job,pruebas:{lista:listaPruebas||await cargarLista(),ultimas:ultimas()},videos:videos(),tomas:tomas(),banda:existsSync(BANDA)?{fecha:fecha(BANDA)}:null});
+  if(p==='/api/estado')return json(res,{juego:{url:JUEGO,enLinea:await juegoEnLinea()},job,pruebas:{lista:listaPruebas||await cargarLista(),ultimas:ultimas()},pesadas:pesadas(),videos:videos(),tomas:tomas(),banda:existsSync(BANDA)?{fecha:fecha(BANDA)}:null});
   if(p==='/api/lanzar'&&req.method==='POST'){const {job:n}=await cuerpo(req);try{await lanzar(n);json(res,{ok:true});}catch(e){json(res,{error:e.message},409);}return;}
   if(p==='/api/detener'&&req.method==='POST'){detener();return json(res,{ok:true});}
   if(p==='/api/juego'&&req.method==='POST'){if(!(await juegoEnLinea()))encenderJuego();return json(res,{ok:true});}

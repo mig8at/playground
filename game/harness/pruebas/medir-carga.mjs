@@ -21,6 +21,7 @@
 // Uso: node harness/pruebas/medir-carga.mjs [--jugadores=10,50,100,200,500,1000] [--ciudades=1] [--segundos=15] [--hilos=12] [--nuevos=0.2] [--quietos=0] [--rampa=s] [--via=http|ws] [--json] [--perfil=<carpeta>]
 import {Worker,isMainThread,parentPort,workerData} from 'node:worker_threads';
 import http from 'node:http';
+import https from 'node:https';
 import {spawn} from 'node:child_process';
 import {mkdtempSync,rmSync,readFileSync} from 'node:fs';import {tmpdir} from 'node:os';import {fileURLToPath} from 'node:url';import {dirname,join} from 'node:path';
 import net from 'node:net';
@@ -34,17 +35,22 @@ const UMBRAL={presencia:150,refresco:400,cpu:85};
 // (por WebSocket el refresco es entre mensajes COMPLETOS —los parciales traen sólo a los que se mueven—: cada PRESENCIA.completoCada tics, más el mismo margen)
 const umbralRefresco=via=>via==='ws'?PRESENCIA.completoCada*PRESENCIA.cada*1000+150:UMBRAL.refresco;
 
+// CONTRA UN SERVIDOR DE VERDAD (2026-12-10, game/DESPLIEGUE.md): «destino» es el puerto local —el servidor que levanta la prueba— o una
+// dirección http(s)://…; el WebSocket va por ws(s)://… al mismo lugar.
+const destinoDe=d=>typeof d==='string'?new URL(d):new URL('http://127.0.0.1:'+d);
+const moduloDe=d=>destinoDe(d).protocol==='https:'?https:http,agenteDe=(d,o)=>new (moduloDe(d).Agent)(o);
+const wsDe=d=>{const u=destinoDe(d);return (u.protocol==='https:'?'wss:':'ws:')+'//'+u.host+'/api/presencia';};
 // ── un pedido con keep-alive: {estado, bytes, cuerpo, ms} (nunca lanza: estado 0 si no contestó)
 function pedido(agente,puerto,ruta,{metodo='GET',cuerpo=null,leer=true}={}){const t=performance.now();return new Promise(ok=>{
  const datos=cuerpo?JSON.stringify(cuerpo):null;
- const r=http.request({host:'127.0.0.1',port:puerto,path:ruta,method:metodo,agent:agente,timeout:15000,headers:datos?{'content-type':'application/json','content-length':Buffer.byteLength(datos)}:{}},res=>{
+ const D=destinoDe(puerto),r=moduloDe(puerto).request({host:D.hostname,port:D.port||(D.protocol==='https:'?443:80),path:ruta,method:metodo,agent:agente,timeout:15000,headers:datos?{'content-type':'application/json','content-length':Buffer.byteLength(datos)}:{}},res=>{
   const ps=[];let n=0;res.on('data',d=>{n+=d.length;if(leer)ps.push(d);});res.on('end',()=>ok({estado:res.statusCode,bytes:n,red:n+17+res.rawHeaders.reduce((a,v)=>a+v.length+2,0)+2,cuerpo:leer?Buffer.concat(ps).toString():'',ms:performance.now()-t}));});
  r.on('timeout',()=>r.destroy(new Error('timeout')));r.on('error',()=>ok({estado:0,bytes:0,cuerpo:'',ms:performance.now()-t}));if(datos)r.write(datos);r.end();});}
 
 if(!isMainThread){
  // ── EL HILO: simula sus jugadores y devuelve lo medido
  const {puerto,jugadores,ciudades,nuevos,rampa,segundos,versiones,hilo,via,quietos}=workerData;
- const agente=new http.Agent({keepAlive:true,maxSockets:Infinity});
+ const agente=agenteDe(puerto,{keepAlive:true,maxSockets:Infinity});
  const M={rutas:{},refresco:[],union:[],hay:[]};let midiendo=false,vivo=true;
  const anota=(ruta,r,siempre=false)=>{if(!midiendo&&!siempre)return;const R=M.rutas[ruta]||(M.rutas[ruta]={ms:[],e5:0,e4:0,bytes:0,red:0,n:0});R.n++;/* (los bytes, sólo los de la ventana de medición: entrar —la ciudad entera— pasa en la rampa y se contaba como si fuera de ella) */if(midiendo){R.bytes+=r.bytes;R.red+=r.red??r.bytes;}if(!r.estado||r.estado>=500)R.e5++;else if(r.estado>=400)R.e4++;else R.ms.push(r.ms);};
  const espera=ms=>new Promise(r=>setTimeout(r,ms));
@@ -61,7 +67,7 @@ if(!isMainThread){
   let x=Math.random()*200-100,z=Math.random()*200-100,yaw=0,ultimo=performance.now(),proxMarca=performance.now()+Math.random()*6000;
   const quieto=Math.random()<quietos;/* (no se mueve —pinta, mira, se fue a tomar agua—: por la conexión permanente manda su punto cada PRESENCIA.siga s; por HTTP pregunta igual) */
   if(via==='ws'){/* (por la conexión permanente, en binario: lo que llega no depende de lo que mando; los nombres se piden como el juego) */
-   const s=new WebSocket(`ws://127.0.0.1:${puerto}/api/presencia`);s.binaryType='arraybuffer';let abierta=false,cerrada=false,miId=null,ultimoCompleto=performance.now();const sabidos=new Set(),faltan=new Set();
+   const s=new WebSocket(wsDe(puerto));s.binaryType='arraybuffer';let abierta=false,cerrada=false,miId=null,ultimoCompleto=performance.now();const sabidos=new Set(),faltan=new Set();
    s.onmessage=e=>{const ahora=performance.now();
     if(typeof e.data==='string'){let o=null;try{o=JSON.parse(e.data);}catch{}if(o?.nombres){for(const id of Object.keys(o.nombres))sabidos.add(+id);anota('nombres',{estado:200,bytes:e.data.length,red:e.data.length+2,ms:0});return;}
      if(!o?.ok){anota('presencia',{estado:500,bytes:0,ms:0});return;}miId=o.id;return;}
@@ -95,16 +101,21 @@ if(!isMainThread){
  const libre=()=>new Promise(r=>{const s=net.createServer();s.listen(0,'127.0.0.1',()=>{const p=s.address().port;s.close(()=>r(p));});});
  const pct=(a,p)=>{if(!a.length)return null;const s=Float64Array.from(a).sort();return s[Math.min(s.length-1,Math.floor(p/100*s.length))];};
  const r0=v=>v==null?'—':v<10?v.toFixed(1):Math.round(v)+'';
- const DATOS=mkdtempSync(join(tmpdir(),'mycity-carga-')),PUERTO=await libre();
+ // (--contra=<https://…>: un servidor que ya corre —el de producción, ANTES de abrirlo, o uno de prueba—. Los simulados toman viviendas y
+ // escriben en su base: se pide --borrable —que sus datos se pueden tirar—. La CPU y la memoria, de su /api/salud)
+ const CONTRA=op('contra',null);if(CONTRA&&!A.includes('--borrable')){console.error('--contra escribe en la base de ese servidor (viviendas, conexiones): agrega --borrable si sus datos se pueden tirar.');process.exit(2);}
+ const DATOS=CONTRA?null:mkdtempSync(join(tmpdir(),'mycity-carga-')),PUERTO=CONTRA||await libre();
  const PERFIL=op('perfil',null);/* (--perfil=<carpeta>: el perfil de CPU del servidor, node --cpu-prof) */
- const srv=spawn(process.execPath,[...(PERFIL?['--cpu-prof',`--cpu-prof-dir=${PERFIL}`]:[]),join(RAIZ,'servidor/produccion.mjs'),`--puerto=${PUERTO}`,'--host=127.0.0.1'],{cwd:RAIZ,env:{...process.env,MYCITY_DATOS:DATOS},stdio:['ignore','pipe','pipe']});
- let errSrv='';srv.stderr.on('data',d=>{errSrv+=d;});
- const cerrar=async()=>{const fin=new Promise(r=>srv.exitCode!=null?r():srv.once('exit',r));try{srv.kill('SIGTERM');}catch{}await Promise.race([fin,new Promise(r=>setTimeout(r,5000))]);rmSync(DATOS,{recursive:true,force:true});};
+ const srv=CONTRA?null:spawn(process.execPath,[...(PERFIL?['--cpu-prof',`--cpu-prof-dir=${PERFIL}`]:[]),join(RAIZ,'servidor/produccion.mjs'),`--puerto=${PUERTO}`,'--host=127.0.0.1'],{cwd:RAIZ,env:{...process.env,MYCITY_DATOS:DATOS,MYCITY_CONEXIONES_POR_IP:'0',MYCITY_PRECALENTAR:'no'}/* (todos los simulados salen de esta máquina: sin tope por dirección; las ciudades las arma la prueba) */,stdio:['ignore','pipe','pipe']});
+ let errSrv='';srv?.stderr.on('data',d=>{errSrv+=d;});
+ const cerrar=async()=>{if(!srv)return;const fin=new Promise(r=>srv.exitCode!=null?r():srv.once('exit',r));try{srv.kill('SIGTERM');}catch{}await Promise.race([fin,new Promise(r=>setTimeout(r,5000))]);rmSync(DATOS,{recursive:true,force:true});};
  process.on('SIGINT',()=>{cerrar();process.exit(130);});
  // (la CPU del servidor: tics de /proc/<pid>/stat; la memoria: VmRSS)
  const tics=()=>{const f=readFileSync(`/proc/${srv.pid}/stat`,'utf8').split(') ')[1].split(' ');return +f[11]+ +f[12];},ticsSis=()=>+readFileSync(`/proc/${srv.pid}/stat`,'utf8').split(') ')[1].split(' ')[12];/* (sistema: el núcleo del sistema operativo trabajando para el proceso —sobre todo, copiar bytes a los sockets—) */
  const rss=()=>+(/VmRSS:\s+(\d+)/.exec(readFileSync(`/proc/${srv.pid}/status`,'utf8'))?.[1]||0)/1024;
- const ag=new http.Agent({keepAlive:true});
+ const ag=agenteDe(PUERTO,{keepAlive:true});
+ // (remoto: la CPU —% de un núcleo, desde la pregunta anterior— y la memoria, de /api/salud)
+ const salud=async()=>{const r=await pedido(ag,PUERTO,'/api/salud');try{return JSON.parse(r.cuerpo);}catch{return {cpu:0,memoriaMB:0};}};
  try{
   // preparar: que el servidor conteste y que cada ciudad tenga su base y su plano armados (la primera vez lo arma el motor)
   for(let i=0;i<100;i++){const r=await pedido(ag,PUERTO,'/api/pintura?config=1');if(r.estado===200)break;await new Promise(r=>setTimeout(r,200));}
@@ -122,10 +133,10 @@ if(!isMainThread){
    await Promise.all(ws.map(w=>new Promise(r=>w.once('message',r))));
    // (que entren todos —la rampa— y un respiro; luego, a medir)
    await new Promise(r=>setTimeout(r,(RAMPA(N)+2)*1000));
-   const c0=tics(),s0=ticsSis(),t0=performance.now();let rssMax=0;const cpus=[];let cAnt=c0,tAnt=t0;
+   if(CONTRA)await salud();const c0=CONTRA?0:tics(),s0=CONTRA?0:ticsSis(),t0=performance.now();let rssMax=0;const cpus=[];let cAnt=c0,tAnt=t0;
    ws.forEach(w=>w.postMessage('medir'));
-   for(let s=0;s<SEG;s++){await new Promise(r=>setTimeout(r,1000));const c=tics(),t=performance.now();cpus.push((c-cAnt)/((t-tAnt)/1000));cAnt=c;tAnt=t;rssMax=Math.max(rssMax,rss());}
-   const dur=(performance.now()-t0)/1000,cpu=(tics()-c0)/dur,cpuSis=(ticsSis()-s0)/dur;// (tics por segundo = % de un núcleo: 100 tics/s)
+   for(let s=0;s<SEG;s++){await new Promise(r=>setTimeout(r,1000));if(CONTRA){const S=await salud();cpus.push(S.cpu||0);rssMax=Math.max(rssMax,S.memoriaMB||0);continue;}const c=tics(),t=performance.now();cpus.push((c-cAnt)/((t-tAnt)/1000));cAnt=c;tAnt=t;rssMax=Math.max(rssMax,rss());}
+   const dur=(performance.now()-t0)/1000,cpu=CONTRA?cpus.reduce((a,b)=>a+b,0)/Math.max(1,cpus.length):(tics()-c0)/dur,cpuSis=CONTRA?0:(ticsSis()-s0)/dur;// (tics por segundo = % de un núcleo: 100 tics/s)
    const Ms=await Promise.all(ws.map(w=>new Promise(r=>{w.once('message',r);w.postMessage('parar');})));ws.forEach(w=>w.terminate());
    const ocupado=Math.max(...Ms.map(M=>M.ocupado||0));/* (el hilo del simulador más ocupado: cerca de 1, el que no da abasto es el simulador y el escalón no mide al servidor) */
    const R={},refresco=[],union=[],hay=[];for(const M of Ms){refresco.push(...M.refresco);union.push(...M.union);hay.push(...M.hay);

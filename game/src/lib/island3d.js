@@ -5,10 +5,8 @@
    montañas) menos el agua honda y el vacío. Todo sale de la semilla de la ciudad. Es sólo paisaje: para el juego, el
    borde de la ciudad sigue siendo una pared. */
 import * as THREE from 'three';
-import {CELL} from './world3d.js';
 import {OBJLoader} from 'three/addons/loaders/OBJLoader.js';
 import {plantBatched} from './nature3d.js';
-import {liftFor} from './sitting3d.js';
 import {islaDe,CLIFF,WATER,mascaraRebaje} from '../engine/isla.js';
 import {CALLE,TERRAZA} from '../engine/medidas.js';
 // (2026-10-16: los arreglos de los huecos junto a las terrazas —sin rampas, rellenos sólo hasta TERRAZA.acceso y el muro
@@ -46,12 +44,6 @@ export function loadIslandBuildings(){
 
 function rng(seed){let n=seed>>>0;return()=>{n+=0x6D2B79F5;let t=n;t=Math.imul(t^t>>>15,t|1);t^=t+Math.imul(t^t>>>7,t|61);return((t^t>>>14)>>>0)/4294967296;};}
 // Ruido de valores suave (y su fbm), con la semilla de la ciudad.
-function valueNoise(seed){
- const h=(x,y)=>{let n=Math.imul(x|0,374761393)+Math.imul(y|0,668265263)+Math.imul(seed|0,1274126177);n=Math.imul(n^n>>>13,1274126177);return((n^n>>>16)>>>0)/4294967296;};
- const s=t=>t*t*(3-2*t);
- const v=(x,y)=>{const xi=Math.floor(x),yi=Math.floor(y),xf=s(x-xi),yf=s(y-yi);const a=h(xi,yi),b=h(xi+1,yi),c=h(xi,yi+1),d=h(xi+1,yi+1);return a+(b-a)*xf+(c-a)*yf+(a-b-c+d)*xf*yf;};
- return (x,y,oct=4)=>{let sum=0,amp=.5,f=1,norm=0;for(let i=0;i<oct;i++){sum+=v(x*f,y*f)*amp;norm+=amp;amp*=.5;f*=2.03;}return sum/norm;};
-}
 const hash01=(x,y)=>{let h=Math.imul(Math.round(x*10)|0,374761393)+Math.imul(Math.round(y*10)|0,668265263);h=Math.imul(h^h>>>13,1274126177);return((h^h>>>16)>>>0)/4294967296;};
 const smooth=(a,b,x)=>{const t=Math.max(0,Math.min(1,(x-a)/(b-a)));return t*t*(3-2*t);};
 

@@ -7,7 +7,8 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build",
-    "start": "node servidor/produccion.mjs"
+    "start": "node servidor/produccion.mjs",
+    "recorridos": "node harness/recorridos/correr.mjs"
   },
   "dependencies": {
     "@fontsource-variable/rubik": "^5.3.0",

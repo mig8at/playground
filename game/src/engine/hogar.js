@@ -64,7 +64,7 @@ function stretch(rooms,W){const sum=rooms.reduce((a,r)=>a+r.w,0),k=W/sum;let u=0
 // Qué puede ir en cada franja: lo que sólo va adelante (la sala, con la puerta de calle), lo que sólo va atrás (lo
 // privado en un piso; la escalera) y lo que puede ir en cualquiera (se reparte para que las dos franjas midan parecido:
 // así ningún cuarto se estira de más).
-const FRONT_ONLY=/^(sala|sala_comedor)$/,EITHER1=/^(comedor_4|comedor_6|cocina_linea|cocina_completa|estudio|medio_bano)$/;
+const FRONT_ONLY=/^(sala|sala_comedor)$/;
 const GROW=1.3;
 const widthOf=keys=>keys.length?band(keys).rooms.reduce((a,r)=>a+r.w,0)+(keys.includes('escalera')?STAIR_RECT[0]:0):0;
 // Reparte «either» entre las dos franjas probando todas las combinaciones (son pocas).

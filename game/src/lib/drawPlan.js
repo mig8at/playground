@@ -3,16 +3,11 @@ import {nivelDe,bordesDe} from '../engine/duplex.js';
 import {CELL,TYPES} from '../engine/blueprint.js';
 import {City} from '../engine/index.js';
 import {planHouse,FURN_SIZE,FLOOR0,FH} from '../engine/vivienda.js';
-import {AWNINGS,RAISE} from '../engine/fachada.js';
-import {subidaDe} from '../engine/fachada-piezas.js';
 import {ALTURA,CALLE} from '../engine/medidas.js';
 import {COLOR} from '../engine/colores.js';
 import {PAQUETES,textura} from './texturas2d.js';
 import {DE_OBRA,modeloDeObra} from '../engine/entrega.js';
-import {fachadaMedida,texturaDeMuro,PINTABLE,VANO,ejeDe} from '../engine/fachada-medida.js';
-import {GRAFITI,lienzoDe} from '../engine/grafiti.js';
 // (cada textura del 3D, con la que la dibuja en el 2D)
-const TEX_2D={ladrillo:'ladrillo',ladrillo_pintado:'ladrillo',sillar:'sillar',estuco:'estuco',panel:'panel',hormigon:'hormigon',tablilla:'tabla'};
 const K=City.K;
 const css=name=>getComputedStyle(document.documentElement).getPropertyValue(name).trim();
 
@@ -199,19 +194,8 @@ function drawLevel(g,lv,{m,stage,small=false,ox=0,oy=0,labels=false}){
 // El marco del plano de un piso: cuántos píxeles mide un metro y dónde cae el origen. Lo usan drawFloorPlan y quien
 // necesite pasar de un clic a metros (colocar objetos: PlanoView).
 export const PAD_PISO=48;// (px alrededor del plano de un piso: el nombre de cada lado y sus cotas)
-export const marcoPiso=(L,width)=>{const pad=PAD_PISO,r=L.rect,m=Math.min(42,(width-2*pad)/r.w);return {m,ox:r.x-(width/m-r.w)/2,oy:r.y-pad/m};};
 // Lo colocado a mano sobre el plano de un piso (engine/colocar.js), encima de lo que dibujó drawFloorPlan, y el
 // «fantasma» —dónde quedaría lo que se está por poner: verde si se puede, rojo si no—.
-export function drawColocados(canvas,L,lista,fantasma,OBJETOS,{width}){const {m,ox,oy}=marcoPiso(L,width),g=canvas.getContext('2d'),X=v=>(v-ox)*m,Y=v=>(v-oy)*m;
- const uno=(o,fant)=>{const O=OBJETOS[o.tipo];if(!O||!o.rect)return;g.save();if(fant)g.globalAlpha=.75;
-  if(o.modo==='pared'){const R=o.rect,grueso=Math.max(4,.09*m),horiz=R.w>R.h,adentro=o.lado==='N'||o.lado==='W'?1:-1;
-   // (colgado: una barra del color del objeto pegada a la pared, del lado de adentro, con su marco)
-   g.fillStyle=O.color||'#8b6a4e';const x=horiz?X(R.x):(adentro>0?X(R.x):X(R.x+R.w)-grueso),y=horiz?(adentro>0?Y(R.y):Y(R.y+R.h)-grueso):Y(R.y),w=horiz?R.w*m:grueso,h=horiz?grueso:R.h*m;
-   g.fillRect(x,y,w,h);g.strokeStyle=fant?(o.ok?'#1f9d55':'#d0412f'):'rgba(0,0,0,.55)';g.lineWidth=fant?2.5:1;g.strokeRect(x,y,w,h);}
-  else{g.translate(X(o.x),Y(o.z));g.rotate(o.giro||0);const girado=Math.abs(Math.sin(o.giro||0))>.5,w=(girado?o.d:o.w)*m,d=(girado?o.w:o.d)*m;glyph(g,O.mueble||'caja',w,d,m);
-   if(fant){g.strokeStyle=o.ok?'#1f9d55':'#d0412f';g.lineWidth=2.5;g.strokeRect(-w/2-2,-d/2-2,w+4,d+4);}}
-  g.restore();};
- for(const o of lista)uno(o,false);if(fantasma)uno(fantasma,true);}
 export function drawFloorPlan(canvas,L,{level,stage,width}){
  const dpr=window.devicePixelRatio||1,pad=PAD_PISO,r=L.rect,m=Math.min(42,(width-2*pad)/r.w),hgt=r.h*m+2*pad;
  canvas.width=Math.round(width*dpr);canvas.height=Math.round(hgt*dpr);canvas.style.height=hgt+'px';
@@ -412,12 +396,6 @@ function glyph(g,k,W,D,m,pc=false){
 
 // Un mueble suelto, para el catálogo: su símbolo de frente (el frente hacia abajo), con su medida en metros, centrado en
 // el canvas. `px`: píxeles por metro.
-export function drawMueble(canvas,kind,w,d,{px=70,lado=150,pc=false}={}){
- const dpr=window.devicePixelRatio||1;canvas.width=canvas.height=Math.round(lado*dpr);canvas.style.width=canvas.style.height=lado+'px';
- const g=canvas.getContext('2d'),m=Math.min(px,(lado-24)/Math.max(w,d));g.setTransform(dpr,0,0,dpr,0,0);g.clearRect(0,0,lado,lado);
- // (el piso: una rejilla de medio metro, para leer el tamaño de un vistazo)
- g.strokeStyle='rgba(0,0,0,.06)';g.lineWidth=1;g.beginPath();for(let x=lado/2%(m/2);x<lado;x+=m/2){g.moveTo(x,0);g.lineTo(x,lado);g.moveTo(0,x);g.lineTo(lado,x);}g.stroke();
- g.save();g.translate(lado/2,lado/2);glyph(g,kind,w*m,d*m,m,pc);g.restore();return m;}
 
 // ---------- LO DE AFUERA Y LAS AZOTEAS (2026-11-19) ----------
 // El plano ya traía todo esto medido —1.838 árboles, 482 piezas de mobiliario, 1.259 marcas de pintura, los nombres de
@@ -472,73 +450,6 @@ function drawExterior(g,bp,{level=0,px=1,capas=CAPAS}){
 // Una ventana está CORRIDA si pisa a una de abajo sin compartir su eje: eso desordena la fachada y se marca en naranja.
 // Una que cae SOBRE MURO (abajo no hay vano en ese tramo) es normal —el piso que ya pasa al vecino abre ventanas donde
 // abajo hay medianera— y sólo se cuenta. Medido en la ciudad 1: 3.334 ventanas de pisos altos, 0 corridas, 244 sobre muro.
-export function drawElevation(canvas,L,{width=560,lado=null,paquete='liso',pintables=false,grafiti=null,mapa=null}={}){
- const PQ=PAQUETES[paquete]||PAQUETES.liso,relleno=(nombre,x,y,w,h,ox=x,oy=y)=>{if(!nombre)return;g.beginPath();g.rect(x,y,w,h);textura(g,nombre,m,ox,oy);};
- // (2026-11-21: por TRAMO del contorno —engine/fachada-medida.js ejeDe—, no por el lado del rectángulo que envuelve al
- // edificio: en uno en L cada recta es su fachada. `lado`: un código de tramo (N0, S1…) o sólo la letra, el más largo)
- const EJ=ejeDe(L,lado||L.front),f=EJ.lado,H=ALTURA.piso,horiz=EJ.horiz,ancho=EJ.ancho,sube=subidaDe(L),manz=L.fachada?.techo==='mansarda';
- const alto=L.floors*H+sube,techo=manz?H*.9:.9,dpr=window.devicePixelRatio||1,pad=34,m=Math.min(30,(width-2*pad)/ancho),hgt=(alto+techo)*m+2*pad+10;
- canvas.width=Math.round(width*dpr);canvas.height=Math.round(hgt*dpr);canvas.style.width=width+'px';canvas.style.height=hgt+'px';
- const g=canvas.getContext('2d');g.setTransform(dpr,0,0,dpr,0,0);g.clearRect(0,0,width,hgt);
- const C=L.colores||{},F=L.fachada||{},muro=C.fachada||TYPES[L.type]?.color||'#d9cdb8',mold=C.moldura||'#f2efe6',acento=C.acento||'#3a3d40',marco=C.marco||mold,zoc=C.zocalo||muro;
- const x0=(width-ancho*m)/2,suelo=hgt-pad,X=u=>x0+u*m,Y=y=>suelo-y*m;
- // (de frente: lo que en el plano va de oeste a este se ve de izquierda a derecha mirando al norte; del otro lado, al revés)
- const linea=EJ.linea,enLado=w=>{const c=horiz?(w.x0+w.x1)/2:(w.y0+w.y1)/2;return c>EJ.o-.01&&c<EJ.o+ancho+.01&&(horiz?Math.abs(w.y0-linea)<.3&&Math.abs(w.y1-linea)<.3:Math.abs(w.x0-linea)<.3&&Math.abs(w.x1-linea)<.3);};
- const tramo=w=>{const a=(horiz?w.x0:w.y0)-EJ.o,b=(horiz?w.x1:w.y1)-EJ.o,inv=EJ.inv;const u0=Math.max(0,Math.min(a,b)),u1=Math.min(ancho,Math.max(a,b));return inv?[ancho-u1,ancho-u0]:[u0,u1];};
- // el cielo de papel, el suelo y la sombra del edificio
- g.fillStyle='#eef3f6';g.fillRect(0,0,width,suelo);g.fillStyle='#d9d5c8';g.fillRect(0,suelo,width,hgt-suelo);
- g.fillStyle=muro;g.fillRect(X(0),Y(alto),ancho*m,alto*m);
- // (la textura del muro, según la familia del edificio y el paquete: encima del color, anclada abajo a la izquierda)
- relleno(PQ.comoEl3D?TEX_2D[texturaDeMuro(F.familia,C.fachada)]:PQ.muro[F.familia],X(0),Y(alto),ancho*m,alto*m,X(0),suelo);
- // el zócalo (y, si el edificio va subido, la base de la escalinata)
- g.fillStyle=zoc;g.fillRect(X(0),Y(sube+.55),ancho*m,(sube+.55)*m);relleno(PQ.zocalo,X(0),Y(sube+.55),ancho*m,(sube+.55)*m,X(0),suelo);
- // las esquinas de piedra
- if(F.esquinas&&F.esquinas!=='no'){g.fillStyle=mold;let k=0;for(let y=sube+.55;y<alto-.45;y+=.6,k++){const w=k%2?.36:.26;g.fillRect(X(0),Y(y+.48),w*m,.42*m);g.fillRect(X(ancho-w),Y(y+.48),w*m,.42*m);}}
- const medido={ancho,alto:+alto.toFixed(1),ventanas:0,corridas:0,sobreMuro:0,vano:[]};let abajo=null;
- for(let i=0;i<L.floors;i++){const lv=L.levels[i],base=sube+i*H,vs=lv.windows.filter(enLado).map(w=>({...w,t:tramo(w)})),ps=i===0?lv.doors.filter(d=>d.street&&enLado(d)).map(d=>({...d,t:tramo(d)})):[];
-  /* (sin la banda entre pisos —2026-12-10, como en el 3D: lib/town3d.js—) */
-  let vidrio=0;
-  for(const w of vs){const [a,b]=w.t,[p,q]=VANO[w.shop?'vidriera':w.pieza==='ventanal'?'ventanal':'comun'],mk=Math.max(1.5,m*.09);
-   g.fillStyle=marco;g.fillRect(X(a)-mk,Y(base+q)-mk,(b-a)*m+2*mk,(q-p)*m+2*mk);
-   g.fillStyle='#a9cfe2';g.fillRect(X(a),Y(base+q),(b-a)*m,(q-p)*m);g.fillStyle='rgba(255,255,255,.35)';g.fillRect(X(a),Y(base+q),(b-a)*m*.45,(q-p)*m);
-   // la carpintería: un parteluz al medio y, en las comunes, un travesaño
-   g.strokeStyle=marco;g.lineWidth=Math.max(1,m*.05);g.beginPath();g.moveTo(X((a+b)/2),Y(base+q));g.lineTo(X((a+b)/2),Y(base+p));if(!w.shop){g.moveTo(X(a),Y(base+p+(q-p)*.55));g.lineTo(X(b),Y(base+p+(q-p)*.55));}g.stroke();
-   // el alféizar, el balcón y el toldo
-   if(!w.shop){g.fillStyle=mold;g.fillRect(X(a)-mk*2,Y(base+p)+mk,(b-a)*m+mk*4,Math.max(2,m*.1));}
-   if(F.balcones&&i>0&&!w.shop){g.strokeStyle=acento;g.lineWidth=Math.max(1,m*.04);const yb=Y(base+.05),yt=Y(base+1);g.strokeRect(X(a)-m*.2,yt,(b-a)*m+m*.4,yb-yt);g.beginPath();for(let u=a-.1;u<=b+.11;u+=.2){g.moveTo(X(u),yt);g.lineTo(X(u),yb);}g.stroke();}
-   if(w.shop&&AWNINGS[F.toldos]){g.fillStyle=AWNINGS[F.toldos];g.beginPath();g.moveTo(X(a)-m*.1,Y(base+q+.25));g.lineTo(X(b)+m*.1,Y(base+q+.25));g.lineTo(X(b)+m*.25,Y(base+q-.35));g.lineTo(X(a)-m*.25,Y(base+q-.35));g.closePath();g.fill();}
-   vidrio+=(b-a)*(q-p);
-   if(i>0){medido.ventanas++;const pisa=abajo.filter(v=>Math.min(b,v.t[1])-Math.max(a,v.t[0])>.05),c=(a+b)/2;
-    if(!pisa.length)medido.sobreMuro++;
-    // (sobre la planta baja alcanza con caer dentro de una vidriera o de la puerta: son más anchas que una ventana)
-    else if(!pisa.some(v=>Math.abs((v.t[0]+v.t[1])/2-c)<.16||(i===1&&c>v.t[0]&&c<v.t[1]))){medido.corridas++;g.strokeStyle='#e0672f';g.lineWidth=2;g.setLineDash([4,3]);g.strokeRect(X(a)-4,Y(base+q)-4,(b-a)*m+8,(q-p)*m+8);g.setLineDash([]);}}}
-  for(const d of ps){const [a,b]=d.t,q=VANO.puerta[1],mk=Math.max(2,m*.1);g.fillStyle=mold;g.fillRect(X(a)-mk,Y(sube+q)-mk,(b-a)*m+2*mk,q*m+mk);g.fillStyle=acento;g.fillRect(X(a),Y(sube+q),(b-a)*m,q*m);
-   g.fillStyle='rgba(255,255,255,.28)';g.fillRect(X(a)+(b-a)*m*.18,Y(sube+q-.25),(b-a)*m*.64,q*m*.4);
-   if(sube){g.fillStyle='#bdb7aa';for(let k=0;k<3;k++)g.fillRect(X(a)-m*(.15+k*.18),Y(sube-k*sube/3),(b-a)*m+m*(.3+k*.36),sube/3*m+1);}}
-  medido.vano.push(+(vidrio/(ancho*H)*100).toFixed(0));abajo=[...vs,...ps];}
- // el remate: la cornisa y el techo
- g.fillStyle=mold;g.fillRect(X(0)-m*.15,Y(alto+.05),ancho*m+m*.3,.32*m);
- if(manz){g.fillStyle=C.techo||'#4b5560';g.beginPath();g.moveTo(X(0),Y(alto+.3));g.lineTo(X(ancho),Y(alto+.3));g.lineTo(X(ancho)-m*.7,Y(alto+techo));g.lineTo(X(0)+m*.7,Y(alto+techo));g.closePath();g.fill();if(PQ.mansarda)textura(g,PQ.mansarda,m,X(0),Y(alto+.3));
-  g.fillStyle=marco;for(const w of (L.levels[L.floors-1].windows.filter(enLado).map(tramo))){const c=(w[0]+w[1])/2;g.fillRect(X(c-.45),Y(alto+techo*.78),.9*m,techo*.5*m);g.fillStyle='#a9cfe2';g.fillRect(X(c-.33),Y(alto+techo*.72),.66*m,techo*.38*m);g.fillStyle=marco;}}
- else{g.fillStyle=muro;g.fillRect(X(0),Y(alto+techo),ancho*m,(techo-.3)*m);g.fillStyle=mold;g.fillRect(X(0),Y(alto+techo),ancho*m,.12*m);}
- g.strokeStyle='rgba(30,34,38,.55)';g.lineWidth=1;g.strokeRect(X(0)+.5,Y(alto)+.5,ancho*m-1,alto*m-1);
- // (el grafiti de esta fachada —engine/grafiti.js—: el muro entero es el lienzo; cada píxel pintado, en su lugar)
- {const FM=fachadaMedida(L,EJ.codigo);medido.codigo=EJ.codigo;medido.textura=FM.textura;medido.hiladas=FM.hiladasPorPiso;medido.modulos=FM.modulos;
-  if(grafiti){const Lz=lienzoDe({ancho,alto}),d=grafiti.d;if(grafiti.cols===Lz.cols&&grafiti.rows===Lz.rows){/* (2026-12-10, el píxel de 1 cm: en una imagen aparte, píxel por píxel, y se pega de una —un rectángulo por píxel eran millones—) */
-   const pal=grafiti.pal||GRAFITI.paleta,rgb=pal.map(h=>h?[parseInt(h.slice(1,3),16),parseInt(h.slice(3,5),16),parseInt(h.slice(5,7),16)]:null),cv=typeof OffscreenCanvas!=='undefined'?new OffscreenCanvas(Lz.cols,Lz.rows):Object.assign(document.createElement('canvas'),{width:Lz.cols,height:Lz.rows}),cx=cv.getContext('2d'),im=cx.createImageData(Lz.cols,Lz.rows);
-   for(let i=0;i<d.length;i++){const c=d[i]&&rgb[d[i]];if(!c)continue;im.data[i*4]=c[0];im.data[i*4+1]=c[1];im.data[i*4+2]=c[2];im.data[i*4+3]=255;}cx.putImageData(im,0,0);
-   const lisa=g.imageSmoothingEnabled;g.imageSmoothingEnabled=false;g.drawImage(cv,X(Lz.du),Y(alto-Lz.dy),Lz.cols*Lz.px*m,Lz.rows*Lz.px*m);g.imageSmoothingEnabled=lisa;}}
-  // (el mapa de lo pintable —engine/muros.js fachadaPintable—: gris lo que no se pinta, blanco lo que sí, y el número de
-  // cada pared pintable: sus tres últimas cifras, las de la pared dentro del piso)
-  if(mapa){g.fillStyle='rgba(96,104,116,.88)';g.fillRect(X(0),Y(alto),ancho*m,alto*m);g.fillStyle='#ffffff';
-   for(const w of mapa.paredes){const y0=Math.max(w.y0,...(w.huecos||[]).filter(h=>h.clase==='zocalo').map(h=>w.y0+h.y1)),y1=w.y0+w.alto;g.fillRect(X(w.u0),Y(y1),(w.u1-w.u0)*m,(y1-y0)*m);g.strokeStyle='#18a06a';g.lineWidth=1.5;g.strokeRect(X(w.u0)+.75,Y(y1)+.75,(w.u1-w.u0)*m-1.5,(y1-y0)*m-1.5);
-    if((w.u1-w.u0)*m>26){g.fillStyle='#1d2530';g.font=`600 ${Math.max(9,Math.min(13,m*.5))}px system-ui,sans-serif`;g.textAlign='center';g.textBaseline='middle';g.fillText(w.numero.slice(7),X((w.u0+w.u1)/2),(Y(y1)+Y(y0))/2);g.fillStyle='#ffffff';}}
-   medido.pintablesN=mapa.paredes.length;}
-  if(pintables){g.setLineDash([5,3]);g.lineWidth=1.5;g.strokeStyle='#18a06a';g.strokeRect(X(0)+1,Y(alto)+1,ancho*m-2,alto*m-2);g.setLineDash([]);}}
- // las cotas: el ancho abajo y el alto y cada piso a la izquierda
- g.fillStyle='#5d6670';g.font='11px system-ui,sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText(`${ancho} m · fachada ${({N:'norte',S:'sur',E:'este',W:'oeste'})[f]}`,width/2,suelo+16);
- g.textAlign='right';for(let i=0;i<L.floors;i++)g.fillText(i===0?'PB':String(i),X(0)-8,Y(sube+i*H+H/2));
- return medido;}
 
 // ---------- Las casas desde la familia (engine/hogar.js, 2026-10-12) ----------
 // El plano de un piso: cuartos (con su nombre y medida), paredes, puertas (con su giro), ventanas y muebles. u a lo

@@ -74,6 +74,25 @@ const PROBE = 'http://127.0.0.1:5203/api/chrome'
 let probing = false
 let retry = null
 
+// De qué perfil de Chrome es esta extensión (2026-12-12, desde la 0.2.19): con varios perfiles abiertos, cada uno tiene
+// su Jarvis y el servidor le da a cada uno su puente (server/profiles.go). Va la cuenta del perfil
+// (chrome.identity.getProfileUserInfo, permisos identity e identity.email; vacía si el perfil no tiene sesión de
+// Google) y un id propio de esta instalación, guardado en storage.local, para el perfil sin cuenta. El nombre del
+// perfil en Chrome no lo puede leer una extensión: se lo pone la persona con `bin/jarvis chrome name`.
+async function profileInfo() {
+  let email = ''
+  try {
+    if (chrome.identity?.getProfileUserInfo) email = (await chrome.identity.getProfileUserInfo({ accountStatus: 'ANY' }))?.email || ''
+  } catch { /* sin el permiso (la extensión todavía no se recargó): sin cuenta */ }
+  let { profileId } = await chrome.storage.local.get('profileId')
+  if (!profileId) {
+    profileId = 'profile-' + crypto.randomUUID().slice(0, 8)
+    await chrome.storage.local.set({ profileId })
+  }
+  return { email, id: profileId }
+}
+let profile = { email: '', id: '' }
+
 function scheduleRetry() {
   clearTimeout(retry)
   retry = setTimeout(connect, 3000)
@@ -88,6 +107,8 @@ async function connect() {
   probing = true
   try {
     await fetch(PROBE, { cache: 'no-store', signal: AbortSignal.timeout(2000) })
+    // Dentro del sondeo (probing sigue en true): así otro connect() no abre un segundo socket mientras tanto.
+    profile = await profileInfo().catch(() => ({ email: '', id: '' }))
   } catch {
     status = 'desconectado'
     broadcastStatus()
@@ -98,7 +119,7 @@ async function connect() {
   }
   if (ws && (ws.readyState === WebSocket.OPEN || ws.readyState === WebSocket.CONNECTING)) return
   try {
-    ws = new WebSocket(SERVER)
+    ws = new WebSocket(SERVER + '?' + new URLSearchParams({ profile: profile.id, email: profile.email }))
   } catch {
     status = 'desconectado'
     broadcastStatus()
@@ -115,7 +136,7 @@ async function connect() {
         try { await chrome.debugger.detach({ tabId: target.tabId }) } catch { /* ya suelta */ }
       }
     }
-    send({ method: 'extension.hello', params: [{ version: chrome.runtime.getManifest().version, userAgent: navigator.userAgent }] })
+    send({ method: 'extension.hello', params: [{ version: chrome.runtime.getManifest().version, userAgent: navigator.userAgent, profile }] })
     notifyShared()
     lastView = ''
     notifyView()

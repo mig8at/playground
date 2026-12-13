@@ -61,6 +61,12 @@ con LISTO / NO PUDE / NECESITO / CONFIRMAR.
   dice si está conectada; si no, no se abre nada (que abra Chrome o recargue la extensión). Para ver un sitio como en
   un teléfono, `bin/jarvis ua iphone`. Sólo toca las pestañas que abre
   Claude. Un captcha lo resuelve él.
+- **Varios perfiles de Chrome** (Miguel tiene «Trabajo», con la cuenta de `local-mart.com`, y el de su Gmail), cada
+  uno con su extensión: `bin/jarvis chrome` los lista y marca con `*` el activo (el de la ventana con el foco). Sin
+  `--profile`, `start` abre en el activo; si la meta es de una cuenta (un admin de Google Workspace, algo de la
+  empresa), pasale `start --profile local-mart …` (la cuenta, una parte o el nombre que le puso con
+  `bin/jarvis chrome name <perfil> 'Trabajo'`). Una sesión abierta sigue en su perfil aunque él cambie de ventana. Si
+  una página pide contraseña, mirá primero si cayó en el perfil equivocado (`start` dice en cuál abrió).
 
 - **Un video de lo que pasa en la pestaña** (un screencast para alguien, una demo): `bin/jarvis record start`, hacer el
   recorrido y `bin/jarvis record stop video.mp4`. Sale sólo la página, a los tiempos reales (pide ffmpeg).

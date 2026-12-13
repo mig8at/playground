@@ -9,8 +9,9 @@
 //     caminar. Mientras se elige, su plano se arma y se guarda (lib/mapasGuardados.js): la ciudad abre más rápido.
 // (2026-12-06: hubo un paso de comprar —el apartamento, uno más grande o un carro— antes de entrar; Miguel: «que sólo dentro del juego se
 // compre carro y casa, porque no tiene sentido comprar antes». Se compra en la ciudad: la casa en su puerta, el carro en el concesionario)
-// Abajo, chico, las herramientas: el plano 2D y el catálogo. La entrada vieja —salas, bandos, perfil de policía o ladrón—
+// (Sin las herramientas de abajo —el plano 2D y el catálogo— desde el 2026-12-11: se borraron con las vistas de laboratorio.) La entrada vieja —salas, bandos, perfil de policía o ladrón—
 // quedó en before/src/views/InicioView.vue. ?paso=titulo|personaje|pais|ciudad vuelve directo a una pantalla mientras se itera.
+import {GANCHOS} from '../lib/ganchos.js';
 import {ref,computed,watch,onMounted,onBeforeUnmount} from 'vue';
 import {useRoute,useRouter} from 'vue-router';
 import '@fontsource/bungee/400.css';
@@ -21,6 +22,7 @@ import {usuarioActual,sesionGuardada,accionMural,leerGente} from '../lib/pintura
 import {claveCiudad} from '../engine/grafiti.js';
 import {PAISES} from '../engine/lugares.js';
 import {precargar} from '../lib/mapasGuardados.js';
+import {precargarCiudad,precarga} from '../lib/precarga.js';
 
 const route=useRoute(),router=useRouter();
 const PASOS=['titulo','personaje','pais','ciudad'];
@@ -32,7 +34,7 @@ watch([paso,paisId],([p,q])=>router.replace({query:{paso:p,...(p==='ciudad'?{pai
 const planos=ref({});
 const prepararPlanos=()=>precargar(pais.value.ciudades.map(c=>({seed:c.semilla,team:c.tamano,parks:true})),(a,e)=>{planos.value={...planos.value,[a.seed]:e};});
 function elegirPais(p){paisId.value=p.id;paso.value='ciudad';}
-function elegirCiudad(c){router.push({path:'/ciudad',query:{lugar:c.id}});}
+function elegirCiudad(c){router.push({path:`/${pais.value.id}/${c.id}`});}/* (la ciudad por su nombre: /colombia/bogota —router.js—) */
 watch(paso,p=>{if(p==='ciudad')prepararPlanos();if(p==='personaje')leerMio();contarGente();});
 // LA GENTE CONECTADA (2026-12-06, Miguel: «que salga cuántas personas están en el país, luego en la ciudad»): la de cada ciudad, contada en el
 // servidor (los que caminan ahí ahora); la del país, la suma de sus ciudades. Se pregunta al llegar al país o a la ciudad y cada GENTE.cada s.
@@ -53,7 +55,9 @@ async function aceptarPersonaje({nombre,diseno}){const P=personaje.value;P.guard
  const r=await accionMural(PRIMERA.semilla,PRIMERA.tamano,nombre,{accion:'cubo',diseno});P.guardando=false;
  if(!r?.ok){P.error=r?.razon||'No se pudo guardar: sin conexión con el servidor.';return;}
  if(!P.sesion)try{localStorage.setItem('fuga.usuario',nombre);}catch{}P.nombre=nombre;P.mio=diseno;paso.value='pais';}
-onMounted(()=>{if(paso.value==='ciudad')prepararPlanos();if(paso.value==='personaje')leerMio();contarGente();if(import.meta.env.DEV)window.__inicio={paso,paisId,elegirPais,elegirCiudad,planos};});
+// (la ciudad, preparada desde que se abre la entrada —lib/precarga.js—: los modelos, el plano y las casas. La de la ciudad que se va a
+// elegir: hoy la primera del país —Bogotá—; con más ciudades, la última que se jugó)
+onMounted(()=>{setTimeout(()=>precargarCiudad(PRIMERA),300);if(paso.value==='ciudad')prepararPlanos();if(paso.value==='personaje')leerMio();contarGente();if(GANCHOS)window.__inicio={paso,paisId,elegirPais,elegirCiudad,planos,precarga};});
 </script>
 
 <template>
@@ -66,7 +70,6 @@ onMounted(()=>{if(paso.value==='ciudad')prepararPlanos();if(paso.value==='person
   <section v-if="paso==='titulo'" class="titulo">
    <div class="marca"><h1 aria-label="mycity"><span>m</span><span>y</span><span>c</span><span>i</span><span>t</span><span>y</span></h1><p>Una ciudad para vivirla: comprá tu lugar, amueblalo y salí a la calle.</p></div>
    <button class="cta grande" @click="paso='personaje'">Entrar</button>
-   <nav class="herramientas" aria-label="Herramientas"><RouterLink to="/plano">El plano 2D</RouterLink><span aria-hidden="true">·</span><RouterLink to="/catalogo">Catálogo</RouterLink></nav>
    <small class="ver">prototipo · {{ new Date().getFullYear() }}</small>
   </section>
 
@@ -125,7 +128,6 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
 .marca h1 span{color:#fff6e6;text-shadow:0 6px 0 var(--ambar2),0 12px 0 #8a3416,0 22px 40px rgba(0,0,0,.6)}
 .marca h1 span:nth-child(even){transform:translateY(-.06em)}
 .marca p{margin:22px 0 0;font-size:19px;font-weight:500;text-shadow:0 2px 10px rgba(0,0,0,.7)}
-.herramientas{display:flex;gap:10px;font-size:13px;color:var(--tx3)}.herramientas a{color:var(--tx2);text-decoration:underline;text-underline-offset:3px}.herramientas a:hover{color:var(--tx)}
 .ver{color:var(--tx3);letter-spacing:1px;text-transform:uppercase;font-size:11px}
 
 /* 2 y 3. elegir */

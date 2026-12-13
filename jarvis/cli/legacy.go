@@ -13,7 +13,7 @@ var legacyCommands = map[string]string{
 	"proyecto": "project", "cambios": "changes",
 }
 var legacyFlags = map[string]string{
-	"--sesion": "--session", "--pestana": "--session", "--todo": "--all", "--buscar": "--search", "--desde": "--from",
+	"--sesion": "--session", "--perfil": "--profile", "--pestana": "--session", "--todo": "--all", "--buscar": "--search", "--desde": "--from",
 	"--pasos": "--steps", "-pasos": "--steps", "--modelo": "--model", "-modelo": "--model", "--respuesta": "--answer",
 	"-respuesta": "--answer", "--guia": "--guide", "-guia": "--guide", "--sin-flujo": "--no-flow", "-sin-flujo": "--no-flow",
 	"--dispositivo": "--device", "-dispositivo": "--device",

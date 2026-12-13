@@ -40,4 +40,4 @@ const aHex=(h,s,l)=>{const c=(1-Math.abs(2*l-1))*s,x=c*(1-Math.abs((h/60)%2-1)),
  return '#'+[r,g,b].map(v=>Math.round(Math.max(0,Math.min(1,v+m))*255).toString(16).padStart(2,'0')).join('');};
 export function armonizar(hex){if(!/^#[0-9a-f]{6}$/i.test(hex||''))return COLOR.material.blanco;const [h,s,l0]=aHsl(hex),A=ARMONIA,l=Math.max(A.luzMin,Math.min(A.luzMax,l0)),k=1-Math.abs(2*l-1);
  const c=Math.min(s*k,A.cromaMax);return aHex(h,k?c/k:0,l);}
-export const saturacion=hex=>aHsl(hex)[1],luz=hex=>aHsl(hex)[2];
+export const luz=hex=>aHsl(hex)[2];

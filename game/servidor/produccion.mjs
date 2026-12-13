@@ -23,8 +23,26 @@ const TIPOS={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=
 const googleDe=()=>{let id=process.env.MYCITY_GOOGLE_CLIENT_ID||'';if(!id)try{id=JSON.parse(readFileSync(path.join(process.env.MYCITY_DATOS||path.join(RAIZ,'datos'),'config.json'),'utf8')).google?.clientId||'';}catch{}
  return id?{clientId:id}:process.env.MYCITY_GOOGLE_SIMULADO==='1'?googleSimulado():null;};
 
+// LO DE PRODUCCIÓN (2026-12-10, Miguel: «sí, prepáralo» —game/DESPLIEGUE.md—), por variables de entorno, con lo seguro por defecto:
+//  · MYCITY_GUARDADO_DIRECTO=1 abre el guardado sin obra (POST /api/pintura sin acción: paredes sin reserva ni cupo); cerrado si no;
+//  · MYCITY_LIMITE_MB: el tope de un pedido (64 MB; el de desarrollo es 256);
+//  · MYCITY_CONEXIONES_POR_IP: cuántas conexiones de presencia a la vez desde una dirección (8; 0, sin tope —para una prueba de carga—);
+//  · MYCITY_PRECALENTAR: las ciudades que se arman al arrancar, «semilla|equipo» separadas por coma (1|3, Bogotá); «no», ninguna.
+const ENV=process.env,PRODUCCION={directo:ENV.MYCITY_GUARDADO_DIRECTO==='1',limiteBytes:Math.max(1,+(ENV.MYCITY_LIMITE_MB||64))*1e6,porIP:ENV.MYCITY_CONEXIONES_POR_IP!=null?Math.max(0,+ENV.MYCITY_CONEXIONES_POR_IP||0):8};
+// LA SALUD (/api/salud): que está vivo, desde cuándo, la memoria, la CPU del proceso desde la última vez que se preguntó (100: un núcleo
+// entero) y las conexiones de presencia abiertas. La usan el contenedor (HEALTHCHECK) y la prueba de carga contra un servidor de verdad.
+let cpuAntes=process.cpuUsage(),tAntes=performance.now();
+function salud(rutas){const c=process.cpuUsage(cpuAntes),t=performance.now(),ms=Math.max(1,t-tAntes);cpuAntes=process.cpuUsage();tAntes=t;const m=process.memoryUsage();
+ return {ok:true,desde:Math.round(process.uptime()),cpu:Math.round((c.user+c.system)/1000/ms*1000)/10,memoriaMB:Math.round(m.rss/1e6),conexiones:rutas.vivo?.cuantas?.()??null,node:process.version};}
+// LAS CIUDADES ARMADAS AL ARRANCAR (MYCITY_PRECALENTAR): armar una tarda de 6,5 a 8 s —y sus baldosas, otros 10—; que no lo pague el primero que
+// entra. Se pide lo mismo que pide el juego al entrar: el índice, la base, las capas y el índice de baldosas.
+async function precalentar(puerto,lista=String(ENV.MYCITY_PRECALENTAR??'1|3')){if(lista==='no'||!lista)return;const ir=u=>fetch(`http://127.0.0.1:${puerto}${u}`);
+ for(const c of lista.split(',').map(x=>x.trim()).filter(Boolean)){const m=/^(\d+)\|(\d+)$/.exec(c);if(!m)continue;const t=performance.now(),q=`seed=${m[1]}&team=${m[2]}&parks=true`;
+  try{const I=await (await ir(`/api/plano/indice?${q}`)).json();await (await ir(`/api/plano/base?${q}`)).arrayBuffer();for(const k of I.capas||[])await (await ir(`/api/plano/capa?nombre=${k.nombre}&${q}`)).arrayBuffer();
+   await (await ir(`/pieles/${m[1]}-${m[2]}/baldosas.json`)).arrayBuffer();console.log(`mycity · ciudad ${c} armada en ${((performance.now()-t)/1000).toFixed(1)} s`);}
+  catch(e){console.warn(`mycity · no se pudo armar la ciudad ${c}: ${e.message}`);}}}
 // crearServidor({dist, rutas}) → un http.Server (sin escuchar): lo usa también la prueba (harness/pruebas/validar-produccion.mjs)
-export function crearServidor({dist=path.join(RAIZ,'dist'),rutas=crearRutas({raiz:RAIZ,cargar:p=>import(pathToFileURL(path.join(RAIZ,p)).href),google:googleDe,pagos:process.env.MYCITY_PAGOS_SIMULADO==='1'?{simulado:true}:null/* (en producción no se venden monedas mientras no haya un medio de pago de verdad; el simulado, sólo si se pide) */})}={}){
+export function crearServidor({dist=path.join(RAIZ,'dist'),rutas=crearRutas({raiz:RAIZ,cargar:p=>import(pathToFileURL(path.join(RAIZ,p)).href),google:googleDe,pagos:process.env.MYCITY_PAGOS_SIMULADO==='1'?{simulado:true}:null/* (en producción no se venden monedas mientras no haya un medio de pago de verdad; el simulado, sólo si se pide) */,...PRODUCCION})}={}){
  const DIST=path.resolve(dist),INDICE=path.join(DIST,'index.html');
  const archivo=(res,f,cache)=>{const st=statSync(f);res.writeHead(200,{'Content-Type':TIPOS[path.extname(f).toLowerCase()]||'application/octet-stream','Content-Length':st.size,'Cache-Control':cache});createReadStream(f).pipe(res);};
  const estatico=(req,res)=>{if(req.method!=='GET'&&req.method!=='HEAD'){res.statusCode=405;res.end();return;}
@@ -36,7 +54,7 @@ export function crearServidor({dist=path.join(RAIZ,'dist'),rutas=crearRutas({rai
   if(path.extname(ruta)){res.statusCode=404;res.end('no existe');return;}
   if(!existsSync(INDICE)){res.statusCode=503;res.end('falta compilar el juego: npm run build');return;}
   archivo(res,INDICE,'no-cache');};
- const S=http.createServer((req,res)=>{rutas.plano(req,res,()=>rutas.pintura(req,res,()=>(rutas.pieles||((q,r,n)=>n()))(req,res,()=>estatico(req,res))));});
+ const S=http.createServer((req,res)=>{if(req.url==='/api/salud'){const b=JSON.stringify(salud(rutas));res.writeHead(200,{'Content-Type':'application/json','Cache-Control':'no-store'});res.end(b);return;}rutas.plano(req,res,()=>rutas.pintura(req,res,()=>(rutas.pieles||((q,r,n)=>n()))(req,res,()=>estatico(req,res))));});
  // (la presencia por WebSocket —/api/presencia, servidor/presencia-ws.mjs—; otra conexión permanente, no)
  S.on('upgrade',(req,socket,head)=>{if(!rutas.vivo?.atender(req,socket,head))socket.destroy();});S.on('close',()=>{rutas.vivo?.cerrar();rutas.baldosas?.cerrar();});/* (y el índice de baldosas al día, al disco) */return S;}
 
@@ -46,4 +64,4 @@ if(process.argv[1]&&path.resolve(process.argv[1])===fileURLToPath(import.meta.ur
  if(!existsSync(path.join(dist,'index.html')))console.warn(`(no hay ${path.relative(RAIZ,dist)||'dist'}/index.html: compilá el juego con npm run build)`);
  const S=crearServidor({dist});
  /* (al pedirle que pare —SIGTERM, SIGINT—: deja de aceptar y sale ordenado; node --cpu-prof escribe su perfil al salir) */for(const sig of ['SIGTERM','SIGINT'])process.on(sig,()=>{S.close();S.closeAllConnections?.();process.exit(0);});
- /* (la cola de conexiones nuevas: 4096 —node usa 511—; con miles entrando a la vez y el tic de la presencia ocupado, 511 se llenaba y las conexiones no abrían: harness/pruebas/medir-carga.mjs, 2026-12-08) */S.listen({port:puerto,host,backlog:4096},()=>console.log(`mycity · http://${host==='0.0.0.0'?'localhost':host}:${puerto} · el juego de ${path.relative(RAIZ,dist)||'.'}/ · /api/plano y /api/pintura`));}
+ /* (la cola de conexiones nuevas: 4096 —node usa 511—; con miles entrando a la vez y el tic de la presencia ocupado, 511 se llenaba y las conexiones no abrían: harness/pruebas/medir-carga.mjs, 2026-12-08) */S.listen({port:puerto,host,backlog:4096},()=>console.log(`mycity · http://${host==='0.0.0.0'?'localhost':host}:${puerto} · el juego de ${path.relative(RAIZ,dist)||'.'}/ · /api/plano y /api/pintura`)||precalentar(puerto));}

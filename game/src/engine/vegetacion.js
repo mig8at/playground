@@ -7,7 +7,6 @@ import {VEGETACION as V,CALLE} from './medidas.js';
 import City from './ciudad.js';
 import {islaDe,mascaraRebaje} from './isla.js';
 import {mapaDeZonas,prohibidasDe} from './zonas.js';
-import {cuerpoCasa} from './circulacion.js';
 
 import {CELL,rng,mix,vecinos,aLoLargo,veredasCiudad,ejesMonte,distSeg} from './veredas.js';
 

@@ -195,17 +195,25 @@ func handler(store *Store, tabs *Tabs) http.Handler {
 			return
 		}
 		var body struct {
-			Group, Color, URL string
-			Auto, Aside       bool
+			Group, Color, URL, Profile string
+			Auto, Aside                bool
 		}
 		_ = json.NewDecoder(r.Body).Decode(&body)
-		tab, how, err := tabs.Claim(fromCLI(r), body.Group, body.Color, body.URL, body.Auto, body.Aside)
+		// El perfil de Chrome (profiles.go): una sesión de otro perfil no se reutiliza aunque esté en el mismo sitio.
+		profile := ""
+		if b, err := chromeHub.find(body.Profile); err != nil {
+			writeErr(w, http.StatusBadRequest, err)
+			return
+		} else if b.connected() {
+			profile = b.Profile().Key
+		}
+		tab, how, err := tabs.Claim(fromCLI(r), body.Group, body.Color, body.URL, body.Auto, body.Aside, profile)
 		if err != nil {
 			writeErr(w, http.StatusBadRequest, err)
 			return
 		}
 		t := tabs.Info()
-		out := map[string]string{"id": tab.ID, "reused": how}
+		out := map[string]string{"id": tab.ID, "reused": how, "profile": profile}
 		for _, i := range t {
 			if i.ID == tab.ID {
 				out["group"], out["color"], out["url"] = i.Group, i.Color, i.URL
@@ -268,14 +276,25 @@ func handler(store *Store, tabs *Tabs) http.Handler {
 		if q.Get("aside") == "1" {
 			runner.SetAside(true) // la pestaña va en la ventana aparte (aside.go)
 		}
+		// ?profile=<cuenta o nombre>: en qué perfil de Chrome (profiles.go); sin él, el activo (la ventana con el foco).
+		want := ""
+		if sel := q.Get("profile"); sel != "" {
+			b, err := chromeHub.find(sel)
+			if err != nil {
+				writeErr(w, http.StatusBadRequest, err)
+				return
+			}
+			want = b.Profile().Key
+		}
 		site, err := store.SiteFor(q.Get("url"))
 		if err != nil {
 			writeErr(w, http.StatusBadRequest, err)
 			return
 		}
-		// Si ya hay una sesión: del mismo sitio (y el mismo perfil), se navega ahí; de otro, se cierra primero.
+		// Si ya hay una sesión: del mismo sitio (y el mismo perfil de Chrome, si se pidió uno), se navega ahí; si no,
+		// se cierra primero.
 		if st := runner.LiveState(false); st.Active {
-			if st.Site == site.Slug {
+			if st.Site == site.Slug && (q.Get("profile") == "" || st.Profile == want) {
 				if err := runner.LiveNav("goto", q.Get("url")); err != nil {
 					writeErr(w, http.StatusConflict, err)
 					return
@@ -288,6 +307,7 @@ func handler(store *Store, tabs *Tabs) http.Handler {
 				time.Sleep(100 * time.Millisecond)
 			}
 		}
+		runner.SetProfile(want)
 		if err := runner.LiveStart(site.Slug, q.Get("url")); err != nil {
 			writeErr(w, http.StatusConflict, err)
 			return
@@ -856,10 +876,14 @@ func handler(store *Store, tabs *Tabs) http.Handler {
 	// GET /api/flows — los flujos (jarvis/flows). POST /api/flows {run, name} — guarda una corrida como flujo.
 	// GET|DELETE /api/flows/<app>/<id> · POST /api/flows/<app>/<id>/replay {mode: auto|fill|teach, values, start, confirmProduction}
 	// ── el motor «chrome» (chrome.go): la extensión, Playwright y el estado ──
-	mux.HandleFunc("/api/chrome/bridge", chromeBridge.serveExtension)
-	mux.HandleFunc("/api/chrome/cdp", chromeBridge.servePlaywright)
+	// Un puente por perfil de Chrome (profiles.go): /api/chrome dice el activo y la lista; /api/chrome/name le pone
+	// un nombre a uno.
+	chromeHub.loadNames(filepath.Join(store.dir, "chrome-profiles.json"))
+	mux.HandleFunc("/api/chrome/bridge", chromeHub.serveExtension)
+	mux.HandleFunc("/api/chrome/cdp", chromeHub.servePlaywright)
+	mux.HandleFunc("/api/chrome/name", chromeHub.serveName)
 	mux.HandleFunc("/api/chrome", func(w http.ResponseWriter, r *http.Request) {
-		writeJSON(w, http.StatusOK, chromeBridge.Status())
+		writeJSON(w, http.StatusOK, chromeHub.Status())
 	})
 	// ── la documentación de cada herramienta (jarvis/docs: recetas, grabaciones, mapa y barrido) ──
 	// GET /api/docs — las herramientas, con lo que hay de cada una · GET /api/docs/<app> — todo lo de una.

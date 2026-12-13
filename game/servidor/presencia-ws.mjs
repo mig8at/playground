@@ -33,7 +33,8 @@ export function marco(datos,op=1){const n=datos.length;let h;
 
 // crearVivo(base, {baldosas}) → {atender(req, socket, head) → true si era suyo, cerrar(), cuantas()}. base: una función que da la base de la
 // pintura (se abre con el primer pedido, servidor/rutas.mjs); baldosas: servidor/pieles.mjs crearBaldosasVivas, o nada.
-export function crearVivo(base,{baldosas=null}={}){
+// (porIP —2026-12-10, producción—: cuántas conexiones abiertas a la vez desde una misma dirección; detrás de Cloudflare la dice CF-Connecting-IP. 0: sin tope)
+export function crearVivo(base,{baldosas=null,porIP=0}={}){const deIP=new Map();const ipDe=req=>String(req.headers['cf-connecting-ip']||req.socket?.remoteAddress||'');
  const conexiones=new Set(),marcos=new WeakMap();/* (los bytes de una celda → su marco: uno por celda y por foto) */let reloj=null,tics=0;const marcas=new Map();/* (ciudad → su última marca de pintura) */const ultimo=new Map();/* (ciudad → la hora de la foto de su tic anterior: los parciales traen lo que cambió desde entonces) */
  const tic=()=>{const B=base(),ahora=Date.now();
   const completo=tics++%PRESENCIA.completoCada===0,vistas=new Set();
@@ -51,6 +52,7 @@ export function crearVivo(base,{baldosas=null}={}){
  function atender(req,socket,head){let u;try{u=new URL(req.url,'http://x');}catch{return false;}if(u.pathname!==VIVO.ruta)return false;
   const k=req.headers['sec-websocket-key'];
   if(String(req.headers.upgrade||'').toLowerCase()!=='websocket'||!k||req.headers['sec-websocket-version']!=='13'){socket.end('HTTP/1.1 400 Bad Request\r\nConnection: close\r\n\r\n');return true;}
+  const ip=ipDe(req);if(porIP>0&&(deIP.get(ip)||0)>=porIP){socket.end('HTTP/1.1 429 Too Many Requests\r\nConnection: close\r\n\r\n');return true;}deIP.set(ip,(deIP.get(ip)||0)+1);socket.once('close',()=>{const n=(deIP.get(ip)||1)-1;if(n>0)deIP.set(ip,n);else deIP.delete(ip);});
   socket.write(`HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Accept: ${createHash('sha1').update(k+GUID).digest('base64')}\r\n\r\n`);
   socket.setNoDelay(true);
   const c={s:socket,ciudad:null,usuario:null,x:0,z:0,visto:Date.now(),cerrado:false,mb:null};

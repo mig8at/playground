@@ -1,7 +1,6 @@
 // LAS PLANTAS DEL PLANO: la distribución de cada piso y sus vanos — movido de blueprint.js con harness/mover-declaraciones.mjs (2026-11-28).
-import {PUERTA,MURO,JUEGO,HABITABLE,RESIDENCIAL,VENTANAS_VIVIENDA,VENTANAS_FAMILIA,VIDRIO,MINIMO,esVidriera,FRANJA,ESCALERA,PANO,luzPedida} from '../medidas.js';
-import {MINIMOS} from '../cuartos-minimos.js';
-import {CELL,TYPES,stairWidth,corridorAt,pasilloDe,unitLengths,unitPlan,PASO_CUARTO} from '../blueprint.js';
+import {PUERTA,MURO,HABITABLE,RESIDENCIAL,VENTANAS_VIVIENDA,VENTANAS_FAMILIA,VIDRIO,MINIMO,esVidriera,FRANJA,ESCALERA,PANO,luzPedida} from '../medidas.js';
+import {TYPES,stairWidth,corridorAt,pasilloDe,unitLengths,unitPlan,PASO_CUARTO} from '../blueprint.js';
 
 
 // ---------- Etapas 5 y 6: núcleo, pasillo y cuartos (en el marco local) ----------

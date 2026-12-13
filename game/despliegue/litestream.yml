@@ -1,0 +1,13 @@
+# La copia continua de la base (2026-12-10, game/DESPLIEGUE.md): a un almacenamiento compatible con S3 —Cloudflare R2, Hetzner Object Storage
+# o Amazon S3—. Las credenciales vienen del .env (LITESTREAM_*).
+dbs:
+  - path: /datos/pintura.sqlite
+    replicas:
+      - type: s3
+        bucket: ${LITESTREAM_BUCKET}
+        path: mycity/pintura
+        endpoint: ${LITESTREAM_ENDPOINT}
+        region: ${LITESTREAM_REGION}
+        access-key-id: ${LITESTREAM_ACCESS_KEY_ID}
+        secret-access-key: ${LITESTREAM_SECRET_ACCESS_KEY}
+        retention: 720h

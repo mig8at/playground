@@ -17,7 +17,8 @@
 `bin/jarvis help` tiene todos; la ayuda y un comando mal escrito no levantan nada. Lo demás levanta la API de fondo si
 está apagada (por Cockpit), salvo `docs`, `recipe` y `recordings`, que no la usan.
 
-- `bin/jarvis chrome`: ¿la extensión está conectada? Sin ella, `open`, `start` y `ask` lo dicen y no abren nada.
+- `bin/jarvis chrome`: ¿la extensión está conectada, y en qué perfiles? Sin ella, `open`, `start` y `ask` lo dicen y
+  no abren nada. Con varios perfiles de Chrome, `start --profile <cuenta o nombre>` elige uno (sin eso, el activo).
 - `bin/jarvis start [--url U] [--group G] [--aside] [--keep none|run|flow|recipe] '<meta>'` → `think '<texto>'` →
   `finish 'LISTO: …'`: trabajar a la vista de Miguel (el panel de Claude de Cockpit). `--keep` dice qué queda (por
   defecto `run`: la corrida, sin flujo).
@@ -124,7 +125,7 @@ está apagada (por Cockpit), salvo `docs`, `recipe` y `recordings`, que no la us
 
 ### Chrome y la extensión
 
-- **La extensión Jarvis** (`extension/`, MV3, versión 0.2.18; se carga «descomprimida» en `chrome://extensions`) se
+- **La extensión Jarvis** (`extension/`, MV3, versión 0.2.19; se carga «descomprimida» en `chrome://extensions`) se
   conecta a `/api/chrome/bridge` y pasa el CDP de las pestañas con `chrome.debugger`; `/api/chrome/cdp` le habla a
   Playwright como si fuera un Chrome (`ConnectOverCDP`). Playwright no baja ningún navegador. `server/chrome.go`.
 - **Cada sesión es una pestaña real.** Las que abre Claude van al grupo «Jarvis» (violeta) y se cierran al terminar;
@@ -132,6 +133,12 @@ está apagada (por Cockpit), salvo `docs`, `recipe` y `recordings`, que no la us
   servidor) y las que la persona compartió. Al terminar la última sesión se suelta el depurador.
 - **Varios clientes de Playwright a la vez**: las sesiones de Jarvis y, en paralelo, el motor del harness u otro.
   Cada pestaña tiene dueño (`chromeTab.owner`): sus eventos van sólo a él y al irse suelta sólo las suyas.
+- **Varios perfiles de Chrome a la vez** (`server/profiles.go`, desde la 0.2.19): cada extensión dice su perfil al
+  conectarse (la cuenta, o un id propio si no tiene) y le toca su propio puente; nada se comparte entre perfiles. Cada
+  sesión queda atada al perfil donde abrió: `start --profile <cuenta, una parte o nombre>` (`JARVIS_PROFILE`; también
+  `open` y `tabs new`) lo elige; sin eso, el de la ventana con el foco. `bin/jarvis chrome` los lista y
+  `chrome name <perfil> 'Trabajo'` le pone nombre (una extensión no lo puede leer). Lo que no sabe de perfiles (el
+  motor del harness, una extensión anterior) va al activo. Probado con pruebas; en el Chrome de Miguel, todavía no.
 - **De fondo** (`server/focus.go`, `cli/focus.go`): una pestaña nueva se abre SIEMPRE detrás; al frente sólo va lo que
   necesita a la persona, los sitios marcados `front` en `focus.json` y todo con `focus follow on`. `focus check` mide si
   el sitio anda de fondo y lo guarda; `focus set` lo fija a mano. La extensión avisa qué pestaña mira la persona

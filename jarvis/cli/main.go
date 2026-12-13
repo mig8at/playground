@@ -85,7 +85,13 @@ var groupColor = os.Getenv("JARVIS_GROUP_COLOR")
 // (server/aside.go).
 var asideMode bool
 
-// takeTabFlag saca `--session N`, `--group G` y `--color C` de los argumentos, estén donde estén.
+// profileFlag: en qué perfil de Chrome abrir la página (`--profile <cuenta o nombre>` o JARVIS_PROFILE; vacío, el de
+// la ventana con el foco). Sirve a `start`, `open` y `tabs new`; una sesión ya abierta sigue en el suyo
+// (server/profiles.go). profileKey: la clave a la que lo resolvió el servidor al reservar la sesión (Tabs.Claim).
+var profileFlag = os.Getenv("JARVIS_PROFILE")
+var profileKey string
+
+// takeTabFlag saca `--session N`, `--group G`, `--color C` y `--profile P` de los argumentos, estén donde estén.
 func takeTabFlag(argv []string) []string {
 	out := argv[:0:0]
 	for i := 0; i < len(argv); i++ {
@@ -101,6 +107,11 @@ func takeTabFlag(argv []string) []string {
 		}
 		if argv[i] == "--color" && i+1 < len(argv) {
 			groupColor = argv[i+1]
+			i++
+			continue
+		}
+		if argv[i] == "--profile" && i+1 < len(argv) {
+			profileFlag = strings.TrimSpace(argv[i+1])
 			i++
 			continue
 		}
@@ -141,7 +152,7 @@ func main() {
 	case "start":
 		err = begin(args)
 	case "chrome":
-		err = chromeStatus()
+		err = chromeCmd(args)
 	case "docs":
 		err = docsCmd(args)
 	case "recipe", "receta":
@@ -303,7 +314,10 @@ func help(w io.Writer) {
   point <n> '<instrucción>' (modo guía: marca y espera a la persona) · changes (lo que cambió en cada campo)
   docs [<herramienta> [apis|screens|cases|overview]] [--json]   lo que Jarvis sabe de cada herramienta (sin servidor)
   recipe <herramienta> <receta> [args]   corre una receta (bin/jarvis docs <herramienta> las lista)
-  chrome   ¿la extensión de Chrome está conectada?
+  chrome   ¿la extensión de Chrome está conectada? y en qué perfiles (cuenta, nombre, cuál es el activo: el de la ventana con el foco)
+  chrome name <perfil> '<nombre>'   le pone un nombre a un perfil («Trabajo»): Chrome no deja que la extensión lea el suyo
+  start|open|tabs new … --profile <cuenta o nombre>   abre en ESE perfil de Chrome (una parte alcanza: --profile local-mart);
+                        sin --profile, en el de la ventana con el foco. Una sesión ya abierta sigue en su perfil
   start [--url U] '<meta>' · think '<texto>' · finish 'LISTO: …'   una sesión de Claude desde la conversación, a la vista en el panel
   start --keep none|run|flow|recipe '<meta>'   qué queda al terminar: none sólo investiga (no guarda nada) · run la corrida (defecto) ·
                         flow además el flujo, si terminó en LISTO · recipe además la receta por API (finish --recipe <nombre>)
@@ -314,7 +328,7 @@ func help(w io.Writer) {
   tabs [new [url] | close N]   las pestañas abiertas (cada una, su sesión); nueva abre otra (con la página).
                         Cualquier comando: --session N (o JARVIS_SESSION=N), o --group G (la última sesión de ese
                         grupo); sin eso, la última que se abrió.
-  start [--group G] [--color C] [--aside] [--url U] '<meta>'   (--aside: en una ventana aparte de Jarvis, sin foco: tu ventana queda limpia)   cada meta va a su sesión, en su grupo de pestañas de Chrome:
+  start [--group G] [--color C] [--aside] [--profile P] [--url U] '<meta>'   (--aside: en una ventana aparte de Jarvis, sin foco: tu ventana queda limpia; --profile: en ese perfil de Chrome)   cada meta va a su sesión, en su grupo de pestañas de Chrome:
                         G si lo nombrás (si ya existe, se suma), si no uno con el nombre de la meta. Dos trabajos en
                         paralelo, cada uno con su --session (o su --group), no se pisan
   batch <app>/<flujo> --data datos.csv [--parallel 3] [--group G] [--aside] [--start /ruta] [--mode auto|fill]
@@ -489,13 +503,15 @@ type control struct {
 }
 
 type liveState struct {
-	Active  bool
-	Device  string
-	Site    string
-	URL     string
-	Title   string
-	Version int
-	Page    *struct {
+	Active bool
+	// ProfileLabel: en qué perfil de Chrome corre la sesión (server/profiles.go).
+	ProfileLabel string
+	Device       string
+	Site         string
+	URL          string
+	Title        string
+	Version      int
+	Page         *struct {
 		Status   int
 		Controls []control
 		Console  []string
@@ -622,9 +638,15 @@ func startLive(args []string) error {
 		return fmt.Errorf("no es una URL: %q", args[0])
 	}
 	start := raw
+	// El perfil de Chrome: el que resolvió el servidor al reservar la sesión (start) o el de --profile. Con uno, decide
+	// el servidor (navega si la sesión ya está en ese sitio Y ese perfil; si no, la cierra y abre en el pedido).
+	want := profileKey
+	if want == "" {
+		want = profileFlag
+	}
 	// Si ya hay una sesión en vivo: del mismo sitio, se reusa y se navega; de otro, se cierra primero.
 	var st liveState
-	if err := call(http.MethodGet, "/api/live/state", nil, &st); err == nil && st.Active {
+	if err := call(http.MethodGet, "/api/live/state", nil, &st); err == nil && st.Active && want == "" {
 		if su, _ := url.Parse(st.URL); su != nil && su.Host == u.Host {
 			return call(http.MethodPost, "/api/live/nav", map[string]string{"action": "goto", "url": start}, nil)
 		}
@@ -643,6 +665,9 @@ func startLive(args []string) error {
 	q := "/api/live/start?url=" + url.QueryEscape(start)
 	if asideMode {
 		q += "&aside=1"
+	}
+	if want != "" {
+		q += "&profile=" + url.QueryEscape(want)
 	}
 	return call(http.MethodPost, q, nil, nil)
 }
@@ -1387,6 +1412,10 @@ func begin(args []string) error {
 	if asideMode {
 		where = ", en la ventana aparte"
 	}
+	var ls liveState
+	if start != "" && call(http.MethodGet, "/api/live/state", nil, &ls) == nil && ls.ProfileLabel != "" {
+		where += ", perfil de Chrome " + ls.ProfileLabel
+	}
 	fmt.Printf("sesión abierta en el panel, pestaña %s, grupo «%s»%s: %s\n", tabID, groupName, where, goal)
 	fmt.Printf("al terminar queda: %s (--keep %s)\n", keepSays[keep], keep)
 	fmt.Printf("seguí con --session %s en cada comando (o JARVIS_SESSION=%s): con otros trabajos en paralelo, así no caés en otra\n", tabID, tabID)
@@ -1503,6 +1532,8 @@ type tabInfo struct {
 	Viewing bool `json:"viewing"`
 	// Attention: por qué la sesión necesita a la persona ahora (vacío, no).
 	Attention string `json:"attention"`
+	// Profile: en qué perfil de Chrome corre (con varios conectados, tabs lo dice).
+	Profile string `json:"profile"`
 }
 
 func listTabs() ([]tabInfo, error) {
@@ -1561,6 +1592,12 @@ func tabsCmd(args []string) error {
 	if err != nil {
 		return err
 	}
+	profiles := map[string]bool{}
+	for _, t := range tabs {
+		if t.Active && t.Profile != "" {
+			profiles[t.Profile] = true
+		}
+	}
 	for _, t := range tabs {
 		mark := " "
 		if t.Last {
@@ -1576,6 +1613,9 @@ func tabsCmd(args []string) error {
 		}
 		if t.Aside {
 			who += " · ventana aparte"
+		}
+		if len(profiles) > 1 && t.Active && t.Profile != "" {
+			who += " · perfil " + t.Profile
 		}
 		if t.Viewing {
 			who += " · la estás mirando"
@@ -1595,7 +1635,43 @@ func tabsCmd(args []string) error {
 	return nil
 }
 
-// chromeStatus dice si la extensión de Chrome está conectada y qué pestañas puede manejar el navegador.
+// chromeCmd: `chrome` dice si la extensión está conectada, en qué perfiles y cuál es el activo; `chrome name <perfil>
+// '<nombre>'` le pone un nombre a uno (server/profiles.go).
+func chromeCmd(args []string) error {
+	if len(args) > 0 && args[0] == "name" {
+		if len(args) < 2 {
+			return errors.New("uso: bin/jarvis chrome name <perfil: cuenta o parte de ella> '<nombre>' (sin nombre, se lo saca)")
+		}
+		var p struct{ Key, Email, Name string }
+		if err := call(http.MethodPost, "/api/chrome/name", map[string]string{"profile": args[1], "name": strings.Join(args[2:], " ")}, &p); err != nil {
+			return err
+		}
+		who := p.Email
+		if who == "" {
+			who = p.Key
+		}
+		if p.Name == "" {
+			fmt.Printf("el perfil %s quedó sin nombre\n", who)
+		} else {
+			fmt.Printf("el perfil %s se llama «%s»: --profile '%s' lo elige\n", who, p.Name, p.Name)
+		}
+		return nil
+	}
+	if len(args) > 0 {
+		return fmt.Errorf("chrome %s no existe: chrome · chrome name <perfil> '<nombre>'", args[0])
+	}
+	return chromeStatus()
+}
+
+type chromeView struct {
+	TabID   int    `json:"tabId"`
+	Focused bool   `json:"focused"`
+	Title   string `json:"title"`
+	URL     string `json:"url"`
+}
+
+// chromeStatus dice si la extensión de Chrome está conectada, en qué perfiles, cuál es el activo y qué pestañas puede
+// manejar el navegador en él.
 func chromeStatus() error {
 	var st struct {
 		Connected bool           `json:"connected"`
@@ -1604,12 +1680,16 @@ func chromeStatus() error {
 		Attached  []int          `json:"attached"`
 		Driving   bool           `json:"driving"`
 		Clients   int            `json:"clients"`
-		View      struct {
-			TabID   int    `json:"tabId"`
-			Focused bool   `json:"focused"`
-			Title   string `json:"title"`
-			URL     string `json:"url"`
-		} `json:"view"`
+		View      chromeView     `json:"view"`
+		Profiles  []struct {
+			Key      string     `json:"key"`
+			Email    string     `json:"email"`
+			Name     string     `json:"name"`
+			Active   bool       `json:"active"`
+			Version  string     `json:"version"`
+			View     chromeView `json:"view"`
+			Attached int        `json:"attached"`
+		} `json:"profiles"`
 	}
 	if err := call(http.MethodGet, "/api/chrome", nil, &st); err != nil {
 		return err
@@ -1618,7 +1698,33 @@ func chromeStatus() error {
 		fmt.Println("Jarvis NO está conectado: cargá la extensión en chrome://extensions (jarvis/extension, «Cargar descomprimida») y tocá su ícono: la pestaña Jarvis tiene que decir «conectado»")
 		return nil
 	}
-	fmt.Printf("Jarvis conectado (versión %v) · %d pestaña(s) que se pueden manejar · %d enganchada(s)\n", st.Extension["version"], len(st.Shared), len(st.Attached))
+	if len(st.Profiles) > 0 {
+		fmt.Printf("perfiles de Chrome con Jarvis conectado: %d (* el activo: sin --profile, una sesión nueva abre ahí)\n", len(st.Profiles))
+		for _, p := range st.Profiles {
+			mark := " "
+			if p.Active {
+				mark = "*"
+			}
+			who := p.Email
+			if who == "" && p.Key != "" {
+				who = p.Key + " (sin cuenta de Google)"
+			}
+			if who == "" {
+				who = "sin identificar (extensión anterior a la 0.2.19: recargala)"
+			}
+			if p.Name != "" {
+				who = "«" + p.Name + "» " + who
+			}
+			look := "Chrome sin el foco en este perfil"
+			if p.View.Focused {
+				look = "con el foco: " + p.View.Title
+			}
+			fmt.Printf("%s %s · versión %s · %d pestaña(s) enganchada(s) · %s\n", mark, who, p.Version, p.Attached, look)
+		}
+		fmt.Println("  elegir uno: start --profile <cuenta, parte de ella o nombre> · ponerle nombre: chrome name <perfil> '<nombre>'")
+		fmt.Println()
+	}
+	fmt.Printf("en el activo: versión %v · %d pestaña(s) que se pueden manejar · %d enganchada(s)\n", st.Extension["version"], len(st.Shared), len(st.Attached))
 	if st.Driving {
 		fmt.Printf("hay %d cliente(s) de Playwright manejando pestañas (sesiones de Jarvis, el harness)\n", st.Clients)
 	}

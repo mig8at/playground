@@ -15,6 +15,10 @@ package main
  * Quién puede conectarse: al puente, sólo una extensión (Origin chrome-extension://, y si JARVIS_CHROME_EXT está,
  * sólo esa); al lado de Playwright, sólo un cliente que no es una página web (sin Origin). El servidor escucha en
  * 127.0.0.1 (serve).
+ *
+ * VARIOS PERFILES (2026-12-12, profiles.go): cada perfil de Chrome con la extensión es una conexión aparte y tiene SU
+ * ChromeBridge (con sus pestañas, su Playwright y lo que mira la persona en él). Este archivo es un puente; el
+ * reparto entre perfiles está en profiles.go.
  */
 
 import (
@@ -84,12 +88,18 @@ type pwClient struct {
 	autoAttach bool // pidió Target.setAutoAttach: le tocan las pestañas compartidas que nadie maneja
 }
 
-// ChromeBridge une la extensión (una) con los clientes de Playwright (uno o varios).
+// ChromeBridge une la extensión de UN perfil de Chrome con los clientes de Playwright (uno o varios). Hay uno por
+// perfil (profiles.go): todo su estado —pestañas, alias, lo que mira la persona— es de ese perfil.
 type ChromeBridge struct {
 	mu      sync.Mutex
+	profile ChromeProfile // de qué perfil es (profiles.go)
 	ext     *websocket.Conn
-	extInfo map[string]any // lo que la extensión dijo de sí al conectarse (versión, navegador)
-	pending map[int]chan extReply
+	extInfo map[string]any // lo que la extensión dijo de sí al conectarse (versión, navegador, perfil)
+	// connectedAt: cuándo se conectó la extensión; focusedAt: la última vez que una ventana de este perfil tuvo el foco.
+	// Con eso se elige el perfil por defecto (ChromeHub.active).
+	connectedAt time.Time
+	focusedAt   time.Time
+	pending     map[int]chan extReply
 	// inline: las respuestas que se entregan EN el lector de la extensión, en el orden en que llegaron respecto de los
 	// eventos (sendThen). Las de los comandos que Playwright reenvía van por acá: ver handleCommand.
 	inline      map[int]func(extReply)
@@ -111,28 +121,40 @@ type ChromeBridge struct {
 	// screencast). chrome.debugger da una sola sesión por pestaña, así que son alias de esa: los comandos van a la
 	// pestaña y sus eventos se repiten a cada alias.
 	aliases map[string]int
+
+	// El lado de las sesiones de Jarvis en este perfil (antes, global): su conexión de Playwright, cuántas sesiones
+	// corren y qué pestañas ya tiene una sesión. Con su propio candado: chromeContext espera a Playwright con él tomado.
+	pwMu       sync.Mutex
+	pwBrowser  playwright.Browser
+	pwSessions int
+	inUse      map[int]bool
 }
 
 // browserSession es la sesión «del navegador entero» que Playwright abre con Target.attachToBrowserTarget.
 const browserSession = "navegador-browser"
 
-var chromeBridge = &ChromeBridge{clients: map[int]*pwClient{}, pending: map[int]chan extReply{}, inline: map[int]func(extReply){}, shared: map[int]bool{}, opened: map[int]bool{}, openedAt: map[int]time.Time{}, attached: map[int]*chromeTab{}, aliases: map[string]int{}}
+func newChromeBridge(key string) *ChromeBridge {
+	return &ChromeBridge{profile: ChromeProfile{Key: key}, clients: map[int]*pwClient{}, pending: map[int]chan extReply{}, inline: map[int]func(extReply){}, shared: map[int]bool{}, opened: map[int]bool{}, openedAt: map[int]time.Time{}, attached: map[int]*chromeTab{}, aliases: map[string]int{}, inUse: map[int]bool{}}
+}
 
-// ChromeStatus es lo que muestran la interfaz y `bin/jarvis chrome`.
+// ChromeStatus es lo que muestran la interfaz y `bin/jarvis chrome`: el estado del perfil activo (el de la ventana con
+// el foco) y, en Profiles, todos los conectados.
 type ChromeStatus struct {
 	Connected bool           `json:"connected"`
 	Extension map[string]any `json:"extension,omitempty"`
 	Shared    []int          `json:"shared"`
 	Attached  []int          `json:"attached"`
-	Driving   bool           `json:"driving"` // hay al menos un cliente de Playwright conectado
-	Clients   int            `json:"clients"` // cuántos: las sesiones de Jarvis y, en paralelo, el harness u otro
-	View      UserView       `json:"view"`    // qué pestaña está mirando la persona (view.go)
+	Driving   bool           `json:"driving"`  // hay al menos un cliente de Playwright conectado
+	Clients   int            `json:"clients"`  // cuántos: las sesiones de Jarvis y, en paralelo, el harness u otro
+	View      UserView       `json:"view"`     // qué pestaña está mirando la persona (view.go)
+	Profile   ChromeProfile  `json:"profile"`  // de qué perfil es este estado (el activo)
+	Profiles  []ProfileInfo  `json:"profiles"` // los perfiles con la extensión conectada (profiles.go)
 }
 
 func (b *ChromeBridge) Status() ChromeStatus {
 	b.mu.Lock()
 	defer b.mu.Unlock()
-	st := ChromeStatus{Connected: b.ext != nil, Extension: b.extInfo, Shared: []int{}, Attached: []int{}, Driving: len(b.clients) > 0, Clients: len(b.clients), View: b.view}
+	st := ChromeStatus{Connected: b.ext != nil, Extension: b.extInfo, Shared: []int{}, Attached: []int{}, Driving: len(b.clients) > 0, Clients: len(b.clients), View: b.view, Profile: b.profile, Profiles: []ProfileInfo{}}
 	for id := range b.shared {
 		st.Shared = append(st.Shared, id)
 	}
@@ -170,12 +192,15 @@ func (b *ChromeBridge) serveExtension(w http.ResponseWriter, r *http.Request) {
 	b.mu.Lock()
 	if b.ext != nil {
 		b.mu.Unlock()
-		_ = c.Close(websocket.StatusPolicyViolation, "ya hay una extensión conectada")
+		// Una por PERFIL: la misma extensión en otro perfil es otra conexión, con su puente (profiles.go).
+		_ = c.Close(websocket.StatusPolicyViolation, "ya hay una extensión conectada para este perfil")
 		return
 	}
 	b.ext = c
+	b.connectedAt = time.Now()
+	label := b.profile.Label()
 	b.mu.Unlock()
-	logf("chrome: la extensión se conectó")
+	logf("chrome: la extensión se conectó (perfil %s)", label)
 
 	ctx := r.Context()
 	for {
@@ -235,7 +260,7 @@ func (b *ChromeBridge) serveExtension(w http.ResponseWriter, r *http.Request) {
 	for _, c := range clients {
 		_ = c.conn.Close(websocket.StatusGoingAway, "la extensión se desconectó")
 	}
-	logf("chrome: la extensión se desconectó")
+	logf("chrome: la extensión se desconectó (perfil %s)", label)
 }
 
 // send le pide algo a la extensión. Devuelve el canal de la respuesta: el pedido ya salió, en orden, al volver.
@@ -313,6 +338,7 @@ func (b *ChromeBridge) onExtensionEvent(m extMessage) {
 		}
 		b.mu.Lock()
 		b.extInfo = info
+		b.profile.fill(info)
 		b.mu.Unlock()
 	case "user.view":
 		if len(params) > 0 {
@@ -883,45 +909,44 @@ func (b *ChromeBridge) closeTarget(targetID string, c *pwClient) (map[string]any
 
 // ── el lado de la sesión en vivo ──
 
-var chromePW struct {
-	mu       sync.Mutex
-	browser  playwright.Browser
-	sessions int          // las sesiones en vivo que corren en Chrome ahora
-	inUse    map[int]bool // las pestañas de Chrome que ya tiene una sesión: otra no las toma
-}
-
-// chromeTabInUse marca (o suelta) una pestaña de Chrome como tomada por una sesión.
-func chromeTabInUse(tabID int, used bool) {
-	if tabID == 0 {
+// tabInUse marca (o suelta) una pestaña de Chrome de este perfil como tomada por una sesión.
+func (b *ChromeBridge) tabInUse(tabID int, used bool) {
+	if b == nil || tabID == 0 {
 		return
 	}
-	chromePW.mu.Lock()
-	defer chromePW.mu.Unlock()
-	if chromePW.inUse == nil {
-		chromePW.inUse = map[int]bool{}
+	b.pwMu.Lock()
+	defer b.pwMu.Unlock()
+	if b.inUse == nil {
+		b.inUse = map[int]bool{}
 	}
 	if used {
-		chromePW.inUse[tabID] = true
+		b.inUse[tabID] = true
 	} else {
-		delete(chromePW.inUse, tabID)
+		delete(b.inUse, tabID)
 	}
 }
 
-// chromeSessionStarted cuenta una sesión en Chrome y devuelve con qué terminarla: al terminar la última, se corta
-// Playwright y el puente suelta el depurador de todas las pestañas (se va la barra «está depurando» de Chrome).
-func chromeSessionStarted() func() {
-	chromePW.mu.Lock()
-	chromePW.sessions++
-	chromePW.mu.Unlock()
+func (b *ChromeBridge) isInUse(tabID int) bool {
+	b.pwMu.Lock()
+	defer b.pwMu.Unlock()
+	return b.inUse[tabID]
+}
+
+// sessionStarted cuenta una sesión en este perfil y devuelve con qué terminarla: al terminar la última, se corta
+// Playwright y el puente suelta el depurador de todas sus pestañas (se va la barra «está depurando» de Chrome).
+func (b *ChromeBridge) sessionStarted() func() {
+	b.pwMu.Lock()
+	b.pwSessions++
+	b.pwMu.Unlock()
 	var once sync.Once
 	return func() {
 		once.Do(func() {
-			chromePW.mu.Lock()
-			chromePW.sessions--
-			last := chromePW.sessions <= 0
-			chromePW.mu.Unlock()
+			b.pwMu.Lock()
+			b.pwSessions--
+			last := b.pwSessions <= 0
+			b.pwMu.Unlock()
 			if last {
-				chromeBridge.dropPlaywright()
+				b.dropPlaywright()
 			}
 		})
 	}
@@ -943,38 +968,40 @@ func (b *ChromeBridge) dropPlaywright() {
 	}
 }
 
-// chromeContext conecta Playwright al Chrome de la persona (una vez; se reusa mientras siga conectado).
-func chromeContext(pw *playwright.Playwright) (playwright.BrowserContext, error) {
-	if !chromeBridge.connected() {
-		return nil, errors.New("Jarvis no está conectado: cargá la extensión en Chrome (jarvis/extension) y mirá que la pestaña Jarvis (su ícono) diga «conectado»")
+// chromeContext conecta Playwright al perfil `cb` del Chrome de la persona (una vez; se reusa mientras siga conectado).
+// Cada perfil tiene su conexión: /api/chrome/cdp?profile=<clave> va a su puente.
+func chromeContext(pw *playwright.Playwright, cb *ChromeBridge) (playwright.BrowserContext, error) {
+	if !cb.connected() {
+		return nil, fmt.Errorf("Jarvis no está conectado en el perfil %s: cargá la extensión en ese perfil de Chrome (jarvis/extension) y mirá que diga «conectado»", cb.Profile().Label())
 	}
-	chromePW.mu.Lock()
-	defer chromePW.mu.Unlock()
+	cb.pwMu.Lock()
+	defer cb.pwMu.Unlock()
 	// Se reusa sólo si el puente todavía tiene la conexión del servidor: al terminar la última sesión el puente la corta
 	// (dropPlaywright), pero Playwright puede seguir creyéndola viva un rato. Reusarla así hacía fallar la ventana
 	// aparte («la conexión de Jarvis con Chrome no está lista»): esa pestaña se pide al puente por esta conexión.
-	if chromePW.browser != nil && chromePW.browser.IsConnected() && chromeBridge.selfClient() != nil {
-		if cs := chromePW.browser.Contexts(); len(cs) > 0 {
+	if cb.pwBrowser != nil && cb.pwBrowser.IsConnected() && cb.selfClient() != nil {
+		if cs := cb.pwBrowser.Contexts(); len(cs) > 0 {
 			return cs[0], nil
 		}
 	}
-	if chromePW.browser != nil {
-		_ = chromePW.browser.Close() // la vieja, si quedó: el puente no reenvía Browser.close, así que no toca Chrome
-		chromePW.browser = nil
+	if cb.pwBrowser != nil {
+		_ = cb.pwBrowser.Close() // la vieja, si quedó: el puente no reenvía Browser.close, así que no toca Chrome
+		cb.pwBrowser = nil
 	}
 	// ?client=jarvis: el puente sabe que es la conexión del propio servidor (dropPlaywright corta sólo ésa).
-	b, err := pw.Chromium.ConnectOverCDP("ws://" + apiAddr + "/api/chrome/cdp?client=jarvis")
+	// &profile=<clave>: a qué perfil (aunque esté vacía: así no cae en el activo).
+	b, err := pw.Chromium.ConnectOverCDP("ws://" + apiAddr + "/api/chrome/cdp?client=jarvis&profile=" + url.QueryEscape(cb.Profile().Key))
 	if err != nil {
 		return nil, fmt.Errorf("conectar con Chrome: %w", err)
 	}
 	b.OnDisconnected(func(playwright.Browser) {
-		chromePW.mu.Lock()
-		if chromePW.browser == b {
-			chromePW.browser = nil
+		cb.pwMu.Lock()
+		if cb.pwBrowser == b {
+			cb.pwBrowser = nil
 		}
-		chromePW.mu.Unlock()
+		cb.pwMu.Unlock()
 	})
-	chromePW.browser = b
+	cb.pwBrowser = b
 	cs := b.Contexts()
 	if len(cs) == 0 {
 		return nil, errors.New("Chrome no expuso ningún contexto")
@@ -985,7 +1012,7 @@ func chromeContext(pw *playwright.Playwright) (playwright.BrowserContext, error)
 // sharedChromePage busca una pestaña del mismo sitio que start que la persona COMPARTIÓ y que no tiene otra sesión.
 // Las que abrió el navegador no cuentan: son de la sesión que las abrió (dos sesiones en la misma pestaña se pisan;
 // pasó con la compra y el admin de VTEX, los dos en creditop.myvtex.com). Devuelve la página y su pestaña de Chrome.
-func sharedChromePage(bctx playwright.BrowserContext, start string) (playwright.Page, int) {
+func sharedChromePage(bctx playwright.BrowserContext, cb *ChromeBridge, start string) (playwright.Page, int) {
 	want, err := url.Parse(withScheme(start))
 	if err != nil || want.Host == "" {
 		return nil, 0
@@ -995,13 +1022,11 @@ func sharedChromePage(bctx playwright.BrowserContext, start string) (playwright.
 		if err != nil || u.Host != want.Host {
 			continue
 		}
-		tab := chromeTabOf(bctx, p)
-		chromeBridge.mu.Lock()
-		mine := tab != 0 && chromeBridge.shared[tab] && !chromeBridge.opened[tab]
-		chromeBridge.mu.Unlock()
-		chromePW.mu.Lock()
-		busy := chromePW.inUse[tab]
-		chromePW.mu.Unlock()
+		tab := chromeTabOf(bctx, cb, p)
+		cb.mu.Lock()
+		mine := tab != 0 && cb.shared[tab] && !cb.opened[tab]
+		cb.mu.Unlock()
+		busy := cb.isInUse(tab)
 		if mine && !busy {
 			return p, tab
 		}
@@ -1010,7 +1035,7 @@ func sharedChromePage(bctx playwright.BrowserContext, start string) (playwright.
 }
 
 // chromeTabOf dice en qué pestaña de Chrome está una página (0 si no se supo).
-func chromeTabOf(bctx playwright.BrowserContext, p playwright.Page) int {
+func chromeTabOf(bctx playwright.BrowserContext, cb *ChromeBridge, p playwright.Page) int {
 	cdp, err := bctx.NewCDPSession(p)
 	if err != nil {
 		return 0
@@ -1023,7 +1048,7 @@ func chromeTabOf(bctx playwright.BrowserContext, p playwright.Page) int {
 	if m, ok := raw.(map[string]any); ok {
 		if info, ok := m["targetInfo"].(map[string]any); ok {
 			id, _ := info["targetId"].(string)
-			return chromeBridge.tabForTarget(id)
+			return cb.tabForTarget(id)
 		}
 	}
 	return 0

@@ -497,6 +497,16 @@
         "dev"
       ],
       "port": 5175
+    },
+    {
+      "name": "panel-juego",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": [
+        "run",
+        "panel"
+      ],
+      "cwd": "game/harness",
+      "port": 5197
     }
   ]
 }

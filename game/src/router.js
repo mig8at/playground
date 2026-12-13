@@ -1,4 +1,5 @@
 import {createRouter,createWebHistory} from 'vue-router';
+import {ciudadDe} from './engine/lugares.js';
 
 // MYCITY (2026-11-22, Miguel: «quitemos todo lo de policías y ladrones para trabajar solamente en mycity»). El juego de
 // policías y ladrones y su entrada (salas, bandos, perfil) quedaron en before/; el método de trabajo —las pruebas del 2D,
@@ -15,17 +16,13 @@ const router=createRouter({
   {path:'/ciudad',name:'ciudad',component:()=>import('./views/DemoView.vue'),meta:{title:'La ciudad'}},
   {path:'/juego',redirect:to=>({path:'/ciudad',query:to.query})},
   {path:'/demo',redirect:to=>({path:'/ciudad',query:to.query})},
-  // (el plano 2D entero, sin cargar el 3D: /plano?ciudad=1&jugadores=3)
-  {path:'/plano',name:'plano',component:()=>import('./views/PlanoView.vue'),meta:{title:'El plano'}},
-  // (/linterna, la linterna 2D en grande, quedó en la mesa —2026-11-24, Miguel: «dejar éste por defecto, que es más realista»—)
-  {path:'/linterna',redirect:to=>({path:'/mesa',query:to.query})},
-  // (la mesa: las cajitas de los edificios en 3D sobre una mesa, con la lámpara de la cámara y el minimapa —2026-11-24—: /mesa?ciudad=1)
-  {path:'/mesa',name:'mesa',component:()=>import('./views/MesaView.vue'),meta:{title:'La mesa'}},
-  {path:'/cuartos',name:'cuartos',component:()=>import('./views/CuartosView.vue'),meta:{title:'La caja por dentro'}},// (2026-11-24: la oclusión por dentro de una caja, por portales)
-  {path:'/autos',name:'autos',component:()=>import('./views/AutosView.vue'),meta:{title:'La mesa de los autos'}},// (2026-11-26: los diseños de autos con sus niveles de detalle —lib/autos3d.js—)
-  // (el catálogo: los muebles, las fachadas y las texturas, de a uno, sin el mapa)
-  {path:'/fachadas',name:'fachadas',component:()=>import('./views/FachadasView.vue'),meta:{title:'Fachadas'}},
-  {path:'/catalogo',name:'catalogo',component:()=>import('./views/CatalogoView.vue'),meta:{title:'El catálogo'}},
+  // (LA CIUDAD POR SU NOMBRE —2026-12-12, Miguel: «/colombia/bogota?x=34&y=657&z=45, para ubicar el personaje rápido; así, si recargo,
+  //  está en el lugar»—: /<país>/<ciudad> es /ciudad?lugar=<ciudad>; x e y, el lugar en el plano —en metros, el x y el z del mundo 3D—; z, la
+  //  altura de los pies; r, hacia dónde mira, en grados. La ciudad las escribe sola mientras se camina —views/demo/carga.js—. Un país o
+  //  una ciudad que no existe lleva a la entrada)
+  {path:'/:pais/:lugar',name:'lugar',component:()=>import('./views/DemoView.vue'),meta:{title:'La ciudad'},beforeEnter:to=>{const c=ciudadDe(to.params.lugar);return c&&c.pais.id===to.params.pais?true:{path:'/'};}},
+  // (sin las vistas de laboratorio desde el 2026-12-11, Miguel: «borrar todo el código viejo y en desuso»: /plano, /mesa, /cuartos, /autos,
+  // /fachadas y /catalogo —y /linterna, que llevaba a la mesa—; lo que sigue en git. Cualquier otra ruta va a la entrada)
   {path:'/:resto(.*)*',redirect:'/'},
  ],
 });

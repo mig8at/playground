@@ -15,7 +15,7 @@ import {crearVivo} from './presencia-ws.mjs';
 import {crearPieles,crearBaldosasVivas} from './pieles.mjs';
 import path from 'node:path';
 
-export function crearRutas({raiz,cargar,google=null,pagos=null,datos=process.env.MYCITY_DATOS||path.join(raiz,'datos')}){/* (pagos: el medio para comprar monedas —servidor/pintura.mjs—; {simulado: true} en desarrollo; null, no se venden) */
+export function crearRutas({raiz,cargar,google=null,pagos=null,directo=true,limiteBytes=undefined,porIP=0,datos=process.env.MYCITY_DATOS||path.join(raiz,'datos')}){/* (directo, limiteBytes, porIP: lo de producción —servidor/produccion.mjs, game/DESPLIEGUE.md—) *//* (pagos: el medio para comprar monedas —servidor/pintura.mjs—; {simulado: true} en desarrollo; null, no se venden) */
  const ciudades=crearCiudades({raiz,cargar,datos});
  const plano=async(req,res,next)=>{const u=new URL(req.url,'http://x');if(!u.pathname.startsWith('/api/plano/')&&u.pathname!=='/api/plano')return next();
   try{const q=u.searchParams;res.setHeader('Cache-Control','no-store');
@@ -33,7 +33,7 @@ export function crearRutas({raiz,cargar,google=null,pagos=null,datos=process.env
   const a={seed:+m[1],team:+m[2]},v=(await ciudades.base(a)).version;const p=planos.get(clave);if(p&&p.f===v)return;
   const bp=await ciudades.baseObjeto(a),ps=[...M.paredesDeLaCiudad(bp),...K.paredesDeCasas(bp)];/* (y las de las casas del monte) */planos.set(clave,{f:v,v:{bp,paredes:new Map(ps.map(w=>[w.numero,w]))}});};
  let base=null;const abre=()=>base||(base=abrir(path.join(datos,'pintura.sqlite'),{plano:planoDe,google:typeof google==='function'?google():google,pagos}));
- const pintura=atender(new Proxy({},{get:(_,k)=>(...a)=>abre()[k](...a)}),{antes});
+ const pintura=atender(new Proxy({},{get:(_,k)=>(...a)=>abre()[k](...a)}),{antes,directo,...(limiteBytes?{limiteBytes}:{})});
  // (la presencia por una conexión permanente —servidor/presencia-ws.mjs—: vivo.atender va en el evento 'upgrade' del servidor http)
  // (las baldosas al día y sus avisos —servidor/pieles.mjs crearBaldosasVivas—: pintar por HTTP sólo con MYCITY_BALDOSAS_PRUEBA=1)
  // (las piezas de la ciudad para las baldosas —cada fachada de edificio entera, con engine/murales.js lienzoDeDiseno; cada pared de casa, sola—,
@@ -49,7 +49,7 @@ export function crearRutas({raiz,cargar,google=null,pagos=null,datos=process.env
    porPared.set(String(w.numero),{...pa,pieza:String(w.numero),mascara:G.mascaraDe(w)});}
   const r={version:v,piezas,porPared};piezasCache.set(clave,r);return r;};
  const baldosas=crearBaldosasVivas({datos,escribe:process.env.MYCITY_BALDOSAS_PRUEBA==='1',piezasDe,pintura:()=>abre(),...(process.env.MYCITY_BALDOSAS_GRACIA?{gracia:+process.env.MYCITY_BALDOSAS_GRACIA,barrerCada:Math.max(200,Math.min(60000,+process.env.MYCITY_BALDOSAS_GRACIA/2))}:{})});/* (MYCITY_BALDOSAS_GRACIA: la espera antes de borrar lo retirado, en ms —para probarlo—) */
- const vivo=crearVivo(abre,{baldosas});
+ const vivo=crearVivo(abre,{baldosas,porIP});
  // (las pieles de los edificios —servidor/pieles.mjs—: archivos de <datos>/pieles/, como los serviría S3 + una CDN)
  const pieles=crearPieles({datos,vivas:baldosas});
  return {plano,pintura,ciudades,vivo,pieles,baldosas};}

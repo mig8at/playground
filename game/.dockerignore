@@ -1,0 +1,14 @@
+# Lo que NO entra a la imagen (game/despliegue, 2026-12-10): lo que es de trabajo, lo que se genera y lo que el juego no usa.
+node_modules
+dist
+datos/*
+!datos/ciudades
+harness
+blender
+assets-fuente
+fuentes
+mejoras-3d
+public/models/pelos-ia
+.git
+*.md
+!README.md

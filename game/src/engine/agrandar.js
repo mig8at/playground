@@ -11,7 +11,6 @@
 // puerta (engine/unidades.js lo revisa). Cambia el plano que recibe; devuelve cuánto ganó.
 // (minimo: el apartamento que mide menos que eso se une al vecino con el que más pared comparte —y deja de tener puerta propia: una puerta
 // menos en el pasillo es más pasillo que sobra—; se repite hasta que ninguno quede por debajo, o no tenga con quién)
-import {llegadaArriba} from './duplex.js';
 import {PUERTA,MINIMO} from './medidas.js';
 export const AGRANDAR={on:true,modulo:2,holgura:1,paredMin:1,minimo:60,fondo:8};
 const toca=(a,b)=>{const ox=Math.min(a.x+a.w,b.x+b.w)-Math.max(a.x,b.x),oy=Math.min(a.y+a.h,b.y+b.h)-Math.max(a.y,b.y);return ox>=-.01&&oy>=-.01?Math.max(ox,oy):-1;};

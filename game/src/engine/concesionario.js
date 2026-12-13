@@ -23,7 +23,6 @@ const h=(a,b)=>{let x=Math.imul(a|0,374761393)+Math.imul(b|0,668265263);x=Math.i
 // cuando»). Las marcas son inventadas (ninguna real). Cada modelo es de un ESTILO —uno de CARROS: su carrocería, sus medidas (lib/autos3d.js)—
 // con su nombre y su precio. En el salón se exhiben los que caben; qué modelo y qué color va en cada lugar cambia cada ROTACION.ms, igual para
 // todos los jugadores (sale de la hora, no del azar), y en un salón nunca se repite un modelo.
-export const MARCAS=['Aurora','Tamba','Cóndor','Brío'];
 export const CATALOGO=[
  {id:'aurora-brisa',marca:'Aurora',nombre:'Brisa',estilo:'compacto',precio:17500},{id:'aurora-via',marca:'Aurora',nombre:'Vía',estilo:'sedan',precio:24500},
  {id:'aurora-altura',marca:'Aurora',nombre:'Altura',estilo:'camioneta',precio:39000},{id:'tamba-uno',marca:'Tamba',nombre:'Uno',estilo:'compacto',precio:15500},
