@@ -1,8 +1,0 @@
-{
-  "name": "DeepSeek",
-  "description": "El chat web de DeepSeek (bin/deepseek). Nada interno ni de clientes.",
-  "hosts": [
-    "chat.deepseek.com"
-  ],
-  "start": "https://chat.deepseek.com"
-}
