@@ -17,8 +17,8 @@ import (
 func TestProfileKey(t *testing.T) {
 	for _, c := range []struct{ email, id, want string }{
 		{"Miguel@Local-Mart.com", "profile-1", "miguel@local-mart.com"}, // la cuenta manda, en minúsculas
-		{"", "profile-1", "profile-1"},                                   // sin cuenta de Google: el id de la instalación
-		{"", "", ""},                                                   // una extensión vieja
+		{"", "profile-1", "profile-1"},                                  // sin cuenta de Google: el id de la instalación
+		{"", "", ""},                                                    // una extensión vieja
 	} {
 		if got := profileKey(c.email, c.id); got != c.want {
 			t.Errorf("profileKey(%q, %q) = %q, quería %q", c.email, c.id, got, c.want)
@@ -184,7 +184,7 @@ func TestFindProfile(t *testing.T) {
 		"local-mart":            "miguel@local-mart.com",
 		"trabajo":               "miguel@local-mart.com", // el nombre, sin importar mayúsculas
 		"gmail":                 "miguel.personal@gmail.com",
-		"profile-cccc":           "profile-cccc",
+		"profile-cccc":          "profile-cccc",
 	} {
 		b, err := h.find(sel)
 		if err != nil {
