@@ -68,8 +68,8 @@ type CatalogTask struct {
 	Name  string `json:"name"`
 	Where string `json:"where,omitempty"` // en qué pantalla se hace (el escalón 0)
 	Flow  string `json:"flow,omitempty"`  // el id de su flujo en flows/<app>/
-	// Flows: otras variantes de la misma tarea (comprar en otro workspace, otra corrida). Cuentan igual que Flow: el
-	// 1 con que haya una y el 2 con que una se haya repetido sola.
+	// Flows: otras variantes de la misma tarea (comprar en otro workspace, otra corrida). Cuentan igual que Flow para
+	// el 1: alcanza con que haya una.
 	Flows   []string `json:"flows,omitempty"`
 	Recipes []string `json:"recipes,omitempty"` // sus recetas en recipes/<recipeApp>/ (el camino lo dice cada receta)
 	Ceiling *Ceiling `json:"ceiling,omitempty"` // el techo de esta tarea, si es más bajo que el de la herramienta

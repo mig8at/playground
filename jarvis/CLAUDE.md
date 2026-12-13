@@ -317,11 +317,18 @@ por API ya es el comando que repite la tarea. La escalera termina en la API.
   auto-onboarding de la app siguen en 1 (falta su receta por pantalla); los sinónimos tienen techo 3a (no hay API
   con la llave). Para juntar evidencia sin riesgo se corren las recetas reversibles y las de sólo lectura; las que
   compran (la cuenta `creditop` cobra en producción) o crean productos, no.
+- **Shopify** (`levels/shopify.json`, 2026-12-13): 14 tareas que cubren sus 16 flujos (comprar, el desenlace de
+  crédito, reembolsar, los pedidos, abrir, autorizar, instalar y desinstalar la app, crear una app, su distribución,
+  el estado de las apps de pagos, las credenciales, los usuarios y el soporte). «Ver los pedidos» está en 3b (`store`,
+  sólo lectura, corrió bien); el resto en 1. Dos techos: el estado de las apps de pagos en 2 (Partners no tiene API
+  para eso, `recipes/shopify/partners.ts`) y las credenciales en 1 (el secreto lo copia la persona). Los demás techos
+  no se midieron: que la Admin API pueda o no reembolsar, invitar usuarios o pagar con una app de pagos está sin
+  verificar.
 - **El prototipo** son las apps de práctica: Inventario llega al 3b en «Crear un producto» (su API pide la sesión de
   la página o la llave de práctica `practice-inventory`); Demo Tareas tiene el techo en 2
   (guarda en el navegador) y está en 1 desde el 2026-12-13: sus flujos estaban verificados por repetición y todavía no
   tienen receta por pantalla. Panel Andino y Verificación se sacaron el 2026-12-13 (nivel 0, sin flujos). Lo que
-  sigue es catalogar las herramientas reales (VTEX, Shopify, el backoffice).
+  sigue es catalogar las herramientas reales que faltan (el backoffice).
 
 ### Proyectos y apps de práctica
 
