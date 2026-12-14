@@ -145,11 +145,13 @@ está apagada (por Cockpit), salvo `docs`, `recipe` y `recordings`, que no la us
 
 ### Chrome y la extensión
 
-- **La extensión Jarvis** (`extension/`, MV3, versión 0.2.23; se carga «descomprimida» en `chrome://extensions`) se
+- **La extensión Jarvis** (`extension/`, MV3, versión 0.2.24; se carga «descomprimida» en `chrome://extensions`) se
   conecta a `/api/chrome/bridge` y pasa el CDP de las pestañas con `chrome.debugger`; `/api/chrome/cdp` le habla a
   Playwright como si fuera un Chrome (`ConnectOverCDP`). Playwright no baja ningún navegador. `server/chrome.go`.
 - **Cada sesión es una pestaña real.** Las que abre Claude van al grupo «Jarvis» (violeta) y se cierran al terminar;
-  cerrar una a mano termina su sesión. Jarvis sólo toca las pestañas que abrió él (lo niega la extensión, no sólo el
+  cerrar una a mano termina su sesión. Antes de cerrarla, la extensión la saca de su grupo (desde la 0.2.24): si Chrome
+  cierra la última pestaña de un grupo, lo GUARDA en la barra de marcadores, y ninguna extensión puede borrar un grupo
+  guardado (así quedaron siete «Medir» de una medición; se sacan a mano, clic derecho → Eliminar grupo). Jarvis sólo toca las pestañas que abrió él (lo niega la extensión, no sólo el
   servidor) y las que la persona compartió. Al terminar la última sesión se suelta el depurador.
 - **Varios clientes de Playwright a la vez**: las sesiones de Jarvis y, en paralelo, el motor del harness u otro.
   Cada pestaña tiene dueño (`chromeTab.owner`): sus eventos van sólo a él y al irse suelta sólo las suyas.

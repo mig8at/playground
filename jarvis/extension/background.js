@@ -283,6 +283,10 @@ async function handle(method, params) {
     case 'chrome.tabs.remove': {
       const [tabId] = params
       guard(tabId)
+      // Primero sale de su grupo: si Chrome cierra la última pestaña de un grupo, lo GUARDA y lo deja en la barra de
+      // marcadores (ninguna extensión puede borrar un grupo guardado). Un grupo que se queda sin pestañas por
+      // desagruparlas, en cambio, desaparece. Así quedaron siete «Medir» de una medición (2026-12-14, 0.2.24).
+      await chrome.tabs.ungroup(tabId).catch(() => { /* no estaba en un grupo */ })
       await chrome.tabs.remove(tabId)
       return {}
     }
