@@ -15,8 +15,9 @@ ramas: [pre-approvals-service:lender-mock-routing]
 - [x] Publicar el PR de `feat/lender-mock-routing` contra `develop` en pre-approvals-service:
   [#121](pr:pre-approvals-service#121), abierto el 2026-12-14 con la descripción de `artifacts/pr-description.md`.
 - [x] Subir a [#121](pr:pre-approvals-service#121) los arreglos de CodeRabbit (`4689579`) y contestar sus ocho comentarios.
-- [ ] Subir a [#121](pr:pre-approvals-service#121) el commit local `6340761` (comentarios 1 a 3 de Fercho) y contestarle los
-  cinco. Termina cuando el PR muestra el commit y cada comentario tiene respuesta. Depende de: Miguel — el visto bueno.
+- [x] Subir a [#121](pr:pre-approvals-service#121) el commit `6340761` con los comentarios 1 a 3 de Fercho (2026-12-14).
+- [ ] Contestarle a Fercho los cinco comentarios en #121 y poner al día la descripción del PR (lista de ambientes, falla
+  cerrada con el desvío apagado, credencial vencida si legacy-backend falla). Depende de: Miguel — el visto bueno.
 - [ ] Agregar una prueba en la fábrica que recorra todas las entidades con `mock_api_url` y compruebe que ninguna llama al
   host de la entidad (comentario 4 de Fercho), y unificar `hostAllowed` con el de Brilla (comentario 5). Termina con la
   prueba en CI.
