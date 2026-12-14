@@ -243,3 +243,30 @@ button.repo-toggle:hover { color: var(--foreground) }
 .ticket-meta a { color: inherit }
 .ticket-body { padding-top: var(--space-3); border-top: 1px solid var(--border); white-space: pre-wrap; overflow-wrap: anywhere;
   font-size: var(--text-sm); line-height: 1.55; color: var(--fg-2) }
+
+/* Las notas (Miguel, 2026-12-14): abajo de la barra, plegables; en el editor, una pestaña por nota abierta
+   (NoteEditor.vue). Texto plano en repos/.data/notes, fuera de git. */
+.notes-side { flex: none; display: flex; flex-direction: column; min-height: 0; border-top: 1px solid var(--sidebar-border, var(--border)) }
+.notes-side.open { max-height: 45% }
+.notes-head { gap: var(--space-1) }
+.notes-toggle { display: inline-flex; align-items: center; gap: var(--space-1); padding: 0; border: 0; background: none; color: inherit;
+  font: inherit; cursor: pointer }
+.notes-toggle .ui-icon { width: 12px; height: 12px; transition: transform .12s }
+.notes-toggle[aria-expanded="true"] .ui-icon { transform: rotate(90deg) }
+.notes-list { flex: 1; padding-bottom: var(--space-1) }
+.note-row .ui-icon { flex: none; width: 13px; height: 13px; color: var(--fg-3) }
+.note-new { display: flex; padding: var(--space-1) var(--space-2) var(--space-1) var(--space-3) }
+.note-new .input { flex: 1; min-width: 0 }
+.note-msg { padding: 0 var(--space-3) var(--space-1); font-size: var(--text-xs) }
+.note-dot { flex: none; font-size: 9px; line-height: 1; color: var(--status-warn) }
+.editor-tabs .tab .ui-icon { width: 13px; height: 13px }
+.editor-pane { flex: 1; min-height: 0; display: flex; flex-direction: column }
+.note { flex: 1; min-height: 0; display: flex; flex-direction: column }
+.note-head { gap: var(--space-2) }
+.note-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; cursor: text }
+.note-rename { flex: 1; min-width: 0; display: flex }
+.note-rename .input { flex: 1; min-width: 0 }
+.note-state { flex: none; font-size: var(--text-xs); color: var(--fg-3); white-space: nowrap }
+.note-text { flex: 1; min-height: 0; width: 100%; box-sizing: border-box; resize: none; border: 0; outline: none; margin: 0;
+  padding: var(--space-3) var(--space-4); background: var(--background); color: var(--foreground); line-height: 1.55; tab-size: 4 }
+.note-text::placeholder { color: var(--fg-3) }

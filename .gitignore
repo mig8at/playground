@@ -94,6 +94,9 @@ tablero/tasks/*/artifacts/centrales-reales-*/
 # sabueso: las empresas que se siguen, su bitácora y lo medido en prod (sabueso/.data) — datos de trabajo, nunca commitear
 /sabueso/.data/
 
+# Muelle: las notas del editor (repos/.data/notes) — borradores, pueden llevar un token o datos de un cliente: nunca commitear
+/repos/.data/
+
 # binarios que deja `go build` en jarvis
 /jarvis/cli/cli
 /jarvis/server/server

@@ -41,6 +41,7 @@ type server struct {
 	scanner *scanner
 	home    string // donde arranca la consola: my-tools
 	terms   *terms
+	notes   *notes // repos/.data/notes: las notas del editor (notes.go)
 
 	mu   sync.Mutex
 	last *Scan
@@ -71,7 +72,8 @@ func main() {
 
 	s := &server{scanner: &scanner{root: *root, extra: []string{mytools}, ignored: *ignored, bases: filepath.Join(mytools, "repos", "bases.json"),
 		prs:     newPRStore(filepath.Join(home, ".cache", "my-tools", "repos-prs.json")),
-		tickets: &tickets{tasksDir: filepath.Join(mytools, "tablero", "tasks"), jira: newJiraStore()}}, home: mytools, terms: newTerms()}
+		tickets: &tickets{tasksDir: filepath.Join(mytools, "tablero", "tasks"), jira: newJiraStore()}}, home: mytools, terms: newTerms(),
+		notes: &notes{dir: filepath.Join(mytools, "repos", ".data", "notes")}}
 
 	ln, err := net.Listen("tcp", *serve)
 	if err != nil {
@@ -106,6 +108,12 @@ func (s *server) routes() http.Handler {
 	mux.HandleFunc("POST /api/pr/close", s.postClosePR)
 	mux.HandleFunc("GET /api/file", s.getFile)
 	mux.HandleFunc("GET /api/jira", s.getJira)
+	mux.HandleFunc("GET /api/notes", s.getNotes)
+	mux.HandleFunc("POST /api/notes", s.postNote)
+	mux.HandleFunc("GET /api/notes/{name}", s.getNote)
+	mux.HandleFunc("PUT /api/notes/{name}", s.putNote)
+	mux.HandleFunc("POST /api/notes/{name}/rename", s.renameNote)
+	mux.HandleFunc("DELETE /api/notes/{name}", s.deleteNote)
 	mux.HandleFunc("GET /api/terms", s.getTerms)
 	mux.HandleFunc("POST /api/terms", s.postTerm)
 	mux.HandleFunc("DELETE /api/terms/{id}", s.deleteTerm)
@@ -124,7 +132,7 @@ func onlyLocal(next http.Handler) http.Handler {
 			http.Error(w, "sólo localhost", http.StatusForbidden)
 			return
 		}
-		if (r.Method == http.MethodPost || r.Method == http.MethodDelete) && r.Header.Get("X-Repos") != "1" {
+		if r.Method != http.MethodGet && r.Method != http.MethodHead && r.Header.Get("X-Repos") != "1" {
 			http.Error(w, "falta X-Repos", http.StatusForbidden)
 			return
 		}
@@ -461,4 +469,84 @@ func (s *server) getFile(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	writeJSON(w, http.StatusOK, v)
+}
+
+/* ── Las notas (notes.go) ── */
+
+// noteError: el código de cada error de las notas.
+func noteError(w http.ResponseWriter, err error, current *Note) {
+	switch {
+	case errors.Is(err, os.ErrNotExist):
+		writeJSON(w, http.StatusNotFound, map[string]string{"error": "no existe esa nota"})
+	case errors.Is(err, errNoteExists):
+		writeJSON(w, http.StatusConflict, map[string]string{"error": err.Error()})
+	case errors.Is(err, errNoteConflict):
+		writeJSON(w, http.StatusConflict, map[string]any{"error": err.Error(), "conflict": true, "current": current})
+	default:
+		writeJSON(w, http.StatusBadRequest, map[string]string{"error": err.Error()})
+	}
+}
+
+func (s *server) getNotes(w http.ResponseWriter, r *http.Request) {
+	list, err := s.notes.list()
+	if err != nil {
+		writeJSON(w, http.StatusInternalServerError, map[string]string{"error": err.Error()})
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"dir": s.notes.dir, "notes": list})
+}
+
+func (s *server) getNote(w http.ResponseWriter, r *http.Request) {
+	n, err := s.notes.read(r.PathValue("name"))
+	if err != nil {
+		noteError(w, err, nil)
+		return
+	}
+	writeJSON(w, http.StatusOK, n)
+}
+
+// postNote crea una nota ({"name", "content"}); se niega si ya existe.
+func (s *server) postNote(w http.ResponseWriter, r *http.Request) {
+	var body struct{ Name, Content string }
+	_ = json.NewDecoder(http.MaxBytesReader(w, r.Body, noteMax+4096)).Decode(&body)
+	n, err := s.notes.create(body.Name, body.Content)
+	if err != nil {
+		noteError(w, err, nil)
+		return
+	}
+	writeJSON(w, http.StatusOK, n)
+}
+
+// putNote guarda ({"content", "version"}): con la versión que se leyó, se niega si el archivo cambió desde entonces.
+func (s *server) putNote(w http.ResponseWriter, r *http.Request) {
+	var body struct{ Content, Version string }
+	if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, noteMax+4096)).Decode(&body); err != nil {
+		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "cuerpo no válido: " + err.Error()})
+		return
+	}
+	n, err := s.notes.write(r.PathValue("name"), body.Content, body.Version)
+	if err != nil {
+		noteError(w, err, &n)
+		return
+	}
+	writeJSON(w, http.StatusOK, n)
+}
+
+func (s *server) renameNote(w http.ResponseWriter, r *http.Request) {
+	var body struct{ To string }
+	_ = json.NewDecoder(r.Body).Decode(&body)
+	n, err := s.notes.rename(r.PathValue("name"), body.To)
+	if err != nil {
+		noteError(w, err, nil)
+		return
+	}
+	writeJSON(w, http.StatusOK, n)
+}
+
+func (s *server) deleteNote(w http.ResponseWriter, r *http.Request) {
+	if err := s.notes.remove(r.PathValue("name")); err != nil {
+		noteError(w, err, nil)
+		return
+	}
+	w.WriteHeader(http.StatusNoContent)
 }

@@ -25,17 +25,64 @@
         </template>
         <div v-if="!repos.length" class="nav-row muted"><span class="nav-name">{{ loading ? 'Leyendo…' : query ? 'Ninguno coincide' : 'No hay repos' }}</span></div>
       </div>
+      <!-- Las notas (Miguel, 2026-12-14): archivos de texto en repos/.data/notes, fuera de git. Un clic abre la nota en
+           una pestaña del editor; el + crea una. Plegable, como las ramas. -->
+      <section class="notes-side" :class="{ open: notesOpen }" aria-label="Notas">
+        <div class="region-head notes-head">
+          <button type="button" class="notes-toggle" :aria-expanded="notesOpen" :title="notesOpen ? 'Plegar las notas' : 'Ver las notas'" @click="toggleNotes">
+            <span class="ui-icon" data-icon="chevron" aria-hidden="true"></span><span>Notas</span>
+          </button>
+          <span class="count">{{ notes.length }}</span>
+          <div class="region-actions">
+            <button type="button" class="region-action" title="Nota nueva (se guarda en repos/.data/notes, fuera de git)" aria-label="Nota nueva" @click="startNewNote"><span class="ui-icon" data-icon="plus" aria-hidden="true"></span></button>
+          </div>
+        </div>
+        <div v-show="notesOpen" class="region-body notes-list">
+          <form v-if="newNote !== null" class="note-new" @submit.prevent="createNote">
+            <input ref="newNoteInput" v-model="newNote" class="input input-xs" placeholder="Nombre (sin extensión: .md)" aria-label="Nombre de la nota nueva"
+                   @keydown.esc.prevent="newNote = null; noteNote = ''" @blur="newNote !== null && !newNote.trim() && (newNote = null)" />
+          </form>
+          <div v-if="noteNote" class="note-msg bad-text">{{ noteNote }}</div>
+          <div v-for="n in notes" :key="n.name" class="nav-row note-row" :class="{ on: editorTab === n.name }" role="button" tabindex="0"
+               :title="`${n.name} · ${n.size} bytes · ${clock(n.modified)}`" @click="openNote(n.name)" @keydown.enter="openNote(n.name)">
+            <span class="ui-icon" data-icon="text" aria-hidden="true"></span>
+            <span class="nav-name">{{ n.name }}</span>
+            <span v-if="noteDirty[n.name]" class="note-dot" title="Sin guardar" aria-label="sin guardar">●</span>
+          </div>
+          <div v-if="!notes.length && newNote === null" class="nav-row muted"><span class="nav-name">Sin notas todavía: el + crea una</span></div>
+        </div>
+      </section>
     </aside>
 
     <main class="editor" aria-label="Editor">
-      <DiffView v-if="fileView && fileView.file === openFile" :view="fileView" />
-      <div v-else class="region-body editor-empty">
-        <span v-if="fileLoading" class="muted">Leyendo {{ openFile }}…</span>
-        <span v-else-if="fileError" class="bad-text">{{ fileError }}</span>
-        <span v-else-if="!current" class="muted">Elegí un repo a la izquierda</span>
-        <span v-else-if="changes?.files?.length" class="muted">Elegí un archivo a la derecha para ver qué cambió</span>
-        <span v-else-if="changes" class="muted">{{ changes.worktree && changes.branch === changes.base ? `${current.name} no tiene cambios sin commitear` : `${changes.branch} no tiene cambios contra ${changes.base}` }}</span>
+      <!-- Con notas abiertas, el editor tiene pestañas: la primera es el diff de siempre y después cada nota (Miguel,
+           2026-12-14). Sin notas abiertas no hay banda de pestañas: el editor queda como era. -->
+      <div v-if="openNotes.length" class="tabs editor-tabs" role="tablist" aria-label="Lo abierto en el editor">
+        <div class="tab" :class="{ on: editorTab === 'diff' }" role="presentation">
+          <button type="button" class="tab-label" role="tab" :aria-selected="editorTab === 'diff'" :title="openFile || 'Los cambios del repo elegido'" @click="setEditorTab('diff')">
+            <span class="ui-icon" data-icon="compare" aria-hidden="true"></span><span>{{ openFile ? openFile.split('/').pop() : 'Cambios' }}</span>
+          </button>
+        </div>
+        <div v-for="n in openNotes" :key="n" class="tab" :class="{ on: editorTab === n }" role="presentation">
+          <button type="button" class="tab-label" role="tab" :aria-selected="editorTab === n" :title="n" @click="setEditorTab(n)">
+            <span class="ui-icon" data-icon="text" aria-hidden="true"></span><span>{{ n }}</span>
+          </button>
+          <span v-if="noteDirty[n]" class="note-dot" title="Sin guardar" aria-label="sin guardar">●</span>
+          <button type="button" class="tab-close" :title="`Cerrar ${n} (lo sin guardar se guarda)`" :aria-label="`Cerrar ${n}`" @click="closeNote(n)"><span class="ui-icon" data-icon="close" aria-hidden="true"></span></button>
+        </div>
       </div>
+      <div v-show="editorTab === 'diff'" class="editor-pane">
+        <DiffView v-if="fileView && fileView.file === openFile" :view="fileView" />
+        <div v-else class="region-body editor-empty">
+          <span v-if="fileLoading" class="muted">Leyendo {{ openFile }}…</span>
+          <span v-else-if="fileError" class="bad-text">{{ fileError }}</span>
+          <span v-else-if="!current" class="muted">Elegí un repo a la izquierda</span>
+          <span v-else-if="changes?.files?.length" class="muted">Elegí un archivo a la derecha para ver qué cambió</span>
+          <span v-else-if="changes" class="muted">{{ changes.worktree && changes.branch === changes.base ? `${current.name} no tiene cambios sin commitear` : `${changes.branch} no tiene cambios contra ${changes.base}` }}</span>
+        </div>
+      </div>
+      <NoteEditor v-for="n in openNotes" v-show="editorTab === n" :key="n" :name="n" :active="editorTab === n"
+                  @dirty="(d) => setNoteDirty(n, d)" @saved="loadNotes" @renamed="(to) => renamedNote(n, to)" @removed="removedNote(n)" />
     </main>
 
     <aside v-show="auxShown" class="auxiliarybar" aria-label="Cambios">
@@ -131,13 +178,14 @@
 </template>
 
 <script setup>
-import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import RepoRow from './RepoRow.vue'
 import BranchTree from './BranchTree.vue'
 import ChangesTree from './ChangesTree.vue'
 import TicketView from './TicketView.vue'
 import DiffView from './DiffView.vue'
 import Terminal from './Terminal.vue'
+import NoteEditor from './NoteEditor.vue'
 import { vResize, readSize, saveSize, readPref, savePref, cssSize, bindThemeToggle } from './workbench.js'
 
 const scan = ref(null)
@@ -285,6 +333,7 @@ async function loadChanges(keepFile = false) {
 let fileSeq = 0
 async function openFileView(file, quiet = false) {
   const seq = ++fileSeq
+  if (!quiet) setEditorTab('diff')
   openFile.value = file
   if (!quiet) fileLoading.value = true
   fileError.value = ''
@@ -515,6 +564,74 @@ function dropTerm(id) {
 }
 function markExited(id) { terms.value = terms.value.map((t) => (t.id === id ? { ...t, alive: false } : t)) }
 
+/* ── LAS NOTAS (NoteEditor.vue; el servidor, server/notes.go) ─────────────────────────────────── */
+const notes = ref([])
+const savedNotes = readPref('repos.open-notes', [])
+const openNotes = ref(Array.isArray(savedNotes) ? savedNotes : [])
+const editorTab = ref(readPref('repos.editor-tab', 'diff'))
+const notesOpen = ref(readPref('repos.notes-open', '1') === '1')
+const noteDirty = ref({})
+const newNote = ref(null) // null: sin el campo de nombre; '' o texto: creando
+const newNoteInput = ref(null)
+const noteNote = ref('')
+function setEditorTab(t) { editorTab.value = t; savePref('repos.editor-tab', t) }
+function saveOpenNotes() { savePref('repos.open-notes', openNotes.value) }
+function toggleNotes() { notesOpen.value = !notesOpen.value; savePref('repos.notes-open', notesOpen.value ? '1' : '') }
+function setNoteDirty(n, d) { noteDirty.value = { ...noteDirty.value, [n]: d } }
+async function loadNotes() {
+  try {
+    const r = await fetch('/api/notes')
+    const d = await r.json()
+    if (!r.ok) throw new Error(d.error || r.status)
+    notes.value = d.notes || []
+    // Las pestañas de notas que ya no existen (se borraron por consola) se cierran, salvo una con cambios sin guardar.
+    const names = new Set(notes.value.map((n) => n.name))
+    const keep = openNotes.value.filter((n) => names.has(n) || noteDirty.value[n])
+    if (keep.length !== openNotes.value.length) { openNotes.value = keep; saveOpenNotes() }
+    if (editorTab.value !== 'diff' && !keep.includes(editorTab.value)) setEditorTab('diff')
+  } catch { /* la API todavía no levantó: la barra lo dice */ }
+}
+function openNote(name) {
+  if (!openNotes.value.includes(name)) { openNotes.value = [...openNotes.value, name]; saveOpenNotes() }
+  setEditorTab(name)
+}
+function closeNote(name) {
+  const i = openNotes.value.indexOf(name)
+  openNotes.value = openNotes.value.filter((n) => n !== name)
+  saveOpenNotes()
+  const { [name]: _, ...rest } = noteDirty.value
+  noteDirty.value = rest
+  if (editorTab.value === name) setEditorTab(openNotes.value[Math.min(i, openNotes.value.length - 1)] || 'diff')
+}
+function renamedNote(from, to) {
+  openNotes.value = openNotes.value.map((n) => (n === from ? to : n))
+  saveOpenNotes()
+  if (editorTab.value === from) setEditorTab(to)
+  loadNotes()
+}
+function removedNote(name) { closeNote(name); loadNotes() }
+function startNewNote() {
+  if (!notesOpen.value) toggleNotes()
+  newNote.value = ''
+  noteNote.value = ''
+  nextTick(() => newNoteInput.value?.focus())
+}
+async function createNote() {
+  const name = (newNote.value || '').trim()
+  if (!name) { newNote.value = null; return }
+  try {
+    const r = await fetch('/api/notes', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Repos': '1' }, body: JSON.stringify({ name, content: '' }) })
+    const d = await r.json()
+    if (!r.ok) throw new Error(d.error || r.status)
+    newNote.value = null
+    noteNote.value = ''
+    await loadNotes()
+    openNote(d.name)
+  } catch (e) {
+    noteNote.value = `No se pudo crear: ${e.message}`
+  }
+}
+
 /* ── LAS MEDIDAS ────────────────────────────────────────────────────────────────────────────── */
 const viewportW = ref(window.innerWidth)
 const viewportH = ref(window.innerHeight)
@@ -554,13 +671,14 @@ const onResize = () => { viewportW.value = window.innerWidth; viewportH.value = 
 // El estado se relee cada 30 s mientras la app está a la vista (un escaneo son ~80 `git status` locales).
 const themeToggle = ref(null)
 let themeBinding, timer
-const tick = () => { if (document.visibilityState === 'visible' && !fetching.value) load() }
+const tick = () => { if (document.visibilityState === 'visible' && !fetching.value) { load(); loadNotes() } }
 onMounted(() => {
   themeBinding = bindThemeToggle(themeToggle.value)
   window.addEventListener('resize', onResize)
   document.addEventListener('visibilitychange', tick)
   load()
   loadTerms()
+  loadNotes()
   timer = setInterval(tick, 30000)
 })
 onBeforeUnmount(() => {

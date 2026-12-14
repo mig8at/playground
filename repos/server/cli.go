@@ -52,6 +52,13 @@ Write:
   repos delete <repo> <branch> [--apply] one branch of yours, in main or not: its local branch, its GitHub branch and
                                         its open PR (closed). Shows what it would delete; --apply deletes (backup first)
 
+Notes (the editor tabs; files in repos/.data/notes, outside git):
+  repos notes [list]                    the notes, newest first
+  repos notes show <name>               print one
+  repos notes write <name> [--file f]   create or overwrite it with --file or stdin (a name without extension gets .md)
+  repos notes mv <name> <new name>      rename it
+  repos notes rm <name>                 move it to repos/.data/notes/.trash
+
 <repo> is the folder name (legacy-backend) or its path. --json on every command.
 Work state: local = something not on GitHub yet (uncommitted, unpushed, a branch without PR) · pr = open PRs with
 everything pushed · - = nothing of yours. Only branches off the repo's current base count: a PR to another base does
@@ -224,6 +231,8 @@ func runCLI(cmd string, args []string, asJSON bool) (cliOut, error) {
 			return cliOut{}, usage("base takes a repo and a base")
 		}
 		return cliBase(ctx, pos[0], pos[1])
+	case "notes", "note":
+		return cliNotes(pos, flags)
 	}
 	return cliOut{}, usage("unknown command: " + cmd)
 }

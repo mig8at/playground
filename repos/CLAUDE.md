@@ -167,6 +167,17 @@ cambia los archivos debajo: antes de mover uno, mirá cuándo se tocó (`git ref
   Los pone al día `make knowledge-check FETCH=1` (o el vigía de Knowledge), no esta herramienta; los que no están al
   día se ven a la derecha de la app Knowledge. `playground` no es uno
   de ellos: es el repo compartido del equipo y se lista acá como cualquier repo de trabajo.
+- **Las notas** (Miguel, 2026-12-14: «pestañas para crear archivos, en una carpeta en Muelle»; por ahora notas, más
+  adelante quizá scripts para correr en la consola): abajo de la barra, la sección plegable «Notas» con su «+»; un clic
+  abre la nota en una **pestaña del editor** (la primera pestaña es el diff de siempre, y sin notas abiertas no hay
+  banda de pestañas). Texto plano que se guarda solo al dejar de escribir (⌘S guarda ya; Tab mete un tab). Viven en
+  **`repos/.data/notes/`, fuera de git** a propósito: son borradores y es fácil que alguno lleve un token o un dato de
+  un cliente. Un nombre sin extensión se guarda como `.md`; sin carpetas. La caneca de la nota la manda a
+  `.data/notes/.trash/` con la hora (no hay otra copia), y se renombra con doble clic en el nombre. **No se pisa lo de
+  otro**: cada lectura trae la versión (la hora de modificación) y guardar con una vieja da 409; la pestaña, si no
+  tenés cambios, toma lo de afuera sola (al volver a ella, a la ventana, cada 10 s), y si tenés, pregunta cuál queda.
+  `server/notes.go` (`GET|POST /api/notes`, `GET|PUT|DELETE /api/notes/{name}`, `POST /api/notes/{name}/rename`; PUT
+  también pide `X-Repos`), `src/NoteEditor.vue`. Lo que falta, cuando Miguel lo pida: mandar la selección a la consola.
 - **La consola** (abajo): una shell de verdad por pestaña (tu `$SHELL -l` en una PTY, xterm.js en la interfaz), que
   arranca en my-tools.
 - **La guía paso a paso, guardada para después** (Miguel, 2026-12-10: «sacala un momento, dejala como sugerencia para
@@ -196,6 +207,7 @@ binario que el servidor; `bin/repos` lo compila a `~/.cache/my-tools/repos`). An
 | `base <repo> <base>` | pasa el repo a esa base y la avanza; se niega sin tocar nada si algo se perdería |
 | `close <repo> <rama> [--apply]` | cierra tu PR abierto de esa rama y deja la rama; sin `--apply` sólo dice cuál. Es el círculo tachado |
 | `delete <repo> <rama> [--apply]` | una rama tuya, esté o no en main: dice qué borraría (la local, la de GitHub, su PR) y si tiene algo que main no; `--apply` la borra con respaldo. Es la caneca de la barra derecha |
+| `notes [list]` · `notes show <nombre>` · `notes write <nombre> [--file f]` · `notes mv <nombre> <nuevo>` · `notes rm <nombre>` | las notas del editor (`repos/.data/notes`): `write` crea o pisa con `--file` o lo que llegue por stdin (sin versión: un agente que escribe pisa; la pestaña abierta lo toma si no tenías cambios, o pregunta); `rm` la manda a `.trash/` |
 | `prune [<repo>…] [--apply]` | tus ramas cuyo contenido ya está en main: la local, la de GitHub y su PR abierto. Sin `--apply` sólo lista; con `--apply` las borra (antes, `fetch`) |
 
 `<repo>` es el nombre de la carpeta o su ruta. `--json` en todos (también el error: `{"error","fix"}`). Sale 0 bien ·
@@ -289,6 +301,7 @@ Lo mismo `bin/repos update` desde el 2026-12-12 (`--all` y uno solo); la tabla d
 | limpiar lo que ya está en main (`bin/repos prune`) | `server/prune.go` · su prueba: `server/prune_test.go` |
 | de qué base salió cada rama y cuáles siguen pendientes | `server/branches.go` · su prueba: `server/branches_test.go` |
 | las bases de cada repo y el cambio de base | `bases.json` · `server/base.go` · su prueba: `server/base_test.go` |
+| las notas del editor (y por consola) | `server/notes.go` · `server/cli_notes.go` · su prueba: `server/notes_test.go` · `src/NoteEditor.vue` |
 | tus PRs (abiertos y cuenta), el orden y el estado de cada repo | `server/prs.go` · su prueba: `server/prs_test.go` |
 | los cambios de una rama y el diff de un archivo | `server/changes.go` · su prueba: `server/changes_test.go` |
 | la barra, el árbol de cambios, el diff y la consola | `src/App.vue` · `src/RepoRow.vue` · `src/BranchTree.vue` · `src/ChangesTree.vue` · `src/DiffView.vue` · `src/Terminal.vue` (la guía guardada: `src/GuideView.vue`) |
