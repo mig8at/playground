@@ -42,6 +42,10 @@ jira_title: ""
   la API) y de Sonría (la cuenta general, pero de julio). Termina cuando el listado del asesor muestra las tres.
   Depende de: Miguel o Credifamilia — un usuario de Negozia y una oficina registrados con la cuenta general de la API en qa
   (los de AP Pruebas están cifrados y el backoffice no los devuelve).
+- [ ] Crédito 365 (212) en qa: el servicio de preaprobación no la puede consultar porque el sandbox
+  `col-1585.credito365-co.avgr.it` no existe en el DNS (falla para cualquier comercio). Termina cuando una solicitud de
+  Cencosud muestra la tarjeta con su respuesta en vez de «No pudimos consultar esta entidad».
+  Depende de: Crédito 365 o quien integró la entidad — la URL vigente del sandbox.
 - [ ] Ver por qué el listado de Rogans en 2266 trajo Addi (6), Bancolombia (68, 100) y Banco de Bogotá (5), que
   `bin/bo activation list 163` da apagadas en ese pdv; termina con la causa en la pila.
 - [ ] Confirmar si 505683 (cliente real de la prueba en caliente, corregido a mano) pasó la consulta de cupo de Rogans X;
