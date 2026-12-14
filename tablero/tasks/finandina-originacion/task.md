@@ -173,14 +173,12 @@ existe (CRED-519); lo que falta ahí son las fases 1 y 2:
   prod no tiene comercios en el pipeline y qa tiene 91, 196 y 237. Termina con la decisión de si hace falta.
   Depende de: en qué flujo arrancan los comercios de Finandina.
 - [x] ~~Comprobar en qa que la 149 rechaza la cédula de extranjería por el riel 4~~ — `lender_rule_failed` (505119).
-- [ ] Conseguir de Finandina **la URL** del servicio de Mareigua. Las credenciales de prueba del Drive (Mareigua
-  «Validador I/E») se intentaron usar el 2026-11-18 y el proveedor respondió «Login o contraseña incorrecta».
-  **Corrección (Miguel, 2026-11-28):** lo que falta es la URL, no la cuenta. Ese 400 salió contra una URL que no es
-  la de Finandina. Las credenciales 14 (qa) y 8 (local) quedan con esos valores. Termina con un `POST /token` que
-  devuelve token en la URL buena. Depende de: Finandina — la URL.
-- [ ] Cargar en prod la cuenta real de Mareigua de Finandina y comprobar que el proveedor real la acepta (qa
-  contesta con el mock). Termina con una consulta real con la cuenta de Finandina y su `credential_id`
-  guardado. Depende de: Finandina — la cuenta de producción; y quien cargue en el admin de prod.
+- [x] ~~Conseguir de Finandina la URL de Mareigua~~ — no faltaba la URL sino la cuenta: con la cuenta nueva
+  (2026-12-14) el `POST /token` a `macia.wikiplata.com:44375`, la misma URL de siempre, devuelve token, y en qa
+  (505727) la consulta real responde y Finandina aprueba con ingreso verificado.
+- [ ] Cargar en prod la cuenta de Mareigua de Finandina (la del llavero «Finandina · Mareigua», que ya responde en el
+  servidor de producción de Mareigua) con el alta de la 149, y comprobar una consulta real con su `credential_id`
+  guardado. Depende de: Oscar o Laura — el alta en producción.
 
 ### Fase 0 · Decisiones de producto (bloquean las fases 3 a 5)
 

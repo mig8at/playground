@@ -27,7 +27,7 @@ Para Duncan, después de su ronda del 2026-12-01 (505440 y 505445 en 11). Todo e
 | Créditos con Finandina en el mes | menos de 2 | caso C2 |
 | Cupo calculado | > 0 | ya probado (505442, 505444) |
 | Ciudad de residencia (etapa extendida) | una de las 98 de `cities_by_lender` | casos D1–D3 |
-| Ingreso | de Ágil Data o Mareigua | ya probado (505449); caso E1 |
+| Ingreso | de Ágil Data o Mareigua | ya probado (505449 rechaza sin ingreso; 505727 aprueba con Mareigua real); caso E1 |
 
 Los perfiles (Riesgo AA, A, B, C, S, Y × Empleado o Pensionado) dependen sobre todo del puntaje: 505445, con 870,
 salió en Riesgo B; 505440, con 826, en Riesgo C.
@@ -96,7 +96,7 @@ salió en Riesgo B; 505440, con 826, en Riesgo C.
 | E2 | Experian caído | `experian=fail` | el flujo sigue y Finandina rechaza por «Reporte de Datacrédito → sin dato» |
 | E3 | Experian real con cédula inventada | `experian=real` | Datacrédito contesta sin puntaje y rechaza por «reporte incompleto» |
 | E4 | TusDatos caído, sin Ágil Data ni Mareigua | `agildata=fail`, `mareigua=fail`, `tusdatos=fail` | la identidad queda con los nombres tecleados y Finandina rechaza por ingreso no verificado |
-| E5 | Mareigua real | — | ya probado (505449). Cuando Finandina nos pase la URL, se repite esperando aprobación |
+| E5 | Mareigua real | `mareigua=real` (pedíselo a Pikachu) | **Actualizado el 2026-12-14:** con la cuenta nueva de Finandina, Mareigua real responde y Finandina aprueba con ingreso verificado (505727). Repetilo con una cédula tuya y Ágil Data «sin información»: tiene que aprobar |
 
 ## Lo que ya sabemos que pasa (no lo reportes como falla)
 
