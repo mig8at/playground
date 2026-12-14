@@ -850,28 +850,44 @@ func (s *Store) writeEffort(id int64) error {
 	}
 	sort.Strings(keys)
 
-	var b strings.Builder
-	b.WriteString("---\n")
-	fmt.Fprintf(&b, "id: %d\n", e.ID)
-	fmt.Fprintf(&b, "title: %s\n", escapeYAML(e.Title))
-	fmt.Fprintf(&b, "stage: %s\n", e.Stage)
-	fmt.Fprintf(&b, "created: %s\n", escapeYAML(e.CreatedAt))
-	if a := s.archived[id]; a != "" {
-		fmt.Fprintf(&b, "archived: %s\n", escapeYAML(a))
+	// Las claves que el tablero maneja, en su orden. Las demás del archivo (`clase:`, `nivel:`, `correo:`,
+	// `recorrido:`…) se conservan como están: mergeFrontmatter sólo reemplaza éstas. Hasta el 2026-12-14 esta función
+	// rearmaba el frontmatter entero y las perdía (el 2026-11-22, al renumerar un id repetido, «Game» perdió su
+	// `clase:` y su `nivel:`).
+	managed := []frontmatterLine{
+		{"id", fmt.Sprintf("id: %d", e.ID)},
+		{"title", "title: " + escapeYAML(e.Title)},
+		{"stage", "stage: " + e.Stage},
+		{"created", "created: " + escapeYAML(e.CreatedAt)},
 	}
-	fmt.Fprintf(&b, "knowledge: [%s]\n", strings.Join(yamlList(e.KnowledgeTopics), ", "))
-	fmt.Fprintf(&b, "jira: [%s]\n", strings.Join(keys, ", "))
+	if a := s.archived[id]; a != "" {
+		managed = append(managed, frontmatterLine{"archived", "archived: " + escapeYAML(a)})
+	}
+	managed = append(managed,
+		frontmatterLine{"knowledge", "knowledge: [" + strings.Join(yamlList(e.KnowledgeTopics), ", ") + "]"},
+		frontmatterLine{"jira", "jira: [" + strings.Join(keys, ", ") + "]"})
 	// Sólo si hay: la mayoría de las tareas no tiene un hilo propio en el chat.
 	if e.ChatThreads != "" {
-		fmt.Fprintf(&b, "chat: [%s]\n", strings.Join(yamlList(e.ChatThreads), ", "))
+		managed = append(managed, frontmatterLine{"chat", "chat: [" + strings.Join(yamlList(e.ChatThreads), ", ") + "]"})
 	}
-	fmt.Fprintf(&b, "jira_title: %s\n", escapeYAML(e.JiraTitle))
+	managed = append(managed, frontmatterLine{"jira_title", "jira_title: " + escapeYAML(e.JiraTitle)})
 	// Sólo si hay patrón: una tarea que no toca código no debería cargar una clave vacía.
 	if e.BranchPatterns != "" {
-		fmt.Fprintf(&b, "ramas: %s\n", escapeYAML(e.BranchPatterns))
+		managed = append(managed, frontmatterLine{"ramas", "ramas: " + escapeYAML(e.BranchPatterns)})
 	}
 	if e.JarvisLinks != "" {
-		fmt.Fprintf(&b, "jarvis: [%s]\n", strings.Join(yamlList(e.JarvisLinks), ", "))
+		managed = append(managed, frontmatterLine{"jarvis", "jarvis: [" + strings.Join(yamlList(e.JarvisLinks), ", ") + "]"})
+	}
+	path := s.layout.TaskPath(s.slugs[id])
+	previous, err := os.ReadFile(path)
+	if err != nil && !os.IsNotExist(err) {
+		return err
+	}
+
+	var b strings.Builder
+	b.WriteString("---\n")
+	for _, l := range mergeFrontmatter(string(previous), managed) {
+		b.WriteString(l + "\n")
 	}
 	b.WriteString("---\n\n")
 	b.WriteString(withTrailingNewline(e.TechNotes))
@@ -880,7 +896,60 @@ func (s *Store) writeEffort(id int64) error {
 		b.WriteString(withTrailingNewline(e.JiraDescription))
 	}
 	// `slugs[id]` es la carpeta de la tarea; writeAtomic la crea si es una tarea nueva.
-	return writeAtomic(s.layout.TaskPath(s.slugs[id]), []byte(b.String()))
+	return writeAtomic(path, []byte(b.String()))
+}
+
+// frontmatterLine es una clave del frontmatter que escribe el tablero, con su línea entera.
+type frontmatterLine struct{ key, line string }
+
+var frontmatterKey = regexp.MustCompile(`^([A-Za-z_][A-Za-z0-9_-]*):`)
+
+// mergeFrontmatter devuelve las líneas del frontmatter nuevo (sin los `---`): recorre el del archivo de antes en su
+// orden, pone la línea nueva de cada clave que maneja el tablero (y saca la que ya no tiene valor) y deja tal cual
+// todo lo demás. Las claves manejadas que el archivo no tenía van al final. Sin archivo o sin frontmatter, son las
+// manejadas en su orden.
+func mergeFrontmatter(previous string, managed []frontmatterLine) []string {
+	byKey := map[string]string{}
+	for _, m := range managed {
+		byKey[m.key] = m.line
+	}
+	// `canon` es del tablero para SACARLA: canon no es de my-tools (2026-11-18) y una tarea que se reescribe la pierde.
+	owned := map[string]bool{}
+	for _, k := range strings.Fields("id title stage created archived knowledge jira chat jira_title ramas jarvis canon") {
+		owned[k] = true
+	}
+
+	lines := strings.Split(previous, "\n")
+	end := -1
+	if len(lines) > 1 && strings.TrimSpace(lines[0]) == "---" {
+		for i := 1; i < len(lines); i++ {
+			if strings.TrimSpace(lines[i]) == "---" {
+				end = i
+				break
+			}
+		}
+	}
+	var out []string
+	written := map[string]bool{}
+	if end > 0 {
+		for _, l := range lines[1:end] {
+			m := frontmatterKey.FindStringSubmatch(l)
+			if m == nil || !owned[m[1]] {
+				out = append(out, l)
+				continue
+			}
+			if line, ok := byKey[m[1]]; ok && !written[m[1]] {
+				out = append(out, line)
+				written[m[1]] = true
+			}
+		}
+	}
+	for _, m := range managed {
+		if !written[m.key] {
+			out = append(out, m.line)
+		}
+	}
+	return out
 }
 
 // ── utilidades de archivo ───────────────────────────────────────────────────────────────────────────────
@@ -1037,8 +1106,7 @@ func slugOf(title string, id int64, used map[string]bool) string {
 }
 
 // SetJarvisLinks reescribe SÓLO la línea `jarvis:` del frontmatter de la tarea (la agrega antes del cierre si no
-// está; sin vínculos la saca). No pasa por writeEffort, que rearma el frontmatter entero y no conoce todas las claves
-// (`correo:`, por ejemplo).
+// está; sin vínculos la saca), sin tocar el cuerpo ni las otras claves.
 func (s *Store) SetJarvisLinks(id int64, links []string) error {
 	s.mu.Lock()
 	defer s.mu.Unlock()
