@@ -2,7 +2,7 @@
   "version": 1,
   "title": "Vouchers: el comprobante de la compra y el de cada pago",
   "summary": "Los dos PDF tipo tirilla que recibe el cliente: el voucher de compra (al quedar Autorizada, para que el comercio entregue; llave fija en S3, traza en request_vouchers, WhatsApp y correo, marca blanca, generación manual en el backoffice y el admin viejo) y el voucher de pago de cada cuota CreditopX (job después del commit, legacy-application se lo pide a legacy-backend, payment_vouchers, llave por id de usuario, las reglas para generarlo a mano). Lo que no es un voucher aunque se llame así.",
-  "reviewedAt": "2026-12-10T22:04:28+00:00",
+  "reviewedAt": "2026-12-14T13:28:24+00:00",
   "sources": [
     {
       "repo": "legacy-backend",
@@ -369,8 +369,8 @@
     {
       "repo": "legacy-application",
       "path": "routes/admin.php",
-      "commit": "e2334c7997998afa639946776868d08ee8dd96fa",
-      "blob": "2713adf08eaee847da71be178be627fc75bd3d2b",
+      "commit": "33e40bfa72b7656f54676cd9a70d1e341f25dd3a",
+      "blob": "02591c1caffbad6d4b7f95ffb08c0727d122d9b5",
       "sections": [
         "generar-o-regenerar-el-de-compra-a-mano",
         "generar-uno-de-pago-a-mano-las-reglas"

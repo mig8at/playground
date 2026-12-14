@@ -2,7 +2,7 @@
   "version": 1,
   "title": "Bloqueo y desbloqueo de equipos IMEI por mora",
   "summary": "Los dos motores de bloqueo IMEI de legacy-backend (legacy y DeviceLockingV1), el umbral de mora de cada uno, las capas contra el doble bloqueo, cómo se lee la respuesta del gateway, los caminos de desbloqueo y liberación con sus interruptores en ambos monolitos, y qué protege (y qué no) a los endpoints del bloqueo manual.",
-  "reviewedAt": "2026-12-10T22:04:28+00:00",
+  "reviewedAt": "2026-12-14T13:28:24+00:00",
   "sources": [
     {
       "repo": "legacy-backend",
@@ -260,8 +260,8 @@
     {
       "repo": "legacy-application",
       "path": "routes/admin.php",
-      "commit": "e2334c7997998afa639946776868d08ee8dd96fa",
-      "blob": "2713adf08eaee847da71be178be627fc75bd3d2b",
+      "commit": "33e40bfa72b7656f54676cd9a70d1e341f25dd3a",
+      "blob": "02591c1caffbad6d4b7f95ffb08c0727d122d9b5",
       "sections": [
         "bloqueo-y-desbloqueo-manual"
       ]

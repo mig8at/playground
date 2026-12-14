@@ -213,10 +213,13 @@ La migración siembra la regla original **apagada**: qué versión está prendid
 código. Un barrido propio revisa los regalos activos y revoca el de una compra que legacy muestra
 anulada.
 
-## Identidad con ADO: sólo para premium
+## Identidad con ADO: Salud financiera y originación
 
-La verificación de identidad (selfie y documento por ambas caras, contra identity-service) se exige
-**sólo a premium** antes del diagnóstico completo; la versión gratuita entra sin verificarse.
+La verificación de identidad (selfie y documento por ambas caras, contra `identity-service`) tiene dos
+orígenes en la app (`IdentityVerificationOrigin`): en Salud financiera (`financialHealth`) se exige
+**sólo a premium** antes del diagnóstico completo y la versión gratuita entra sin verificarse; también
+se usa como paso de la originación embebida (`originationRequest`, `/requests/:requestId/identity`,
+detrás de `ff_embedded_origination`).
 
 identity-service decide con una sola regla (`Policy.Eligibility`) tanto el estado de la cuenta como si deja
 empezar un intento:
@@ -249,6 +252,14 @@ documento (`verifyDecision`) aprueba sólo con la comparación facial confirmada
 confiable (documento distinto, rostro rechazado, medios sospechosos, transacción que no es propia) el intento queda
 incierto y con `NeedsAttention` para soporte, con motivos `verification_*`.
 
+En la máquina de estados de la app (`VerificationStep.from`), un estado resuelto manda sobre `next_action`,
+pero el origen cambia cómo se interpreta un rechazo con `next_action: retry`: en `financialHealth` termina
+como veredicto de rechazo (`Finished`), mientras que en `originationRequest` (`reopensOnRetryableRejection`,
+regla 0c) no es definitivo y abre otro intento encadenado (`StartingOver` con `afterRejection: true` para
+explicar el reintento), por ejemplo ante `capture_rejected`, `document_mismatch` o un intento vencido. Sólo
+quedan fuera `rate_limited` (429 `IDS2007` por cupo diario, detectado por `isRefusedByAttemptLimit`) y
+`provider_configuration`, que siguen terminando como rechazo.
+
 ## Campaña de cero interés y flags remotos
 
 El tag «3 meses / 0% intereses» y el banner «¡Estrena en 3 cuotas sin intereses!» los decide un solo
@@ -263,8 +274,11 @@ sus valores por defecto) y fallan abierto: sin red o con un valor inválido rige
 En `FirebaseFeatureFlagsClient`, si el arranque encuentra al menos un valor remoto en caché fija la
 foto de sesión de todos los flags no `realtime`; sin caché previa (instalación nueva o reinstalación),
 cada flag de sesión se fija en su primera lectura (`evaluate`), de modo que los aún no leídos antes
-del primer `refresh` toman en esa misma sesión el valor descargado. Además de la campaña hay dos de
-versión:
+del primer `refresh` toman en esa misma sesión el valor descargado. Si un `refresh` falla y en la
+sesión todavía no hubo ninguna descarga exitosa, reintenta en segundo plano tras esperas progresivas
+(`retryDelays`: 5, 15, 30, 60 y 120 s); las descargas esperan además a que termine la configuración
+del arranque antes de ejecutarse, y los fallos de red o `internal` quedan sólo en el log. Además de
+la campaña hay dos de versión:
 
 - `ff_min_app_version` (en vivo, un valor por plataforma): con la versión instalada por debajo, toda
   ruta, deep links incluidos, va a la pantalla de actualización obligatoria;
@@ -279,7 +293,7 @@ no existe en el User Pool la app lo crea en Cognito con `signUp` y usa las APIs 
 legacy (ver la entrada por OTP). Lo resuelve un solo provider (`authCognitoSignupEnabled`). El flavor
 mock no lo lee: siempre corre el flujo nuevo.
 
-Hay cuatro más:
+Hay ocho más:
 
 - `ff_ad_consent_prompt` (en vivo, **encendido** por defecto): el interruptor de la pantalla de
   consentimiento de medición publicitaria (Meta y Google), que sale en el registro y una vez a quien
@@ -287,6 +301,19 @@ Hay cuatro más:
   señales de anuncios; el toggle de Perfil > Privacidad (`/profile/privacy`) no depende del flag;
 - `ff_online_store` (de sesión, **apagado** por defecto): suma la tienda online a la selección de canal
   de compra (ver «Comprar en un comercio»); apagado, sólo venta asistida y tienda física;
+- `ff_embedded_origination` (de sesión, **apagado** por defecto): habilita los pasos de una solicitud
+  dentro de la app (`/requests/:requestId`). Apagado, sus rutas vuelven al inicio; fuera de mock usa
+  el backend real, y en producción sigue apagado aunque la consola lo prenda (seguro en
+  `origination_decision.dart`);
+- `ff_flow_origination` (en vivo, **encendido** por defecto): kill switch de la originación embebida
+  (`flowId: 'origination'`). Apagado, los pasos no se ofrecen en la app ni aparece la tarjeta del
+  inicio, y la solicitud sigue en la web sin cambios en el backend;
+- `ff_origination_exit_button` (de sesión, **apagado** por defecto): muestra la salida (`X`) en los
+  pasos de la originación embebida (monto, fecha, plan, revisa y firma, formulario y error de carga)
+  para ir al inicio y retomar desde la tarjeta; apagado, sin `X` y con el atrás de Android de siempre;
+- `ff_origination_readjust` (de sesión, **apagado** por defecto): permite volver a ajustar el plazo
+  desde la firma y la fecha de pago desde el plan o la firma donde la entidad deja elegirla; apagado,
+  el flujo sólo avanza;
 - `ff_posthog_enabled` (de sesión, **apagado** por defecto): kill switch de PostHog en producción
   (mismos eventos, pantallas e identidad que GA4 al proyecto Mobile App). Apagado (también sin red ni
   caché) no inicializa el SDK ni envía eventos; en dev envía siempre y en mock nunca. Lo resuelve
@@ -295,5 +322,11 @@ Hay cuatro más:
   suscripción para el paywall de Salud financiera. Vacío no aplica código; la tienda decide quién
   tiene derecho y `ends_at` corta el código en la app.
 
-La app también trae el mecanismo para apagar un flujo entero (`ff_flow_<flujo>`, que manda sus rutas a
-«no disponible»), pero en `main-pro` no hay ningún flujo declarado (`appFlowKillSwitches` vacío).
+La app también trae el mecanismo para apagar un flujo entero (`ff_flow_<flujo>`, `realtime: true`,
+`default: true`). Por defecto manda sus rutas a «no disponible» (`/flow-unavailable`), salvo que el
+`FlowKillSwitch` declare `fallbackLocation` y `exceptPrefixes` para dejar abierta la pantalla de
+destino. En `main-pro`, `appFlowKillSwitches` declara un flujo: `origination` (`ff_flow_origination`),
+que cubre `/requests/:requestId` excepto `/requests/:requestId/outcome/:outcome`; cuando está
+apagado, `originationWebFallbackLocation` redirige al desenlace `continue_on_web` («Continúa tu
+solicitud en la web», sin llamar al backend y con «Volver al inicio»), y sólo cae a «no disponible»
+si falta el id o el path tiene un escape inválido.

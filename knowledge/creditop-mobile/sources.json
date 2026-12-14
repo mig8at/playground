@@ -2,7 +2,7 @@
   "version": 1,
   "title": "Creditop Mobile: la app del cliente final",
   "summary": "Qué hace la app Flutter del consumidor (rama main-pro) y qué valida el backend de cada paso: OTP por Cognito o legacy y el registro MOBA, comercios y preaprobación por lotes, canales de compra por sedes y el código de self-manager (que ignora el canal y vence en UTC), Mis créditos y el cupo rotativo, Salud Financiera gratuita o premium por el beneficio de entitlement, identidad ADO sólo para premium; el regalo de premium por reglas versionadas, la identidad que identity-service no aprueba al volver, el registro de push sin backend, y la campaña de cero interés y la versión mínima por flags de Remote Config.",
-  "reviewedAt": "2026-12-10T22:04:28+00:00",
+  "reviewedAt": "2026-12-14T13:28:24+00:00",
   "sources": [
     {
       "repo": "creditop-mobile",
@@ -16,8 +16,8 @@
     {
       "repo": "creditop-mobile",
       "path": "app/lib/config/router/app_routes.dart",
-      "commit": "93aa3e8394c3a4bafcd9308cf52bd1b5f26b2b0c",
-      "blob": "1d5b289d8a05c52c9a2c4102780cfe29b03ad20e",
+      "commit": "96b9d1a6ae8eb574376dded57cb51162f42e25e9",
+      "blob": "064a4b1291f1efcfb0af91aa42067f2f3fd4a507",
       "sections": [
         "con-que-servicios-habla",
         "campana-de-cero-interes-y-flags-remotos"
@@ -26,8 +26,8 @@
     {
       "repo": "creditop-mobile",
       "path": "app/lib/infrastructure/auth/gateways/cognito_auth_gateway_impl.dart",
-      "commit": "28a16d38bebb3cb8158b875a4206e2560423a83a",
-      "blob": "0477bd19e768b19143c4b486038961079ee6b08e",
+      "commit": "96b9d1a6ae8eb574376dded57cb51162f42e25e9",
+      "blob": "6ce3e589f83020298e6a9f8d90f93e12b9dd82aa",
       "sections": [
         "entrada-otp-por-celular-y-registro-legacy-o-mobileonboardingv1"
       ]
@@ -80,8 +80,8 @@
     {
       "repo": "creditop-mobile",
       "path": "app/lib/infrastructure/home/gateways/home_gateway_impl.dart",
-      "commit": "8e709f929b9f93258c58cd2e532aea9ea4a739f6",
-      "blob": "46317cbb92d2ab5829f13f1d5e81b41eec9a73b7",
+      "commit": "96b9d1a6ae8eb574376dded57cb51162f42e25e9",
+      "blob": "156be6b195e9a82f33f0e02ba9c3065bf26722f9",
       "sections": [
         "home-comercios-preaprobacion-y-sin-cupo"
       ]
@@ -179,8 +179,8 @@
     {
       "repo": "creditop-mobile",
       "path": "app/lib/infrastructure/subscriptions/gateways/revenue_cat_subscription_gateway.dart",
-      "commit": "93aa3e8394c3a4bafcd9308cf52bd1b5f26b2b0c",
-      "blob": "bd7c8c81828d2f8f3d93500eef45a0de8c6153f3",
+      "commit": "96b9d1a6ae8eb574376dded57cb51162f42e25e9",
+      "blob": "bf69a6c9fc9e47c170e0c6fa7a886d99e9a910ab",
       "sections": [
         "salud-financiera-gratuita-y-premium"
       ]
@@ -200,16 +200,16 @@
       "commit": "8e709f929b9f93258c58cd2e532aea9ea4a739f6",
       "blob": "85908f6c378c5ae8a56c19dc1322de3b31285d9e",
       "sections": [
-        "identidad-con-ado-solo-para-premium"
+        "identidad-con-ado-salud-financiera-y-originacion"
       ]
     },
     {
       "repo": "creditop-mobile",
       "path": "packages/feature_identity_verification/lib/domain/session/verification_step.dart",
-      "commit": "8e709f929b9f93258c58cd2e532aea9ea4a739f6",
-      "blob": "b6779f1eec63e563b19391e2b08a0200a7c017e4",
+      "commit": "96b9d1a6ae8eb574376dded57cb51162f42e25e9",
+      "blob": "97bb75a3f23daecd37c37fab6ae62d2bcb487756",
       "sections": [
-        "identidad-con-ado-solo-para-premium"
+        "identidad-con-ado-salud-financiera-y-originacion"
       ]
     },
     {
@@ -299,7 +299,7 @@
       "commit": "6ef577f6b66af14a046ae4ded3ebf80417737287",
       "blob": "4ab0f2da1039630e7025bd5f6367f67be8a4bcde",
       "sections": [
-        "identidad-con-ado-solo-para-premium"
+        "identidad-con-ado-salud-financiera-y-originacion"
       ]
     },
     {
@@ -308,7 +308,7 @@
       "commit": "6ef577f6b66af14a046ae4ded3ebf80417737287",
       "blob": "387530f4901c10d1da7d3324b778558ad8f731c3",
       "sections": [
-        "identidad-con-ado-solo-para-premium"
+        "identidad-con-ado-salud-financiera-y-originacion"
       ]
     },
     {
@@ -317,7 +317,7 @@
       "commit": "e17e0e39199b4c1e24249c3f30e2ab9217c6e85f",
       "blob": "9bf54fd7293ec4d63f1da7a21df477e44e2acfbd",
       "sections": [
-        "identidad-con-ado-solo-para-premium"
+        "identidad-con-ado-salud-financiera-y-originacion"
       ]
     },
     {
@@ -368,8 +368,8 @@
     {
       "repo": "creditop-mobile",
       "path": "app/lib/config/router/app_router.dart",
-      "commit": "352b4d573152ca3ee0aa42191c6ccdec06687989",
-      "blob": "b055507a7ce45bcf7e06e9a9bff050879a2a8250",
+      "commit": "96b9d1a6ae8eb574376dded57cb51162f42e25e9",
+      "blob": "2b215294b14afb3b292fdc94a133aaff10a4c7a6",
       "sections": [
         "comprar-en-un-comercio-canal-y-codigo"
       ]
@@ -413,8 +413,8 @@
     {
       "repo": "creditop-mobile",
       "path": "app/lib/config/feature_flags/feature_flags.gen.dart",
-      "commit": "93aa3e8394c3a4bafcd9308cf52bd1b5f26b2b0c",
-      "blob": "e1da2fa83176a81608d1dd04a32858eccd8b325e",
+      "commit": "96b9d1a6ae8eb574376dded57cb51162f42e25e9",
+      "blob": "e5fd5302b61a572fb17e7972e4f7564cf9fdce43",
       "sections": [
         "campana-de-cero-interes-y-flags-remotos"
       ]
@@ -422,8 +422,8 @@
     {
       "repo": "creditop-mobile",
       "path": "app/lib/config/dependency_injection.dart",
-      "commit": "93aa3e8394c3a4bafcd9308cf52bd1b5f26b2b0c",
-      "blob": "dcfceaf77b0ca68d28f2f0891ab1166024871db2",
+      "commit": "96b9d1a6ae8eb574376dded57cb51162f42e25e9",
+      "blob": "08b376e346705a382da976d53bb36631b5c96915",
       "sections": [
         "campana-de-cero-interes-y-flags-remotos"
       ]
@@ -431,8 +431,8 @@
     {
       "repo": "creditop-mobile",
       "path": "app/lib/infrastructure/feature_flags/firebase_feature_flags_client.dart",
-      "commit": "93aa3e8394c3a4bafcd9308cf52bd1b5f26b2b0c",
-      "blob": "9cd1bc395f2533ad1666b842af794a8f533ab47d",
+      "commit": "96b9d1a6ae8eb574376dded57cb51162f42e25e9",
+      "blob": "7639bf0d33a5afe5e3b712952e546aff4c6c9471",
       "sections": [
         "campana-de-cero-interes-y-flags-remotos"
       ]
@@ -458,8 +458,8 @@
     {
       "repo": "creditop-mobile",
       "path": "app/lib/config/router/flow_kill_switches.dart",
-      "commit": "8e709f929b9f93258c58cd2e532aea9ea4a739f6",
-      "blob": "482581b64b19e588dd5ce904a73e692c7b4f8ae8",
+      "commit": "96b9d1a6ae8eb574376dded57cb51162f42e25e9",
+      "blob": "b30c9791040d8b83ab7bfdb241411c5043a6639e",
       "sections": [
         "campana-de-cero-interes-y-flags-remotos"
       ]
