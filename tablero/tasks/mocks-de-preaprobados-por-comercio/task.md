@@ -23,9 +23,11 @@ ramas: [pre-approvals-service:lender-mock-routing]
   la definición de la tarea. Termina cuando el log de arranque del
   servicio desplegado lo muestra, o cuando una consulta desviada deja `lender consultation routed to mock`. Depende de:
   quien maneja los despliegues de AWS — hacer el cambio.
-- [ ] Hacer el mock de Crédito 365 (Mockoon y lambda, como `credifamilia-mockery-lamba`) que conteste
-  `POST /api/affiliate/v1/preapproved-quota/check` con `PREAPPROVED`, `NOT_ELIGIBLE` y `ALREADY_REGISTERED` según la
-  cédula. Termina cuando está desplegado en development y tiene una URL `execute-api`.
+- [x] Armar el mock de Crédito 365 con reglas fijas por cédula: repo local `credito365-mockery-lambda` (commit
+  `8f96af0`), probado contra el cliente y el adaptador reales del servicio.
+- [ ] Crear el repo `Creditop-SAS/credito365-mockery-lambda` en GitHub, subir el mock y desplegarlo en development (un
+  push a `main` corre `aws-sam-deploy`). Termina cuando el output `ApiUrl` del stack contesta la consulta de cupo.
+  Depende de: Miguel — el permiso para crear el repo; quien maneja AWS — que el despliegue tenga sus secretos.
 - [ ] Cargar `mock_api_url` en las credenciales de Cencosud (364) para Crédito 365 (212) y Credifamilia (24), y ver el
   listado del qa desplegado con las dos preaprobadas. Antes, comprobar con `--dry` que el backoffice acepta una clave
   que no está en la plantilla de la entidad.
