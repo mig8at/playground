@@ -2,13 +2,13 @@
   "version": 1,
   "title": "Documentos de firma: Blade y pdf-mapper",
   "summary": "Los dos motores vigentes de los PDF de firma (Blade con DomPDF y pdf-mapper-service), quién elige cuál en cada juego (SigningV1 sin respaldo, el fijo de Credifamilia por pdf-mapper, el catálogo con respaldo a Blade y el estándar por config), el payload builder por entidad y qué hace falta para los documentos de una entidad nueva.",
-  "reviewedAt": "2026-11-25T14:24:33+00:00",
+  "reviewedAt": "2026-12-14T19:27:23+00:00",
   "sources": [
     {
       "repo": "legacy-backend",
       "path": "Modules/Loans/App/Services/DocumentGeneration/BladePdfGenerator.php",
-      "commit": "f633899b97c6a9193ea2b85f308d67e5373f5ad7",
-      "blob": "7eb5aed3e95b0fc756793b3fd2046652476eadb5",
+      "commit": "60d442b53299e10d868919b95f2ecc343a558238",
+      "blob": "f8c9b24db1df43e971af9050875111acafa7d174",
       "sections": [
         "dos-motores-vigentes-no-uno-viejo-y-otro-nuevo",
         "quien-elige-el-motor-en-cada-juego-de-firma"

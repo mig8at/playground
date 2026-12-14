@@ -2,7 +2,7 @@
   "version": 1,
   "title": "Catálogo geográfico y árbol de opciones",
   "summary": "Relaciones geográficas, selectores y validación de la ciudad de una sucursal, comodines, auditoría, árbol de form-service y límites de la migración de RD y Perú.",
-  "reviewedAt": "2026-12-10T22:04:28+00:00",
+  "reviewedAt": "2026-12-14T19:27:23+00:00",
   "sources": [
     {
       "repo": "legacy-application",
@@ -240,8 +240,8 @@
     {
       "repo": "legacy-backend",
       "path": "Modules/Loans/App/Services/PromissoryNoteService.php",
-      "commit": "598dad3fb9375142f90534ac5f28669988f97604",
-      "blob": "7a5f24750b72dcc055b5bdc806b0fb46c6b690cb",
+      "commit": "60d442b53299e10d868919b95f2ecc343a558238",
+      "blob": "a07b09e3535b49de11ca197200004121df0f3641",
       "sections": [
         "el-comodin-todas-las-ciudades"
       ]

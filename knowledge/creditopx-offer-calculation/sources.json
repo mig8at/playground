@@ -2,7 +2,7 @@
   "version": 1,
   "title": "Oferta de CreditopX en la tarjeta: cupo, cuota inicial y cuota",
   "summary": "Cómo calcula el asistente la oferta de una entidad CreditopX o rotativa (CalculateLoanFinancialsUc): de dónde llegan cupo, FGA, tasa y porcentaje, la cuota inicial como el mayor entre excedente y política, qué pasa con la cuota escrita o sin campo al elegir y liquidar, el valor a financiar sin FGA, los plazos por categoría y tramo, y en qué difiere el plan de pagos del backend.",
-  "reviewedAt": "2026-12-11T17:38:18+00:00",
+  "reviewedAt": "2026-12-14T19:27:23+00:00",
   "sources": [
     {
       "repo": "frontend-monorepo",
@@ -200,8 +200,8 @@
     {
       "repo": "legacy-backend",
       "path": "Modules/Loans/App/Services/PromissoryNoteService.php",
-      "commit": "598dad3fb9375142f90534ac5f28669988f97604",
-      "blob": "7a5f24750b72dcc055b5bdc806b0fb46c6b690cb",
+      "commit": "60d442b53299e10d868919b95f2ecc343a558238",
+      "blob": "a07b09e3535b49de11ca197200004121df0f3641",
       "sections": [
         "la-cuota-inicial-escrita-y-la-que-no-se-escribe"
       ]
@@ -227,8 +227,8 @@
     {
       "repo": "legacy-backend",
       "path": "Modules/Loans/App/Services/PaymentSchedule/PaymentCalculationService.php",
-      "commit": "f633899b97c6a9193ea2b85f308d67e5373f5ad7",
-      "blob": "ba6f36dbb4af6792bfb57de4916c64a166701803",
+      "commit": "60d442b53299e10d868919b95f2ecc343a558238",
+      "blob": "29a9a65d725ddb1edd1b0f6e612752fccc818822",
       "sections": [
         "la-cuota-inicial-escrita-y-la-que-no-se-escribe",
         "el-backend-repite-la-regla-con-iva-fijo"

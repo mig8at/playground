@@ -31,9 +31,9 @@ por documento.
 | **juego estándar** (consentimiento, pagaré, garantía) | `config/documents.php`, por tipo (`DOC_GEN_*`) y con excepciones por entidad | Blade por defecto | igual que el catálogo |
 
 Con Blade y sin plantilla explícita, la vista sale de `BladePdfGenerator`: una por tipo (`VIEW_MAP`) y, para el pagaré,
-el consentimiento y la garantía, una por entidad si existe (`creditopxpdf.lenders.lender_<id>`, `…consents.consent_<id>`,
-`…guarantees.lender_<id>`), con la genérica de respaldo. Una vista nombrada en el catálogo o en SigningV1 que no existe
-lanza: no cae a la genérica.
+el consentimiento, la garantía y el plan de pagos, una por entidad si existe (`creditopxpdf.lenders.lender_<id>`,
+`…consents.consent_<id>`, `…guarantees.lender_<id>`, `…payment_schedules.lender_<id>`), con la de respaldo o la
+genérica de `VIEW_MAP`. Una vista nombrada en el catálogo o en SigningV1 que no existe lanza: no cae a la genérica.
 
 El tipo del catálogo se traduce al del generador con `GeneratorTypeMap` (`promissory_note` → `pagare`,
 `payment_schedule` → `payment-schedule`…); un tipo nuevo pasa tal cual. Ese nombre decide el tamaño de papel en Blade
