@@ -106,6 +106,18 @@ golangci-lint run ./...
 Desplegado: con el interruptor prendido y la clave en la credencial, consultar el listado del comercio en qa y buscar
 `lender consultation routed to mock` en los logs del servicio.
 
+A mano en el wizard del asesor de Cencosud (qa), una persona nueva por prueba:
+
+```sh
+make harness-cencosud-qa            # revisa la configuración, saca la persona, le dicta las centrales e imprime sus datos
+make harness-cencosud-qa CMD=otp    # el código del celular, después de tocar «Continuar»
+```
+
+La cédula empieza en 2997: Credifamilia la aprueba por regla fija con la fianza anticipada del 18 % (cupo 10.695.175,
+cuota 65.231 a 24 por 1.000.000), y Crédito 365 aprueba todo lo que no empiece en 3650–3655. Con una cédula común
+Credifamilia también sale aprobada, pero con la fianza por defecto del mock (10,72) y una cuota absurda (735.155).
+Nequi no se puede terminar en qa: su banner no carga y el backend le pregunta al sandbox real de Nequi.
+
 ## Referencias
 
 - La política y cómo se prende: `docs/MOCK_ROUTING.md` en la rama.
