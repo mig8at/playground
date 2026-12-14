@@ -14,9 +14,7 @@ ramas: [pre-approvals-service:lender-mock-routing]
 
 - [x] Publicar el PR de `feat/lender-mock-routing` contra `develop` en pre-approvals-service:
   [#121](pr:pre-approvals-service#121), abierto el 2026-12-14 con la descripción de `artifacts/pr-description.md`.
-- [ ] Subir a [#121](pr:pre-approvals-service#121) el commit local `4689579` con los arreglos de CodeRabbit y contestar
-  sus ocho comentarios. Termina cuando el PR muestra el commit y cada comentario tiene respuesta. Depende de: Miguel —
-  el visto bueno para subir y contestar.
+- [x] Subir a [#121](pr:pre-approvals-service#121) los arreglos de CodeRabbit (`4689579`) y contestar sus ocho comentarios.
 - [ ] Conseguir la aprobación de [#121](pr:pre-approvals-service#121) y mergearlo a `develop`. Termina cuando está en
   `develop`. Depende de: el equipo — la revisión.
 - [ ] Prender el interruptor en el despliegue de desarrollo del servicio (`pre-approvals-service-develop`):
