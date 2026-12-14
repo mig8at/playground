@@ -41,7 +41,7 @@ ramas: [pre-approvals-service:lender-mock-routing]
 - [x] Cargar `mock_api_url` en las credenciales de Cencosud (364) para Crédito 365 (212) y Credifamilia (24) (2026-12-14):
   las dos salen preaprobadas por el mock en el servicio de qa; Credifamilia aprueba sólo cédulas 2997/2998 y en la
   segunda consulta.
-- [ ] Poner `CREDITO365_API_URL` de legacy-backend en qa con la URL del mock (`…/development/credito365`), para que el
+- [x] (2026-12-14, revisión 309 de legacy-backend-qa) Poner `CREDITO365_API_URL` de legacy-backend en qa con la URL del mock (`…/development/credito365`), para que el
   Status API de Crédito 365 siga después del listado. Termina con una solicitud de Cencosud que pasa de la selección.
 - [ ] Arreglar en el harness la consulta de preaprobados de `harness-case PRE=1`: que use el servicio del ambiente
   (no el mock local :8095) y mande `applicant_id`/`merchant_id` como texto. Termina con `PRE=1 TARGET=qa` dando el
