@@ -2,7 +2,7 @@
   "version": 1,
   "title": "Negocio: cómo funciona Creditop",
   "summary": "El mapa del negocio: quién es quién (cliente, comercio y sucursal, asesor, entidad, solicitud), los rieles por response_type, los cuatro canales de entrada, las etapas de una originación hasta Autorizada, qué pasa después según la entidad, qué sistema hace qué, y qué tema de esta biblioteca contesta cada pregunta.",
-  "reviewedAt": "2026-12-10T22:04:28+00:00",
+  "reviewedAt": "2026-12-14T20:45:40+00:00",
   "sources": [
     {
       "repo": "legacy-backend",
@@ -25,8 +25,8 @@
     {
       "repo": "legacy-backend",
       "path": "app/Models/Lender.php",
-      "commit": "583e68b71e79452719660e7c82d8f501d9867e97",
-      "blob": "8d903c9e1a1699f4bfc410aed61ae0fdbe73d53e",
+      "commit": "6cba0db22fb184f1423755b86ec729ea5f9854c0",
+      "blob": "421f1cd6d0fbdbdfb9f82d20aad28ca75fe57e73",
       "sections": [
         "quien-es-quien",
         "quien-presta-y-con-que-politica-los-rieles"
@@ -90,8 +90,8 @@
     {
       "repo": "legacy-backend",
       "path": "Modules/Partner/App/Services/UserRequestManagementService.php",
-      "commit": "f633899b97c6a9193ea2b85f308d67e5373f5ad7",
-      "blob": "8c8b4e6919dd8bacfdcb9402a6d923a965880ab4",
+      "commit": "6cba0db22fb184f1423755b86ec729ea5f9854c0",
+      "blob": "01cce2931ceb54c7d6a939a08c792930ce576a0b",
       "sections": [
         "el-recorrido-de-una-solicitud"
       ]

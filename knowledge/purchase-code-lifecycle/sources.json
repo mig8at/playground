@@ -2,7 +2,7 @@
   "version": 1,
   "title": "Código de compra y conciliación",
   "summary": "Emisión y reuso del PIN, disponibilidad y reloj del wizard; factura local, confirmación bancaria y límites de conciliación.",
-  "reviewedAt": "2026-12-10T22:04:28+00:00",
+  "reviewedAt": "2026-12-14T20:45:40+00:00",
   "sources": [
     {
       "repo": "legacy-backend",
@@ -282,8 +282,8 @@
     {
       "repo": "legacy-application",
       "path": "app/Http/Controllers/Admin/UserRequestDocumentationController.php",
-      "commit": "b0e8bce1275e5d0538d245b7100d8a5e3dbca040",
-      "blob": "037a1af1f9feb6bdedd713add1e6cc3ce4fde752",
+      "commit": "33e40bfa72b7656f54676cd9a70d1e341f25dd3a",
+      "blob": "2b7537f08e478fadb6f0d73884202e7162606706",
       "sections": [
         "factura-y-estado-26"
       ]

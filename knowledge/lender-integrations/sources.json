@@ -2,7 +2,7 @@
   "version": 1,
   "title": "Entidades integradas: reglas propias de cada una",
   "summary": "Reglas por entidad con su porqué en Jira: la compuerta de buró de Prami y su policy_blocked en el asistente, las cuatro variantes de Welli con Sonría aparte y pendiente_desembolso en 28 (legacy-application) o 11 (legacy-backend), los reintentos y el 401 de Meddipay, Sistecrédito oculto al moroso sólo en el camino viejo (el asistente nuevo lo aprueba), el NIT de Corbeta que marca el canal en Bancolombia BNPL, los estados de Crédito 365, el endpoint de UMA y la probabilidad oculta por convenio o comercio.",
-  "reviewedAt": "2026-12-10T22:04:28+00:00",
+  "reviewedAt": "2026-12-14T20:45:40+00:00",
   "sources": [
     {
       "repo": "legacy-backend",
@@ -16,8 +16,8 @@
     {
       "repo": "legacy-backend",
       "path": "Modules/Onboarding/App/Services/lenders/LenderListingService.php",
-      "commit": "583e68b71e79452719660e7c82d8f501d9867e97",
-      "blob": "8818a116686e661517bc70f0d867463058b45175",
+      "commit": "6cba0db22fb184f1423755b86ec729ea5f9854c0",
+      "blob": "8eec9981723c1c9f7501f98ecde5f933ecf664ff",
       "sections": [
         "prami-solo-se-consulta-si-pasa-sus-reglas-de-buro",
         "sistecredito-al-moroso-lo-oculta-solo-el-camino-viejo",
@@ -108,8 +108,8 @@
     {
       "repo": "legacy-backend",
       "path": "Modules/Onboarding/App/Services/UserRequestService.php",
-      "commit": "583e68b71e79452719660e7c82d8f501d9867e97",
-      "blob": "be54cd0b9b6bf75fead961ffa1f20c565e6ec704",
+      "commit": "6cba0db22fb184f1423755b86ec729ea5f9854c0",
+      "blob": "adf8f439769c477642d2acec5829a3fcf41af0b5",
       "sections": [
         "welli-cuatro-variantes-sonria-aparte-y-dos-mapas-de-estado"
       ]
@@ -180,8 +180,8 @@
     {
       "repo": "legacy-backend",
       "path": "Modules/Onboarding/App/Services/lenders/LenderRetrievalService.php",
-      "commit": "583e68b71e79452719660e7c82d8f501d9867e97",
-      "blob": "68546821f301434ad9eb48b374738eaa309e1add",
+      "commit": "6cba0db22fb184f1423755b86ec729ea5f9854c0",
+      "blob": "45a28b97e24ca3a996fea8f374d6463f8431b5da",
       "sections": [
         "sistecredito-al-moroso-lo-oculta-solo-el-camino-viejo",
         "probabilidad-oculta-por-convenio-o-por-comercio"
@@ -262,8 +262,8 @@
     {
       "repo": "legacy-backend",
       "path": "Modules/Partner/App/Services/UserRequestManagementService.php",
-      "commit": "f633899b97c6a9193ea2b85f308d67e5373f5ad7",
-      "blob": "8c8b4e6919dd8bacfdcb9402a6d923a965880ab4",
+      "commit": "6cba0db22fb184f1423755b86ec729ea5f9854c0",
+      "blob": "01cce2931ceb54c7d6a939a08c792930ce576a0b",
       "sections": [
         "uma-el-aliado-que-gestiona-por-su-propio-endpoint"
       ]

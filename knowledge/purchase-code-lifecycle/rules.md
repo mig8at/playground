@@ -103,10 +103,12 @@ estricta `!==` entre `purchase_amount`, sin cast, y un float, con `isset($orders
 colección reindexada y tomando la primera fila adicional sin orden).
 
 El controller de compra del admin (`PurchaseCodeController::updateCurrentOrder`) tiene otra consulta,
-que dispara la pestaña Documentación del detalle de la solicitud para los comercios 24, 209, 210 y 211:
-toma el último PIN, consulta Corbeta (capturando excepciones para no romper la apertura del detalle y
-validando `is_iterable`) desde el día de creación hasta el final del siguiente con el status recibido.
-Si la solicitud aún no tiene `data_json->billing_status` en información adicional (`reconciled()`),
+aunque `UserRequestDocumentationController::create` ya no la dispara al abrir la pestaña Documentación del
+detalle de la solicitud para los comercios 24, 209, 210 y 211; la facturación la escribe
+`BillingCodeReconciliation`, por cron o con el botón del operador en ese mismo tab. Cuando se invoca,
+`updateCurrentOrder` toma el último PIN, consulta Corbeta (capturando excepciones para no romper la apertura
+del detalle y validando `is_iterable`) desde el día de creación hasta el final del siguiente con el status
+recibido. Si la solicitud aún no tiene `data_json->billing_status` en información adicional (`reconciled()`),
 actualiza únicamente `purchase_amount` cuando difiere y retorna sin escribir `invoice_number` ni pasar a
 estado 26 para no sacarla de `BillingCodeReconciliation`; sólo si ya tiene `billing_status` aplica la
 actualización de monto, factura y estado 26. Tener estado 26 acredita esa actualización local, sin

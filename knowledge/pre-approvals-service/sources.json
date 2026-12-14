@@ -2,7 +2,7 @@
   "version": 1,
   "title": "Servicio de preaprobaciones: una puerta para todas las entidades",
   "summary": "Qué hace pre-approvals-service y qué hace el asistente con su respuesta: el servicio no decide ni guarda la preaprobación (cada consulta vuelve a la entidad), guarda historia en DynamoDB y credenciales en memoria; el asistente veta, resuelve, oculta y ordena cada tarjeta según la respuesta.",
-  "reviewedAt": "2026-12-10T22:04:28+00:00",
+  "reviewedAt": "2026-12-14T20:45:40+00:00",
   "sources": [
     {
       "repo": "pre-approvals-service",
@@ -172,8 +172,8 @@
     {
       "repo": "legacy-backend",
       "path": "Modules/Onboarding/App/Services/lenders/LenderListingService.php",
-      "commit": "583e68b71e79452719660e7c82d8f501d9867e97",
-      "blob": "8818a116686e661517bc70f0d867463058b45175",
+      "commit": "6cba0db22fb184f1423755b86ec729ea5f9854c0",
+      "blob": "8eec9981723c1c9f7501f98ecde5f933ecf664ff",
       "sections": [
         "lo-que-hace-el-asistente-con-cada-respuesta-el-estado-de-la-tarjeta"
       ]

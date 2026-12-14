@@ -2,7 +2,7 @@
   "version": 1,
   "title": "Rieles de una entidad: response_type",
   "summary": "Qué separa a los tipos 0 a 4 de una entidad (de quién es la política y por qué riel se origina), qué dispara cada uno en el código y por qué la cobranza externa es otro eje.",
-  "reviewedAt": "2026-12-10T22:04:28+00:00",
+  "reviewedAt": "2026-12-14T20:45:40+00:00",
   "sources": [
     {
       "repo": "frontend-monorepo",
@@ -74,8 +74,8 @@
     {
       "repo": "legacy-backend",
       "path": "Modules/Backoffice/App/Support/LenderIntegrationRules.php",
-      "commit": "f633899b97c6a9193ea2b85f308d67e5373f5ad7",
-      "blob": "403cd4bef1382af4003c52b441cb469f4a27e4ef",
+      "commit": "6cba0db22fb184f1423755b86ec729ea5f9854c0",
+      "blob": "c96d03b4d4dd444e3b196bb241de4f421076054e",
       "sections": [
         "tipos-0-y-1-la-entidad-origina-en-su-flujo"
       ]
@@ -83,8 +83,8 @@
     {
       "repo": "legacy-backend",
       "path": "Modules/Onboarding/App/Services/UserRequestService.php",
-      "commit": "583e68b71e79452719660e7c82d8f501d9867e97",
-      "blob": "be54cd0b9b6bf75fead961ffa1f20c565e6ec704",
+      "commit": "6cba0db22fb184f1423755b86ec729ea5f9854c0",
+      "blob": "adf8f439769c477642d2acec5829a3fcf41af0b5",
       "sections": [
         "tipos-0-y-1-la-entidad-origina-en-su-flujo"
       ]

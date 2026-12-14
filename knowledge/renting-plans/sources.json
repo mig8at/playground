@@ -2,13 +2,13 @@
   "version": 1,
   "title": "Planes de renting y RTO",
   "summary": "Calculadora por entidad, planes y conteo de pagos, tarjeta y recálculo; límites entre listado, simulación y firma; montos que se guardan al autorizar con calculadora.",
-  "reviewedAt": "2026-12-10T22:04:28+00:00",
+  "reviewedAt": "2026-12-14T20:45:40+00:00",
   "sources": [
     {
       "repo": "legacy-backend",
       "path": "app/Models/Lender.php",
-      "commit": "583e68b71e79452719660e7c82d8f501d9867e97",
-      "blob": "8d903c9e1a1699f4bfc410aed61ae0fdbe73d53e",
+      "commit": "6cba0db22fb184f1423755b86ec729ea5f9854c0",
+      "blob": "421f1cd6d0fbdbdfb9f82d20aad28ca75fe57e73",
       "sections": [
         "producto-y-calculadora"
       ]
@@ -54,8 +54,8 @@
     {
       "repo": "legacy-backend",
       "path": "Modules/Onboarding/App/Services/lenders/LenderListingService.php",
-      "commit": "583e68b71e79452719660e7c82d8f501d9867e97",
-      "blob": "8818a116686e661517bc70f0d867463058b45175",
+      "commit": "6cba0db22fb184f1423755b86ec729ea5f9854c0",
+      "blob": "8eec9981723c1c9f7501f98ecde5f933ecf664ff",
       "sections": [
         "producto-y-calculadora",
         "orden-y-errores-de-las-formulas",

@@ -2,7 +2,7 @@
   "version": 1,
   "title": "Perfilamiento del cliente: probabilidades, pantallas y aprobación manual",
   "summary": "Qué es el perfilamiento (el perfil de riesgo de un cliente, no su rol): cómo se calcula la probabilidad de cada entidad al listar (demográfica, matriz y ML), las pantallas que lo muestran y quién las ve, y cómo funciona la aprobación manual entre los dos monolitos.",
-  "reviewedAt": "2026-12-14T13:28:24+00:00",
+  "reviewedAt": "2026-12-14T20:45:40+00:00",
   "sources": [
     {
       "repo": "legacy-application",
@@ -16,8 +16,8 @@
     {
       "repo": "legacy-backend",
       "path": "Modules/Onboarding/App/Services/lenders/LenderRetrievalService.php",
-      "commit": "583e68b71e79452719660e7c82d8f501d9867e97",
-      "blob": "68546821f301434ad9eb48b374738eaa309e1add",
+      "commit": "6cba0db22fb184f1423755b86ec729ea5f9854c0",
+      "blob": "45a28b97e24ca3a996fea8f374d6463f8431b5da",
       "sections": [
         "la-probabilidad-de-cada-entidad-se-calcula-al-listar"
       ]

@@ -2,7 +2,7 @@
   "version": 1,
   "title": "Oferta de CreditopX en la tarjeta: cupo, cuota inicial y cuota",
   "summary": "Cómo calcula el asistente la oferta de una entidad CreditopX o rotativa (CalculateLoanFinancialsUc): de dónde llegan cupo, FGA, tasa y porcentaje, la cuota inicial como el mayor entre excedente y política, qué pasa con la cuota escrita o sin campo al elegir y liquidar, el valor a financiar sin FGA, los plazos por categoría y tramo, y en qué difiere el plan de pagos del backend.",
-  "reviewedAt": "2026-12-14T19:27:23+00:00",
+  "reviewedAt": "2026-12-14T20:45:40+00:00",
   "sources": [
     {
       "repo": "frontend-monorepo",
@@ -116,8 +116,8 @@
     {
       "repo": "legacy-backend",
       "path": "Modules/Onboarding/App/Services/lenders/LenderListingService.php",
-      "commit": "583e68b71e79452719660e7c82d8f501d9867e97",
-      "blob": "8818a116686e661517bc70f0d867463058b45175",
+      "commit": "6cba0db22fb184f1423755b86ec729ea5f9854c0",
+      "blob": "8eec9981723c1c9f7501f98ecde5f933ecf664ff",
       "sections": [
         "de-donde-salen-los-numeros-de-la-tarjeta"
       ]
@@ -125,8 +125,8 @@
     {
       "repo": "legacy-backend",
       "path": "Modules/Onboarding/App/Services/lenders/LenderRetrievalService.php",
-      "commit": "583e68b71e79452719660e7c82d8f501d9867e97",
-      "blob": "68546821f301434ad9eb48b374738eaa309e1add",
+      "commit": "6cba0db22fb184f1423755b86ec729ea5f9854c0",
+      "blob": "45a28b97e24ca3a996fea8f374d6463f8431b5da",
       "sections": [
         "de-donde-salen-los-numeros-de-la-tarjeta",
         "plazos-que-ofrece-la-tarjeta"
@@ -172,8 +172,8 @@
     {
       "repo": "legacy-backend",
       "path": "Modules/Onboarding/App/Services/UserRequestService.php",
-      "commit": "583e68b71e79452719660e7c82d8f501d9867e97",
-      "blob": "be54cd0b9b6bf75fead961ffa1f20c565e6ec704",
+      "commit": "6cba0db22fb184f1423755b86ec729ea5f9854c0",
+      "blob": "adf8f439769c477642d2acec5829a3fcf41af0b5",
       "sections": [
         "la-cuota-inicial-escrita-y-la-que-no-se-escribe"
       ]

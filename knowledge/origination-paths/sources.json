@@ -2,7 +2,7 @@
   "version": 1,
   "title": "Recorrido de una solicitud: canal, riel y variaciones",
   "summary": "El vocabulario para describir el camino de una solicitud —canal, tramo común, riel, producto, variaciones, campos, ajustes y desenlace—, qué activa cada variación y qué decide cada campo del formulario.",
-  "reviewedAt": "2026-12-10T22:04:28+00:00",
+  "reviewedAt": "2026-12-14T20:45:40+00:00",
   "sources": [
     {
       "repo": "frontend-monorepo",
@@ -384,8 +384,8 @@
     {
       "repo": "legacy-backend",
       "path": "Modules/Partner/App/Services/UserRequestManagementService.php",
-      "commit": "f633899b97c6a9193ea2b85f308d67e5373f5ad7",
-      "blob": "8c8b4e6919dd8bacfdcb9402a6d923a965880ab4",
+      "commit": "6cba0db22fb184f1423755b86ec729ea5f9854c0",
+      "blob": "01cce2931ceb54c7d6a939a08c792930ce576a0b",
       "sections": [
         "despues-del-11-quien-administra-el-credito"
       ]

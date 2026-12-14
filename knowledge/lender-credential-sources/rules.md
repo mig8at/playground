@@ -44,19 +44,24 @@ la sucursal siempre gana.
 
 La excepción es la selección de la entidad en el onboarding (`UserRequestService` en legacy-backend,
 `UserRequestController` en legacy-application): ahí la falta de fila se atrapa, la credencial queda en null y la selección
-sigue sin llamar al `register()` de la entidad. La URL que recibe el cliente depende del tipo de respuesta y difiere
-entre monolitos: en legacy-backend, la UTM para 0 y 1 y la de confirmación en plataforma para 2 a 4; en
-legacy-application, la UTM para 0 y 1 y, para 2 y 3, la continuación del flujo sólo si la solicitud es de autogestión.
-legacy-backend deja además una fila en `logs` con la descripción «Credencial de lender ausente - no se consumió la
-integración»; legacy-application no deja rastro.
+sigue sin llamar al `register()` de la entidad. En legacy-backend, el tipo de respuesta efectivo se resuelve con
+`LenderResponseTypeResolver::forCredential($lender, $credential !== null)`, que usa
+`lenders.response_type_without_credential` cuando no hay credencial y esa columna tiene valor (por ejemplo, caída a
+redirección), y `lenders.response_type` en el resto; los `switch` de respuesta y `opensNewTab` usan ese `$responseType`
+resuelto (mientras el fallback de `url_utm` a `LendersByAllied` sigue evaluando `$lender->response_type`). La URL que
+recibe el cliente difiere entre monolitos: en legacy-backend, la UTM para 0 y 1 y la de confirmación en plataforma para
+2 a 4 (según el `$responseType` resuelto); en legacy-application, la UTM para 0 y 1 y, para 2 y 3, la continuación del
+flujo sólo si la solicitud es de autogestión. legacy-backend deja además una fila en `logs` con la descripción
+«Credencial de lender ausente - no se consumió la integración»; legacy-application no deja rastro.
 
-En legacy-backend, para 2 a 4 sin credencial la selección marca además `standBy = true` y guarda esa URL de confirmación
-aparte (`$inPlatformContinueUrl`), porque otras ramas pisan `$url` más abajo. Esa URL sólo se entrega como
-`continueUrl` (el front lleva al cliente directo a la confirmación) si `LenderTabBehaviorResolver::continuesInPlace` dice
-que el que está frente a la pantalla es el cliente (`OnboardingOrigin::isCustomerPresent()`: autogestión o tienda, no
-asesor) y no se mostró un modal; en ese caso tampoco sale el WhatsApp de autogestión de la entidad. Con asesor sale el
-aviso de siempre y no hay `continueUrl`. Así una entidad del riel 4 sin credencial —el caso de una entidad que no habla
-con la suya por credencial propia— llega a la confirmación en plataforma sin fallar.
+En legacy-backend, para 2 a 4 sin credencial (según `$responseType`) la selección marca además `standBy = true` y guarda
+esa URL de confirmación aparte (`$inPlatformContinueUrl`), porque otras ramas pisan `$url` más abajo. Esa URL sólo se
+entrega como `continueUrl` (el front lleva al cliente directo a la confirmación) si
+`LenderTabBehaviorResolver::continuesInPlace` dice que el que está frente a la pantalla es el cliente
+(`OnboardingOrigin::isCustomerPresent()`: autogestión o tienda, no asesor) y no se mostró un modal; en ese caso tampoco
+sale el WhatsApp de autogestión de la entidad. Con asesor sale el aviso de siempre y no hay `continueUrl`. Así una
+entidad del riel 4 sin credencial —el caso de una entidad que no habla con la suya por credencial propia— llega a la
+confirmación en plataforma sin fallar.
 
 ## Credencial de central: la entidad primero, sólo en legacy-backend
 

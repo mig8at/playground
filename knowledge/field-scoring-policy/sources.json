@@ -2,7 +2,7 @@
   "version": 1,
   "title": "Categoría por puntaje de respuestas",
   "summary": "Cuando ninguna regla de categoría aprueba, el backend modular suma puntos por respuestas del formulario (comparadas como texto exacto) y por capacidad de pago para elegir categoría; qué consumidores respetan o ignoran que sea un respaldo, y cómo el formulario dinámico convierte rangos de ingreso y gasto en montos.",
-  "reviewedAt": "2026-12-10T22:04:28+00:00",
+  "reviewedAt": "2026-12-14T20:45:40+00:00",
   "sources": [
     {
       "repo": "legacy-backend",
@@ -47,8 +47,8 @@
     {
       "repo": "legacy-backend",
       "path": "Modules/Onboarding/App/Services/lenders/LenderListingService.php",
-      "commit": "583e68b71e79452719660e7c82d8f501d9867e97",
-      "blob": "8818a116686e661517bc70f0d867463058b45175",
+      "commit": "6cba0db22fb184f1423755b86ec729ea5f9854c0",
+      "blob": "8eec9981723c1c9f7501f98ecde5f933ecf664ff",
       "sections": [
         "una-categoria-por-puntaje-no-siempre-aprueba"
       ]
@@ -56,8 +56,8 @@
     {
       "repo": "legacy-backend",
       "path": "Modules/Onboarding/App/Services/lenders/LenderRetrievalService.php",
-      "commit": "583e68b71e79452719660e7c82d8f501d9867e97",
-      "blob": "68546821f301434ad9eb48b374738eaa309e1add",
+      "commit": "6cba0db22fb184f1423755b86ec729ea5f9854c0",
+      "blob": "45a28b97e24ca3a996fea8f374d6463f8431b5da",
       "sections": [
         "donde-se-usa-sin-la-guarda"
       ]

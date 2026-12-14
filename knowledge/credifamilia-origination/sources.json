@@ -2,7 +2,7 @@
   "version": 1,
   "title": "Credifamilia: preaprobación, identidad y radicación",
   "summary": "Cuándo aprueba la preaprobación de Credifamilia, cómo cae la identidad de CrossCore o ADO a un respaldo, cómo y cuándo se radica por SOAP (después del estado 11, con el 422 por documentos faltantes) y que autorizar no exige identidad terminada: estados, idempotencia, los nueve documentos del PDF y los datos derivados de la ocupación.",
-  "reviewedAt": "2026-12-10T22:04:28+00:00",
+  "reviewedAt": "2026-12-14T20:45:40+00:00",
   "sources": [
     {
       "repo": "pre-approvals-service",
@@ -185,8 +185,8 @@
     {
       "repo": "legacy-backend",
       "path": "Modules/Onboarding/App/Services/UserRequestService.php",
-      "commit": "583e68b71e79452719660e7c82d8f501d9867e97",
-      "blob": "be54cd0b9b6bf75fead961ffa1f20c565e6ec704",
+      "commit": "6cba0db22fb184f1423755b86ec729ea5f9854c0",
+      "blob": "adf8f439769c477642d2acec5829a3fcf41af0b5",
       "sections": [
         "autorizar-no-exige-que-la-identidad-haya-terminado"
       ]

@@ -45,14 +45,22 @@ entidad por su `slug` (las variantes de Welli comparten la clave `welli` y las d
 `brilla-<distribuidora>` bajo el predicado `IsBrilla`, manteniendo la clave por distribuidora en solicitud y DynamoDB),
 y sólo responde si conoce esa clave; antes de validarla normaliza los alias conocidos (`LendingProductKey::Canonical`,
 como `credifamilia-materiales` → `credifamilia` y `banco-finandina` → `creditop_x`). En `legacy-backend`,
-`UserRequestService` habilita `validateLenderOtp` cuando se selecciona una entidad Brilla (`Brilla::isActionOf`) sin
-`lenderErrorCode`.
+`UserRequestService` habilita `validateLenderOtp` en la rama integrada cuando se selecciona una entidad Brilla
+(`Brilla::isActionOf`) sin `lenderErrorCode` y sin espera de webhook (`SALE_TYPE_SELF_MANAGED`, que enciende
+`expressSaleWait`).
 
 Para exigir credencial propia de la entidad en el punto de venta, `LenderIntegrationRules::requiresOwnCredentialFor`
 consulta `lenders.requires_credential` y, si es `null`, cae al catálogo del riel (`response_types.requires_credential`
 vía `requiresOwnCredential`, cuyo fallback es `REQUIRES_OWN_CREDENTIAL` con `RESPONSE_TYPE_INTEGRATED_API` y
 `RESPONSE_TYPE_CREDIFAMILIA`). Por defecto la exigen los tipos 1 y 4, salvo que una entidad del riel la exima con
-`lenders.requires_credential = false`. El 0 no la usa, y CreditopX cobra con la credencial de Wompi del comercio.
+`lenders.requires_credential = false`. Una entidad del riel 1 también puede dejar la credencial como opcional
+configurando `lenders.response_type_without_credential` (`LenderIntegrationRules::OPTIONAL_CREDENTIAL_COLUMN`): donde
+el comercio tiene credencial activa opera como riel 1 y donde no la tiene `UserRequestService` resuelve su
+`$responseType` vía `LenderResponseTypeResolver::forCredential` hacia ese riel alterno. Con esa columna presente en
+`lenders`, `LenderIntegrationRules::optionalCredentialFor` y `excludeOptionalCredentialLenders` excluyen a esas
+entidades del riel 1 (`RESPONSE_TYPE_INTEGRATED_API`) de los chequeos de credenciales sin lector para no apagarlas;
+una entidad de riel 0 con esa columna llena sigue considerándose sin lector porque su riel no exige credencial. El 0
+no la usa, y CreditopX cobra con la credencial de Wompi del comercio.
 
 ## Tipos 2 y 3: Creditop define la política
 

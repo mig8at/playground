@@ -2,7 +2,7 @@
   "version": 1,
   "title": "Convenio comercio–entidad y su habilitación en sucursales",
   "summary": "Qué escriben y borran crear, editar y quitar un convenio comercio–entidad en los dos admins (garantías y medios de pago por entidad, tope y cobranza, permisos CreditopX, subsidio), cómo guardar la sucursal recrea sus habilitaciones y exige convenio por efecto lateral, y cómo la sucursal ecommerce habilita por credencial sin mirar el convenio; y que «apagar» en main es borrar la fila: casi ningún listado mira el `status` de la habilitación.",
-  "reviewedAt": "2026-12-10T22:04:28+00:00",
+  "reviewedAt": "2026-12-14T20:45:40+00:00",
   "sources": [
     {
       "repo": "legacy-backend",
@@ -91,8 +91,8 @@
     {
       "repo": "legacy-backend",
       "path": "Modules/Onboarding/App/Services/lenders/LenderRetrievalService.php",
-      "commit": "583e68b71e79452719660e7c82d8f501d9867e97",
-      "blob": "68546821f301434ad9eb48b374738eaa309e1add",
+      "commit": "6cba0db22fb184f1423755b86ec729ea5f9854c0",
+      "blob": "45a28b97e24ca3a996fea8f374d6463f8431b5da",
       "sections": [
         "editar-un-convenio-cambia-datos-de-otros-comercios"
       ]
@@ -209,8 +209,8 @@
     {
       "repo": "legacy-backend",
       "path": "Modules/Onboarding/App/Services/lenders/LenderRetrievalService.php",
-      "commit": "583e68b71e79452719660e7c82d8f501d9867e97",
-      "blob": "68546821f301434ad9eb48b374738eaa309e1add",
+      "commit": "6cba0db22fb184f1423755b86ec729ea5f9854c0",
+      "blob": "45a28b97e24ca3a996fea8f374d6463f8431b5da",
       "sections": [
         "apagar-una-habilitacion-es-status-0-y-casi-todos-los-lectores-lo-filtran"
       ]
@@ -218,8 +218,8 @@
     {
       "repo": "legacy-backend",
       "path": "Modules/Onboarding/App/Services/lenders/LenderListingService.php",
-      "commit": "583e68b71e79452719660e7c82d8f501d9867e97",
-      "blob": "8818a116686e661517bc70f0d867463058b45175",
+      "commit": "6cba0db22fb184f1423755b86ec729ea5f9854c0",
+      "blob": "8eec9981723c1c9f7501f98ecde5f933ecf664ff",
       "sections": [
         "apagar-una-habilitacion-es-status-0-y-casi-todos-los-lectores-lo-filtran"
       ]
