@@ -85,7 +85,7 @@ salió en Riesgo B; 505440, con 826, en Riesgo C.
 | F2 | PEP «sí» | con la pregunta A no aparece subformulario (en qa quedó sin campos a propósito); con la B, sí |
 | F3 | Fecha de la primera cuota | anotá la fecha que ofrece y el día en que corriste la prueba (se acordó con Finandina mes vencido) |
 | F4 | Pantalla de confirmación | que muestre el detalle acordado (anotá qué secciones ves) |
-| F5 | Documentos firmados | salen vinculación, términos y condiciones, y pagaré. El monto del crédito en los documentos es el **total financiado** (con la FGA), no el pedido: con 3.000.000 a 36 cuotas queda en 3.321.300; la garantía cambia con el plazo (a 6 cuotas, 3.322.585) |
+| F5 | Documentos firmados | salen vinculación, términos y condiciones, y pagaré. El monto del crédito en los documentos es el **total financiado** (con la FGA), no el pedido: con 3.000.000 queda en 3.322.585 con cualquier plazo: la garantía es 9 % más IVA sobre el monto más el 4x1000 y no cambia con el plazo (corregido el 2026-12-14: decía 3.321.300 a 36 cuotas, que es el cálculo del motor de cupo, sin el 4x1000) |
 | F6 | Plan de pagos vs. documentos | cuota, plazo y fechas iguales en la pantalla y en los PDF |
 
 ## E · Centrales caídas o reales (pedíselas a Pikachu)
