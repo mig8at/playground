@@ -14,24 +14,28 @@ ramas: [pre-approvals-service:lender-mock-routing]
 
 - [x] Publicar el PR de `feat/lender-mock-routing` contra `develop` en pre-approvals-service:
   [#121](pr:pre-approvals-service#121), abierto el 2026-12-14 con la descripción de `artifacts/pr-description.md`.
+- [ ] Subir a [#121](pr:pre-approvals-service#121) el commit local `4689579` con los arreglos de CodeRabbit y contestar
+  sus ocho comentarios. Termina cuando el PR muestra el commit y cada comentario tiene respuesta. Depende de: Miguel —
+  el visto bueno para subir y contestar.
 - [ ] Conseguir la aprobación de [#121](pr:pre-approvals-service#121) y mergearlo a `develop`. Termina cuando está en
   `develop`. Depende de: el equipo — la revisión.
 - [ ] Prender el interruptor en el despliegue de desarrollo del servicio (`pre-approvals-service-develop`):
   `LENDING_PRODUCTS_MOCK_ROUTING_ENABLED=true` y `LENDING_PRODUCTS_MOCK_ROUTING_ALLOWED_HOSTS` con el host de CADA mock
-  (`wakfac4tl6.execute-api.us-east-2.amazonaws.com` el de Credifamilia, más el de Crédito 365 cuando exista; nunca el
+  (`wakfac4tl6.execute-api.us-east-2.amazonaws.com`, que sirve a Credifamilia y a Crédito 365 bajo `/credito365`; nunca el
   dominio común de API Gateway, que deja entrar cualquier cuenta de AWS), en el secreto `dev/pre-approvals-service` o en
   la definición de la tarea. Termina cuando el log de arranque del
   servicio desplegado lo muestra, o cuando una consulta desviada deja `lender consultation routed to mock`. Depende de:
   quien maneja los despliegues de AWS — hacer el cambio.
-- [x] Armar el mock de Crédito 365 con reglas fijas por cédula: repo local `credito365-mockery-lambda` (commit
-  `8f96af0`), probado contra el cliente y el adaptador reales del servicio.
-- [ ] Crear el repo `Creditop-SAS/credito365-mockery-lambda` en GitHub, subir el mock y desplegarlo en development (un
-  push a `main` corre `aws-sam-deploy`). Termina cuando el output `ApiUrl` del stack contesta la consulta de cupo.
-  Depende de: un administrador de la organización Creditop-SAS — crear el repo (la cuenta mig-creditop no tiene
-  permiso, `gh repo create` lo negó el 2026-12-14); quien maneja AWS — que el despliegue tenga sus secretos.
+- [ ] Mergear las rutas de Crédito 365 bajo `credito365/` en el mock de Credifamilia (PR
+  [Creditop-SAS/credifamilia-mockery-lamba#20](https://github.com/Creditop-SAS/credifamilia-mockery-lamba/pull/20)) y verlas desplegadas: termina cuando
+  `https://wakfac4tl6.execute-api.us-east-2.amazonaws.com/development/credito365/api/affiliate/v1/preapproved-quota/check`
+  contesta `PREAPPROVED`. Depende de: el equipo — la revisión del PR.
+- [ ] Proponer al equipo un servicio único de mocks que reemplace las lambdas por entidad (los escenarios en una base
+  compartida, un host con un prefijo por entidad). Termina cuando el equipo decide si se hace.
 - [ ] Cargar `mock_api_url` en las credenciales de Cencosud (364) para Crédito 365 (212) y Credifamilia (24), y ver el
   listado del qa desplegado con las dos preaprobadas. Antes, comprobar con `--dry` que el backoffice acepta una clave
-  que no está en la plantilla de la entidad.
+  que no está en la plantilla de la entidad. Para Crédito 365 la URL es la del mock de Credifamilia con `/credito365`, y
+  legacy-backend necesita `CREDITO365_API_URL` con esa misma URL para el Status API.
 
 ## Objetivo
 
@@ -61,6 +65,11 @@ de caer a la entidad real, porque quien prueba cree que está contra un mock.
 
 ## Lo que se evaluó y NO se eligió
 
+- **Un repo y una lambda propios para Crédito 365** (`credito365-mockery-lambda`, como las otras nueve entidades). Se
+  armó y probó en local, pero la cuenta no puede crear repos en la organización, y Miguel prefirió no agrandar un patrón
+  que conviene reemplazar por un servicio único. Sus rutas pasaron, con el prefijo `credito365/`, al mock de Credifamilia.
+- **Una lambda con inyección dinámica mientras tanto.** Lo dictado vive en la memoria de una instancia y se pierde
+  cuando AWS levanta otra (trampa F-245); además dictar no crea rutas. Las reglas fijas no lo necesitan.
 - **El wizard local contra qa, con el mock de preaprobados de la Mac.** Ya funciona (solicitud 505786 de Cencosud,
   las tres entidades preaprobadas), pero el equipo quiere probar en el qa desplegado.
 - **Apuntar la entidad entera a un mock en la configuración del servicio.** Lo cambia para todos los comercios, y el
