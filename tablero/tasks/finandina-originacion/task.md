@@ -4,9 +4,10 @@ title: "Finandina: originación completa en Creditop"
 stage: evaluation
 created: "2026-10-28T10:38:26-05:00"
 knowledge: [lender-response-types, lender-credential-sources, lender-listing, field-scoring-policy, creditopx-quota, kyc-pipeline, identity-name-validation, credifamilia-origination, client-profiling, deceval-promissory-note, finandina-policy, signing-document-generation]
-jira: [CORE-845, CRED-519]
+jira: [CORE-845, CRED-519, CORE-1344]
 jira_title: "Finandina: originación completa en Creditop"
 ramas: legacy-backend:finandina-originacion, CORE-845
+chat: ['#finandina', duncan.estrada]
 ---
 
 ## Pendientes
@@ -42,9 +43,21 @@ En qa Finandina funciona de punta a punta, con los ajustes de la reunión del 20
   plazo en el listado y el plazo real se acuerda con el cliente en esta pantalla. El arreglo mínimo (arranca en el plazo del listado,
   `user_request.fee_number`, y abre la fila mostrándolo) nunca se subió y su rama se borró el 2026-12-11 por no ser
   urgente; el commit queda en `refs/prune-backup/fix/CORE-845-payment-schedule-all-terms` de frontend-monorepo.
-- [ ] Que Duncan corra la lista de `artifacts/duncan-finandina-pruebas-pendientes.md` (montos, ocupación, edad,
-  puntaje, crédito activo, ciudades, formulario 25, fechas, documentos y centrales caídas) y reporte por caso.
-  Depende de: Duncan.
+- [x] Que Duncan corra la lista de `artifacts/duncan-finandina-pruebas-pendientes.md` y reporte por caso: corrió en
+  qa toda la lista, de A1 a F5, coordinada en el grupo `#finandina` del chat. El reporte con capturas está en
+  CORE-1344 (2026-12-14). Las centrales reales costaron dos consultas, las dos con el visto bueno de Miguel:
+  - E3: Experian real con una cédula inventada, rechazada por reporte incompleto (505827);
+  - E5: Mareigua real con la cédula de Duncan, aprobada con el ingreso de Mareigua (505842).
+
+  Al cierre no queda ninguna central prendida en qa.
+- [ ] Decidir los tres hallazgos de CORE-1344. Termina con cada uno decidido: se arregla (con su PR a `qa`) o se
+  deja así a propósito. Depende de: Miguel y producto.
+  - **A6:** «Confirma tu plazo» arranca en el primer plazo y no en el que se eligió en el listado. Ya está decidido
+    no corregirlo por ahora (la casilla del selector de plazos, arriba).
+  - **F4:** la confirmación sólo muestra la entidad y el monto, que es `shows_confirmation_detail = 0`, pedido por
+    Finandina el 2026-11-27.
+  - **C1:** la regla de crédito activo cuenta sólo créditos del tipo 2 en los estados 1, 9, 11 y 12, así que no
+    frena a un cliente con un crédito de Finandina (riel 4) en estado 8.
 
 - [x] Experian: Finandina entregó las credenciales REST (OAuth) y están vinculadas en qa (credencial 15, «Experian - Acierta»: client id y secret, usuario, clave y shortcode). La corrida del 2026-11-28 consultó con ella; en local el UAT de Experian contestó con esa cuenta (score 776, 2026-11-27).
 - [x] Mareigua: la cuenta NUEVA de Finandina (llavero «Finandina · Mareigua») está en la credencial 14 (qa), la 8 (local) y `connectors/.env.finandina` (2026-12-14). La URL nunca faltó: el 400 era la cuenta vieja. En qa, con Mareigua real y la cédula de Miguel (505727), token y consulta dan 200 y Finandina aprueba con `verified_income: true`. En producción la cuenta va con el alta de la 149 (abajo).
@@ -609,6 +622,13 @@ Falta: un caso fuera de política (necesita la preaprobación por el motor de cu
   los T&C y el mapa de campos (subcarpeta `1HoKX0QkNNOX0U2HNMzuOtD4O2NUqVrOo`; el mapa del 27-10 es `1WOLprjW9qvsqHhDy1Ah555Pyff7Y5oKa`, y hay uno del 10-11 en la raíz; otra versión del 23-10 en la
   raíz). ⚠ `Archivos_credenciales`, `Credenciales de pruebas Experian.docx` y `Mareigua.png` tienen
   credenciales: no se copian.
+- Para probar sin nosotros (Duncan y sus agentes, 2026-12-14):
+  - `artifacts/duncan-finandina-qa.md`: la URL de qa y las personas de prueba;
+  - `artifacts/duncan-mock-y-centrales.md`: dictar el mock por central y prender o apagar las caídas;
+  - `artifacts/duncan-paso-a-paso-centrales.md`: las consultas listas, al mock y a la base de qa, probadas en qa.
+
+  El modo real de una central cobra la consulta: sólo con el visto bueno de Miguel.
+- Chat del equipo: el grupo `#finandina`, con Duncan y su agente. Ahí se coordinaron las pruebas del 2026-12-14.
 - Slack: `#finandina` (pendientes de llaves, CONFE y Deceval, enero–febrero) y el hilo del PRD en `#producto-tech`.
 - Jira: CORE-845 (la tarea) y CRED-519 (la política en el motor, de Abel; Miguel la sigue desde el 2026-11-17);
   relacionados: CXCM-533, CXCM-521 (políticas de entidades especiales), CRED-463 (certificación de Deceval),
