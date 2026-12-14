@@ -76,6 +76,31 @@ func TestRingsAPI(t *testing.T) {
 	if k := keys[0].(map[string]any); k["name"] != "DB_PASS" || k["print"] == "" || k["sealed"] != nil {
 		t.Fatalf("%v", k)
 	}
+	// Editar: el valor solo, el nombre solo y los dos juntos; la huella cambia con el valor y nunca se crea una llave.
+	print0 := keys[0].(map[string]any)["print"]
+	code, out = call(t, s, "PATCH", "/api/rings/ambiente-qa/keys/DB_PASS", `{"value":"y"}`, true)
+	if code != 200 || out["name"] != "DB_PASS" || out["print"] == print0 {
+		t.Fatalf("cambiar el valor: %d %v", code, out)
+	}
+	if _, out = call(t, s, "POST", "/api/rings/ambiente-qa/keys/DB_PASS/reveal", "", true); out["value"] != "y" {
+		t.Fatalf("el valor nuevo: %v", out)
+	}
+	code, out = call(t, s, "PATCH", "/api/rings/ambiente-qa/keys/DB_PASS", `{"name":"db user","value":"z"}`, true)
+	if code != 200 || out["name"] != "DB_USER" {
+		t.Fatalf("los dos: %d %v", code, out)
+	}
+	if _, out = call(t, s, "POST", "/api/rings/ambiente-qa/keys/DB_USER/reveal", "", true); out["value"] != "z" {
+		t.Fatalf("el valor tras renombrar: %v", out)
+	}
+	if code, _ := call(t, s, "PATCH", "/api/rings/ambiente-qa/keys/NO_EXISTE", `{"value":"v"}`, true); code != 400 {
+		t.Fatalf("editar una que no existe: %d", code)
+	}
+	if code, _ := call(t, s, "PATCH", "/api/rings/ambiente-qa/keys/DB_USER", `{}`, true); code != 400 {
+		t.Fatalf("sin nada que cambiar: %d", code)
+	}
+	if _, out = call(t, s, "GET", "/api/rings", "", true); len(out["rings"].([]any)[0].(map[string]any)["keys"].([]any)) != 1 {
+		t.Fatalf("quedó más de una llave: %v", out)
+	}
 	if code, _ := call(t, s, "DELETE", "/api/rings/ambiente-qa", "", true); code != 400 {
 		t.Fatal("borró un llavero con llaves sin force")
 	}

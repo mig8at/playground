@@ -82,6 +82,10 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: var(--backgr
 .key-value .print { flex: none; font-size: var(--text-xs) }
 .key-value.shown { color: var(--foreground); user-select: all; overflow-wrap: anywhere }
 .tools { display: flex; align-items: center; gap: 2px }
+.key.editing { background: var(--hover); padding-top: 6px; padding-bottom: 6px }
+.key.editing .tools { gap: var(--space-1) }
+.value-field { display: flex; align-items: center; gap: 2px; min-width: 0 }
+.value-field input { flex: 1 }
 .key-empty { padding: var(--space-3); font-size: var(--text-base); color: var(--fg-3) }
 .add { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto; gap: var(--space-3); margin-top: var(--space-3) }
 

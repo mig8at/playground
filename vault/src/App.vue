@@ -1,7 +1,7 @@
 <script setup>
 /* EL LLAVERO: las llaves de Miguel que no se comparten, en llaveros. A la izquierda los grupos (servicios, ambientes,
  * repos…); al centro, los llaveros del grupo como tarjetas, o uno abierto con sus llaves. Nada se descifra al pintar:
- * «Ver» trae UN valor por 20 s y «Copiar» lo copia sin mostrarlo.
+ * «Ver» trae UN valor por 20 s, «Copiar» lo copia sin mostrarlo y el lápiz edita el nombre o el valor.
  *
  * Todo pasa por la API (vault/server) sobre lib/vault, la misma librería de `bin/pg vault`. Rutas: `#/g/<grupo>`,
  * `#/r/<llavero>`, `#/export`, `#/import`. */
@@ -88,6 +88,7 @@ function readRoute() {
   else route.value = { view: 'group', id: 'all' }
   confirm.value = ''
   editing.value = ''
+  closeKeyEdit()
   error.value = ''
 }
 const go = (hash) => { location.hash = hash }
@@ -123,12 +124,39 @@ async function finishEdit(save) {
   editing.value = ''
   const value = editValue.value.trim()
   if (!save || !value || !ring.value) return
-  if (id === 'ring') {
-    if (value !== ring.value.name) await act(() => api(`/api/rings/${ring.value.id}`, { method: 'PATCH', body: { name: value } }))
-  } else {
-    const k = ring.value.keys.find((x) => x.id === id)
-    if (k && value !== k.name) await act(() => api(`/api/rings/${ring.value.id}/keys/${encodeURIComponent(k.name)}`, { method: 'PATCH', body: { name: value } }))
-  }
+  if (id === 'ring' && value !== ring.value.name) await act(() => api(`/api/rings/${ring.value.id}`, { method: 'PATCH', body: { name: value } }))
+}
+
+// ── editar una llave: el nombre y el valor en la misma fila (el lápiz, o doble clic en el nombre) ──
+// El valor arranca con el actual, oculto: así se corrige un carácter sin volver a pegar todo. Lo que no cambia no viaja.
+const keyEdit = reactive({ id: '', name: '', value: '', show: false, loading: false })
+let keyEditFrom = { name: '', value: '' }
+async function openKeyEdit(k, focus = 'value') {
+  Object.assign(keyEdit, { id: k.id, name: k.name, value: '', show: false, loading: true })
+  keyEditFrom = { name: k.name, value: '' }
+  error.value = ''
+  await nextTick()
+  if (focus === 'name') document.querySelector('[data-key-edit-name]')?.select()
+  try {
+    const value = (await api(`/api/rings/${ring.value.id}/keys/${encodeURIComponent(k.name)}/reveal`, { method: 'POST' })).value
+    if (keyEdit.id !== k.id) return
+    keyEdit.value = keyEditFrom.value = value
+  } catch (err) { error.value = err.message }
+  keyEdit.loading = false
+  await nextTick()
+  if (focus !== 'name') document.querySelector('[data-key-edit-value]')?.select()
+}
+function closeKeyEdit() { Object.assign(keyEdit, { id: '', name: '', value: '', show: false, loading: false }); keyEditFrom = { name: '', value: '' } }
+async function saveKeyEdit() {
+  const name = keyEdit.name.trim()
+  if (!name) { error.value = 'La llave necesita un nombre'; return }
+  if (!keyEdit.loading && !keyEdit.value) { error.value = 'La llave necesita un valor (para quitarla, la papelera)'; return }
+  const body = {}
+  if (name !== keyEditFrom.name) body.name = name
+  if (!keyEdit.loading && keyEdit.value !== keyEditFrom.value) body.value = keyEdit.value
+  const from = keyEditFrom.name
+  if (!Object.keys(body).length) { closeKeyEdit(); return }
+  if (await act(() => api(`/api/rings/${ring.value.id}/keys/${encodeURIComponent(from)}`, { method: 'PATCH', body }))) closeKeyEdit()
 }
 async function newRing() {
   const taken = new Set(rings.value.map((r) => r.name.toLowerCase()))
@@ -336,18 +364,31 @@ onBeforeUnmount(() => {
           </div>
           <div class="ring-sub">{{ plural(ring.keys.length, 'llave', 'llaves') }}, cifradas con tu llave personal</div>
           <div class="keys">
-            <div v-for="k in ringKeys" :key="k.id" class="key">
-              <input v-if="editing === k.id" v-model="editValue" data-editing class="mono" aria-label="Nombre de la llave" @keydown.enter="finishEdit(true)" @keydown.esc.stop="finishEdit(false)" @blur="finishEdit(true)">
-              <span v-else class="key-name" title="Doble clic para renombrar" @dblclick="startEdit(k.id, k.name)" v-html="breakable(k.name)"></span>
+            <template v-for="k in ringKeys" :key="k.id">
+            <form v-if="keyEdit.id === k.id" class="key editing" autocomplete="off" @submit.prevent="saveKeyEdit" @keydown.esc.stop="closeKeyEdit">
+              <input v-model="keyEdit.name" data-key-edit-name class="mono" aria-label="Nombre de la llave">
+              <span class="value-field">
+                <input v-model="keyEdit.value" data-key-edit-value :type="keyEdit.show ? 'text' : 'password'" class="mono" :placeholder="keyEdit.loading ? 'Trayendo el valor…' : 'Valor'" :disabled="keyEdit.loading" aria-label="Valor de la llave" spellcheck="false">
+                <button type="button" class="icon" :title="keyEdit.show ? 'Ocultar' : 'Ver'" :aria-label="keyEdit.show ? 'Ocultar el valor' : 'Ver el valor'" @click="keyEdit.show = !keyEdit.show"><span class="ui-icon" :data-icon="keyEdit.show ? 'eye-off' : 'eye'" aria-hidden="true"></span></button>
+              </span>
+              <span class="tools">
+                <button type="submit" class="btn btn-sm">Guardar</button>
+                <button type="button" class="icon" title="Cancelar (Esc)" aria-label="Cancelar" @click="closeKeyEdit"><span class="ui-icon" data-icon="close" aria-hidden="true"></span></button>
+              </span>
+            </form>
+            <div v-else class="key">
+              <span class="key-name" title="Doble clic para editar" @dblclick="openKeyEdit(k, 'name')" v-html="breakable(k.name)"></span>
               <span v-if="k.id in shown" class="key-value shown">{{ shown[k.id] }}</span>
               <span v-else class="key-value"><span class="dots">••••••••</span><span class="print" title="La huella: cambia si cambia el valor">{{ k.print }}</span></span>
               <span class="tools">
                 <button type="button" class="icon" :title="k.id in shown ? 'Ocultar' : 'Ver por 20 s'" :aria-label="k.id in shown ? 'Ocultar' : 'Ver'" @click="reveal(k)"><span class="ui-icon" :data-icon="k.id in shown ? 'eye-off' : 'eye'" aria-hidden="true"></span></button>
                 <button type="button" class="icon" :title="copied === k.id ? 'Copiado' : 'Copiar el valor'" aria-label="Copiar el valor" @click="copy(k)"><span class="ui-icon" :data-icon="copied === k.id ? 'check' : 'copy'" aria-hidden="true"></span></button>
+                <button type="button" class="icon" title="Editar el nombre o el valor" aria-label="Editar la llave" @click="openKeyEdit(k)"><span class="ui-icon" data-icon="edit" aria-hidden="true"></span></button>
                 <button v-if="confirm === k.id" type="button" class="confirm" data-confirm @click="deleteKey(k)">Borrar</button>
                 <button v-else type="button" class="icon danger" data-confirm title="Borrar la llave" aria-label="Borrar la llave" @click="deleteKey(k)"><span class="ui-icon" data-icon="trash" aria-hidden="true"></span></button>
               </span>
             </div>
+            </template>
             <div v-if="!ringKeys.length" class="key-empty">{{ ring.keys.length ? `Ninguna llave coincide con «${search}».` : 'Sin llaves todavía.' }}</div>
           </div>
           <form class="add" autocomplete="off" @submit.prevent="addKey">

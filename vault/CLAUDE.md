@@ -8,7 +8,10 @@ con 31 llaveros y 453 llaves, ahí se veía muy chico.
 Ambientes, Playground, Repos…: lo que va antes de « · » en el nombre, si lo comparten varios; un repo en minúscula va a
 Repos); al centro los **llaveros como tarjetas**, con sus primeras llaves. Abrir una muestra sus llaves: «Ver» trae el
 valor por 20 s, «Copiar» lo copia, y la papelera borra con dos toques (la de una tarjeta borra el llavero entero).
-Doble clic renombra un llavero o una llave. Al pie de los grupos, **Exportar** e **Importar**. Rutas: `#/g/<grupo>`,
+**El lápiz de una llave** (o doble clic en su nombre) abre la fila para editar el nombre y el valor juntos: el valor
+arranca con el actual, oculto (el ojo lo muestra), para corregir un carácter sin volver a pegarlo; Enter guarda, Esc
+cancela, y sólo viaja lo que cambió (`PATCH …/keys/{key}` con `name` y/o `value`, `EditKey` en `lib/vault`: nunca crea
+una llave, a diferencia de `SetKey`). Doble clic renombra un llavero. Al pie de los grupos, **Exportar** e **Importar**. Rutas: `#/g/<grupo>`,
 `#/r/<id del llavero>`, `#/export`, `#/import`.
 
 ## Por consola (lo que usa Claude; no necesita este servidor)

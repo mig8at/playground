@@ -435,6 +435,29 @@ func (p Paths) RenameKey(ref, key, name string) (Key, error) {
 	if env == "" {
 		return Key{}, errors.New("la llave necesita un nombre")
 	}
+	return p.EditKey(ref, key, env, "")
+}
+
+// EditKey cambia una llave que YA existe: el nombre si name no está vacío, el valor si value no está vacío, o los dos
+// de una vez (así no queda a medias si falla uno). A diferencia de SetKey, nunca crea una llave: si key no está, falla.
+func (p Paths) EditKey(ref, key, name, value string) (Key, error) {
+	env := ""
+	if strings.TrimSpace(name) != "" {
+		if env = EnvName(name); env == "" {
+			return Key{}, errors.New("la llave necesita un nombre")
+		}
+	}
+	var sealed, print string
+	if value != "" {
+		pass, err := p.PersonalKey(true)
+		if err != nil {
+			return Key{}, err
+		}
+		if sealed, err = Seal(pass, value); err != nil {
+			return Key{}, err
+		}
+		print = fingerprint(pass, value)
+	}
 	var out Key
 	_, err := p.update(func(d *Data) error {
 		i, err := ringIndex(d, ref)
@@ -446,10 +469,15 @@ func (p Paths) RenameKey(ref, key, name string) (Key, error) {
 		if err != nil {
 			return err
 		}
-		if k, err := keyIndex(r, env); err == nil && k != j {
-			return fmt.Errorf("el llavero %q ya tiene una llave %s", r.Name, env)
+		if env != "" {
+			if k, err := keyIndex(r, env); err == nil && k != j {
+				return fmt.Errorf("el llavero %q ya tiene una llave %s", r.Name, env)
+			}
+			r.Keys[j].Name = env
 		}
-		r.Keys[j].Name = env
+		if sealed != "" {
+			r.Keys[j].Sealed, r.Keys[j].Print, r.Keys[j].Updated = sealed, print, now()
+		}
 		out = r.Keys[j]
 		return nil
 	})

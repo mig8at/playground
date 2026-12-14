@@ -120,13 +120,18 @@ func routes(p vault.Paths) *http.ServeMux {
 		k, err := p.SetKey(r.PathValue("ring"), in.Name, in.Value)
 		reply(w, map[string]string{"name": k.Name, "print": k.Print}, err)
 	})
+	// Editar una llave que ya existe: el nombre, el valor o los dos (lo vacío no cambia). Nunca crea una.
 	mux.HandleFunc("PATCH /api/rings/{ring}/keys/{key}", func(w http.ResponseWriter, r *http.Request) {
-		var in struct{ Name string }
+		var in struct{ Name, Value string }
 		if !decode(w, r, &in) {
 			return
 		}
-		_, err := p.RenameKey(r.PathValue("ring"), r.PathValue("key"), in.Name)
-		reply(w, ok, err)
+		if strings.TrimSpace(in.Name) == "" && in.Value == "" {
+			writeErr(w, 400, errors.New("nada que cambiar: falta el nombre o el valor"))
+			return
+		}
+		k, err := p.EditKey(r.PathValue("ring"), r.PathValue("key"), in.Name, in.Value)
+		reply(w, map[string]string{"name": k.Name, "print": k.Print}, err)
 	})
 	mux.HandleFunc("DELETE /api/rings/{ring}/keys/{key}", func(w http.ResponseWriter, r *http.Request) {
 		reply(w, ok, p.DeleteKey(r.PathValue("ring"), r.PathValue("key")))
