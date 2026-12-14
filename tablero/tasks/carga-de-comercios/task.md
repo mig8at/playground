@@ -36,11 +36,12 @@ jira_title: ""
   (Rogans X pide 600.001 y el campo exige 1.000.000 por Rogans X 0% Interés); termina con la decisión escrita en la pila
   y, si es un defecto, su issue en Jira.
   Depende de: producto — si un solo campo para todas las tarjetas es a propósito.
-- [ ] Cencosud (364) en qa sólo con Crédito 365 (212), Credifamilia (24) y Nequi (192), sin CreditopX: Crédito 365 y Nequi
-  ya prendidas en 2229 y 2230; falta la credencial de Credifamilia en el comercio (`credifamilia_negozia` y
-  `credifamilia_office_id`). Termina cuando `bin/bo activation list 364` da Credifamilia «sePuede sí» y el listado del
-  asesor muestra las tres.
-  Depende de: Miguel — los valores de `office_id` y `negozia` (los de AP Pruebas están cifrados y el backoffice no los devuelve).
+- [ ] Cencosud (364) en qa sólo con Crédito 365 (212), Credifamilia (24) y Nequi (192), sin CreditopX: las tres prendidas en
+  2229 y 2230; Crédito 365 y Nequi ya salen en el listado. Credifamilia no: su radicación contesta 400 «ID de oficina y
+  usuario no está registrado con el comercio» con el usuario de Negozia y la oficina copiados de Mediarte (otra cuenta de
+  la API) y de Sonría (la cuenta general, pero de julio). Termina cuando el listado del asesor muestra las tres.
+  Depende de: Miguel o Credifamilia — un usuario de Negozia y una oficina registrados con la cuenta general de la API en qa
+  (los de AP Pruebas están cifrados y el backoffice no los devuelve).
 - [ ] Ver por qué el listado de Rogans en 2266 trajo Addi (6), Bancolombia (68, 100) y Banco de Bogotá (5), que
   `bin/bo activation list 163` da apagadas en ese pdv; termina con la causa en la pila.
 - [ ] Confirmar si 505683 (cliente real de la prueba en caliente, corregido a mano) pasó la consulta de cupo de Rogans X;
