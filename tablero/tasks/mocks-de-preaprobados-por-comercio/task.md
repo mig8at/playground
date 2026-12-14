@@ -25,14 +25,11 @@ ramas: [pre-approvals-service:lender-mock-routing]
   prueba en CI.
 - [ ] Conseguir la aprobación de [#121](pr:pre-approvals-service#121) y mergearlo a `develop`. Termina cuando está en
   `develop`. Depende de: el equipo — la revisión.
-- [ ] Prender el interruptor en el despliegue de desarrollo del servicio (`pre-approvals-service-develop`):
-  `LENDING_PRODUCTS_MOCK_ROUTING_ENABLED=true` y `LENDING_PRODUCTS_MOCK_ROUTING_ALLOWED_HOSTS` con el host de CADA mock
-  (`3l4paj5che.execute-api.us-east-2.amazonaws.com`, el API del stack `credifamilia-mockery-development` en la cuenta de
-  desarrollo, que sirve a Credifamilia y a Crédito 365 bajo `/credito365`; `wakfac4tl6` es otro stack sin las rutas nuevas; nunca el
-  dominio común de API Gateway, que deja entrar cualquier cuenta de AWS), en el secreto `dev/pre-approvals-service` o en
-  la definición de la tarea. Termina cuando el log de arranque del
-  servicio desplegado lo muestra, o cuando una consulta desviada deja `lender consultation routed to mock`. Depende de:
-  quien maneja los despliegues de AWS — hacer el cambio.
+- [x] Prender el interruptor en el despliegue de desarrollo (2026-12-14): dos claves en el secreto
+  `dev/pre-approvals-service` (`LENDING_PRODUCTS_MOCK_ROUTING_ENABLED`, `..._ALLOWED_HOSTS` con
+  `3l4paj5che.execute-api.us-east-2.amazonaws.com`) y el job de deploy relanzado; el log de arranque dice
+  `effective_enabled true`. Otro mock se suma agregando su host a `ALLOWED_HOSTS` (nunca el dominio común de API
+  Gateway) y relanzando el deploy.
 - [ ] Mergear las rutas de Crédito 365 bajo `credito365/` en el mock de Credifamilia (PR
   [Creditop-SAS/credifamilia-mockery-lamba#20](https://github.com/Creditop-SAS/credifamilia-mockery-lamba/pull/20)) y verlas desplegadas: termina cuando
   `https://3l4paj5che.execute-api.us-east-2.amazonaws.com/development/credito365/api/affiliate/v1/preapproved-quota/check`
