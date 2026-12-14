@@ -19,6 +19,8 @@ body { margin: 0; font-family: var(--font-sans); font-size: var(--text-base); co
 .sp-group-head { display: flex; align-items: center; gap: var(--space-2); padding: var(--space-1) var(--gutter); font-weight: 600 }
 .sp-group-head > .name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
 .sp-swatch { flex: none; width: 10px; height: 10px; border-radius: 50%; background: var(--group-color, var(--fg-3)) }
+/* Las sueltas no son un grupo de Chrome: un aro sin relleno en vez de un color. */
+.sp-swatch.loose { box-sizing: border-box; background: none; border: 1.5px solid var(--fg-3) }
 .sp-group-head > .count { font-weight: 400 }
 .sp-group .row { cursor: pointer }
 .sp-group .row > span:first-child { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap }

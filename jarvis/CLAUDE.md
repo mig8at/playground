@@ -145,7 +145,7 @@ está apagada (por Cockpit), salvo `docs`, `recipe` y `recordings`, que no la us
 
 ### Chrome y la extensión
 
-- **La extensión Jarvis** (`extension/`, MV3, versión 0.2.22; se carga «descomprimida» en `chrome://extensions`) se
+- **La extensión Jarvis** (`extension/`, MV3, versión 0.2.23; se carga «descomprimida» en `chrome://extensions`) se
   conecta a `/api/chrome/bridge` y pasa el CDP de las pestañas con `chrome.debugger`; `/api/chrome/cdp` le habla a
   Playwright como si fuera un Chrome (`ConnectOverCDP`). Playwright no baja ningún navegador. `server/chrome.go`.
 - **Cada sesión es una pestaña real.** Las que abre Claude van al grupo «Jarvis» (violeta) y se cierran al terminar;
@@ -179,8 +179,9 @@ está apagada (por Cockpit), salvo `docs`, `recipe` y `recordings`, que no la us
   su grupo en rojo con «⚠», el número en el ícono de Jarvis y la tarjeta marcada en Cockpit.
 - **No hay forma de compartir una pestaña tuya con Jarvis**: trabaja en las que abre. La «pestaña Jarvis»
   (`control.html`), que tenía el «Compartir», se sacó en la 0.2.21 (2026-12-13): nada la abría desde el 2026-11-20.
-- **El panel lateral** (`extension/side-panel.*`): el ícono de Jarvis lo abre con los grupos de la ventana y sus
-  pestañas; la cruz de un grupo lo cierra con un segundo clic. Vista previa: `preview_start jarvis-side-panel` (:5299).
+- **El panel lateral** (`extension/side-panel.*`): el ícono de Jarvis lo abre con las pestañas de la ventana: los
+  grupos con las suyas y, al final, las sueltas en «Sin grupo» (desde la 0.2.23; antes, una ventana sin grupos se veía
+  vacía). La cruz de un grupo lo cierra con un segundo clic; «Sin grupo» no tiene cruz. Vista previa: `preview_start jarvis-side-panel` (:5299).
   El ícono sale de `extension/images/icon.svg` con `node jarvis/dev/icons.cjs`.
 - **Que Chrome no las descarte**: cada pestaña de Jarvis va con `autoDiscardable: false`. El ahorro de energía (Chrome
   133+) igual puede congelar una de fondo que gaste mucho CPU.
