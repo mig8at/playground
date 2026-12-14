@@ -38,10 +38,14 @@ ramas: [pre-approvals-service:lender-mock-routing]
   Depende de: Miguel — mergear el #21.
 - [ ] Proponer al equipo un servicio único de mocks que reemplace las lambdas por entidad (los escenarios en una base
   compartida, un host con un prefijo por entidad). Termina cuando el equipo decide si se hace.
-- [ ] Cargar `mock_api_url` en las credenciales de Cencosud (364) para Crédito 365 (212) y Credifamilia (24), y ver el
-  listado del qa desplegado con las dos preaprobadas. Antes, comprobar con `--dry` que el backoffice acepta una clave
-  que no está en la plantilla de la entidad. Para Crédito 365 la URL es la del mock de Credifamilia con `/credito365`, y
-  legacy-backend necesita `CREDITO365_API_URL` con esa misma URL para el Status API.
+- [x] Cargar `mock_api_url` en las credenciales de Cencosud (364) para Crédito 365 (212) y Credifamilia (24) (2026-12-14):
+  las dos salen preaprobadas por el mock en el servicio de qa; Credifamilia aprueba sólo cédulas 2997/2998 y en la
+  segunda consulta.
+- [ ] Poner `CREDITO365_API_URL` de legacy-backend en qa con la URL del mock (`…/development/credito365`), para que el
+  Status API de Crédito 365 siga después del listado. Termina con una solicitud de Cencosud que pasa de la selección.
+- [ ] Arreglar en el harness la consulta de preaprobados de `harness-case PRE=1`: que use el servicio del ambiente
+  (no el mock local :8095) y mande `applicant_id`/`merchant_id` como texto. Termina con `PRE=1 TARGET=qa` dando el
+  mismo estado que la consulta a mano.
 
 ## Objetivo
 
