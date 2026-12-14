@@ -36,6 +36,11 @@ jira_title: ""
   (Rogans X pide 600.001 y el campo exige 1.000.000 por Rogans X 0% Interés); termina con la decisión escrita en la pila
   y, si es un defecto, su issue en Jira.
   Depende de: producto — si un solo campo para todas las tarjetas es a propósito.
+- [ ] Cencosud (364) en qa sólo con Crédito 365 (212), Credifamilia (24) y Nequi (192), sin CreditopX: Crédito 365 y Nequi
+  ya prendidas en 2229 y 2230; falta la credencial de Credifamilia en el comercio (`credifamilia_negozia` y
+  `credifamilia_office_id`). Termina cuando `bin/bo activation list 364` da Credifamilia «sePuede sí» y el listado del
+  asesor muestra las tres.
+  Depende de: Miguel — los valores de `office_id` y `negozia` (los de AP Pruebas están cifrados y el backoffice no los devuelve).
 - [ ] Ver por qué el listado de Rogans en 2266 trajo Addi (6), Bancolombia (68, 100) y Banco de Bogotá (5), que
   `bin/bo activation list 163` da apagadas en ese pdv; termina con la causa en la pila.
 - [ ] Confirmar si 505683 (cliente real de la prueba en caliente, corregido a mano) pasó la consulta de cupo de Rogans X;
@@ -67,6 +72,7 @@ que es un dato de qa.
 | Rogans | 163 | 163 | 2266 (`86b07b16`, asesor `c86b07b16-fake`); local 697 (`e6062af9`) | Rogans X (64), riel 2 |
 | Tu Descuento | 265 | 265 | `5d521ded`, `e54cbc9e`, `a236f0c8`; asesor 2277 (`374556b6`, `c374556b6-fake`) | 220, riel 2 |
 | Champions Motos | 366 | 374 | 2274 Palmira (`30db01d4`), 2275 asesor (`96ffd288`, `c96ffd288-fake`), 2276 en línea (`e96ffd288`) | Todo Tuyo co (223), rotativa, riel 3 |
+| Cencosud | — (ninguna entidad asignada en prod) | 364 | 2229 asesor (`10c7f0ec`, `c10c7f0ec-fake`), 2230 en línea (`e10c7f0ec`) | ninguna (a propósito) |
 
 ## Cómo se ataca
 
