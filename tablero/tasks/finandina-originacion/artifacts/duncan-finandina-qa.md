@@ -53,7 +53,7 @@ curl -s -X POST "$LAMBDA/mockoon-admin/global-vars" \
 - La clave es `<central>_<cédula>`: `agildata_…`, `mareigua_…`, `experian_…`. El `value` es el JSON de la respuesta
   **como texto** (de ahí el `jq -Rs .`). `Bearer mock-admin` es un token fijo y público del Mockoon, no un secreto.
 - ⚠ **El lambda corre en varios contenedores** y cada uno guarda lo dictado en su memoria: mandá el mismo POST unas 6
-  veces y comprobá leyendo varias veces que todas las lecturas devuelvan lo tuyo:
+  veces y comprobá leyendo varias veces que todas las lecturas devuelvan lo tuyo (mirá el `ibc` y el `nombreEmpleador`, no el nombre: la persona por defecto del lambda devuelve el nombre que se le pide, con pagos viejos y un empleador distinto en cada lectura; así salió la 505730 el 2026-12-14):
   `curl -s "$LAMBDA/agildata/agildata-services/rest/afiliado/historicoDetalladoEmpleo/CC/<CEDULA>"` ·
   Mareigua: `curl -s -X POST "$LAMBDA/mareigua/consultas" -H 'Content-Type: application/json' -d '{"NumeroEmpleado_id":"<CEDULA>"}'`.
 - El nombre que dictes tiene que ser **el mismo que vas a escribir en el wizard**: la identidad los compara.
@@ -93,64 +93,64 @@ curl -s -X POST "$LAMBDA/mockoon-admin/global-vars" \
      {
       "id": 1,
       "ibc": 30000000,
-      "periodo": 202612,
-      "fechaPago": "2026-12-15 00:00:00",
+      "periodo": 202611,
+      "fechaPago": "2026-12-10 00:00:00",
       "diasCotizados": 30,
       "valorCotizacionObligatoria": 3450000
      },
      {
       "id": 2,
       "ibc": 30000000,
-      "periodo": 202611,
-      "fechaPago": "2026-11-15 00:00:00",
+      "periodo": 202610,
+      "fechaPago": "2026-11-10 00:00:00",
       "diasCotizados": 30,
       "valorCotizacionObligatoria": 3450000
      },
      {
       "id": 3,
       "ibc": 30000000,
-      "periodo": 202610,
-      "fechaPago": "2026-10-15 00:00:00",
+      "periodo": 202609,
+      "fechaPago": "2026-10-10 00:00:00",
       "diasCotizados": 30,
       "valorCotizacionObligatoria": 3450000
      },
      {
       "id": 4,
       "ibc": 30000000,
-      "periodo": 202609,
-      "fechaPago": "2026-09-15 00:00:00",
+      "periodo": 202608,
+      "fechaPago": "2026-09-10 00:00:00",
       "diasCotizados": 30,
       "valorCotizacionObligatoria": 3450000
      },
      {
       "id": 5,
       "ibc": 30000000,
-      "periodo": 202608,
-      "fechaPago": "2026-08-15 00:00:00",
+      "periodo": 202607,
+      "fechaPago": "2026-08-10 00:00:00",
       "diasCotizados": 30,
       "valorCotizacionObligatoria": 3450000
      },
      {
       "id": 6,
       "ibc": 30000000,
-      "periodo": 202607,
-      "fechaPago": "2026-07-15 00:00:00",
+      "periodo": 202606,
+      "fechaPago": "2026-07-10 00:00:00",
       "diasCotizados": 30,
       "valorCotizacionObligatoria": 3450000
      },
      {
       "id": 7,
       "ibc": 30000000,
-      "periodo": 202606,
-      "fechaPago": "2026-06-15 00:00:00",
+      "periodo": 202605,
+      "fechaPago": "2026-06-10 00:00:00",
       "diasCotizados": 30,
       "valorCotizacionObligatoria": 3450000
      },
      {
       "id": 8,
       "ibc": 30000000,
-      "periodo": 202605,
-      "fechaPago": "2026-05-15 00:00:00",
+      "periodo": 202604,
+      "fechaPago": "2026-05-10 00:00:00",
       "diasCotizados": 30,
       "valorCotizacionObligatoria": 3450000
      }
