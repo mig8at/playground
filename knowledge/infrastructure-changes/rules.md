@@ -87,9 +87,20 @@ Las rutas con `customer-authorizer` cuyo backend confía en la identidad que le 
 `/legacy-api/v1/mobile-onboarding/…` y `POST /legacy-api/v1/mobile/ecommerce/store-link`) agregan dos
 sobrescrituras más, tomadas del contexto del authorizer: `overwrite:header.x-user-id`
 (`$context.authorizer.internal_id`) y `overwrite:header.x-cognito-identity-id` (`$context.authorizer.cognito_sub`).
-Así un valor mandado por quien llama no llega al backend. No todas las rutas de cliente las llevan:
-`GET /legacy-api/loans/debt-summary` arma la ruta con `internal_id_expr` en `overwrite:path`, y las de
-`/legacy-api/loans/requests/…` no pasan la identidad.
+Así un valor mandado por quien llama no llega al backend. No todas las rutas de cliente las llevan: en `prod`,
+`GET /legacy-api/loans/debt-summary` arma la ruta con `internal_id_expr` en `overwrite:path` sin esas cabeceras, y
+las de `/legacy-api/loans/requests/…` no pasan la identidad; en `development` (`customer-authorizer` con
+`result_ttl_seconds = 30`), tanto `GET /legacy-api/loans/debt-summary` y
+`GET /legacy-api/loans/customer/{user_id}/debt-summary` como
+`GET /legacy-api/loans/requests/{user_request_id}/documents` ya pasan `overwrite:header.x-user-id` y
+`overwrite:header.x-cognito-identity-id`, mientras que las otras cuatro rutas de
+`/legacy-api/loans/requests/{user_request_id}/…` (`fee-number-options`, `payment-date-options`, `change-payment-date`
+y `change-fee-number`) no pasan identidad. En `development`, `routes_customers` incluye además rutas de `identity`
+(`/api/v1/identity/…`): las protegidas con `customer-authorizer` pasan `x-user-id` y `x-cognito-identity-id` (salvo
+`GET …/account` y `…/verifications…`, que pasan `X-User-Id`), y las públicas (`authorizer_name = null`, como
+`sessions/not-me`, `sessions/current`, `public/…` y `password-recovery…`) pasan `overwrite:header.x-creditop-client-ip`
+(`$context.identity.sourceIp`) y limpian esas cabeceras con `remove:header.x-user-id` y
+`remove:header.x-cognito-identity-id` (`"''"`).
 
 La identidad que se pasa depende del servicio. Las rutas de form-service con `customer-authorizer`
 (`/customers/form-service/v1/app-forms/{placement}` y `…/responses`, en prod) pasan sólo
