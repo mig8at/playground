@@ -39,7 +39,8 @@ ramas: [pre-approvals-service:lender-mock-routing]
 - [ ] Proponer al equipo un servicio único de mocks que reemplace las lambdas por entidad. Hay un prototipo sin repo en
   `~/Desktop/CREDITOP/github/mock-service` (su README tiene el diseño), sin Mockoon: rutas `/{ambiente}/{proveedor}/{ruta
   real}`, un happy path por ruta y el resto dictado por cédula, compatible con el `mockoon-admin/global-vars` de hoy.
-  Falta S3 (mientras tanto, una sola instancia), las secuencias y portar Credifamilia y los demás. Termina cuando el
+  Sin S3: el catálogo va en el binario y lo dictado en memoria, con una sola instancia (falta confirmar que el despliegue
+  lo permite; si no, DynamoDB). Faltan las secuencias y portar Credifamilia y los demás. Termina cuando el
   equipo decide si se hace.
 - [x] Cargar `mock_api_url` en las credenciales de Cencosud (364) para Crédito 365 (212) y Credifamilia (24) (2026-12-14):
   las dos salen preaprobadas por el mock en el servicio de qa; Credifamilia aprueba sólo cédulas 2997/2998 y en la
