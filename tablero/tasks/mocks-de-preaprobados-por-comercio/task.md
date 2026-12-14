@@ -18,6 +18,8 @@ ramas: [pre-approvals-service:lender-mock-routing]
 - [x] Subir a [#121](pr:pre-approvals-service#121) el commit `6340761` con los comentarios 1 a 3 de Fercho (2026-12-14).
 - [ ] Contestarle a Fercho los cinco comentarios en #121 y poner al día la descripción del PR (lista de ambientes, falla
   cerrada con el desvío apagado, credencial vencida si legacy-backend falla). Depende de: Miguel — el visto bueno.
+- [ ] Corregir el host de ejemplo `wakfac4tl6` por `3l4paj5che` en `docs/MOCK_ROUTING.md` y `config/config.example.yaml` de
+  pre-approvals-service y en el README de `credifamilia-mockery-lamba`. Termina con los dos PRs mergeados.
 - [ ] Agregar una prueba en la fábrica que recorra todas las entidades con `mock_api_url` y compruebe que ninguna llama al
   host de la entidad (comentario 4 de Fercho), y unificar `hostAllowed` con el de Brilla (comentario 5). Termina con la
   prueba en CI.
@@ -25,14 +27,15 @@ ramas: [pre-approvals-service:lender-mock-routing]
   `develop`. Depende de: el equipo — la revisión.
 - [ ] Prender el interruptor en el despliegue de desarrollo del servicio (`pre-approvals-service-develop`):
   `LENDING_PRODUCTS_MOCK_ROUTING_ENABLED=true` y `LENDING_PRODUCTS_MOCK_ROUTING_ALLOWED_HOSTS` con el host de CADA mock
-  (`wakfac4tl6.execute-api.us-east-2.amazonaws.com`, que sirve a Credifamilia y a Crédito 365 bajo `/credito365`; nunca el
+  (`3l4paj5che.execute-api.us-east-2.amazonaws.com`, el API del stack `credifamilia-mockery-development` en la cuenta de
+  desarrollo, que sirve a Credifamilia y a Crédito 365 bajo `/credito365`; `wakfac4tl6` es otro stack sin las rutas nuevas; nunca el
   dominio común de API Gateway, que deja entrar cualquier cuenta de AWS), en el secreto `dev/pre-approvals-service` o en
   la definición de la tarea. Termina cuando el log de arranque del
   servicio desplegado lo muestra, o cuando una consulta desviada deja `lender consultation routed to mock`. Depende de:
   quien maneja los despliegues de AWS — hacer el cambio.
 - [ ] Mergear las rutas de Crédito 365 bajo `credito365/` en el mock de Credifamilia (PR
   [Creditop-SAS/credifamilia-mockery-lamba#20](https://github.com/Creditop-SAS/credifamilia-mockery-lamba/pull/20)) y verlas desplegadas: termina cuando
-  `https://wakfac4tl6.execute-api.us-east-2.amazonaws.com/development/credito365/api/affiliate/v1/preapproved-quota/check`
+  `https://3l4paj5che.execute-api.us-east-2.amazonaws.com/development/credito365/api/affiliate/v1/preapproved-quota/check`
   contesta `PREAPPROVED`. El #20 ya se mergeó, pero su despliegue falló en Trivy; el arreglo de dependencias va en
   [Creditop-SAS/credifamilia-mockery-lamba#21](https://github.com/Creditop-SAS/credifamilia-mockery-lamba/pull/21).
   Depende de: Miguel — mergear el #21.
