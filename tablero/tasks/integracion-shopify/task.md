@@ -67,9 +67,8 @@ jarvis: [shopify, 2026-12-11_14-44-52_s1]
 - [ ] Mandar la respuesta de `artifacts/app-review-reply-2026-12-11.md` en el hilo de App Review apenas escriba el
       revisor (por correo a soporte@): es lo que pidió Danny, y al enviar no hubo dónde ponerla. La manda Miguel. Termina
       con la respuesta enviada en ese hilo. Depende de: Shopify — el primer correo del revisor.
-- [ ] Vigilar el 2026-12-13 que la configuración de `creditop-dev-store` siga conectada a `e1a675cc3`: la desinstalación del
-      2026-12-11 puede disparar `shop/redact` a las 48 h aunque la app se reinstaló. Termina con la app abriendo «Conectada a
-      la sucursal e1a675cc3» después del 13 (si se borró, volver a conectarla antes de que el revisor la use).
+- [x] Vigilar que `creditop-dev-store` siga conectada a `e1a675cc3` después del 13 (2026-12-14, con Jarvis): la app abre
+      «Conectada a la sucursal e1a675cc3» con el token activo, y en los logs de producción no hay ningún `shop/redact`.
 - [x] ~~Preparar la sucursal de prueba dedicada~~ — `e1a675cc3` (prod, 2623, sin entidades; 2026-11-23).
 - [x] ~~Grabar el screencast~~ — `artifacts/screencast-revision-shopify-2026-11-23.mp4` (54 s, con texto por paso).
 - [x] ~~Pagar el registro de la App Store (19 USD)~~ — Oscar, 2026-11-27; la presentación quedó en Borrador.
