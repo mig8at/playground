@@ -12,9 +12,10 @@ ramas: [pre-approvals-service:lender-mock-routing]
 
 ## Pendientes
 
-- [ ] Publicar el PR de `feat/lender-mock-routing` contra `develop` en pre-approvals-service, con la descripción de
-  `artifacts/pr-description.md` (ya pasó Goldfish). Termina cuando el PR está abierto. Depende de: Miguel — el permiso
-  para pushear y abrir el PR.
+- [x] Publicar el PR de `feat/lender-mock-routing` contra `develop` en pre-approvals-service:
+  [#121](pr:pre-approvals-service#121), abierto el 2026-12-14 con la descripción de `artifacts/pr-description.md`.
+- [ ] Conseguir la aprobación de [#121](pr:pre-approvals-service#121) y mergearlo a `develop`. Termina cuando está en
+  `develop`. Depende de: el equipo — la revisión.
 - [ ] Prender el interruptor en el despliegue de desarrollo del servicio (`pre-approvals-service-develop`):
   `LENDING_PRODUCTS_MOCK_ROUTING_ENABLED=true` y `LENDING_PRODUCTS_MOCK_ROUTING_ALLOWED_HOSTS` con el host de CADA mock
   (`wakfac4tl6.execute-api.us-east-2.amazonaws.com` el de Credifamilia, más el de Crédito 365 cuando exista; nunca el
