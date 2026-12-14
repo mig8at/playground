@@ -141,6 +141,62 @@
         "En local la preaprobación la contesta mock-preapprovals, que desde el 2026-12-11 le pregunta al motor local por toda CreditopX. Antes aprobaba a Rogans X con cupo fijo y sin la respuesta del motor: el campo de cuota inicial no aparecía y la solicitud quedaba con initial_fee 0 (468550, 468552)"
       ],
       "measured": "2026-12-11: qa 505667 a mano (Probeta y Jarvis) y 505668 con make harness-run (212 s); local 468554 con el mock nuevo (72 s). Las dos con initial_fee 600.001 y financiando 2.400.004"
+    },
+    "tu-descuento": {
+      "name": "Tu Descuento",
+      "description": "La CreditopX de Tu Descuento (220, riel 2) por autogestión, con cuota inicial en el listado, hasta «Autorizada»",
+      "merchant": "tu-descuento",
+      "channel": "autogestion",
+      "journey": [
+        "self-service",
+        "riel-2",
+        "credit",
+        "+down-payment"
+      ],
+      "lender": 220,
+      "lenderName": "Tu Descuento",
+      "case": {
+        "amount": 1000000,
+        "downPayment": 100000
+      },
+      "targets": [
+        "qa"
+      ],
+      "close": true,
+      "notes": [
+        "En qa Tu Descuento tiene sólo su CreditopX (220), prendida en sus tres sucursales; en producción tiene cuatro entidades y la CreditopX es la 159",
+        "Simula sólo 3, 6, 9 y 12 cuotas",
+        "Con 1.000.000 el listado pide una cuota inicial mínima de 100.000 (depende de la categoría)",
+        "Sólo qa: en local la 220 es otra entidad (Entidad Ejemplo Dos X) y Tu Descuento no la tiene"
+      ],
+      "measured": "2026-12-11: qa 505678 por pantallas (395 s, 11 pantallas, initial_fee 100.000, 3 cuotas) y 505671 por API"
+    },
+    "champions-motos": {
+      "name": "Champions Motos",
+      "description": "La rotativa Todo Tuyo co (223, riel 3) de Champions Motos por autogestión, hasta «Autorizada» con su cupo rotativo",
+      "merchant": "champions-motos",
+      "channel": "autogestion",
+      "journey": [
+        "self-service",
+        "riel-3",
+        "credit"
+      ],
+      "lender": 223,
+      "lenderName": "Todo Tuyo co",
+      "case": {
+        "amount": 1000000
+      },
+      "targets": [
+        "qa"
+      ],
+      "close": true,
+      "notes": [
+        "Es la copia de prueba en qa (comercio 374, entidad 223) del Champions Motos 366 y la Todo Tuyo co 218 de producción, con su catálogo y sus condiciones de rotativa (tope 20.000.000, FGA del 12 %)",
+        "La firma trae 7 documentos y el contrato del rotativo carga tarde: el caminador vuelve a leer hasta que «Firmar» se prende",
+        "La confirmación puede tardar más que los 60 s del balanceador de qa (la consulta AML): el caminador espera y aprieta «Volver a intentar»",
+        "Sólo qa: no existe en local"
+      ],
+      "measured": "2026-12-11: qa 505680 por pantallas (227 s, 11 pantallas, 12 cuotas) y 505675 por API, que creó el cupo rotativo 383"
     }
   }
 }

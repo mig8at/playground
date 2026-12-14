@@ -16,6 +16,10 @@ jira_title: ""
 - [x] Tu Descuento (265) en qa con su CreditopX (220): en 11 por API (505671) y por pantallas de autogestión (505678).
 - [x] Champions Motos en qa: comercio 374 con su rotativa Todo Tuyo co (223), copia del 366 y la 218 de producción; en 11
   por API (505675, cupo rotativo 383) y por pantallas (505680).
+- [x] Tu Descuento y Champions Motos como corridas con nombre del harness (`tu-descuento`, `champions-motos`), y los dos
+  en 11 en qa por el Chrome de Miguel con Jarvis (505718 y 505719, 2026-12-14).
+- [ ] Correr las tres corridas juntas (`make harness-run RUN=rogans,tu-descuento,champions-motos TARGET=qa`); termina
+  cuando las tres cierran en 11 con su video.
 - [ ] Ponerle el logo a Champions Motos (374) en qa; termina cuando `bin/bo merchant health 374` deja de marcarlo.
 - [ ] Igualar las reglas de la tienda en línea de Champions Motos (2276) con las de 2274 y 2275, que filtran también por
   ocupación y reporte en centrales; termina cuando `bin/bo merchant health 374` da 26/26.
@@ -79,7 +83,7 @@ comercio nuevo (374) y entidad nueva (223) con `bin/bo apply` y `bin/bo lender c
 
 ## Cómo se comprueba — y el MATERIAL para volver a hacerlo
 
-Comprobado el 2026-12-11 en qa.
+Comprobado el 2026-12-14 en qa (Jarvis). Jarvis y `harness-run` no se corren a la vez contra qa: se pisan el bypass de OTP.
 
 ```bash
 bin/bo merchant health 374
@@ -88,8 +92,9 @@ bin/bo rules check 64 --document <cédula> --all
 ```
 
 ```harness
-make harness-run RUN=rogans TARGET=qa
-make harness-walk-wizard CASES='#5d521ded:220;#30db01d4:223' PARALLEL=1 FLOW=self-service ENGINE=browser TARGET=qa CLOSE=1 MANUAL=1 LAMBDA=1 AMOUNT=1000000 DOWN_PAYMENT=100000 TIMEOUT=600
+make harness-run RUN=rogans,tu-descuento,champions-motos TARGET=qa     # las tres, con video
+make jarvis-walk CASES='#5d521ded:220' FLOW=self-service TARGET=qa CLOSE=1 MANUAL=1 LAMBDA=1 AMOUNT=1000000 DOWN_PAYMENT=100000 TIMEOUT=700   # en el Chrome de Miguel
+make jarvis-walk CASES='#30db01d4:223' FLOW=self-service TARGET=qa CLOSE=1 MANUAL=1 LAMBDA=1 AMOUNT=1000000 TIMEOUT=700
 make harness-case TARGET=qa CASES='#30db01d4:223@amount=1000000' LAMBDA=1 CLOSE=1
 ```
 

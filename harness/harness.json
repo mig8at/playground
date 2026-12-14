@@ -743,6 +743,37 @@
           "allied_slug": "rogans"
         }
       }
+    },
+    "tu-descuento": {
+      "name": "Tu Descuento",
+      "panel": true,
+      "country": "Colombia",
+      "note": "Tu Descuento (265) con su CreditopX 220 (riel 2) por autogestión, en la sucursal Bogotá Virtual. Sólo en la compartida: en local la 220 es otra entidad",
+      "allied_name": "Tu Descuento",
+      "bases": {
+        "shared": {
+          "branch": "5d521ded",
+          "branch_id": 1668,
+          "allied_id": 265,
+          "allied_slug": "tu-descuento"
+        }
+      }
+    },
+    "champions-motos": {
+      "name": "Champions Motos",
+      "panel": true,
+      "country": "Colombia",
+      "note": "Champions Motos, copia de prueba del 366 de producción armada con bin/bo el 2026-12-11 (374 en la compartida), con su rotativa Todo Tuyo co (223, riel 3) por autogestión en Palmira. No existe en local",
+      "allied_name": "Champions Motos",
+      "bases": {
+        "shared": {
+          "branch": "30db01d4",
+          "branch_id": 2274,
+          "allied_id": 374,
+          "allied_slug": "champions-motos",
+          "advisor": "c96ffd288-fake@creditop.com"
+        }
+      }
     }
   }
 }
