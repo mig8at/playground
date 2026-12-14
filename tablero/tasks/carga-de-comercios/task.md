@@ -18,8 +18,10 @@ jira_title: ""
   por API (505675, cupo rotativo 383) y por pantallas (505680).
 - [x] Tu Descuento y Champions Motos como corridas con nombre del harness (`tu-descuento`, `champions-motos`), y los dos
   en 11 en qa por el Chrome de Miguel con Jarvis (505718 y 505719, 2026-12-14).
-- [ ] Correr las tres corridas juntas (`make harness-run RUN=rogans,tu-descuento,champions-motos TARGET=qa`); termina
-  cuando las tres cierran en 11 con su video.
+- [x] Las tres corridas en qa con video (2026-12-14): Rogans 505722 junto a las otras; Tu Descuento 505723 y Champions
+  Motos 505724 de a una.
+- [ ] Ver por qué, en un mismo `harness-run` con varias corridas, Tu Descuento y Champions Motos llegan a 11 pero el
+  front recibe 403 al consultar la solicitud después de la firma (505720, 505721); termina con la causa en la pila.
 - [ ] Ponerle el logo a Champions Motos (374) en qa; termina cuando `bin/bo merchant health 374` deja de marcarlo.
 - [ ] Igualar las reglas de la tienda en línea de Champions Motos (2276) con las de 2274 y 2275, que filtran también por
   ocupación y reporte en centrales; termina cuando `bin/bo merchant health 374` da 26/26.
@@ -92,7 +94,7 @@ bin/bo rules check 64 --document <cédula> --all
 ```
 
 ```harness
-make harness-run RUN=rogans,tu-descuento,champions-motos TARGET=qa     # las tres, con video
+make harness-run RUN=rogans TARGET=qa             # con video; tu-descuento y champions-motos, cada una en su propio comando
 make jarvis-walk CASES='#5d521ded:220' FLOW=self-service TARGET=qa CLOSE=1 MANUAL=1 LAMBDA=1 AMOUNT=1000000 DOWN_PAYMENT=100000 TIMEOUT=700   # en el Chrome de Miguel
 make jarvis-walk CASES='#30db01d4:223' FLOW=self-service TARGET=qa CLOSE=1 MANUAL=1 LAMBDA=1 AMOUNT=1000000 TIMEOUT=700
 make harness-case TARGET=qa CASES='#30db01d4:223@amount=1000000' LAMBDA=1 CLOSE=1
