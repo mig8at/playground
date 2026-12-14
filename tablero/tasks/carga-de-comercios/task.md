@@ -1,6 +1,6 @@
 ---
 id: 153
-title: "Carga de comercios: Rogans, Tu Descuento y Champions Motos"
+title: "Carga de comercios"
 nivel: creditop
 stage: work
 created: "2026-12-14T08:32:11-05:00"
@@ -32,9 +32,13 @@ jira_title: ""
 
 ## Objetivo
 
-Los tres comercios quedan cargados en qa como en producción en lo que importa para probarlos (entidades, sucursales,
-asesor de prueba, reglas), con su salud completa en `bin/bo merchant health`, y cada uno llega a 11 por las pantallas
-con su CreditopX. Lo que el equipo encuentre al probarlos con personas reales se separa en lo que es del producto y lo
+**Acá va cada comercio que se carga o se activa** (decisión de Miguel, 2026-12-14): uno nuevo, una entidad que se le
+prende, una copia de producción para probarlo en qa. Cada uno entra con su fila en la tabla de «Dónde se toca», sus
+pendientes y un bloque por lo que se hizo y se midió. Los primeros fueron Rogans, Tu Descuento y Champions Motos.
+
+Por cada comercio: queda cargado en qa como en producción en lo que importa para probarlo (entidades, sucursales,
+asesor de prueba, reglas), con su salud completa en `bin/bo merchant health`, y llega a 11 por las pantallas con su
+entidad. Lo que el equipo encuentre al probarlos con personas reales se separa en lo que es del producto y lo
 que es un dato de qa.
 
 ## Dónde se toca
@@ -53,6 +57,10 @@ que es un dato de qa.
 
 ## Cómo se ataca
 
+Para un comercio nuevo: leer producción (`bin/bo export <id> --env prod`, sólo lectura), armar el archivo, `bin/bo apply`
+en qa con `--dry` primero, `bin/bo merchant health` hasta 26/26 y llevarlo a 11 con el harness por API y por pantallas.
+Lo que queda abierto de los primeros tres:
+
 1. Cerrar la salud de Champions Motos (logo y reglas de 2276) con `bin/bo`.
 2. Llevar a producto la decisión de la cuota inicial mínima, con el caso medido de Rogans.
 3. Explicar las entidades que salen en el listado de Rogans estando apagadas en el pdv.
@@ -68,7 +76,6 @@ comercio nuevo (374) y entidad nueva (223) con `bin/bo apply` y `bin/bo lender c
 
 - Cambios a `bin/bo` o al harness: van en sus tareas (`bo`, `harness`).
 - Producción: sólo se lee.
-- Otros comercios: cada uno entra acá sólo si Miguel lo agrega.
 
 ## Cómo se comprueba — y el MATERIAL para volver a hacerlo
 

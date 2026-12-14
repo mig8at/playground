@@ -7,6 +7,11 @@ cliente vive en el conector [`connectors/backoffice`](../connectors/backoffice) 
 (`bin/pg backoffice merchant show 372 --json`). La tarea con el plan de comandos:
 [`tablero/tasks/bo/task.md`](../tablero/tasks/bo/task.md).
 
+⚠ **Cargar o activar un comercio de verdad (no probar la herramienta) se anota en la tarea #153 «Carga de comercios»**
+([`tablero/tasks/carga-de-comercios`](../tablero/tasks/carga-de-comercios/task.md); decisión de Miguel, 2026-12-14):
+su fila en la tabla, sus pendientes y un bloque con lo que se hizo y se midió. A la tarea `bo` va sólo lo que cambia la
+herramienta.
+
 ## Cómo se conecta
 
 El backoffice no deja pegarle a los servicios desde afuera: su servidor (el BFF) adjunta el token de staff de la sesión y
