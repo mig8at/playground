@@ -27,7 +27,9 @@ ramas: [pre-approvals-service:lender-mock-routing]
 - [ ] Mergear las rutas de Crédito 365 bajo `credito365/` en el mock de Credifamilia (PR
   [Creditop-SAS/credifamilia-mockery-lamba#20](https://github.com/Creditop-SAS/credifamilia-mockery-lamba/pull/20)) y verlas desplegadas: termina cuando
   `https://wakfac4tl6.execute-api.us-east-2.amazonaws.com/development/credito365/api/affiliate/v1/preapproved-quota/check`
-  contesta `PREAPPROVED`. Depende de: el equipo — la revisión del PR.
+  contesta `PREAPPROVED`. El #20 ya se mergeó, pero su despliegue falló en Trivy; el arreglo de dependencias va en
+  [Creditop-SAS/credifamilia-mockery-lamba#21](https://github.com/Creditop-SAS/credifamilia-mockery-lamba/pull/21).
+  Depende de: Miguel — mergear el #21.
 - [ ] Proponer al equipo un servicio único de mocks que reemplace las lambdas por entidad (los escenarios en una base
   compartida, un host con un prefijo por entidad). Termina cuando el equipo decide si se hace.
 - [ ] Cargar `mock_api_url` en las credenciales de Cencosud (364) para Crédito 365 (212) y Credifamilia (24), y ver el
