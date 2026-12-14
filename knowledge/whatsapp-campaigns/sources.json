@@ -2,7 +2,7 @@
   "version": 1,
   "title": "Campañas de WhatsApp del backoffice",
   "summary": "Cómo se crea una campaña (la pantalla limpia el CSV, el servidor no; crear y lanzar son dos pasos, crear no es atómico), cómo la envía messaging-service con Temporal de a un destinatario, por qué relanzar sólo manda pendientes y dónde puede repetirse un envío, cómo se deduce el estado, qué frena el lanzamiento y qué datos personales quedan en logs.",
-  "reviewedAt": "2026-12-10T22:04:28+00:00",
+  "reviewedAt": "2026-12-14T21:55:34+00:00",
   "sources": [
     {
       "repo": "legacy-backend",
@@ -412,8 +412,8 @@
     {
       "repo": "legacy-backend",
       "path": "Modules/Backoffice/routes/backoffice.php",
-      "commit": "583e68b71e79452719660e7c82d8f501d9867e97",
-      "blob": "1503674dc8f899924f59465ce7a2748ccbb8a4b4",
+      "commit": "5c1db8850a34f794770f20cbbcbe51279a7530d4",
+      "blob": "0ef7f0ea936dddc17e934f3845686cf5dbae6e0d",
       "sections": [
         "la-pantalla-limpia-el-archivo-y-el-servidor-lo-toma-como-viene"
       ]

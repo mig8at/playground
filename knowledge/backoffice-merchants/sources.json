@@ -2,13 +2,13 @@
   "version": 1,
   "title": "Comercios en el backoffice nuevo",
   "summary": "Qué hace el backoffice nuevo (apps/backoffice) con un comercio en main: el BFF y sus dos proxies, las rutas de legacy-backend con el token de staff, el alta en merchant-api y lo que queda por configurar (los flags nacen apagados), el asesor de prueba y los usuarios del comercio, las ubicaciones en merchant-api y el gateway con su authorizer.",
-  "reviewedAt": "2026-12-10T22:04:28+00:00",
+  "reviewedAt": "2026-12-14T21:55:34+00:00",
   "sources": [
     {
       "repo": "frontend-monorepo",
       "path": "apps/backoffice/app/routes.ts",
-      "commit": "e7ab1173b15d7bb395f63eb6328ed5545d426b34",
-      "blob": "40af71066cf95fca70268ac6805826bb6db0600b",
+      "commit": "c752ceb2e4e0193ab6cddf34c59f027d938dee4a",
+      "blob": "a07b0a15aa1f2220e8a8e6c0baef41defa100bec",
       "sections": [
         "quien-atiende-cada-pantalla"
       ]
@@ -53,8 +53,8 @@
     {
       "repo": "legacy-backend",
       "path": "Modules/Backoffice/routes/backoffice.php",
-      "commit": "583e68b71e79452719660e7c82d8f501d9867e97",
-      "blob": "1503674dc8f899924f59465ce7a2748ccbb8a4b4",
+      "commit": "5c1db8850a34f794770f20cbbcbe51279a7530d4",
+      "blob": "0ef7f0ea936dddc17e934f3845686cf5dbae6e0d",
       "sections": [
         "el-asesor-de-prueba-y-los-usuarios-del-comercio",
         "la-ubicacion-de-las-sedes-es-de-merchant-api",

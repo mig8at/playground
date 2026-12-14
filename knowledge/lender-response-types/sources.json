@@ -2,7 +2,7 @@
   "version": 1,
   "title": "Rieles de una entidad: response_type",
   "summary": "Qué separa a los tipos 0 a 4 de una entidad (de quién es la política y por qué riel se origina), qué dispara cada uno en el código y por qué la cobranza externa es otro eje.",
-  "reviewedAt": "2026-12-14T20:45:40+00:00",
+  "reviewedAt": "2026-12-14T21:55:34+00:00",
   "sources": [
     {
       "repo": "frontend-monorepo",
@@ -186,8 +186,8 @@
     {
       "repo": "legacy-backend",
       "path": "Modules/Backoffice/App/Services/LenderReadinessService.php",
-      "commit": "f633899b97c6a9193ea2b85f308d67e5373f5ad7",
-      "blob": "141af5e880c936cc4806781e749762acf4c638eb",
+      "commit": "5c1db8850a34f794770f20cbbcbe51279a7530d4",
+      "blob": "927c9a1133215ff0a4caf6afe73bb982095297e8",
       "sections": [
         "la-cobranza-es-otro-eje"
       ]

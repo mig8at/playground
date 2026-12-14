@@ -61,25 +61,25 @@ escritura en una transacción (`saveInTransaction`) y, al confirmar, recalcula l
 cada comercio fuera de ella (`MerchantTriggerService::recalculateEveryMerchantOf`). Rechaza
 entidades con política de otorgación especial (`isSpecialPolicy`), y a las entidades sin perfiles
 (`isPolicyOnly`: toda entidad con `response_type` distinto de 2, rotativas incluidas) sólo les edita
-la política, sin perfiles y exigiendo al menos una regla activa (`hasRuleOn`). Sólo toca las reglas de su catálogo (`LenderRulesMap::USER_RULES`);
-las demás se listan como `unmanagedRules`. Sin `alliedId`, `writeUserPolicy` escribe la base de la
-entidad en `lender_base_rules` dentro del `lender_base_rule_group_id` indicado (o crea un
-`LenderBaseRuleGroup` si falta; rechaza si hay varios sin indicar cuál) y propaga a las filas
-por sucursal (`group_rule_id` no nulo) excluyendo los comercios con `scope = 'merchant'` en
-`lender_rule_scopes`. Con `alliedId`, actualiza sólo los `group_rules` activos de ese comercio. Si
-la entidad no tenía filas por sucursal, `bootstrapBranchGroups` crea un `group_rule` por cada
-sucursal activa en `lenders_by_allied_branches` (acotada a `alliedId` si viene). La regla de
-datacrédito (`writeBureauPolicy`) se escribe en `lender_base_datacredito_rules` cuando no viene
-`alliedId` (la crea si falta) y actualiza `lender_datacredito_rules` por sucursal (sólo las del
-comercio si viene `alliedId`, o excluyendo comercios con `scope = 'merchant'`). Los perfiles
-(`lender_users_categories` y sus `lender_users_category_rules`) se sincronizan con el orden de la
-pantalla en `priority`, que es lo que ordena la evaluación; `order` es sólo un espejo.
-`already_used_loan` nunca se escribe desde ahí. Sobre una categoría que otra entidad también usa,
-el guardado sólo lee y escribe las filas de criterios con el `lender_id` de la entidad que guarda
-(`LenderRulesService::ownRuleOf` / `ownRulesQuery`): si la entidad no tiene fila propia en el tipo,
-la crea aunque la categoría tenga una ajena, y nunca reescribe la de otra entidad. `template_key`
-(la marca del estándar, p. ej. `premium_plus`) se escribe sólo al crear el perfil; en uno existente
-manda la marca guardada.
+la política, sin perfiles y exigiendo al menos una regla activa (`hasRuleOn`). Sólo toca las reglas
+de su catálogo (`LenderRulesMap::USER_RULES`); las demás se listan como `unmanagedRules`. Sin
+`alliedId`, `writeUserPolicy` escribe la base de la entidad en `lender_base_rules` dentro del
+`lender_base_rule_group_id` indicado (o crea un `LenderBaseRuleGroup` si falta; rechaza si hay
+varios sin indicar cuál) y propaga a las filas por sucursal (`group_rule_id` no nulo) excluyendo los
+comercios con `scope = 'merchant'` en `lender_rule_scopes`. Con `alliedId`, actualiza sólo los
+`group_rules` activos de ese comercio. Si la entidad no tenía filas por sucursal,
+`bootstrapBranchGroups` crea un `group_rule` por cada sucursal activa en `lenders_by_allied_branches`
+(acotada a `alliedId` si viene). La regla de datacrédito (`writeBureauPolicy`) se escribe en
+`lender_base_datacredito_rules` cuando no viene `alliedId` (la crea si falta) y actualiza
+`lender_datacredito_rules` por sucursal (sólo las del comercio si viene `alliedId`, o excluyendo
+comercios con `scope = 'merchant'`). Los perfiles (`lender_users_categories` y sus
+`lender_users_category_rules`) se sincronizan con el orden de la pantalla en `priority`, que es lo
+que ordena la evaluación; `order` es sólo un espejo. `already_used_loan` nunca se escribe desde ahí.
+Sobre una categoría que otra entidad también usa, el guardado sólo lee y escribe las filas de
+criterios con el `lender_id` de la entidad que guarda (`LenderRulesService::ownRuleOf` /
+`ownRulesQuery`): si la entidad no tiene fila propia en el tipo, la crea aunque la categoría tenga
+una ajena, y nunca reescribe la de otra entidad. `template_key` (p. ej. `premium_plus`) se escribe
+sólo al crear el perfil; en uno existente manda la marca guardada.
 
 Un perfil se puede desactivar (`lender_users_categories.active`): conserva sus filas para el
 historial, el motor de categorías de `legacy-backend` sólo carga reglas de categorías activas y el
@@ -93,25 +93,16 @@ guardado va a rechazar. Un perfil que además tiene fila de codeudor no se borra
 etapas del titular (filas tipo 1 y 2 de la entidad) y la categoría sigue para el codeudor.
 
 Premium Plus: en una entidad de consumo (`response_type` 2) de política genérica (no rotativa ni de
-política especial), todo guardado del documento de reglas exige al menos un perfil Premium Plus
-activo (`assertPremiumPlusProfiles`; 422 en `profiles` si no). Es Premium Plus un perfil con
-`template_key = premium_plus` (uno nuevo con `templateKey: premium_plus` o uno existente ya
-marcado). Cada Premium Plus activo necesita `maxAmount` (monto a financiar) y `loanLimit` (cupo
-mensual) mayores que 0; el documento no puede quitar ni apagar el único activo, y no puede crear un
-segundo Premium Plus (con dos ya marcados se puede quitar o apagar uno mientras quede otro activo).
-El cupo permanente de un Premium Plus tampoco puede quedar en 0 desde la pantalla de cupos
-(`saveProfileLoanLimit`); el override del mes (`period_loan_limit`) no pasa por esa regla.
-
-El estándar de criterios de Premium Plus (etapa inicial) se lee y se guarda en
-`GET`/`PUT profile-templates/premium-plus` (`ProfileTemplateController`,
-`ProfileTemplateWriterService`), fuera de cualquier entidad. Guardarlo propaga cada criterio que
-cambió a los perfiles marcados: el que tenía el valor anterior del estándar toma el nuevo y el que
-tenía otro lo conserva (`LenderRulesWriterService::followProfileTemplate`). Escribe sólo las columnas
-de esos criterios en la fila tipo 1 propia del perfil, versiona cada entidad tocada en su historial
-con el actor, y no pasa por la regla de Premium Plus: guardar el estándar funciona aunque una
-entidad tenga su Premium Plus apagado o en $0. El readiness (`LenderReadinessService`) avisa
-`premiumPlusProfileMissing` (ningún perfil Premium Plus) y `premiumPlusProfileInactive` (todos
-apagados) en las entidades de consumo de política genérica.
+política especial), el guardado del documento de reglas rechaza crear perfiles nuevos con
+`templateKey: premium_plus`, incluso si reemplazan a uno existente (`assertNoPremiumPlusCreated`; 422
+en `profiles`). Un perfil existente sin marca tampoco la adquiere por enviar la clave, y una entidad
+que ya tiene dos marcados sigue guardando con ambos. El perfil Premium Plus no es obligatorio y un
+documento puede apagar o quitar uno existente. Cada Premium Plus (`template_key = premium_plus`) que
+el guardado deje activo (`active` verdadero, o ausente en un perfil existente ya activo) necesita
+`maxAmount` (monto a financiar) y `loanLimit` (cupo mensual) mayores que 0 (`assertActivePremiumPlus`;
+422 en `profiles`), mientras que uno apagado no los necesita. El cupo permanente de un Premium Plus
+tampoco puede quedar en 0 desde la pantalla de cupos (`saveProfileLoanLimit`); el override del mes
+(`period_loan_limit`) no pasa por esa regla.
 
 El guardado puede llevar un documento de soporte (`LenderRulesSupportDocumentService`): sólo se
 acepta si el guardado cambia algo, se sube dentro de la misma transacción y queda referenciado en el
