@@ -20,8 +20,12 @@ jira_title: ""
   en 11 en qa por el Chrome de Miguel con Jarvis (505718 y 505719, 2026-12-14).
 - [x] Las tres corridas en qa con video (2026-12-14): Rogans 505722 junto a las otras; Tu Descuento 505723 y Champions
   Motos 505724 de a una.
-- [ ] Ver por qué, en un mismo `harness-run` con varias corridas, Tu Descuento y Champions Motos llegan a 11 pero el
-  front recibe 403 al consultar la solicitud después de la firma (505720, 505721); termina con la causa en la pila.
+- [x] Por qué juntas no cierran (505720, 505721): bajo carga la autorización de la firma tarda ~50 s, la acción pasa los
+  60 s del balanceador (504) y el reintento manda `verify-otp`, que con la solicitud en 11 da 403
+  `CREDIT_ALREADY_DISBURSED`. Bloque del 2026-12-14.
+- [ ] Decidir qué hacer con la pantalla de la firma sin salida cuando el crédito ya quedó en 11 (el reintento da 403);
+  termina con la decisión en la pila y, si es un defecto, su issue en Jira.
+  Depende de: Miguel — si se lleva como defecto del producto.
 - [ ] Ponerle el logo a Champions Motos (374) en qa; termina cuando `bin/bo merchant health 374` deja de marcarlo.
 - [ ] Igualar las reglas de la tienda en línea de Champions Motos (2276) con las de 2274 y 2275, que filtran también por
   ocupación y reporte en centrales; termina cuando `bin/bo merchant health 374` da 26/26.

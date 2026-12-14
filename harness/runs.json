@@ -168,7 +168,7 @@
         "Simula sólo 3, 6, 9 y 12 cuotas",
         "Con 1.000.000 el listado pide una cuota inicial mínima de 100.000 (depende de la categoría)",
         "Sólo qa: en local la 220 es otra entidad (Entidad Ejemplo Dos X) y Tu Descuento no la tiene",
-        "⚠ Juntas en un mismo harness-run con otras corridas (2026-12-14), la solicitud llegó a 11 pero el front recibió 403 al consultarla después de la firma y la pantalla no pasó a «aprobado» (505720, 505721); de a una cierran. Causa sin investigar"
+        "⚠ Correrla sola: con otras corridas a la vez (2026-12-14), la autorización de la firma tardó ~50 s, el balanceador de qa cortó la acción con 504 y el reintento dio 403 CREDIT_ALREADY_DISBURSED con la solicitud ya en 11 (505720, 505721). De a una tarda ~17 s y cierra"
       ],
       "measured": "2026-12-14: qa 505723 con make harness-run de a una (131 s) y 505718 en el Chrome de Miguel con Jarvis (178 s); 2026-12-11: 505678 por pantallas y 505671 por API. initial_fee 100.000, financiando 900.000"
     },
@@ -196,7 +196,7 @@
         "La firma trae 7 documentos y el contrato del rotativo carga tarde: el caminador vuelve a leer hasta que «Firmar» se prende",
         "La confirmación puede tardar más que los 60 s del balanceador de qa (la consulta AML): el caminador espera y aprieta «Volver a intentar»",
         "Sólo qa: no existe en local",
-        "⚠ Juntas en un mismo harness-run con otras corridas (2026-12-14), la solicitud llegó a 11 pero el front recibió 403 al consultarla después de la firma y la pantalla no pasó a «aprobado» (505720, 505721); de a una cierran. Causa sin investigar"
+        "⚠ Correrla sola: con otras corridas a la vez (2026-12-14), la autorización de la firma tardó ~50 s, el balanceador de qa cortó la acción con 504 y el reintento dio 403 CREDIT_ALREADY_DISBURSED con la solicitud ya en 11 (505720, 505721). De a una tarda ~17 s y cierra"
       ],
       "measured": "2026-12-14: qa 505724 con make harness-run de a una (191 s) y 505719 en el Chrome de Miguel con Jarvis (176 s); 2026-12-11: 505680 por pantallas y 505675 por API. 1.000.000 en 12 cuotas, con su cupo rotativo"
     }
