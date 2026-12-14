@@ -109,9 +109,15 @@ Desplegado: con el interruptor prendido y la clave en la credencial, consultar e
 A mano en el wizard del asesor de Cencosud (qa), una persona nueva por prueba:
 
 ```sh
-make harness-cencosud-qa            # revisa la configuración, saca la persona, le dicta las centrales e imprime sus datos
+make harness-cencosud-qa            # saca la persona, le dicta las centrales e imprime sus datos
 make harness-cencosud-qa CMD=otp    # el código del celular, después de tocar «Continuar»
 ```
+
+`harness/bin/cencosud-qa.sh` es autocontenido: no llama a nada de my-tools y es el que se le pasa a otra persona. Pide
+bash, curl, python3, la VPN de dev y, para comprobar que la persona sea nueva y la autogestión de Credifamilia, las
+llaves de la base de qa arriba del archivo (o en `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER` y `DB_PASSWORD`) más el
+cliente `mysql` o Docker. Sin llaves avisa y sigue. `make` le pasa las del conector de qa. No puede revisar el
+`mock_api_url` de las credenciales (va cifrado) ni el interruptor del servicio.
 
 La cédula empieza en 2997: Credifamilia la aprueba por regla fija con la fianza anticipada del 18 % (cupo 10.695.175,
 cuota 65.231 a 24 por 1.000.000), y Crédito 365 aprueba todo lo que no empiece en 3650–3655. Con una cédula común
