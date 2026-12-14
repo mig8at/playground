@@ -1,0 +1,117 @@
+---
+id: 154
+title: "Preaprobados simulados por comercio en qa"
+nivel: creditop
+stage: work
+created: "2026-12-14T13:50:00-05:00"
+knowledge: [pre-approvals-service]
+jira: []
+jira_title: "Preaprobados simulados por comercio en los ambientes de prueba"
+ramas: [pre-approvals-service:lender-mock-routing]
+---
+
+## Pendientes
+
+- [ ] Publicar el PR de `feat/lender-mock-routing` contra `develop` en pre-approvals-service, con la descripción de
+  `artifacts/pr-description.md` (ya pasó Goldfish). Termina cuando el PR está abierto. Depende de: Miguel — el permiso
+  para pushear y abrir el PR.
+- [ ] Prender el interruptor en el despliegue de desarrollo del servicio (`pre-approvals-service-develop`):
+  `LENDING_PRODUCTS_MOCK_ROUTING_ENABLED=true` y `LENDING_PRODUCTS_MOCK_ROUTING_ALLOWED_HOSTS` con el host de CADA mock
+  (`wakfac4tl6.execute-api.us-east-2.amazonaws.com` el de Credifamilia, más el de Crédito 365 cuando exista; nunca el
+  dominio común de API Gateway, que deja entrar cualquier cuenta de AWS), en el secreto `dev/pre-approvals-service` o en
+  la definición de la tarea. Termina cuando el log de arranque del
+  servicio desplegado lo muestra, o cuando una consulta desviada deja `lender consultation routed to mock`. Depende de:
+  quien maneja los despliegues de AWS — hacer el cambio.
+- [ ] Hacer el mock de Crédito 365 (Mockoon y lambda, como `credifamilia-mockery-lamba`) que conteste
+  `POST /api/affiliate/v1/preapproved-quota/check` con `PREAPPROVED`, `NOT_ELIGIBLE` y `ALREADY_REGISTERED` según la
+  cédula. Termina cuando está desplegado en development y tiene una URL `execute-api`.
+- [ ] Cargar `mock_api_url` en las credenciales de Cencosud (364) para Crédito 365 (212) y Credifamilia (24), y ver el
+  listado del qa desplegado con las dos preaprobadas. Antes, comprobar con `--dry` que el backoffice acepta una clave
+  que no está en la plantilla de la entidad.
+
+## Objetivo
+
+Que en qa (el desplegado, no el wizard local) un comercio de pruebas vea sus entidades preaprobadas aunque el sandbox
+de la entidad no conteste, **sin cambiar lo que ven los demás comercios**. Lo pidió el equipo que prueba Cencosud.
+
+## Dónde se toca
+
+pre-approvals-service, rama `feat/lender-mock-routing` (sale de `develop`):
+
+- `internal/infra/mockroute/`: la política (`enabled`, `allowed_hosts`, nunca en producción), el destino en el contexto
+  y el transporte que reescribe la URL: el esquema y el host del mock, con el path del mock delante del de la entidad.
+- `internal/infra/lending_products/workflow.go`: en la etapa `credentials` lee `mock_api_url` de la credencial; desde
+  ahí todas las llamadas de la consulta, incluida la autenticación, van al mock.
+- `internal/infra/lending_products/factory/factory.go`: la política sale de la configuración y se la pasa a cada flujo.
+- `internal/observability/httpdump/httpdump.go`: el transporte común de todos los clientes de entidades. Brilla tiene su
+  propio cliente y lleva el desvío aparte.
+- `internal/infra/services/credentials_service.go`: la caché de credenciales vence a los 5 minutos. Antes no vencía
+  nunca, así que prender o apagar el mock esperaba un reinicio.
+
+## Cómo se ataca
+
+Un interruptor **por comercio y por entidad, guardado como dato**: la clave `mock_api_url` en la credencial. El
+despliegue solo decide si se respeta y a qué hosts puede apuntar. Es el mismo patrón que ya usa Brilla con el
+`api_url` de su credencial validado contra `allowed_hosts`. Una URL fuera de la política hace fallar la consulta en vez
+de caer a la entidad real, porque quien prueba cree que está contra un mock.
+
+## Lo que se evaluó y NO se eligió
+
+- **El wizard local contra qa, con el mock de preaprobados de la Mac.** Ya funciona (solicitud 505786 de Cencosud,
+  las tres entidades preaprobadas), pero el equipo quiere probar en el qa desplegado.
+- **Apuntar la entidad entera a un mock en la configuración del servicio.** Lo cambia para todos los comercios, y el
+  servicio lo comparten develop, qa y staging.
+- **Apuntar el wizard de qa entero a un mock.** Todo el que use qa vería preaprobados falsos.
+- **Solo cambiar las variables de Credifamilia en el legacy-backend de qa.** No cambia el listado: las tarjetas las
+  llena el servidor del wizard preguntándole a este servicio.
+
+## Lo que NO entra
+
+- La radicación de Credifamilia que hace legacy-backend por su cuenta (`PreApprovedLenderService`) sigue yendo a
+  Credifamilia de verdad: este cambio solo cubre las consultas de pre-approvals-service.
+- Marcar en la fila guardada que el resultado vino de un mock. Hoy queda en el log y en el host de la auditoría.
+
+## Cómo se comprueba
+
+En la rama, sin red:
+
+```sh
+go test -count=1 ./internal/infra/mockroute/ ./internal/infra/lending_products/... ./internal/infra/services/
+golangci-lint run ./...
+```
+
+Desplegado: con el interruptor prendido y la clave en la credencial, consultar el listado del comercio en qa y buscar
+`lender consultation routed to mock` en los logs del servicio.
+
+## Referencias
+
+- La política y cómo se prende: `docs/MOCK_ROUTING.md` en la rama.
+- La carga de Cencosud en qa y por qué Crédito 365 y Credifamilia no contestan: tarea #153 (`carga-de-comercios`).
+
+## Tarea (publicable)
+
+## En una línea
+
+Un comercio de pruebas puede pedir que las consultas de preaprobación de una entidad las conteste un simulador, sin
+cambiar lo que ven los demás comercios.
+
+## Por qué
+
+En los ambientes de prueba hay entidades cuyo ambiente de pruebas ya no contesta o rechaza a todos, y entonces no se
+puede ver el listado de un comercio con sus entidades preaprobadas.
+
+## Dónde probar
+
+qa, con el comercio de pruebas Cencosud.
+
+## Cómo validar
+
+Con el simulador prendido para Crédito 365 y Credifamilia en Cencosud, iniciar una solicitud desde el asesor de prueba
+y llegar al listado: las dos aparecen preaprobadas. Otro comercio con las mismas entidades sigue mostrando la respuesta
+real.
+
+## Criterios de aceptación
+
+- Solo el comercio que lo pidió recibe respuestas simuladas, y solo de las entidades que pidió.
+- En producción el simulador nunca se usa, aunque la credencial lo pida.
+- Apagarlo (quitar la clave de la credencial) vuelve a la entidad real en menos de 5 minutos, sin reiniciar nada.
