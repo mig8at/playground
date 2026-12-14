@@ -36,8 +36,10 @@ ramas: [pre-approvals-service:lender-mock-routing]
   contesta `PREAPPROVED`. El #20 ya se mergeó, pero su despliegue falló en Trivy; el arreglo de dependencias va en
   [Creditop-SAS/credifamilia-mockery-lamba#21](https://github.com/Creditop-SAS/credifamilia-mockery-lamba/pull/21).
   Depende de: Miguel — mergear el #21.
-- [ ] Proponer al equipo un servicio único de mocks que reemplace las lambdas por entidad (los escenarios en una base
-  compartida, un host con un prefijo por entidad). Termina cuando el equipo decide si se hace.
+- [ ] Proponer al equipo un servicio único de mocks que reemplace las lambdas por entidad. Hay un prototipo sin repo en
+  `~/Desktop/CREDITOP/github/mock-service` (su README tiene el diseño): rutas `/{espacio}/{proveedor}/{ruta real}`,
+  espacios con herencia y un catálogo por proveedor. Falta S3, los dictados por cédula y las secuencias. Termina cuando
+  el equipo decide si se hace.
 - [x] Cargar `mock_api_url` en las credenciales de Cencosud (364) para Crédito 365 (212) y Credifamilia (24) (2026-12-14):
   las dos salen preaprobadas por el mock en el servicio de qa; Credifamilia aprueba sólo cédulas 2997/2998 y en la
   segunda consulta.
