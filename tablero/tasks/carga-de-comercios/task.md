@@ -26,6 +26,9 @@ jira_title: ""
 - [ ] Decidir qué hacer con la pantalla de la firma sin salida cuando el crédito ya quedó en 11 (el reintento da 403);
   termina con la decisión en la pila y, si es un defecto, su issue en Jira.
   Depende de: Miguel — si se lleva como defecto del producto.
+- [x] Asesor de prueba para Tu Descuento en qa: `c374556b6-fake@creditop.com`, en 11 por el asesor (505732, 2026-12-14).
+- [ ] Ver por qué por el asesor `initial_fee` queda en 0 en Tu Descuento (505732), cuando por autogestión queda en 100.000;
+  termina con la causa en la pila.
 - [ ] Ponerle el logo a Champions Motos (374) en qa; termina cuando `bin/bo merchant health 374` deja de marcarlo.
 - [ ] Igualar las reglas de la tienda en línea de Champions Motos (2276) con las de 2274 y 2275, que filtran también por
   ocupación y reporte en centrales; termina cuando `bin/bo merchant health 374` da 26/26.
@@ -61,9 +64,9 @@ que es un dato de qa.
 
 | comercio | producción | qa | sucursal de prueba (hash) | CreditopX en qa |
 |---|---|---|---|---|
-| Rogans | 163 | 163 | 2266 (`86b07b16`); local 697 (`e6062af9`) | Rogans X (64), riel 2 |
-| Tu Descuento | 265 | 265 | `5d521ded`, `e54cbc9e`, `a236f0c8` | 220, riel 2 |
-| Champions Motos | 366 | 374 | 2274 Palmira (`30db01d4`), 2275 asesor (`96ffd288`), 2276 en línea (`e96ffd288`) | Todo Tuyo co (223), rotativa, riel 3 |
+| Rogans | 163 | 163 | 2266 (`86b07b16`, asesor `c86b07b16-fake`); local 697 (`e6062af9`) | Rogans X (64), riel 2 |
+| Tu Descuento | 265 | 265 | `5d521ded`, `e54cbc9e`, `a236f0c8`; asesor 2277 (`374556b6`, `c374556b6-fake`) | 220, riel 2 |
+| Champions Motos | 366 | 374 | 2274 Palmira (`30db01d4`), 2275 asesor (`96ffd288`, `c96ffd288-fake`), 2276 en línea (`e96ffd288`) | Todo Tuyo co (223), rotativa, riel 3 |
 
 ## Cómo se ataca
 

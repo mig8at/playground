@@ -755,7 +755,8 @@
           "branch": "5d521ded",
           "branch_id": 1668,
           "allied_id": 265,
-          "allied_slug": "tu-descuento"
+          "allied_slug": "tu-descuento",
+          "advisor": "c374556b6-fake@creditop.com"
         }
       }
     },
