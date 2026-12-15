@@ -102,6 +102,8 @@ ramas: [pre-approvals-service:lender-mock-routing]
 - [x] (2026-12-15) Averiguar por qué Credifamilia salía «muy baja»: una regla de sucursal vieja en local. Las reglas
   de cada sucursal quedaron como prod, y Credifamilia se prueba en la DENTIX `7c519cfb`; cierra en 11 por los dos
   motores.
+- [ ] (plan del 2026-12-16) Hacer más pruebas en local con la rama por host antes de publicarla. Termina con las
+  corridas de las cuatro entidades en verde por los dos motores, el día del PR.
 - [ ] Publicar el PR de pre-approvals-service que deja mock o entidad real sólo por la variable del host de cada
   entidad (rama `refactor/lender-hosts-by-env-only`, probada en local; descripción en
   `artifacts/pr-hosts-by-env.md`). Termina con el PR mergeado en `develop` y, en el mismo despliegue, los hosts de
