@@ -63,8 +63,9 @@ ramas: [pre-approvals-service:lender-mock-routing]
 - [x] (2026-12-15) Levantar el servicio de preaprobados en local apuntado a mimic y conectarle el backend y el wizard
   locales. Bancolombia consumo y BNPL, Welli, Meddipay, Credifamilia y Prami preaprueban por mimic, directo y desde el
   listado del wizard. No hizo falta cambiar mimic.
-- [ ] Cargar en la base local las credenciales de Crédito 365 (201), Brilla (19) y Welli Risk (166) y probarlas por
-  mimic. Termina con las tres preaprobadas en local.
+- [x] (2026-12-15) Cargar en la base local Crédito 365 (local 222, comercio 184) y Brilla (19, Compulago 53) y probarlas por
+  mimic: las dos preaprueban, también desde el listado del wizard. Welli Risk (166) no pasa por el servicio de
+  preaprobados (no tiene adaptador).
 - [ ] Mostrar el rechazo de Bancolombia en mimic. Fuera de producción el servicio cambia la cédula por la del sandbox
   (1998228111 BNPL, 999977778888 consumo), y mimic aprueba por defecto, mientras que el sandbox real rechaza a todos menos
   a 1998228194. Termina con un rechazo dictado que se ve en el listado.
