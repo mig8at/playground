@@ -66,9 +66,10 @@ ramas: [pre-approvals-service:lender-mock-routing]
 - [x] (2026-12-15) Cargar en la base local Crédito 365 (local 222, comercio 184) y Brilla (19, Compulago 53) y probarlas por
   mimic: las dos preaprueban, también desde el listado del wizard. Welli Risk (166) no pasa por el servicio de
   preaprobados (no tiene adaptador).
-- [ ] Mostrar el rechazo de Bancolombia en mimic. Fuera de producción el servicio cambia la cédula por la del sandbox
-  (1998228111 BNPL, 999977778888 consumo), y mimic aprueba por defecto, mientras que el sandbox real rechaza a todos menos
-  a 1998228194. Termina con un rechazo dictado que se ve en el listado.
+- [ ] Publicar los escenarios de rechazo de mimic (`"scenario":"rejected"` por cédula, uno por entidad de preaprobación)
+  y ver un rechazo en el listado del wizard local. Ya están en la rama `feat/lender-rejection-scenarios` de mimic-service
+  y el servicio local los lee como rechazo en las ocho entidades probadas. Termina con el PR mergeado y desplegado, y una
+  entidad dictada que el listado muestra rechazada. Depende de: Miguel — revisar y mergear el PR.
 - [x] (2026-12-15) Averiguar por qué Credifamilia llega sin cédula y falla al elegirla. Lo primero es una deriva local:
   `corbeta_allieds` incluye al comercio 24 sólo en la base local. Lo segundo pasa en autogestión cuando la entidad del
   riel 4 tiene credencial y `user_self_management = 0`: el backend no manda `continueUrl` y el front muestra «No se pudo
