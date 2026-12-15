@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Apunta la cascada de centrales del backend de qa a mimic (o la devuelve al lambda con "rollback").
-# Toca SÓLO 8 claves de host del secreto dev/legacy-backend-qa; el resto queda igual. Después redespliega
+# Toca SÓLO 9 claves de host del secreto dev/legacy-backend-qa; el resto queda igual. Después redespliega
 # legacy-backend-qa para que las tareas nuevas lean el secreto. Uso: qa-centrales-a-mimic.sh apply|rollback
 set -euo pipefail
 export AWS_PROFILE=dev
@@ -17,13 +17,17 @@ M = "https://mimic.creditop.com/qa"
 target = {
   "AGILDATA_HOST": M + "/agildata", "AGILDATA_MOCK_HOST": M,
   "MAREIGUA_HOST": M + "/mareigua", "MAREIGUA_MOCK_HOST": M,
-  "TUSDATOS_MOCK_HOST": M,
+  "TUSDATOS_MOCK_HOST": M, "TUSDATOS_HOST": M + "/tusdatos",
   "EXPERIAN_HOST": M + "/experian", "EXPERIAN_MOCK_HOST": M,
   "EXPERIAN_OPEN_CUSTOMER_INFO_HOST": M + "/experian/credithapigee-ws",
 }
 if os.environ["MODE"] == "apply":
-    if not os.path.exists(os.environ["BACKUP"]):
-        json.dump({k: d.get(k) for k in target}, open(os.environ["BACKUP"], "w"), indent=1)
+    # El respaldo guarda el valor de ANTES de cada clave: una clave nueva entra con el valor de hoy, y las que ya
+    # estaban no se pisan (hoy ya apuntan a mimic).
+    old = json.load(open(os.environ["BACKUP"])) if os.path.exists(os.environ["BACKUP"]) else {}
+    for k in target:
+        if k not in old: old[k] = d.get(k)
+    json.dump(old, open(os.environ["BACKUP"], "w"), indent=1)
     d.update(target)
 else:
     old = json.load(open(os.environ["BACKUP"]))

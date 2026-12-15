@@ -6,5 +6,6 @@
  "TUSDATOS_MOCK_HOST": "https://9b6r8ticg0.execute-api.us-east-2.amazonaws.com/development",
  "EXPERIAN_HOST": "https://9b6r8ticg0.execute-api.us-east-2.amazonaws.com/development/experian",
  "EXPERIAN_MOCK_HOST": "https://9b6r8ticg0.execute-api.us-east-2.amazonaws.com/development",
- "EXPERIAN_OPEN_CUSTOMER_INFO_HOST": "https://9b6r8ticg0.execute-api.us-east-2.amazonaws.com/development/experian-credit-info/credithapigee-ws"
+ "EXPERIAN_OPEN_CUSTOMER_INFO_HOST": "https://9b6r8ticg0.execute-api.us-east-2.amazonaws.com/development/experian-credit-info/credithapigee-ws",
+ "TUSDATOS_HOST": "https://dash-board.tusdatos.co"
 }
