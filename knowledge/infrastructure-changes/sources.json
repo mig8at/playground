@@ -2,7 +2,7 @@
   "version": 1,
   "title": "Infraestructura: cómo se propone y se aplica un cambio",
   "summary": "Repo infrastructure: PR por rama, un ambiente por PR (development y luego prod), sin plan ni apply local, apply manual desde main, reglas del PR, cómo se publica una ruta en el API Gateway y qué backend elige cada ruta en development, y por qué el backoffice de development (front, gateway y legacy-backend) vive en la rama lab.",
-  "reviewedAt": "2026-12-14T22:31:48+00:00",
+  "reviewedAt": "2026-12-15T15:16:59+00:00",
   "sources": [
     {
       "repo": "infrastructure",
@@ -88,8 +88,8 @@
     {
       "repo": "infrastructure",
       "path": "environments/development/internal-alb/terragrunt.hcl",
-      "commit": "a4133abc8b84d293621e58d0b4a84dac5e185434",
-      "blob": "492c43f34c8178e689e312bd8f0ec82c597021ce",
+      "commit": "7ca5b7e36699028eb2ac9c84bf509b2319bf0e13",
+      "blob": "5095c9c396c86716bdf26fe20157075a678c183e",
       "sections": [
         "el-backoffice-de-development-vive-en-la-rama-lab"
       ]
