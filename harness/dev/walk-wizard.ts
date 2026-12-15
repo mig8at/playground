@@ -1218,6 +1218,19 @@ async function runBrowser(c: Case, i: number, browser: any): Promise<Result> {
                 + (theirs?.cognito_id ? ` · para moverlo: I_KNOW_THIS_TOUCHES_SHARED_DEV=1 node bin/dbops.ts assign ${theirs.cognito_id} <comercio> ${br.hash} ${theirs.cognito_id}` : ''));
         }
 
+        // `--identity-late` con navegador: la foto se aprueba a mano y se abre la pantalla de ESTADO de la validación, como
+        // el front al terminarla. Ahí corre el JavaScript que lee el AML de TusDatos: con un hallazgo alto lleva a
+        // «solicitud cancelada» (`identity-validation-status.tsx`), cosa que el motor HTTP no ve.
+        if (IDENTITY_LATE && /^identity-validation/.test(sheet) && sheet !== 'identity-validation-status' && r.ur) {
+            const owner = await one<{ user_id: number }>('SELECT user_id FROM user_requests WHERE id=?', [r.ur]).catch(() => null);
+            if (!owner?.user_id) return finish('trabado', `${sheet}: no encontré al titular de la solicitud`);
+            await manualValidation(owner.user_id);
+            const statusPath = `${path.replace(/\/identity-validation[^/]*$/, '')}/identity-validation-status?provider=aws`;
+            log(`identidad aprobada a mano DESPUÉS del formulario (--identity-late) → abro ${statusPath}`);
+            await page.goto(new URL(statusPath, page.url()).toString(), { waitUntil: 'domcontentloaded' }).catch(() => {});
+            await page.waitForURL((u: URL) => !/identity-validation-status/.test(u.pathname), { timeout: 60_000 }).catch(() => {});
+            continue;
+        }
         if (/request-canceled/.test(path)) return finish('malo', 'el front llevó al cliente a la pantalla de cancelación');
         if (/rate-limit-exceeded/.test(path)) return finish('trabado', 'rate limit del onboarding');
         if (/loan-approved/.test(path)) {
