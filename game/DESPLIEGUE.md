@@ -19,7 +19,17 @@ Medido el 2026-12-10, con la imagen corriendo en local y `medir-carga --contra`:
 - 2000 jugadores en una ciudad: 26 % de un núcleo, 76 kbit/s por jugador, ~1,1 GB de memoria.
 - Al arrancar, la ciudad 1|3 queda armada en 2,6 s.
 
-Falta medirlo en un servidor de verdad y desde Colombia (paso 8).
+Medido el 2026-12-15 en el de la prueba de concepto (Vultr Miami, 2 vCPU, 4 GB), desde Colombia, todos amontonados en un mismo
+lugar (`--radio=10`, el peor caso):
+
+- **Por el túnel rápido (trycloudflare) no entran más de ~200 jugadores a la vez**: de 500, 1000 y 2000, se conectaron ~200 y el
+  resto falló. Es el tope de los túneles sin dominio; antes de abrir, el túnel con dominio (`TUNNEL_TOKEN`).
+- **Directo al servidor** (por un túnel SSH a su 8080): la presencia llega en 67 ms p95 con 100 jugadores y en 89 ms con 1000 (la
+  ida a Miami es de ~37 ms); 63–75 kbit/s por jugador; la CPU, 18 % de un núcleo con 500 y 25 % con 1000; la memoria, ~1 GB.
+- **No pasaba de ~1000 jugadores** con la CPU sobrada: Docker deja al contenedor 1024 archivos abiertos y cada conexión es uno.
+  `docker-compose.yml` sube el tope a 65 536 (`ulimits`); falta volver a medir con eso por encima de 1000 —por SSH no se puede: el
+  proceso de `sshd` tiene el mismo tope—.
+- La demora se mide con la hora del servidor: contra otra máquina se corrige el desfase de los relojes (`medir-carga.mjs`).
 
 ## Lo de producción, por variables de entorno
 

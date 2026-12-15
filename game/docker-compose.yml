@@ -18,6 +18,9 @@ services:
     ports: ["127.0.0.1:8080:8080"]
     volumes: [datos:/datos]
     stop_grace_period: 20s
+    # (cada jugador conectado es un archivo abierto —su conexión de presencia—: con el tope de Docker, 1024, el servidor de Vultr no pasaba de
+    # ~1000 jugadores con la CPU al 25 %; harness/pruebas/medir-carga.mjs --contra, 2026-12-15)
+    ulimits: { nofile: { soft: 65536, hard: 65536 } }
   respaldo:
     profiles: [respaldo]
     image: litestream/litestream:0.3.13
