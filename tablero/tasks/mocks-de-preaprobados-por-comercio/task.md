@@ -93,9 +93,10 @@ ramas: [pre-approvals-service:lender-mock-routing]
 - [ ] Decidir si Banco de Bogotá (5 y 133) pasa a `response_type` 0 en la base compartida, como en prod: con 1 el wizard
   la consulta al servicio de preaprobados, que no la conoce, y la tarjeta sale con error (29 veces en 7 días en qa;
   Rogans la tiene prendida). Depende de: Miguel — aprobar el cambio en la base compartida.
-- [ ] Igualar a prod el resto de lo que arma una entidad en local: los 24 ids que en local son otra entidad, las 59 que
-  faltan, las columnas que falta migrar y las tablas de la entidad (reglas base, DataCrédito base, perfiles del riel 4).
-  Termina con un comparador que diga cero diferencias o las explique.
+- [x] (2026-12-15) Igualar a prod en local las tablas de configuración de cada entidad (reglas base, DataCrédito base,
+  categorías, validación de identidad, estados, requisitos, perfiles del riel 4), sin las claves de credencial de prod.
+- [ ] Igualar a prod lo que falta en local: los 24 ids que en local son otra entidad, las 59 entidades que sólo existen en
+  prod y las columnas que falta migrar. Termina con un comparador que diga cero diferencias o las explique.
 - [ ] Revisar cómo elige el servicio de preaprobados entre la entidad real y mimic: hoy es un desvío por comercio
   (`mock_api_url` en la credencial, [#121](pr:pre-approvals-service#121)). Miguel prefiere que cada ambiente apunte a
   mimic o a la entidad real desde sus variables y secretos, como legacy-backend. Termina con la forma decidida y el
