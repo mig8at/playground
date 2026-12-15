@@ -83,7 +83,7 @@ const SENAL={poner:'rgba(46,232,138,.5)',quitar:'rgba(255,255,255,.4)'};
 //  Eligiendo —T— se ve como antes: toda la cuadrícula y lo elegido en verde. LIENZO.)
 const LIENZO={borde:'rgba(46,232,138,.95)',linea:'rgba(46,232,138,.35)',afuera:'rgba(18,22,28,.3)'};
 function dibujarBaldosas(D,mias,senal=null){const {x,u,B,k,W,H,L}=D;x.clearRect(0,0,W,H);
- const lienzo=!!(en&&herramienta.value!=='elegir'&&mias?.size),rect=(i,j)=>{const c0=Math.max(0,i*B-u.c0),c1=Math.min(L.cols,(i+1)*B-u.c0),f0=Math.max(0,j*B-u.f0),f1=Math.min(L.rows,(j+1)*B-u.f0);return [Math.round(c0/k),Math.round(f0/k),Math.max(1,Math.round((c1-c0)/k)),Math.max(1,Math.round((f1-f0)/k))];};
+ const lienzo=!!(en&&herramienta.value!=='elegir'&&mias?.size),rect=(i,j)=>{const c0=Math.max(0,i*B-u.c0),c1=Math.min(L.cols,(i+1)*B-u.c0),f0=Math.max(0,j*B-u.f0),f1=Math.min(L.rows,(j+1)*B-u.f0);const x0=Math.round(c0/k),y0=Math.round(f0/k);return [x0,y0,Math.max(1,Math.round(c1/k)-x0),Math.max(1,Math.round(f1/k)-y0)];};/* (con los bordes redondeados igual que las líneas: borrar una elegida se lleva la línea que la separa de la vecina) */
  const I0=Math.floor(u.c0/B),J0=Math.floor(u.f0/B),dentro=(i,j)=>i*B<u.c0+L.cols&&j*B<u.f0+L.rows,es=(i,j)=>mias.has(claveBaldosa(u.pieza,i,j));
  if(senal){x.fillStyle=senal.quitar?SENAL.quitar:SENAL.poner;for(let i=I0;dentro(i,J0);i++)for(let j=J0;dentro(i,j);j++){if(claveBaldosa(u.pieza,i,j)!==senal.k)continue;x.fillRect(...rect(i,j));}}
  D.xE?.clearRect(0,0,W,H);
@@ -96,9 +96,11 @@ function dibujarBaldosas(D,mias,senal=null){const {x,u,B,k,W,H,L}=D;x.clearRect(
   //  la pieza—, en la misma columna o fila que la cuadrícula)
   for(let i=I0;dentro(i,J0);i++)for(let j=J0;dentro(i,j);j++){if(!es(i,j))continue;const [cx,cy,cw,ch]=rect(i,j);x.clearRect(cx,cy,cw,ch);}
   x.fillStyle=LIENZO.borde;
-  for(let i=I0;dentro(i,J0);i++)for(let j=J0;dentro(i,j);j++){if(!es(i,j))continue;const [cx,cy,cw,ch]=rect(i,j);
-   if(!es(i-1,j))x.fillRect(cx,cy,1,ch);if(!es(i+1,j))x.fillRect(Math.min(W-1,cx+cw),cy,1,ch);
-   if(!es(i,j-1))x.fillRect(cx,cy,cw,1);if(!es(i,j+1))x.fillRect(cx,Math.min(H-1,cy+ch),cw+(es(i+1,j)?0:1),1);}
+  // (sólo donde la baldosa termina DE VERDAD: una baldosa cruza paredes —por piso y por tramo— y el borde de la lámina que la corta no es
+  //  su borde —2026-12-15, Miguel: «aún muestra líneas, pasa por las divisiones de paredes»—)
+  for(let i=I0;dentro(i,J0);i++)for(let j=J0;dentro(i,j);j++){if(!es(i,j))continue;const [cx,cy,cw,ch]=rect(i,j),iz=i*B-u.c0>=0,de=(i+1)*B-u.c0<=L.cols,ar=j*B-u.f0>=0,ab=(j+1)*B-u.f0<=L.rows;
+   if(iz&&!es(i-1,j))x.fillRect(cx,cy,1,ch);if(de&&!es(i+1,j))x.fillRect(Math.min(W-1,cx+cw),cy,1,ch);
+   if(ar&&!es(i,j-1))x.fillRect(cx,cy,cw,1);if(ab&&!es(i,j+1))x.fillRect(cx,Math.min(H-1,cy+ch),cw+(de&&!es(i+1,j)?1:0),1);}
   if(D.t)D.t.needsUpdate=true;if(D.tE)D.tE.needsUpdate=true;return hay;}
  if(mias?.size){const x=D.xE||D.x;x.fillStyle=BALDOSA_LINEA.usada;for(let i=I0;dentro(i,J0);i++)for(let j=J0;dentro(i,j);j++){if(!es(i,j))continue;x.fillRect(...rect(i,j));}}
  x.fillStyle=BALDOSA_LINEA.color;let hay=0;
