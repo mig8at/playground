@@ -198,6 +198,8 @@ export interface DictatedCase {
     months?: number;
     /** Tarjetas de crédito activas en el reporte de Experian. */
     creditCards?: number;
+    /** El ingreso que estima Quanto, en pesos; sin decirlo, `income`. */
+    quantoIncome?: number;
 }
 
 /**
@@ -239,6 +241,7 @@ export async function dictateCase(doc: string, c: DictatedCase): Promise<{ emplo
             months: c.months ?? d.months, score: c.score, consulted: c.consulted ?? d.consulted,
             creditCards: c.creditCards ?? d.creditCards, delinquencies: c.delinquencies ?? d.delinquencies,
             negatives: c.negatives ?? d.negatives, maturationSince: c.maturationSince ?? d.maturationSince,
+            quantoIncome: c.quantoIncome,
         };
         const r = company ? await dictateCompanyLambda(company, doc, whole) : await dictateWholeCase(LAMBDA, doc, whole, MIMIC_SPREAD);
         return { employment: !r.lines.some((l) => l.startsWith('Ágil Data ✗')),

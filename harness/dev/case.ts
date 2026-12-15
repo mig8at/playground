@@ -591,6 +591,9 @@ type Case = {
      *  Agildata (la continuidad sale de ahí: 12, 6, 3 o 0); `maturation`, desde cuándo está en el sector,
      *  `AAAA-MM-DD`. Sólo cuentan con `--lambda`, que es cuando se dicta el buró. */
     negatives?: number; delinquencies?: number; consulted?: number; cards?: number; months?: number; maturation?: string;
+    /** El ingreso mensual que estima Quanto (Experian, producto 62), en pesos; sin decirlo, el mismo `income`. Sólo lo
+     *  usa el backend cuando Ágil Data y Mareigua no traen ingreso (`@agildata=fail,mareigua=fail,quanto=1800000`). */
+    quanto?: number;
     // qué debe contestar cada integración PARA ESTE CASO: `pullman@meddipay=rechaza`
     escenarios?: Record<string, string>;
 };
@@ -601,7 +604,7 @@ type Case = {
  * comparar: dos corridas idénticas sólo prueban que el sistema es determinista (útil una vez), y
  * dos que difieren en UN dato muestran qué mueve ese dato. Medido: con `score=300,income=900000`
  * CrediPullman desaparece del listado y con el default no — el cupo rt=2 filtra de verdad. */
-const BUREAU_KNOBS = ['negatives', 'delinquencies', 'consulted', 'cards', 'months'] as const;
+const BUREAU_KNOBS = ['negatives', 'delinquencies', 'consulted', 'cards', 'months', 'quanto'] as const;
 type BureauKnob = typeof BUREAU_KNOBS[number];
 /** Un dato de buró es un entero ≥ 0: un valor mal escrito no puede convertirse en 0 sin avisar. */
 function bureauNumber(k: string, v: unknown): number {
@@ -685,7 +688,7 @@ const SUITE_KEYS = {
     top: ['nombre', 'recorrido', 'requiere', 'porDefecto', 'casos', 'nota', 'ambientes', 'preparar'],
     caso: ['comercio', 'lender', 'nombre', 'nota', 'espera', 'ocupacion', 'cuotas', 'webhook', 'name', 'surname', 'agilname',
            'doc', 'agildata', 'mareigua', 'tusdatos', 'pasos', 'escenarios', 'amount', 'income', 'score',
-           'negatives', 'delinquencies', 'consulted', 'cards', 'months', 'maturation'],
+           'negatives', 'delinquencies', 'consulted', 'cards', 'months', 'maturation', 'quanto'],
     paso: ['nombre', 'lender', 'amount', 'espera', 'cerrar'],
     espera: ['enListado', 'cierra', 'estado', 'entidades', 'noEntidades', 'radicacion', 'pais', 'conConsulta',
              'sinConsulta', 'categoria', 'cupo', 'estadoAnteriores', 'consulta', 'plazo', 'imei',
@@ -1089,7 +1092,7 @@ async function dictateAll(cases: Case[]): Promise<string[]> {
         const done = await dictateCase(doc, {
             income: c.income!, occupation: c.ocupacion, name: c.agilname, score: c.score!,
             negatives: c.negatives, delinquencies: c.delinquencies ?? c.negatives, consulted: c.consulted,
-            creditCards: c.cards, months: c.months, maturationSince: c.maturation,
+            creditCards: c.cards, months: c.months, maturationSince: c.maturation, quantoIncome: c.quanto,
         }).catch(() => ({ employment: false, bureau: false }));
         if (done.employment) dictatedOnes.add(doc); else failures.push(doc);
         if (!done.bureau) failures.push(`${doc}:experian_profile`);
