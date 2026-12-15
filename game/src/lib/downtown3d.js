@@ -13,7 +13,7 @@ import * as THREE from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {FACADE_PIECES} from '../engine/fachada.js';
-import {TEXTURAS3D,TEXTURA_FIJA,texturaPared,texturaDe,uvDelMundo} from './texturas3d.js';
+import {TEXTURAS3D,TEXTURA_FIJA,texturaPared,texturaDe,uvDelMundo,PANETE,conPanete} from './texturas3d.js';
 import {ACABADO,ES_DE_FACHADA,piezaLowPoly,medidasDePartes,PARED,PUERTA_DOBLE,puertaDobleLowPoly,MARQUESINA,marquesinaLowPoly,VENTANAL,ventanalLowPoly,ESCALINATA,escalinataLowPoly,ARQUETIPOS,PIEZA_ARQUETIPO} from './fachada3d.js';
 import {VIDRIO_VENTANAL} from '../engine/fachada.js';
 import {PUERTA} from '../engine/medidas.js';
@@ -325,12 +325,14 @@ export function buildDowntown(kit,items,leaves=[],{cascarones=[],capas=false}={}
  const tex=textures(),mats=new Map(),buckets=new Map(),group=new THREE.Group(),own=[],litMats=[],bounce=[];
  const material=(name,color,tint,lit,pared=false,textura=null)=>{
   // (pared: la capa de afuera de un muro; con TEXTURAS3D lleva la textura que le toca a su material y su color)
-  const tx=TEXTURAS3D.on&&LOWPOLY.on?(pared?(textura||texturaDe(name,tint)):TEXTURA_FIJA[name]||null):null;// (textura: la que trae el edificio del plano)
+  // (EL PAÑETE —texturas3d.js PANETE—: las paredes de afuera y el zócalo, que es del color de la pared)
+  const tx=PANETE.on&&LOWPOLY.on&&(pared||name==='MI_Zocalo')?'panete':TEXTURAS3D.on&&LOWPOLY.on?(pared?(textura||texturaDe(name,tint)):TEXTURA_FIJA[name]||null):null;// (textura: la que trae el edificio del plano)
   const key=name+'|'+(tint||'')+'|'+(name==='MI_Glass'?lit>=0:'')+(tx?'|T:'+tx:'');if(mats.has(key))return key;
   let m;
   if(name==='MI_Glass'){m=new THREE.MeshStandardMaterial({color:'#9fb4c2',transparent:true,opacity:.22,roughness:.05,metalness:.1,depthWrite:false,emissive:new THREE.Color(0)});if(lit>=0)litMats.push(m);}
   else if(LOWPOLY.on){const o=(MATS[name]||[])[1]||{};m=new THREE.MeshStandardMaterial({color:tint||LOWPOLY.BASE[name]||'#c9c4bb',roughness:o.roughness??.9,metalness:o.metalness??0,flatShading:true,side:THREE.DoubleSide,vertexColors:SOMBRA_VERTICE.on});
-   if(tx){const t=texturaPared(tx);m.map=t;m.bumpMap=t;m.bumpScale=1.2;m.userData.uvMundo=true;}
+   if(tx==='panete'){conPanete(m,TEXTURAS3D.LADO);m.userData.uvMundo=true;}
+   else if(tx){const t=texturaPared(tx);m.map=t;m.bumpMap=t;m.bumpScale=1.2;m.userData.uvMundo=true;}
    // (adentro, sin lámparas: un rebote parejo del mismo tono, en vez del de la textura)
    if(/^MI_Interior/.test(name)){m.emissive=new THREE.Color(o.plain?BOUNCE_PLAIN:BOUNCE_DAY);m.userData.day=o.plain?BOUNCE_PLAIN:BOUNCE_DAY;bounce.push(m);}}
   else{const [base,o={}]=MATS[name]||['T_Concrete'];m=new THREE.MeshStandardMaterial({map:o.plain?null:tint&&(base==='T_RedBrick'||base==='T_MetalConcrete'||base==='T_Trim')?tex.gray(base+'_BaseColor'):tex(base+'_BaseColor'),normalMap:tex((o.normal||base)+'_Normal',false),color:color.clone(),

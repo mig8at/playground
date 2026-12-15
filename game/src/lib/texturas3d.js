@@ -40,6 +40,19 @@ const DIBUJOS={
 export const NOMBRES_TEXTURA=Object.keys(DIBUJOS);
 
 const hechas=new Map();
+// EL PAÑETE (2026-12-15, Miguel: «una textura estilo corrugosa, como cuando alguien pañeta, que queda grumosa… una sola textura para todo,
+// todo, todo»): Painted Plaster 017 de ambientCG (CC0, ambientcg.com/a/PaintedPlaster017), a 512 px —public/texturas—: panete.jpg es su
+// color en gris casi blanco (se multiplica por el color de la pared: no lo cambia) y panete-relieve.jpg su relieve (normal GL), que el sol
+// marca. Va en las paredes de afuera de todos los edificios —downtown3d.js— y de todas las casas —vivienda3d.js—, sin TEXTURAS3D (que
+// devolvería las tablas y las tejas dibujadas). lado: cuántos metros de pared cubre una vez; relieve: cuánto se hunde.
+export const PANETE={on:true,lado:1.6,relieve:.8,color:'/texturas/panete.jpg',normal:'/texturas/panete-relieve.jpg'};
+const panetes=new Map();let cargador=null;
+// (las dos texturas, repetidas `repetir` veces por unidad de las coordenadas de la malla; una por repetición, compartidas)
+export function texturaPanete(repetir=1){if(panetes.has(repetir))return panetes.get(repetir);cargador||=new THREE.TextureLoader();
+ const una=(url,srgb)=>{const t=cargador.load(url);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(repetir,repetir);if(srgb)t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=8;return t;};
+ const T={map:una(PANETE.color,true),normalMap:una(PANETE.normal,false),normalScale:new THREE.Vector2(PANETE.relieve,PANETE.relieve)};panetes.set(repetir,T);return T;}
+// (le pone el pañete a un material: las coordenadas de su malla van por `metros` metros cada unidad)
+export function conPanete(m,metros){const T=texturaPanete(metros/PANETE.lado);m.map=T.map;m.normalMap=T.normalMap;m.normalScale=T.normalScale;m.userData.panete=true;return m;}
 export function texturaPared(nombre){if(hechas.has(nombre))return hechas.get(nombre);const P=TEXTURAS3D.PX,c=document.createElement('canvas');c.width=c.height=P;const g=c.getContext('2d');(DIBUJOS[nombre]||DIBUJOS.estuco)(g,P,rnd(NOMBRES_TEXTURA.indexOf(nombre)*7919+13));
  const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=8;t.generateMipmaps=true;t.minFilter=THREE.LinearMipmapLinearFilter;hechas.set(nombre,t);return t;}
 
