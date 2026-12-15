@@ -67,7 +67,7 @@ ramas: [pre-approvals-service:lender-mock-routing]
   mimic: las dos preaprueban, también desde el listado del wizard. Welli Risk (166) no pasa por el servicio de
   preaprobados (no tiene adaptador).
 - [ ] Publicar los escenarios de rechazo de mimic (`"scenario":"rejected"` por cédula, uno por entidad de preaprobación)
-  y ver un rechazo en el listado del wizard local. Ya están en la rama `feat/lender-rejection-scenarios` de mimic-service
+  y ver un rechazo en el listado del wizard local. Ya están en [mimic-service#2](https://github.com/Creditop-SAS/mimic-service/pull/2)
   y el servicio local los lee como rechazo en las ocho entidades probadas. Termina con el PR mergeado y desplegado, y una
   entidad dictada que el listado muestra rechazada. Depende de: Miguel — revisar y mergear el PR.
 - [x] (2026-12-15) Averiguar por qué Credifamilia llega sin cédula y falla al elegirla. Lo primero es una deriva local:
