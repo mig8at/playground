@@ -27,8 +27,12 @@ lugar (`--radio=10`, el peor caso):
 - **Directo al servidor** (por un túnel SSH a su 8080): la presencia llega en 67 ms p95 con 100 jugadores y en 89 ms con 1000 (la
   ida a Miami es de ~37 ms); 63–75 kbit/s por jugador; la CPU, 18 % de un núcleo con 500 y 25 % con 1000; la memoria, ~1 GB.
 - **No pasaba de ~1000 jugadores** con la CPU sobrada: Docker deja al contenedor 1024 archivos abiertos y cada conexión es uno.
-  `docker-compose.yml` sube el tope a 65 536 (`ulimits`); falta volver a medir con eso por encima de 1000 —por SSH no se puede: el
-  proceso de `sshd` tiene el mismo tope—.
+  `docker-compose.yml` sube el tope a 65 536 (`ulimits`).
+- **Con el tope subido, por seis túneles SSH** (`--contra=a,b,…`; cada `sshd` deja ~1000): 1000 jugadores aguantan (99 ms p95, 27 %
+  de un núcleo, 9,4 MB/s); desde 2000 la salida se queda en ~17 MB/s y la presencia se atrasa (200 ms p95 con 2000, 356 con 3000).
+  No es el juego: con 2000, los dos núcleos al 100 % —el juego 44 %, los seis `sshd` cifrando ~70 % y el proxy de Docker 25 %—, y la
+  red da más (Vultr → aquí, 45 MB/s por seis conexiones). Lo que de verdad aguanta esta máquina se mide por el túnel con dominio:
+  `cloudflared` también cifra y gasta CPU, pero no seis veces.
 - La demora se mide con la hora del servidor: contra otra máquina se corrige el desfase de los relojes (`medir-carga.mjs`).
 
 ## Lo de producción, por variables de entorno

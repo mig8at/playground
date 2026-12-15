@@ -113,7 +113,10 @@ if(!isMainThread){
  // (--contra=<https://…>: un servidor que ya corre —el de producción, ANTES de abrirlo, o uno de prueba—. Los simulados toman viviendas y
  // escriben en su base: se pide --borrable —que sus datos se pueden tirar—. La CPU y la memoria, de su /api/salud)
  const CONTRA=op('contra',null);const RELOJ={desfase:0,ida:0};if(CONTRA&&!A.includes('--borrable')){console.error('--contra escribe en la base de ese servidor (viviendas, conexiones): agrega --borrable si sus datos se pueden tirar.');process.exit(2);}
- const DATOS=CONTRA?null:mkdtempSync(join(tmpdir(),'mycity-carga-')),PUERTO=CONTRA||await libre();
+ // (--contra=a,b,c: el mismo servidor por varias puertas —túneles SSH a su puerto, cada uno con su tope de archivos abiertos—; los hilos se
+// reparten entre ellas y la salud se pregunta a la primera)
+const DESTINOS=CONTRA?CONTRA.split(','):null;
+const DATOS=CONTRA?null:mkdtempSync(join(tmpdir(),'mycity-carga-')),PUERTO=DESTINOS?DESTINOS[0]:await libre();
  const PERFIL=op('perfil',null);/* (--perfil=<carpeta>: el perfil de CPU del servidor, node --cpu-prof) */
  const srv=CONTRA?null:spawn(process.execPath,[...(PERFIL?['--cpu-prof',`--cpu-prof-dir=${PERFIL}`]:[]),join(RAIZ,'servidor/produccion.mjs'),`--puerto=${PUERTO}`,'--host=127.0.0.1'],{cwd:RAIZ,env:{...process.env,MYCITY_DATOS:DATOS,MYCITY_CONEXIONES_POR_IP:'0',MYCITY_PRECALENTAR:'no'}/* (todos los simulados salen de esta máquina: sin tope por dirección; las ciudades las arma la prueba) */,stdio:['ignore','pipe','pipe']});
  let errSrv='';srv?.stderr.on('data',d=>{errSrv+=d;});
@@ -143,7 +146,7 @@ if(!isMainThread){
   const salida=[];
   for(const N of ESCALONES){
    const h=Math.min(HILOS,N),reparto=Array.from({length:h},(_,k)=>Math.floor(N/h)+(k<N%h?1:0));
-   const ws=reparto.map((n,k)=>new Worker(fileURLToPath(import.meta.url),{workerData:{puerto:PUERTO,jugadores:n,ciudades:CIUDADES,nuevos:NUEVOS,rampa:RAMPA(N),segundos:SEG,versiones,hilo:k,via:VIA,quietos:QUIETOS,radio:RADIO,reloj:RELOJ.desfase}}));
+   const ws=reparto.map((n,k)=>new Worker(fileURLToPath(import.meta.url),{workerData:{puerto:DESTINOS?DESTINOS[k%DESTINOS.length]:PUERTO,jugadores:n,ciudades:CIUDADES,nuevos:NUEVOS,rampa:RAMPA(N),segundos:SEG,versiones,hilo:k,via:VIA,quietos:QUIETOS,radio:RADIO,reloj:RELOJ.desfase}}));
    await Promise.all(ws.map(w=>new Promise(r=>w.once('message',r))));
    // (que entren todos —la rampa— y un respiro; luego, a medir)
    await new Promise(r=>setTimeout(r,(RAMPA(N)+2)*1000));
