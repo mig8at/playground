@@ -152,7 +152,9 @@ export function createRecuadro(paredes,{abierta=null}={}){const M=indiceParedes(
  const senalar=(w,p=null)=>{mostrar(w?zonaDe(w):null);return marcar(p);};
  // LOS MURALES: setMurales(lista) —lib/grafitis3d.js murales: {M (la pared), L (su grilla), tex, mesh}—; acercar(x, y, z): los
  // MURALES.cerca más cerca de ese punto (la cámara), a MURALES.lejos m o menos, se proyectan y su lámina se esconde; los demás, lámina.
- let murales=[],propios=[],proyectados=new Set(),solo=null,vistosPropios=0;/* (solo: el lote del estudio —DemoView abrirEstudio—: sólo sus murales se ven) */
+ let murales=[],propios=[],proyectados=new Set(),solo=null,vistosPropios=0;
+ // (el plano de una pared: su edificio o casa, hacia dónde mira y a qué distancia del origen —al cm—; las acostadas, por su altura)
+ const planoDe=M=>M._plano??=[M.lote??'c'+M.casa,M.plano||'v',M.n[0],M.n[1],Math.round((M.plano==='h'?M.y0:M.c.x*M.n[0]+M.c.z*M.n[1])*100)].join('|');/* (solo: el lote del estudio —DemoView abrirEstudio—: sólo sus murales se ven) */
  const delSolo=m=>solo==null||m.M.lote===solo;
  const setMurales=l=>{for(const m of murales)if(m.mesh)m.mesh.visible=true;murales=l||[];proyectados=new Set();U.uMurN.value=0;};
  // (los borradores propios —setPropios—: se proyectan antes que nada y tapan lo publicado de esas paredes, que no se dibuja)
@@ -160,14 +162,20 @@ export function createRecuadro(paredes,{abierta=null}={}){const M=indiceParedes(
  // (las paredes de la obra abierta —views/demo/obra.js—: ni lo publicado ni el borrador proyectado de ésas se dibuja; las pinta la obra)
  let ocultas=null;const setOcultas=s=>{ocultas=s&&s.size?s:null;for(const m of [...murales,...propios])if(m.mesh&&ocultas?.has(m.numero))m.mesh.visible=false;};
  const acercar=(x,y,z)=>{const tapadas=new Set([...propios.map(m=>m.numero),...(ocultas||[])]),pubs=murales.filter(m=>!tapadas.has(m.numero)&&delSolo(m));
-  const medio=M=>M.plano?M.y0:M.y0+M.alto/2,dist=m=>Math.hypot(m.M.c.x-x,medio(m.M)-y,m.M.c.z-z);const mios=propios.filter(m=>dist(m)<=MURALES.lejos&&delSolo(m)&&!ocultas?.has(m.numero)).sort((a,b)=>dist(a)-dist(b)).slice(0,MURALES.cerca);
-  const cerca=[...pubs.map(m=>({m,d:dist(m)})).filter(o=>o.d<=MURALES.lejos).sort((a,b)=>a.d-b.d).slice(0,MURALES.cerca-mios.length).map(o=>o.m),...mios];/* (los propios, al final: el último que cae en un punto es el que se ve) */
+  const medio=M=>M.plano?M.y0:M.y0+M.alto/2,dist=m=>Math.hypot(m.M.c.x-x,medio(m.M)-y,m.M.c.z-z);
+  // (DE A PLANOS ENTEROS —2026-12-15, Miguel: «se me generan unas líneas de separación súper raras»—: la lámina flota apenas delante de la
+  //  pared y lo proyectado va sobre ella; con dos paredes vecinas, una de cada forma, de lado se veía la pared entre las dos —una línea en
+  //  cada corte por piso o por tramo—. Por eso las paredes de un mismo plano —planoDe— se proyectan todas o ninguna: si no caben en los
+  //  MURALES.cerca lugares, ese plano va entero en sus láminas, que quedan pegadas —0 cm entre vecinas—. Los propios eligen primero)
+  const grupos=new Map();for(const [m,mio] of [...propios.filter(m=>delSolo(m)&&!ocultas?.has(m.numero)).map(m=>[m,true]),...pubs.map(m=>[m,false])]){const k=planoDe(m.M);let G=grupos.get(k);if(!G)grupos.set(k,G={ms:[],d:Infinity,mio:false});G.ms.push(m);G.d=Math.min(G.d,dist(m));G.mio||=mio;}
+  const sel=[];let libres=MURALES.cerca;for(const G of [...grupos.values()].filter(G=>G.d<=MURALES.lejos).sort((a,b)=>(b.mio-a.mio)||a.d-b.d)){if(G.ms.length>libres)continue;sel.push(...G.ms);libres-=G.ms.length;if(!libres)break;}
+  const pset=new Set(propios),cerca=[...sel.filter(m=>!pset.has(m)),...sel.filter(m=>pset.has(m))];/* (los propios, al final: el último que cae en un punto es el que se ve) */
   const nuevos=new Set(cerca);let i=0;for(const m of cerca){const w=m.M,L=m.L,F=marcoDe(w);
    U.uMurO.value[i].set(F.O[0]+F.T[0]*L.du+F.U[0]*L.dy,F.O[1]+F.T[1]*L.du+F.U[1]*L.dy,F.O[2]+F.T[2]*L.du+F.U[2]*L.dy);U.uMurT.value[i].set(...F.T);U.uMurNr.value[i].set(...F.N);U.uMurUp.value[i].set(...F.U);U.uMurTam.value[i].set(L.cols*L.px,L.rows*L.px,0,w.clase==='interior'?w.sale:0);U['uMurTex'+i].value=m.tex;i++;}
   for(;i<MURALES.cerca;i++)U['uMurTex'+i].value=VACIA;U.uMurN.value=cerca.length;
   for(const m of murales)if(m.mesh)m.mesh.visible=delSolo(m)&&!nuevos.has(m)&&!tapadas.has(m.numero);
   for(const m of propios)if(m.mesh)m.mesh.visible=delSolo(m)&&!nuevos.has(m)&&!ocultas?.has(m.numero);/* (el borrador que no cabe en el proyector, en su lámina —2026-12-15—) */proyectados=nuevos;vistosPropios=propios.filter(m=>nuevos.has(m)||m.mesh?.visible).length;return cerca.length;};
- return {group,update,senalar,marcar,mostrar,zonaDe,vestir,setMurales,setPropios,setOcultas,acercar,setSolo:l=>{solo=l;},get zona(){return zona;},get proyectados(){return proyectados.size;},get propios(){return propios.length;},get vistosPropios(){return vistosPropios;},ocultar:()=>mostrar(null),get actual(){return actual;},uniforms:U,dispose(){U.uLienzoOn.value=0;}};}
+ return {group,update,senalar,marcar,mostrar,zonaDe,vestir,setMurales,setPropios,setOcultas,acercar,setSolo:l=>{solo=l;},get zona(){return zona;},get proyectados(){return proyectados.size;},get propios(){return propios.length;},get vistosPropios(){return vistosPropios;},get planosMezclados(){/* (planos con una pared proyectada y otra en su lámina: la línea entre las dos —para las pruebas—) */const P=new Map();for(const m of [...murales,...propios]){const k=planoDe(m.M),e=P.get(k)||{p:0,l:0};if(proyectados.has(m))e.p++;else if(m.mesh?.visible)e.l++;P.set(k,e);}let n=0;for(const e of P.values())if(e.p&&e.l)n++;return n;},ocultar:()=>mostrar(null),get actual(){return actual;},uniforms:U,dispose(){U.uLienzoOn.value=0;}};}
 
 // El letrero de una pared: qué es, cuánto mide y su grilla.
 export function textoPared(w,P=null,fija=false){if(!w)return null;const V=lienzoVisible(w),m=v=>v.toFixed(1).replace('.',',');
