@@ -185,7 +185,7 @@ export function buildTown(bp,ctx){SIN_DECO=!!bp.entrega;
   // vidrieras y de los portales de la planta baja era de MI_Trim_MetalConcrete, que en ladrillo y piedra se teñía como carpintería —madera
   // oscura—: el paño entre la puerta y la vidriera no se leía como pared. Con el esquema del 2D va del color de la pared)
   const tzP=tz[0]?[tz[0][0],[...new Set([...tz[0][1],MURO])]]:tz[0],tzJ=tzC;/* (MURO: el material propio de ese muro —fachada3d.js—; las hojas de las puertas y las barandas siguen con la carpintería) */
-  const tint={zones:[tzP||Z0,tz[1]||Z0,tzJ||Z0,[hallC,['MI_InteriorWall']],[C2?.marco||tz[1]?.[0]||null,['MI_Marco']],[C2?.zocalo||null,['MI_Zocalo']],[C2?.techo||null,['MI_Roof_Slate']]]};
+  const tint={zones:[tzP||Z0,tz[1]||Z0,tzJ||Z0,[hallC,['MI_InteriorWall']],[C2?.marco||tz[1]?.[0]||null,['MI_Marco']],[C2?.zocalo||null,['MI_Zocalo']],[C2?.escalon||null,['MI_Escalon']],[C2?.techo||null,['MI_Roof_Slate']]]};
   // (la culata —el muro ciego sobre el vecino más bajo—: del color de C2.culata, ladrillo a la vista; FACHADAS.md mejora 2)
   // (la textura del muro: la que dice el plano para esta familia y este color —engine/fachada-medida.js—; la culata, ladrillo)
   tint.textura=texturaDeMuro(fs.spec?.familia,C2?.fachada||fs.paint);

@@ -303,4 +303,4 @@ export function createHouses(items,{kit=null,shadows=true}={}){
 }
 // Los colores de marcos y puertas de una casa (del plano).
 function houseColorTrim(h){return houseColor('marco',h.plan.spec.marco);}
-function houseColorDoor(h){return houseColor('puerta',h.plan.spec.puertaColor);}
+function houseColorDoor(h){return h.colores?.puerta||houseColor('puerta',h.plan.spec.puertaColor);}/* (2026-12-15: la puerta del esquema de la casa —color.js—) */

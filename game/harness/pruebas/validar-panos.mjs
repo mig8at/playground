@@ -13,6 +13,7 @@
 import {generateBlueprint} from '../../src/engine/blueprint.js';
 import {fachadaMedida,tramosDe} from '../../src/engine/fachada-medida.js';
 import {PANO,PALETA} from '../../src/engine/medidas.js';
+import {deltaE,sombra} from '../../src/engine/color.js';
 import {TEXTURAS2D} from '../../src/lib/texturas2d.js';
 export const PANO_MIN=.85,COLUMNAS_MIN=.9;
 const N=+(process.argv[2]||2),S0=+(process.argv[3]||1);
@@ -23,7 +24,10 @@ let pares=0,minG=9,pan=[],ancho=0,ancho2=0,vent=0,enColumna=0,deColumna=0,edif=0
 for(let s=S0;s<S0+N;s++){const bp=generateBlueprint({seed:s,team:3});
  for(const D of [...bp.lots.filter(L=>L.colores),...(bp.isla?.casas||[]).filter(h=>h.colores)]){const C=D.colores;D.parts||D.levels?edif++:casas++;
   for(const k of ['zocalo','culata','detalle'])if(C[k]&&C[k]!==C.fachada)falla('una parte del muro no es del color de la pared',{ciudad:s,id:D.id,parte:k,color:C[k],pared:C.fachada});
-  for(const k of ['marco','puerta','techo'])if(C[k]!==PALETA.fijo[k])falla('lo que no se pinta no lleva el color de toda la ciudad',{ciudad:s,id:D.id,parte:k,color:C[k]});
+  for(const k of ['marco','techo'])if(C[k]!==PALETA.fijo[k])falla('lo que no se pinta no lleva el color de toda la ciudad',{ciudad:s,id:D.id,parte:k,color:C[k]});
+  // (LA CIUDAD A COLOR —2026-12-15—: la puerta, una de PALETA.puertas que se aleje de la pared; los escalones, la pared más oscura)
+  {const P=(PALETA.puertas||[]).filter(c=>deltaE(c,C.fachada)>=PALETA.reglas.puerta);if(P.length?!P.includes(C.puerta):C.puerta!==PALETA.fijo.puerta)falla('la puerta no es de las puertas de la ciudad o no se aleja de su pared',{ciudad:s,id:D.id,puerta:C.puerta,pared:C.fachada});
+   if(C.escalon!==sombra(C.fachada,PALETA.escalon))falla('los escalones no son la pared más oscura',{ciudad:s,id:D.id,escalon:C.escalon,pared:C.fachada});}
   if(!Object.values(PALETA.pared).some(([,c])=>c===C.fachada))falla('una pared fuera de la paleta',{ciudad:s,id:D.id,color:C.fachada});}
  for(const L of bp.lots){if(!L.levels?.length)continue;
   for(const t of tramosDe(L)){const F=fachadaMedida(L,t.codigo),altos=F.pisos.slice(1).filter(p=>p.vanos.length),cols=new Map();
@@ -36,6 +40,6 @@ pan.sort((a,b)=>a-b);const med=pan[Math.floor(pan.length/2)]||0,parte=ancho?anch
 if(PANO.on&&med<PANO.ciego-1e-6)falla('el paño típico entre ventanas es más angosto que PANO.ciego',{mediana:+med.toFixed(2),pide:PANO.ciego});
 if(PANO.on&&parte<PANO_MIN)falla('poco muro en paños de 2 m o más',{parte:+parte.toFixed(2),pide:PANO_MIN});
 if(col<COLUMNAS_MIN)falla('las ventanas no caen en columna de un piso a otro',{parte:+col.toFixed(2),pide:COLUMNAS_MIN});
-console.log(`paños · ${N} ciudades · ${edif} edificios y ${casas} casas, todos con la pared de un solo color (${Object.keys(PALETA.pared).length} paredes; marcos ${PALETA.fijo.marco}, puertas ${PALETA.fijo.puerta}, techos ${PALETA.fijo.techo}) · ${pares} pares de vanos vecinos, todos con muro entre ellos (el más angosto ${minG.toFixed(2)} m; mínimo ${PANO.minimo}) · pisos altos: ${vent} ventanas, paño entre ventanas: mediana ${med.toFixed(2)} m · ${Math.round(parte*100)} % del muro en paños de 2 m o más · ${Math.round(col*100)} % de las ventanas en columna · sin texturas`);
+console.log(`paños · ${N} ciudades · ${edif} edificios y ${casas} casas, todos con la pared de un solo color (${Object.keys(PALETA.pared).length} paredes; marcos ${PALETA.fijo.marco}, puertas de ${PALETA.puertas.length} colores lejos de su pared, escalones más oscuros, techos ${PALETA.fijo.techo}) · ${pares} pares de vanos vecinos, todos con muro entre ellos (el más angosto ${minG.toFixed(2)} m; mínimo ${PANO.minimo}) · pisos altos: ${vent} ventanas, paño entre ventanas: mediana ${med.toFixed(2)} m · ${Math.round(parte*100)} % del muro en paños de 2 m o más · ${Math.round(col*100)} % de las ventanas en columna · sin texturas`);
 console.log(`fallas: ${[...fallas.values()].reduce((a,f)=>a+f.n,0)}`);for(const [k,f] of fallas)console.log(`  ${f.n}\t${k}\n${f.ej.map(e=>'        '+JSON.stringify(e)).join('\n')}`);
 process.exit(fallas.size?1:0);

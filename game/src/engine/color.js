@@ -31,27 +31,29 @@ export const sombra=(h,k)=>'#'+hex(h).map(c=>Math.round(Math.max(0,Math.min(1,c*
 // los que caben en su barrio (PALETA.fachadasDe) y uno de los tonos de su pared. Entre vecinos, el que más se aleja: la
 // pared y la puerta (distancia: ΔE de las paredes + la mitad del de las puertas) a lo menos reglas.fachadas; si ninguno
 // alcanza, el que más se aleja. Las piezas no se mezclan entre esquemas: así combinan.
-const coloresDe=(id,pared)=>{const E=PALETA.fachadas[id];return {fachada:pared,moldura:E.detalle,detalle:E.detalle,marco:E.marco,acento:E.puerta,puerta:E.puerta,zocalo:E.zocalo,techo:E.techo,culata:E.culata,esquema:id};};
+// (2026-12-15, LA CIUDAD A COLOR: la puerta de cada edificio, de PALETA.puertas —una que se aleje de la pared—, y sus escalones, la pared
+// más oscura —PALETA.escalon—)
+const coloresDe=(id,pared,puerta)=>{const E=PALETA.fachadas[id];puerta||=E.puerta;return {fachada:pared,moldura:E.detalle,detalle:E.detalle,marco:E.marco,acento:puerta,puerta,zocalo:E.zocalo,escalon:sombra(pared,PALETA.escalon??.72),techo:E.techo,culata:E.culata,esquema:id};};
+const puertasPara=(pared,r)=>{const P=(PALETA.puertas||[]).filter(c=>deltaE(c,pared)>=(PALETA.reglas.puerta??30));return P.length?[...P].sort(()=>r()-.5):[null];};
 export const distanciaFachadas=(a,b)=>deltaE(a.fachada,b.fachada)+.5*deltaE(a.acento,b.acento);
-export function elegirEsquema(ids,vecinos,min,r){const ops=[...ids].sort(()=>r()-.5).flatMap(id=>[...PALETA.fachadas[id].pared].sort(()=>r()-.5).map(p=>coloresDe(id,p)));
+export function elegirEsquema(ids,vecinos,min,r){const ops=[...ids].sort(()=>r()-.5).flatMap(id=>[...PALETA.fachadas[id].pared].sort(()=>r()-.5).flatMap(p=>puertasPara(p,r).map(q=>coloresDe(id,p,q))));
  let mejor=null,md=-1;for(const c of ops){const d=vecinos.length?Math.min(...vecinos.map(v=>distanciaFachadas(c,v))):1e9;if(d>=min)return c;if(d>md){md=d;mejor=c;}}return mejor;}
 export const colorCuarto=(dueno,nivel,q)=>dueno?.colores?.cuartos?.[nivel+':'+q.id]??null;
 // pinta un piso: cs = [{id, tipo, rect}], fijos = vecinos ya pintados (los pasillos); devuelve {id: color}
 function pintarPiso(cs,fijos,r){const R=PALETA.reglas,out={};for(const c of cs){const vec=[...fijos,...cs].filter(o=>o!==c&&o.color&&tocan(o.rect,c.rect)).map(o=>o.color);c.color=elegir(PALETA.cuarto[familiaDe(c.tipo)],vec,R.vecinos,r);out[c.id]=c.color;}return out;}
 
-export function pintar(bp){const r=rng((bp.seed*7919+(bp.team||0)*104729)>>>0),R=PALETA.reglas;
- // (el esquema, con su propio azar: los cuartos quedan como estaban)
- const rf=rng((bp.seed*1543+(bp.team||0)*911+3)>>>0);// (rf: el azar de afuera; r queda para los cuartos)
+// LAS FACHADAS, APARTE (2026-12-15, LA CIUDAD A COLOR: la ciudad publicada —servidor/ciudades.mjs— viene congelada con los colores del día en
+// que se publicó; el color no es de nadie —no mueve una propiedad ni una pared pintada—, así que al cargarla se vuelve a elegir con la
+// paleta de hoy —lib/mapasGuardados.js planoDe—). Sólo lo de afuera: el esquema de cada lote y cada casa; los cuartos y los pasillos quedan.
+// Con su propio azar (rf), el mismo que usa pintar: da lo mismo llamarla sola que dentro de pintar.
+const lotesDe=bp=>[...bp.lots,...(bp.isla?.lots||[]).filter(L=>L.parts)];
+export function colorearFachadas(bp){const R=PALETA.reglas,rf=rng((bp.seed*1543+(bp.team||0)*911+3)>>>0);
  // las fachadas: lotes vecinos (sus rectángulos de casillas se tocan o están a una casilla) distintos
- const lotes=[...bp.lots,...(bp.isla?.lots||[]).filter(L=>L.parts)],caja=L=>{const p=L.parts;return {x0:Math.min(...p.map(q=>q.x)),x1:Math.max(...p.map(q=>q.x+q.w)),z0:Math.min(...p.map(q=>q.y)),z1:Math.max(...p.map(q=>q.y+q.h))};};
+ const lotes=lotesDe(bp),caja=L=>{const p=L.parts;return {x0:Math.min(...p.map(q=>q.x)),x1:Math.max(...p.map(q=>q.x+q.w)),z0:Math.min(...p.map(q=>q.y)),z1:Math.max(...p.map(q=>q.y+q.h))};};
  const cajas=lotes.map(caja),cerca=(a,b)=>Math.max(a.x0-b.x1,b.x0-a.x1,a.z0-b.z1,b.z0-a.z1)<=6.01;
  // (cada lote, un esquema de los de su barrio —los del monte, del monte—, el que más se aleja de los vecinos ya pintados)
  lotes.forEach((L,i)=>{const vec=lotes.slice(0,i).filter((o,j)=>cerca(cajas[i],cajas[j])).map(o=>o.colores);
-  L.colores={...elegirEsquema(PALETA.fachadasDe[L.barrio]||PALETA.fachadasDe.monte,vec,R.fachadas,rf),pasillo:{},cuartos:{}};
-  for(const lv of L.levels||[]){const cp=PALETA.cuarto.paso[Math.floor(r()*PALETA.cuarto.paso.length)];L.colores.pasillo[lv.level]=cp;
-   // (los pasillos cuentan como vecinos de los cuartos que dan a ellos)
-   const pas=(lv.corridor||[]).map(c=>({color:cp,rect:{x0:c.x,x1:c.x+c.w,z0:c.y,z1:c.y+c.h}})),cs=lv.rooms.map(q=>({id:q.id,tipo:q.type,rect:{x0:q.x,x1:q.x+q.w,z0:q.y,z1:q.y+q.h}}));
-   for(const [id,c] of Object.entries(pintarPiso(cs,pas,r)))L.colores.cuartos[lv.level+':'+id]=c;}});
+  L.colores={...elegirEsquema(PALETA.fachadasDe[L.barrio]||PALETA.fachadasDe.monte,vec,R.fachadas,rf),pasillo:L.colores?.pasillo||{},cuartos:L.colores?.cuartos||{}};});
  // las casas del monte
  const casas=(bp.isla?.casas||[]).filter(h=>h.spec);
  // (las casas, como los lotes: un esquema del monte; su moldura son sus marcos —vivienda.js: los marcos de la casa—)
@@ -61,9 +63,20 @@ export function pintar(bp){const r=rng((bp.seed*7919+(bp.team||0)*104729)>>>0),R
   for(const m of ms){if(barrioDe.has(m))continue;const cola=[m];barrioDe.set(m,n);while(cola.length){const [x,y]=xy(cola.pop());for(const o of ms)if(!barrioDe.has(o)){const [a,b]=xy(o);if(Math.abs(a-x)<=1&&Math.abs(b-y)<=1){barrioDe.set(o,n);cola.push(o);}}}n++;}}
  const paletaDe=h=>{const B=PALETA.barriosDeCasas,k=barrioDe.get(h.manzana);return k==null||!B?.length?PALETA.fachadasDe.monte:B[k%B.length];};
  casas.forEach((h,i)=>{const vec=casas.slice(0,i).filter(o=>Math.hypot(o.x-h.x,o.z-h.z)<24).map(o=>o.colores);const E=elegirEsquema(paletaDe(h),vec,R.fachadas,rf);h.barrio=barrioDe.get(h.manzana)??0;
-  h.colores={...E,moldura:E.marco,cuartos:{}};
+  h.colores={...E,moldura:E.marco,cuartos:h.colores?.cuartos||{}};});
+ return {lotes:lotes.length,casas:casas.length};}
+
+export function pintar(bp){const r=rng((bp.seed*7919+(bp.team||0)*104729)>>>0);
+ colorearFachadas(bp);const lotes=lotesDe(bp),casas=(bp.isla?.casas||[]).filter(h=>h.spec);
+ // (los cuartos, con su azar r: un color por cuarto y por pasillo)
+ for(const L of lotes){L.colores.pasillo={};L.colores.cuartos={};
+  for(const lv of L.levels||[]){const cp=PALETA.cuarto.paso[Math.floor(r()*PALETA.cuarto.paso.length)];L.colores.pasillo[lv.level]=cp;
+   // (los pasillos cuentan como vecinos de los cuartos que dan a ellos)
+   const pas=(lv.corridor||[]).map(c=>({color:cp,rect:{x0:c.x,x1:c.x+c.w,z0:c.y,z1:c.y+c.h}})),cs=lv.rooms.map(q=>({id:q.id,tipo:q.type,rect:{x0:q.x,x1:q.x+q.w,z0:q.y,z1:q.y+q.h}}));
+   for(const [id,c] of Object.entries(pintarPiso(cs,pas,r)))L.colores.cuartos[lv.level+':'+id]=c;}}
+ for(const h of casas){h.colores.cuartos={};
   for(const lv of h.spec.hogar?.levels||[]){const cs=lv.rooms.map(q=>({id:q.id,tipo:q.type,rect:{x0:q.u0,x1:q.u1,z0:q.v0,z1:q.v1}}));
-   for(const [id,c] of Object.entries(pintarPiso(cs,[],r)))h.colores.cuartos[lv.level+':'+id]=c;}});
+   for(const [id,c] of Object.entries(pintarPiso(cs,[],r)))h.colores.cuartos[lv.level+':'+id]=c;}}
  // (adentro, todo gris —medidas.js PARED_ADENTRO—: se sortea igual —el azar de lo demás no cambia— y después se pisa)
  if(PARED_ADENTRO.gris)for(const o of [...lotes,...casas]){const C=o.colores;for(const k of Object.keys(C.cuartos))C.cuartos[k]=PARED_ADENTRO.gris;for(const k of Object.keys(C.pasillo||{}))C.pasillo[k]=PARED_ADENTRO.gris;}
  return {lotes:lotes.length,casas:casas.length};}

@@ -15,6 +15,7 @@
    guarda con su versión en la clave —'<pieza>|<versión>|<semilla>|<jugadores>|<parques>'— y se borran sus otras versiones. Sin servidor, la
    ciudad entera armada acá, con la firma del motor —pieza 'entero'—.) */
 
+import {colorearFachadas} from '../engine/color.js';
 import FIRMA from 'virtual:firma-motor';
 
 const DB='fuga-mapas',TIENDA='planos';
@@ -52,7 +53,10 @@ export function planoEnWorker(a){return new Promise(res=>{let w;try{w=new Worker
 // EL PLANO: la base y cada capa —de lo guardado si ya está esa versión; si no, del servidor— armadas en uno; sin servidor, la ciudad entera
 // guardada con la firma del motor o armada en un worker. → {plano, guardado (todo de IndexedDB), origen: 'guardado'|'servidor'|'generado',
 // bajadas (las piezas que bajó), version (la de la base), publicada, dejada (la versión publicada que el servidor no usa: el modo motor)}
-export async function planoDe(a){
+// (LA CIUDAD A COLOR —2026-12-15—: lo de afuera se vuelve a colorear con la paleta de hoy —engine/color.js colorearFachadas—: la publicada
+//  trae congelados los colores del día en que se publicó)
+export async function planoDe(a){const r=await planoSinColor(a);if(r?.plano?.lots)colorearFachadas(r.plano);return r;}
+async function planoSinColor(a){
  for(let intento=0;intento<2;intento++){const I=await indiceDelServidor(a);if(!I)break;
   try{const bajadas=[];
    const traer=async(pieza,ruta,v,extra={})=>{const g=await leer(pieza,v,a);if(g)return g;const x=await piezaDelServidor(ruta,a,extra);

@@ -17,7 +17,7 @@ export const ES_DE_FACHADA=n=>(/(Window|FirstFloor|Plain|BottomTrim|TopTrim|Inse
 export {ACABADO};/* (2026-11-24: vive en engine/fachada.js —el hueco pintable de cada ventana, engine/fachada-piezas.js huecosDeModulo, mide con él—) */
 // Los materiales propios de las zonas del esquema (color.js esquemaDe, 2026-10-18): los marcos de ventanas y puertas, y el
 // zócalo de la planta baja (de .35 a .8 m: la franja de Guatapé, que se lee de lejos).
-export const MARCO='MI_Marco',ZOCALO='MI_Zocalo';
+export const MARCO='MI_Marco',ZOCALO='MI_Zocalo',ESCALON='MI_Escalon';/* (ESCALON: la escalinata, de su propio color —2026-12-15, color.js escalon—) */
 // (2026-11-28: el muro de las vidrieras y de los portales de planta baja, cuando el del paquete es de carpintería —MI_Trim_MetalConcrete—:
 // town3d lo tiñe con la pared del edificio, para que el paño entre la puerta y la vidriera se lea como pared)
 export const MURO='MI_Muro';
@@ -182,7 +182,7 @@ export function ventanalLowPoly(pared,g){return piezaLowPoly('Window_Ventanal',{
 export const ESCALINATA='LP_Escalinata';
 export function escalinataLowPoly(){
  const out=[],n=3,dy=1/n,dz=1/n,z0=SIN_TITILAR;
- for(let i=0;i<n;i++)out.push({...caja(-.84,.84,0,1-i*dy,z0+i*dz,(i+1)*dz,ZOCALO),caras:['py','pz']});
+ for(let i=0;i<n;i++)out.push({...caja(-.84,.84,0,1-i*dy,z0+i*dz,(i+1)*dz,ESCALON),caras:['py','pz']});
  for(const [a,b] of [[-1,-.84],[.84,1]])
-  out.push({...caja(a,b,0,1.35,z0,1,'MI_Trim'),arriba:{z1:.28},caras:['px','nx','py','pz']});
+  out.push({...caja(a,b,0,1.35,z0,1,ESCALON),arriba:{z1:.28},caras:['px','nx','py','pz']});
  return out;}

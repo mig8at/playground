@@ -550,10 +550,17 @@ export const PALETA={
  //    techos, gris. Así se lee de lejos qué es pared y qué no;
  //  · de un edificio a otro sólo cambia la pared, entre `pared`: tonos claros de una misma familia (cal, crema, arena, durazno…).
  // fachadasDe: qué paredes caben en cada tipo de barrio (L.barrio; las casas y los lotes del monte, «monte»).
- fijo:{marco:'#3a3d40',puerta:'#8c6342',techo:'#6b6e70'},
- pared:{cal:['Cal','#f1ece0'],blanco:['Blanco','#efede7'],crema:['Crema','#e9dcc0'],arena:['Arena','#d9c3a0'],ocre:['Ocre','#e8c98f'],amarillo:['Amarillo','#ecd38e'],
-  durazno:['Durazno','#e9b99a'],rosa:['Rosa viejo','#dfb3a8'],terracota:['Terracota','#c98a6a'],menta:['Menta','#bcd3c3'],salvia:['Salvia','#c9cfb8'],
-  cielo:['Cielo','#bccbd8'],perla:['Gris perla','#c9c6bf']},
+ // ---- LA CIUDAD A COLOR (2026-12-15, Miguel: «ahora sí dale color a la ciudad: a las paredes, a las puertas, a las escaleras… los marcos
+ // de las ventanas déjalos negros para todas») ----
+ //  · las paredes, de pinturas vivas —como las de La Candelaria—, no los claros de antes; la pared sigue siendo UNA (el lienzo);
+ //  · cada edificio, su puerta (y sus barandas) de `puertas`: una que se aleje de su pared (ΔE ≥ reglas.puerta) —color.js elegirEsquema—;
+ //  · los escalones de la entrada, la pared más oscura (`escalon`: cuánto) —fachada3d.js escalinataLowPoly, MI_Escalon—;
+ //  · los marcos, negros en toda la ciudad; los techos, grises.
+ fijo:{marco:'#1c1d1f',puerta:'#8c6342',techo:'#6b6e70'},
+ pared:{cal:['Cal','#f0dfb0'],blanco:['Azul hielo','#d7e6ea'],crema:['Mostaza clara','#f2cf7e'],arena:['Arena','#e0b77a'],ocre:['Ocre','#e7a83e'],amarillo:['Amarillo','#f4cc3f'],
+  durazno:['Durazno','#f2a072'],rosa:['Rosa','#e88a8f'],terracota:['Terracota','#cf6b45'],menta:['Menta','#7fcca5'],salvia:['Pistacho','#a9c47a'],
+  cielo:['Azul','#6fb3dc'],perla:['Lavanda','#b6acd8']},
+ puertas:['#2e5f9e','#b8342f','#2f7a4f','#e0a526','#6b3fa0','#1f8a8a','#8c5a35','#d9572b'],escalon:.72,
  fachadasDe:{historico:['cal','ocre','durazno','menta','cielo','rosa'],
   elegante:['crema','salvia','cal','perla','cielo','ocre'],
   moderno:['blanco','perla','arena','salvia','terracota','cielo'],
@@ -563,7 +570,7 @@ export const PALETA={
  barriosDeCasas:[['cal','durazno','menta','cielo','amarillo','arena'],['blanco','terracota','salvia','rosa','perla','ocre']],
  // (la diferencia mínima —ΔE de CIE76—: dos cuartos que se tocan, dos fachadas de lotes vecinos —color.js distanciaFachadas:
  // la pared y la mitad de la puerta—, dos colores de una misma familia de cuartos)
- reglas:{vecinos:12,fachadas:18,familia:15}};
+ reglas:{vecinos:12,fachadas:18,familia:15,puerta:30}};
 PALETA.fachadas=Object.fromEntries(Object.entries(PALETA.pared).map(([k,[t,c]])=>[k,{t,pared:[c],detalle:c,zocalo:c,culata:c,...PALETA.fijo}]));
 // la familia de cada tipo de cuarto (los del plano y los de las casas)
 export const FAMILIA_CUARTO={dormitorio:'dormitorio',habitacion:'dormitorio',habitacion_h:'dormitorio',celda:'deposito',
