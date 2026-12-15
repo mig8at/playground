@@ -52,7 +52,7 @@ func tally(calls []Call, keep func(Call, string) bool, rename func(string) (stri
 			if c.Time.After(row.Last) {
 				row.Last = c.Time
 				if c.Command != "" {
-					row.Example = c.Command
+					row.Example = Redact(c.Command, 160)
 				}
 			}
 		}
@@ -74,6 +74,7 @@ func tally(calls []Call, keep func(Call, string) bool, rename func(string) (stri
 // Usage es la vista de uso, en tres grupos.
 type Usage struct {
 	Make   []Count `json:"make"`
+	Bin    []Count `json:"bin"` // los CLI de `bin/` (`bin/sentinel now`); `bin/pg` va en Other, como `pg <sub>`
 	Skills []Count `json:"skills"`
 	Agents []Count `json:"agents"`
 	Other  []Count `json:"other"`
@@ -100,6 +101,7 @@ func UsageView(calls []Call, mk Makefile) Usage {
 	}
 	return Usage{
 		Make:   tally(calls, is("make "), canonical),
+		Bin:    tally(calls, is("bin/"), nil),
 		Skills: tally(calls, is("skill "), nil),
 		Agents: tally(calls, is("agent "), nil),
 		Other:  tally(calls, other, nil),
@@ -162,6 +164,9 @@ type Drift struct {
 	// UnusedTargets y UnusedSkills: documentados y sin una sola llamada en el período. Una SEÑAL, no un veredicto.
 	UnusedTargets []Unused `json:"unusedTargets"`
 	UnusedSkills  []string `json:"unusedSkills"`
+	// UsedViaBin: targets sin llamadas por make cuyo CLI de `bin/` sí se usó (`sentinel-now` ↔ `bin/sentinel now`):
+	// no están en UnusedTargets.
+	UsedViaBin []string `json:"usedViaBin"`
 }
 
 // Unused es un target sin llamadas en el período, con la fecha en que nació: uno de hace tres días no dice
@@ -174,10 +179,14 @@ type Unused struct {
 // DriftView cruza el uso con lo que hoy existe, y con CUÁNDO existió cada cosa.
 func DriftView(calls []Call, mk Makefile, hist History, skills []string) Drift {
 	var d Drift
-	usedTargets, usedSkills := map[string]bool{}, map[string]bool{}
+	usedTargets, usedSkills, usedBins := map[string]bool{}, map[string]bool{}, map[string]bool{}
 	missing := map[string][]Call{}
 	for _, c := range calls {
 		for _, k := range c.Keys {
+			usedBins[k] = true
+			if prog, _, ok := strings.Cut(k, " "); ok && (strings.HasPrefix(k, "bin/") || prog == "pg") {
+				usedBins[prog] = true // el programa pelado: un target `bin/minutes $(CMD)` vale con cualquier subcomando
+			}
 			switch {
 			case strings.HasPrefix(k, "skill "):
 				usedSkills[strings.TrimPrefix(k, "skill ")] = true
@@ -221,10 +230,16 @@ func DriftView(calls []Call, mk Makefile, hist History, skills []string) Drift {
 		return k, "hoy se llama `" + mk.Aliases[t] + "`"
 	})
 	for t := range mk.Targets {
-		if !usedTargets[t] {
-			d.UnusedTargets = append(d.UnusedTargets, Unused{Target: t, Since: hist.Added[t]})
+		if usedTargets[t] {
+			continue
 		}
+		if b := mk.BinOf[t]; b != "" && usedBins[b] {
+			d.UsedViaBin = append(d.UsedViaBin, t)
+			continue
+		}
+		d.UnusedTargets = append(d.UnusedTargets, Unused{Target: t, Since: hist.Added[t]})
 	}
+	sort.Strings(d.UsedViaBin)
 	for _, s := range skills {
 		if !usedSkills[s] {
 			d.UnusedSkills = append(d.UnusedSkills, s)

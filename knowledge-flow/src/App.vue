@@ -66,6 +66,19 @@ async function resumeRun(id) {
 // El aviso de una corrida frenada o fallada: el paso, el motivo y qué hacer, en vez del resultado pelado.
 const halt = computed(() => {
   const r = run.value
+  const isLast = runs.value[0]?.id === r?.id
+  // A medias: aplicó y selló lo decidido; lo indeciso y sus fuentes esperan una decisión (Run.pending).
+  if (r?.state === 'partial' && r.pending) {
+    const n = r.pending.sections.length
+    return {
+      stopped: true,
+      title: `Aplicó lo decidido; ${n} ${n === 1 ? 'sección quedó' : 'secciones quedaron'} sin decidir`,
+      reason: r.pending.sections.join(' · '),
+      help: `Sus ${r.pending.sources.length} fuente(s) quedan sin sellar hasta que se decidan. Decidilas con bin/knowledge decide ${r.id} '<tema>#<ancla>' … y Retomar: aplica y sella sólo eso.`,
+      canResume: isLast && !state.value?.running,
+      pending: state.value?.resumePending === r.id,
+    }
+  }
   if (!r || (r.state !== 'stopped' && r.state !== 'failed')) return null
   const st = r.steps.find((s) => s.state === 'stopped' || s.state === 'failed')
   const reason = (r.result || '').replace(/^(frenó|falló) en «[^»]*»:\s*/, '')
@@ -75,7 +88,6 @@ const halt = computed(() => {
     verify: `Corregí el texto en ${dir}/overrides.json y Retomar: vuelve a juntar y a verificar.`,
     apply: 'Otra sesión tiene cambios sin commitear en esos temas. Commitealos o descartalos y Retomar.',
   }
-  const isLast = runs.value[0]?.id === r.id
   return {
     stopped: r.state === 'stopped',
     title: `${r.state === 'stopped' ? 'Frenó' : 'Falló'} en «${st?.label || '?'}»`,
@@ -112,7 +124,7 @@ const pastByDay = computed(() => {
   }
   return groups
 })
-const STATE_TEXT = { running: 'en curso', passed: 'al día', stopped: 'frenó', failed: 'falló' }
+const STATE_TEXT = { running: 'en curso', passed: 'al día', stopped: 'frenó', failed: 'falló', partial: 'a medias' }
 const stepCount = computed(() => (run.value?.steps || []).filter((s) => s.state === 'done' || s.state === 'skipped').length)
 
 function dayLabel(iso) {
@@ -284,7 +296,7 @@ onBeforeUnmount(() => {
           <div class="group-label">{{ g.label }}</div>
           <button v-for="r in g.runs" :key="r.id" type="button" class="run-row" :class="{ on: run?.id === r.id }" @click="pick(r.id)">
             <svg v-if="r.state === 'passed'" class="st" viewBox="0 0 16 16" aria-label="al día"><circle cx="8" cy="8" r="7" fill="var(--status-ok)"/><path d="M4.5 8.2l2.2 2.2 4.8-4.8" stroke="#123" stroke-width="1.8" fill="none"/></svg>
-            <svg v-else class="st" viewBox="0 0 16 16" :aria-label="STATE_TEXT[r.state]"><circle cx="8" cy="8" r="7" :fill="r.state === 'stopped' ? 'var(--status-warn)' : 'var(--status-bad)'"/><path d="M5.5 5.5l5 5M10.5 5.5l-5 5" stroke="#123" stroke-width="1.8"/></svg>
+            <svg v-else class="st" viewBox="0 0 16 16" :aria-label="STATE_TEXT[r.state]"><circle cx="8" cy="8" r="7" :fill="r.state === 'stopped' || r.state === 'partial' ? 'var(--status-warn)' : 'var(--status-bad)'"/><path d="M5.5 5.5l5 5M10.5 5.5l-5 5" stroke="#123" stroke-width="1.8"/></svg>
             <span class="run-title">#{{ r.id }} · {{ r.title }}<span v-if="r.resumed" class="tag" title="Se retomó desde el paso donde cayó o frenó"> retomada</span><span v-if="r.superseded" class="tag"> superada</span></span><span class="run-time">{{ runDur(r) }}</span>
             <span class="run-desc">{{ r.result }}</span>
           </button>
@@ -319,7 +331,7 @@ onBeforeUnmount(() => {
         <template v-if="run">
           <div class="run-head">
             <svg v-if="run.state === 'running'" class="st st-spin" viewBox="0 0 16 16" style="width: 20px; height: 20px" aria-hidden="true"><circle cx="8" cy="8" r="6" fill="none" stroke="var(--primary)" stroke-width="2" stroke-dasharray="26 12"/></svg>
-            <span v-else class="dotc" :class="run.state === 'passed' ? 'is-ok-bg' : run.state === 'stopped' ? 'is-warn-bg' : 'is-bad-bg'"></span>
+            <span v-else class="dotc" :class="run.state === 'passed' ? 'is-ok-bg' : run.state === 'stopped' || run.state === 'partial' ? 'is-warn-bg' : 'is-bad-bg'"></span>
             <h1>#{{ run.id }} · {{ run.topics.length }} {{ run.topics.length === 1 ? 'tema quedó viejo' : 'temas quedaron viejos' }}</h1>
           </div>
           <div class="run-meta">

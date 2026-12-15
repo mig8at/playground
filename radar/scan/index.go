@@ -23,7 +23,7 @@ func gitOutput(dir string, args ...string) (string, error) {
 
 // indexVersion cambia cada vez que cambia CÓMO se clasifica una llamada: el índice guarda las llamadas ya
 // clasificadas, y sin esto un arreglo del parser no se aplicaría a lo que ya estaba leído.
-const indexVersion = 8
+const indexVersion = 9 // 9: los CLI de bin/ con su subcomando y el filtro de llaves sueltas (2026-12-12)
 
 // CachePath es el índice de radar dentro de my-tools.
 func CachePath(root string) string { return filepath.Join(root, "radar", ".cache", "sessions.json") }

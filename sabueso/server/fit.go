@@ -34,7 +34,7 @@ var sectors = []Sector{
 	{ID: "motorcycles", Name: "Motos", CIIU: []string{"4541"}, Industry: "Movilidad", Ticket: "high"},
 	{ID: "cars", Name: "Carros", CIIU: []string{"4511", "4512"}, Industry: "Movilidad", Ticket: "partial",
 		Note: "El monto de hoy no cubre un carro entero (máximo 24,8 M en movilidad): usados económicos, accesorios o cuota inicial."},
-	{ID: "health", Name: "Salud y estética", CIIU: []string{"8621", "8692", "9602"}, Industry: "Salud Capilar ", Ticket: "high"},
+	{ID: "health", Name: "Salud y estética", CIIU: []string{"8621", "8692", "9602"}, Industry: "Salud Capilar", Ticket: "high"},
 }
 
 func sectorByID(id string) *Sector {

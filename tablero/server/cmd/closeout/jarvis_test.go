@@ -1,6 +1,8 @@
 package main
 
 import (
+	"net/http"
+	"net/http/httptest"
 	"os"
 	"path/filepath"
 	"strings"
@@ -49,7 +51,7 @@ func TestTheProposalNamesTheJarvisRunsOfTheWindowWithTheirFlow(t *testing.T) {
 		t.Fatalf("el resultado sin la palabra clave repetida: %q", got[1].Result)
 	}
 
-	section := jarvisSection(got)
+	section := jarvisSection(got, false)
 	for _, want := range []string{
 		"[Abrir el borrador](jarvis:2026-11-13_12-10-00)",
 		"Quedó como flujo «Abrir el borrador en Gmail»",
@@ -63,7 +65,7 @@ func TestTheProposalNamesTheJarvisRunsOfTheWindowWithTheirFlow(t *testing.T) {
 	if strings.Contains(section, "vieja") {
 		t.Errorf("entró una corrida de antes del lapso:\n%s", section)
 	}
-	if jarvisSection(nil) != "" {
+	if jarvisSection(nil, false) != "" {
 		t.Error("sin corridas, el bloque no nombra a Jarvis")
 	}
 }
@@ -72,5 +74,26 @@ func TestWithoutJarvisTheProposalStaysTheSame(t *testing.T) {
 	t.Setenv("JARVIS_DATA", filepath.Join(t.TempDir(), "no-existe"))
 	if got := jarvisRuns(t.TempDir(), time.Now().Add(-time.Hour), time.Now()); got != nil {
 		t.Fatalf("sin carpeta de corridas no hay corridas: %+v", got)
+	}
+}
+
+// Con `jarvis:` quedan sólo las corridas de sus proyectos y las vinculadas; con Jarvis apagado, todas (como antes).
+func TestScopeJarvisRuns(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Write([]byte(`[{"id":"a","projectId":"shopify"},{"id":"b","projectId":"vtex"},{"id":"c","projectId":"tasks"}]`))
+	}))
+	defer srv.Close()
+	t.Setenv("JARVIS_API", srv.URL)
+	runs := []jarvisRun{{ID: "a"}, {ID: "b"}, {ID: "c"}}
+	got, scoped := scopeJarvisRuns(runs, []string{"shopify", "c"})
+	if !scoped || len(got) != 2 || got[0].ID != "a" || got[1].ID != "c" {
+		t.Fatalf("quedaron %v (scoped %v): esperaba a y c", got, scoped)
+	}
+	if got, scoped := scopeJarvisRuns(runs, nil); scoped || len(got) != 3 {
+		t.Fatalf("sin jarvis: quedaron %d (scoped %v)", len(got), scoped)
+	}
+	t.Setenv("JARVIS_API", "http://127.0.0.1:1")
+	if got, scoped := scopeJarvisRuns(runs, []string{"shopify"}); scoped || len(got) != 3 {
+		t.Fatalf("con Jarvis apagado: quedaron %d (scoped %v)", len(got), scoped)
 	}
 }

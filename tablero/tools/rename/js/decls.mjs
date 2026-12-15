@@ -8,7 +8,7 @@ import { htmlScripts } from './lib.mjs';
 import { readFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 import { createRequire } from 'node:module';
-import { sfcIds } from './lib.mjs';
+import { sfcIds, sfcTS } from './lib.mjs';
 
 const require = createRequire(new URL('../../../package.json', import.meta.url));
 const babel = require('@babel/parser');
@@ -77,9 +77,10 @@ export function fileDecls(src, file) {
   if (!file.endsWith('.vue')) return scriptDecls(src, 0, /\.[mc]?ts$/.test(file));
   const { descriptor, errors } = sfc.parse(src, { filename: file });
   if (errors.length) throw new Error(`${file}: ${errors[0]}`);
+  const ts = sfcTS(descriptor);
   let out = [];
   for (const block of [descriptor.script, descriptor.scriptSetup]) {
-    if (block) out = out.concat(scriptDecls(block.content, block.loc.start.offset));
+    if (block) out = out.concat(scriptDecls(block.content, block.loc.start.offset, ts));
   }
   const tpl = descriptor.template;
   if (tpl) {

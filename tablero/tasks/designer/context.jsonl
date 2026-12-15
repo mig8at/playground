@@ -1,0 +1,1 @@
+{"schema":"tablero.task-context/v2","id":"blk_20261212T232621.441441000Z_959b3f97","at":"2026-12-12T18:26:21-05:00","via":"manual","title":"visor-search tarda 1,3 s en vez de ~4 s","body":"Commit 6a90ff1ad: lee los flujos de a 4 con la misma salida; `help` sale con 0 sin token y los nombres en inglés.\n\n```sh\nmake visor-search Q=\"alta bienvenida\"\n```\nResultado: 1,33 s."}

@@ -4,7 +4,7 @@
 //
 //	go run ./sentinel/server -serve 127.0.0.1:5211     la API (`make sentinel` la levanta con la interfaz)
 //	go run ./sentinel/server -once                    carga lo que falte, una pasada, y el resumen
-//	go run ./sentinel/server -chronos 7               Chronos-2 en modo sombra contra las reglas, los últimos 7 días
+//	go run ./sentinel/server -chronos 7               el pronóstico (Timestral-209M) en modo sombra contra las reglas, 7 días
 //	go run ./sentinel/server -backtest 7              cuántas veces habrían sonado las reglas en los últimos 7 días
 //	make sentinel-install                             la deja corriendo de fondo (LaunchAgent): mide aunque nada esté abierto
 //
@@ -435,7 +435,7 @@ func (s *sentinel) setLoading(text string) {
 	}
 }
 
-// pass: lo que falte de la historia, las últimas 3 horas de nuevo, y el veredicto.
+// pass: lo que falte de la historia, las últimas 3 horas de nuevo (o desde `reach`, si hay un hueco), y el veredicto.
 func (s *sentinel) pass() (*Overview, error) {
 	started := time.Now()
 	rules, err := loadRules(s.rulesPath)
@@ -1014,7 +1014,7 @@ func main() {
 	status := flag.Bool("status", false, "¿el LaunchAgent está cargado, y hasta dónde llegó lo guardado?")
 	backtest := flag.Int("backtest", 0, "cuántas veces habrían sonado las reglas en los últimos N días, y sale (lee lo guardado)")
 	fresh := flag.Bool("fresh", false, "con -backtest: antes, una pasada contra producción (lo de los últimos minutos; tarda y pide la VPN)")
-	chronos := flag.Int("chronos", 0, "Chronos-2 en modo sombra: su rango hora por hora contra lo que marcó Sentinel en los últimos N días, y sale (lee lo guardado)")
+	chronos := flag.Int("chronos", 0, "el pronóstico en modo sombra (el modelo de -forecaster; el nombre del flag es de cuando era Chronos-2): su rango hora por hora contra lo que marcó Sentinel en los últimos N días, y sale (lee lo guardado)")
 	plain := flag.Bool("plain", false, "con -chronos: sin la covariable de fines de semana y festivos")
 	which := flag.String("forecaster", "timestral-209m", "con -chronos: qué modelo pronostica (timestral-209m, por defecto desde el 2026-12-10 · chronos3 · timestral · chronos)")
 	only := flag.String("signals", "", "con -backtest: sólo estas señales, separadas por coma; acepta * («service:*,logs:*,lender:24»)")

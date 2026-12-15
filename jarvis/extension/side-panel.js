@@ -1,4 +1,5 @@
-/* El panel lateral de Jarvis en Chrome: los grupos de pestañas abiertos, con sus pestañas. Se lee directo de Chrome
+/* El panel lateral de Jarvis en Chrome: los grupos de pestañas abiertos, con sus pestañas, y al final las sueltas
+ * («Sin grupo», desde la 0.2.23: sin ellas, una ventana sin grupos se veía vacía). Se lee directo de Chrome
  * (chrome.tabGroups y chrome.tabs) y se pinta de nuevo cada vez que algo cambia; un clic en una pestaña la trae.
  * Es lo mínimo a propósito: lo que se sume, se suma después de verlo.
  *
@@ -65,22 +66,25 @@ function closeButton(g, onClose) {
   return btn
 }
 
-// groups: [{ id, title, color, tabs: [{ id, title, url, active }] }]
+// groups: [{ id, title, color, loose?, tabs: [{ id, title, url, active }] }]. El de las sueltas (`loose`) va último,
+// sin color ni cruz: cerrar de un golpe las pestañas de la persona que no están en ningún grupo pesa demasiado.
 function render(groups, onPick, onClose) {
   const tabs = groups.reduce((n, g) => n + g.tabs.length, 0)
+  const real = groups.filter((g) => !g.loose).length
   // Las que necesitan a la persona llevan 🔔 en el título (server/attention.go): se cuentan arriba.
   const need = groups.reduce((n, g) => n + g.tabs.filter((t) => (t.title || '').startsWith('🔔')).length, 0)
-  $('summary').textContent = `${groups.length} grupo(s) · ${tabs} pestaña(s)` + (need ? ` · 🔔 ${need} te necesitan` : '')
-  if (!groups.length) {
-    $('groups').replaceChildren(el('p', 'sp-empty', 'Ningún grupo abierto en esta ventana.'))
+  $('summary').textContent = `${real} grupo(s) · ${tabs} pestaña(s)` + (need ? ` · 🔔 ${need} te necesitan` : '')
+  if (!tabs) {
+    $('groups').replaceChildren(el('p', 'sp-empty', 'Ninguna pestaña abierta en esta ventana.'))
     return
   }
   $('groups').replaceChildren(...groups.map((g) => {
     const box = el('div', 'sp-group')
     const head = el('div', 'sp-group-head')
-    const sw = el('span', 'sp-swatch')
-    sw.style.setProperty('--group-color', GROUP_COLORS[g.color] || GROUP_COLORS.grey)
-    head.append(sw, el('span', 'name', g.title || 'Sin nombre'), el('span', 'count', String(g.tabs.length)), closeButton(g, onClose))
+    const sw = el('span', 'sp-swatch' + (g.loose ? ' loose' : ''))
+    if (!g.loose) sw.style.setProperty('--group-color', GROUP_COLORS[g.color] || GROUP_COLORS.grey)
+    head.append(sw, el('span', 'name', g.title || 'Sin nombre'), el('span', 'count', String(g.tabs.length)))
+    if (!g.loose) head.append(closeButton(g, onClose))
     box.append(head)
     for (const t of g.tabs) {
       const row = el('button', 'row' + (t.active ? ' on' : ''))
@@ -103,6 +107,8 @@ async function load() {
   const out = groups.map((g) => ({ id: g.id, title: g.title, color: g.color, tabs: tabs.filter((t) => t.groupId === g.id) }))
     .filter((g) => g.tabs.length)
     .sort((a, b) => a.tabs[0].index - b.tabs[0].index)
+  const loose = tabs.filter((t) => t.groupId === chrome.tabGroups.TAB_GROUP_ID_NONE)
+  if (loose.length) out.push({ id: 'loose', title: 'Sin grupo', loose: true, tabs: loose })
   render(out, (t) => chrome.tabs.update(t.id, { active: true }), (g) => chrome.tabs.remove(g.tabs.map((t) => t.id)).catch(() => {}))
 }
 
@@ -127,6 +133,9 @@ if (inExtension) {
       { title: 'Google Calendar · Semana', url: 'https://calendar.google.com/calendar/u/0/r/week' },
       { title: 'Evento · Entrenamiento', url: 'https://calendar.google.com/calendar/u/0/r/eventedit' },
       { title: 'Recibidos (1.935) · Gmail', url: 'https://mail.google.com/mail/u/0/#inbox' } ] },
+    { title: 'Sin grupo', loose: true, tabs: [
+      { title: 'Jira · Sprint', url: 'https://creditop.atlassian.net/jira/software/projects/CORE/boards/384' },
+      { title: 'Slack', url: 'https://app.slack.com/client' } ] },
   ]
   const show = () => render(demo, () => {}, (g) => { demo.splice(demo.indexOf(g), 1); show() })
   show()

@@ -1,0 +1,9 @@
+{
+  "name": "Kimi",
+  "description": "El chat web de Kimi (bin/kimi). Nada interno ni de clientes.",
+  "hosts": [
+    "*.kimi.com",
+    "*.kimi.ai"
+  ],
+  "start": "https://www.kimi.com"
+}

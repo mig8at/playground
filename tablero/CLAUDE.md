@@ -33,7 +33,7 @@ lugar: el paquete `server/internal/layout`**; no armes `../data/<algo>` a mano e
   objetivo y condición de cierre; al terminar, lo que pasó queda en un bloque y el frente sale de los
   pendientes. No apiles una tarea nueva por cada mejora de la misma herramienta.
 - **Frontmatter**: `id` · `title` · `clase?` (`tarea`|`proyecto`) · `nivel?` (`miguel`|`playground`|`creditop`) · `stage` (`evaluation`|`work`|`tasks`) ·
-  `created` · `archived?` · `knowledge[]?` · `recorrido[]?` · `jira[]` · `jira_title` · `ramas?` · `chat[]?` · `correo[]?`. Archivar es poner `archived`,
+  `created` · `archived?` · `knowledge[]?` · `recorrido[]?` · `jira[]` · `jira_title` · `ramas?` · `chat[]?` · `correo[]?` · `jarvis[]?`. Archivar es poner `archived`,
   no mover el archivo. **`id: 0` no aparece en el tablero.**
 - **`recorrido:`** dice en qué camino de la plataforma cae la tarea, con los ids del catálogo del harness
   (`harness/journeys.json`, explicado en `knowledge/origination-paths`):
@@ -45,9 +45,9 @@ lugar: el paquete `server/internal/layout`**; no armes `../data/<algo>` a mano e
 - **JSON es una proyección, no otro archivo**: `make task-json N=<slug|id>` deriva `tablero.task.v3` del
   Markdown y la pila. No crees sidecars manuales.
 - **La daily** (`internal/daily`, `cmd/daily`, 2026-11-18): lo que Miguel dice en la daily, escrito por el modelo de
-  segundo plano (`lib/background`: Claude por defecto, el elegido en Cockpit) a partir de las entradas de la bitácora de
-  UN día, por tarea, **sin las de nivel `miguel`** ni las que no tienen tarea. Sólo lo registrado: lo que no se anotó no
-  aparece. Queda en `data/daily/<día>.md` (`layout.DailyDir`, fuera de git) y arriba de todo en el home del tablero
+  segundo plano (`lib/background`: el elegido en Cockpit; Gemini por la web de AI Studio por defecto desde el
+  2026-11-24) a partir de las entradas de la bitácora de UN día, por tarea, **sin las de nivel `miguel`** ni las que
+  no tienen tarea. Sólo lo registrado: lo que no se anotó no aparece. Queda en `data/daily/<día>.md` (`layout.DailyDir`, fuera de git) y arriba de todo en el home del tablero
   («Para la daily», `/api/daily`), con los días anteriores y «Copiar». Agendada (`make daily-install`, LaunchAgent
   `com.creditop.my-tools.daily`, con horario de calendario) corre con `-auto` de lunes a viernes a las 7:30: toma el
   último día con registro de Creditop (el lunes, el viernes; un festivo no la deja vacía), no repite una armada DESPUÉS
@@ -136,7 +136,7 @@ decide uno, entra como bloque o como pendiente. Una pregunta a alguien es ademá
 | un PR · un issue | `[#1140](pr:legacy-backend#1140)` · `[CORE-431](jira:CORE-431)` | que el repo se pueda citar |
 | otro bloque | `[el de ayer](bloque:<id>)`: así se corrige uno sin editarlo | que esté en la pila |
 | una pantalla del diseño | `[Completa tu solicitud](visor:<clave>/<nodo>@<huella>)`, como lo da el visor | la forma (`make visor-links` dice si cambió) |
-| una corrida de Jarvis | `[Ver el Dev Dashboard](jarvis:2026-11-13_12-40-53)`: el id de la corrida; se abre como video en su interfaz | la forma (las corridas viven fuera de git: no se comprueba que existan) |
+| una corrida de Jarvis | `[Ver el Dev Dashboard](jarvis:2026-11-13_12-40-53)`: el id de la corrida (las nuevas terminan en la sesión, `_s1`); se abre como video en su interfaz | la forma (las corridas viven fuera de git: no se comprueba que existan) |
 | una página | `[texto](https://…)` | nada |
 | una prueba | ` ```harness ` con el comando (los bloques viejos traen ` ```trazador `), y debajo `Resultado: …` | que el comando diga su `TARGET=` |
 | una consulta | ` ```sql prod ` con el `SELECT`, y debajo `Resultado: …` | ambiente presente y sólo lectura |
@@ -150,7 +150,7 @@ solo** (con aviso); si está en varios o en ninguno, el error dice dónde está.
 `playground-equipo`. El material que no es un comando va en ` ```json ` o ` ```text `.
 
 Se escribe en un Markdown (`# título` y la descripción) y se agrega con `make task-block N=<id|slug>
-ARCHIVO=<bloque.md>` (`SECO=1` previsualiza; `ARCHIVO=-` lee stdin). **Las herramientas lo hacen solas
+FILE=<bloque.md>` (`DRY=1` previsualiza; `FILE=-` lee stdin). **Las herramientas lo hacen solas
 con `BLOCK=<id|slug>`**: `harness-case` · `-listing` · `-walk-wizard` · `-suite`, `tablero-db` y
 `bin/pg sql --block`. `MD=1` da la anotación para un documento que no es una tarea. Se lee
 con `make task-context N=…` o `make resume`. El contrato de la línea: `docs/task-context.schema.json`.
@@ -186,7 +186,7 @@ le pasa al sistema) vive en `knowledge/traps/traps.md` y se entra por su síntom
 2. **`ramas:`** apenas exista la primera rama, y volvé a medir con `make task-branches`.
 3. **La bitácora con `make worklog-add`**, con los minutos de UNA fuente que queda escrita en la nota
    (un lapso que se pisa con otra entrada del mismo día, de cualquier tarea o sesión, se rechaza: es tiempo contado dos veces):
-   `LAPSO=HH:MM-HH:MM`, `PULSO=HH:MM` o `MIN=N FUENTE='…'`. ⚠ **Los minutos se MIDEN, no se estiman**:
+   `SPAN=HH:MM-HH:MM`, `PULSE=HH:MM` o `MIN=N SOURCE='…'`. ⚠ **Los minutos se MIDEN, no se estiman**:
    suben a Jira. Si el pulso no tiene datos, decí de dónde salió el número.
 
 **`make closeout TASK=N` lo propone** (o `bin/pg closeout --task N`): el lapso
@@ -195,8 +195,9 @@ los que empiezan con su slug o nombran `tarea N`; en los repos, los de sus `rama
 la base) y los dos comandos listos. También las **corridas de Jarvis** que empezaron en el lapso (meta, resultado, si quedó
 flujo), ya escritas en el cuerpo del bloque como `jarvis:<id>`, y **el correo de la tarea** (`correo:`): lo que llegó de
 esos remitentes y lo que respondiste en el lapso, con el enlace a Gmail. Jarvis no sabe de tareas ni escribe en el tablero
-(decisión de Miguel, 2026-11-13): el cierre las lee, y como el lapso tampoco sabe de tareas, quien escribe el
-bloque saca las ajenas. No escribe nada: el título del bloque es la conclusión y la pone quien
+(decisión de Miguel, 2026-11-13): el cierre las lee. Si la tarea tiene `jarvis:`, quedan sólo las de sus proyectos y
+las vinculadas (Jarvis dice de qué proyecto es cada corrida); sin eso, o con Jarvis apagado, son todas las del lapso y
+quien escribe el bloque saca las ajenas. No escribe nada: el título del bloque es la conclusión y la pone quien
 trabajó.
 
 **`make closeout` lo chequea** (sale 1 si a una tarea tocada le falta una pieza) y el hook de `Stop`
@@ -218,7 +219,7 @@ medio del trabajo, decilo en una línea y seguí.
 - Si la tarea declara `ramas:` y no hay un solo comando reconocible en ella, el cierre avisa `▲ tocó
   código y no dice con QUÉ se comprobó`. Avisa, no frena.
 - **El tablero pinta el documento de un issue sólo si una tarea lo nombra en `jira:`.** `make closeout`
-  cruza mis issues de los últimos 4 sprints con esos `jira:`: un issue que una tarea nombra (documento o
+  cruza mis issues de los últimos 30 días (asignados a mí y actualizados; `JIRA_CLOSEOUT_JQL` cambia la consulta) con esos `jira:`, porque el board no tiene sprints desde el 2026-10-23: un issue que una tarea nombra (documento o
   pila) sin tenerlo en `jira:` es `✗` y sale 1; uno que ninguna nombra es `▲`. Cuando se crea el issue
   después que la tarea, sumá la clave a su `jira:` (una tarea puede tener varias). El hook de `Stop` no
   consulta Jira (`-no-jira`).
@@ -236,6 +237,12 @@ fuentes sin red; avisa si falta una referencia o queda fuera del presupuesto, si
 `make agent` lo muestran con `bin/correo latest <seguimiento>` (quién escribió último y si te toca), y `make closeout` pone
 en el bloque del día los correos de esos seguimientos que llegaron o que respondiste en el lapso, con el enlace a cada
 conversación en Gmail. Correo no escribe en el tablero: el cierre lee lo que guarda (`correo/.data/state.json`).
+
+`jarvis:` dice qué de Jarvis es de la tarea (2026-12-13): un proyecto (`jarvis: [shopify]`) o una corrida vinculada (su
+id). La elige la tarea, no Jarvis. Con eso la tarea tiene la pestaña **Jarvis** en el tablero: cada proyecto con su
+escalera y sus corridas recientes (con su flujo), y las vinculadas arriba; «Vincular» y «Desvincular» escriben sólo esa
+línea del frontmatter (`/api/jarvis`, `server/cmd/web/jarvis.go`). `make resume` la muestra y `make closeout` la usa
+para quedarse con las corridas de la tarea. Una tarea sin `jarvis:` no muestra la pestaña.
 
 `chat:` dice dónde se habla de la tarea en el chat del equipo: un grupo o personas (`chat: ['#ecommerce', duncan]`;
 el `#` va entre comillas). `make resume` y `make agent` lo muestran con `bin/chat history` para el contexto; seguirlo

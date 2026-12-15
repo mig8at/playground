@@ -27,6 +27,7 @@ import (
 	"sort"
 	"strings"
 
+	"creditop/my-tools/knowledge"
 	knowledgetraps "creditop/my-tools/knowledge/traps"
 	"creditop/my-tools/lib/text"
 	"creditop/my-tools/tablero/server/internal/journeys"
@@ -65,8 +66,10 @@ type trapLine struct {
 }
 
 type topicState struct {
-	ID      string   `json:"id"`
-	Title   string   `json:"title"`
+	ID    string `json:"id"`
+	Title string `json:"title"`
+	// Inline: el tema entró entero en la retoma; si no, `make resume` trae sólo su índice (resumen y secciones).
+	Inline  bool     `json:"inline"`
 	Changed []string `json:"changed"`
 	Suites  []string `json:"suites"`
 }
@@ -104,11 +107,20 @@ type taskView struct {
 		Title string `json:"title"`
 		Body  string `json:"body"`
 	} `json:"context"`
+	// De `knowledge:`: los temas que entraron enteros (Topics), los que no (Pending, con su índice en Outlines)
+	// y las referencias que no existen (Missing). Un tema que no entró sigue declarado: se chequea igual.
 	Knowledge struct {
 		Topics []struct {
 			ID    string `json:"id"`
 			Title string `json:"title"`
 		} `json:"topics"`
+		Pending  []string `json:"pending"`
+		Missing  []string `json:"missing"`
+		Outlines []struct {
+			Ref   string `json:"ref"`
+			ID    string `json:"id"`
+			Title string `json:"title"`
+		} `json:"outlines"`
 	} `json:"knowledge"`
 	// Las secciones que tocan los archivos de sus ramas y `knowledge:` no declara (de `retomar`).
 	KnowledgeSuggested []struct {
@@ -150,6 +162,11 @@ func main() {
 	if err != nil {
 		b.Warnings = append(b.Warnings, "no pude leer las trampas: "+err.Error())
 	} else {
+		// Las palabras que están en más del 15 % de las secciones de knowledge/ no distinguen una trampa de otra:
+		// con ellas, #90 recibía F-218 y F-246 por «sucursal», «entidades», «consulta» o «corridas».
+		if l, err := knowledge.Open(lay.Knowledge()); err == nil {
+			generic = knowledge.GenericWords(l, knowledge.GenericShare)
+		}
 		b.Traps = matchTraps(text.SplitLines(string(doc)), task)
 	}
 	b.Knowledge, b.Warnings = knowledgeState(root, task, b.Warnings)
@@ -267,10 +284,14 @@ var common = map[string]bool{
 	"ambiente": true, "prueba": true, "pruebas": true, "datos": true, "nadie": true, "mismo": true, "misma": true,
 }
 
+// generic: las palabras comunes de knowledge/ (knowledge.GenericWords), además de `common`. Vacío si la biblioteca no
+// se pudo abrir: entonces cuenta sólo la lista de arriba.
+var generic map[string]bool
+
 func tokens(s string) []string {
 	var out []string
 	for _, w := range wordRe.FindAllString(strings.ToLower(s), -1) {
-		if !common[w] {
+		if !common[w] && !generic[w] {
 			out = append(out, w)
 		}
 	}
@@ -291,10 +312,34 @@ func uniq(in []string) []string {
 
 /* knowledgeState: por cada tema de `knowledge:`, qué fuentes cambiaron en main desde que se leyó (de
  * `knowledge check`) y qué suites lo comprueban corriendo (las `SUITE=` de su prosa). Un tema con fuentes
- * cambiadas se relee antes de citarlo; uno sin suite está leído, no corrido. */
+ * cambiadas se relee antes de citarlo; uno sin suite está leído, no corrido. Cuentan los que entraron enteros
+ * en la retoma y los que no (`pending`): no entrar en el presupuesto no es dejar de estar declarado. */
 func knowledgeState(root string, task taskView, warnings []string) ([]topicState, []string) {
 	out := []topicState{}
-	if len(task.Knowledge.Topics) == 0 {
+	type declared struct {
+		id, title string
+		inline    bool
+	}
+	var topics []declared
+	seen := map[string]bool{}
+	add := func(id, title string, inline bool) {
+		if id != "" && !seen[id] {
+			seen[id] = true
+			topics = append(topics, declared{id, title, inline})
+		}
+	}
+	for _, t := range task.Knowledge.Topics {
+		add(t.ID, t.Title, true)
+	}
+	titles := map[string]string{}
+	for _, o := range task.Knowledge.Outlines {
+		titles[o.Ref] = o.Title
+	}
+	for _, ref := range task.Knowledge.Pending {
+		// Una referencia puede ser `tema#ancla`: las fuentes se chequean por tema.
+		add(strings.SplitN(ref, "#", 2)[0], titles[ref], false)
+	}
+	if len(topics) == 0 {
 		return out, warnings
 	}
 	changed := map[string][]string{}
@@ -308,16 +353,18 @@ func knowledgeState(root string, task taskView, warnings []string) ([]topicState
 			changed[s.Topic] = append(changed[s.Topic], fmt.Sprintf("%s/%s (%s)", s.Repo, s.Path, s.State))
 		}
 	}
-	for _, t := range task.Knowledge.Topics {
-		st := topicState{ID: t.ID, Title: t.Title, Changed: changed[t.ID], Suites: []string{}}
+	for _, t := range topics {
+		st := topicState{ID: t.id, Title: t.title, Inline: t.inline, Changed: changed[t.id], Suites: []string{}}
 		if st.Changed == nil {
 			st.Changed = []string{}
 		}
-		if prose, err := os.ReadFile(filepath.Join(root, "knowledge", t.ID, "rules.md")); err == nil {
+		if prose, err := os.ReadFile(filepath.Join(root, "knowledge", t.id, "rules.md")); err == nil {
 			for _, m := range suiteRe.FindAllStringSubmatch(string(prose), -1) {
 				st.Suites = append(st.Suites, m[1])
 			}
-			st.Suites = uniq(st.Suites)
+			if st.Suites = uniq(st.Suites); st.Suites == nil {
+				st.Suites = []string{} // el JSON dice «ninguna» con [], no con null
+			}
 		}
 		out = append(out, st)
 	}
@@ -486,8 +533,11 @@ func printText(b brief, task taskView) {
 	}
 
 	fmt.Println("\n  CONOCIMIENTO declarado")
-	if len(b.Knowledge) == 0 {
+	if len(b.Knowledge) == 0 && len(task.Knowledge.Missing) == 0 {
 		fmt.Println("    la tarea no declara `knowledge:` — buscá: make knowledge-search Q='…'")
+	}
+	for _, ref := range task.Knowledge.Missing {
+		fmt.Printf("    ✗ %s · declarado y no existe en knowledge/: corregí `knowledge:` (make knowledge-search Q='…')\n", ref)
 	}
 	for _, k := range b.Knowledge {
 		state := "fuentes al día"
@@ -499,6 +549,16 @@ func printText(b brief, task taskView) {
 			suites = "se comprueba con " + strings.Join(k.Suites, ", ")
 		}
 		fmt.Printf("    %s · %s · %s\n", k.ID, state, suites)
+		if !k.Inline {
+			fmt.Printf("        no entró entero en la retoma: su índice en make resume N=%d; leé la sección con make knowledge-read ID=%s#<ancla>\n", task.ID, k.ID)
+		}
+		for i, c := range k.Changed {
+			if i == 5 {
+				fmt.Printf("        … y %d más (make knowledge-check)\n", len(k.Changed)-i)
+				break
+			}
+			fmt.Printf("        cambió: %s\n", c)
+		}
 	}
 	if len(task.KnowledgeSuggested) > 0 {
 		fmt.Println("\n  CONOCIMIENTO que tocan sus ramas y la tarea no declara")

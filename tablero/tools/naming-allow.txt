@@ -232,3 +232,18 @@ json: cmd/pg/backoffice_config.go configuraciones
 originator disbursement premium biweekly monthly ado crosscore evidente superadmin seniority inquiries ratings residence woocommerce
 # worktree-guard: «unpushed» (commits que GitHub no tiene) y «develop», el nombre de una rama base
 unpushed develop
+# apps que la naming no leía hasta el registro único (cockpit/apps.json, 2026-12-12): inglés técnico y nombres propios.
+# minutes: diarización, alucinaciones del transcriptor, deícticos («esto», «acá») y el modelo de visión; logits y mel del modelo
+diarize diarization hallucination deictic vision haiku transcription heard resummarize logits mel logw
+# candado: el enrolamiento y el rebloqueo del equipo; LB One es el proveedor (lbone)
+enrollment reenroll relock revalidate lbone
+# repos: la terminal (pty, scrollback, addons de xterm), los PRs (rollup de checks) y el borrado de ramas
+unpublished refusal rollup lref rref deletable scrollback ptmx addon displaced refit mytools httpsurl
+# marketplace, wa-templates, pdf-studio (LibreOffice) y knowledge-flow
+annuity scrape humanize carousel libre docx undecided reapplies parselist
+# jarvis: las grabaciones cuyos cuadros se pueden borrar (recordings prune-frames)
+prunable
+# pdf-studio: el ícono RotateCcw de Lucide (counter-clockwise), desde que la naming lee los .vue con TypeScript
+ccw
+# la escalera de Jarvis (jarvis/server/levels.go): «rung» es el escalón de una escalera, en inglés
+rung

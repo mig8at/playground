@@ -6,7 +6,7 @@
  * subiendo por los ancestros y mide cada nodo con texto propio.
  *
  * CÓMO SE CORRE: pegalo en la consola del navegador con la herramienta abierta (:5191 tablero ·
- * :5195 panel) y llamá a `__contraste()`.
+ * :5195 panel) y llamá a `__contrast()`.
  *
  * ⚠ Dos trampas que costaron una medición equivocada cada una:
  *   1. Chrome deja `oklch()` SIN RESOLVER en el computed style. Parsear esos números como si fueran
@@ -19,7 +19,7 @@
  *
  * WCAG exime a los controles INACTIVOS, así que lo deshabilitado sale marcado y no cuenta.
  */
-window.__contraste = () => {
+window.__contrast = () => {
   const cv = document.createElement('canvas'); cv.width = cv.height = 1;
   const ctx = cv.getContext('2d', { willReadFrequently: true }); const cache = new Map();
   const aRGB = (s) => { if (cache.has(s)) return cache.get(s);
@@ -67,4 +67,4 @@ window.__contraste = () => {
   return { nodos: bad.length, activos: alive.length, inactivos: bad.length - alive.length,
            unicos: detail.length, detalle: detail };
 };
-window.__contraste()
+window.__contrast()

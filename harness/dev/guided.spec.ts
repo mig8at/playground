@@ -640,8 +640,8 @@ test('guided (semiautomático)', async ({ browser }) => {
     // Sólo local (en dev/qa el backend le pregunta a la lambda de la empresa) y sólo con buró: un PEP no tiene.
     // La base local lista para cualquier entidad (`wireLocal`): los proyectos del pdf-mapper y el catálogo
     // de centrales que le falta al dump.
-    for (const l of await wireLocal((process.env.E2E_TARGET || 'dev').toLowerCase())) log(l);
-    if (process.env.E2E_INJECT === '1' && (process.env.E2E_TARGET || 'dev') === 'local'
+    for (const l of await wireLocal((process.env.E2E_TARGET || 'local').toLowerCase())) log(l);
+    if (process.env.E2E_INJECT === '1' && (process.env.E2E_TARGET || 'local') === 'local'
         && process.env.E2E_SYNTH_DOC && (process.env.E2E_SYNTH_DOCTYPE || 'CC').toUpperCase() !== 'PEP') {
         const o = synthOptsFromEnv();
         const negatives = o.negatives ?? 0;

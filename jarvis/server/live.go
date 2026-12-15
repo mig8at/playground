@@ -56,12 +56,12 @@ type Step struct {
 	Before string `json:"before,omitempty"`
 	Box    *Box   `json:"box,omitempty"`
 	View   *Box   `json:"view,omitempty"`
-	// En el modo guía, lo que se le pidió a la persona (el paso lo hizo ella, no Claude).
+	// El paso en palabras, si alguien lo escribió (en los flujos viejos, lo que se le pidió a la persona).
 	Guide  string  `json:"guide,omitempty"`
 	Manual bool    `json:"manual,omitempty"`
 	Change *Change `json:"change,omitempty"` // lo que cambió en el campo (antes → después), para mostrar antes de guardar
-	// Para repetir el paso sin Claude (replay.go): a qué elemento (el localizador, no la línea TS), qué acción y con
-	// qué valor (vacío en un secreto, que siempre escribe la persona).
+	// Para el flujo y su receta (steps.go): a qué elemento (el localizador, no la línea TS), qué acción y con qué valor
+	// (vacío en un secreto, que siempre escribe la persona).
 	Ref    *Ref   `json:"ref,omitempty"`
 	Action string `json:"action,omitempty"`
 	Value  string `json:"value,omitempty"`
@@ -69,7 +69,6 @@ type Step struct {
 	// Para el video: dónde fue la interacción (px de la ventana View) y por qué (lo que Claude pensó antes).
 	Point *Box   `json:"point,omitempty"`
 	Why   string `json:"why,omitempty"`
-	Pause bool   `json:"pause,omitempty"` // al repetir un flujo, este paso lo hace la persona
 }
 
 // elementBox es dónde está un elemento en la ventana y el tamaño de la ventana (nil si no se ve).
@@ -122,27 +121,27 @@ type dialogSeen struct {
 
 // LiveState es lo que la interfaz y el CLI preguntan: dónde está, qué hay para tocar y qué se hizo.
 type LiveState struct {
-	Tab          string    `json:"tab"` // la pestaña (tabs.go)
-	Active       bool      `json:"active"`
-	Site         string    `json:"site"`
-	URL          string    `json:"url"`
-	Title        string    `json:"title"`
-	Width        int       `json:"width"`
-	Height       int       `json:"height"`
-	Device       string    `json:"device"`           // desktop · mobile
-	Guide        *GuideReq `json:"guide,omitempty"`  // el paso de la guía que espera a la persona
-	Replay       *Replay   `json:"replay,omitempty"` // la repetición de una guía en curso (o la última)
-	Popup        string    `json:"popup,omitempty"`  // la ventana emergente que se está mostrando (un login)
-	Version      int       `json:"version"`          // sube con cada análisis nuevo
-	Analyzing    bool      `json:"analyzing"`
-	Page         *Page     `json:"page,omitempty"`
-	Steps        []Step    `json:"steps"`
-	Dialogs      []string  `json:"dialogs"`             // los últimos diálogos del navegador y cómo se contestaron
-	ScrollY      float64   `json:"scrollY"`             // dónde está la pantalla: el look muestra primero lo que se ve
-	Dismiss      bool      `json:"dismissDialogs"`      // la política: true rechaza los confirm, false los acepta
-	ChromeTab    int       `json:"chromeTab,omitempty"` // con el motor «chrome», la pestaña de Chrome donde corre
-	Profile      string    `json:"profile,omitempty"`   // en qué perfil de Chrome (su clave, profiles.go)
-	ProfileLabel string    `json:"profileLabel,omitempty"`
+	Tab          string   `json:"tab"` // la pestaña (tabs.go)
+	Active       bool     `json:"active"`
+	Site         string   `json:"site"`
+	URL          string   `json:"url"`
+	Title        string   `json:"title"`
+	Width        int      `json:"width"`
+	Height       int      `json:"height"`
+	Device       string   `json:"device"`          // desktop · mobile
+	Popup        string   `json:"popup,omitempty"` // la ventana emergente que se está mostrando (un login)
+	Version      int      `json:"version"`         // sube con cada análisis nuevo
+	Analyzing    bool     `json:"analyzing"`
+	Page         *Page    `json:"page,omitempty"`
+	Steps        []Step   `json:"steps"`
+	Dialogs      []string `json:"dialogs"`             // los últimos diálogos del navegador y cómo se contestaron
+	ScrollY      float64  `json:"scrollY"`             // dónde está la pantalla: el look muestra primero lo que se ve
+	Dismiss      bool     `json:"dismissDialogs"`      // la política: true rechaza los confirm, false los acepta
+	ChromeTab    int      `json:"chromeTab,omitempty"` // con el motor «chrome», la pestaña de Chrome donde corre
+	Profile      string   `json:"profile,omitempty"`   // en qué perfil de Chrome (su clave, profiles.go)
+	ProfileLabel string   `json:"profileLabel,omitempty"`
+	ProfileName  string   `json:"profileName,omitempty"`  // su nombre (el alias de Jarvis o el de Chrome)
+	ProfileEmail string   `json:"profileEmail,omitempty"` // su cuenta de Google
 }
 
 type live struct {
@@ -161,9 +160,6 @@ type live struct {
 	chrome *ChromeBridge
 
 	mu sync.Mutex
-	// background: el último comando de Claude corrió con la pestaña detrás (focus.go); si vence por tiempo, el sitio
-	// aprende que va al frente.
-	background bool
 	// dev: la consola y la red de la página, mientras dure la sesión (devlog.go).
 	dev *devlog
 	// devFrom: desde qué número de orden la consola y la red son de la corrida actual (devlog.go).
@@ -194,6 +190,7 @@ type live struct {
 
 	// Una pestaña nueva se procesa en paralelo; si la abrió una acción, su goto va DESPUÉS de ese paso.
 	acting       bool
+	actedAt      time.Time // cuándo terminó la última acción de Claude: lo que llega justo después es de ella (manual.go)
 	popupsFlying int
 	popupSteps   []Step
 
@@ -203,20 +200,8 @@ type live struct {
 	downloads       []savedDownload
 	downloadSeq     int
 
-	// El modo guía (guide.go): el paso marcado que espera a la persona, y cuánto tocó ella la página.
-	guide        *GuideReq
-	guideSeq     int
-	guideAnswers chan guideAnswer
-	inputs       int
-	lastInput    time.Time
-	lastClick    *Box // dónde hizo clic la persona por última vez (px de la ventana): el punto del paso en el video
-	lastClickAt  time.Time
-
 	// Lo que Claude pensó antes de su próxima acción (lo manda ask): el «por qué» del subtítulo de ese paso.
 	pendingWhy string
-
-	// La repetición de una guía en curso (replay.go).
-	replay *Replay
 
 	// Una ventana emergente que abrió la persona a mano (un login con Google): se ve y se maneja en el editor
 	// hasta que se cierra.
@@ -357,6 +342,7 @@ func (r *Runner) runLive(ctx context.Context, site Site, start string, ready cha
 	l.dev = newDevlog()
 	l.dev.attach(page)
 	l.dev.watchResponses(page)
+	r.watchManual(l, page)
 	page.OnDialog(func(d playwright.Dialog) {
 		l.mu.Lock()
 		dismiss := l.dismissDialogs
@@ -420,7 +406,7 @@ func (r *Runner) runLive(ctx context.Context, site Site, start string, ready cha
 	// navegador (el mismo sitio), y la página que abre otra de ellas no es una ventana emergente de ésta.
 	page.OnPopup(func(p playwright.Page) {
 		l.mu.Lock()
-		manual := !l.acting && l.cdp != nil && r.replayIdle(l)
+		manual := !l.acting && l.cdp != nil
 		if !manual {
 			l.popupsFlying++
 		}
@@ -593,8 +579,8 @@ func (r *Runner) LiveState(fresh bool) LiveState {
 	l.mu.Lock()
 	defer l.mu.Unlock()
 	return LiveState{
-		Profile: profile.Key, ProfileLabel: profile.Label(),
-		Tab: r.tab, Active: true, Site: l.site.Slug, URL: l.page.URL(), Title: title, Width: l.w, Height: l.h, Device: l.device, Guide: l.guide, Replay: l.replayCopy(), Popup: l.popupURL(),
+		Profile: profile.Key, ProfileLabel: profile.Label(), ProfileName: profile.Name, ProfileEmail: profile.Email,
+		Tab: r.tab, Active: true, Site: l.site.Slug, URL: l.page.URL(), Title: title, Width: l.w, Height: l.h, Device: l.device, Popup: l.popupURL(),
 		Version: l.version, Analyzing: l.analyzing, Page: l.current, Steps: append([]Step{}, l.steps...),
 		Dialogs: append([]string{}, l.recentDialogs...), Dismiss: l.dismissDialogs, ScrollY: scrollY, ChromeTab: l.chromeTab,
 	}
@@ -647,15 +633,6 @@ func (r *Runner) LiveInput(in LiveInput) error {
 	}
 	l.mu.Unlock()
 	m, k := target.Mouse(), target.Keyboard()
-	if in.Type == "click" || in.Type == "up" || in.Type == "key" || in.Type == "text" {
-		l.mu.Lock()
-		l.inputs++
-		l.lastInput = time.Now()
-		if in.Type == "click" || in.Type == "up" {
-			l.lastClick, l.lastClickAt = &Box{X: int(in.X), Y: int(in.Y)}, time.Now()
-		}
-		l.mu.Unlock()
-	}
 	var err error
 	switch in.Type {
 	case "click":
@@ -692,6 +669,28 @@ func (r *Runner) LiveInput(in LiveInput) error {
 type NavNote struct{ Note string }
 
 func (n *NavNote) Error() string { return n.Note }
+
+// LiveNavBy es LiveNav marcando de quién fue: la persona desde la interfaz (manual) o Claude desde el CLI.
+func (r *Runner) LiveNavBy(action, target string, manual bool) error {
+	l := r.liveSession()
+	n := 0
+	if l != nil {
+		l.mu.Lock()
+		n = len(l.steps)
+		l.mu.Unlock()
+	}
+	err := r.LiveNav(action, target)
+	if manual && l != nil {
+		l.mu.Lock()
+		for i := n; i < len(l.steps); i++ {
+			if replayableNav[l.steps[i].Action] {
+				l.steps[i].Manual = true
+			}
+		}
+		l.mu.Unlock()
+	}
+	return err
+}
 
 // LiveNav: ir a una URL, atrás, adelante o recargar.
 func (r *Runner) LiveNav(action, target string) error {
@@ -849,7 +848,7 @@ func (r *Runner) LiveAct(in LiveAct) (Step, error) {
 }
 
 // performAct hace la acción sobre un objetivo ya resuelto (por número, por texto, o por el localizador guardado
-// de un paso cuando se repite una guía) y la registra con todo lo que el reproductor y la repetición necesitan.
+// de un paso) y la registra con todo lo que el reproductor de la corrida y el flujo necesitan.
 func (r *Runner) performAct(l *live, cur *Page, in LiveAct, target playwright.Locator, base string, c *Control, ref *Ref) (Step, error) {
 	var err error
 	name := in.Text
@@ -891,7 +890,7 @@ func (r *Runner) performAct(l *live, cur *Page, in LiveAct, target playwright.Lo
 	l.dialogs = nil
 	l.acting = true
 	l.mu.Unlock()
-	defer func() { l.mu.Lock(); l.acting = false; l.mu.Unlock() }()
+	defer func() { l.mu.Lock(); l.acting, l.actedAt = false, time.Now(); l.mu.Unlock() }()
 
 	// Lo que había en el campo antes: con lo que queda después, es el cambio que se muestra antes de guardar.
 	var before string
@@ -1116,7 +1115,11 @@ func (r *Runner) recordSteps(l *live, steps []Step, main int) {
 		if !s.OK {
 			mark = "warn"
 		}
-		r.say(mark, "paso · %s%s", s.Code, map[bool]string{true: "", false: " · " + s.Error}[s.OK])
+		who := "paso"
+		if s.Manual {
+			who = "paso tuyo"
+		}
+		r.say(mark, "%s · %s%s", who, s.Code, map[bool]string{true: "", false: " · " + s.Error}[s.OK])
 	}
 }
 
@@ -1263,6 +1266,13 @@ func (r *Runner) LiveScript() string {
 		}
 		if s.Guide != "" {
 			fmt.Fprintf(&b, "  // guía: %s\n", strings.ReplaceAll(s.Guide, "\n", " "))
+		}
+		if s.Manual && strings.HasPrefix(s.Code, "//") {
+			fmt.Fprintf(&b, "  %s\n", s.Code)
+			continue
+		}
+		if s.Manual {
+			b.WriteString("  // a mano (la persona):\n")
 		}
 		if s.OK && s.Raw {
 			fmt.Fprintf(&b, "  %s\n", s.Code)
@@ -1557,21 +1567,6 @@ const downloadTargetJS = `e => {
 	}
 	return (a && a.href) || e.src || ''
 }`
-
-// replayCopy es la repetición tal como está, para mandarla a la interfaz sin compartir el canal (con l.mu tomado).
-func (l *live) replayCopy() *Replay {
-	if l.replay == nil {
-		return nil
-	}
-	c := *l.replay
-	c.answers = nil
-	return &c
-}
-
-// replayIdle: no hay una reproducción en curso (con l.mu tomado).
-func (r *Runner) replayIdle(l *live) bool {
-	return l.replay == nil || l.replay.Status == "done" || l.replay.Status == "stopped"
-}
 
 // showPopup pasa el editor a una ventana emergente que abrió la persona: el screencast y su clic y teclado van a
 // la ventana hasta que se cierre (al terminar un login, la ventana de Google se cierra sola) y se vuelve a la página.

@@ -15,7 +15,7 @@ se suma ahí en el mismo commit. `make knowledge-index` comprueba que cada enlac
 1. Leé el código real contra `main` en los **clones sólo-main** (`main_clones` en `tools/repos.json`,
    `~/Desktop/CREDITOP/main-clones/<repo>`): sólo siguen main, así que se les hace fetch (`make knowledge-check FETCH=1`)
    sin tocar las ramas ni los stashes de los clones de trabajo de `github/`, que usan otras sesiones. Desde el
-   2026-11-17 `knowledge-check`, `knowledge-touch`, `knowledge-deriva` y los comandos de código de Wally leen de ahí
+   2026-11-17 `knowledge-check`, `knowledge-touch`, `knowledge-drift` y los comandos de código de Wally leen de ahí
    (`MainRoot`, `connectors/repos`); un repo sin clon ahí cae a su clon de trabajo. Si una regla cruza ambos
    monolitos, revisá ambos y distinguí sus entradas.
 2. Escribí el mecanismo, las condiciones y sus límites. Cada `##` genera un ancla; no repitas títulos.
@@ -26,9 +26,20 @@ se suma ahí en el mismo commit. `make knowledge-index` comprueba que cada enlac
    haber leído el archivo y comprobado la afirmación.
 4. Corré `make knowledge-check`. Si cambia una fuente, releé el diff y la sección antes de actualizar
    el commit y el blob. No selles automáticamente una explicación porque el archivo siga existiendo.
+   Desde el 2026-12-12 muestra sólo lo que NO está sin cambios (`changed`, `missing`, `invalid`, `unavailable`), un
+   resumen («N fuentes · M sin cambios · K cambiadas») y el commit y la fecha del `origin/main` contra el que comparó
+   cada repo. `V=1` (`-v`) trae también las sin cambios; `JSON=1` (`--json`) trae todas, y es lo que leen Knowledge,
+   `make agent` y `drift.py`.
 
-Las refs locales pueden estar atrasadas. Usá la ref y fecha visibles en la comprobación como límite;
-si la tarea exige verificar el remoto, actualizá el clon por el procedimiento normal y repetí el chequeo.
+Las refs locales pueden estar atrasadas: se compara contra `origin/main` del clon, tal como quedó en el último fetch
+(la rama `main` local del clon no se usa). Usá la fecha de main por repo del resumen como límite; si la tarea exige
+verificar el remoto, `make knowledge-check FETCH=1` y repetí el chequeo.
+
+## Por consola
+
+`make knowledge-*` o `bin/knowledge <modo>` (desde el 2026-12-12 `bin/knowledge`, la consola del vigía, pasa a la
+biblioteca `map`, `search`, `read`, `check`, `touch`, `affects` y `clones`; `fetch` sólo por make o la mirada).
+`go run ./cmd/knowledge help` (o sin argumentos) da la ayuda; las opciones van antes o después de la consulta.
 
 ## Quién la mantiene al día
 
@@ -85,6 +96,8 @@ solo a los 15 minutos sin uso, `lib/llamaserve`) y la pregunta se compara contra
 - **Cuánto tarda:** ~0,3 s por búsqueda con el servidor arriba; la primera de todas, ~20 s (levanta el servidor y arma
   el índice de ~430 secciones). Si el modelo no está o no contesta, busca sólo por palabras y lo dice en stderr.
 - `--words` busca sólo por palabras; `--meaning`, sólo por significado; `-v` dice cómo buscó y cuánto tardó.
+- **Muestra las 10 mejores** y «… N más» (2026-12-12: «monto listado» por palabras devolvía 141). `--limit N`
+  (`LIMIT=` en make; 0, todas). Con `--json` van todas, salvo que se pida `--limit`.
 - El silencio sigue sin probar nada: el significado acerca el tema, no verifica el mecanismo.
 
 ## Qué secciones toca un cambio: `knowledge affects` (2026-12-10)

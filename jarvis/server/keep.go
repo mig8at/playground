@@ -10,7 +10,7 @@ package main
  *   recipe — además, la receta por API que sale de la red de esa corrida (recipes/api-from-flow.ts).
  * Lo decide el CLI en `finish` (que puede subir o bajar el nivel con su propio --keep); el servidor lo recuerda para
  * mostrarlo y para borrar la corrida de una meta «none» que se cierra sin `finish`. Sin nivel (una sesión abierta a
- * mano, un `ask`), todo queda como antes. */
+ * mano), todo queda como antes. */
 
 import (
 	"fmt"
@@ -60,4 +60,17 @@ func (r *Runner) DiscardRun() string {
 		_ = os.RemoveAll(dir)
 	}
 	return dir
+}
+
+// SetProject fija el proyecto de la meta que empieza ("" = el de su primer sitio).
+func (r *Runner) SetProject(p string) {
+	r.mu.Lock()
+	r.project = p
+	r.mu.Unlock()
+}
+
+func (r *Runner) Project() string {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	return r.project
 }

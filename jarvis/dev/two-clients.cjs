@@ -5,7 +5,7 @@
 const path = require('node:path')
 const { chromium } = require(path.join(__dirname, '../../harness/node_modules/playwright'))
 
-const url = process.argv[2] || 'http://localhost:5206'
+const url = process.argv[2] || 'http://localhost:5207'
 const hold = Number(process.argv[3] || 8)
 
 ;(async () => {

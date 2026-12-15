@@ -1,7 +1,7 @@
 package main
 
 // Qué versión del conector (creditop.creditop) tiene cada workspace de la cuenta VTEX de pruebas. `master` corre
-// siempre una versión publicada (`installation`); `develop` puede tener una instalada o una linkeada desde la máquina
+// siempre una versión publicada (`installation`); `pruebas` puede tener una instalada o una linkeada desde la máquina
 // de alguien (`link`, con `+build…`). La lista de versiones publicadas del registro no se puede leer: VTEX la niega
 // tanto a la llave de la cuenta como a un usuario Owner (403 en /registry/creditop.creditop, medido el 2026-11-05).
 
@@ -17,8 +17,9 @@ import (
 	"time"
 )
 
-// Los workspaces que se miran: la tienda (master) y el de pruebas contra qa (develop).
-var connectorWorkspaces = []string{"master", "develop"}
+// Los workspaces que se miran: `master`, cuya app está en Producción, y `pruebas`, el de desarrollo con la app en QA
+// (desde el 2026-11-12; antes se miraba `develop`, que se borró el 2026-11-06 y daba siempre error).
+var connectorWorkspaces = []string{"master", "pruebas"}
 
 const connectorApp = "creditop.creditop"
 

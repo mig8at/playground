@@ -8,6 +8,7 @@ import (
 	"os"
 	"path/filepath"
 	"reflect"
+	"sort"
 	"strings"
 	"testing"
 	"time"
@@ -206,5 +207,80 @@ func TestResumedSessionsDoNotCountTwice(t *testing.T) {
 	out := dedupeResumed([]Session{a, b})
 	if len(out[0].Calls) != 2 || len(out[1].Calls) != 2 || out[1].Calls[0].ID != "t3" {
 		t.Fatalf("%+v", out)
+	}
+}
+
+// Los CLI de bin/ cuentan con su subcomando (2026-12-12): antes salían como `sentinel` a secas y la vista de uso no
+// los mostraba. Los de otra carpeta (`harness/bin/…`, el binario de fondo con `-install`) y los del sistema no.
+func TestBashKeysCountsTheBinCLIs(t *testing.T) {
+	cases := []struct {
+		cmd  string
+		want []string
+	}{
+		{"bin/sentinel now --json --brief | wc -c", []string{"bin/sentinel now", "wc"}},
+		{"./bin/correo latest vtex", []string{"bin/correo latest"}},
+		{"bin/point captura.png '¿dónde?'", []string{"bin/point"}},
+		{"cd ~/Desktop/CREDITOP/my-tools && bin/bo merchant show 94", []string{"bin/bo merchant"}},
+		{"bin/pg sql --target prod --query 'SELECT 1'", []string{"pg sql"}},
+		{"sentinel/bin/sentinel -install", []string{"sentinel"}},
+	}
+	for _, c := range cases {
+		if got := BashKeys(c.cmd); !reflect.DeepEqual(got, c.want) {
+			t.Errorf("%q → %v, quería %v", c.cmd, got, c.want)
+		}
+	}
+}
+
+// Un ejemplo no muestra una llave pegada a mano aunque no tenga un prefijo conocido (2026-12-12: el ejemplo de
+// `pg sql` traía una con `printf '%s' '<llave>'`), ni el valor de una variable con nombre de credencial. Los nombres
+// de siempre quedan.
+func TestRedactMasksLooseKeys(t *testing.T) {
+	cases := []struct{ in, hidden, kept string }{
+		{"h=$(printf '%s' 'Ab3kZ9qLm2Xw7Rt' | shasum)", "Ab3kZ9qLm2Xw7Rt", "shasum"},
+		{"export JARVIS_TOKEN=abc123def456 && bin/jarvis finish", "abc123def456", "JARVIS_TOKEN="},
+		{"curl -H 'x-key: 0123456789abcdef0123456789abcdef'", "0123456789abcdef0123456789abcdef", "curl"},
+		{"E2E_TARGET=local make harness-walk-wizard TARGET=qa", "‹secreto›", "harness-walk-wizard"},
+	}
+	for _, c := range cases {
+		got := Redact(c.in, 160)
+		if c.hidden == "‹secreto›" {
+			if strings.Contains(got, c.hidden) {
+				t.Errorf("%q → %q: tapó algo que no es una llave", c.in, got)
+			}
+		} else if strings.Contains(got, c.hidden) {
+			t.Errorf("%q → %q: se ve la llave", c.in, got)
+		}
+		if !strings.Contains(got, c.kept) {
+			t.Errorf("%q → %q: se perdió %q", c.in, got, c.kept)
+		}
+	}
+}
+
+// Un target que sólo llama a un CLI de bin/ se usa también por consola: la deriva no lo da por «sin uso».
+func TestDriftCountsTargetsUsedThroughTheirBin(t *testing.T) {
+	src := "sentinel-now: ## @dia Sentinel ahora\n\t@bin/sentinel now $(if $(JSON),--json)\n" +
+		"sentinel-install: ## @fondo de fondo\n\t@mkdir -p sentinel/bin && go build -o sentinel/bin/sentinel ./sentinel/server && bin/sign x\n" +
+		"minutes: ## @dia grabar\n\t@bin/minutes $(CMD)\n" +
+		"tablero-db: ## @dia la base\n\t@bin/pg sql --target \"$(TARGET)\"\n" +
+		"correo-list: ## @dia los correos\n\t@bin/correo list\n"
+	mk := ParseMakefile(src)
+	want := map[string]string{"sentinel-now": "bin/sentinel now", "minutes": "bin/minutes", "tablero-db": "pg sql", "correo-list": "bin/correo list"}
+	if !reflect.DeepEqual(mk.BinOf, want) {
+		t.Fatalf("BinOf = %v, quería %v", mk.BinOf, want)
+	}
+	call := func(key string) Call {
+		return Call{Session: "s", Time: day("2026-12-12"), Keys: []string{key}, Outcome: OutcomeOK}
+	}
+	d := DriftView([]Call{call("bin/sentinel now"), call("bin/minutes start"), call("pg sql")}, mk, History{}, nil)
+	if !reflect.DeepEqual(d.UsedViaBin, []string{"minutes", "sentinel-now", "tablero-db"}) {
+		t.Fatalf("usados por bin/: %v", d.UsedViaBin)
+	}
+	var unused []string
+	for _, u := range d.UnusedTargets {
+		unused = append(unused, u.Target)
+	}
+	sort.Strings(unused)
+	if !reflect.DeepEqual(unused, []string{"correo-list", "sentinel-install"}) {
+		t.Fatalf("sin uso: %v", unused)
 	}
 }

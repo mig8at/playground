@@ -765,7 +765,11 @@ async function loadModelState() {
   modelBusy = false
   if (settingsOpen && settingsSection === 'model') paintSettings()
 }
+// aistudio es el de por defecto (lib/cockpit/settings.go, DefaultBackgroundModel, desde el 2026-11-24): va primero y
+// es el respaldo cuando todavía no se leyó el estado. Sin él en la lista no quedaba nada marcado ni había cómo volver.
+const DEFAULT_MODEL = 'aistudio'
 const MODEL_CHOICES = [
+  { id: 'aistudio', name: 'AI Studio', what: 'Gemini por la web de AI Studio, en tu Chrome con Jarvis: sin costo, con cupo diario por modelo y de a una pregunta. Necesita Chrome abierto con la extensión. El de por defecto.' },
   { id: 'claude', name: 'Claude', what: 'Claude Sonnet 5.5 en el Bedrock de Creditop, por el puente de canon: el mismo modelo de canon en producción. Lo paga la empresa; pide la sesión del playground.' },
   { id: 'gemini', name: 'Gemini', what: 'Gemini por su API: gasta la cuota de su llave.' },
 ]
@@ -804,7 +808,7 @@ function paintSettings() {
       ${option('auto-on', auto, 'Se abre solo con actividad', 'Cuando Claude usa una herramienta, el panel aparece.')}
       ${option('auto-off', !auto, 'Sólo cuando lo abro', 'Queda cerrado; el asterisco del pie marca con un punto lo que no viste.')}</div></section>`
   } else if (settingsSection === 'model') {
-    const chosen = modelState?.model || 'claude'
+    const chosen = modelState?.model || DEFAULT_MODEL
     const status = modelBusy ? 'Comprobando…' : modelError ? modelError : modelState ? (modelState.ready ? `Listo · ${modelState.detail}` : `No está listo · ${modelState.detail}`) : ''
     blocks.innerHTML = `<section><h3>Modelo de segundo plano</h3><div class="options" role="radiogroup" aria-label="Modelo de segundo plano">
       ${MODEL_CHOICES.map((m) => option(`model-${m.id}`, chosen === m.id, m.name, m.what)).join('')}</div></section>
@@ -826,7 +830,7 @@ function paintSettings() {
         <span class="state ${st.ready ? 'up' : ''}">${st.ready ? 'arriba' : 'apagada'}</span>
         ${canRestart ? `<button type="button" class="btn btn-outline btn-sm" data-restart="${a.id}">Reiniciar</button>` : ''}
         <button type="button" class="switch" role="switch" aria-checked="${visible}" data-visible="${a.id}" title="${visible ? 'Se ve en la barra: tocá para ocultarla' : 'Oculta: tocá para mostrarla en la barra'}" aria-label="${esc(a.name)} en la barra"></button></div>`
-    }).join('')}</div><p>El interruptor muestra u oculta la app en la barra; oculta sigue andando (sus avisos, lo de fondo) y se abre igual por un aviso. Reiniciar sirve para que una app tome un cambio en su servidor (Go no se recarga solo). El chat lo cuida Cockpit solo.</p></section>`
+    }).join('')}</div><p>El interruptor muestra u oculta la app en la barra; oculta sigue andando (sus avisos, lo de fondo) y se abre igual por un aviso. Reiniciar sirve para que una app tome un cambio en su servidor (Go no se recarga solo). El chat no se reinicia desde acá: lo cuida Cockpit o, si corre de fondo, macOS.</p></section>`
   } else {
     blocks.innerHTML = `<section><ol class="settings-steps">
       <li><b>La barra</b>: cada herramienta en su panel; ⌘1, ⌘2… cambian de app. Lo que estabas haciendo sigue ahí.</li>

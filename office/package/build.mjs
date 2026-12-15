@@ -9,7 +9,7 @@
 //                                                     al playground compartido: tools/home/public/personajes)
 //
 // La fuente de verdad sigue siendo office/: el paquete se regenera, no se edita a mano.
-import { copyFileSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { copyFileSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
@@ -159,6 +159,9 @@ return module.exports
 })()
 ${api}`
 
+// dist/ se arma de cero: es salida (no se versiona) y sin limpiarla quedaban archivos de antes del renombre del
+// 2026-11-13 (ejemplo.html, office-personajes.js) que nadie regeneraba.
+rmSync(dist, { recursive: true, force: true })
 mkdirSync(dist, { recursive: true })
 writeFileSync(join(dist, 'office-characters.js'), out)
 copyFileSync(join(here, 'example.html'), join(dist, 'example.html'))

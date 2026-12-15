@@ -4,17 +4,40 @@
 #
 # Compila la primera vez y cada vez que cambia su código, a ~/.cache/my-tools/hooks: `go run` en cada
 # llamada costaría un segundo por comando, y la guarda de tests destructivos corre ANTES de cada Bash.
+# «Su código» son los paquetes del repo de los que depende (`go list -deps`), no una lista de carpetas a mano: la
+# lista vieja vigilaba internal/shell, que no existe, y un arreglo en lib/shell (el parser de las guardas) no
+# llegaba. `go list` tarda ~0,2 s, así que corre sólo al compilar y deja las carpetas en hooks.deps; cada llamada
+# mira esas carpetas con find (una carpeta más nueva = se agregó o se borró un archivo).
 # Compila a un temporal y lo renombra: dos hooks que arrancan a la vez no pisan un binario a medias.
 # ⚠ Si no compila, sale 0: un hook roto no puede impedir trabajar.
 root=$(cd "$(dirname "$0")/../.." && pwd -P) || exit 0
 src="$root/tablero/server"
 bin="${XDG_CACHE_HOME:-$HOME/.cache}/my-tools/hooks"
-stale=$(find "$src/cmd/hooks" "$src/internal/hooks" "$src/internal/shell" "$root/lib/text" "$root/keyring/check" \
-  -name '*.go' -newer "$bin" 2>/dev/null | head -n 1)
-if [ ! -x "$bin" ] || [ -n "$stale" ] || [ "$root/go.mod" -nt "$bin" ]; then
+deps="$bin.deps"
+# changed: el primer archivo .go (o carpeta) de las dependencias más nuevo que el binario. En una función para que
+# `set --` no pise los argumentos del hook.
+changed() {
+  set -f
+  IFS='
+'
+  # shellcheck disable=SC2046
+  set -- $(cat "$deps")
+  unset IFS
+  set +f
+  find "$@" -maxdepth 1 \( -name '*.go' -o -type d \) -newer "$bin" 2>/dev/null | head -n 1
+}
+stale=
+if [ -x "$bin" ] && [ -s "$deps" ]; then
+  stale=$(changed)
+  [ -z "$stale" ] && [ "$root/go.mod" -nt "$bin" ] && stale=go.mod
+fi
+if [ ! -x "$bin" ] || [ ! -s "$deps" ] || [ -n "$stale" ]; then
   mkdir -p "$(dirname "$bin")" || exit 0
   tmp="$bin.$$"
   if (cd "$src" && go build -o "$tmp" ./cmd/hooks) >/dev/null 2>&1; then
+    # sólo las carpetas del repo: la biblioteca estándar y los módulos de afuera no cambian sin tocar go.mod
+    (cd "$src" && go list -deps -f '{{if not .Standard}}{{.Dir}}{{end}}' ./cmd/hooks) 2>/dev/null |
+      grep "^$root/" > "$deps.$$" && mv -f "$deps.$$" "$deps" || rm -f "$deps.$$"
     mv -f "$tmp" "$bin"
   else
     rm -f "$tmp"

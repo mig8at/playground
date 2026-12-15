@@ -1,7 +1,7 @@
 // LAS CORRIDAS CON NOMBRE (`harness/runs.json`, en git): «Finandina», «Pullman»… Cada una es un comercio del registro
 // (`harness.json`), un canal, la entidad a elegir y el caso (monto, ingreso…), y sirve para las dos cosas:
 //
-//   - por consola, `make harness-run RUN=finandina [TARGET=qa]`: el caminador la corre sola y deja el video;
+//   - por consola, `make harness-run RUN=finandina TARGET=qa` (TARGET obligatorio): el caminador la corre sola y deja el video;
 //   - en el panel, la vista «Corridas»: abre la pestaña del comercio con su canal y le carga el caso. Se le da ▶, el
 //     autorrelleno llena cada pantalla y la persona sólo toca «Continuar» (y la entidad, que el panel le dice cuál).
 //
@@ -40,7 +40,7 @@ export interface NamedRun {
     lenderName?: string;
     /** El caso: lo que no esté queda como el panel lo tenga. */
     case?: Partial<Record<CaseKey, string | number>>;
-    /** Dónde corre. El primero es el de por defecto de `make harness-run`. */
+    /** Dónde corre. El primero es el que toma el panel (y `make harness-run PANEL=1`) sin TARGET; correrla por consola lo pide. */
     targets: string[];
     /** Hasta dónde llega por consola: `true` hasta el desenlace (aprueba la identidad a mano y dicta el buró). */
     close?: boolean;

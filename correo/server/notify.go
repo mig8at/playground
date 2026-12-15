@@ -5,6 +5,7 @@ import (
 	"net/mail"
 	"net/url"
 	"strings"
+	"time"
 
 	"creditop/my-tools/connectors/gmail"
 )
@@ -55,4 +56,20 @@ func macNotice(title, body, route string, sound bool) error {
 	_, err := sysnotice.Send(sysnotice.Notice{App: "correo", Title: title, Body: body, URL: "cockpit://correo/" + route,
 		Group: group, Replace: true, Important: true, Sound: sound})
 	return err
+}
+
+// failureNotice: un seguimiento que no se lee hace media hora (trackFailures). Sale una vez hasta que se vuelva a leer:
+// mientras tanto, «no llegó nada» de ese remitente no quiere decir que no escribió. Es importante: es el mismo riesgo
+// que perder el correo. Tocarlo abre ese seguimiento en Correo.
+func failureNotice(w Watch, err error, since time.Time) error {
+	body := err.Error()
+	if r := []rune(body); len(r) > 200 {
+		body = string(r[:200]) + "…"
+	}
+	_, sendErr := sysnotice.Send(sysnotice.Notice{App: "correo",
+		Title: "Correo · " + w.Name + " no se lee desde las " + since.Format("15:04"),
+		Body:  body + " — lo que llegue de ellos no avisa hasta que se arregle (`bin/correo list`).",
+		URL:   "cockpit://correo/#/w/" + url.PathEscape(w.ID),
+		Group: "creditop-correo-failing-" + w.ID, Replace: true, Important: true})
+	return sendErr
 }

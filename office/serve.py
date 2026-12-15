@@ -1,4 +1,4 @@
-"""Office · el servidor de la llamada y el editor (:5220).
+"""Office · el servidor de la llamada y el editor (:5218).
 
 Es el servidor estático de Python, pero sin caché: después de cambiar characters.js o characters.css el navegador
 servía la versión vieja (pasó varias veces) y había que recargar forzando. Con «Cache-Control: no-store» cada recarga
@@ -19,7 +19,7 @@ class NoCache(http.server.SimpleHTTPRequestHandler):
 
 
 def main():
-    port = int(sys.argv[1]) if len(sys.argv) > 1 else 5220
+    port = int(sys.argv[1]) if len(sys.argv) > 1 else 5218
     root = os.path.dirname(os.path.abspath(__file__))
     handler = functools.partial(NoCache, directory=root)
     with http.server.ThreadingHTTPServer(("127.0.0.1", port), handler) as httpd:

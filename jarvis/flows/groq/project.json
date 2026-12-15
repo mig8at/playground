@@ -1,0 +1,8 @@
+{
+  "name": "Groq",
+  "description": "El chat web de Groq (bin/groq).",
+  "hosts": [
+    "*.groq.com"
+  ],
+  "start": "https://chat.groq.com"
+}

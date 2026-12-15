@@ -17,6 +17,7 @@ package check
 import (
 	"context"
 	"fmt"
+	"slices"
 	"sort"
 	"strings"
 	"sync"
@@ -35,10 +36,12 @@ const (
 
 // Check es una fila: qué se probó, qué dio y, si se sabe, cuándo vence.
 type Check struct {
-	Group   string     `json:"group"`
-	Name    string     `json:"name"`
-	State   State      `json:"state"`
-	Detail  string     `json:"detail"`
+	Group  string `json:"group"`
+	Name   string `json:"name"`
+	State  State  `json:"state"`
+	Detail string `json:"detail"`
+	// Fix: el comando que lo arregla, cuando se sabe uno, para que un agente no lo saque del texto de Detail.
+	Fix     string     `json:"fix,omitempty"`
 	Expires *time.Time `json:"expires,omitempty"`
 	Millis  int64      `json:"ms"`
 }
@@ -66,15 +69,28 @@ var Quick = []string{"network", "aws", "sessions", "agent", "background"}
 // soon es desde cuándo un vencimiento se marca como aviso.
 const soon = time.Hour
 
-// Select deja las sondas de esos grupos; sin grupos, las habituales.
-func Select(groups []string) []Probe {
+// Select deja las sondas de esos grupos; sin grupos, las habituales. Un grupo que no existe es un error con la lista
+// de los que hay: si no, un error de tipeo (o el grupo viejo `canon`) daba 0 filas y salía 0, «todo bien».
+func Select(groups []string) ([]Probe, error) {
 	all := allProbes()
 	if len(groups) == 0 {
 		groups = Groups
 	}
 	want := map[string]bool{}
+	var unknown []string
 	for _, g := range groups {
-		want[strings.TrimSpace(g)] = true
+		g = strings.TrimSpace(g)
+		if g == "" {
+			continue
+		}
+		if !slices.Contains(Groups, g) {
+			unknown = append(unknown, g)
+			continue
+		}
+		want[g] = true
+	}
+	if len(unknown) > 0 {
+		return nil, fmt.Errorf("no conozco el grupo %s; los que hay: %s", strings.Join(unknown, ", "), strings.Join(Groups, ", "))
 	}
 	var out []Probe
 	for _, p := range all {
@@ -82,7 +98,7 @@ func Select(groups []string) []Probe {
 			out = append(out, p)
 		}
 	}
-	return out
+	return out, nil
 }
 
 func allProbes() []Probe {

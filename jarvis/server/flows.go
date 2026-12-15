@@ -1,9 +1,10 @@
 package main
 
-/* Los flujos: cómo se hace algo en una app, guardado para repetirlo sin Claude o para enseñarlo. Son JSON
- * versionados en git (como los flujos del harness), uno por archivo: jarvis/flows/<app>/<id>.json. Nacen de una
- * corrida que terminó bien (Claude los crea según lo que la persona pidió) y cada repetición completa los da por
- * verificados con la fecha. Las fotos no van en git: el video es el de la corrida de origen, si está en .data. */
+/* Los flujos: cómo se hace algo en una app, guardado como el registro de lo que se hizo y la base de su receta (por
+ * pantalla, recipes/from-flow.ts; por API, recipes/api-from-flow.ts). Son JSON versionados en git, uno por archivo:
+ * jarvis/flows/<app>/<id>.json. Nacen de una corrida que terminó bien (Claude los crea según lo que la persona pidió).
+ * Las fotos no van en git: el video es el de la corrida de origen, si está en .data. Hasta el 2026-12-13 también se
+ * repetían sin Claude (replay.go, con lotes y arreglos): ningún flujo real se repitió nunca y se sacó. */
 
 import (
 	"errors"
@@ -23,21 +24,20 @@ import (
 )
 
 type Flow struct {
-	ID       string     `json:"-"`
-	App      string     `json:"-"`
-	Name     string     `json:"name"`
-	Goal     string     `json:"meta"`
-	Start    string     `json:"start"`
-	Device   string     `json:"device,omitempty"`
-	Created  time.Time  `json:"created"`
-	Verified time.Time  `json:"verified,omitempty"`
-	Source   string     `json:"run,omitempty"`     // la corrida donde se grabó (su video, si está en .data)
-	LastRun  string     `json:"lastRun,omitempty"` // la última repetición
-	Updated  time.Time  `json:"updated,omitempty"` // la última vez que una grabación igual lo actualizó (SaveFlow)
-	Steps    []FlowStep `json:"steps"`
-	// Repairs: los arreglos que propuso una repetición que encontró un elemento cambiado (repair.go). No se aplican
-	// solos: `bin/jarvis flows repairs <app>/<id> --apply` (o --discard).
-	Repairs []FlowRepair `json:"repairs,omitempty"`
+	ID     string `json:"-"`
+	App    string `json:"-"`
+	Name   string `json:"name"`
+	Goal   string `json:"meta"`
+	Start  string `json:"start"`
+	Device string `json:"device,omitempty"`
+	// Production: el flujo cambia algo de verdad en producción (el admin de VTEX en master). Se marca a mano en su
+	// JSON; es un aviso para quien lo lee o arma una receta con él («⚠ PRODUCCIÓN» en `flows`).
+	Production bool       `json:"production,omitempty"`
+	Created    time.Time  `json:"created"`
+	Source     string     `json:"run,omitempty"`     // la corrida donde se grabó (su video, si está en .data)
+	LastRun    string     `json:"lastRun,omitempty"` // la última repetición (de cuando se repetían flujos, hasta el 2026-12-13)
+	Updated    time.Time  `json:"updated,omitempty"` // la última vez que una grabación igual lo actualizó (SaveFlow)
+	Steps      []FlowStep `json:"steps"`
 }
 
 type FlowStep struct {
@@ -47,28 +47,100 @@ type FlowStep struct {
 	Instruction string `json:"instruction,omitempty"`
 	Why         string `json:"why,omitempty"`
 	Secret      bool   `json:"secret,omitempty"`
-	// Param: el paso escribe o elige un DATO (su nombre es el del campo); su valor es el de por defecto y se
-	// puede cambiar al reproducir. Pause: acá para y lo hace la persona, aunque el flujo corra automático.
+	// Param: el paso escribe o elige un DATO (su nombre es el del campo); su valor es el de por defecto de la receta
+	// que salga del flujo (recipes/from-flow.ts, recipes/api-from-flow.ts).
 	Param string `json:"param,omitempty"`
-	Pause bool   `json:"pause,omitempty"`
 	Ref   *Ref   `json:"ref,omitempty"`
 	Code  string `json:"code,omitempty"` // la línea de Playwright, para leerla
+	// Manual: lo hizo la persona a mano (en el editor o en la pestaña de Chrome), no Claude (manual.go).
+	Manual bool `json:"manual,omitempty"`
 }
 
 // FlowSummary es lo que lista la interfaz.
 type FlowSummary struct {
-	App      string    `json:"app"`
-	ID       string    `json:"id"`
-	Name     string    `json:"name"`
-	Goal     string    `json:"meta"`
-	Steps    int       `json:"steps"`
-	Created  time.Time `json:"created"`
-	Verified time.Time `json:"verified"`
-	Source   string    `json:"run"`
-	Device   string    `json:"device,omitempty"`
-	Params   int       `json:"params"`
-	Photo    string    `json:"photo,omitempty"`   // la última foto de su corrida (la tarjeta de la galería)
-	Repairs  int       `json:"repairs,omitempty"` // arreglos propuestos que esperan que la persona los apruebe (repair.go)
+	App     string    `json:"app"`
+	ID      string    `json:"id"`
+	Name    string    `json:"name"`
+	Goal    string    `json:"meta"`
+	Steps   int       `json:"steps"`
+	Created time.Time `json:"created"`
+	Source  string    `json:"run"`
+	Device  string    `json:"device,omitempty"`
+	Params  int       `json:"params"`
+	Photo   string    `json:"photo,omitempty"` // la última foto de su corrida (la tarjeta de la galería)
+	// Production: el flujo está marcado de producción (Flow.Production).
+	Production bool `json:"production,omitempty"`
+	// Sites: los sitios por los que pasa (donde arranca y cada goto), para ver qué toca un proyecto fuera de los suyos.
+	Sites []string `json:"sites,omitempty"`
+}
+
+// runProject es el proyecto de una corrida: el que se eligió al abrir la sesión o, si no, el de su primer sitio.
+func runProject(m RunMeta) string {
+	if m.Project != "" && projectExists(m.Project) {
+		return m.Project
+	}
+	return appFor(m.Start)
+}
+
+// flowSites: los hosts de un flujo, sin repetir y en orden de aparición (los de una app local no cuentan: son relativos).
+func flowSites(fl Flow) []string {
+	var out []string
+	seen := map[string]bool{}
+	add := func(raw string) {
+		u, err := url.Parse(raw)
+		if err != nil || u.Host == "" || seen[u.Host] {
+			return
+		}
+		seen[u.Host] = true
+		out = append(out, u.Host)
+	}
+	add(fl.Start)
+	for _, st := range fl.Steps {
+		if st.Action == "goto" {
+			add(st.Value)
+		}
+	}
+	return out
+}
+
+// MoveFlow pasa un flujo a otro proyecto (su archivo va a flows/<proyecto>/; si el id ya está, toma uno libre).
+func MoveFlow(app, id, to string) (string, error) {
+	if !projectExists(to) {
+		return "", fmt.Errorf("no existe el proyecto «%s» (bin/jarvis project list)", to)
+	}
+	if to == app {
+		return id, nil
+	}
+	flowsMu.Lock()
+	defer flowsMu.Unlock()
+	from, err := flowPath(app, id)
+	if err != nil {
+		return "", err
+	}
+	if _, err := os.Stat(from); err != nil {
+		return "", fmt.Errorf("no existe el flujo %s/%s", app, id)
+	}
+	newID := id
+	for i := 2; ; i++ {
+		p, _ := flowPath(to, newID)
+		if _, err := os.Stat(p); errors.Is(err, os.ErrNotExist) {
+			break
+		}
+		newID = fmt.Sprintf("%s-%d", id, i)
+	}
+	dest, _ := flowPath(to, newID)
+	if err := os.MkdirAll(filepath.Dir(dest), 0o755); err != nil {
+		return "", err
+	}
+	if err := os.Rename(from, dest); err != nil {
+		return "", err
+	}
+	// Una carpeta de sitio que quedó vacía (sin project.json) se va: el proyecto sale de la lista.
+	if rest, _ := os.ReadDir(filepath.Dir(from)); len(rest) == 0 {
+		_ = os.Remove(filepath.Dir(from))
+	}
+	hub.Publish("flows", listFlows())
+	return newID, nil
 }
 
 // envFirst devuelve la primera variable que esté puesta (la nueva y, después, su nombre de antes).
@@ -117,13 +189,9 @@ func appFor(start string) string {
 	if err != nil {
 		return "otros"
 	}
-	// Un proyecto con nombre propio que agrupa ese host (VTEX, Grafana…).
-	for id, p := range listProjects() {
-		for _, h := range p.Hosts {
-			if strings.EqualFold(h, u.Host) {
-				return id
-			}
-		}
+	// Un proyecto con nombre propio que tiene ese host entre sus sitios (VTEX, Shopify…).
+	if id := projectForHost(u.Host); id != "" {
+		return id
 	}
 	for _, a := range listApps() {
 		if strings.HasSuffix(u.Host, fmt.Sprintf(":%d", a.Port)) && (u.Hostname() == "127.0.0.1" || u.Hostname() == "localhost") {
@@ -144,7 +212,7 @@ func listFlows() []FlowSummary {
 		if err != nil {
 			continue
 		}
-		sum := FlowSummary{App: fl.App, ID: fl.ID, Name: fl.Name, Goal: fl.Goal, Steps: len(fl.Steps), Created: fl.Created, Verified: fl.Verified, Source: fl.Source, Device: fl.Device, Repairs: len(fl.Repairs)}
+		sum := FlowSummary{App: fl.App, ID: fl.ID, Name: fl.Name, Goal: fl.Goal, Steps: len(fl.Steps), Created: fl.Created, Source: fl.Source, Device: fl.Device, Production: fl.Production, Sites: flowSites(fl)}
 		for _, st := range fl.Steps {
 			if st.Param != "" {
 				sum.Params++
@@ -248,17 +316,17 @@ func (s *Store) SaveFlow(runID, name string, opts SaveOpts) (Flow, string, error
 		if !replayable(st) {
 			continue
 		}
-		fs := FlowStep{Action: st.Action, Target: st.Target, Value: st.Value, Instruction: stepInstruction(st), Why: st.Why, Secret: st.Secret, Ref: st.Ref, Code: st.Code}
+		fs := FlowStep{Action: st.Action, Target: st.Target, Value: st.Value, Instruction: stepInstruction(st), Why: st.Why, Secret: st.Secret, Ref: st.Ref, Code: st.Code, Manual: st.Manual}
 		if (st.Action == "fill" || st.Action == "select") && !st.Secret {
 			fs.Param = st.Target
 		}
-		fs.Pause = st.Secret // una llave la escribe siempre la persona
 		fl.Steps = append(fl.Steps, fs)
 	}
 	if len(fl.Steps) == 0 {
 		return Flow{}, "", errors.New("la corrida no tiene pasos para repetir")
 	}
-	fl.App = appFor(meta.Start)
+	// El proyecto de la sesión (`start --project`) manda: el trabajo de Shopify que arrancó en YouTube es de Shopify.
+	fl.App = runProject(meta)
 	// En una app local, las URLs quedan relativas a la app: el flujo sigue andando aunque cambie el puerto.
 	if origin := appOrigin(fl.App); origin != "" {
 		fl.Start = strings.TrimPrefix(fl.Start, origin)
@@ -365,21 +433,19 @@ func sameFlow(fl Flow, opts SaveOpts) (*Flow, string, error) {
 }
 
 // mergeInto pone la grabación nueva en el flujo viejo: sus pasos, su corrida y sus datos de ahora; del viejo quedan el
-// id, el nombre (la persona lo puede haber cambiado), cuándo se creó y, si el recorrido es el mismo, lo que la persona
-// decidió en cada paso (dónde para, su texto) y que estaba verificado. Los arreglos propuestos se descartan: la
-// grabación nueva ya es el arreglo.
+// id, el nombre (la persona lo puede haber cambiado), cuándo se creó, si es de producción y, si el recorrido es el
+// mismo, lo que la persona decidió en cada paso (su texto).
 func mergeInto(old, fl Flow) Flow {
 	same := fingerprint(old.Steps) == fingerprint(fl.Steps)
-	fl.ID, fl.App, fl.Name, fl.Created, fl.Updated, fl.Repairs = old.ID, old.App, old.Name, old.Created, time.Now(), nil
+	fl.ID, fl.App, fl.Name, fl.Created, fl.Updated = old.ID, old.App, old.Name, old.Created, time.Now()
+	fl.Production = old.Production // lo decidió la persona: una grabación nueva no lo saca
 	if same {
-		fl.Verified = old.Verified
 		off := len(old.Steps) - len(fl.Steps) // una tiene la ida a la entrada y la otra no: se alinean por el final
 		for i := range fl.Steps {
 			if i+off < 0 || i+off >= len(old.Steps) {
 				continue
 			}
 			o := old.Steps[i+off]
-			fl.Steps[i].Pause = o.Pause || fl.Steps[i].Secret
 			// El texto de un paso queda si lo escribió la persona (no es el que arma Jarvis solo).
 			if o.Param == "" && o.Instruction != "" && o.Instruction != stepInstruction(Step{Action: o.Action, Target: o.Target, Value: o.Value}) {
 				fl.Steps[i].Instruction = o.Instruction
@@ -409,52 +475,17 @@ func absURL(app, u string) string {
 	return u
 }
 
-// flowSteps convierte los pasos de un flujo en pasos para la repetición, con los valores que la persona cambió
-// al reproducir (por número de paso).
-func flowSteps(fl Flow, values map[int]string) []Step {
-	out := make([]Step, 0, len(fl.Steps))
-	for i, s := range fl.Steps {
-		st := Step{OK: true, Action: s.Action, Target: s.Target, Value: s.Value, Guide: s.Instruction, Why: s.Why, Secret: s.Secret, Ref: s.Ref, Code: s.Code, Pause: s.Pause}
-		if s.Action == "goto" {
-			st.Value = absURL(fl.App, s.Value)
-		}
-		if v, ok := values[i]; ok && s.Param != "" {
-			st.Value = v
-			st.Guide = stepInstruction(Step{Action: s.Action, Target: s.Target, Value: v})
-		}
-		// Un elemento cuyo nombre lleva un dato del flujo («Publicar Bicicleta urbana», la fila del producto que se
-		// acaba de crear) se busca con el dato de ESTA repetición: con otro nombre, el botón es «Publicar Casco».
-		for j, d := range fl.Steps[:i] {
-			if v, ok := values[j]; ok && d.Param != "" && len([]rune(d.Value)) >= 3 && v != d.Value && strings.Contains(st.Target, d.Value) {
-				st.Target = strings.ReplaceAll(st.Target, d.Value, v)
-				st.Code = strings.ReplaceAll(st.Code, d.Value, v)
-				st.Guide = stepInstruction(Step{Action: st.Action, Target: st.Target, Value: st.Value})
-				if st.Ref != nil {
-					ref := *st.Ref
-					ref.Loc.Value = strings.ReplaceAll(ref.Loc.Value, d.Value, v)
-					ref.Loc.ScopeName = strings.ReplaceAll(ref.Loc.ScopeName, d.Value, v)
-					ref.Loc.Code = strings.ReplaceAll(ref.Loc.Code, d.Value, v)
-					st.Ref = &ref
-				}
-			}
-		}
-		out = append(out, st)
-	}
-	return out
-}
-
-// FlowEdit es lo que la persona cambia de un paso: su dato, si para, su texto, o sacarlo.
+// FlowEdit es lo que la persona cambia de un paso: su dato, su texto, o sacarlo.
 type FlowEdit struct {
 	Value       *string `json:"value"`
-	Pause       *bool   `json:"pause"`
 	Instruction *string `json:"instruction"`
 	Delete      bool    `json:"delete"`
 }
 
-// updateFlow guarda lo que la persona cambió en un flujo: el nombre y, por paso, su dato, si para, su texto o
+// updateFlow guarda lo que la persona cambió en un flujo: el nombre y, por paso, su dato, su texto o
 // sacarlo (los pasos se identifican por su posición ANTES de la edición).
 func updateFlow(app, id, name string, steps []FlowEdit) (Flow, error) {
-	// Leer, cambiar y escribir con turno: dos ediciones seguidas desde la interfaz (un dato y una pausa) se pisaban.
+	// Leer, cambiar y escribir con turno: dos ediciones seguidas desde la interfaz (dos datos) se pisaban.
 	flowsMu.Lock()
 	defer flowsMu.Unlock()
 	fl, err := getFlow(app, id)
@@ -471,9 +502,6 @@ func updateFlow(app, id, name string, steps []FlowEdit) (Flow, error) {
 		if s.Value != nil && fl.Steps[i].Param != "" {
 			fl.Steps[i].Value = *s.Value
 			fl.Steps[i].Instruction = stepInstruction(Step{Action: fl.Steps[i].Action, Target: fl.Steps[i].Target, Value: *s.Value})
-		}
-		if s.Pause != nil && !fl.Steps[i].Secret {
-			fl.Steps[i].Pause = *s.Pause
 		}
 		if s.Instruction != nil && strings.TrimSpace(*s.Instruction) != "" {
 			fl.Steps[i].Instruction = strings.TrimSpace(*s.Instruction)
@@ -520,7 +548,7 @@ func (s *Store) DeleteProject(app string) (int, int, error) {
 	}
 	runs := 0
 	for _, r := range s.Runs() {
-		if appFor(r.Start) != app {
+		if runProject(r) != app {
 			continue
 		}
 		if err := os.RemoveAll(filepath.Join(s.dir, "runs", r.ID)); err == nil {

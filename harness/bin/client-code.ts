@@ -10,7 +10,7 @@
 // la pantalla del código. Un paso opcional que tumba el lanzamiento es peor que no tenerlo.
 //
 // La lógica —qué comercio, qué entidad, qué cliente, dónde se genera— vive en `pkg/client-code.ts`.
-process.env.E2E_TARGET ||= 'dev';
+process.env.E2E_TARGET ||= 'local';   // el de la librería (`pkg/env.ts`): otro ambiente se dice
 const target = process.env.E2E_TARGET;
 const [hash, lenderArg, codeArg] = process.argv.slice(2);
 

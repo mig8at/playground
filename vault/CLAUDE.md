@@ -13,11 +13,27 @@ Doble clic renombra un llavero o una llave. Al pie de los grupos, **Exportar** e
 
 ## Por consola (lo que usa Claude; no necesita este servidor)
 
-    bin/pg vault list                                   llaveros, nombres y huellas; nunca un valor
+    bin/pg vault list [--ring R] [--key texto]          llaveros, nombres y huellas; nunca un valor
+    bin/pg vault find <texto>                           en qué llavero está una llave (sólo nombres)
+    bin/pg vault diff --file .env [--ring R] [--json]   un .env contra el llavero, por nombre y por huella
     bin/pg vault run --ring R -- <comando>              el comando recibe las llaves como variables de entorno
+                                                        (--ring A,B: los dos llaveros; si repiten un nombre, gana B)
     bin/pg vault import-env --ring R --file .env [--only A,B | --except A,B]   un .env entero, sin mostrar valores
     pbpaste | bin/pg vault set --ring R --key NOMBRE
     printf '%s\n' '<contraseña>' | bin/pg vault import --file llavero.zip [--replace]
+
+**¿El llavero quedó viejo frente a un `.env`?** (2026-12-12: 453 de 457 llaves eran del 18/11 y faltaban llaves que
+los `.env` ya tenían; `vault run` usa lo viejo sin avisar). `vault diff` lee el `.env` adentro, calcula la huella de
+cada valor (la misma de `list`) y dice: **faltan en el llavero**, **faltan en el archivo**, **distinta huella** y cuántas
+son **iguales**. Nunca imprime un valor ni una huella; sale 1 si algo difiere. Sin `--ring`, como el llavero no guarda
+de qué archivo vino cada llave, cada nombre va contra el llavero que más se parece al archivo (el de más llaves con la
+misma huella): `connectors/.env` se reparte entre los llaveros de cada servicio y `harness/.env.qa` cae en
+«Ambiente · qa»; lo que no está en ningún llavero sale aparte. «Faltan en el archivo» puede ser una llave que vino de
+otro `.env` (los de ambiente juntan conectores y harness). Para ponerlo al día, `import-env` otra vez.
+
+**Los nombres van en MAYÚSCULAS**: `import-env` (y `set`) guardan el nombre como variable de entorno (`EnvName`), y
+desde el 2026-12-12 avisan cuando eso cambia un nombre del archivo (`ECOMMERCE_TOKEN_8ffe96e2 → ECOMMERCE_TOKEN_8FFE96E2`):
+`vault run` exporta el de la derecha, y quien lee el `.env` espera el de la izquierda. `diff` también lo muestra.
 
 `get --reveal`, `env --reveal` y `export` son para Miguel en su terminal: el hook `vault-guard` se los niega a una
 sesión de Claude, igual que pedirle a esta API un valor o el zip.
@@ -61,5 +77,5 @@ una llave con otro valor salvo que se marque. Una contraseña mala no escribe na
 |---|---|
 | la API | `server/main.go` (pruebas en `server/main_test.go`) |
 | la interfaz | `src/App.vue` · `src/style.css`, con la base de `tools/ui` (`make style-sync`) |
-| el cifrado, los llaveros, importar `.env` y el zip | `lib/vault` |
+| el cifrado, los llaveros, importar `.env` y el zip | `lib/vault` (comparar y buscar: `lib/vault/diff.go`) |
 | los comandos de consola | `cmd/pg/vault.go` |

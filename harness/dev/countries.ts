@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // paises — ¿de qué país es cada entidad? Inferencia DRY-RUN desde el cableado por sucursal.
 //
-//   node dev/countries.ts              informe
+//   E2E_TARGET=dev node dev/countries.ts   informe (sin E2E_TARGET, la base local; `make harness-countries` pasa dev)
 //   node dev/countries.ts --sql        además imprime los UPDATE propuestos (NO los ejecuta)
 //
 // NO ESCRIBE NADA. Es el paso 1 de la internacionalización: hoy `lenders.country_id` es

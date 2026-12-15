@@ -284,11 +284,15 @@ func meta(ctx context.Context, clone string) (remote, fetched string) {
 	return
 }
 
-func (s *scanner) scan(ctx context.Context) Scan {
+func (s *scanner) scan(ctx context.Context) Scan { return s.scanPaths(ctx, s.clones()) }
+
+// scanPaths es scan sobre esos clones nada más: la consola pide UNO (show, changes, update…) y escanear los 35 para
+// encontrarlo tardaba ~1,6 s.
+func (s *scanner) scanPaths(ctx context.Context, clones []string) Scan {
 	start := time.Now()
 	var repos []Repo
 	cfg := loadBases(s.bases)
-	for _, c := range s.clones() {
+	for _, c := range clones {
 		rm, f := meta(ctx, c)
 		repos = append(repos, Repo{Name: filepath.Base(c), Path: c, Remote: rm, Fetched: f, Bases: cfg.forRepo(filepath.Base(c))})
 	}
@@ -421,10 +425,86 @@ func updateClean(ctx context.Context, repo string) Update {
 	if err := fetch(ctx, repo); err != nil {
 		return Update{Result: "error", Detail: "no se pudo traer de GitHub: " + err.Error()}
 	}
-	if out, err := gitOut(ctx, repo, "status", "--porcelain"); err == nil && out != "" {
+	out, err := gitOut(ctx, repo, "status", "--porcelain")
+	if err != nil {
+		// Sin leer el estado no se sabe si hay trabajo de otra sesión: se salta (antes, un error dejaba pasar).
+		return Update{Result: "skipped", Detail: "no se pudo leer si tiene cambios sin commitear (git status: " + firstLine(err) + "): se trajo de GitHub y no se movió"}
+	}
+	if out != "" {
 		return Update{Result: "skipped", Detail: "tiene cambios sin commitear: se trajo de GitHub y no se movió"}
 	}
+	if what, ago, ok := recentWork(ctx, repo, time.Now()); ok {
+		return Update{Result: "skipped", Detail: fmt.Sprintf("alguien trabajó en el repo hace %s (%s): puede ser otra sesión; se trajo de GitHub y no se movió", ago.Round(time.Second), what)}
+	}
 	return advance(ctx, repo)
+}
+
+// recentWindow: cuánto tiempo después de un commit, un cambio de rama o un rebase el repo se da por «en uso» por otra
+// sesión. Lo pidió la revisión del 2026-12-12: limpio no quiere decir libre, y el CLAUDE.md ya pedía mirar el reflog
+// antes de mover uno.
+var recentWindow = 10 * time.Minute
+
+// workVerbs: las entradas del reflog de HEAD que son trabajo de alguien. No cuentan merge ni pull: así avanza este
+// mismo botón (`merge --ff-only`), y apretarlo dos veces no puede frenar la segunda.
+var workVerbs = []string{"commit", "checkout", "rebase", "reset", "cherry-pick", "revert", "am"}
+
+// recentWork busca en el reflog de HEAD lo último que alguien hizo en el repo dentro de recentWindow. Devuelve qué fue
+// (la entrada, en una línea) y hace cuánto. Sin reflog (un clon recién hecho, o si git falla) no hay nada reciente.
+func recentWork(ctx context.Context, repo string, now time.Time) (what string, ago time.Duration, ok bool) {
+	out, err := gitOut(ctx, repo, "reflog", "-n", "20", "--date=unix", "--format=%gd%x09%gs", "HEAD")
+	if err != nil {
+		return "", 0, false
+	}
+	for _, line := range strings.Split(out, "\n") {
+		sel, subject, found := strings.Cut(line, "\t")
+		if !found {
+			continue
+		}
+		i, j := strings.Index(sel, "@{"), strings.LastIndex(sel, "}")
+		if i < 0 || j <= i+2 {
+			continue
+		}
+		ts, err := strconv.ParseInt(sel[i+2:j], 10, 64)
+		if err != nil {
+			continue
+		}
+		ago := now.Sub(time.Unix(ts, 0))
+		if ago > recentWindow {
+			return "", 0, false // el reflog va del más nuevo al más viejo: lo que sigue es más viejo todavía
+		}
+		// «commit (amend): …», «checkout: moving from qa to x», «rebase (finish): …»: el verbo es la primera palabra
+		verb := strings.Fields(strings.SplitN(subject, ":", 2)[0])
+		if len(verb) > 0 && contains(workVerbs, verb[0]) {
+			if r := []rune(subject); len(r) > 80 {
+				subject = string(r[:80]) + "…"
+			}
+			return subject, max(ago, 0), true
+		}
+	}
+	return "", 0, false
+}
+
+// updateMany pone al día varios repos con fn (update o updateClean), de a 4 para no abrir 35 conexiones a GitHub a la
+// vez. La usan el botón de recargar (postUpdate) y `repos update --all`. Devuelve qué pasó con cada uno, por nombre.
+func updateMany(ctx context.Context, repos []string, fn func(context.Context, string) Update) map[string]Update {
+	results := map[string]Update{}
+	var mu sync.Mutex
+	var wg sync.WaitGroup
+	sem := make(chan struct{}, 4)
+	for _, c := range repos {
+		wg.Add(1)
+		go func(c string) {
+			defer wg.Done()
+			sem <- struct{}{}
+			defer func() { <-sem }()
+			u := fn(ctx, c)
+			mu.Lock()
+			results[filepath.Base(c)] = u
+			mu.Unlock()
+		}(c)
+	}
+	wg.Wait()
+	return results
 }
 
 // advance avanza la rama hasta su upstream si sólo le faltan commits (lo que ya está traído; no sale a la red).

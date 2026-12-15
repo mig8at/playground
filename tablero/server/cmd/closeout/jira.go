@@ -2,7 +2,7 @@ package main
 
 // jira.go — ¿cada issue mío del tablero visual tiene su documento local?
 //
-// El tablero lista los issues de Jira asignados a mí en los últimos sprints, y les pinta el documento de
+// El tablero lista los issues de Jira asignados a mí, y les pinta el documento de
 // la tarea local que los nombra en `jira:` (store.go: el vínculo clave → tarea). Si ninguna los nombra,
 // el centro queda vacío aunque el trabajo esté documentado en otra carpeta. Pasó el 2026-10-20: CORE-752
 // vivía en `auto-ecommerce` (que sólo nombraba CORE-731) y CORE-757 en `ajuste-nombres-onboarding-v1-v2`,
@@ -28,8 +28,13 @@ import (
 	"creditop/my-tools/tablero/server/internal/layout"
 )
 
-// jiraSprints: los mismos que pinta el tablero (SPRINT_TABS en App.vue).
-const jiraSprints = 4
+// La consulta es atlassian.MyRecentQuery(): mis issues tocados en los últimos 30 días (JIRA_CLOSEOUT_JQL la
+// reemplaza). Hasta el 2026-12-12 eran «los de los últimos 4 sprints del board», pero el board no abre sprints desde
+// el 2026-10-23 (CORE Sprint 21) y la consulta volvía vacía sin fallar: CORE-1082 y CORE-1076 quedaban sin tarea y
+// el cierre no avisaba. Es la misma que usa la vista del tablero (cmd/web, /api/sprint sin sprint activo).
+
+// jiraRecentMax: el tope de una página; si se llena, el cierre lo dice.
+const jiraRecentMax = atlassian.MyRecentMax
 
 type MyIssue struct {
 	Key     string `json:"key"`
@@ -43,38 +48,28 @@ type UnlinkedIssue struct {
 	MentionedIn []string `json:"mentionedIn,omitempty"` // slugs que lo nombran sin tenerlo en `jira:`
 }
 
-// myRecentIssues trae mis issues de los últimos sprints del board, sin repetir los que arrastra.
-func myRecentIssues() ([]MyIssue, error) {
+// myRecentIssues trae mis issues tocados en la ventana de atlassian.MyRecentQuery. truncated: se llenó la página y
+// pudo quedar alguno afuera.
+func myRecentIssues() (issues []MyIssue, truncated bool, err error) {
 	cfg, err := atlassian.LoadConfig()
 	if err != nil {
-		return nil, err
+		return nil, false, err
 	}
 	c := atlassian.NewFromConfig(cfg)
 	ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
 	defer cancel()
-	board := 384
-	if v := os.Getenv("JIRA_BOARD_ID"); v != "" {
-		fmt.Sscan(v, &board)
-	}
-	sprints, err := c.RecentSprints(ctx, board, jiraSprints)
+	found, err := c.SearchIssues(ctx, atlassian.MyRecentQuery(), jiraRecentMax)
 	if err != nil {
-		return nil, err
+		return nil, false, err
 	}
 	seen := map[string]bool{}
-	var out []MyIssue
-	for _, sp := range sprints {
-		iss, err := c.MySprintIssues(ctx, sp.ID)
-		if err != nil {
-			return nil, err
-		}
-		for _, it := range iss {
-			if !seen[it.Key] {
-				seen[it.Key] = true
-				out = append(out, MyIssue{Key: it.Key, Summary: it.Summary, Status: it.Status})
-			}
+	for _, it := range found {
+		if !seen[it.Key] {
+			seen[it.Key] = true
+			issues = append(issues, MyIssue{Key: it.Key, Summary: it.Summary, Status: it.Status})
 		}
 	}
-	return out, nil
+	return issues, len(found) >= jiraRecentMax, nil
 }
 
 // taskText: el documento y la pila de una tarea, donde se busca si nombra un issue.

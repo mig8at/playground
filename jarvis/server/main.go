@@ -79,7 +79,7 @@ func main() {
 	go sweepTabs(tabs, IdleLimit(os.Getenv("JARVIS_TAB_IDLE")))
 	go syncAttention(tabs)
 	for _, a := range listApps() {
-		go serveDir(a.Addr(), filepath.Join("apps", a.ID), a.Name, a.API)
+		go serveDir(a.Addr(), filepath.Join("apps", a.ID), a.Name, a.API, a.APIKey)
 	}
 	if err := serve(ln, store, tabs); err != nil {
 		fail(err)
@@ -101,16 +101,31 @@ func sweepTabs(tabs *Tabs, idle time.Duration) {
 }
 
 // serveDir sirve una app local (jarvis/apps/<app>) en su puerto: el navegador la trata como un sitio aparte.
-func serveDir(addr, sub, name string, withAPI bool) {
+//
+// Su API pide credenciales, como la de un admin real: la cookie de sesión que deja la página al abrirse (lo que usa
+// la página y una receta «con tu sesión», desde tu Chrome) o la llave de práctica de la app (`apiKey` en su app.json,
+// en `Authorization: Bearer …`: una receta «por API», sin navegador). Sin ninguna de las dos, 401.
+func serveDir(addr, sub, name string, withAPI bool, apiKey string) {
 	_, file, _, _ := runtime.Caller(0)
 	dir := filepath.Join(filepath.Dir(filepath.Dir(file)), sub)
 	fs := http.FileServer(http.Dir(dir))
 	api := newPracticeAPI()
+	session := fmt.Sprintf("s%x", time.Now().UnixNano())
 	h := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Cache-Control", "no-store")
 		if withAPI && strings.HasPrefix(r.URL.Path, "/api/") {
+			c, _ := r.Cookie("practice_session")
+			bySession := c != nil && c.Value == session
+			byKey := apiKey != "" && r.Header.Get("Authorization") == "Bearer "+apiKey
+			if !bySession && !byKey {
+				writeErr(w, http.StatusUnauthorized, fmt.Errorf("sin sesión ni llave: abrí la app en el navegador o mandá Authorization: Bearer <apiKey>"))
+				return
+			}
 			api.ServeHTTP(w, r)
 			return
+		}
+		if withAPI {
+			http.SetCookie(w, &http.Cookie{Name: "practice_session", Value: session, Path: "/", HttpOnly: true, SameSite: http.SameSiteLaxMode})
 		}
 		fs.ServeHTTP(w, r)
 	})
@@ -201,7 +216,7 @@ func handler(store *Store, tabs *Tabs) http.Handler {
 		_ = json.NewDecoder(r.Body).Decode(&body)
 		// El perfil de Chrome (profiles.go): una sesión de otro perfil no se reutiliza aunque esté en el mismo sitio.
 		profile := ""
-		if b, err := chromeHub.find(body.Profile); err != nil {
+		if b, err := chromeHub.ensure(body.Profile); err != nil {
 			writeErr(w, http.StatusBadRequest, err)
 			return
 		} else if b.connected() {
@@ -279,7 +294,7 @@ func handler(store *Store, tabs *Tabs) http.Handler {
 		// ?profile=<cuenta o nombre>: en qué perfil de Chrome (profiles.go); sin él, el activo (la ventana con el foco).
 		want := ""
 		if sel := q.Get("profile"); sel != "" {
-			b, err := chromeHub.find(sel)
+			b, err := chromeHub.ensure(sel) // un perfil con Jarvis cerrado se abre (installed.go)
 			if err != nil {
 				writeErr(w, http.StatusBadRequest, err)
 				return
@@ -442,8 +457,7 @@ func handler(store *Store, tabs *Tabs) http.Handler {
 			writeErr(w, http.StatusBadRequest, err)
 			return
 		}
-		err := runner.LiveNav(in.Action, in.URL)
-		runner.noteFocusResult(err)
+		err := runner.LiveNavBy(in.Action, in.URL, !fromCLI(r))
 		if err != nil {
 			var note *NavNote
 			if errors.As(err, &note) {
@@ -468,7 +482,6 @@ func handler(store *Store, tabs *Tabs) http.Handler {
 			return
 		}
 		step, err := runner.LiveAct(in)
-		runner.noteFocusResult(err)
 		if err != nil {
 			writeJSON(w, http.StatusUnprocessableEntity, map[string]any{"error": err.Error(), "step": step})
 			return
@@ -515,7 +528,8 @@ func handler(store *Store, tabs *Tabs) http.Handler {
 		w.Header().Set("Cache-Control", "no-store")
 		_, _ = w.Write(png)
 	})
-	// GET /api/live/record — cómo va la grabación · POST {"action": "start"|"stop"} — empezar o terminar (record.go).
+	// GET /api/live/record — cómo va la grabación · POST {"action": "start"|"stop", "keepFrames": bool} — empezar o
+	// terminar (record.go). keepFrames, al empezar: no borrar los cuadros JPEG cuando el mp4 sale bien.
 	mux.HandleFunc("/api/live/record", func(w http.ResponseWriter, r *http.Request) {
 		tab := tabs.pick(w, r)
 		if tab == nil {
@@ -530,12 +544,13 @@ func handler(store *Store, tabs *Tabs) http.Handler {
 			info, err = runner.LiveRecordStatus()
 		} else {
 			var body struct {
-				Action string `json:"action"`
+				Action     string `json:"action"`
+				KeepFrames bool   `json:"keepFrames"`
 			}
 			_ = json.NewDecoder(r.Body).Decode(&body)
 			switch body.Action {
 			case "start":
-				info, err = runner.LiveRecordStart()
+				info, err = runner.LiveRecordStart(body.KeepFrames || os.Getenv("JARVIS_KEEP_FRAMES") == "1")
 			case "stop":
 				info, err = runner.LiveRecordStop()
 			default:
@@ -683,48 +698,6 @@ func handler(store *Store, tabs *Tabs) http.Handler {
 		runner.LiveClearSteps()
 		writeJSON(w, http.StatusOK, ok)
 	})
-	// POST /api/live/guide {control|text, version, name, instruction} — modo guía: marca el elemento y espera a que
-	// la persona lo haga (hasta 100 s). POST /api/live/guide/answer {done, note} — su «Hecho» / «No lo encuentro».
-	mux.HandleFunc("/api/live/guide", func(w http.ResponseWriter, r *http.Request) {
-		tab := tabs.pick(w, r)
-		if tab == nil {
-			return
-		}
-		runner := tab.Runner
-		var in struct {
-			LiveAct
-			Instruction string `json:"instruction"`
-		}
-		in.Control = -1
-		if err := json.NewDecoder(r.Body).Decode(&in); err != nil {
-			writeErr(w, http.StatusBadRequest, err)
-			return
-		}
-		res, err := runner.LiveGuide(in.LiveAct, in.Instruction)
-		if err != nil {
-			writeErr(w, http.StatusConflict, err)
-			return
-		}
-		writeJSON(w, http.StatusOK, res)
-	})
-	mux.HandleFunc("/api/live/guide/answer", func(w http.ResponseWriter, r *http.Request) {
-		tab := tabs.pick(w, r)
-		if tab == nil {
-			return
-		}
-		runner := tab.Runner
-		var in struct {
-			Done bool   `json:"done"`
-			Note string `json:"note"`
-		}
-		_ = json.NewDecoder(r.Body).Decode(&in)
-		if err := runner.LiveGuideAnswer(in.Done, in.Note); err != nil {
-			writeErr(w, http.StatusConflict, err)
-			return
-		}
-		writeJSON(w, http.StatusOK, ok)
-	})
-	// GET /api/live/changes — los campos cambiados desde el último guardar: antes → después (secretos tapados).
 	mux.HandleFunc("/api/live/changes", func(w http.ResponseWriter, r *http.Request) {
 		tab := tabs.pick(w, r)
 		if tab == nil {
@@ -737,36 +710,6 @@ func handler(store *Store, tabs *Tabs) http.Handler {
 			return
 		}
 		writeJSON(w, http.StatusOK, ch)
-	})
-	// POST /api/live/replay/start {run} — repite una corrida sin Claude, paso a paso, con la persona eligiendo.
-	// POST /api/live/replay/answer {choice: do|self|done|skip|stop|auto|manual}
-	mux.HandleFunc("/api/live/replay/start", func(w http.ResponseWriter, r *http.Request) {
-		tab := tabs.pick(w, r)
-		if tab == nil {
-			return
-		}
-		runner := tab.Runner
-		var in struct{ Run, Mode string }
-		_ = json.NewDecoder(r.Body).Decode(&in)
-		if err := runner.LiveReplayStart(in.Run, in.Mode); err != nil {
-			writeErr(w, http.StatusConflict, err)
-			return
-		}
-		writeJSON(w, http.StatusOK, runner.LiveState(false))
-	})
-	mux.HandleFunc("/api/live/replay/answer", func(w http.ResponseWriter, r *http.Request) {
-		tab := tabs.pick(w, r)
-		if tab == nil {
-			return
-		}
-		runner := tab.Runner
-		var in struct{ Choice string }
-		_ = json.NewDecoder(r.Body).Decode(&in)
-		if err := runner.LiveReplayAnswer(in.Choice); err != nil {
-			writeErr(w, http.StatusConflict, err)
-			return
-		}
-		writeJSON(w, http.StatusOK, ok)
 	})
 	// POST /api/live/narrate {text} — lo que Claude pensó antes de su próxima acción (el «por qué» del subtítulo).
 	mux.HandleFunc("/api/live/narrate", func(w http.ResponseWriter, r *http.Request) {
@@ -826,50 +769,8 @@ func handler(store *Store, tabs *Tabs) http.Handler {
 		tab.Runner.SetAttention(in.Reason)
 		writeJSON(w, http.StatusOK, map[string]string{"attention": tab.Attention()})
 	})
-	// GET /api/focus — qué sitios van al frente (focus.go) · PUT {host, mode} — lo pone a mano (mode "" lo borra) ·
-	// PUT {follow} — «seguir a Claude»: cada comando trae su pestaña.
-	mux.HandleFunc("/api/focus", func(w http.ResponseWriter, r *http.Request) {
-		if r.Method == http.MethodPut {
-			var in struct {
-				Host   string
-				Mode   string
-				Follow *bool
-			}
-			if err := json.NewDecoder(r.Body).Decode(&in); err != nil {
-				writeErr(w, http.StatusBadRequest, err)
-				return
-			}
-			var err error
-			switch {
-			case in.Follow != nil:
-				err = focusStore.SetFollow(*in.Follow)
-			case in.Mode == "":
-				err = focusStore.Set(focusHost("https://"+in.Host), nil)
-			default:
-				err = focusStore.Set(focusHost("https://"+in.Host), &FocusProfile{Mode: in.Mode, Source: "manual"})
-			}
-			if err != nil {
-				writeErr(w, http.StatusBadRequest, err)
-				return
-			}
-		}
-		writeJSON(w, http.StatusOK, focusStore.View())
-	})
-	// POST /api/live/focus-check — mide si el sitio de la sesión anda con la pestaña detrás y lo guarda.
-	mux.HandleFunc("/api/live/focus-check", func(w http.ResponseWriter, r *http.Request) {
-		tab := tabs.pick(w, r)
-		if tab == nil {
-			return
-		}
-		res, err := tab.Runner.FocusCheck()
-		if err != nil {
-			writeErr(w, http.StatusConflict, err)
-			return
-		}
-		writeJSON(w, http.StatusOK, res)
-	})
 	// GET /api/flows — los flujos (jarvis/flows). POST /api/flows {run, name} — guarda una corrida como flujo.
-	// GET|DELETE /api/flows/<app>/<id> · POST /api/flows/<app>/<id>/replay {mode: auto|teach}
+	// GET|DELETE /api/flows/<app>/<id> · POST /api/flows/<app>/<id>/move {project} · PUT /api/flows/<app>/<id>
 	// ── el motor «chrome» (chrome.go): la extensión, Playwright y el estado ──
 	// Un puente por perfil de Chrome (profiles.go): /api/chrome dice el activo y la lista; /api/chrome/name le pone
 	// un nombre a uno.
@@ -879,6 +780,24 @@ func handler(store *Store, tabs *Tabs) http.Handler {
 	mux.HandleFunc("/api/chrome/name", chromeHub.serveName)
 	mux.HandleFunc("/api/chrome", func(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, http.StatusOK, chromeHub.Status())
+	})
+	// ── la escalera (levels.go): hasta dónde llegamos con cada tarea de cada proyecto ──
+	// GET /api/levels — todos los proyectos · GET /api/levels/<app> — uno.
+	mux.HandleFunc("/api/levels", func(w http.ResponseWriter, r *http.Request) {
+		out := []ProjectLevels{}
+		for _, id := range levelApps() {
+			out = append(out, projectLevels(id))
+		}
+		writeJSON(w, http.StatusOK, out)
+	})
+	mux.HandleFunc("/api/levels/", func(w http.ResponseWriter, r *http.Request) {
+		rest := strings.Trim(strings.TrimPrefix(r.URL.Path, "/api/levels/"), "/")
+		id, _, _ := strings.Cut(rest, "/")
+		if id == "" || strings.ContainsAny(id, ".\\") {
+			writeErr(w, http.StatusNotFound, errNotFound)
+			return
+		}
+		writeJSON(w, http.StatusOK, projectLevels(id))
 	})
 	// ── la documentación de cada herramienta (jarvis/docs: recetas, grabaciones, mapa y barrido) ──
 	// GET /api/docs — las herramientas, con lo que hay de cada una · GET /api/docs/<app> — todo lo de una.
@@ -946,11 +865,6 @@ func handler(store *Store, tabs *Tabs) http.Handler {
 		writeJSON(w, http.StatusOK, listFlows())
 	})
 	mux.HandleFunc("/api/flows/", func(w http.ResponseWriter, r *http.Request) {
-		tab := tabs.pick(w, r)
-		if tab == nil {
-			return
-		}
-		runner := tab.Runner
 		parts := strings.Split(strings.TrimPrefix(r.URL.Path, "/api/flows/"), "/")
 		if len(parts) < 2 {
 			http.NotFound(w, r)
@@ -958,28 +872,16 @@ func handler(store *Store, tabs *Tabs) http.Handler {
 		}
 		app, id := parts[0], parts[1]
 		switch {
-		case len(parts) == 3 && parts[2] == "replay" && r.Method == http.MethodPost:
-			var in struct {
-				Mode   string         `json:"mode"`
-				Values map[int]string `json:"values"` // los datos que la persona cambió, por número de paso
-				Start  string         `json:"start"`  // otra página de entrada (un lote no puede arrancar en «?reset»)
-			}
+		case len(parts) == 3 && parts[2] == "move" && r.Method == http.MethodPost:
+			// POST /api/flows/<app>/<id>/move {project} — el flujo pasa a otro proyecto.
+			var in struct{ Project string }
 			_ = json.NewDecoder(r.Body).Decode(&in)
-			if err := runner.LiveReplayFlow(app, id, in.Mode, in.Values, in.Start); err != nil {
-				writeErr(w, http.StatusConflict, err)
-				return
-			}
-			writeJSON(w, http.StatusOK, runner.LiveState(false))
-		case len(parts) == 3 && parts[2] == "repairs" && r.Method == http.MethodPost:
-			// POST /api/flows/<app>/<id>/repairs {action: apply|discard}: los arreglos que propuso una repetición.
-			var in struct{ Action string }
-			_ = json.NewDecoder(r.Body).Decode(&in)
-			fl, n, err := FlowRepairs(app, id, in.Action)
+			newID, err := MoveFlow(app, id, in.Project)
 			if err != nil {
-				writeErr(w, http.StatusConflict, err)
+				writeErr(w, http.StatusBadRequest, err)
 				return
 			}
-			writeJSON(w, http.StatusOK, map[string]any{"app": fl.App, "id": fl.ID, "count": n})
+			writeJSON(w, http.StatusOK, map[string]string{"app": in.Project, "id": newID})
 		case r.Method == http.MethodPut:
 			var in struct {
 				Name  string     `json:"name"`
@@ -1009,8 +911,13 @@ func handler(store *Store, tabs *Tabs) http.Handler {
 			writeJSON(w, http.StatusOK, map[string]any{"app": fl.App, "id": fl.ID, "flow": fl})
 		}
 	})
+	// GET /api/projects — los proyectos (con nombre propio y de práctica) con sus sitios.
 	// POST /api/projects {id, nombre, url} — un proyecto con nombre propio para un sitio real.
 	mux.HandleFunc("/api/projects", func(w http.ResponseWriter, r *http.Request) {
+		if r.Method == http.MethodGet {
+			writeJSON(w, http.StatusOK, listAll())
+			return
+		}
 		var in struct{ ID, Name, URL string }
 		_ = json.NewDecoder(r.Body).Decode(&in)
 		if err := createProject(in.ID, in.Name, in.URL); err != nil {
@@ -1020,7 +927,18 @@ func handler(store *Store, tabs *Tabs) http.Handler {
 		writeJSON(w, http.StatusOK, ok)
 	})
 	// DELETE /api/projects/<app> — borra un proyecto: sus flujos y sus corridas.
+	// POST /api/projects/<app>/sites {host} — le suma un sitio (host o «*.dominio»).
 	mux.HandleFunc("/api/projects/", func(w http.ResponseWriter, r *http.Request) {
+		if id, ok := strings.CutSuffix(strings.TrimPrefix(r.URL.Path, "/api/projects/"), "/sites"); ok && r.Method == http.MethodPost {
+			var in struct{ Host string }
+			_ = json.NewDecoder(r.Body).Decode(&in)
+			if err := addProjectSite(id, in.Host); err != nil {
+				writeErr(w, http.StatusBadRequest, err)
+				return
+			}
+			writeJSON(w, http.StatusOK, ok)
+			return
+		}
 		if r.Method != http.MethodDelete {
 			writeErr(w, http.StatusMethodNotAllowed, fmt.Errorf("DELETE"))
 			return
@@ -1034,8 +952,15 @@ func handler(store *Store, tabs *Tabs) http.Handler {
 	})
 	// GET /api/runs — las corridas con reporte (meta, palabra final, costo), las más nuevas primero.
 	// GET /api/runs/<id> — una corrida completa: pasos con sus fotos, fuentes y script.
+	// GET /api/runs[?project=<id>] — las corridas, más nuevas primero. Con ?project= o ?flows=1, cada una dice de qué
+	// proyecto es y qué flujo dejó (runListing): así el tablero muestra las de un proyecto sin repetir la regla.
 	mux.HandleFunc("/api/runs", func(w http.ResponseWriter, r *http.Request) {
-		writeJSON(w, http.StatusOK, store.Runs())
+		q := r.URL.Query()
+		if q.Get("project") == "" && q.Get("flows") == "" {
+			writeJSON(w, http.StatusOK, store.Runs())
+			return
+		}
+		writeJSON(w, http.StatusOK, runListing(store.Runs(), q.Get("project")))
 	})
 	mux.HandleFunc("/api/runs/", func(w http.ResponseWriter, r *http.Request) {
 		// GET /api/runs/<id|last>/devlog — la consola y la red guardadas de la corrida (devlog.go).
@@ -1055,52 +980,17 @@ func handler(store *Store, tabs *Tabs) http.Handler {
 		}
 		writeJSON(w, http.StatusOK, run)
 	})
-	// POST /api/ask {meta, url, pasos} — lanza una meta (bin/jarvis ask). GET /api/ask?desde=N — lo que va
-	// diciendo. POST /api/ask/answer {text} — contesta un NECESITO/CONFIRMAR. POST /api/ask/stop — la frena.
+	// GET /api/ask?desde=N — lo que Claude va haciendo en la sesión (el panel «Claude»).
 	mux.HandleFunc("/api/ask", func(w http.ResponseWriter, r *http.Request) {
 		tab := tabs.pick(w, r)
 		if tab == nil {
 			return
 		}
-		asker := tab.Asker
-		if r.Method == http.MethodGet {
-			since, _ := strconv.Atoi(r.URL.Query().Get("desde"))
-			writeJSON(w, http.StatusOK, asker.State(since))
-			return
-		}
-		var in struct {
-			Goal   string `json:"meta"`
-			URL    string `json:"url"`
-			Steps  int    `json:"steps"`
-			Device string `json:"device"`
-			Mode   string `json:"mode"` // guide · do
-		}
-		if err := json.NewDecoder(r.Body).Decode(&in); err != nil {
-			writeErr(w, http.StatusBadRequest, err)
-			return
-		}
-		if err := asker.Start("http://"+apiAddr, in.Goal, in.URL, in.Device, in.Mode == "guide", in.Steps); err != nil {
-			writeErr(w, http.StatusConflict, err)
-			return
-		}
-		writeJSON(w, http.StatusOK, ok)
-	})
-	mux.HandleFunc("/api/ask/answer", func(w http.ResponseWriter, r *http.Request) {
-		tab := tabs.pick(w, r)
-		if tab == nil {
-			return
-		}
-		asker := tab.Asker
-		var in struct{ Text string }
-		_ = json.NewDecoder(r.Body).Decode(&in)
-		if err := asker.Answer(in.Text); err != nil {
-			writeErr(w, http.StatusConflict, err)
-			return
-		}
-		writeJSON(w, http.StatusOK, ok)
+		since, _ := strconv.Atoi(r.URL.Query().Get("desde"))
+		writeJSON(w, http.StatusOK, tab.Asker.State(since))
 	})
 	// POST /api/ask/external {accion: begin|event|end, meta, k, t} — una sesión que maneja Claude desde la
-	// conversación (bin/jarvis start · think · finish): el panel la muestra igual que una de ask.
+	// conversación (bin/jarvis start · think · finish): el panel «Claude» la muestra.
 	mux.HandleFunc("/api/ask/external", func(w http.ResponseWriter, r *http.Request) {
 		tab := tabs.pick(w, r)
 		if tab == nil {
@@ -1109,11 +999,12 @@ func handler(store *Store, tabs *Tabs) http.Handler {
 		runner := tab.Runner
 		asker := tab.Asker
 		var in struct {
-			Action string `json:"action"`
-			Goal   string `json:"meta"`
-			Kind   string `json:"k"`
-			Text   string `json:"t"`
-			Keep   string `json:"keep"`
+			Action  string `json:"action"`
+			Goal    string `json:"meta"`
+			Kind    string `json:"k"`
+			Text    string `json:"t"`
+			Keep    string `json:"keep"`
+			Project string `json:"project"`
 		}
 		_ = json.NewDecoder(r.Body).Decode(&in)
 		if err := checkKeep(in.Keep); err != nil {
@@ -1128,6 +1019,11 @@ func handler(store *Store, tabs *Tabs) http.Handler {
 			writeJSON(w, http.StatusOK, map[string]string{"discarded": runner.DiscardRun()})
 			return
 		case "begin":
+			if in.Project != "" && !projectExists(in.Project) {
+				writeErr(w, http.StatusBadRequest, fmt.Errorf("no existe el proyecto «%s»: bin/jarvis project list", in.Project))
+				return
+			}
+			runner.SetProject(in.Project)
 			runner.SetKeep(in.Keep)
 			if err := asker.Begin(in.Goal, in.Keep); err != nil {
 				writeErr(w, http.StatusConflict, err)
@@ -1145,15 +1041,6 @@ func handler(store *Store, tabs *Tabs) http.Handler {
 			}
 			asker.Event(in.Kind, in.Text)
 		}
-		writeJSON(w, http.StatusOK, ok)
-	})
-	mux.HandleFunc("/api/ask/stop", func(w http.ResponseWriter, r *http.Request) {
-		tab := tabs.pick(w, r)
-		if tab == nil {
-			return
-		}
-		asker := tab.Asker
-		asker.Stop()
 		writeJSON(w, http.StatusOK, ok)
 	})
 	// GET /api/run-files/<corrida>/<archivo> — el paso a paso de una corrida (sus fotos y el script).

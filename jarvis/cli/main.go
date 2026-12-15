@@ -16,8 +16,6 @@
 //	bin/jarvis value <n> [esperado]           el valor de un campo; con esperado, queda como toHaveValue
 //	bin/jarvis download <n|texto|url>         baja lo que apunta un enlace (un export, un reporte) a .data/descargas
 //	bin/jarvis read [--from N|--search t]     el texto de la pantalla, legible: los textos de ayuda de una configuración
-//	bin/jarvis point <n> '<instrucción>'      modo guía: marca el elemento en la página en vivo y espera a que la
-//	                                             persona lo haga (guide.go del servidor)
 //	bin/jarvis changes                        lo que cambió en cada campo desde el último guardar (antes → después)
 //	bin/jarvis chrome                         ¿está conectada la extensión de Chrome? ¿qué pestañas compartió la persona?
 //	bin/jarvis start [--url U] '<meta>'       abre una sesión de Claude desde la conversación: el panel de la interfaz
@@ -28,7 +26,6 @@
 //	bin/jarvis steps | script | reset         los pasos hechos, como script de Playwright, o de cero
 //	bin/jarvis report [meta]                  el paso a paso con una foto por paso (md, html y script)
 //	bin/jarvis close                          cierra la sesión en vivo
-//	bin/jarvis ask [--url URL] "<meta>"       Claude maneja la sesión en vivo hasta cumplir la meta (ask.go)
 //
 // Después de cada acción muestra la página como quedó. Los números valen para el ÚLTIMO `look`: si la página
 // cambió entre medio, la acción se niega en vez de tocar otro elemento.
@@ -48,7 +45,6 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
-	"regexp"
 	"sort"
 	"strconv"
 	"strings"
@@ -136,14 +132,14 @@ func main() {
 		unknownCommand(cmd)
 	}
 	// En una sesión de Claude desde la conversación, cada comando aparece en el panel de la interfaz (si no hay
-	// sesión abierta, el servidor lo ignora). Dentro de ask no: sus eventos ya van por su propio canal.
-	inSession := cmd != "ask" && cmd != "start" && cmd != "chrome" && cmd != "think" && cmd != "finish" && cmd != "docs" && cmd != "recipe" && os.Getenv("JARVIS_ASK") == "" && os.Getenv("JARVIS_EVENTS") == ""
+	// sesión abierta, el servidor lo ignora).
+	inSession := cmd != "start" && cmd != "chrome" && cmd != "think" && cmd != "finish" && cmd != "docs" && cmd != "recipe" && cmd != "recordings" && cmd != "levels"
 	if inSession {
 		panelEvent("act", "jarvis "+shellLine(os.Args[1:]))
 	}
 	// Si la API de Jarvis está apagada (la app oculta en Cockpit, o nadie la abrió), se levanta sola antes de pedirle
-	// nada. `docs` y `recipe` no la usan.
-	if cmd != "docs" && cmd != "recipe" && cmd != "receta" {
+	// nada. `docs`, `recipe` y `recordings` no la usan.
+	if cmd != "docs" && cmd != "recipe" && cmd != "receta" && cmd != "recordings" {
 		ensureUp()
 	}
 	var err error
@@ -160,14 +156,12 @@ func main() {
 		err = tabsCmd(args)
 	case "groups":
 		err = groupsCmd(args)
-	case "focus":
-		err = focusCmd(args)
+	case "levels":
+		err = levelsCmd(args)
 	case "cleanup":
 		err = cleanupCmd(args)
 	case "attention":
 		err = attentionCmd(args)
-	case "batch":
-		err = batchCmd(args)
 	case "flows":
 		err = flowsCmd(args)
 	case "console":
@@ -181,16 +175,8 @@ func main() {
 		err = panelEvent("think", strings.Join(args, " "))
 	case "finish":
 		err = finish(args)
-	case "project":
-		if len(args) < 3 {
-			usage()
-		}
-		err = call(http.MethodPost, "/api/projects", map[string]string{"id": args[0], "name": args[1], "url": args[2]}, nil)
-		if err == nil {
-			fmt.Printf("proyecto «%s» (jarvis/flows/%s/): los flujos de %s quedan ahí\n", args[1], args[0], args[2])
-		}
-	case "ask":
-		err = ask(args)
+	case "project", "projects":
+		err = projectCmd(args)
 	case "open":
 		err = open(args)
 	case "device":
@@ -214,8 +200,6 @@ func main() {
 		err = act(cmd, args, false)
 	case "fill", "select", "press", "upload", "drag":
 		err = act(cmd, args, true)
-	case "point":
-		err = point(args)
 	case "changes":
 		err = changes()
 	case "dialog":
@@ -236,14 +220,8 @@ func main() {
 		if len(args) < 1 {
 			usage()
 		}
-		if err = guideRefuses("goto"); err != nil {
-			break
-		}
 		err = nav("goto", args[0])
 	case "back", "forward", "reload":
-		if err = guideRefuses(cmd); err != nil {
-			break
-		}
 		err = nav(cmd, "")
 	case "text":
 		err = text(args)
@@ -259,6 +237,8 @@ func main() {
 		err = shot(args)
 	case "record":
 		err = record(args)
+	case "recordings":
+		err = recordingsCmd(args)
 	case "steps":
 		err = steps()
 	case "script":
@@ -308,29 +288,28 @@ func help(w io.Writer) {
   press <n> <tecla> · upload <n> <archivo> · drag <n> <destino> · dialog accept|dismiss
   (<n> es el número del último look, o un texto visible entre comillas: click "Revisar el informe")
   scroll [n] · goto <url> · back · reload · text [buscar] · wait <texto> [s] · value <n> [esperado] · download <n|texto|url> · read [--from N | --search texto] · shot [--full] <archivo.png>
-  point <n> '<instrucción>' (modo guía: marca y espera a la persona) · changes (lo que cambió en cada campo)
+  changes (lo que cambió en cada campo)
   docs [<herramienta> [apis|screens|cases|overview]] [--json]   lo que Jarvis sabe de cada herramienta (sin servidor)
   recipe <herramienta> <receta> [args]   corre una receta (bin/jarvis docs <herramienta> las lista)
-  chrome   ¿la extensión de Chrome está conectada? y en qué perfiles (cuenta, nombre, cuál es el activo: el de la ventana con el foco)
+  chrome   tus perfiles de Chrome: los conectados (cuenta, nombre, cuál es el activo: el de la ventana con el foco), los que
+                        tienen Jarvis pero están cerrados y los que no lo tienen (lo lee de los archivos de Chrome)
   chrome name <perfil> '<nombre>'   le pone un nombre a un perfil («Trabajo»): Chrome no deja que la extensión lea el suyo
   start|open|tabs new … --profile <cuenta o nombre>   abre en ESE perfil de Chrome (una parte alcanza: --profile local-mart);
-                        sin --profile, en el de la ventana con el foco. Una sesión ya abierta sigue en su perfil
+                        sin --profile, en el de la ventana con el foco. Una sesión ya abierta sigue en su perfil. Un perfil
+                        con Jarvis que está cerrado se abre solo (sin ventana) y se espera a que se conecte
   start [--url U] '<meta>' · think '<texto>' · finish 'LISTO: …'   una sesión de Claude desde la conversación, a la vista en el panel
   start --keep none|run|flow|recipe '<meta>'   qué queda al terminar: none sólo investiga (no guarda nada) · run la corrida (defecto) ·
                         flow además el flujo, si terminó en LISTO · recipe además la receta por API (finish --recipe <nombre>)
   finish [--keep …] [--recipe nombre] [--flow app/id | --new-flow] 'LISTO: …'   --keep cambia al final lo que se pidió en start;
                         una grabación con el mismo recorrido (o nombre) que un flujo ACTUALIZA ése; --flow elige cuál, --new-flow fuerza uno nuevo
-  flows [app] · flows show <app>/<id> · flows rm <app>/<id> · flows rename <app>/<id> 'nombre'
-                        · flows repairs <app>/<id> [--apply | --discard]   los flujos guardados, y los arreglos que propuso una repetición
+  flows [app] · flows show <app>/<id> · flows rm <app>/<id> · flows rename <app>/<id> 'nombre' · flows move <app>/<id> <proyecto>
+                        los flujos guardados (de cada uno sale su receta: make jarvis-recipe-from · make jarvis-recipe-api)
   tabs [new [url] | close N]   las pestañas abiertas (cada una, su sesión); nueva abre otra (con la página).
                         Cualquier comando: --session N (o JARVIS_SESSION=N), o --group G (la última sesión de ese
                         grupo); sin eso, la última que se abrió.
-  start [--group G] [--color C] [--aside] [--profile P] [--url U] '<meta>'   (--aside: en una ventana aparte de Jarvis, sin foco: tu ventana queda limpia; --profile: en ese perfil de Chrome)   cada meta va a su sesión, en su grupo de pestañas de Chrome:
+  start [--project P] [--group G] [--color C] [--aside] [--profile P] [--url U] '<meta>'   (--aside: en una ventana aparte de Jarvis, sin foco: tu ventana queda limpia; --profile: en ese perfil de Chrome)   cada meta va a su sesión, en su grupo de pestañas de Chrome:
                         G si lo nombrás (si ya existe, se suma), si no uno con el nombre de la meta. Dos trabajos en
                         paralelo, cada uno con su --session (o su --group), no se pisan
-  batch <app>/<flujo> --data datos.csv [--parallel 3] [--group G] [--aside] [--start /ruta] [--mode auto|fill]
-                        un flujo repetido con cada fila del CSV (columnas = datos del flujo, por su nombre), en N
-                        sesiones a la vez; lo irreversible espera tu sí (🔔). Al final, un resumen por fila
   console [--errors] [--search t] [--all] · network [--failed] [--search t] [--all]   la consola y la red de la
                         sesión (documento, fetch y xhr; --all, todo), sin abrir DevTools. --run <id|last>: las
                         guardadas de una corrida terminada (quedan con ella al hacer finish o al cerrar la sesión)
@@ -340,23 +319,28 @@ func help(w io.Writer) {
   cleanup [--apply]     qué se puede cerrar y por qué: sesiones de Claude terminadas u olvidadas y pestañas huérfanas
                         (las que quedaron sin sesión tras un reinicio). Sin --apply sólo muestra; el barrido de
                         fondo cierra lo mismo solo (las terminadas a los 3 min, las olvidadas a los 10)
-  focus [check | set <sitio> front|background|auto | follow on|off]   Claude trabaja de fondo (no te trae la pestaña)
-                        salvo en los sitios «al frente» y en el modo guía; check mide el de la sesión con la
-                        pestaña detrás; follow on vuelve a traerla en cada comando
   groups [close G [--force] | move N G | color G C]   los grupos y sus sesiones; cerrar uno entero, pasar una
                         sesión a otro (G = - la devuelve a «Jarvis»), cambiarle el color (`+strings.Join(groupColors, ", ")+`)
-  project <id> '<nombre>' <url>   un proyecto con nombre propio para un sitio real (sus flujos van a jarvis/flows/<id>)
-  record start | stop [video.mp4] | status   graba la pestaña en video (sólo la página, sin otras ventanas); stop
-                        arma el mp4 con los tiempos reales y, con un archivo, lo copia ahí
-  steps · script · report [meta] · reset
-  ask [--url URL] [--steps 40] [--answer R] [--guide] "<meta>"   Claude maneja la sesión hasta cumplir la meta`)
+  levels [proyecto] [--json]   hasta dónde llegamos con cada tarea: 0 entendida · 1 a mano con Claude · 2 interfaz
+                        automatizada · 3a API con tu sesión · 3b API propia. Lo calcula con la evidencia (flujos
+                        repetidos solos, recetas que corrieron bien). El catálogo: jarvis/levels/<proyecto>.json
+  project list [--json] · project <id> '<nombre>' <url> · project site <id> <host|*.dominio>   los proyectos son el
+                        TRABAJO con una herramienta (VTEX, Shopify), no un dominio: tienen nombre y varios sitios. Una
+                        sesión que arranca en uno de sus sitios guarda ahí; si el trabajo pasa por otro (subir a
+                        YouTube el video de Shopify), abrila con start --project <id> o movelo después (flows move)
+  record start [--keep-frames] | stop [video.mp4] | status   graba la pestaña en video (sólo la página, sin otras
+                        ventanas); stop arma el mp4 con los tiempos reales y, con un archivo, lo copia ahí. Con el mp4
+                        bien armado se borran los cuadros JPEG de esa grabación (--keep-frames los deja)
+  recordings [prune-frames [--apply]]   las grabaciones en .data/recordings con lo que pesan; prune-frames dice
+                        cuánto se libera borrando los cuadros de las que ya tienen su mp4 (sin --apply no borra nada)
+  steps · script · report [meta] · reset`)
 }
 
 // commands son los comandos que entiende main (los de antes, en castellano, se traducen al entrar: legacy.go). Sólo
 // sirve para sugerir uno cuando se escribe mal: el switch de main es el que manda.
-var commands = []string{"start", "chrome", "docs", "recipe", "tabs", "groups", "focus", "cleanup", "attention", "console", "network", "batch", "flows", "think", "finish", "project", "ask", "open", "device", "ua", "look",
-	"click", "dblclick", "hover", "check", "uncheck", "fill", "select", "press", "upload", "drag", "point", "changes", "dialog",
-	"scroll", "goto", "back", "forward", "reload", "text", "wait", "value", "download", "read", "shot", "record", "steps", "script", "report",
+var commands = []string{"start", "chrome", "docs", "recipe", "tabs", "groups", "levels", "cleanup", "attention", "console", "network", "flows", "think", "finish", "project", "open", "device", "ua", "look",
+	"click", "dblclick", "hover", "check", "uncheck", "fill", "select", "press", "upload", "drag", "changes", "dialog",
+	"scroll", "goto", "back", "forward", "reload", "text", "wait", "value", "download", "read", "shot", "record", "recordings", "steps", "script", "report",
 	"reset", "close", "help"}
 
 // suggest propone los comandos que empiezan con lo escrito, o de los que lo escrito es el comienzo («clic» → click,
@@ -509,8 +493,8 @@ type liveState struct {
 		Notices  []string
 	}
 	Steps []struct {
-		Code, Error string
-		OK          bool
+		Code, Error, Note string
+		OK, Manual        bool
 	}
 	Dialogs []string
 	Height  int
@@ -822,18 +806,6 @@ func act(action string, args []string, needsValue bool) error {
 	// Un objetivo vacío (un número que un script no encontró) no puede terminar en un clic sobre cualquier cosa.
 	if strings.TrimSpace(args[0]) == "" {
 		return errors.New("falta el elemento: un número del último look o su texto")
-	}
-	if action != "hover" {
-		if err := guideRefuses(action); err != nil {
-			return err
-		}
-	}
-	name := args[0]
-	if n, err := strconv.Atoi(args[0]); err == nil && n >= 1 {
-		name = lastName(n - 1)
-	}
-	if err := saveGuard(action, name); err != nil {
-		return err
 	}
 	body := map[string]any{"action": action, "version": lastVersion()}
 	// El objetivo es el número de un elemento del último look o, si no es un número, su texto visible.
@@ -1179,14 +1151,22 @@ func steps() error {
 	if err := call(http.MethodGet, "/api/live/state", nil, &st); err != nil {
 		return err
 	}
+	// Quién hizo cada paso: Claude (sus comandos) o la persona a mano, en el editor o en la pestaña de Chrome.
 	for i, s := range st.Steps {
 		mark := "✓"
 		if !s.OK {
 			mark = "✗"
 		}
-		fmt.Printf("%2d %s %s", i+1, mark, s.Code)
+		who := "Claude"
+		if s.Manual {
+			who = "vos   "
+		}
+		fmt.Printf("%2d %s %s  %s", i+1, mark, who, s.Code)
 		if s.Error != "" {
 			fmt.Printf("  (%s)", s.Error)
+		}
+		if s.Note != "" {
+			fmt.Printf("  · %s", s.Note)
 		}
 		fmt.Println()
 	}
@@ -1217,8 +1197,20 @@ func writeReportInfo(info map[string]any) (string, error) {
 	return out.URL, nil
 }
 
-// lastRunID es la corrida que dejó el último reporte (ask la guarda como flujo).
+// lastRunID es la corrida que dejó el último reporte (finish la guarda como flujo).
 var lastRunID string
+
+// keyword saca la palabra con que empieza la respuesta final, aunque venga con adornos de Markdown
+// («**CONFIRMAR:**», «> LISTO:», «# NO PUDE»).
+func keyword(text string) string {
+	head := strings.ToUpper(strings.TrimLeft(strings.TrimSpace(text), "*_#>` \t"))
+	for _, k := range []string{"LISTO", "NO PUDE", "NECESITO", "CONFIRMAR"} {
+		if strings.HasPrefix(head, k) {
+			return k
+		}
+	}
+	return "?"
+}
 
 func script() error {
 	var s string
@@ -1236,74 +1228,7 @@ func trim(s string, n int) string {
 	return s
 }
 
-// ── modo guía y cambios ──
-
-// guideRefuses: con JARVIS_GUIDE=1 (ask --guia) Claude no toca la página: la persona lo hace y él marca con
-// point. Mirar, leer, bajar y pasar el mouse sí.
-func guideRefuses(action string) error {
-	if os.Getenv("JARVIS_GUIDE") != "1" {
-		return nil
-	}
-	return fmt.Errorf("modo guía: no hacés %s vos. Marcá el elemento con `point <n> '<qué tiene que hacer>'` y esperá a que la persona lo haga", action)
-}
-
-// approvalFile lo escribe ask cuando la persona contesta que sí a un CONFIRMAR, y lo borra al terminar esa vuelta.
-func approvalFile() string { return filepath.Join(must(os.UserCacheDir()), "jarvis", "aprobado") }
-
-// destructiveLike: lo IRREVERSIBLE (el mismo criterio que la repetición del servidor, guide.go). Guardar, activar
-// o conectar van solos.
-var destructiveLike = regexp.MustCompile(`(?i)^\s*(eliminar|borrar|delete|remove|quitar|desactivar|deactivate|disable|desconectar|disconnect|pagar|pay|comprar|buy|enviar|send|publicar|publish|vaciar|empty|revocar|revoke|dar de baja|cancelar (la |mi )?(cuenta|suscripci))`)
-
-// saveGuard frena, cuando la maneja Claude (ask), un clic DESTRUCTIVO (borrar, desactivar, pagar, enviar) en un
-// sitio real sin un sí de la persona en esta vuelta. Lo decide el CLI, no el modelo.
-func saveGuard(action, name string) error {
-	if os.Getenv("JARVIS_ASK") != "1" || (action != "click" && action != "dblclick") || !destructiveLike.MatchString(name) {
-		return nil
-	}
-	var st liveState
-	if err := call(http.MethodGet, "/api/live/state", nil, &st); err != nil || isPractice(st.URL) {
-		return err
-	}
-	if _, err := os.Stat(approvalFile()); err == nil {
-		return nil
-	}
-	return fmt.Errorf("«%s» es irreversible en un sitio real y la persona todavía no dijo que sí: terminá con CONFIRMAR, diciendo qué se va a borrar, desactivar, pagar o enviar", name)
-}
-
-func point(args []string) error {
-	if len(args) < 2 {
-		usage()
-	}
-	if strings.TrimSpace(args[0]) == "" {
-		return errors.New("falta el elemento: un número del último look o su texto")
-	}
-	body := map[string]any{"version": lastVersion(), "instruction": strings.Join(args[1:], " ")}
-	if n, err := strconv.Atoi(args[0]); err == nil && n >= 1 {
-		body["control"] = n - 1
-		body["name"] = lastName(n - 1)
-	} else {
-		body["text"] = args[0]
-	}
-	fmt.Println("esperando a la persona (hasta 100 s)…")
-	var res struct {
-		Done bool
-		How  string
-		Code string
-	}
-	if err := call(http.MethodPost, "/api/live/guide", body, &res); err != nil {
-		return err
-	}
-	if !res.Done {
-		fmt.Printf("✗ %s\n\n", res.How)
-	} else {
-		fmt.Printf("✓ %s", res.How)
-		if res.Code != "" {
-			fmt.Printf(" · %s", res.Code)
-		}
-		fmt.Print("\n\n")
-	}
-	return look(true)
-}
+// ── cambios ──
 
 func changes() error {
 	var list []struct{ Field, Before, After string }
@@ -1346,8 +1271,12 @@ func shellLine(args []string) string {
 }
 
 func begin(args []string) error {
-	start, keep := "", keepRun
-	for len(args) > 1 && args[0] == "--keep" || len(args) > 0 && (args[0] == "--url" || args[0] == "--aside" || strings.HasPrefix(args[0], "--c") || args[0] == "--movil") {
+	start, keep, project := "", keepRun, ""
+	for len(args) > 1 && (args[0] == "--keep" || args[0] == "--project") || len(args) > 0 && (args[0] == "--url" || args[0] == "--aside" || strings.HasPrefix(args[0], "--c") || args[0] == "--movil") {
+		if args[0] == "--project" {
+			project, args = args[1], args[2:]
+			continue
+		}
 		if args[0] == "--keep" {
 			if !validKeep(args[1]) {
 				return fmt.Errorf("--keep %q no existe: none · run · flow · recipe", args[1])
@@ -1393,7 +1322,7 @@ func begin(args []string) error {
 			return err
 		}
 	}
-	if err := call(http.MethodPost, "/api/ask/external", map[string]string{"action": "begin", "meta": goal, "keep": keep}, nil); err != nil {
+	if err := call(http.MethodPost, "/api/ask/external", map[string]string{"action": "begin", "meta": goal, "keep": keep, "project": project}, nil); err != nil {
 		return err
 	}
 	where := ""
@@ -1531,7 +1460,7 @@ func listTabs() ([]tabInfo, error) {
 }
 
 // pinTab fija la pestaña de este comando (la última, si no se dijo) y la deja en el entorno: lo que lance después
-// (el Claude de ask y sus comandos) le habla a ESA, aunque mientras tanto se abran otras.
+// le habla a ESA, aunque mientras tanto se abran otras.
 func pinTab() {
 	if tabID == "" {
 		tabs, _ := listTabs()
@@ -1670,25 +1599,56 @@ func chromeStatus() error {
 		Clients   int            `json:"clients"`
 		View      chromeView     `json:"view"`
 		Profiles  []struct {
-			Key      string     `json:"key"`
-			Email    string     `json:"email"`
-			Name     string     `json:"name"`
-			Active   bool       `json:"active"`
-			Version  string     `json:"version"`
-			View     chromeView `json:"view"`
-			Attached int        `json:"attached"`
+			Key       string     `json:"key"`
+			Email     string     `json:"email"`
+			Name      string     `json:"name"`
+			Dir       string     `json:"dir"`
+			Connected bool       `json:"connected"`
+			Jarvis    bool       `json:"jarvis"`
+			Active    bool       `json:"active"`
+			Version   string     `json:"version"`
+			View      chromeView `json:"view"`
+			Attached  int        `json:"attached"`
 		} `json:"profiles"`
 	}
 	if err := call(http.MethodGet, "/api/chrome", nil, &st); err != nil {
 		return err
 	}
-	if !st.Connected {
+	connected, closed := 0, 0
+	for _, p := range st.Profiles {
+		switch {
+		case p.Connected:
+			connected++
+		case p.Jarvis:
+			closed++
+		}
+	}
+	if !st.Connected && closed == 0 {
 		fmt.Println("Jarvis NO está conectado: cargá la extensión en chrome://extensions (jarvis/extension, «Cargar descomprimida») y tocá su ícono: la pestaña Jarvis tiene que decir «conectado»")
 		return nil
 	}
 	if len(st.Profiles) > 0 {
-		fmt.Printf("perfiles de Chrome con Jarvis conectado: %d (* el activo: sin --profile, una sesión nueva abre ahí)\n", len(st.Profiles))
+		fmt.Printf("perfiles de Chrome: %d conectado(s), %d con Jarvis pero cerrado(s) (* el activo: sin --profile, una sesión nueva abre ahí)\n", connected, closed)
 		for _, p := range st.Profiles {
+			if !p.Connected {
+				who := p.Email
+				if who == "" {
+					who = "sin cuenta de Google"
+				}
+				if p.Name != "" {
+					who = "«" + p.Name + "» " + who
+				}
+				if p.Jarvis {
+					sel := p.Name
+					if sel == "" {
+						sel = p.Email
+					}
+					fmt.Printf("  %s · con Jarvis, cerrado: --profile '%s' lo abre solo, sin ventana\n", who, sel)
+				} else {
+					fmt.Printf("  %s · sin Jarvis (se carga en chrome://extensions de ese perfil)\n", who)
+				}
+				continue
+			}
 			mark := " "
 			if p.Active {
 				mark = "*"
@@ -1711,6 +1671,10 @@ func chromeStatus() error {
 		}
 		fmt.Println("  elegir uno: start --profile <cuenta, parte de ella o nombre> · ponerle nombre: chrome name <perfil> '<nombre>'")
 		fmt.Println()
+	}
+	if !st.Connected {
+		fmt.Println("ningún perfil conectado ahora: start --profile <perfil> abre uno de los de arriba")
+		return nil
 	}
 	fmt.Printf("en el activo: versión %v · %d pestaña(s) que se pueden manejar · %d enganchada(s)\n", st.Extension["version"], len(st.Shared), len(st.Attached))
 	if st.Driving {

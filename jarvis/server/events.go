@@ -91,12 +91,6 @@ func watchLive(tabs *Tabs) {
 
 func liveKey(st LiveState) string {
 	k := fmt.Sprintf("%v|%s|%s|%s|%d|%v|%d|%s|%s", st.Active, st.Site, st.URL, st.Title, st.Version, st.Analyzing, len(st.Steps), st.Device, st.Popup)
-	if st.Guide != nil {
-		k += fmt.Sprintf("|g%d", st.Guide.ID)
-	}
-	if r := st.Replay; r != nil {
-		k += fmt.Sprintf("|r%s%d%s%v%s%d%d%d%s", r.Status, r.Index, r.Note, r.Auto, r.Report, r.Did, r.ByHand, r.Skipped, r.Run)
-	}
 	return k
 }
 

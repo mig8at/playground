@@ -85,12 +85,17 @@ export function jsIds(code, offset = 0, asExpression = false, ts = false) {
 }
 
 // piezas de un SFC: bloques <script> y expresiones del <template>, cada una con su offset absoluto
+// `<script setup lang="ts">` se lee con el plugin de TypeScript (antes se parseaba como JS y se caía: los .vue de
+// pdf-studio quedaban fuera de la naming). Con el script en TS, el template también admite TS (`x as T`, `y!`).
+export const sfcTS = (descriptor) => [descriptor.script, descriptor.scriptSetup].some((b) => b && /^tsx?$/.test(b.lang || ''));
+
 export function sfcIds(src, file) {
   const { descriptor, errors } = sfc.parse(src, { filename: file });
   if (errors.length) throw new Error(file + ': ' + errors[0]);
+  const ts = sfcTS(descriptor);
   let out = [];
   for (const b of [descriptor.script, descriptor.scriptSetup]) {
-    if (b) out = out.concat(jsIds(b.content, b.loc.start.offset));
+    if (b) out = out.concat(jsIds(b.content, b.loc.start.offset, false, ts));
   }
   if (descriptor.template) {
     const tpl = descriptor.template.ast;
@@ -107,9 +112,9 @@ export function sfcIds(src, file) {
       if (node.children) node.children.forEach(visit);
       if (node.branches) node.branches.forEach(visit);
     };
-    const expr = (e) => { const c = e.loc.source; return c.trim() ? jsIds(c, e.loc.start.offset, true) : []; };
-    const handler = (e) => { const c = e.loc.source; try { return jsIds(c, e.loc.start.offset, true); } catch { return jsIds(c, e.loc.start.offset, false); } };
-    const paramIds = (e) => { const c = e.loc.source; const w = '(' + c + ')=>0'; return jsIds(w, e.loc.start.offset - 1, true).filter((x) => x.start >= e.loc.start.offset && x.end <= e.loc.end.offset); };
+    const expr = (e) => { const c = e.loc.source; return c.trim() ? jsIds(c, e.loc.start.offset, true, ts) : []; };
+    const handler = (e) => { const c = e.loc.source; try { return jsIds(c, e.loc.start.offset, true, ts); } catch { return jsIds(c, e.loc.start.offset, false, ts); } };
+    const paramIds = (e) => { const c = e.loc.source; const w = '(' + c + ')=>0'; return jsIds(w, e.loc.start.offset - 1, true, ts).filter((x) => x.start >= e.loc.start.offset && x.end <= e.loc.end.offset); };
     const forIds = (e) => {
       const c = e.loc.source; const m = /^\s*([\s\S]*?)\s+(?:in|of)\s+([\s\S]*)$/.exec(c);
       if (!m) throw new Error('v-for raro: ' + c);
@@ -117,9 +122,9 @@ export function sfcIds(src, file) {
       const srcOff = e.loc.start.offset + c.lastIndexOf(m[2]);
       const alias = m[1].trim().startsWith('(') ? m[1] : '(' + m[1] + ')';
       const shift = m[1].trim().startsWith('(') ? 0 : 1;
-      const a = jsIds(alias + '=>0', aliasOff - shift, true).filter((x) => x.start >= aliasOff && x.end <= aliasOff + m[1].length);
+      const a = jsIds(alias + '=>0', aliasOff - shift, true, ts).filter((x) => x.start >= aliasOff && x.end <= aliasOff + m[1].length);
       a.forEach((x) => (x.decl = true));
-      return a.concat(jsIds(m[2], srcOff, true));
+      return a.concat(jsIds(m[2], srcOff, true, ts));
     };
     tpl.children.forEach(visit);
   }

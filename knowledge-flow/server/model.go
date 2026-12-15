@@ -18,6 +18,7 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"sort"
 	"strings"
 	"time"
 
@@ -181,7 +182,13 @@ const knowledgeModel = "aistudio"
 func (f *flow) askRetry(ctx context.Context, req background.Request) (background.Answer, error) {
 	for failures := 0; ; {
 		req.Model = knowledgeModel
-		ans, err := background.Ask(ctx, f.root, req)
+		ask := background.Ask
+		if f.ask != nil {
+			ask = func(ctx context.Context, _ string, req background.Request) (background.Answer, error) {
+				return f.ask(ctx, req)
+			}
+		}
+		ans, err := ask(ctx, f.root, req)
 		if err == nil {
 			return ans, nil
 		}
@@ -503,12 +510,16 @@ func (f *flow) stepVerify(ctx context.Context, r *Run, st *Step) error {
 	if err != nil {
 		return err
 	}
+	// Sólo lo que aplica esta pasada: lo que quedó sin decidir no se reescribe, y lo de una pasada anterior ya se
+	// verificó y se commiteó.
+	app := r.applicable(fin)
 	var ids []string
 	for id, v := range fin {
-		if v.Verdict == "cambia" || v.Verdict == "nueva" {
+		if app[id] && (v.Verdict == "cambia" || v.Verdict == "nueva") {
 			ids = append(ids, id)
 		}
 	}
+	sort.Strings(ids)
 	if len(ids) == 0 {
 		st.State, st.Summary = stSkipped, "nada que reescribir: sólo se sellan las fuentes"
 		return nil

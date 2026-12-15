@@ -8,11 +8,12 @@ import {
   identityOutcome, setIdentityResult, IDENTITY_PROVIDERS, paymentDateOptions, paymentSchedule, delegatedOf, CREDITOPX_PAYMENT_DAYS,
   closingOutcome, setSignatureOk, selectOffer, finandinaAmount, clientSubject, categoryRequirements, isBlacklisted,
 } from './store'
+import STEPS from './steps.json'
 
 // La TABLA del flujo (2026-11-25): el mismo cliente contra todas las entidades, paso por paso. Cada fila es un paso de
 // la solicitud y cada columna una entidad; cada celda dice si la entidad pasa ese paso, y al abrirla sale la
 // «calculadora» del paso. No tiene lógica propia: todo sale de `store.js`, lo mismo que dibuja el grafo, y lo carga
-// `bin/flow` (import, client). Por ahora tiene las dos primeras filas: el listado y la preaprobación.
+// `bin/flow` (import, client). Las seis filas (del listado a la firma y el cierre) salen de `steps.json`.
 
 // El cliente se edita en el sidebar «Escenario» (`ClientForm.vue`): vale para las dos vistas.
 const amount = computed(() => parseInt(String(state.monto).replace(/\D/g, '')) || 0)
@@ -155,14 +156,9 @@ watch(() => ui.selected, (name) => {
   })
 })
 
-const ROWS = [
-  { key: 'listing', n: 1, label: 'Listado', ask: '¿Aparece la tarjeta?' },
-  { key: 'preapproval', n: 2, label: 'Preaprobación', ask: '¿Cuánto le prestan?' },
-  { key: 'selection', n: 3, label: 'Elegir la entidad', ask: '¿Qué se guarda al tocar «Continuar»?' },
-  { key: 'identity', n: 4, label: 'Validación de identidad', ask: '¿Es el dueño de la cédula?' },
-  { key: 'plan', n: 5, label: 'Plan de pagos', ask: '¿Cuándo paga y cuánto?' },
-  { key: 'closing', n: 6, label: 'Firma y cierre', ask: '¿Qué firma y cómo termina?' },
-]
+// Las filas salen de `steps.json`, que lee también `tools/flow_context.py` (la consola para modelos): un paso nuevo
+// se agrega ahí y lo ven las dos.
+const ROWS = STEPS
 const NEXT_ROWS = []
 
 const grid = computed(() => columns.value.map(c => {

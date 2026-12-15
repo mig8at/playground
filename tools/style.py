@@ -1,13 +1,13 @@
 #!/usr/bin/env python3
-"""¿las tres herramientas comparten de VERDAD un solo tema?
+"""¿las apps de la base visual comparten de VERDAD un solo tema?
 
-Existe porque la afirmación «`harness/panel`, `tablero` y las demás UIs usan el mismo
-`theme.css`» es exactamente el tipo de cosa que se escribe una vez en un comentario y deja de ser
+Cuáles son lo dice el registro único (`cockpit/apps.json`): las de `ui.base == "panels"`. Existe porque la
+afirmación «`harness/panel`, `tablero` y las demás UIs usan el mismo `theme.css`» es exactamente el tipo de cosa que se escribe una vez en un comentario y deja de ser
 cierta sin que nadie se entere. Acá se CABLEA: si los archivos se separan, esto lo dice.
 
 Cuatro chequeos, y los cuatro salieron de un error real:
 
-  1. el tema es IDÉNTICO en las tres (md5). Si no, ya no hay un tema: hay tres.
+  1. el tema es IDÉNTICO en todas (md5). Si no, ya no hay un tema: hay varios.
   2. nadie mezcla `in oklch`. Los neutros de un export de tweakcn son `oklch(L 0 0)` —hue 0 = ROJO—,
      y en un espacio polar el `color-mix` interpola ese hue: un tinte verde sale marrón rojizo y
      nada falla. `in oklab` no tiene canal de hue.  (medido: verde 20% sobre la card daba #4d3530)
@@ -28,40 +28,20 @@ mirarse.
 """
 import hashlib, math, pathlib, re, sys
 
-ROOT = pathlib.Path(__file__).resolve().parent.parent
-THEMES = ['harness/panel/theme.css', 'tablero/src/theme.css', 'visor/src/theme.css', 'keyring/src/theme.css', 'chat/src/theme.css', 'ecommerce/src/theme.css', 'jarvis/src/theme.css', 'jarvis/extension/theme.css', 'cockpit/shell/theme.css', 'sentinel/src/theme.css', 'goldfish/src/theme.css', 'correo/src/theme.css', 'tempo/src/theme.css', 'wally/src/theme.css', 'knowledge-flow/src/theme.css', 'vault/src/theme.css', 'news/src/theme.css', 'sabueso/src/theme.css', 'minutes/src/theme.css', 'flow/src/theme.css', 'wa-templates/src/theme.css', 'marketplace/src/theme.css', 'candado/src/theme.css', 'repos/src/theme.css']
-WORKSHOPS = ['harness/panel/workbench.css', 'tablero/src/workbench.css', 'visor/src/workbench.css', 'keyring/src/workbench.css', 'chat/src/workbench.css', 'ecommerce/src/workbench.css', 'jarvis/src/workbench.css', 'jarvis/extension/workbench.css', 'cockpit/shell/workbench.css', 'sentinel/src/workbench.css', 'goldfish/src/workbench.css', 'correo/src/workbench.css', 'tempo/src/workbench.css', 'wally/src/workbench.css', 'knowledge-flow/src/workbench.css', 'vault/src/workbench.css', 'news/src/workbench.css', 'sabueso/src/workbench.css', 'minutes/src/workbench.css', 'flow/src/workbench.css', 'wa-templates/src/workbench.css', 'marketplace/src/workbench.css', 'candado/src/workbench.css', 'repos/src/workbench.css']
+import apps
+
+ROOT = apps.ROOT
+# Las apps salen del registro único (`cockpit/apps.json`, por tools/apps.py): las de la base visual (`ui.base ==
+# "panels"`), con su copia del tema en `ui.shared` y sus hojas propias en `ui.sheets` (y `ui.tree`, si se lee la carpeta
+# entera). Las que tienen interfaz sin la base (`tailwind`, `own`) se nombran al final, con su motivo.
+SHARED_APPS = apps.shared_base()
+THEMES = [app['ui']['shared'] + '/theme.css' for app in SHARED_APPS]
+WORKSHOPS = [app['ui']['shared'] + '/workbench.css' for app in SHARED_APPS]
 REGIONS = ['workbench', 'titlebar', 'banner', 'activitybar', 'sidebar', 'editor',
             'panel', 'auxiliarybar', 'statusbar', 'region-head', 'region-body']
-SHEETS = {
-    'harness':  ['harness/panel/index.html'],
-    'tablero':  ['tablero/src/styles.css'],
-    'visor':    ['visor/src/style.css'],
-    'keyring':  ['keyring/src/style.css'],
-    'goldfish': ['goldfish/src/style.css'],
-    'chat':     ['chat/src/style.css'],
-    'ecommerce': ['ecommerce/src/style.css'],
-    'jarvis': ['jarvis/src/style.css'],
-    'jarvis-extension': ['jarvis/extension/control.css'],
-    # La carcasa de Cockpit (la barra de apps): sin regiones propias, sobre el mismo lienzo que las apps.
-    'cockpit': ['cockpit/shell/index.html'],
-    'sentinel': ['sentinel/src/style.css'],
-    'correo': ['correo/src/style.css'],
-    'tempo': ['tempo/src/style.css'],
-    'knowledge-flow': ['knowledge-flow/src/style.css'],
-    'vault': ['vault/src/style.css'],
-    'news': ['news/src/style.css'],
-    'wa-templates': ['wa-templates/src/style.css'],
-    'marketplace': ['marketplace/src/style.css'],
-    'candado': ['candado/src/style.css'],
-    'repos': ['repos/src/style.css'],
-    'sabueso': ['sabueso/src/style.css'],
-    'minutes': ['minutes/src/style.css'],
-    'wally': ['wally/src/style.css'],
-    # Flow: el lienzo de Vue Flow y sus nodos; los colores de los rieles son suyos y se mezclan con la tarjeta del tema.
-    'flow': ['flow/src/styles.css'],
-}
-TREES = {'tablero': 'tablero/src', 'visor': 'visor/src', 'keyring': 'keyring/src', 'chat': 'chat/src', 'ecommerce': 'ecommerce/src', 'jarvis': 'jarvis/src', 'jarvis-extension': 'jarvis/extension', 'sentinel': 'sentinel/src', 'goldfish': 'goldfish/src', 'correo': 'correo/src', 'tempo': 'tempo/src', 'wally': 'wally/src', 'knowledge-flow': 'knowledge-flow/src', 'vault': 'vault/src', 'news': 'news/src', 'sabueso': 'sabueso/src', 'minutes': 'minutes/src', 'flow': 'flow/src', 'wa-templates': 'wa-templates/src', 'marketplace': 'marketplace/src', 'candado': 'candado/src', 'repos': 'repos/src'}
+SHEETS = {app['id']: app['ui']['sheets'] for app in SHARED_APPS if app['ui'].get('sheets')}
+TREES = {app['id']: app['ui']['tree'] for app in SHARED_APPS if app['ui'].get('tree')}
+MISSING_SHEETS = [app['id'] for app in SHARED_APPS if not app['ui'].get('sheets')]
 
 # ── color ────────────────────────────────────────────────────────────────────────────────────────
 def _lin(c): return c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4
@@ -163,7 +143,7 @@ def declarations(body):
 
 def table_of(tool):
     """los tokens del tema (bloque .dark) + el puente de esa herramienta"""
-    theme = css_of(ROOT / THEMES[0])   # los tres son idénticos — el chequeo 1 es lo que lo garantiza
+    theme = css_of(ROOT / THEMES[0])   # son idénticos — el chequeo 1 es lo que lo garantiza
     table = {}
     for block in re.findall(r'\.dark\s*\{([^{}]*)\}', theme):
         table.update({k: v for k, v in declarations(block).items() if k.startswith('--')})
@@ -200,7 +180,10 @@ def own_of(tool):
 # ── chequeos ─────────────────────────────────────────────────────────────────────────────────────
 def main():
     failure = False
-    print('\n  1 · ¿los archivos COMPARTIDOS son los mismos en las tres?')
+    print(f'\n  1 · ¿los archivos COMPARTIDOS son los mismos en las {len(SHARED_APPS)} apps de la base (cockpit/apps.json)?')
+    if MISSING_SHEETS:
+        print(f'      ✗ sin ui.sheets en el registro: {", ".join(MISSING_SHEETS)} (los chequeos 2 a 9 no las leerían)')
+        failure = True
     for label, listing in (('theme.css  (el color)', THEMES), ('workbench.css (la estructura)', WORKSHOPS)):
         m = {}
         for r in listing:
@@ -389,7 +372,7 @@ def main():
             print(f'      ✗ {tool}: {len(clashes)}')
             for sel, d, i in clashes[:6]:
                 print(f'          {sel:46} — `.{d}` ya era un componente de la herramienta y `.{i}` le cae encima')
-            print('          Renombrá el de la herramienta: el compartido lo usan las tres.')
+            print(f'          Renombrá el de la herramienta: el compartido lo usan las {len(SHARED_APPS)}.')
             failure = True
         else:
             print(f'      ✓ {tool:9} ninguno')
@@ -403,14 +386,18 @@ def main():
                or re.search(r'(?<![-\w])\.' + re.escape(r) + r'(?![-\w])', css_of_text(text_value))]
         print(f'      {tool:9} {" · ".join(uses) if uses else "(ninguna todavía)"}')
 
+    outside = apps.outside_base()
+    if outside:
+        print('\n  · con interfaz y SIN la base, a propósito (ui.base en cockpit/apps.json): '
+              + ' · '.join(f'{i} ({b})' for i, b in outside))
     print()
     return 1 if failure else 0
 
 def distribute(origin=None):
-    """el tema de las tres, de un solo archivo
+    """el tema de todas las apps de la base, de un solo archivo
 
-    Existe porque «reemplazá `theme.css`» son en realidad TRES copias, y copiar tres veces a mano es
-    exactamente como empiezan a derivar — que es el problema que todo esto vino a resolver. Sin `DE`
+    Existe porque «reemplazá `theme.css`» son en realidad una copia por app (`len(THEMES)`), y copiar a mano
+    es exactamente como empiezan a derivar — que es el problema que todo esto vino a resolver. Sin `FROM`
     no escribe nada: dice cuál está puesto."""
     if not origin:
         theme = (ROOT / THEMES[0]).read_text()
@@ -425,7 +412,7 @@ def distribute(origin=None):
             print(f'      {n:20} {resolver(v, table) or v.strip()}')
         print(f"\n      --radius {table.get('--radius','').strip()}   ·   md5 "
               f"{hashlib.md5((ROOT / THEMES[0]).read_bytes()).hexdigest()[:12]}")
-        print('\n  para cambiarlo:  make style-theme DE=<el .css que copiaste de tweakcn.com>\n')
+        print('\n  para cambiarlo:  make style-theme FROM=<el .css que copiaste de tweakcn.com>\n')
         return 0
     src = pathlib.Path(origin)
     if not src.is_absolute(): src = ROOT / src
@@ -458,7 +445,9 @@ def distribute(origin=None):
 
 
 if __name__ == '__main__':
-    if '--tema' in sys.argv:
-        i = sys.argv.index('--tema')
-        sys.exit(distribute(sys.argv[i + 1] if len(sys.argv) > i + 1 else None))
+    # --theme reparte un tema (make style-theme); --tema es el nombre viejo y sigue como alias.
+    for flag in ('--theme', '--tema'):
+        if flag in sys.argv:
+            i = sys.argv.index(flag)
+            sys.exit(distribute(sys.argv[i + 1] if len(sys.argv) > i + 1 else None))
     sys.exit(main())

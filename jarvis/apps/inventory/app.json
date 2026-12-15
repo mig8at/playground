@@ -2,6 +2,7 @@
   "name": "Inventario",
   "port": 5220,
   "api": true,
-  "description": "Un inventario de productos que guarda en un servidor de verdad (la API de práctica de Jarvis: /api/products). Para practicar lo que un admin hace por la red: ver sus pedidos (bin/jarvis network) y convertir un flujo en una receta por API (make jarvis-recipe-api).",
-  "start": "/"
+  "description": "Un inventario de productos que guarda en un servidor de verdad (la API de práctica de Jarvis: /api/products). Para practicar lo que un admin hace por la red: ver sus pedidos (bin/jarvis network) y convertir un flujo en una receta por API (make jarvis-recipe-api). Su API pide la sesión de la página (la cookie que deja al abrirse) o la llave de práctica `practice-inventory` (Authorization: Bearer), para practicar los dos caminos por API.",
+  "start": "/",
+  "apiKey": "practice-inventory"
 }

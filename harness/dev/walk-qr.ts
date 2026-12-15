@@ -11,7 +11,7 @@
  * NO reemplaza al panel: no valida negocio ni afirma que la pantalla esté BIEN, sólo que carga y avanza.
  *
  * USO
- *   E2E_TARGET=local npx tsx dev/walk-qr.ts [--product bnpl|consumo|pendiente|ninguno]
+ *   E2E_TARGET=local node dev/walk-qr.ts [--product bnpl|consumo|pendiente|ninguno]
  *                                              [--scenario '{"errorCode":"BP20790"}'] [--tel 3131010101]
  *                                              [--doc 2912637830] [--amount 2000000] [--max 20] [--headed]
  *
@@ -85,7 +85,7 @@ const registerReturn = async (page: Page, set: { url: string }) => {
 const br = await corbetaBranch();
 if (!br) throw new Error('no hay sucursal Corbeta con los dos lenders (68/100) habilitados en este target');
 if (!(await usableBranch(br.hash))) throw new Error(`la sucursal ${br.id} no sirve para este canal`);
-console.log(`▶ CAMINADOR QR · sucursal ${br.id} (allied ${br.alliedId}) · producto ${PRODUCT} · target ${process.env.E2E_TARGET ?? 'dev'}`);
+console.log(`▶ CAMINADOR QR · sucursal ${br.id} (allied ${br.alliedId}) · producto ${PRODUCT} · target ${process.env.E2E_TARGET ?? 'local'}`);
 
 await snapshotScenario();
 await scenario({ producto: PRODUCT, ...(arg('scenario') ? JSON.parse(arg('scenario')) : {}) });
@@ -278,7 +278,7 @@ if (noPostHog) {
     console.log(`\nPostHog: nada que mirar — ${noPostHog}`);
 } else if (runUReq) {
     console.log(`\nPostHog · qué registró el FRONT de esta corrida (eventos del embudo + logs con pantalla y error):`
-        + `\n   make harness-posthog UREQ=${runUReq} TARGET=${process.env.E2E_TARGET ?? 'dev'} WINDOW=1d`);
+        + `\n   make harness-posthog UREQ=${runUReq} TARGET=${process.env.E2E_TARGET ?? 'local'} WINDOW=1d`);
 } else {
     console.log('\nPostHog: el canal no creó una solicitud nueva en esta sucursal, así que no hay por dónde preguntar.');
 }

@@ -1,5 +1,5 @@
 // Qué se fija acá: los JUICIOS sobre si el wizard local quedó viejo. Son puros: no miran procesos, ni
-// archivos, ni la red. Reiniciarlo de verdad se prueba corriéndolo (`make harness-wizard`).
+// archivos, ni la red. Reiniciarlo de verdad se prueba corriéndolo (`make harness-wizard FIX=1`).
 //
 // Se prueba porque el caso real del 2026-10-02 pasó las cuatro comprobaciones que ya tenía `bin/advisor`
 // (respondía, era el suyo, apuntaba al backend correcto, no era más viejo que la rama) y aun así servía

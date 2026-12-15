@@ -33,7 +33,8 @@ var cliCommands = map[string]bool{"now": true, "day": true, "signal": true, "dep
 // cliHelp es lo que dicen `bin/sentinel`, `help`, `-h` y `--help`. No arranca nada ni lee nada.
 const cliHelp = `sentinel — el vigía de producción, por consola. Sólo lee (ack es lo único que escribe, y va por la API).
 
-  bin/sentinel now                          cómo está producción ahora: lo que pide atención, lo que se sigue, los servicios
+  bin/sentinel now [--brief]                cómo está producción ahora: lo que pide atención, lo que se sigue, los servicios;
+                                            --brief, el JSON sin las curvas (~14 KB contra ~160 KB de --json): para un agente
   bin/sentinel day [AAAA-MM-DD]             el día: cuánto entró contra lo normal, qué se salió y cuándo, despliegues y avisos
   bin/sentinel signal <señal|nombre>        una señal hora por hora, hoy contra lo normal («credifamilia», «merchant:94»)
   bin/sentinel deploy <repo> [versión] [--hours 2]
@@ -52,7 +53,7 @@ const cliHelp = `sentinel — el vigía de producción, por consola. Sólo lee (
   bin/sentinel schema                       lo que producción tiene y dev ya no: columnas renombradas o borradas
   bin/sentinel ack <señal> [--undo]         reconocer un episodio («ya lo sé»); pide la API arriba
 
-  --json en cualquiera, para un agente. now, day, signal y deploy leen lo guardado en sentinel/.data: no piden la API.
+  --json en cualquiera, para un agente (de now, mejor --brief). now, day, signal y deploy leen lo guardado en sentinel/.data: no piden la API.
   El servidor es otra cosa (make sentinel, o el de fondo): sus flags, con bin/sentinel --flags.`
 
 // unknownCommand: qué se escribió y, si se parece a uno, cuál. Una línea: la ayuda entera tapaba el error.
@@ -72,6 +73,7 @@ func runCLI(root string, args []string) int {
 	cmd := args[0]
 	fs := flag.NewFlagSet(cmd, flag.ContinueOnError)
 	asJSON := fs.Bool("json", false, "la salida en JSON (para un agente)")
+	brief := fs.Bool("brief", false, "now: el JSON sin las curvas (~10 KB contra ~160 KB), lo que un agente necesita para resumir; implica --json")
 	hours := fs.Float64("hours", 2, "deploy: cuántas horas mirar antes y después")
 	undo := fs.Bool("undo", false, "ack: deshace el reconocimiento (vuelve a «Pide atención»)")
 	makeIt := fs.Bool("make", false, "verdict: armar el de hoy ahora (si no, muestra el último guardado)")
@@ -182,7 +184,13 @@ func runCLI(root string, args []string) int {
 	var out any
 	switch cmd {
 	case "now":
-		out, err = c.now()
+		var r *NowReport
+		if r, err = c.now(); err == nil {
+			out = r
+			if *brief {
+				out, *asJSON = r.Brief(), true
+			}
+		}
 	case "day":
 		date := time.Now().In(bogota).Format("2006-01-02")
 		if len(positional) > 0 {
@@ -334,7 +342,7 @@ func (r *NowReport) Text() string {
 	if len(r.Following) > 0 {
 		b.WriteString("Lo que seguís:\n")
 		for _, x := range r.Following {
-			fmt.Fprintf(&b, "  %s %s — %s\n", mark(x.State), x.Name, x.Why)
+			fmt.Fprintf(&b, "  %s %s%s — %s\n", mark(x.State), x.Name, followedKind(x.Kind), x.Why)
 		}
 		b.WriteString("\n")
 	}
@@ -360,6 +368,118 @@ func (r *NowReport) Text() string {
 		fmt.Fprintf(&b, "  %s %-30s %-28s %s · %s\n", mark(a.State), a.Service, version, errs, lines)
 	}
 	return b.String()
+}
+
+// followedKind: el rótulo de lo que se sigue en el texto de `now`, porque una entidad y un comercio pueden llamarse
+// igual (CREDIMOVIL es las dos cosas, 2026-12-12) y sin rótulo no se sabe cuál es cuál.
+func followedKind(kind string) string {
+	switch kind {
+	case "lender":
+		return " (entidad)"
+	case "merchant":
+		return " (comercio)"
+	}
+	return ""
+}
+
+// ── now --brief ─────────────────────────────────────────────────────────────────────────────────────────────────
+
+// NowBrief: `now --json --brief`, lo que un agente necesita para resumir producción, sin las curvas. El `--json`
+// entero pesaba ~163 KB (~40 mil tokens, 2026-12-12) porque cada señal trae sus series del día (`today`, `normal`,
+// `samples`…) y cada servicio dos señales enteras; el breve es lo mismo que dice el texto, con las cifras y la clave de
+// cada señal para seguir con `signal`, `cases` o `why`. Las curvas, con `signal <señal> --json`.
+type NowBrief struct {
+	At        string         `json:"at"`
+	Freshness string         `json:"freshness"`
+	Unsent    *Unsent        `json:"unsent,omitempty"`
+	All       BriefSubject   `json:"all"`
+	Attention []BriefSubject `json:"attention"` // en alerta o para mirar, lo peor primero
+	Known     []BriefSubject `json:"known,omitempty"`
+	Following []BriefSubject `json:"following"` // `kind` dice si es entidad (lender) o comercio (merchant)
+	Apps      []BriefApp     `json:"apps"`
+}
+
+// BriefSubject: una señal sin sus series: el estado, el porqué y lo de ahora contra lo normal.
+type BriefSubject struct {
+	Signal        Signal `json:"signal"`
+	Kind          string `json:"kind"`
+	Name          string `json:"name"`
+	State         string `json:"state"`
+	Why           string `json:"why"`
+	WindowMinutes int    `json:"windowMinutes"`
+	// Now y Median: lo de la ventana (solicitudes, errores, líneas) y lo normal, sólo en las señales de CONTEO. Las de
+	// tasa (pantallas, proveedores, rechazo, embudo) se leen por su porcentaje, que va en «why».
+	Now     *int     `json:"now,omitempty"`
+	Median  *float64 `json:"median,omitempty"`
+	Stake   float64  `json:"stake,omitempty"` // la parte de lo desembolsado en 28 días que mueve
+	Shift   *Shift   `json:"shift,omitempty"`
+	Silence string   `json:"silence,omitempty"` // el porqué del silencio, si el servicio se calló
+	Message string   `json:"message,omitempty"` // el mensaje de error nuevo (`newmsg:`)
+	Explain string   `json:"explain,omitempty"` // el porqué del modelo, como hipótesis
+}
+
+// BriefApp: un servicio en producción, en una línea: su versión, sus errores y su señal de vida.
+type BriefApp struct {
+	Service      string  `json:"service"`
+	State        string  `json:"state"`
+	Version      string  `json:"version,omitempty"`
+	DeployedAt   string  `json:"deployedAt,omitempty"`
+	DeployFailed bool    `json:"deployFailed,omitempty"`
+	Errors       int     `json:"errors"`
+	ErrorsMedian float64 `json:"errorsMedian"`
+	Lines        int     `json:"lines"`
+	LinesMedian  float64 `json:"linesMedian"`
+	Silence      string  `json:"silence,omitempty"`
+}
+
+func briefSubject(x Subject) BriefSubject {
+	b := BriefSubject{Signal: x.Signal, Kind: x.Kind, Name: x.Name, State: x.State, Why: x.Why,
+		WindowMinutes: x.WindowMinutes, Shift: x.Shift, Explain: x.Explain}
+	if x.Step == nil && x.Out == nil && x.Reject == nil && x.Funnel == nil {
+		now, median := x.Now.Total, x.Median
+		b.Now, b.Median = &now, &median
+	}
+	if x.Stake != nil {
+		b.Stake = x.Stake.Share
+	}
+	if x.Silence != nil {
+		b.Silence = x.Silence.Why
+	}
+	if x.Message != nil {
+		b.Message = x.Message.Text
+	}
+	return b
+}
+
+func briefSubjects(list []Subject) []BriefSubject {
+	out := make([]BriefSubject, 0, len(list))
+	for _, x := range list {
+		out = append(out, briefSubject(x))
+	}
+	return out
+}
+
+// Brief: el reporte sin series (`now --json --brief`).
+func (r *NowReport) Brief() *NowBrief {
+	b := &NowBrief{At: r.At, Freshness: r.Freshness, Unsent: r.Unsent, All: briefSubject(r.All),
+		Attention: briefSubjects(r.Attention), Known: briefSubjects(r.Known), Following: briefSubjects(r.Following)}
+	for _, a := range r.Apps {
+		x := BriefApp{Service: a.Service, State: a.State}
+		if a.Release != nil {
+			x.Version, x.DeployedAt, x.DeployFailed = a.Release.Version, a.Release.At, !a.Release.OK
+		}
+		if a.Errors != nil {
+			x.Errors, x.ErrorsMedian = a.Errors.Now.Total, a.Errors.Median
+		}
+		if a.Lines != nil {
+			x.Lines, x.LinesMedian = a.Lines.Now.Total, a.Lines.Median
+			if a.Lines.Silence != nil {
+				x.Silence = a.Lines.Silence.Why
+			}
+		}
+		b.Apps = append(b.Apps, x)
+	}
+	return b
 }
 
 // ── day ──────────────────────────────────────────────────────────────────────────────────────────────────────────

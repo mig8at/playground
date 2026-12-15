@@ -64,6 +64,7 @@ type task struct {
 	Branches []string // los patrones de `ramas:`, ya partidos por coma
 	Jira     []string // las claves de `jira:`: el vínculo que pinta su documento en el tablero
 	Mail     []string // los seguimientos de Correo de `correo:` (correo.go)
+	Jarvis   []string // `jarvis:`: proyectos de Jarvis y corridas vinculadas (jarvis.go)
 	Body     string
 	Path     string
 }
@@ -100,7 +101,7 @@ type Report struct {
 	// GoneBranches: ramas con actividad ese día cuya carpeta o cuya rama ya no existen (un worktree borrado, una
 	// rama renombrada). Se informan y no cuentan como «sin tarea»: no hay nada que declarar.
 	GoneBranches []string `json:"goneBranches,omitempty"`
-	// UnlinkedIssues: mis issues de los últimos sprints que el tablero muestra sin documento (jira.go).
+	// UnlinkedIssues: mis issues de los últimos 30 días que ninguna tarea tiene en `jira:` (jira.go).
 	UnlinkedIssues []UnlinkedIssue `json:"unlinkedIssues,omitempty"`
 	// StalePRs: pendientes abiertos que citan un PR ya mergeado o cerrado (prs.go). Avisa, no frena.
 	StalePRs      []StalePR `json:"stalePRs,omitempty"`
@@ -206,6 +207,12 @@ func readTaskFile(path string) (task, error) {
 			for _, k := range strings.Split(strings.Trim(value(l), "[]"), ",") {
 				if k = strings.Trim(strings.TrimSpace(k), `"'`); k != "" {
 					t.Mail = append(t.Mail, k)
+				}
+			}
+		case strings.HasPrefix(l, "jarvis:"):
+			for _, k := range strings.Split(strings.Trim(value(l), "[]"), ",") {
+				if k = strings.Trim(strings.TrimSpace(k), `"'`); k != "" {
+					t.Jarvis = append(t.Jarvis, k)
 				}
 			}
 		}
@@ -518,14 +525,15 @@ func main() {
 	var live []string               // las ramas cuya carpeta todavía existe: sólo esas vuelven «tocada» a una tarea
 	for _, r := range branches {
 		ref := refs[r]
-		if why := goneReason(reposDir, ref); why != "" {
+		root := rootOf(reposDir, myToolsRoot(data), ref.Folder)
+		if why := goneReason(root, ref); why != "" {
 			gone[r] = why
 			inf.GoneBranches = append(inf.GoneBranches, r+" ("+why+")")
 			if why == "la carpeta ya no existe" {
 				continue
 			}
 		}
-		named[r] = branchRef{Folder: store.RepoName(filepath.Join(reposDir, ref.Folder)), Branch: ref.Branch}
+		named[r] = branchRef{Folder: store.RepoName(filepath.Join(root, ref.Folder)), Branch: ref.Branch}
 		live = append(live, r)
 	}
 	inf.PulseMinutes, inf.PulseAvailable = pulseMin, pulseOK
@@ -648,9 +656,12 @@ func main() {
 	}
 
 	if !*noJira {
-		if issues, err := myRecentIssues(); err != nil {
+		if issues, truncated, err := myRecentIssues(); err != nil {
 			inf.Warnings = append(inf.Warnings, "no se pudo consultar Jira para ver qué issues quedan sin documento: "+err.Error())
 		} else {
+			if truncated {
+				inf.Warnings = append(inf.Warnings, fmt.Sprintf("Jira devolvió el tope de %d issues: el cruce con las tareas pudo quedar incompleto", jiraRecentMax))
+			}
 			text := map[string]string{}
 			for _, t := range tasks {
 				text[t.Slug] = taskText(data, t)
@@ -824,7 +835,22 @@ func runProposal(data string, tasks []task, which string, asJSON, isToday bool) 
 }
 
 // myToolsRoot: la raíz de my-tools (de `tablero/data` sube dos).
-func myToolsRoot(data string) string { return filepath.Dir(filepath.Dir(data)) }
+func myToolsRoot(data string) string {
+	if abs, err := filepath.Abs(data); err == nil { // layout.Find() la da relativa (`../data` desde tablero/server)
+		data = abs
+	}
+	return filepath.Dir(filepath.Dir(data))
+}
+
+// rootOf: la carpeta donde vive el repo que anotó el pulso. Los de la compañía, en `github/`; my-tools, en su
+// propia raíz, que no está ahí: hasta el 2026-12-12 el cierre decía «my-tools/main (la carpeta ya no existe)»
+// cada día que se tocaba my-tools.
+func rootOf(reposDir, myTools, folder string) string {
+	if folder != "" && folder == filepath.Base(myTools) {
+		return filepath.Dir(myTools)
+	}
+	return reposDir
+}
 
 // toolAliases: el prefijo de commit de una herramienta cuando no se llama como su tarea.
 var toolAliases = map[string]string{"visor": "designer", "ecommerce": "herramienta-ecommerce"}

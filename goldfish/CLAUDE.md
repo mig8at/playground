@@ -6,10 +6,11 @@ Aplica el modelo [Elephant-Goldfish](https://github.com/google/elephant-goldfish
 | qué | cómo |
 |---|---|
 | la app (Cockpit: **Goldfish**) | `make goldfish` → :5216 · API :5217 |
-| tus PRs abiertos y los externos | `make goldfish-list` |
-| **antes de publicar** (la rama local) | `make goldfish-check REPO=… DESC=<md> BASE=main [PROVE=1]` (skill `goldfish`) |
+| tus PRs abiertos y los externos | `make goldfish-list [JSON=1]` |
+| **¿qué dijo Goldfish de esta rama?** (validaciones ya hechas, sin la app) | `make goldfish-runs [REPO=…] [GIT_BRANCH=…] [JSON=1]` → `make goldfish-runs ID=<id>` (el informe) |
+| **antes de publicar** (la rama local) | `make goldfish-check REPO=… DESC=<md> BASE=qa [PROVE=1]` (skill `goldfish`; la base, abajo) |
 | la misma rama, después de corregir: sólo lo nuevo | `make goldfish-check … RECHECK=1` (también `goldfish-run PR=… RECHECK=1`) |
-| cuánto pesa una rama, en segundos y sin agentes | `make goldfish-impact REPO=… [GIT_BRANCH=…] [BASE=main] [JSON=1]` |
+| cuánto pesa una rama, en segundos y sin agentes | `make goldfish-impact REPO=… [GIT_BRANCH=…] BASE=qa [JSON=1]` |
 | recalibrar el nivel del impacto con los PRs ya mergeados | `make goldfish-calibrate REPO=… [DAYS=180] [HORIZON=21]` |
 | validar un PR ya abierto | `make goldfish-run PR=<url>`, o pegar la URL en la app |
 | comprobar corriendo (harness en local, con el PR) | el botón «Comprobar corriendo» de una validación terminada |
@@ -17,9 +18,30 @@ Aplica el modelo [Elephant-Goldfish](https://github.com/google/elephant-goldfish
 ## El uso principal: el paso previo a publicar (consola)
 
 Mientras se trabaja en un PR, la sesión (el elephant: es la que tiene el contexto) escribe la descripción del PR que va
-a abrir y corre `make goldfish-check REPO=… DESC=<md> BASE=main [PROVE=1]` sobre la rama local, todavía sin PR. El
+a abrir y corre `make goldfish-check REPO=… DESC=<md> BASE=qa [PROVE=1]` sobre la rama local, todavía sin PR. El
 resumen (stdout) dice qué atender antes de publicar, qué mirar y qué quedó fuera de alcance; el avance va por stderr.
 Sale 0 aunque haya hallazgos: decidir es de la sesión y de Miguel. El skill `goldfish` lo explica para la sesión.
+
+**⚠ `BASE=` es la rama a la que va el PR, y casi nunca es `main`** (el valor por defecto, que decide Miguel). Los PRs
+no van a main: el paso a producción periódico lleva qa y develop a main.
+
+| repo | `BASE=` |
+|---|---|
+| legacy-backend, frontend-monorepo | `qa`; `lab` si es del backoffice |
+| legacy-application y los microservicios (merchant-gateways, pre-approvals-service…), que no tienen qa | `develop` |
+
+Con la base equivocada, el diff trae todo lo que la otra base tiene y main no (qa contra main en legacy-backend, el
+2026-12-12: 336 archivos, +33.202 líneas) y los tres agentes revisan un cambio ajeno. Por eso `-check` y `-impact`
+avisan por stderr, sin red (`review/base.go`, lo prueba `TestBaseWarnings`), y no frenan:
+
+- si la rama a revisar ES una base (`main`, `master`, `qa`, `lab`, `develop`, `staging`): pasa cuando el clon está
+  parado en qa y no se dijo `GIT_BRANCH=`; el diff no es de nadie;
+- si otra base del clon le queda mucho más cerca (10 commits menos y la mitad o menos): la rama salió de ahí, y el
+  aviso dice cuál poner (`contra origin/main la rama trae 213 commits; contra origin/lab, 0 … (BASE=lab)`).
+
+Y dicen contra qué base y de qué día: `-impact` no trae nada (mide contra el `origin/<base>` que ya tiene el clon, y el
+fetch de esos clones puede fallar en silencio), así que su cabecera dice `origin/qa @ <commit>, commit del <fecha>`;
+`-check` sí trae la base, y el resumen y el informe dicen lo mismo de la que usó (`Base:` y «Commit validado … contra»).
 
 **No es estricto, a propósito** (lo pidió Miguel, 2026-11-13): el objetivo es publicar con confianza, no perfeccionar.
 Los goldfish miran sólo lo que el cambio hace o deja de hacer, y el elephant tiene un veredicto más,
@@ -136,7 +158,8 @@ pushea: el elephant tiene negados `Edit`, `Write` y los `git` que escriben.
   goldfish ~US$0,08; el veredicto, US$2,19 en 93 s). Encontró que el PR duplicaba otro ya mergeado en qa y main.
 - **Una validación «corriendo» guarda su proceso** (`pid`): al arrancar, el servidor marca cortadas sólo las de un
   proceso muerto.
-- Las validaciones del primer día, por rama local y sin PR, quedan en `.runs/` pero ya no se listan.
+- Las validaciones del primer día, por rama local y sin PR, quedan en `.runs/` pero ya no se listan (ni en la app ni en
+  `goldfish-runs`; `goldfish-runs ID=… JSON=1` todavía las lee).
 - Identificadores en inglés; prompts y comentarios en español. Desde el 2026-11-18 también los VALORES: el veredicto
   (`confirmed · plausible · dismissed · out-of-scope`), lo que dio correrlo (`proven · refuted · untested`) y la
   gravedad (`high · medium · low`) van así en los esquemas, lo guardado y la interfaz; el informe, la consola y la

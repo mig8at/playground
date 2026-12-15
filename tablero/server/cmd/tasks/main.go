@@ -212,7 +212,14 @@ func documentJSON(t Task, body string, stack []taskcontext.Event, includeDraft b
 
 func value(line string) string {
 	_, v, _ := strings.Cut(line, ":")
-	return reCitation.ReplaceAllString(strings.TrimSpace(v), "")
+	v = strings.TrimSpace(v)
+	// Entre comillas dobles es la forma que escribe el tablero (store.escapeYAML, JSON): se desescapa igual que
+	// store.readMD. Antes sólo se recortaban las comillas y `make tasks` mostraba `(pantalla \"Firma…\")`.
+	var s string
+	if strings.HasPrefix(v, `"`) && json.Unmarshal([]byte(v), &s) == nil {
+		return s
+	}
+	return reCitation.ReplaceAllString(v, "")
 }
 
 func list(line string) []string {
@@ -679,7 +686,17 @@ func showSprint(asJSON bool) int {
 		return 0
 	}
 	if active == 0 {
+		// Igual se dice de cuándo es la foto (el comentario del Makefile lo promete): «no hay sprint activo» en un
+		// snapshot de hace un mes no dice nada del board de hoy.
+		last := ""
+		for _, s := range d.Sprints {
+			last = max(last, s.SeenAt)
+		}
 		fmt.Println("\n  no hay sprint activo en el snapshot")
+		if last != "" {
+			fmt.Printf("  ⚠ SNAPSHOT tomado %s. El board no abre sprints desde el 2026-10-23: mis issues recientes\n"+
+				"    los lista el tablero («Últimos 30 días») y los cruza `make closeout`\n", last)
+		}
 		return 0
 	}
 	fmt.Printf("\n  %s  (#%d)\n  ⚠ SNAPSHOT tomado %s — no es el estado vivo de Jira\n\n", name, active, seen)

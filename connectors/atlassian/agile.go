@@ -272,7 +272,12 @@ func (c *Client) MySprintIssues(ctx context.Context, sprintID int) ([]SprintIssu
 	if err := c.do(ctx, http.MethodGet, path, nil, &raw); err != nil {
 		return nil, err
 	}
+	return raw.sprintIssues(), nil
+}
 
+// sprintIssues pasa la respuesta cruda a la vista del tablero, ordenada por creación DESC. La comparten el
+// listado de un sprint y el de una JQL (MyIssuesByJQL): los dos piden los mismos campos.
+func (raw *sprintIssuesResp) sprintIssues() []SprintIssue {
 	out := make([]SprintIssue, 0, len(raw.Issues))
 	for _, it := range raw.Issues {
 		f := it.Fields
@@ -298,5 +303,5 @@ func (c *Client) MySprintIssues(ctx context.Context, sprintID int) ([]SprintIssu
 	// La Agile API devuelve las tareas en el orden del backlog, que no dice nada útil acá. Ordenamos
 	// por fecha de creación DESC: lo último que entró al sprint es lo que estás mirando hoy.
 	sort.Slice(out, func(i, j int) bool { return out[i].Created > out[j].Created })
-	return out, nil
+	return out
 }

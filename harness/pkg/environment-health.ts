@@ -143,7 +143,7 @@ export async function environmentHealth(opts: HealthOptions): Promise<{ ok: bool
             fix: backendFix, timeoutMs, expectPing: true,
             errorFix: opts.target === 'local' ? 'make -C ../github/legacy-backend logs; revisar harness/.env.local (API)' : backendFix }),
         probeHttp({ id: 'wizard', url: opts.wizard, target: opts.target,
-            fix: ['local', 'dev'].includes(opts.target) ? `make harness-wizard TARGET=${opts.target}`
+            fix: ['local', 'dev'].includes(opts.target) ? `make harness-wizard TARGET=${opts.target} FIX=1`
                 : `revisar el despliegue del wizard y harness/.env.${opts.target} (E2E_BASE_URL)`, timeoutMs }),
         probeDatabase(opts.database, opts.target, timeoutMs),
         ...(opts.target === 'local' ? MOCKS.map(async (mock): Promise<HealthCheck> => {

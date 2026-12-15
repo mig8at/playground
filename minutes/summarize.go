@@ -6,7 +6,7 @@ package main
 //  1. Pantallas: cada captura guardada vale hasta la siguiente. Las que se vieron un rato (stableSeconds) o mientras
 //     alguien decía «esto», «acá», «les muestro»… (deictic) son candidatas a momento clave; quedan las mejores
 //     MaxScreens, en orden de tiempo.
-//  2. Para cada una, Qwen3-VL-4B en esta Mac (su propio llama-server en :5252, se apaga solo) ve la captura y lo que se
+//  2. Para cada una, Qwen3-VL-4B en esta Mac (su propio llama-server en :5254, se apaga solo) ve la captura y lo que se
 //     dijo mientras estaba a la vista, y contesta qué se ve, si lo dicho habla de eso y la frase que lo muestra.
 //  3. El resumen de lo dicho (resumen, decisiones, pendientes, citando las pantallas [P3]) lo escribe Claude Haiku 5.5
 //     por `claude -p` (askHaiku; decisión de Miguel del 2026-11-23: el de 4B se perdía los pendientes, y con Claude
@@ -357,7 +357,7 @@ func firstNonEmpty(a ...string) string {
 
 // ---- el modelo de visión ----
 
-const visionPort = 5252
+const visionPort = 5254
 
 func visionSpec() llamaserve.Spec {
 	paths, err := models.For(models.FindRoot(), "minutes", "Qwen/Qwen3-VL-4B-Instruct")

@@ -10,6 +10,7 @@
 //   node office/cli/character.mjs --random --seed 7 --name Prueba
 //   node office/cli/character.mjs --species oso --set hat=lana --set hatColor=#c5381f --owner Miguel
 //   node office/cli/character.mjs --options           (qué se puede elegir)
+//   node office/cli/character.mjs                     (sin argumentos: la ayuda; no genera nada)
 //
 // Sin --out queda en office/generated/<nombre>/. --json imprime el JSON en vez de un resumen. Las opciones de antes
 // (--especie, --nombre, --dueno, --azar, --semilla, --salida, --opciones) siguen funcionando.
@@ -32,7 +33,22 @@ const value = (k) => { for (const n of names(k)) { const i = args.indexOf(n); if
 const sets = args.flatMap((a, i) => (a === '--set' ? [args[i + 1]] : []))
 const die = (msg) => { console.error(`✗ ${msg}`); process.exit(2) }
 
-if (flag('options') || flag('help')) {
+const USAGE = `office · generar un personaje por consola (lo escribe en office/generated/<nombre>/, o en --out)
+
+  node office/cli/character.mjs --species gato --name Miso
+  node office/cli/character.mjs --random --seed 7 --name Prueba
+  node office/cli/character.mjs --species oso --set hat=lana --set hatColor=#c5381f --owner Miguel
+  node office/cli/character.mjs --options        qué se puede elegir
+  [--out <carpeta>] [--json]`
+
+// Sin argumentos, la ayuda: antes generaba un personaje por defecto y lo escribía en el repo (office/generados/, sin
+// ignorar), en el worktree que comparten varias sesiones.
+if (!args.length || flag('help') || args[0] === 'help' || args[0] === '-h') {
+  console.log(USAGE)
+  process.exit(0)
+}
+
+if (flag('options')) {
   const o = P.OPTIONS
   const keys = (x) => Object.keys(x).filter(Boolean).join(', ')
   console.log(`especies:  ${keys(o.species)}
@@ -117,7 +133,7 @@ for (const m of css.matchAll(/([^{}@]+)\{([^{}]*)\}/g)) {
 const mouths = { idle: 'm-smile', typing: 'm-flat', thinking: 'm-think', talking: 'm-talk' }
 
 // ── LOS ARCHIVOS ─────────────────────────────────────────────────────────────────────────────────
-const out = value('out') ? resolve(value('out')) : join(office, 'generados', slug)
+const out = value('out') ? resolve(value('out')) : join(office, 'generated', slug)
 const symbols = P.LOGO_SVG.replace(/^<svg[^>]*>/, '').replace(/<\/svg>$/, '')
 const svgFor = (st) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300" class="tile ${st}" width="400" height="300">
 <style><![CDATA[${css}

@@ -47,8 +47,9 @@ var (
 
 var ensureMu sync.Map // un candado por motor: dos pedidos a la vez no levantan dos servidores
 
-// commandTTL: cuánto se recuerda el entorno de un modelo. Buscarlo en el registro mide todo lo instalado (models.Scan
-// recorre la caché de Hugging Face: ~13 s medidos el 2026-12-10, más que transcribir), así que se busca una vez.
+// commandTTL: cuánto se recuerda el entorno de un modelo. Desde el 2026-12-10 models.For lo busca con Locate, sin
+// medir la caché (antes models.Scan tardaba ~13 s, y por eso existe esta caché): hoy sólo ahorra leer el registro y
+// mirar el disco en cada pedido. El costo es que un modelo recién instalado o borrado tarda hasta commandTTL en verse.
 const commandTTL = 10 * time.Minute
 
 type cachedCommand struct {

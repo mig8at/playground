@@ -41,7 +41,7 @@ su API; acá se simulan igual, para ver la idea completa.
 | Sonría (salud oral) | 26 | Credifamilia, Welli, Meddipay, Addi, Davivienda |
 | Celucambio (celulares) | 196 | Celupresto, Crediteame CC, Su+pay, Sistecrédito, Banco de Bogotá |
 
-Medido el 2026-12-01 con el perfil Medio (con el catálogo de 26 productos de entonces; hoy son 50): 10 de 14 entidades le dan cupo (hasta $10.230.000 con Motai X) y 11 de 26
+Medido el 2026-12-01 con el perfil Medio (con el catálogo de 26 productos de entonces; con los 50 de hoy, el 2026-12-12, las entidades dan lo mismo): 10 de 14 entidades le dan cupo (hasta $10.230.000 con Motai X) y 11 de 26
 productos se pueden pagar; un celular de $480.000 sólo con Su+pay (Celupresto financia desde $550.000).
 
 ## Cómo está armada la pantalla
@@ -49,8 +49,9 @@ productos se pueden pagar; un celular de $480.000 sólo con Su+pay (Celupresto f
 Las regiones de `tools/ui`, estilo «Paneles»:
 
 - **Sidebar**: el formulario y, debajo, los comercios con cuántos productos se pueden pagar (`4 / 7`). **En el modo de
-  ejemplo abre precargado y evaluado** con una persona de ejemplo (Miguel Ángel Ochoa Torres, cédula ficticia 1000000006: 10 de 14
-  entidades le dan cupo, hasta $15.000.000), para verla en Cockpit sin escribir nada; el ícono de persona la vuelve a
+  ejemplo abre precargado y evaluado** con una persona de ejemplo (Miguel Ángel Ochoa Torres, cédula ficticia 1000000006,
+  con el perfil «Según la cédula», no el Medio de arriba: 10 de 14 entidades le dan cupo, hasta $15.000.000; medido el
+  2026-12-12 con `simulate` sobre `catalog.json`, 50 productos), para verla en Cockpit sin escribir nada; el ícono de persona la vuelve a
   cargar y la goma borra. En el modo de datos reales arranca vacío: esa cédula se consultaría en prod.
 - **Editor, con pestañas**: «Productos» es el catálogo **como Netflix** (pedido de Miguel, 2026-12-01): una estantería por
   categoría —la del comercio (Motos, Hogar, Salud oral, Celulares) o, en un catálogo traído de la tienda, la sección de

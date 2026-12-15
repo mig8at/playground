@@ -8,7 +8,11 @@ para CAMBIARLO; cómo se ve (tema, regiones) está en `tools/ui/CLAUDE.md`.
 
 ## Qué apps tiene
 
-La lista vive en UN lugar: `APPS`, en `src-tauri/src/main.rs`. `bin/cockpit status` dice cuáles están arriba.
+La lista vive en UN lugar: **`cockpit/apps.json`**, el registro único de las apps de my-tools (2026-12-12). Cockpit lo
+lee al compilar (`src-tauri/build.rs` arma `APPS` de main.rs: un registro mal escrito frena el build, no el arranque), y
+lo leen también la naming y los chequeos de la base visual (`tools/apps.mjs`, `tools/apps.py`; qué atributo usa cada uno:
+`tools/ui/CLAUDE.md`). Tiene además las que no están en la barra pero se miden (keyring, office, captura, radar, point,
+la extensión de Jarvis y la carcasa). `bin/cockpit status` dice cuáles están arriba.
 
 | id (`bin/cockpit open <id>`) | qué es | carpeta | puerto · API | la levanta |
 |---|---|---|---|---|
@@ -51,9 +55,9 @@ por dentro es `repos`.
   con Cockpit cerrado o con la app oculta, así `bin/wally`, `bin/jarvis` y lo agéntico no dependen de la ventana. Cuando
   Cockpit abre la app con su `make`, el servidor de esa copia no choca: **espera el puerto** (`launchagent.Listen`) y la
   interfaz usa la API de fondo; si la de fondo se saca, toma el relevo.
-- **`bin/cockpit restart <app>` de una app de fondo la recompila y la recarga** (`make <app>-install`), y reinicia
-  también la copia de Cockpit si la tenía; sirve con Cockpit cerrado. Es el mismo comando de siempre para «que tome un
-  cambio en su servidor».
+- **`bin/cockpit restart <app>` de una app de fondo (el chat incluido) la recompila y la recarga** (`make
+  <app>-install`), y reinicia también la copia de Cockpit si la tenía; sirve con Cockpit cerrado. Es el mismo comando de
+  siempre para «que tome un cambio en su servidor».
 - **Dos servidores de la misma app no se pisan**: el chat y Sentinel, si su puerto ya lo tiene otro de los suyos,
   esperan y toman el relevo cuando se suelta. Sólo el que escucha escribe el historial o lo guardado.
 - **Las demás se levantan la primera vez que Miguel las abre** en la barra, con su `make <app>`, y se apagan
@@ -81,16 +85,19 @@ por dentro es `repos`.
 
     bin/cockpit status [--json]        qué apps hay, cuáles están arriba y cuál está al frente
     bin/cockpit open <app> [ruta]      trae una app al frente, en una ruta
-    bin/cockpit doctor [--json] [--all] ¿qué puedo usar AHORA? En ~4 s: red, AWS, sesiones (playground, gh, asesores de
+    bin/cockpit doctor [--json] [--all] ¿qué puedo usar AHORA? En 1–3 s: red, AWS, sesiones (playground, gh, asesores de
                                        prueba), el modelo de fondo, Cockpit y sus apps, y los servicios de fondo.
                                        Sirve con Cockpit cerrado; sale 1 si algo falla. Son las sondas rápidas del
-                                       llavero (`keyring/check`, grupo `agent` incluido); `--all` es `make keyring`
+                                       llavero (`keyring/check`, grupo `agent` incluido); `--all` es `make keyring`.
+                                       En `--json`, una fila que se arregla con un comando lo trae en `fix`
     bin/cockpit ensure <app>           que esté arriba, SIN traerla al frente ni tocar una que ya anda; vuelve cuando
                                        contesta (hasta 90 s; sale 1 si no levantó). Lo llaman solos bin/wally y bin/jarvis
     bin/cockpit restart <app> [--wait] la reinicia (su servidor Go no se recarga solo) y Cockpit la recarga;
                                        --wait vuelve recién cuando contesta de nuevo (hasta 90 s; sale 1 si no levantó)
-    bin/cockpit logs <app> [--lines 40] [--errors]   lo último que escribió una app (su servidor y su Vite), de
-                                       ~/Library/Logs; no pasa por Cockpit: sirve con la app caída o Cockpit cerrado
+    bin/cockpit logs <app> [--lines 40] [--errors] [--cockpit]   lo último que escribió una app, de ~/Library/Logs, con
+                                       la fecha: en una de fondo, el registro de su LaunchAgent (el servidor que corre);
+                                       --cockpit, lo que levantó Cockpit (cockpit-<id>.log). No pasa por Cockpit: sirve
+                                       con la app caída o Cockpit cerrado
     bin/cockpit say "<texto>"          cuenta en el panel «Claude» la intención o una conclusión
     bin/cockpit apps                   los ids
 
@@ -150,7 +157,8 @@ Lo que ya costó, y por qué existe:
 
 | pieza | dónde |
 |---|---|
-| qué apps hay, cómo se levantan, enlaces `cockpit://`, el puerto de control | `src-tauri/src/main.rs` |
+| qué apps hay y cómo se levantan | `apps.json` (lo vuelve `APPS` `src-tauri/build.rs` al compilar) |
+| enlaces `cockpit://`, el puerto de control, el vigilante | `src-tauri/src/main.rs` |
 | la carcasa: la barra (con la **campana** de avisos), la configuración (el engranaje abre un modal como el de canon: Apariencia, Claude, **Modelo** —el de segundo plano, abajo—, **Avisos**, Apps —su estado y Reiniciar, con `apps_state` y `restart_app`— y Cómo se usa), los iframes, el panel «Claude», el botón Frenar | `shell/index.html` (su tema y taller son copias de `tools/ui`: `make style-sync`) |
 | el cliente del puerto de control | `lib/cockpit/` · el CLI: `cmd/cockpit/` (`bin/cockpit`) |
 | qué se ve de cada herramienta y a qué app lleva | `tablero/server/internal/hooks/cockpit.go` (con test) |
@@ -240,8 +248,10 @@ la ventana (Rust: `session_state`):
   y lo que la usa no cambian); `bin/cockpit session fake off` vuelve a la real. No lo dejes puesto.
 
 **El modelo de segundo plano** (engranaje → «Modelo», 2026-11-18; Miguel: «para tareas en segundo plano que se
-ejecutan a ciertas horas»): el modelo que usa lo que corre solo, agendado o sin nadie mirando. Claude por defecto
-(Sonnet 5.5 en el Bedrock de Creditop, por el puente de canon) o Gemini por su API. La carcasa no lo implementa:
+ejecutan a ciertas horas»): el modelo que usa lo que corre solo, agendado o sin nadie mirando. **AI Studio por
+defecto** desde el 2026-11-24 (Gemini por la web de AI Studio, en tu Chrome con Jarvis; `DefaultBackgroundModel` en
+`lib/cockpit/settings.go`), Claude (Sonnet 5.5 en el Bedrock de Creditop, por el puente de canon) o Gemini por su API;
+la sección ofrece los tres y, sin estado leído, marca AI Studio. La carcasa no lo implementa:
 corre `bin/pg model info --json` y `bin/pg model set <m>` (Rust: `model_state`, `set_model`), que leen y guardan
 `~/.config/creditop-cockpit/settings.json` (`lib/cockpit/settings.go`; no se borra al salir, a diferencia del
 control). Lo agendado pregunta con `bin/pg model ask` o, desde Go, con `lib/background` (la daily del tablero), y lee la misma elección con Cockpit cerrado. Wally elige el
@@ -250,10 +260,14 @@ suyo aparte, en su barra.
 **Agregar una app**, en este orden:
 
 1. Que tenga su `make <app>` y sus puertos (`.claude/launch.json` dice cuáles están tomados).
-2. Una entrada en `APPS` (`main.rs`): id, nombre, url, los `host:puerto` que tienen que contestar, y su `make`.
+2. Una entrada en `apps.json`, donde va a estar en la barra: `id`, `name`, `dir`, `about`, `cockpit` (`url`, los
+   `host:puerto` de `ready` y su `make`), `ui` (`base: "panels"` con `shared`, `sheets` y `tree`, e `icons`) y `naming`
+   (qué código se lee, o `skip` con el motivo). Con eso ya la reparten y la miden `make style-sync`, `style-check`,
+   `style-icons`, `style-minimal`, `style-contrast`, `ui-shot` y `tablero-naming`: no hay otra lista que tocar. El `about`
+   de `apps.json` dice qué es cada atributo.
 3. Su ícono en `ICONS` (`shell/index.html`).
-4. El estilo «Paneles» y el tema compartido: sumala a `tools/ui-sync.py` y `tools/style.py`, y `make
-   style-sync` + `make style-check`.
+4. `make style-sync` + `make style-check` (y `make tablero-naming`). Una que no use la base lo dice en `ui.base`
+   (`tailwind`, `own`), no quedándose afuera de una lista.
 5. Si tiene comandos de consola, a qué app llevan: `cockpitTarget`, con su caso en el test.
 6. La fila de la tabla de arriba, y el id en la fila de `bin/cockpit` del `CLAUDE.md` raíz.
 
@@ -261,6 +275,9 @@ suyo aparte, en su barra.
 Aplicaciones y lo abre; si el chat corre de fondo, también lo recompila y lo recarga (`make chat-install`). Tarda unos minutos. Hace falta cuando cambia `cockpit/` o `chat/`; **no** para un
 cambio en tablero, harness, Jarvis, Designer o ecommerce.
 
+- **`apps.json` entra en la app al compilar**: cambiar la barra (agregar una app, su `cockpit`: url, `ready`, `make`,
+  `name`, el orden) pide `make cockpit`; cambiar `ui`, `naming`, `dev_url` o `about` no, porque eso lo leen los
+  chequeos en cada corrida.
 - ⚠ Reinstalar **apaga las apps que Cockpit había levantado** (no las que levantaste vos).
 - ⚠ Después de reinstalar, macOS puede volver a pedir permiso para la carpeta Escritorio, y hasta que Miguel
   lo acepta el servidor del chat queda colgado: no es el código. Lo mismo con los de fondo (`chat-server`,

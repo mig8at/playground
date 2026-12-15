@@ -44,7 +44,8 @@ import (
 type ChromeProfile struct {
 	Key   string `json:"key"`             // con qué se lo identifica: la cuenta (en minúsculas) o, sin cuenta, el id de la instalación
 	Email string `json:"email,omitempty"` // la cuenta del perfil (vacía si el perfil no tiene sesión de Google)
-	Name  string `json:"name,omitempty"`  // el nombre que le puso la persona (bin/jarvis chrome name)
+	Name  string `json:"name,omitempty"`  // el nombre que le puso la persona (bin/jarvis chrome name) o, sin él, el de Chrome
+	Dir   string `json:"dir,omitempty"`   // su carpeta en Chrome («Default», «Profile 6»), si se encontró (installed.go)
 }
 
 // Label es cómo se lo nombra en un mensaje: «Trabajo (miguel@local-mart.com)», la cuenta, o la clave.
@@ -87,6 +88,7 @@ func profileKey(email, id string) string {
 type ProfileInfo struct {
 	ChromeProfile
 	Connected bool     `json:"connected"`
+	Jarvis    bool     `json:"jarvis"` // tiene la extensión (un perfil sin conectar: según los archivos de Chrome, installed.go)
 	Active    bool     `json:"active"` // el que se usa sin --profile: el de la ventana con el foco
 	Version   string   `json:"version,omitempty"`
 	View      UserView `json:"view"`
@@ -156,7 +158,7 @@ func (h *ChromeHub) anyConnected() bool {
 }
 
 // active es el perfil por defecto: el de la ventana de Chrome con el foco; si Chrome no lo tiene, el que lo tuvo
-// último; si ninguno avisó todavía, el que se conectó primero. Sin ninguno conectado, el último que se conoció (o uno
+// último; si ninguno avisó todavía, uno con alguna ventana y, entre ésos, el que se conectó primero. Sin ninguno conectado, el último que se conoció (o uno
 // vacío): quien lo use ve que no está conectado.
 func (h *ChromeHub) active() *ChromeBridge {
 	conn := h.connectedBridges()
@@ -186,13 +188,13 @@ func (b *ChromeBridge) connectedAtTime() time.Time {
 func pickActive(conn []*ChromeBridge) *ChromeBridge {
 	type cand struct {
 		b                 *ChromeBridge
-		focused           bool
+		focused, window   bool
 		focusedAt, connAt time.Time
 	}
 	var cs []cand
 	for _, b := range conn {
 		b.mu.Lock()
-		cs = append(cs, cand{b, b.view.Focused, b.focusedAt, b.connectedAt})
+		cs = append(cs, cand{b, b.view.Focused, b.view.TabID != 0, b.focusedAt, b.connectedAt})
 		b.mu.Unlock()
 	}
 	sort.SliceStable(cs, func(i, j int) bool {
@@ -202,6 +204,11 @@ func pickActive(conn []*ChromeBridge) *ChromeBridge {
 		}
 		if !a.focusedAt.Equal(c.focusedAt) {
 			return a.focusedAt.After(c.focusedAt)
+		}
+		// Un perfil con alguna ventana gana sobre uno cargado sin ventanas (el que abrió Jarvis con --profile,
+		// installed.go): la persona no está mirando ése.
+		if a.window != c.window {
+			return a.window
 		}
 		return a.connAt.Before(c.connAt)
 	})
@@ -223,7 +230,7 @@ func (h *ChromeHub) find(sel string) (*ChromeBridge, error) {
 	want := strings.ToLower(sel)
 	var exact, partial []*ChromeBridge
 	for _, b := range conn {
-		p := b.Profile()
+		p := h.decorate(b.Profile())
 		key, email, name := strings.ToLower(p.Key), strings.ToLower(p.Email), strings.ToLower(p.Name)
 		switch {
 		case want == key || want == email || (name != "" && want == name):
@@ -261,19 +268,30 @@ func (b *ChromeBridge) Profile() ChromeProfile {
 	return b.profile
 }
 
-// Status es el estado del perfil activo, con la lista de todos los conectados.
+// Status es el estado del perfil activo, con la lista de los perfiles: primero los conectados y después los de Chrome
+// que no lo están (con Jarvis pero cerrados, o sin Jarvis).
 func (h *ChromeHub) Status() ChromeStatus {
 	act := h.active()
 	st := act.Status()
 	st.Connected = h.anyConnected() // hay al menos un perfil conectado (el activo lo está, si hay alguno)
+	seen := map[string]bool{}
 	for _, b := range h.connectedBridges() {
 		b.mu.Lock()
-		info := ProfileInfo{ChromeProfile: b.profile, Connected: true, Active: b == act, View: b.view, Attached: len(b.attached)}
+		info := ProfileInfo{ChromeProfile: b.profile, Connected: true, Jarvis: true, Active: b == act, View: b.view, Attached: len(b.attached)}
 		if v, ok := b.extInfo["version"].(string); ok {
 			info.Version = v
 		}
 		b.mu.Unlock()
+		info.ChromeProfile = h.decorate(info.ChromeProfile)
+		seen[strings.ToLower(info.Email)] = true
 		st.Profiles = append(st.Profiles, info)
+	}
+	// Los perfiles de Chrome que no están conectados (cerrados, o sin la extensión): installed.go.
+	for _, p := range h.installedNamed() {
+		if p.Email != "" && seen[strings.ToLower(p.Email)] {
+			continue
+		}
+		st.Profiles = append(st.Profiles, ProfileInfo{ChromeProfile: ChromeProfile{Key: profileKey(p.Email, ""), Email: p.Email, Name: p.displayName(), Dir: p.Dir}, Jarvis: p.Jarvis})
 	}
 	return st
 }
@@ -303,8 +321,12 @@ func (h *ChromeHub) loadNames(path string) {
 
 // setName le pone (o le saca, con "") un nombre a un perfil y lo guarda.
 func (h *ChromeHub) setName(b *ChromeBridge, name string) error {
+	return h.setNameKey(b.Profile().Key, name)
+}
+
+// setNameKey le pone el nombre a la clave de un perfil (su cuenta), esté conectado o no.
+func (h *ChromeHub) setNameKey(key, name string) error {
 	name = strings.TrimSpace(name)
-	key := b.Profile().Key
 	h.mu.Lock()
 	if name == "" {
 		delete(h.names, key)
@@ -313,10 +335,13 @@ func (h *ChromeHub) setName(b *ChromeBridge, name string) error {
 	}
 	path := h.namesPath
 	raw, _ := json.MarshalIndent(h.names, "", "  ")
+	b := h.bridges[key]
 	h.mu.Unlock()
-	b.mu.Lock()
-	b.profile.Name = name
-	b.mu.Unlock()
+	if b != nil {
+		b.mu.Lock()
+		b.profile.Name = name
+		b.mu.Unlock()
+	}
 	if path == "" {
 		return nil
 	}
@@ -374,16 +399,21 @@ func (h *ChromeHub) serveName(w http.ResponseWriter, r *http.Request) {
 		writeErr(w, http.StatusBadRequest, err)
 		return
 	}
-	b, err := h.find(body.Profile)
-	if err != nil {
+	// Un perfil conectado, o uno de Chrome con cuenta aunque esté cerrado (installed.go): el nombre se guarda por cuenta.
+	key := ""
+	if b, err := h.find(body.Profile); err == nil {
+		key = b.Profile().Key
+	} else if cands, _ := matchInstalled(h.installedNamed(), body.Profile); len(cands) == 1 && cands[0].Email != "" {
+		key = profileKey(cands[0].Email, "")
+	} else {
 		writeErr(w, http.StatusNotFound, err)
 		return
 	}
-	if err := h.setName(b, body.Name); err != nil {
+	if err := h.setNameKey(key, body.Name); err != nil {
 		writeErr(w, http.StatusInternalServerError, err)
 		return
 	}
-	writeJSON(w, http.StatusOK, b.Profile())
+	writeJSON(w, http.StatusOK, ChromeProfile{Key: key, Email: key, Name: strings.TrimSpace(body.Name)})
 }
 
 // ── la sesión y su perfil ──

@@ -40,7 +40,7 @@ Un proyecto con **varios comandos Go y un frontend Vue**, todos apoyados en los 
 |---|---|---|
 | `cmd/web` | API HTTP (`:8787`) que lee la UI: tareas, bitácora, sprint de Jira, pulso y artifacts | `npm run dev` |
 | `bin/pg` (raíz de my-tools) | Jira y Slack —y la base, Loki, PostHog, Confluence— por consola | `bin/pg help` |
-| `src/` (Vue) | tareas por estado de los últimos 4 sprints, evidencia, entrega y actividad | `npm run dev` → `:5191` |
+| `src/` (Vue) | tareas por estado de los últimos 4 sprints (sin sprint en curso, el primero es «Últimos 30 días»: mis issues por asignado y fecha), evidencia, entrega y actividad | `npm run dev` → `:5191` |
 
 ## Usar el tablero
 
@@ -200,7 +200,7 @@ ramas de `context`: ninguno tenía quien lo llamara, y se retiraron.)*
 | `GET /api/task-locals` | de qué tarea local cuelga cada clave de Jira (`{taskKey, effortId}`) |
 | `GET /api/task-context?effort=` | la pila de hitos de una tarea (`tasks/<slug>/context.jsonl`) |
 | `GET /api/entries?days=&sprint=` | la bitácora de la ventana, más lo del sprint elegido |
-| `GET /api/sprints?board=&n=` · `GET /api/sprint?board=&id=` | los sprints recientes y mis tareas de uno (sin `id`, el activo) |
+| `GET /api/sprints?board=&n=` · `GET /api/sprint?board=&id=` | los sprints recientes y mis tareas de uno (sin `id`, el activo). Si el board no tiene sprint en curso (no abre sprints desde el 2026-10-23), sin `id` (o con 0) devuelve «Últimos 30 días»: mis issues de `assignee = currentUser() AND updated >= -30d`, la misma consulta de `make closeout` (`JIRA_CLOSEOUT_JQL` la cambia), y `/api/sprints` la pone primera |
 | `GET /api/jira-inbox` · `POST /api/jira-import` | lo de Jira que no está registrado, y traerlo (crea o enlaza la tarea local) |
 | `GET/POST /api/transitions` | las transiciones de un issue, y aplicar una |
 | `GET/POST /api/qa-notice` | la previsualización del aviso a QA, y enviarlo: mueve a pruebas y manda el DM |

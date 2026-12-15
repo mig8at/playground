@@ -49,12 +49,15 @@ func main() {
 	check := flag.Bool("check", false, "antes del PR: validar una rama local (con -repo)")
 	repo := flag.String("repo", "", "el repo: la carpeta en ~/Desktop/CREDITOP/github o una ruta")
 	branch := flag.String("branch", "", "la rama (por defecto, la que tiene el clon)")
-	base := flag.String("base", "main", "contra qué rama se va a abrir el PR")
+	base := flag.String("base", "main", "contra qué rama se va a abrir el PR (los monolitos y el front van a qa o lab; los microservicios, a develop)")
 	desc := flag.String("desc", "", "un Markdown con la descripción del PR que se va a abrir (la primera línea, el título)")
 	prove := flag.Bool("prove", false, "además, comprobar corriendo con el harness en local")
 	recheck := flag.Bool("recheck", false, "con -check o -run: segunda vuelta, sólo lo nuevo desde la validación anterior de la rama")
 	impact := flag.Bool("impact", false, "sólo el mapa de impacto de una rama (con -repo), sin agentes: segundos")
-	asJSON := flag.Bool("json", false, "con -impact o -calibrate: en JSON")
+	asJSON := flag.Bool("json", false, "con -list, -runs, -show, -impact o -calibrate: en JSON")
+	runs := flag.Bool("runs", false, "las validaciones ya hechas, de la más nueva a la más vieja (filtran -repo y -branch)")
+	show := flag.String("show", "", "una validación ya hecha, por su id (de -runs): el informe en Markdown")
+	limit := flag.Int("limit", 20, "con -runs: cuántas como mucho (0, todas)")
 	calibrate := flag.Bool("calibrate", false, "calibrar el mapa de impacto con los PRs ya mergeados de -repo (sin agentes)")
 	days := flag.Int("days", 180, "con -calibrate: cuántos días hacia atrás")
 	horizon := flag.Int("horizon", 21, "con -calibrate: cuántos días después del merge se buscan arreglos")
@@ -69,7 +72,11 @@ func main() {
 		markInterrupted(root)
 		listen(root, *serve)
 	case *list:
-		printBlocks(root)
+		printBlocks(root, *asJSON)
+	case *runs:
+		os.Exit(runsConsole(root, *repo, *branch, *limit, *asJSON))
+	case *show != "":
+		os.Exit(showConsole(root, *show, *asJSON))
 	case *calibrate:
 		if *repo == "" {
 			fmt.Fprintln(os.Stderr, "goldfish: falta -repo")
@@ -115,11 +122,17 @@ func myToolsRoot() (string, error) {
 	}
 }
 
-func printBlocks(root string) {
+func printBlocks(root string, asJSON bool) {
 	bs, err := review.Blocks(context.Background(), root, true)
 	if err != nil {
 		fmt.Fprintln(os.Stderr, "goldfish:", err)
 		os.Exit(1)
+	}
+	if asJSON {
+		enc := json.NewEncoder(os.Stdout)
+		enc.SetIndent("", "  ")
+		_ = enc.Encode(bs)
+		return
 	}
 	for _, b := range bs {
 		fmt.Printf("%s (%d)\n", b.Name, len(b.PRs))
@@ -188,7 +201,8 @@ func runConsole(root, url string, recheck bool) int {
 // checkConsole: el paso previo a publicar, para la sesión que trabaja en la rama. Imprime el avance por stderr y el
 // resumen por stdout. Sale 0 si terminó (aunque haya hallazgos: decidir es de la sesión y de Miguel), 1 si falló.
 // impactConsole: el mapa de impacto de una rama local contra origin/<base>, sin agentes ni fetch (la base es la que
-// tenga el clon; para tenerla al día, `git -C <clon> fetch origin <base>`).
+// tenga el clon; para tenerla al día, `git -C <clon> fetch origin <base>`). Por eso la cabecera dice de qué commit y
+// de qué día es esa base, y por stderr avisa si la rama es una base o si otra base le queda mucho más cerca.
 func impactConsole(root, repo, branch, base string, asJSON bool) int {
 	ctx := context.Background()
 	clone := repo
@@ -203,6 +217,7 @@ func impactConsole(root, repo, branch, base string, asJSON bool) int {
 	if head == "" {
 		head = "HEAD"
 	}
+	warnBase(ctx, clone, head, base)
 	im := review.Assess(ctx, root, clone, "origin/"+base, head)
 	if asJSON {
 		enc := json.NewEncoder(os.Stdout)
@@ -210,8 +225,16 @@ func impactConsole(root, repo, branch, base string, asJSON bool) int {
 		_ = enc.Encode(im)
 		return 0
 	}
-	fmt.Printf("%s · %s → origin/%s\n\n%s", filepath.Base(clone), head, base, im.Markdown())
+	fmt.Printf("%s · %s → %s (sin fetch: la que tiene el clon)\n\n%s", filepath.Base(clone), head,
+		review.BaseLine(ctx, clone, "origin/"+base), im.Markdown())
 	return 0
+}
+
+// warnBase: los avisos de la base (review/base.go), por stderr: no frenan nada.
+func warnBase(ctx context.Context, clone, head, base string) {
+	for _, w := range review.BaseWarnings(ctx, clone, head, base) {
+		fmt.Fprintln(os.Stderr, "goldfish: ⚠ "+w)
+	}
 }
 
 // calibrateConsole: el mapa de impacto sobre los PRs ya mergeados, contra lo que pasó después. El avance, por stderr.
@@ -269,6 +292,7 @@ func checkConsole(root, repo, branch, base, descFile string, prove, recheck bool
 		return 1
 	}
 	fmt.Fprintf(os.Stderr, "Goldfish · %s · %s → %s · %s\n", r.Repo, r.Branch, r.Base, r.ID)
+	warnBase(ctx, clone, r.Branch, base)
 	secondRound(root, r, recheck)
 	progress := func() func(*review.Run) {
 		seen := map[string]string{}
@@ -390,46 +414,11 @@ func listen(root, addr string) {
 	})
 	// las validaciones, con su resumen: la app es el registro de lo que se validó (sobre todo desde la consola)
 	mux.HandleFunc("GET /api/runs", func(w http.ResponseWriter, r *http.Request) {
-		type summary struct {
-			ID       string         `json:"id"`
-			Repo     string         `json:"repo"`
-			Slug     string         `json:"slug"`
-			Branch   string         `json:"branch"`
-			Base     string         `json:"base"`
-			Title    string         `json:"title"`
-			Local    bool           `json:"local"`  // antes del PR
-			PR       *review.PR     `json:"pr"`     // si fue un PR ya abierto
-			Status   string         `json:"status"` // running · done · failed
-			Started  string         `json:"started"`
-			Verdicts map[string]int `json:"verdicts"`
-			Proofs   map[string]int `json:"proofs"`
-			CostUSD  float64        `json:"costUsd"`
-			Task     *review.Task   `json:"task"`
-		}
-		out := []summary{}
+		out := []runSummary{}
 		for _, x := range review.List(root) {
-			if x.Slug == "" {
-				continue // las del primer día, por rama local con el formato viejo
+			if s, ok := summarize(x); ok {
+				out = append(out, s)
 			}
-			s := summary{ID: x.ID, Repo: x.Repo, Slug: x.Slug, Branch: x.Branch, Base: strings.TrimPrefix(x.Base, "origin/"),
-				Title: x.Proposal.Title, Local: x.Local || x.PR == nil, Status: x.Status, Started: x.Started,
-				Verdicts: map[string]int{}, Proofs: map[string]int{}, CostUSD: x.CostUSD, Task: x.Task}
-			if !s.Local {
-				s.PR = x.PR
-				if s.Title == "" {
-					s.Title = x.PR.Title
-				}
-			}
-			if s.Title == "" {
-				s.Title = x.Branch
-			}
-			for _, f := range x.Findings {
-				s.Verdicts[f.Verdict]++
-				if f.Proof != nil {
-					s.Proofs[f.Proof.Status]++
-				}
-			}
-			out = append(out, s)
 		}
 		writeJSON(w, http.StatusOK, map[string]any{"runs": out})
 	})

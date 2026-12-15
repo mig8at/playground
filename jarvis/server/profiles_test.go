@@ -17,8 +17,8 @@ import (
 func TestProfileKey(t *testing.T) {
 	for _, c := range []struct{ email, id, want string }{
 		{"Miguel@Local-Mart.com", "profile-1", "miguel@local-mart.com"}, // la cuenta manda, en minúsculas
-		{"", "profile-1", "profile-1"},                                   // sin cuenta de Google: el id de la instalación
-		{"", "", ""},                                                   // una extensión vieja
+		{"", "profile-1", "profile-1"},                                  // sin cuenta de Google: el id de la instalación
+		{"", "", ""},                                                    // una extensión vieja
 	} {
 		if got := profileKey(c.email, c.id); got != c.want {
 			t.Errorf("profileKey(%q, %q) = %q, quería %q", c.email, c.id, got, c.want)
@@ -34,6 +34,13 @@ func TestPickActive(t *testing.T) {
 	work.connectedAt, home.connectedAt = now, now.Add(time.Second)
 	if got := pickActive([]*ChromeBridge{home, work}); got != work {
 		t.Errorf("sin foco de nadie, el que se conectó primero: quería trabajo, salió %s", got.profile.Key)
+	}
+	// Un perfil cargado sin ventanas (lo abrió Jarvis) no gana aunque se haya conectado primero: el otro tiene una.
+	noWindow := newChromeBridge("sin-ventana")
+	noWindow.connectedAt = now.Add(-time.Second)
+	work.setView([]byte(`{"tabId":9,"windowId":2,"focused":false}`))
+	if got := pickActive([]*ChromeBridge{noWindow, work}); got != work {
+		t.Errorf("uno sin ventana y otro con: quería trabajo, salió %s", got.profile.Key)
 	}
 	home.setView([]byte(`{"tabId":3,"windowId":1,"focused":true}`))
 	if got := pickActive([]*ChromeBridge{work, home}); got != home {
@@ -101,6 +108,10 @@ func waitFor(t *testing.T, what string, ok func() bool) {
 
 func testHub(t *testing.T) (*ChromeHub, *httptest.Server) {
 	t.Setenv("JARVIS_CHROME_EXT", "")
+	// Los archivos de Chrome de la Mac no entran en las pruebas: una carpeta vacía (installed.go).
+	t.Setenv("JARVIS_CHROME_DIR", t.TempDir())
+	forgetInstalled()
+	t.Cleanup(forgetInstalled)
 	h := newChromeHub()
 	h.loadNames(filepath.Join(t.TempDir(), "chrome-profiles.json"))
 	mux := http.NewServeMux()
@@ -134,7 +145,7 @@ func TestTwoProfilesConnectAtOnce(t *testing.T) {
 	extSend(t, work, "user.view", map[string]any{"tabId": 5, "windowId": 7, "focused": true, "title": "Admin"})
 	extSend(t, home, "user.view", map[string]any{"tabId": 5, "windowId": 1, "focused": false})
 	// Los dos avisos llegan por conexiones distintas: se espera a que el puente procese los dos (el del Gmail
-	// «sin foco» puede llegar después del foco del trabajo), no solo a que cambie el activo.
+	// «sin foco» puede llegar después del foco del trabajo), no noWindow a que cambie el activo.
 	waitFor(t, "el activo pasa a ser el del trabajo", func() bool { return h.active() == bw && bw.looking(5) && !bh.looking(5) })
 	if st := h.Status(); st.Profile.Key != "miguel@local-mart.com" || st.View.Title != "Admin" {
 		t.Errorf("el estado de arriba es el del perfil activo: %+v", st.Profile)
@@ -184,7 +195,7 @@ func TestFindProfile(t *testing.T) {
 		"local-mart":            "miguel@local-mart.com",
 		"trabajo":               "miguel@local-mart.com", // el nombre, sin importar mayúsculas
 		"gmail":                 "miguel.personal@gmail.com",
-		"profile-cccc":           "profile-cccc",
+		"profile-cccc":          "profile-cccc",
 	} {
 		b, err := h.find(sel)
 		if err != nil {

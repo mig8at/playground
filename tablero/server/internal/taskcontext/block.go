@@ -65,8 +65,9 @@ var (
 	// Una corrida de Jarvis: `jarvis:<id>` (el id es la hora en que empezó, `2026-11-13_12-40-53`). Se abre en
 	// la interfaz de Jarvis como video, con sus pasos y fotos. Tipo propio por lo mismo que `visor:`: nombra
 	// QUÉ es; dónde corre Jarvis lo decide quien lo abre. No se comprueba que exista: las corridas viven fuera
-	// de git (`jarvis/.data/runs/`), y en otra máquina no están.
-	jarvisTargetRe = regexp.MustCompile(`^jarvis:[0-9]{4}-[0-9]{2}-[0-9]{2}_[0-9]{2}-[0-9]{2}-[0-9]{2}$`)
+	// de git (`jarvis/.data/runs/`), y en otra máquina no están. Desde que hay varias sesiones a la vez el id
+	// lleva al final la de la pestaña (`2026-12-13_13-30-27_s1`): sin eso, el cierre proponía enlaces que se rechazaban.
+	jarvisTargetRe = regexp.MustCompile(`^jarvis:[0-9]{4}-[0-9]{2}-[0-9]{2}_[0-9]{2}-[0-9]{2}-[0-9]{2}(?:_s[0-9]+)?$`)
 	fenceRe        = regexp.MustCompile("^```(\\S*)(?:[ \\t]+(\\S+))?[ \\t]*$")
 	fenceCloseRe   = regexp.MustCompile("^```[ \\t]*$")
 	resultRe       = regexp.MustCompile(`^Resultado:\s*\S`)

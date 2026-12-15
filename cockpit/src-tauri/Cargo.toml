@@ -6,6 +6,8 @@ edition = "2021"
 
 [build-dependencies]
 tauri-build = { version = "2.7", features = [] }
+# build.rs lee el registro de apps (cockpit/apps.json) y arma `APPS`.
+serde_json = "1"
 
 [dependencies]
 tauri = { version = "2.12", features = [] }

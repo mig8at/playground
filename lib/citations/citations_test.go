@@ -97,3 +97,35 @@ func TestEachCitationLandsInTheBucketOfWhatHappenedToItsLine(t *testing.T) {
 		t.Error("con una movida, una reescrita y una fuera de rango, Broken tiene que dar true")
 	}
 }
+
+// Una cita con el prefijo viejo `application/` se valida contra `legacy-application`, y una cita a la ruta
+// de hoy de un archivo renombrado después de escribirla se ancla contra la ruta de entonces (renameLog).
+func TestOldAliasAndRenamesAfterTheCitation(t *testing.T) {
+	tmp := t.TempDir()
+	app, pg := filepath.Join(tmp, "app"), filepath.Join(tmp, "pg")
+	for _, d := range []string{app, pg} {
+		run(t, tmp, "2026-01-01T12:00:00-0500", "init", "-q", "-b", "main", d)
+	}
+	write(t, filepath.Join(app, "app/Old.php"), join(lines("o", 10)))
+	write(t, filepath.Join(app, "app/Ctl.php"), join(lines("k", 10)))
+	run(t, app, "2026-01-01T12:00:00-0500", "add", ".")
+	run(t, app, "2026-01-01T12:00:00-0500", "commit", "-qm", "base")
+
+	write(t, filepath.Join(pg, "tools/repos.json"), `{"indexed":{"legacy-application":"`+app+`"},"citable_only":{},"extensions":[".php"]}`)
+	write(t, filepath.Join(pg, "docs/doc.md"), "prefijo viejo: `application/app/Ctl.php:4`\nrenombrado: `app/New.php:6`\n")
+	run(t, pg, "2026-01-02T12:00:00-0500", "add", ".")
+	run(t, pg, "2026-01-02T12:00:00-0500", "commit", "-qm", "doc")
+
+	// el 3 se renombra Old.php → New.php y se le agregan dos líneas arriba
+	run(t, app, "2026-01-03T12:00:00-0500", "mv", "app/Old.php", "app/New.php")
+	write(t, filepath.Join(app, "app/New.php"), join(append(lines("arriba", 2), lines("o", 10)...)))
+	run(t, app, "2026-01-03T12:00:00-0500", "commit", "-qam", "renombra")
+
+	res := New(repos.New(filepath.Join(pg, "tools"))).Review([]string{filepath.Join(pg, "docs/doc.md")})
+	if items := res.Buckets[OK]; len(items) != 1 || items[0].Citation != "application/app/Ctl.php:4" {
+		t.Errorf("el prefijo viejo no se tradujo: ok=%+v · no existe=%+v", items, res.Buckets[Missing])
+	}
+	if items := res.Buckets[Shifted]; len(items) != 1 || !strings.Contains(items[0].Note, "está en :8") {
+		t.Errorf("el renombre no se siguió: corridas=%+v · sin ancla=%+v", items, res.Buckets[Unanchored])
+	}
+}

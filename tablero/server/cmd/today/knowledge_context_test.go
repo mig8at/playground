@@ -31,6 +31,11 @@ func TestTaskReadsLocalReferencesWithoutCanon(t *testing.T) {
 	if len(c.Topics) != 1 || c.Error != "" || c.Topics[0].Sections[0].Text != "El pedido decide el monto." {
 		t.Fatalf("contexto: %+v", c)
 	}
+	// Con un tema que no entra entero, sale su índice: el resumen y cada sección con su ancla.
+	library, _ := knowledge.Open(filepath.Join(dir, "knowledge"))
+	if small := library.Select(entry.Knowledge, 1); len(small.Outlines) != 1 || small.Outlines[0].Sections[0].ID != "lender-listing#monto" {
+		t.Fatalf("índice del tema que no entró: %+v", small)
+	}
 	c = buildKnowledgeContext([]string{"missing"}, filepath.Join(dir, "knowledge"))
 	if len(c.Missing) != 1 {
 		t.Fatal("silenció una referencia desconocida")

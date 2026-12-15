@@ -2,10 +2,11 @@
 // Code. La ventana es la carcasa (cockpit/shell/index.html): la barra y, a la derecha, cada app en su panel. Acá vive lo
 // que la carcasa no puede hacer sola:
 //
-// - QUÉ APPS HAY y cómo se levanta cada una (`APPS`). El chat trae su servidor ADENTRO (Go, `chat-server`, al lado de
-//   este binario en Contents/MacOS): se arranca al abrir Cockpit, se vuelve a levantar si se cae y se apaga al salir.
-//   Las demás se levantan con su `make <app>` la primera vez que las abrís, y se apagan al salir (todo su grupo de
-//   procesos). Si el puerto de una app ya contesta (la corriste vos en una terminal), se usa ésa y no se toca.
+// - QUÉ APPS HAY y cómo se levanta cada una (`APPS`, que build.rs genera de `cockpit/apps.json`). El chat trae su
+//   servidor ADENTRO (Go, `chat-server`, al lado de este binario en Contents/MacOS): se arranca al abrir Cockpit, se
+//   vuelve a levantar si se cae y se apaga al salir. Las demás se levantan con su `make <app>` la primera vez que las
+//   abrís, y se apagan al salir (todo su grupo de procesos). Si el puerto de una app ya contesta (la corriste vos en una
+//   terminal), se usa ésa y no se toca.
 // - Los enlaces `cockpit://<app>/#/…` (tocar un aviso del chat): la ventana al frente y esa app en esa ruta.
 // - Los enlaces que abren ventana nueva (`target="_blank"`, de cualquier app) se abren en tu navegador.
 // - Cerrar la ventana la esconde: Cockpit sigue juntando el historial del chat y avisando. Volver: el ícono del Dock.
@@ -51,187 +52,9 @@ struct AppDef {
     start: Start,
 }
 
-// Las apps de la barra, en orden. Se agregan de a una.
-const APPS: &[AppDef] = &[
-    AppDef { id: "chat", name: "Chat", url: "http://127.0.0.1:5185/?cockpit=1", ready: &["127.0.0.1:5185"], start: Start::Sidecar },
-    AppDef {
-        id: "tablero",
-        name: "Tablero",
-        url: "http://localhost:5191/",
-        ready: &["localhost:5191", "127.0.0.1:8787"],
-        start: Start::Make("tablero"),
-    },
-    AppDef {
-        id: "harness",
-        name: "Harness",
-        url: "http://localhost:5195/",
-        ready: &["127.0.0.1:5195"],
-        start: Start::Make("panel"),
-    },
-    AppDef {
-        id: "jarvis",
-        name: "Jarvis",
-        // Su Vite escucha sólo en IPv6: va con localhost, nunca 127.0.0.1 (jarvis/CLAUDE.md).
-        url: "http://localhost:5202/",
-        ready: &["localhost:5202", "127.0.0.1:5203"],
-        start: Start::Make("jarvis"),
-    },
-    AppDef {
-        // El visor (visor/): un diseño de Figma pantalla por pantalla, al lado de su HTML. En la barra, «Designer».
-        id: "designer",
-        name: "Designer",
-        url: "http://localhost:5193/",
-        ready: &["localhost:5193", "127.0.0.1:5194"],
-        start: Start::Make("visor"),
-    },
-    AppDef {
-        // ¿Qué le pasó a esta prueba de tienda? Por celular, URL del wizard o número de solicitud (local o qa).
-        id: "ecommerce",
-        name: "Ecommerce",
-        url: "http://localhost:5178/",
-        ready: &["localhost:5178", "127.0.0.1:5179"],
-        start: Start::Make("ecommerce"),
-    },
-    AppDef {
-        // El vigía de producción (sentinel/): por entidad y comercio, la última hora contra lo normal, y los despliegues.
-        id: "sentinel",
-        name: "Sentinel",
-        url: "http://localhost:5210/",
-        ready: &["localhost:5210", "127.0.0.1:5211"],
-        start: Start::Make("sentinel"),
-    },
-    AppDef {
-        // Goldfish (goldfish/): las ramas por subir de los repos reales y su validación Elephant-Goldfish antes del PR.
-        id: "goldfish",
-        name: "Goldfish",
-        url: "http://localhost:5216/",
-        ready: &["localhost:5216", "127.0.0.1:5217"],
-        start: Start::Make("goldfish"),
-    },
-    AppDef {
-        // Correo (correo/): los correos de los remitentes que se siguen en Gmail, con aviso de macOS. Su API también corre
-        // de fondo (`make correo-install`): si ya contesta, Cockpit usa ésa.
-        id: "correo",
-        name: "Correo",
-        url: "http://localhost:5224/",
-        ready: &["localhost:5224", "127.0.0.1:5225"],
-        start: Start::Make("correo"),
-    },
-    AppDef {
-        // Tempo (tempo/): el motor de tiempo de la pantalla de notificaciones. Trae de producción (Redash, sólo lectura)
-        // lo que pasa cada minuto, lo guarda en memoria y avisa cuando se cumple una regla. Su API también corre de
-        // fondo (`make tempo-install`): si ya contesta, Cockpit usa ésa.
-        id: "tempo",
-        name: "Tempo",
-        url: "http://localhost:5256/",
-        ready: &["localhost:5256", "127.0.0.1:5257"],
-        start: Start::Make("tempo"),
-    },
-    AppDef {
-        // Wally (wally/): un chat con Gemini por la web de AI Studio (bin/aistudio), eligiendo el modelo.
-        id: "wally",
-        name: "Wally",
-        url: "http://localhost:5228/",
-        ready: &["localhost:5228", "127.0.0.1:5229"],
-        start: Start::Make("wally"),
-    },
-    AppDef {
-        // Knowledge (knowledge-flow/): el vigía de knowledge/. Mira main y, cuando una fuente cambia, la pone al día con
-        // los diez pasos de knowledge-drift, como un workflow. Su API también corre de fondo (`make knowledge-flow-install`).
-        id: "knowledge",
-        name: "Knowledge",
-        url: "http://localhost:5232/",
-        ready: &["localhost:5232", "127.0.0.1:5233"],
-        start: Start::Make("knowledge-flow"),
-    },
-    AppDef {
-        // El Llavero (vault/): las llaves de Miguel que no se comparten, en llaveros, cifradas con su llave personal.
-        // Por consola es `bin/pg vault`, que no necesita este servidor.
-        id: "vault",
-        name: "Llavero",
-        url: "http://localhost:5236/",
-        ready: &["localhost:5236", "127.0.0.1:5237"],
-        start: Start::Make("vault"),
-    },
-    AppDef {
-        // News (news/): lo que pasó en Hugging Face cada semana, con los textos del modelo de fondo.
-        id: "news",
-        name: "News",
-        url: "http://localhost:5240/",
-        ready: &["localhost:5240", "127.0.0.1:5241"],
-        start: Start::Make("news"),
-    },
-    AppDef {
-        // Flow (flow/): el simulador de cómo camina una solicitud, para entender los rieles. Sin backend.
-        id: "flow",
-        name: "Flow",
-        url: "http://localhost:5252/",
-        ready: &["localhost:5252"],
-        start: Start::Make("flow"),
-    },
-    AppDef {
-        // Sabueso (sabueso/): encontrar comercios y entidades que no trabajan con Creditop y llevar la relación.
-        id: "sabueso",
-        name: "Sabueso",
-        url: "http://localhost:5244/",
-        ready: &["localhost:5244", "127.0.0.1:5245"],
-        start: Start::Make("sabueso"),
-    },
-    AppDef {
-        // Minutes (minutes/): grabar una reunión sin tomar notas y quedarse con un recordatorio que cruza lo dicho con
-        // lo visto. Por consola es `bin/minutes`, que no necesita este servidor.
-        id: "minutes",
-        name: "Minutes",
-        url: "http://localhost:5248/",
-        ready: &["localhost:5248", "127.0.0.1:5249"],
-        start: Start::Make("minutes"),
-    },
-    AppDef {
-        // PDF Mapper Studio (pdf-studio/): armar la plantilla y el mapper de un documento de firma desde la referencia de
-        // la entidad. Su servidor (Rust, :5261) convierte el Word con LibreOffice y es el puente de `bin/studio`.
-        id: "pdf-studio",
-        name: "PDF Studio",
-        url: "http://localhost:5260/",
-        ready: &["localhost:5260", "127.0.0.1:5261"],
-        start: Start::Make("pdf-studio"),
-    },
-    AppDef {
-        // Eco (wa-templates/): los templates de WhatsApp de Twilio por grupo (cada cuenta con su número). Prototipo.
-        id: "wa-templates",
-        name: "Eco",
-        url: "http://localhost:5264/",
-        ready: &["localhost:5264", "127.0.0.1:5265"],
-        start: Start::Make("wa-templates"),
-    },
-    AppDef {
-        // Vitrina (marketplace/): el cliente escribe sus datos y ve sólo los productos de los comercios que le alcanzan.
-        // Dos modos: de ejemplo (mock, por defecto) y reales (prod por los conectores y el catálogo traído de la tienda).
-        // Prototipo.
-        id: "marketplace",
-        name: "Vitrina",
-        url: "http://localhost:5268/",
-        ready: &["localhost:5268", "127.0.0.1:5269"],
-        start: Start::Make("marketplace"),
-    },
-    AppDef {
-        // Candado (candado/): el laboratorio del bloqueo de equipos. LB One simulado con estado, el merchant-gateways real
-        // en local contra él, y el ensayo del cambio de IMEI. El gateway (:5274) tarda en compilar: no se espera.
-        id: "candado",
-        name: "Candado",
-        url: "http://localhost:5272/",
-        ready: &["localhost:5272", "127.0.0.1:5273"],
-        start: Start::Make("candado"),
-    },
-    AppDef {
-        // Muelle (repos/): los repos de ~/Desktop/CREDITOP/github y my-tools con su rama, si están atrasados y un botón
-        // para ponerlos al día, sin copias ni clones de knowledge; abajo, una consola con pestañas que arranca en my-tools.
-        id: "repos",
-        name: "Muelle",
-        url: "http://localhost:5280/",
-        ready: &["localhost:5280", "127.0.0.1:5281"],
-        start: Start::Make("repos"),
-    },
-];
+// Las apps de la barra, en orden. NO se escriben acá: salen de `cockpit/apps.json`, el registro único de las apps de
+// my-tools (lo leen también la naming y los chequeos de la base visual). `build.rs` lo vuelve este `APPS` al compilar.
+include!(concat!(env!("OUT_DIR"), "/apps.rs"));
 
 fn answers(hostport: &str) -> bool {
     hostport
@@ -506,7 +329,13 @@ fn restart(app: &tauri::AppHandle, def: &'static AppDef) -> Result<String, Strin
     running.watch(def.id);
     let mut how = "estaba apagada";
     if matches!(def.start, Start::Sidecar) {
-        return Err("el chat lo cuida Cockpit solo: si se cae, lo vuelve a levantar".into());
+        // Con su LaunchAgent lo cuida launchd y Cockpit sólo lo levanta de respaldo: decir «lo cuida Cockpit» era falso.
+        return Err(if chat_agent_installed() {
+            "el chat corre de fondo y lo cuida macOS: para que tome un cambio se reinstala su servicio de fondo"
+        } else {
+            "el chat lo cuida Cockpit solo: si se cae, lo vuelve a levantar"
+        }
+        .into());
     }
     if running.kill(def.id) {
         how = "la había levantado Cockpit";

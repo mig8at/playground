@@ -26,6 +26,8 @@ type ReportInfo struct {
 	Model   string         `json:"model,omitempty"`
 	Tokens  map[string]int `json:"tokens,omitempty"`
 	Source  string         `json:"source,omitempty"` // ask · evals · a mano
+	// Project: el proyecto que se eligió al abrir la sesión (`start --project`); su flujo se guarda ahí.
+	Project string `json:"project,omitempty"`
 }
 
 // RunMeta es el run.json de una corrida: lo que necesita la lista de corridas de la interfaz.
@@ -85,6 +87,9 @@ func (r *Runner) LiveReport(info ReportInfo) (string, error) {
 	// Para la interfaz: la corrida en JSON (la lista de corridas y su visor leen esto, no el html).
 	if info.Source == "" {
 		info.Source = "a mano"
+	}
+	if info.Project == "" {
+		info.Project = r.Project()
 	}
 	meta := RunMeta{ID: filepath.Base(dir), Site: site.Name, Start: start, At: began, Steps: len(steps), Failed: failed, Sources: len(sources), Device: device, ReportInfo: info}
 	if err := writeJSONFile(filepath.Join(dir, "run.json"), meta); err != nil {
@@ -148,4 +153,35 @@ func (r *Runner) newRunDir() string {
 		name += "_s" + r.tab
 	}
 	return filepath.Join(r.store.dir, "runs", name)
+}
+
+// RunListed es una corrida con su proyecto y el flujo que dejó, para quien la mira desde afuera (el tablero).
+type RunListed struct {
+	RunMeta
+	ProjectID string `json:"projectId"`
+	Flow      string `json:"flow,omitempty"`     // <app>/<id> del flujo que salió de ella
+	FlowName  string `json:"flowName,omitempty"` // su nombre
+}
+
+// runListing: las corridas con su proyecto (el de su flujo si dejó uno, que pudo moverse de proyecto; si no, el de la
+// sesión o el de su sitio) y, con `project`, sólo las de ese proyecto.
+func runListing(runs []RunMeta, project string) []RunListed {
+	byRun := map[string]FlowSummary{}
+	for _, f := range listFlows() {
+		if f.Source != "" {
+			byRun[f.Source] = f
+		}
+	}
+	out := []RunListed{}
+	for _, m := range runs {
+		it := RunListed{RunMeta: m, ProjectID: runProject(m)}
+		if f, ok := byRun[m.ID]; ok {
+			it.ProjectID, it.Flow, it.FlowName = f.App, f.App+"/"+f.ID, f.Name
+		}
+		if project != "" && it.ProjectID != project {
+			continue
+		}
+		out = append(out, it)
+	}
+	return out
 }

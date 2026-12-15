@@ -26,7 +26,7 @@
  * (en Sandbox el emisor es un mock). Nunca imprime el secreto, el JWT ni el certificado.
  *
  * USO:  node dev/sandbox-bancolombia.ts [--group A|B|C|D|E] [--cred 1124]
- *   env: E2E_TARGET (dev) · BC_SANDBOX_HOST · BC_SANDBOX_PREFIX
+ *   env: E2E_TARGET (sin él, local; `make harness-sandbox` pasa dev) · BC_SANDBOX_HOST · BC_SANDBOX_PREFIX
  * Sale 1 si alguna respuesta se apartó de lo medido el 2026-08-04.
  */
 import '../pkg/cli-aliases.ts';   // los flags viejos (en español) siguen andando: ver ese archivo

@@ -18,22 +18,80 @@ import (
 )
 
 func main() { os.Exit(run(os.Args[1:])) }
+
+// usage: la ayuda (stdout y 0 con `help`, `-h`, `--help` o sin argumentos; tools/CLAUDE.md §«La ayuda de un CLI no
+// arranca nada»). Se llega también por `bin/knowledge <modo>` y por los `make knowledge-*`.
+const usage = `knowledge — la biblioteca local (knowledge/): catálogo, búsqueda, lectura y comprobación contra main. Sin servidor.
+
+  knowledge map                         los temas, con su resumen
+  knowledge search <consulta>           las secciones que la contestan, por significado y por palabras (las 10 primeras)
+        [--limit N] (0: todas) [--words | --meaning] [-v: cómo buscó]
+  knowledge read <tema[#ancla]>         un tema o una sección
+  knowledge check [-v]                  las fuentes contra origin/main de los clones sólo-main, sin fetch: lo que cambió
+                                        y un resumen (-v: también las que no cambiaron). Sale 1 si alguna cambió
+  knowledge touch repo:ruta… | repo:a..b   las secciones que respaldan esos archivos (o lo que cambió entre dos refs)
+  knowledge affects --files f.json --sections s.json   qué secciones toca de verdad un cambio (lo usa drift.py)
+  knowledge clones                      el estado de cada clon de main, sin red
+  knowledge fetch                       trae main a los clones sólo-main (red)
+
+  cualquiera con --json: la salida en JSON (check y search, enteras) · --root <my-tools> (por defecto .)
+  Las opciones van antes o después de la consulta.
+`
+
+// modes: los modos que existen, para decir «no conozco X» antes de abrir la biblioteca.
+var modes = map[string]bool{"map": true, "search": true, "read": true, "check": true, "touch": true, "affects": true, "fetch": true, "clones": true}
+
+/* parseInterspersed: el flag de Go se detiene en el primer argumento suelto, así que `search 'x' --words` buscaba
+ * «x --words» (2026-12-12). Se parsea de a tramos: las opciones valen antes y después de la consulta. */
+func parseInterspersed(fs *flag.FlagSet, args []string) ([]string, error) {
+	var rest []string
+	for {
+		if err := fs.Parse(args); err != nil {
+			return nil, err
+		}
+		args = fs.Args()
+		if len(args) == 0 {
+			return rest, nil
+		}
+		if args[0] == "--" {
+			return append(rest, args[1:]...), nil
+		}
+		rest = append(rest, args[0])
+		args = args[1:]
+	}
+}
+
 func run(args []string) int {
-	if len(args) == 0 {
-		fmt.Fprintln(os.Stderr, "uso: knowledge map|search|read|check|touch|affects|fetch|clones [--json] [--root <repo>] [--files f.json --sections s.json] <consulta|referencia|repo:ruta…|repo:a..b>")
+	if len(args) == 0 || args[0] == "help" || args[0] == "-h" || args[0] == "--help" {
+		fmt.Print(usage)
+		return 0
+	}
+	if !modes[args[0]] {
+		fmt.Fprintf(os.Stderr, "no conozco «%s» · knowledge help\n", args[0])
 		return 2
 	}
 	fs := flag.NewFlagSet("knowledge", flag.ContinueOnError)
+	fs.SetOutput(os.Stderr)
+	fs.Usage = func() {} // el error ya lo dice flag; la ayuda entera sale sólo si se pide (-h)
 	asJSON := fs.Bool("json", false, "salida JSON")
 	wordsOnly := fs.Bool("words", false, "search: sólo por palabras, sin el modelo de significado")
 	meaningOnly := fs.Bool("meaning", false, "search: sólo por significado (para comparar)")
-	verbose := fs.Bool("v", false, "search: decir cómo buscó y cuánto tardó")
+	verbose := fs.Bool("v", false, "search: decir cómo buscó y cuánto tardó · check: también las fuentes sin cambios")
+	limit := fs.Int("limit", 10, "search: cuántas secciones mostrar (0: todas)")
 	root := fs.String("root", ".", "raíz de my-tools")
 	filesPath := fs.String("files", "", "affects: las fuentes cambiadas de una corrida (el files.json que arma drift.py)")
 	sectionsPath := fs.String("sections", "", "affects: sus secciones con la prosa y sus fuentes (lo arma drift.py)")
-	if err := fs.Parse(args[1:]); err != nil {
+	positional, err := parseInterspersed(fs, args[1:])
+	if err != nil {
+		if err == flag.ErrHelp {
+			fmt.Print(usage)
+			return 0
+		}
+		fmt.Fprintln(os.Stderr, "knowledge help: la ayuda")
 		return 2
 	}
+	limitSet := false
+	fs.Visit(func(f *flag.Flag) { limitSet = limitSet || f.Name == "limit" })
 	l, err := knowledge.Open(filepath.Join(*root, "knowledge"))
 	if err != nil {
 		fmt.Fprintln(os.Stderr, err)
@@ -51,7 +109,7 @@ func run(args []string) int {
 			fmt.Printf("  %s · %s\n    %s\n", t.ID, t.Title, t.Summary)
 		}
 	case "search":
-		q := strings.Join(fs.Args(), " ")
+		q := strings.Join(positional, " ")
 		if strings.TrimSpace(q) == "" {
 			fmt.Fprintln(os.Stderr, "falta la consulta")
 			return 2
@@ -60,22 +118,31 @@ func run(args []string) int {
 		if *verbose {
 			fmt.Fprintln(os.Stderr, how)
 		}
+		/* Con tope (2026-12-12: «monto listado» devolvía 141 secciones). Las primeras son las que mejor contestan. El
+		 * JSON va entero salvo que se pida --limit: quien lo lee por programa no ve un «… N más». */
+		shown := hits
+		if *limit > 0 && len(hits) > *limit && (!*asJSON || limitSet) {
+			shown = hits[:*limit]
+		}
 		if *asJSON {
-			printJSON(hits)
+			printJSON(shown)
 			return 0
 		}
-		for _, h := range hits {
+		for _, h := range shown {
 			fmt.Printf("  %s · %s\n", h.ID, h.Title)
+		}
+		if more := len(hits) - len(shown); more > 0 {
+			fmt.Printf("  … %d más (--limit 0 para verlas todas, o una consulta más precisa)\n", more)
 		}
 		if len(hits) == 0 {
 			fmt.Println("Sin coincidencias locales. Comprobá el código y las fuentes; la ausencia de contexto no prueba ausencia de comportamiento.")
 		}
 	case "read":
-		if fs.NArg() != 1 {
+		if len(positional) != 1 {
 			fmt.Fprintln(os.Stderr, "falta una referencia <tema[#sección]>")
 			return 2
 		}
-		t, err := l.Read(fs.Arg(0))
+		t, err := l.Read(positional[0])
 		if err != nil {
 			fmt.Fprintln(os.Stderr, err)
 			return 1
@@ -169,10 +236,7 @@ func run(args []string) int {
 		if *asJSON {
 			printJSON(states)
 		} else {
-			fmt.Println("Comprobación contra las refs de main disponibles en disco; no consulta remotos ni certifica despliegues.")
-			for _, s := range states {
-				fmt.Printf("  %s · %s · %s/%s · %s\n", s.State, s.Topic, s.Repo, s.Path, s.Detail)
-			}
+			printCheck(states, repos.New(filepath.Join(*root, "tools")), *verbose)
 		}
 		if err != nil {
 			fmt.Fprintln(os.Stderr, err)
@@ -229,7 +293,7 @@ func run(args []string) int {
 		 * `repo:a..b` (lo que cambió entre dos refs del clon: «¿qué releo después de este merge?»). */
 		client := repos.New(filepath.Join(*root, "tools"))
 		var files []knowledge.RepoFile
-		for _, arg := range fs.Args() {
+		for _, arg := range positional {
 			repo, rest, ok := strings.Cut(arg, ":")
 			alias := knowledge.AliasOf(client, repo)
 			if !ok || alias == "" {
@@ -260,11 +324,53 @@ func run(args []string) int {
 		if len(touched) == 0 {
 			fmt.Println("Ninguna sección cita esos archivos. No prueba que no haya contexto: probá make knowledge-search.")
 		}
-	default:
-		fmt.Fprintf(os.Stderr, "modo desconocido: %s\n", args[0])
-		return 2
 	}
 	return 0
+}
+
+/* printCheck: por defecto sólo lo que NO está sin cambios, y un resumen (2026-12-12: eran 1.751 líneas y las 13
+ * cambiadas quedaban entre 1.737 «unchanged»; un agente veía un muro o cortaba la salida y las perdía). Con -v, todas.
+ * Cierra con el commit y la fecha del main contra el que se comparó cada repo: un clon sin fetch da MENOS cambios sin
+ * avisar, y la fecha es lo que lo delata. */
+func printCheck(states []knowledge.SourceState, client *repos.Client, verbose bool) {
+	fmt.Println("Comprobación contra el main de origin de los clones sólo-main en disco; no hace fetch ni certifica despliegues.")
+	count := map[string]int{}
+	type repoRef struct{ repo, ref string }
+	perRepo := map[repoRef]int{}
+	for _, s := range states {
+		count[s.State]++
+		if s.Ref != "" {
+			perRepo[repoRef{s.Repo, s.Ref}]++
+		}
+		if verbose || s.State != "unchanged" {
+			fmt.Printf("  %s · %s · %s/%s · %s\n", s.State, s.Topic, s.Repo, s.Path, s.Detail)
+		}
+	}
+	parts := []string{fmt.Sprintf("%d sin cambios", count["unchanged"]), fmt.Sprintf("%d cambiadas", count["changed"])}
+	for _, st := range []string{"missing", "invalid", "unavailable"} {
+		if count[st] > 0 {
+			parts = append(parts, fmt.Sprintf("%d %s", count[st], st))
+		}
+	}
+	fmt.Printf("%d fuentes · %s\n", len(states), strings.Join(parts, " · "))
+	keys := make([]repoRef, 0, len(perRepo))
+	for k := range perRepo {
+		keys = append(keys, k)
+	}
+	sort.Slice(keys, func(i, j int) bool { return keys[i].repo < keys[j].repo })
+	if len(keys) > 0 {
+		fmt.Println("main contra el que se comparó (si es viejo: make knowledge-check FETCH=1):")
+	}
+	for _, k := range keys {
+		when := ""
+		if out, err := exec.Command("git", "-C", client.MainRoot(k.repo), "log", "-1", "--format=%h · %cs", k.ref).Output(); err == nil {
+			when = strings.TrimSpace(string(out))
+		}
+		fmt.Printf("  %s · %s %s · %d fuente(s)\n", k.repo, k.ref, when, perRepo[k])
+	}
+	if !verbose && count["unchanged"] > 0 {
+		fmt.Println("Todas las fuentes, una por línea: -v (make knowledge-check V=1) o --json.")
+	}
 }
 
 /* httpsViaGH deja en el `.git/config` de un clon de main la regla para que GitHub se lea por HTTPS con la sesión de `gh`

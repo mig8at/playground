@@ -37,14 +37,15 @@ var promptVerdict string
 // Run: una validación.
 type Run struct {
 	ID        string    `json:"id"`
-	Repo      string    `json:"repo"`     // la carpeta de su clon
-	Slug      string    `json:"slug"`     // owner/name
-	Branch    string    `json:"branch"`   // la rama del PR
-	Base      string    `json:"base"`     // contra qué se compara: origin/<base del PR>
-	HeadRef   string    `json:"headRef"`  // dónde quedó el PR en el clon: refs/goldfish/pr-<n>
-	Local     bool      `json:"local"`    // una rama local, antes de su PR (el paso previo a publicar)
-	CloneDir  string    `json:"cloneDir"` // el clon, si no es el de ~/Desktop/CREDITOP/github
-	Head      string    `json:"head"`     // el commit validado
+	Repo      string    `json:"repo"`               // la carpeta de su clon
+	Slug      string    `json:"slug"`               // owner/name
+	Branch    string    `json:"branch"`             // la rama del PR
+	Base      string    `json:"base"`               // contra qué se compara: origin/<base del PR>
+	BaseLine  string    `json:"baseLine,omitempty"` // esa base como quedó al traerla: «origin/qa @ abc1234, commit del …» (base.go)
+	HeadRef   string    `json:"headRef"`            // dónde quedó el PR en el clon: refs/goldfish/pr-<n>
+	Local     bool      `json:"local"`              // una rama local, antes de su PR (el paso previo a publicar)
+	CloneDir  string    `json:"cloneDir"`           // el clon, si no es el de ~/Desktop/CREDITOP/github
+	Head      string    `json:"head"`               // el commit validado
 	Task      *Task     `json:"task"`
 	PR        *PR       `json:"pr"`
 	Started   string    `json:"started"`
@@ -437,6 +438,7 @@ func buildPackage(ctx context.Context, repoDir string, r *Run, pkg string) (stri
 	if err != nil {
 		return "", "", err
 	}
+	r.BaseLine = BaseLine(ctx, repoDir, r.Base)
 	rng, logRng := r.Base+"..."+r.HeadRef, r.Base+".."+r.HeadRef
 	since, sinceNote, err := sinceRange(ctx, repoDir, r, head)
 	if err != nil {
@@ -542,7 +544,11 @@ func Report(r *Run) string {
 	} else {
 		fmt.Fprintf(&b, "# Goldfish · %s · %s (antes del PR)\n\n", r.Repo, r.Branch)
 	}
-	fmt.Fprintf(&b, "- Commit validado: `%s` contra `%s`\n", short(r.Head), r.Base)
+	against := "`" + r.Base + "`"
+	if r.BaseLine != "" {
+		against = r.BaseLine
+	}
+	fmt.Fprintf(&b, "- Commit validado: `%s` contra %s\n", short(r.Head), against)
 	if r.Since != nil {
 		fmt.Fprintf(&b, "- Segunda vuelta sobre `%s`: los goldfish vieron sólo los %d commits nuevos desde `%s`; %d hallazgos de aquella volvieron a juicio\n",
 			r.Since.RunID, r.Since.Commits, short(r.Since.Head), r.Since.Carried)
@@ -685,6 +691,9 @@ func Summary(r *Run) string {
 		what = fmt.Sprintf("%s #%d · %s", r.Slug, r.PR.Number, r.PR.Title)
 	}
 	fmt.Fprintf(&b, "Goldfish · %s\n", what)
+	if r.BaseLine != "" {
+		fmt.Fprintf(&b, "Base: %s\n", r.BaseLine)
+	}
 	if r.Since != nil {
 		fmt.Fprintf(&b, "Segunda vuelta: %d commits nuevos desde %s · %d hallazgos de aquella volvieron a juicio\n",
 			r.Since.Commits, r.Since.RunID, r.Since.Carried)

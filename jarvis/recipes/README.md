@@ -217,7 +217,7 @@ respuesta en Markdown.
 ## DeepSeek (por la web, con tu sesión de chat.deepseek.com)
 
 Lo mismo que AI Studio contra DeepSeek: maneja su web en tu Chrome, en la ventana aparte de Jarvis, y por consola
-funciona como una API. Se aprendió con Jarvis el 2026-11-17 (`flows/chat-deepseek-com/`). ⚠ **Escribe en tu cuenta**:
+funciona como una API. Se aprendió con Jarvis el 2026-11-17 (`flows/deepseek/`). ⚠ **Escribe en tu cuenta**:
 DeepSeek no tiene chat temporal y cada pregunta queda en su historial. ⚠ Es una empresa china: lo que se manda queda en
 sus servidores, así que nada de datos de clientes, credenciales ni contexto o código interno de Creditop sin decidirlo.
 
@@ -273,11 +273,18 @@ ellos y dura 24 h. Cliente: `shopify/api.ts`, que se niega a apuntar a `tienda-c
 | `payments-app-status` | **sólo lectura · ¿en qué estado están las apps de Creditop en Shopify?** Por cada app de la organización Partner (4296643): distribución (personalizada, pública o sin elegir) y, si es de pagos, su estado (Development, Hidden, Generally Available). Por pantalla, en el Partner Dashboard con la sesión de tu Chrome. Medido el 2026-11-13: 3 apps | `--app <id>` · `--json` |
 | `payments-app-setup` | **sólo lectura · la guía de la app PÚBLICA de pagos y en qué paso está**: 1 creada con la CLI (el `.toml` de producción tiene `client_id`) · 2 distribución pública · 3 permisos de pagos y deploy (Partners la muestra como app de pagos: la versión que deja la CLI al crearla no cuenta) · 4 llaves en el secreto de producción (lo hace infra; no se comprueba) · 5 revisión (Hidden o Generally Available). Dice el siguiente paso con su comando | `--repo <carpeta>` · `--config shopify.app.production.toml` · `--app 447249776641` · `--json` |
 | `partner-support-chat` | **abre el chat de Shopify Support para partners y deja el mensaje escrito, SIN enviarlo**: Ayuda → «Chat with a human» → «Chat» (entra a la fila: un asesor se une en minutos) → «Type a message». La pestaña queda abierta: la persona toca Send y sigue la conversación. Así se abrió el ticket 72090155 (2026-11-13). Sólo `--dry` probado | `--message "…"` \| `--file <texto>` · `--dry` · `--json` |
+| `app-installs` | **sólo lectura · en qué tiendas está instalada una app**: Dev Dashboard → la app → «Ver todas las instalaciones», con una línea por tienda. Salió de su flujo el 2026-12-13; todavía no corrió bien (ver la trampa de la seguridad) | `--app 317076176897` · `--org 167881494` · `--json` |
+| `staff-member` | **sólo lectura · un usuario de la tienda y su acceso**: Admin → Configuración → Usuarios → el usuario, con el texto de su ficha (rol y permisos). Salió de su flujo el 2026-12-13; todavía no corrió bien (ver la trampa de la seguridad) | `--id 292815030` · `--store creditop-dev-store` · `--json` |
 
 - **Shopify protege los pedidos y los borradores** («protected customer data»): la Admin API los negaba («not approved to access the Order object»). Se destrabó el 2026-11-07 eligiendo la **distribución personalizada** de la app en el Partner Dashboard (sólo `creditop-dev-store`; no se puede deshacer): con eso, según Shopify, una app personalizada tiene acceso a esos datos sin pedirlo aparte. Entrar al Partner Dashboard pidió una verificación anti-bots, que hizo Miguel.
 - **Un pago rechazado no deja pedido**: el checkout vuelve a ofrecer pagar. Cómo terminó lo dice el registro de la app (`creditop.webhook.applied`, `next: 'rejected'`), no la lista de pedidos.
 - En el checkout de la tienda, Creditop aparece al lado del «Test Payment Gateway».
 - **qa no siempre le avisa a la tienda** (2026-11-07): en 1 de 5 compras de Shopify la solicitud quedó en 11 y el pedido de la tienda con `processed = 0` en `ecommerce_requests`, sin que la app recibiera el aviso y sin rastro en los logs. `credit-outcome` espera un minuto y, si no llega, lo dice con ese dato. Sin causa medida.
+- **Shopify frena por la seguridad de la cuenta antes de la pantalla** (medido el 2026-12-13, con `miguel@creditop.com`
+  en el perfil «creditop»): el Dev Dashboard muestra «Two-step authentication required» (la organización exige la
+  verificación en dos pasos) y el admin manda a `/challenges/user_verification` para registrar una passkey. Lo activa la
+  persona en su cuenta; `app-installs` y `staff-member` lo dicen en vez de vencer por tiempo. Hasta entonces, lo que
+  leen de la pantalla no está comprobado.
 - **Partner Dashboard no tiene API para esto**: `shopify/partners.ts` lee la página de Distribución de cada app (en español o inglés, según la cuenta). La sesión es la del Chrome de la persona; hoy, la de Juan, dueño de la cuenta Partner.
 - **Una app de pagos con distribución personalizada nunca va a revisión** y queda en Development (sólo modo de prueba); la distribución no se cambia después. La de los comercios es una copia pública (`payments-app-setup`).
 

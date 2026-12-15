@@ -21,8 +21,14 @@ Ecommerce de Cockpit lo levanta sola. Abajo a la izquierda, `Base: qa`, `local` 
 estado y dictar las centrales, y la interfaz no los ofrece. Es lento (cada consulta pasa por Redash: una búsqueda
 tarda ~20 s y las tablas un poco más). Pide `PROD_REDASH_URL` y `PROD_REDASH_TOKEN` en el `.env`, con tu propio token.
 
-En la cuenta VTEX `creditop` hay dos ambientes: `develop` (la app con «Pruebas (develop)», contra qa; ahí también se
-linkea al desarrollar) y `master` (producción). Las pruebas van siempre por la tienda de `develop`: `master` no se toca.
+En la cuenta VTEX `creditop` hay dos workspaces (registrado el 2026-11-12 en la tarea `integracion-vtex`; el `develop`
+que nombraban versiones viejas de este README ya no existe):
+
+- **`master` es PRODUCCIÓN.** Su app está en el ambiente Producción y la condición de pago «Creditop» de la tienda
+  `creditop.myvtex.com` apunta a la afiliación «Creditop · producción», una sucursal de prod: **una compra hecha a mano
+  en esa tienda crea una solicitud REAL en producción.** `master` no se toca.
+- **`pruebas` es el de desarrollo**, con la app en QA: sus afiliaciones («Creditop · pruebas» y «Creditop · pruebas
+  Mario») van a qa. Ahí se linkea al desarrollar el conector.
 
 ## 2 · Antes de comprar: dictarle tu persona a las centrales
 
@@ -37,20 +43,26 @@ contar la hora. Salida: esperar, o usar otra cédula (y cargarla en el paso 2).
 
 ## 3 · Comprar en VTEX
 
-Tienda https://creditop.myvtex.com, la de la cuenta de pruebas `creditop`. No hace falta consola ni sesión: se elige
-Creditop como medio de pago y el checkout lleva al wizard de qa. Que vaya a qa lo decide la condición de pago activa,
-«Creditop qa», cuya afiliación usa el conector v5 del workspace `develop` (la afiliación decide qué conector atiende,
-no la tienda).
+⚠ **No compres a mano en https://creditop.myvtex.com**: la condición de pago activa, «Creditop», va a PRODUCCIÓN (§1).
+Qué conector y qué ambiente atienden lo decide la afiliación de esa condición, no la tienda.
 
-No uses `develop--creditop.myvtex.com` para comprar: es un workspace de desarrollo y su carrito da «Sorry, an error
-occurred while processing your request» (ya pasaba el 2026-10-29; el de master da 200).
+La compra de prueba contra qa la hace el harness, que apunta la condición a una afiliación del workspace `pruebas` sólo
+mientras compra, la devuelve al terminar (también con Ctrl-C) y se niega a comprar con una afiliación de `master`:
+
+```bash
+make harness-vtex TARGET=qa                 # por API: aprobada, negada, cancelada y tienda-cancela
+make jarvis-vtex-purchase TARGET=qa         # una compra entera en tu Chrome, con Jarvis
+```
+
+Comprar a mano contra qa pide cambiar antes la afiliación de la condición de pago, que es configuración de la cuenta:
+lo decide Miguel. Si al pagar el wizard no es el de qa (`originaciones-qa…`), no sigas: es producción.
 
 Datos de la persona: un celular y un correo de prueba tuyos. El correo no puede ser el de una cuenta de administrador en
 qa (el registro dice «correo ya registrado»): usá uno aparte, como `tu-nombre-test@creditop.com`. El código OTP llega a
 Slack, canal `#qa-messages`.
 
 Para ver el pedido y su estado del lado de la tienda: el admin de VTEX (enlaces del sidebar), con un usuario en la cuenta
-`creditop`. Si al pagar no aparece Creditop, o el wizard no es el de qa, alguien cambió la condición de pago: avisale a Miguel.
+`creditop`. Si al pagar no aparece Creditop, alguien cambió la condición de pago: avisale a Miguel.
 
 ## 3b · Comprar en la tienda de Shopify
 
@@ -97,8 +109,8 @@ cuánto tardó el conector en contestar el authorize del checkout, el historial 
 pedidos VTEX de los últimos 7 días que tienen alguna, también los que no tienen solicitud (que no se pueden buscar por
 celular); cada fila se despliega con su detalle.
 
-El mismo bloque dice **qué versión del conector** corre en cada workspace: `master` (la publicada e instalada) y
-`develop`, que es el que atiende las compras contra qa. Si `develop` dice **linkeada**, alguien la subió desde su
+El mismo bloque dice **qué versión del conector** corre en cada workspace: `master` (la publicada e instalada, en
+producción) y `pruebas`, el que atiende las compras contra qa. Si `pruebas` dice **linkeada**, alguien la subió desde su
 máquina con `vtex link` para probar una versión sin publicar; sigue así hasta que se deslinkee. La lista de versiones
 publicadas del registro no se puede ver: VTEX la niega a la llave y a los usuarios de la cuenta. **Admin · apps
 instaladas** abre lo mismo en el admin.
@@ -113,8 +125,11 @@ instaladas** abre lo mismo en el admin.
 | otro resultado ignorado | Creditop mandó un segundo resultado después de que VTEX canceló (`cannot advance from Cancelled`) |
 | nunca llegó al wizard | el pedido de Creditop no tiene solicitud, con la causa si se sabe |
 
-Sólo lee (OMS y la API de pagos de VTEX), sólo en `local` y `qa`, y necesita la llave de la cuenta: `VTEX_ACCOUNT`, `VTEX_APP_KEY` y `VTEX_APP_TOKEN`, en `connectors/.env` (el lugar
-único de las credenciales; el `.env` propio, si las tiene, gana). Sin ella la sección lo dice y lo demás anda igual.
+Sólo lee (OMS y la API de pagos de VTEX), sólo en `local` y `qa`, y necesita la llave de la cuenta: `VTEX_ACCOUNT`,
+`VTEX_APP_KEY` y `VTEX_APP_TOKEN`. Se busca en este orden y gana el primero que la tenga (`server/env.go`, `env()`): el
+proceso, el `.env` de ecommerce y `connectors/.env`, el lugar único de las credenciales. ⚠ Si el `.env` de ecommerce
+todavía trae una copia, esa copia gana aunque `connectors/.env` tenga otra más nueva. Sin ninguna, la sección lo dice y
+lo demás anda igual.
 Los mensajes de VTEX se recortan en el servidor: el cuerpo de cada llamada (el comprador) no llega al navegador.
 
 ## 5 · Repetir de cero
@@ -127,19 +142,24 @@ Los mensajes de VTEX se recortan en el servidor: el cuerpo de cada llamada (el c
 
 ## Productos de prueba
 
-Las 6 bicicletas ya están en las dos tiendas, con el mismo nombre y SKU (el catálogo de VTEX es de toda la cuenta,
-también `master`). Un producto nuevo de VTEX tarda en aparecer en la tienda hasta que VTEX lo indexa.
+Las 6 bicicletas están en el catálogo de la cuenta, que es uno solo para todos los workspaces (`master` y
+`pruebas`), con el mismo nombre y SKU. Un producto nuevo de VTEX tarda en aparecer en la tienda hasta que VTEX lo indexa.
 
 ## Por consola
 
 ```bash
-go run ./server -target qa -q 504073
+go run ./server -target qa -q 504073      # dentro de my-tools: make ecommerce-lookup Q=504073 TARGET=qa (sólo lee)
+go test ./server                          # las pruebas puras: parseo, VTEX, caché de esquema, «prod sólo lee»
 ```
 
 Más: `go run ./server -h` (borrar con plan y `-rollback`, dar de baja, cargar el perfil de
 `.profile.json`).
 
 ## Lo que ya confundió
+
+- **Hay dos cosas que se llaman «ecommerce».** Esta app MIRA y CIERRA una compra que ya existe. El canal de tienda del
+  harness (`make harness-ecommerce`, `harness/bin/ecommerce`, skill `harness-canal-ecommerce`) la CREA: entra al wizard
+  por el checkout de una tienda simulada. La compra en la tienda VTEX de verdad es `make harness-vtex TARGET=qa`.
 
 - **La identidad puede pasar con otra persona.** Si Ágil Data devuelve otro nombre, la cadena pregunta a TusDatos, y
   el mock de TusDatos de qa contesta `match` sin nombre (solicitud 504073). Para una prueba limpia, el paso 2 siempre.

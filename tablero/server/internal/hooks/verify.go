@@ -17,9 +17,10 @@ package hooks
  *     cada respuesta. Cambia el árbol, se vuelve a medir.
  *   - `stop_hook_active` corta el bucle que el propio block dispara.
  *
- * Y lo que NO hace, a propósito: `make tablero-naming`. Hoy falla por 22 nombres en español que ya estaban
- * en el harness antes de este hook; sumado acá, frenaría a cualquier sesión que toque el harness por una
- * deuda ajena. Entra cuando esa deuda se pague.
+ * Y lo que NO hace, a propósito: `make tablero-naming`. Cuando nació este hook fallaba por 22 nombres en español
+ * del harness; esa deuda hoy está congelada en tablero/tools/naming-debt.txt y la naming sólo frena lo NUEVO, pero
+ * tarda ~5 s y lee todas las apps del registro: sumada acá, la pagaría cada respuesta que toque cualquier cosa. Se
+ * corre a mano.
  *
  * Si algo falla por dentro —sin transcript, sin git, sin Go— sale 0 en silencio. */
 
@@ -39,6 +40,9 @@ import (
 type zone struct {
 	name     string   // el nombre en el aviso y en la marca de cache
 	prefixes []string // carpetas, relativas a la raíz, con la barra final
+	// discover, si está, arma las carpetas al correr en vez de la lista fija: una lista a mano se queda atrás
+	// (la de Go dejaba afuera 12 herramientas, 158 archivos, sin gofmt, vet ni test).
+	discover func(root string) []string
 	exts     []string // extensiones que cuentan; vacío = todas
 	// commands arma lo que corre, a partir de los prefijos tocados (el de Go prueba sólo esos paquetes).
 	commands func(touched []string) [][]string
@@ -52,12 +56,12 @@ var verifyZones = []zone{
 		commands: func([]string) [][]string { return [][]string{{"make", "--no-print-directory", "harness-check"}} },
 	},
 	{
-		// Las carpetas del módulo raíz (go.mod de my-tools). `ecommerce/` es un módulo aparte: su `go vet`
-		// desde la raíz no compila, por eso no está.
-		name: "go",
-		prefixes: []string{"tablero/server/", "visor/", "cmd/", "connectors/", "lib/", "knowledge/", "chat/",
-			"correo/", "goldfish/", "jarvis/", "keyring/", "radar/", "sentinel/"},
-		exts: []string{".go"},
+		// Toda carpeta de primer nivel con un .go del módulo raíz (go.mod de my-tools), la descubre goModuleDirs.
+		// `ecommerce/` es un módulo aparte (su go.mod): su `go vet` desde la raíz no compila, por eso queda afuera.
+		// Un módulo anidado más abajo (tablero/tools/rename/go) no molesta: `./tablero/...` no entra en él.
+		name:     "go",
+		discover: goModuleDirs,
+		exts:     []string{".go"},
 		commands: func(touched []string) [][]string {
 			pkgs := make([]string, 0, len(touched))
 			dirs := make([]string, 0, len(touched))
@@ -77,6 +81,35 @@ var verifyZones = []zone{
 		exts:     []string{".css", ".vue"},
 		commands: func([]string) [][]string { return [][]string{{"make", "--no-print-directory", "style-check"}} },
 	},
+}
+
+// goModuleDirs: las carpetas de primer nivel (con la barra final) que tienen algún .go, commiteado o nuevo (no
+// ignorado), salvo las que son un módulo aparte por tener su propio go.mod. Tarda ~30 ms (un `git ls-files`).
+func goModuleDirs(root string) []string {
+	_, out, _, err := run(root, 10*time.Second, "git", "ls-files", "-co", "--exclude-standard", "--", "*.go", "*/go.mod")
+	if err != nil {
+		return nil
+	}
+	hasGo, ownModule := map[string]bool{}, map[string]bool{}
+	for _, f := range strings.Split(out, "\n") {
+		top, rest, nested := strings.Cut(strings.TrimSpace(f), "/")
+		if !nested {
+			continue // en la raíz: el go.mod propio, o un .go suelto que no es de ninguna herramienta
+		}
+		if rest == "go.mod" {
+			ownModule[top] = true
+		} else if strings.HasSuffix(rest, ".go") {
+			hasGo[top] = true
+		}
+	}
+	var dirs []string
+	for top := range hasGo {
+		if !ownModule[top] {
+			dirs = append(dirs, top+"/")
+		}
+	}
+	slices.Sort(dirs)
+	return dirs
 }
 
 // writtenFiles: las rutas, relativas a root, que la sesión escribió con Write/Edit, más las carpetas de
@@ -193,6 +226,9 @@ func Verify(env Env) int {
 
 	var failures []string
 	for _, z := range verifyZones {
+		if z.discover != nil {
+			z.prefixes = z.discover(env.Root)
+		}
 		touched := z.touchedPrefixes(files, pieces)
 		if len(touched) == 0 {
 			continue

@@ -1,0 +1,9 @@
+{
+  "name": "VTEX",
+  "description": "La tienda de pruebas de Creditop en VTEX (master, autoonb y pruebas): el conector de pagos, el auto-onboarding y las compras de prueba, con lo que pasa después en la originación.",
+  "hosts": [
+    "*.myvtex.com",
+    "*.vtex.com"
+  ],
+  "start": "https://creditop.myvtex.com/admin"
+}

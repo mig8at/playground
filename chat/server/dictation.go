@@ -59,13 +59,17 @@ func findTool(name string) string {
 	return ""
 }
 
+// whisperRegistryModel: el Whisper del chat en models/registry.json. Va nombrado: el chat tiene ahí varios usos (la voz
+// de Libra-TTS, cohere-transcribe) y pedir «el primero de chat» andaba sólo por el orden del archivo.
+const whisperRegistryModel = "openai/whisper-large-v3-turbo"
+
 // whisperModel: CHAT_WHISPER_MODEL si está; si no, el que dice el registro de modelos (models/registry.json, el uso de
-// «chat»), y si el registro no contesta, el de siempre.
+// «chat» con whisperRegistryModel), y si el registro no contesta, el de siempre.
 func whisperModel() string {
 	if m := os.Getenv("CHAT_WHISPER_MODEL"); m != "" {
 		return m
 	}
-	if paths, err := models.For(models.FindRoot(), "chat", ""); err == nil && len(paths) > 0 {
+	if paths, err := models.For(models.FindRoot(), "chat", whisperRegistryModel); err == nil && len(paths) > 0 {
 		return paths[0]
 	}
 	home, _ := os.UserHomeDir()

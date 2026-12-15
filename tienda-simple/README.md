@@ -10,15 +10,21 @@ probar el checkout de Creditop; el checkout no es parte del tema (VTEX lo sirve 
 - `styles/css/`: los pocos estilos propios.
 - `checkout-ui-custom/checkout6-custom.css`: el logo de Creditop en el encabezado del checkout (la configuración
   del checkout en el admin está bloqueada por facturas; este builder la evita y viaja con el tema).
+- `checkout-ui-custom/checkout6-custom.js`: los campos del auto-onboarding de Creditop en el checkout.
+- `store/blocks/orderplaced.jsonc`: la página de pedido realizado.
 
 ## Probarlo sin tocar la tienda
 
-    vtex login creditop
-    vtex use pruebatema           # un workspace de desarrollo (sólo minúsculas y números), aislado de master
-    vtex link                     # se ve en https://pruebatema--creditop.myvtex.com (pide login del admin)
+    vtex login creditop           # lo hace Miguel: es interactivo
+    vtex use <nombre>             # un workspace de DESARROLLO (sólo minúsculas y números), nunca master
+    vtex link                     # se ve en https://<nombre>--creditop.myvtex.com (pide login del admin)
 
-En `pruebatema` se desinstaló el tema anterior (`creditop.store-theme`): con los dos, el anterior gana la página de
-inicio. En `master` sigue instalado.
+`pruebatema`, el workspace que nombraba este README, se borró el 2026-11-06; el de desarrollo que queda es `pruebas`,
+donde también se linkea el conector ([`VTEX.md`](VTEX.md), arriba). Con dos temas instalados en un workspace, el anterior
+gana la página de inicio: desinstalalo ahí.
+
+⚠ `master` es PRODUCCIÓN: su condición de pago cobra en prod. Para comprar contra qa, `make harness-vtex TARGET=qa`
+([`VTEX.md`](VTEX.md)).
 
 ## Lo que costó
 
@@ -27,6 +33,8 @@ inicio. En `master` sigue instalado.
 - Con Intelligent Search, la categoría de `customQuery` va por su slug (`bicicletas`), no por su id.
 
 ## Ponerlo en la tienda (cuando se apruebe)
+
+⚠ Esto publica e instala en `master`, la producción de la cuenta: lo hace Miguel, no un agente.
 
     vtex release patch stable && vtex publish
     vtex use master && vtex install creditop.tienda-simple@0.x

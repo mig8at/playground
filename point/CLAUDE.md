@@ -18,7 +18,7 @@ caro y lento; un modelo de visión chico lo hace en la Mac, sin red. Herramienta
 - **El modelo es Qwen3-VL-4B** (`Qwen/Qwen3-VL-4B-Instruct-GGUF`, oficial, Apache 2.0; Q4_K_M + su proyector, 3 GB en
   `~/.cache/my-tools/models`) en `llama-server` (Homebrew), en `127.0.0.1:5251`. **Se levanta solo** con la primera
   pregunta (~4 s) y **se apaga solo** a los 15 minutos sin uso (`point serve` lo vigila; su log en
-  `~/.cache/my-tools/point/server.log`). Ocupa ~3 GB de memoria mientras está arriba.
+  `~/.cache/my-tools/point/server.log`). Ocupa ~4,5 GB de memoria mientras está arriba (RSS medido el 2026-12-12; el modelo de visión de Minutes, :5254, carga otro igual).
 - **Cuánto tarda:** 2–3 s una captura nueva; ~0,5 s otra pregunta sobre la misma captura (llama-server guarda la imagen
   ya leída).
 - Las coordenadas que da el modelo van de 0 a 1000 y se pasan a píxeles con el tamaño real de la imagen: sirve

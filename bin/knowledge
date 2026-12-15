@@ -8,19 +8,48 @@
 #   bin/knowledge sections 15              bin/knowledge decide 15 'tema#ancla' --verdict change --text-file t.md --why '…'
 #   bin/knowledge replace 15 <borrado> <nuevo>     bin/knowledge resume 15 --wait
 #   … --json para un agente · bin/knowledge help
+#
+# LA BIBLIOTECA TAMBIÉN (2026-12-12): había dos CLIs llamados knowledge que no se conocían, y `bin/knowledge search
+# cupo` salía 2. Los modos de la biblioteca (cmd/knowledge: map, search, read, check, touch, affects, clones) pasan a
+# ese binario, compilado igual a ~/.cache/my-tools/knowledge-library. `fetch` no: escribe en los clones de main, y lo
+# hace la mirada del vigía (o `make knowledge-check FETCH=1`).
+#
+#   bin/knowledge search 'monto listado'   bin/knowledge read lender-listing#ancla   bin/knowledge check [-v]
 root=$(cd "$(dirname "$0")/.." && pwd -P) || exit 1
-bin="${XDG_CACHE_HOME:-$HOME/.cache}/my-tools/knowledge"
-stale=$(find "$root/knowledge-flow/server" "$root/connectors" "$root/lib" -name '*.go' -newer "$bin" 2>/dev/null | head -n 1)
-if [ ! -x "$bin" ] || [ -n "$stale" ] || [ "$root/go.mod" -nt "$bin" ]; then
-  mkdir -p "$(dirname "$bin")" || exit 1
-  tmp="$bin.$$"
-  if ! (cd "$root" && go build -o "$tmp" ./knowledge-flow/server) >&2; then
-    rm -f "$tmp"
-    echo "knowledge: no compila knowledge-flow/server" >&2
-    exit 1
-  fi
-  mv -f "$tmp" "$bin"
-fi
+cache="${XDG_CACHE_HOME:-$HOME/.cache}/my-tools"
+
+# build <binario> <paquete>: compila si no está o si cambió su código (bin/lib/gobuild.sh, con go list -deps).
+. "$root/bin/lib/gobuild.sh"
+build() { gobuild knowledge "$1" "$2" "$2" || exit 1; }
+
+case "${1:-}" in
+map|search|read|check|touch|affects|clones)
+  lib="$cache/knowledge-library"
+  build "$lib" ./cmd/knowledge
+  cd "$root" && exec "$lib" "$@" ;;
+esac
+
+bin="$cache/knowledge"
+build "$bin" ./knowledge-flow/server
 # Sin argumentos, la ayuda: el binario pelado (con -serve) es el servidor, y acá se viene a consultar.
 [ $# -eq 0 ] && set -- help
+case "$1" in
+help|-h|--help|-help)
+  # La ayuda del vigía y, abajo, la de la biblioteca (en inglés, como la del vigía).
+  (cd "$root" && MY_TOOLS_ROOT="$root" "$bin" help) || exit $?
+  cat <<'HELP'
+
+ the library (cmd/knowledge: what knowledge/ says, no API, no server)
+  map                             the topics, with their summary
+  search <query> [--limit 10]     the sections that answer it, by meaning and by words (0: all) [--words]
+  read <topic[#anchor]>           a topic or one section
+  check [-v]                      its sources against main of the main-only clones, no fetch: what changed and a
+                                  summary with the date of main per repo (-v: every source). Exit 1 if one changed
+  touch repo:path… | repo:a..b    the sections backed by those files (or by what changed between two refs)
+  affects --files f.json --sections s.json   which sections a change really touches (drift.py uses it)
+  clones                          the state of each main clone, no network
+  Its own help: bin/knowledge map --help. Bringing main to the clones: make knowledge-check FETCH=1
+HELP
+  exit 0 ;;
+esac
 cd "$root" && MY_TOOLS_ROOT="$root" exec "$bin" "$@"

@@ -32,13 +32,13 @@ const quote = (v: string) => (SHELL_SAFE.test(v) ? v : `'${v.replaceAll("'", `'\
 /**
  * El comando de `make` que reproduce la corrida.
  *
- * ⚠ VA EL `make`, NO EL RUNNER. `npx tsx dev/case.ts …` no se corre desde la raíz de my-tools, que
+ * ⚠ VA EL `make`, NO EL RUNNER. `node dev/case.ts …` no se corre desde la raíz de my-tools, que
  * es desde donde se corre todo lo demás; `make harness-case CASES=…` sí. Lo que una herramienta te pasa
  * tiene que ser pegable donde estás parado.
  *
- * ⚠ Y EL TARGET VA SIEMPRE, aunque sea el default — que acá además **no es `local`**: `E2E_TARGET` cae
- * en `dev` si nadie lo dice (`pkg/db.ts`). Una salida sin ambiente no se puede repetir ni contrastar, y
- * en esta casa dev y staging comparten la misma base: es la trampa de F-53 escrita en una anotación.
+ * ⚠ Y EL TARGET VA SIEMPRE, aunque sea el default (`local` desde el 2026-12-12, `pkg/env.ts`; antes `dev`):
+ * el default cambia y una salida sin ambiente no se puede repetir ni contrastar. Además, en esta casa dev y
+ * staging comparten la misma base: es la trampa de F-53 escrita en una anotación.
  */
 export function cmdMake(name: string, target: string, kv: Record<string, string | number | undefined> = {}): string {
       const parts = [`make ${name}`];

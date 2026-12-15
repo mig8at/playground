@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "description": "E2E del onboarding (loan-request-wizard) con Playwright. Autosuficiente en TS: acceso a DB (mysql2) + inyección de KYC armado (incl. crypto Laravel). Apunta a DEV por defecto; local opcional.",
+  "description": "E2E del onboarding (loan-request-wizard) con Playwright. Autosuficiente en TS: acceso a DB (mysql2) + inyección de KYC armado (incl. crypto Laravel). Apunta a LOCAL por defecto (E2E_TARGET; desde el 2026-12-12, antes dev); otro ambiente se pide.",
   "scripts": {
     "dev": "node panel/server.ts",
     "test": "playwright test",

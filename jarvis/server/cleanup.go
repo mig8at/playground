@@ -7,8 +7,7 @@ package main
  *   - una sesión con su Claude todavía en una meta pero sin un comando hace más de idle (10 min): la que se olvidó;
  *   - una pestaña HUÉRFANA: la abrió Jarvis para una sesión (está en un grupo) y ya no la maneja nadie —quedó así
  *     cuando se reinició el servidor o se recargó la extensión—.
- * Nunca: lo que abrió o compartió la persona, una sesión que alguien mira en la interfaz, un `ask` o una reproducción
- * en marcha, las pestañas de la ventana aparte (Wally: no van en grupo) ni una que se acaba de abrir.
+ * Nunca: lo que abrió o compartió la persona, una sesión que alguien mira en la interfaz, un login en curso, las pestañas de la ventana aparte (Wally: no van en grupo) ni una que se acaba de abrir.
  * La última sesión (adonde cae un comando sin --session) no se borra: se le cierra la pestaña y queda vacía, así el
  * próximo comando dice «no hay sesión en vivo» en vez de caer en otra página.
  *
@@ -21,15 +20,11 @@ import (
 	"time"
 )
 
-// inFlight: la sesión está haciendo algo que no se corta: un `ask` corriendo, una reproducción en curso, un paso de la
-// guía esperando a la persona o un login en una ventana emergente. OJO: Runner.State().Busy NO sirve para esto: la
+// inFlight: la sesión está haciendo algo que no se corta: un login en una ventana emergente. OJO: Runner.State().Busy NO sirve para esto: la
 // sesión en vivo entera corre como un trabajo (kind «live»), así que una sesión con página está «busy» siempre. El
 // barrido viejo lo usaba y por eso nunca cerraba una sesión con página (sólo las vacías): las pestañas se juntaban.
 func inFlight(tab *Tab, st LiveState) bool {
-	if tab.Asker.Process() || st.Guide != nil || st.Popup != "" {
-		return true
-	}
-	return st.Replay != nil && st.Replay.Status != "done" && st.Replay.Status != "stopped"
+	return st.Popup != ""
 }
 
 // orphanGrace: una pestaña recién abierta todavía no tiene sesión (Playwright la engancha después): no es huérfana.

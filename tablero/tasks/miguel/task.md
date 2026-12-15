@@ -18,6 +18,11 @@ jira_title: ""
 
 ## Pendientes
 
+- [ ] Atacar las mejoras de la revisión de herramientas en el orden que elija Miguel: el índice priorizado está en
+  `artifacts/tool-review-2026-12-12/README.md` y el detalle por herramienta, en sus seis tandas. Termina cuando cada
+  punto de la «Tanda 1» está hecho o descartado con su motivo, y lo hecho en una herramienta quedó en la tarea de esa
+  herramienta.
+  Depende de: Miguel — elegir por dónde empezar y decidir lo de «0 · Decisiones tuyas» (el remoto público primero).
 - [x] ~~Arreglar el conector de logs (`bin/pg logs`) para que no devuelva «0 líneas» cuando no corrió~~ (2026-10-13: acepta días y semanas, los conteos dicen su número, la ventana va siempre y avisa el tope): hoy `--since 16d`
   falla por la unidad («d» no es una duración de Go) y una consulta de conteo (`sum(count_over_time(…))`) falla al leer
   la respuesta; en los dos casos el error se pierde fácil y se lee como «no hay nada». Termina cuando acepta días y los

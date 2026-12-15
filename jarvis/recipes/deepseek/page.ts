@@ -1,7 +1,7 @@
 // Lo que comparten las recetas de DeepSeek: preguntarle a chat.deepseek.com por su web, en el Chrome de la persona con
 // Jarvis y con su sesión, como las de AI Studio (jarvis/recipes/aistudio/). No es una receta: no tiene línea de uso.
 //
-// Aprendido el 2026-11-17 con Jarvis (el flujo: jarvis/flows/chat-deepseek-com/):
+// Aprendido el 2026-11-17 con Jarvis (el flujo: jarvis/flows/deepseek/):
 // - `/` es un chat nuevo; sin sesión manda a `/sign_in` (el login lo hace la persona, a mano).
 // - El campo es el textbox «Mensaje a DeepSeek»; Enter manda.
 // - Dos interruptores `.ds-toggle-button` con `aria-pressed`: «Pensamiento Profundo» (razonar antes de contestar) y

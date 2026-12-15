@@ -68,15 +68,18 @@ legacy. Tempo prueba la idea en local:
 ## Dónde se toca
 
 - `tempo/`: el servidor en Go (`server/`), la consola (`bin/tempo`) y la interfaz (`src/App.vue`).
-- `tempo/CLAUDE.md` explica cómo está armado y qué se midió.
+- `tempo/CLAUDE.md` explica el motor (fuentes, disco, consola, fondo y qué archivo hace qué); `tempo/panels.md`, los
+  paneles y lo que se midió de ellos.
 - Su registro en Cockpit: `cockpit/src-tauri/src/main.rs` (APPS), el ícono en `cockpit/shell/index.html`, la lista de
   avisos en `cmd/cockpit/notices.go` y el hook `cockpitTarget`.
 
 ## Cómo se ataca
 
-- **Cuatro fuentes, cada una a su ritmo**: los nombres cada hora, quién ya vendía cada 6 h, el mes cada 10 min y las
-  solicitudes cada minuto, con 3 minutos de solape y deduplicadas por id.
-- **La memoria guarda la ventana desde las 00:00 de ayer** (~2.500 solicitudes) y produce los eventos.
+- **Cada fuente a su ritmo** (20, en `tempo/server/sources.go`; `bin/tempo status` las lista): las de la base son los
+  nombres cada hora, quién ya vendía cada 6 h, el mes cada 10 min y las solicitudes cada minuto, con 3 minutos de
+  solape y deduplicadas por id; las demás alimentan paneles (atención, cartera, hitos, centrales, preaprobados…). La
+  tabla con el ritmo de cada una, en `tempo/CLAUDE.md` §«Las fuentes».
+- **La memoria guarda los últimos 32 días desde las 00:00** (`WindowDays`, ~40.000 solicitudes) y produce los eventos.
 - **Las métricas y las reglas leen sólo la memoria.**
 - **La primera carga sale marcada como «replay»**: se muestra, pero no avisa.
 - **La pantalla es un canal de TV**: un PROGRAMA que se ve siempre (la «novela») y HITOS que lo
@@ -86,14 +89,14 @@ legacy. Tempo prueba la idea en local:
 - **Todo con nombres de tele** (en el código, en inglés): **canal** (`channel`) = programa principal + **parrilla**
   (`lineup`) + **boletines** (`bulletin`) + **hitos** (`milestone`); los programas van por género (En vivo, Mercado,
   Cartera, Alertas, Rankings, Historias) y los hitos por familia (Topes, Récords, Niveles). **Historias** (`stories`)
-  cuenta lo que ya pasó: así va el año, hace un año y así empezó. La tabla completa, en `tempo/CLAUDE.md`.
+  cuenta lo que ya pasó: así va el año, hace un año y así empezó. La tabla completa, en `tempo/panels.md`.
 - **Un momento es un HITO o no sale**: algo que pasa una vez en la historia y dice que Creditop creció. Quedan los topes
   del total de ventas, el nivel nuevo de ventas al día (el promedio de 7 días pasa 100, 150, 200, 300, 500…), los
   récords de día y de mes (ventas, solicitudes y plata), los clientes (cada 25.000), la plata colocada (cada
   $50.000 M), los comercios y ciudades que ya vendieron, los comercios y entidades vendiendo en un mismo mes, y lo
   grande de un comercio o entidad (desde 1.000 ventas; el mes récord de un comercio que ya vendía 300+). Da ~1,6 hitos
   por semana. El criterio vive en `tempo/server/levels.go` y `tempo/server/reach.go`; el detalle medido, en
-  `tempo/CLAUDE.md`.
+  `tempo/panels.md` §«Fondos, momentos y mezclas».
 - **La línea de tiempo es una semana fija que se corre con el scroll hasta el origen** (agosto de 2023), con una marca
   por hito; con el mouse encima, el tablero muestra ese momento (y sobre una marca, el hito gana a cualquier fondo).
 - **Toda comparación es contra «lo normal», y no se rotula**: el promedio del mismo día de la semana en el mes en curso

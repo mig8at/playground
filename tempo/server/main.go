@@ -156,7 +156,7 @@ func (a *app) announce(f fired) {
 		return
 	}
 	if _, err := notice.Send(notice.Notice{App: "tempo", Title: "Tempo · " + f.Rule.Name, Body: f.Text,
-		URL: "cockpit://tempo/#/rules/" + f.Rule.ID, Group: "tempo-" + f.Rule.ID, Important: true, Sound: true}); err != nil {
+		URL: "cockpit://tempo/#/live/rule.fired", Group: "tempo-" + f.Rule.ID, Important: true, Sound: true}); err != nil {
 		log.Printf("tempo: el aviso de %s no salió: %v", f.Rule.ID, err)
 	}
 }

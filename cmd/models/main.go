@@ -105,28 +105,30 @@ func main() {
 	}
 }
 
-// path: las rutas para abrir un modelo; por clave, por id del modelo o por herramienta. Sale 1 si no está instalado.
+// path: las rutas para abrir un modelo; por clave, por id del modelo o por herramienta. Usa models.Locate, que mira
+// sólo lo pedido: antes medía toda la caché con models.Scan (1–2 s en caliente, 6–13 s en frío) para dar una ruta.
+// Sale 1 si está en el registro pero no en esta máquina, y 2 si el nombre no es una clave ni algo del registro (antes
+// los dos decían «no está instalado», y un agente leía «falta instalar» donde había un nombre mal puesto).
 func path(reg *models.Registry, roots models.Roots, name string) int {
-	installed := map[string]models.Installed{}
-	for _, it := range models.Scan(roots) {
-		installed[it.Key] = it
-	}
 	keys := []string{name}
 	if uses := reg.Find(name); len(uses) > 0 {
 		keys = nil
 		for _, u := range uses {
 			keys = append(keys, u.Files...)
 		}
+	} else if !strings.Contains(name, ":") {
+		fmt.Fprintf(os.Stderr, "models: «%s» no es una herramienta ni un modelo del registro (models/registry.json), ni una clave (hub:…, gguf:…, env:…, whisper:…) · bin/models list\n", name)
+		return 2
 	}
 	missing := 0
 	for _, k := range keys {
-		it, ok := installed[k]
+		paths, ok := models.Locate(roots, k)
 		if !ok {
-			fmt.Fprintf(os.Stderr, "models: %s no está instalado\n", k)
+			fmt.Fprintf(os.Stderr, "models: %s no está instalado en esta máquina\n", k)
 			missing++
 			continue
 		}
-		for _, p := range it.Locations() {
+		for _, p := range paths {
 			fmt.Println(p)
 		}
 	}
@@ -369,7 +371,8 @@ const helpText = `models — los modelos de IA de esta máquina y qué herramien
 
   bin/models list [--json]      lo instalado, con su peso y quién lo usa
   bin/models unused [--json]    lo que no usa ninguna herramienta (se puede borrar)
-  bin/models path <modelo|herramienta|clave>   la ruta en disco del modelo (para la herramienta que lo carga)
+  bin/models path <modelo|herramienta|clave>   la ruta en disco del modelo (para la herramienta que lo carga);
+                                               sale 1 si no está en esta máquina, 2 si el nombre no existe
   bin/models rm <clave> [--force]              borra uno; --force, aunque una herramienta lo use
   bin/models replace --tool T --old M --new M --files k1,k2 [--why '…'] [--keep]
                                 el nuevo queda para la herramienta, el viejo se borra (--keep lo deja) y queda en el historial`

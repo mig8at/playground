@@ -151,8 +151,10 @@ cambia los archivos debajo: antes de mover uno, mirá cuándo se tocó (`git ref
   —que traía sin mover ninguna rama— y «Volver a leer», y ninguno ponía al día los repos; quedó sólo el de recargar).
   Trae los 35 de GitHub, avanza los que sólo están atrasados (`merge --ff-only`) y trae tus PRs abiertos; **no mueve un
   repo con archivos sin commitear** (puede ser el de otra sesión trabajando: `updateClean` en `server/git.go`), ni uno
-  con commits propios. El pie dice cuántos avanzaron y cuántos quedaron sin mover, y su title, por qué cada uno.
-  `POST /api/update` sin `path`. Uno solo, por consola: `bin/repos update <repo>`.
+  en el que alguien commiteó o cambió de rama hace menos de 10 min (el reflog), ni uno con commits propios. El pie dice
+  cuántos avanzaron y cuántos quedaron sin mover, y su title, por qué cada uno. `POST /api/update` sin `path`. Por
+  consola, lo mismo: `bin/repos update --all`; uno solo, `bin/repos update <repo>` (con la misma guarda; `--force` lo
+  avanza aunque tenga cambios).
 - **NO se muestran las copias** (los worktrees: una carpeta de github/ cuyo `.git` es un archivo, o los que abre una
   sesión de Claude). Decisión de Miguel (2026-12-10): ensucian la lista y no se trabajan desde acá. **Y ya no se
   crean**: ese mismo día Miguel decidió trabajar sólo en el repo real, una rama a la vez, porque una copia que nadie
@@ -182,14 +184,15 @@ binario que el servidor; `bin/repos` lo compila a `~/.cache/my-tools/repos`). An
 
 | comando | qué |
 |---|---|
-| `list [--mine]` | cada repo: el estado de tu trabajo (`local` · `pr` · `-`), rama, base, `sync`, sin subir, atrás, sin commitear, ramas y PRs. `--mine`, sólo los que tienen algo tuyo |
+| `list [--mine]` | cada repo: el estado de tu trabajo (`local` · `pr` · `-`), rama, base, `sync`, sin subir, atrás, sin commitear, ramas y PRs. `--mine`, sólo los que tienen algo tuyo. ⚠ `WORK` (y `--mine`) sólo cuenta las ramas que salieron de la base en la que está parado el repo: un PR tuyo a OTRA base (uno a develop con el repo en qa) no lo pinta, y un repo con sólo eso sale `-`. La columna `PRS` sí lo cuenta, y `show` lo lista aparte |
 | `show <repo>` | un repo: su estado, tus ramas sin mergear (con PR, lo sin subir y lo que no está en la base) y tus PRs abiertos sin rama acá |
 | `changes <repo> [--branch b]` | lo que cambió la rama desde que salió de su base, como un PR (por defecto la del repo; parado en la base, lo sin commitear) |
 | `diff <repo> <archivo> [--branch b]` | el diff de uno de esos archivos (o el archivo entero si no cambió) |
 | `guide <repo>` | por qué no se puede poner al día y los pasos con sus comandos (la guía que salió del editor) |
 | `prs [--refresh]` | tus PRs abiertos en Creditop-SAS, por repo, con su estado: `ok` · `attention: …` · `bad: …` y el porqué (qué check falló, con qué base choca, cuántos hilos o comentarios) |
 | `fetch [<repo>…]` | `git fetch` (todos si no decís cuál); no mueve ninguna rama |
-| `update <repo>` | trae y avanza la rama si sólo está atrás (nunca mezcla ni reescribe) |
+| `update <repo> [--force]` | trae y avanza la rama si sólo está atrás (nunca mezcla ni reescribe). **No mueve un repo con archivos sin commitear** (sale `skipped` y 1), ni uno con trabajo en el reflog de los últimos 10 min (un commit, un cambio de rama: otra sesión), ni uno cuyo `git status` falla: es la guarda del botón (`updateClean`). `--force` lo avanza igual (`update`: git se niega sólo si lo que llega pisa uno de esos archivos) |
+| `update --all` | el botón de recargar por consola: trae los 35 y avanza los limpios, de a 4 (el mismo `updateMany` que `POST /api/update`), y trae tus PRs abiertos. Una línea por repo (`updated` · `current` · `skipped` · `error`, con el porqué) y el total. Sale 1 sólo si alguno dio `error`: saltar uno con cambios es lo esperado |
 | `base <repo> <base>` | pasa el repo a esa base y la avanza; se niega sin tocar nada si algo se perdería |
 | `close <repo> <rama> [--apply]` | cierra tu PR abierto de esa rama y deja la rama; sin `--apply` sólo dice cuál. Es el círculo tachado |
 | `delete <repo> <rama> [--apply]` | una rama tuya, esté o no en main: dice qué borraría (la local, la de GitHub, su PR) y si tiene algo que main no; `--apply` la borra con respaldo. Es la caneca de la barra derecha |
@@ -197,9 +200,11 @@ binario que el servidor; `bin/repos` lo compila a `~/.cache/my-tools/repos`). An
 
 `<repo>` es el nombre de la carpeta o su ruta. `--json` en todos (también el error: `{"error","fix"}`). Sale 0 bien ·
 1 falló o no se movió (`update`, `base`: el porqué, en `repos guide <repo>`) · 2 uso · 3 no existe. Lo que imprime va
-en inglés; los datos, como están. Los PRs, de la misma caché que el servidor: si los abiertos tienen más de 5 min los
-trae (~1 s). `list` tarda ~4 s (escanea los 35 repos). La prueba: `server/cli_test.go`, con repos de mentira
-(`REPOS_ROOT`) y sin GitHub.
+en inglés; los datos (el porqué de `update`), como están. Los PRs, de la misma caché que el servidor: si los abiertos
+tienen más de 5 min los trae (~1 s). `list` (y `prune` sin repo) escanea los 35 repos: ~1,6 s. Los que piden uno
+(`show`, `changes`, `diff`, `guide`, `update`, `base`, `close`, `delete`, `fetch <repo>`) resuelven la carpeta primero
+y escanean sólo esa: `show legacy-backend` pasó de 1,57 s (8 s de CPU) a 0,6 s el 2026-12-12. Las pruebas:
+`server/cli_test.go` y `server/update_test.go`, con repos de mentira (`REPOS_ROOT`) y sin GitHub.
 
 ### Limpiar lo que ya está en main: `prune` (`server/prune.go`)
 
@@ -222,8 +227,11 @@ develop son ambientes en paralelo: lo que cuenta es **main**.
   locales y 516 en GitHub, sobre todo en playground (273); ningún PR abierto entero en main; 31 quedaron por estar en
   uso. La prueba: `server/prune_test.go` (squash, merge, rama de qa, pendiente, local adelantada, de otro, en uso).
 
-⚠ `update` y `base` mueven los archivos del working tree: si otra sesión de Claude trabaja en ese repo, lo ve cambiar
-(mirá antes `git -C <repo> reflog -1 --date=iso`).
+⚠ `update` y `base` mueven los archivos del working tree: si otra sesión de Claude trabaja en ese repo, lo ve cambiar.
+La guarda de `update` (y del botón) mira lo sin commitear **y el reflog de HEAD** (2026-12-12): un commit, un cambio de
+rama, un rebase o un reset de los últimos 10 min (`recentWindow` en `server/git.go`) lo da por en uso y no lo mueve
+(sale `skipped`, «puede ser otra sesión»); el avance del propio botón (un merge) no cuenta, así que apretarlo dos veces
+no frena la segunda. `base` no tiene esa guarda: antes de usarlo, `git -C <repo> reflog -1 --date=iso`.
 
 ## Poner al día (POST /api/update)
 
@@ -242,6 +250,8 @@ traer (`git diff --name-only HEAD @{u}`). Si no se cruzan, es `behind` y el avan
 
 ⚠ Avanzar la rama mueve los archivos del working tree: si otra sesión de Claude está trabajando en ese repo, lo ve
 cambiar. Por eso el botón de recargar, que pone al día todos, no mueve un repo con archivos sin commitear: sólo lo trae.
+Lo mismo `bin/repos update` desde el 2026-12-12 (`--all` y uno solo); la tabla de arriba es la de `--force` y la de
+`POST /api/update` con `path` (la interfaz ya no lo pide: su único botón manda todos).
 
 ## Lo que hay que saber antes de tocarla
 

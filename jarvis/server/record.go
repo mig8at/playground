@@ -8,7 +8,12 @@ package main
  * hasta que llega el siguiente). Sirve para un screencast que pide alguien (la revisión de Shopify, 2026-11-23) sin
  * grabar la pantalla de la Mac: sólo sale la página, sin otras ventanas ni notificaciones.
  *
- * Si la sesión se cierra grabando, el video se arma igual al cerrarse. */
+ * Si la sesión se cierra grabando, el video se arma igual al cerrarse.
+ *
+ * Los cuadros pesan mil veces el video (2026-12-12: 4,4 GB de JPEG para un mp4 de 10,5 MB), así que cuando ffmpeg
+ * termina bien y el mp4 no está vacío se borran los de ESA grabación (frames/ y frames.txt). `record start
+ * --keep-frames` (o JARVIS_KEEP_FRAMES=1 en el servidor) los deja; si ffmpeg falla, quedan para volver a armarlo.
+ * Las grabaciones de antes de esto se limpian a mano: `bin/jarvis recordings prune-frames [--apply]`. */
 
 import (
 	"bytes"
@@ -36,6 +41,8 @@ type recording struct {
 	w, h    int // el tamaño del primer cuadro: el video sale a ese tamaño
 	err     error
 	dropped int // cuadros que no entraron en la fila (el disco no daba abasto)
+	// keepFrames: no borrar los cuadros cuando el mp4 sale bien (record start --keep-frames).
+	keepFrames bool
 
 	// Los cuadros llegan desde el hilo del driver (live.broadcast): se encolan y un solo trabajador los escribe, en
 	// orden y sin frenar al driver.
@@ -90,6 +97,8 @@ type RecordingInfo struct {
 	Video    string  `json:"video,omitempty"`
 	Started  string  `json:"started"`
 	Warnings string  `json:"warnings,omitempty"`
+	// FramesKept: los cuadros JPEG siguen en .data/recordings/<id>/frames (se pidió conservarlos, o el video falló).
+	FramesKept bool `json:"framesKept,omitempty"`
 }
 
 // addFrame guarda un cuadro del screencast (el mensaje que va al editor: {"data": base64, "meta": …}).
@@ -137,7 +146,7 @@ func (rec *recording) info(active bool, video string) RecordingInfo {
 }
 
 // LiveRecordStart empieza a grabar la pestaña de la sesión.
-func (r *Runner) LiveRecordStart() (RecordingInfo, error) {
+func (r *Runner) LiveRecordStart(keepFrames bool) (RecordingInfo, error) {
 	l := r.liveSession()
 	if l == nil {
 		return RecordingInfo{}, errors.New("no hay sesión en vivo")
@@ -157,6 +166,7 @@ func (r *Runner) LiveRecordStart() (RecordingInfo, error) {
 		return RecordingInfo{}, err
 	}
 	rec := newRecording(id, dir, now)
+	rec.keepFrames = keepFrames
 	// El último cuadro que se vio es el primero del video: si la página está quieta, el screencast no manda nada
 	// hasta que algo cambie, y el video arrancaría tarde.
 	if l.lastFrame != nil {
@@ -201,7 +211,32 @@ func (l *live) stopRecording() (RecordingInfo, error) {
 	}
 	rec.close()
 	video, err := rec.encode()
-	return rec.info(false, video), err
+	info := rec.info(false, video)
+	info.FramesKept = rec.keepFrames || err != nil
+	if err == nil && !rec.keepFrames {
+		if derr := rec.dropFrames(video); derr != nil {
+			info.FramesKept = true
+			info.Warnings = strings.TrimPrefix(info.Warnings+" · no se borraron los cuadros: "+derr.Error(), " · ")
+		}
+	}
+	return info, err
+}
+
+// dropFrames borra los cuadros JPEG de la grabación (frames/ y la lista de ffmpeg) cuando el video quedó bien: un mp4
+// que existe y no está vacío. Si no, no toca nada: los cuadros son lo único con que volver a armarlo.
+func (rec *recording) dropFrames(video string) error {
+	fi, err := os.Stat(video)
+	if err != nil {
+		return err
+	}
+	if fi.Size() == 0 {
+		return errors.New("el mp4 quedó vacío")
+	}
+	if err := os.RemoveAll(filepath.Join(rec.dir, "frames")); err != nil {
+		return err
+	}
+	_ = os.Remove(filepath.Join(rec.dir, "frames.txt"))
+	return nil
 }
 
 // encode une los cuadros en recording.mp4 con el demuxer concat de ffmpeg: cada cuadro dura hasta el siguiente, y

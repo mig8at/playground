@@ -6,7 +6,12 @@ root=$(cd "$(dirname "$0")/.." && pwd -P) || exit 1
 case "$1" in
   # La ayuda no abre Chrome ni le pregunta nada al modelo: es el encabezado de este archivo.
   help|-h|--help) awk 'NR>1 && /^#/ {sub(/^# ?/, ""); print; next} NR>1 {exit}' "$0"; exit 0 ;;
+  # Sin argumentos: la ayuda, salvo que venga texto por un caño o un archivo (`cat doc.md | bin/groq`), que es una
+  # pregunta (un agente corre con stdin vacío, /dev/null, y le sale la ayuda).
+  "") if [ -p /dev/stdin ] || [ -f /dev/stdin ]; then recipe=ask; else awk 'NR>1 && /^#/ {sub(/^# ?/, ""); print; next} NR>1 {exit}' "$0"; exit 0; fi ;;
   ask) recipe=$1; shift ;;
-  *) recipe=ask ;;
+  -*) recipe=ask ;;
+  # Una palabra suelta que no es una receta: antes caía en ask como argumento perdido.
+  *) echo "groq: no conozco «$1» (ask) · bin/groq help" >&2; exit 2 ;;
 esac
 exec node "$root/jarvis/recipes/groq/$recipe.ts" "$@"

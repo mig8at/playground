@@ -6,6 +6,7 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"unicode/utf8"
 )
 
 // Un agente decide por el estado: lo que está trabajando otro proceso no es «sin resumen», y un busy.json de un
@@ -91,5 +92,37 @@ func TestFold(t *testing.T) {
 func TestExitCode(t *testing.T) {
 	if exitCode(errors.New("x")) != exitFailed || exitCode(withCode(exitTimeout, "y")) != exitTimeout {
 		t.Error("los códigos de salida")
+	}
+}
+
+// --max-chars es el tope del texto entero, no sólo de lo dicho: un agente lo usa para no pasarse de un largo.
+func TestMeetingContextMaxChars(t *testing.T) {
+	r := recordingJSON{ID: "x", Title: "Weekly", Seconds: 600, State: "done", Summary: "## Resumen\n- algo"}
+	for i := 0; i < 200; i++ {
+		r.SegmentList = append(r.SegmentList, agentSegment{Start: float64(i * 10), End: float64(i*10 + 4), Who: []string{"Laura", "yo"}[i%2], Text: "Una frase con tildes: acá, allá, sesión."})
+	}
+	whole := utf8.RuneCountInString(meetingContext(r, 0, true))
+	for _, max := range []int{3000, 2000, 400, 50, 10} {
+		c := meetingContext(r, max, true)
+		if n := utf8.RuneCountInString(c); n > max {
+			t.Errorf("--max-chars %d dio %d caracteres", max, n)
+		}
+		if max >= 2000 && (!strings.Contains(c, "se omite el medio") || !strings.Contains(c, "## Lo dicho")) {
+			t.Errorf("--max-chars %d tiene que recortar lo dicho por el medio y dejar el encabezado:\n%s", max, c)
+		}
+	}
+	if c := meetingContext(r, whole, true); strings.Contains(c, "se omite") || strings.Contains(c, "se corta") {
+		t.Error("con un tope que alcanza no se recorta nada")
+	}
+}
+
+// search sin resultados dice cuántas grabaciones miró y de cuándo.
+func TestRecordingsSpan(t *testing.T) {
+	all := []string{"/r/2026-11-25_10-00-00", "/r/2026-11-24_09-00-00", "/r/2026-11-23_20-25-00"}
+	if got := recordingsSpan(all); got != "3 grabaciones, del 2026-11-23 al 2026-11-25" {
+		t.Errorf("recordingsSpan = %q", got)
+	}
+	if got := recordingsSpan(all[:1]); got != "1 grabación, del 2026-11-25" {
+		t.Errorf("recordingsSpan(1) = %q", got)
 	}
 }

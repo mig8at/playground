@@ -8,9 +8,10 @@ de vez en cuando y **no tiene que seguir al código al pie de la letra**. Lo que
 - **Abrir:** la app Flow de Cockpit, o `make flow` (:5252, Vite). Sin servidor propio.
 - **Por consola, lo carga y lo cambia Claude: `bin/flow`** (`flow/cli/flow.mjs`). Le habla a la app ABIERTA (la de
   Cockpit) por su servidor (`server/bridge.mjs`: la CLI manda comandos, la app los aplica con su propia lógica y contesta);
-  si no hay ninguna, la abre. Lee las bases por `bin/pg`, sólo lectura, qa por defecto:
+  si no hay ninguna, los comandos que cambian el escenario la abren en Cockpit y lo avisan por stderr (`status` y
+  `branches` no la abren). Lee las bases por `bin/pg`, sólo lectura, qa por defecto:
   - `bin/flow status` — qué entidades tiene, cuál está elegida y cómo sale cada una en el listado (y por qué no).
-  - `bin/flow branches --target qa --lender 149` — sucursales activas con esa entidad.
+  - `bin/flow branches --target qa --lender 149 [--json]` — sucursales activas con esa entidad.
   - `bin/flow import --target qa --branch <id|hash> --lender 149[,24] [--select <nombre>] [--replace]` — la entidad REAL:
     línea, categorías activas con su regla de titular inicial, tramos, reglas de la sucursal, producto y la ficha delegada
     (`delegated_origination_profiles`).
@@ -28,7 +29,10 @@ de vez en cuando y **no tiene que seguir al código al pie de la letra**. Lo que
 - Las rutas por hash (`#/lender?…`) se quitaron el 2026-11-25: Cockpit guarda la última ruta y la volvía a aplicar al
   reiniciar, y creaba entidades de ejemplo solas. Todo eso lo hace `bin/flow`.
 - **Por consola, para un modelo:** `python3 flow/tools/flow_context.py map --text` · `route "<pregunta>" --text` ·
-  `brief <tema> --text`. Mapa → una ficha → la fuente que cita. No le pases cédulas, solicitudes ni datos de un caso.
+  `brief <tema> --text`. Mapa → una ficha → la fuente que cita: un tema de `knowledge/` (`knowledge:tema#ancla`). Sus
+  etapas son las filas de la tabla, que salen de `src/steps.json` (lo importa `TableView.vue`), más la Cartera; un paso
+  nuevo va ahí y en `STEP_TOPICS` de `tools/flow_context.py`. `python3 flow/tools/test_flow_context.py` falla si una
+  fuente citada no existe o es de `docs/`. No le pases cédulas, solicitudes ni datos de un caso.
 - **Un caso o un estado real** no se contesta acá: el harness (correr), `bin/pg` (la base, Loki) y, en prod, el
   tracer del repo compartido.
 

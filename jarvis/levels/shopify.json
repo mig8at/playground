@@ -1,0 +1,143 @@
+{
+  "tasks": [
+    {
+      "id": "purchase",
+      "name": "Comprar en la tienda de pruebas pagando con Creditop",
+      "where": "creditop-dev-store › carrito › checkout › Creditop como medio de pago",
+      "flow": "comprar-la-bmx-en-creditop-dev-store-pagando-con-creditop-pr",
+      "flows": [
+        "comprar-solo-con-la-app-publica-la-qa-ya-esta-desinstalada",
+        "prueba-de-danny-ticket-72090155-sin-vista-previa-ver-que-met"
+      ],
+      "ceiling": {
+        "level": "2",
+        "why": "El pago con una app de pagos lo inicia el checkout de Shopify: Shopify le manda a la app la sesión de pago y la app la resuelve (paymentSessionResolve). La Admin API no puede pagar un pedido con la app (shopify.dev, «About payment processing», visto el 2026-12-13)."
+      }
+    },
+    {
+      "id": "credit-outcome",
+      "name": "Llevar una compra de Shopify al desenlace de crédito",
+      "where": "la solicitud de la compra en la originación (wizard de qa) y el pedido en Pedidos",
+      "recipes": [
+        "credit-outcome"
+      ],
+      "ceiling": {
+        "level": "2",
+        "why": "Arranca en el checkout de Shopify, que es el único que inicia el pago con la app de Creditop (ver «Comprar»); lo de después ya va por API."
+      }
+    },
+    {
+      "id": "refund",
+      "name": "Pedir el reembolso de un pedido pagado con Creditop",
+      "where": "Admin › Pedidos › el pedido › Reembolsar",
+      "flow": "pedir-el-reembolso-total-del-pedido-1036-pagado-con-creditop"
+    },
+    {
+      "id": "orders",
+      "name": "Ver los pedidos de la tienda y con qué se pagó cada uno",
+      "where": "Admin › Pedidos",
+      "recipes": [
+        "store"
+      ]
+    },
+    {
+      "id": "open-app",
+      "name": "Abrir la app de pagos desde el admin",
+      "where": "Admin › Configuración › Apps › Creditop",
+      "flow": "abrir-la-app-creditop-ecommerce-payments-desde-el-admin-y-co",
+      "flows": [
+        "abrir-la-app-creditop-en-el-admin-para-que-la-app-de-dev-ren"
+      ]
+    },
+    {
+      "id": "configure-app",
+      "name": "Autorizar la app en la tienda y cargarle la sucursal",
+      "where": "Admin › Apps › Creditop › la sucursal y su token",
+      "flow": "abrir-la-app-creditop-en-creditop-dev-store-autorizarla-y-ca"
+    },
+    {
+      "id": "installs",
+      "name": "Ver en qué tiendas está instalada la app",
+      "where": "Dev Dashboard › la app › Instalaciones",
+      "flow": "ver-en-que-tiendas-esta-instalada-la-app-creditop-ecommerce",
+      "recipes": [
+        "app-installs"
+      ]
+    },
+    {
+      "id": "uninstall",
+      "name": "Desinstalar la app de una tienda y borrar apps de prueba",
+      "where": "Admin › Configuración › Apps › Desinstalar · Dev Dashboard › la app › Borrar",
+      "flow": "desinstalar-la-app-creditop-ecommerce-de-creditop-dev-store",
+      "ceiling": {
+        "level": "2",
+        "why": "Por API una app sólo se desinstala a sí misma (appUninstall, con su propia llave en su servidor), y borrar apps del Dev Dashboard no tiene API documentada (shopify.dev, visto el 2026-12-13)."
+      }
+    },
+    {
+      "id": "create-app",
+      "name": "Crear una app en el Dev Dashboard",
+      "where": "Dev Dashboard › Apps › Crear app",
+      "flow": "crear-la-app-jarvis-admin-api-pruebas-en-el-dev-dashboard-de"
+    },
+    {
+      "id": "distribution",
+      "name": "Elegir la distribución de una app",
+      "where": "Partners › la app › Distribución",
+      "flow": "elegir-la-distribucion-de-la-app-jarvis-admin-api-pruebas-pe",
+      "ceiling": {
+        "level": "2",
+        "why": "La distribución se elige en el Partner Dashboard y no se deshace; la documentación no tiene API para elegirla (shopify.dev, «Dev Dashboard», visto el 2026-12-13)."
+      }
+    },
+    {
+      "id": "app-status",
+      "name": "Ver en qué estado están las apps de pagos",
+      "where": "Partners › la app › Distribución (estado de la app de pagos)",
+      "recipes": [
+        "payments-app-status",
+        "payments-app-setup"
+      ],
+      "ceiling": {
+        "level": "2",
+        "why": "El Partner Dashboard no tiene API pública para la distribución ni el estado de una app de pagos: se lee por pantalla (recipes/shopify/partners.ts)."
+      }
+    },
+    {
+      "id": "credentials",
+      "name": "Llegar a las credenciales de una app",
+      "where": "Dev Dashboard › la app › Configuración › Credenciales",
+      "flow": "dejar-a-miguel-en-las-credenciales-de-la-app-creditop-ecomme",
+      "ceiling": {
+        "level": "1",
+        "why": "El secreto lo copia la persona: Jarvis sólo la deja en la pantalla y nunca lo lee ni lo guarda."
+      }
+    },
+    {
+      "id": "staff",
+      "name": "Usuarios de la tienda y sus permisos",
+      "where": "Admin › Configuración › Usuarios",
+      "flow": "dejar-a-miguel-creditop-com-con-el-rol-mas-alto-disponible",
+      "flows": [
+        "dejar-lista-la-invitacion-de-duncan-estrada-creditop-com-com",
+        "ver-el-usuario-de-duncan-y-su-acceso-sin-cambiar-nada"
+      ],
+      "recipes": [
+        "staff-member"
+      ],
+      "ceiling": {
+        "level": "2",
+        "why": "La Admin API sólo LEE usuarios (staffMember, con read_users, que pide una tienda Plus o Advanced y la aprobación de Shopify Support); no tiene cómo invitar ni cambiar un rol. creditop-dev-store es Basic App Development (shopify.dev, StaffMember, visto el 2026-12-13)."
+      }
+    },
+    {
+      "id": "support",
+      "name": "Escribirle a Shopify Support por la app de pagos",
+      "where": "Ayuda de Shopify para partners › Chat (antes, el correo de Payments Partnerships)",
+      "flow": "reenviar-a-shopify-payments-partnerships-el-hilo-de-manuela",
+      "recipes": [
+        "partner-support-chat"
+      ]
+    }
+  ]
+}

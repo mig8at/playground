@@ -290,16 +290,6 @@
       "port": 5202
     },
     {
-      "name": "jarvis-prueba",
-      "runtimeExecutable": "sh",
-      "runtimeArgs": [
-        "-c",
-        "(cd .. && JARVIS_CLAUDE=/tmp/claude-1000/-home-miguel-Workspace-Miguel-playground/ac30d045-87e1-464f-875f-0a24c8a1a0bc/scratchpad/claude-admin.py JARVIS_DATA=/tmp/claude-1000/-home-miguel-Workspace-Miguel-playground/ac30d045-87e1-464f-875f-0a24c8a1a0bc/scratchpad/nav-ui JARVIS_FLUJOS=/tmp/claude-1000/-home-miguel-Workspace-Miguel-playground/ac30d045-87e1-464f-875f-0a24c8a1a0bc/scratchpad/flujos JARVIS_APPS_PORT_OFFSET=10 go run ./jarvis/server -serve 127.0.0.1:5213) & JARVIS_WEB=5212 JARVIS_API=http://127.0.0.1:5213 npx vite"
-      ],
-      "cwd": "jarvis",
-      "port": 5212
-    },
-    {
       "name": "ecommerce",
       "runtimeExecutable": "npm",
       "runtimeArgs": [
@@ -337,10 +327,10 @@
       "runtimeExecutable": "python3",
       "runtimeArgs": [
         "serve.py",
-        "5220"
+        "5218"
       ],
       "cwd": "office",
-      "port": 5220
+      "port": 5218
     },
     {
       "name": "shopify-test-mode",

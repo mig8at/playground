@@ -5,7 +5,8 @@
 //	bin/cockpit open <app> [ruta]        trae una app al frente, en una ruta (#/… o /…)
 //	bin/cockpit restart <app> [--wait]   reinicia una app (su servidor Go no se recarga solo) y Cockpit la recarga;
 //	                                     con --wait vuelve recién cuando la app contesta de nuevo
-//	bin/cockpit logs <app> [--lines 40] [--errors]   lo último que escribió una app (su servidor y su Vite)
+//	bin/cockpit logs <app> [--lines 40] [--errors] [--cockpit]   lo último que escribió una app: su servidor de fondo
+//	                                     si tiene uno; --cockpit, lo que levantó Cockpit (su Vite)
 //	bin/cockpit say <texto…>             cuenta en el panel qué vas a hacer o qué encontraste
 //	bin/cockpit apps                     los ids de las apps
 //
@@ -41,14 +42,17 @@ bin/cockpit — manejar Cockpit por consola (y que se vea en su panel «Claude»
   bin/cockpit status [--json]       qué apps hay, cuáles están arriba y cuál está al frente
   bin/cockpit open <app> [ruta]     trae una app al frente, en una ruta: #/tareas/core-543 · /local/motai/asesor
   bin/cockpit doctor [--json] [--all]   ¿qué puedo usar ahora? Red, AWS, sesiones (playground, gh, asesores), el modelo
-                                    de fondo, Cockpit y sus apps, y los servicios de fondo, en ~3 s. --all suma bases,
+                                    de fondo, Cockpit y sus apps, y los servicios de fondo, en 1–3 s. --all suma bases,
                                     logs, eventos y servicios (lo de make keyring). Sale 1 si algo falla
   bin/cockpit ensure <app>          que esté arriba, sin traerla al frente (vuelve cuando contesta; sale 1 si no levantó)
   bin/cockpit restart <app> [--wait]  la reinicia para que tome un cambio en su servidor; Cockpit la recarga sola.
                                     --wait: vuelve cuando contesta de nuevo (hasta 90 s; sale 1 si no levantó)
-  bin/cockpit logs <app> [--lines 40] [--errors]   lo último que escribió una app; --errors, sólo lo que huele a falla
+  bin/cockpit logs <app> [--lines 40] [--errors] [--cockpit]   lo último que escribió una app: en una de fondo (chat,
+                                    sentinel, correo, jarvis, wally, knowledge, tempo, daily, pulse), su servidor;
+                                    --cockpit, lo que levantó Cockpit. --errors, sólo lo que huele a falla
   bin/cockpit session [status|check|login]   la sesión del playground: cuándo vence, avisar si vence en menos de una
                                     hora (check; Cockpit lo corre cada 10 min) y entrar (login: el aviso lleva ahí)
+  bin/cockpit session fake expired|soon|off   que la CARCASA vea la sesión así, para probar su aviso (no la dejes puesta)
   bin/cockpit say <texto…>          cuenta en el panel qué vas a hacer o qué encontraste
   bin/cockpit apps                  los ids de las apps
 
@@ -120,6 +124,11 @@ Cada herramienta que usa Claude llega sola al panel (hook «cockpit»); say es p
 			_ = json.NewEncoder(os.Stdout).Encode(st)
 			return 0
 		}
+		// El ancho de las columnas sale de la lista: con uno fijo, wa-templates y marketplace corrían la fila.
+		idW, nameW := 0, 0
+		for _, a := range st.Apps {
+			idW, nameW = max(idW, len([]rune(a.ID))), max(nameW, len([]rune(a.Name)))
+		}
 		for _, a := range st.Apps {
 			if args[0] == "apps" {
 				fmt.Println(a.ID)
@@ -132,7 +141,7 @@ Cada herramienta que usa Claude llega sola al panel (hook «cockpit»); say es p
 			if a.Ready {
 				state = "arriba"
 			}
-			fmt.Printf("%s %-10s %-10s %s\n", mark, a.ID, a.Name, state)
+			fmt.Printf("%s %-*s %-*s %s\n", mark, idW, a.ID, nameW, a.Name, state)
 		}
 		return 0
 	case "open":
@@ -235,26 +244,40 @@ Cada herramienta que usa Claude llega sola al panel (hook «cockpit»); say es p
 	return 2
 }
 
-// logFiles: dónde escribe cada app. Las que levanta Cockpit, en cockpit-<id>.log; las de fondo tienen el suyo.
-var logFiles = map[string][]string{
-	"chat":     {"creditop-my-tools-chat.log", "cockpit-chat.log"},
-	"sentinel": {"cockpit-sentinel.log", "sentinel.log"},
-	"correo":   {"cockpit-correo.log", "correo.log"},
+// backgroundLogs: el registro del servidor de fondo (su LaunchAgent) de cada app que tiene uno, en ~/Library/Logs. Es
+// el `Log` del launchagent.Agent de cada una (chat/server/agent.go, sentinel/server/agent.go, correo/server/main.go,
+// jarvis/server/main.go, wally/server/main.go, knowledge-flow/server/main.go, tempo/server/main.go,
+// tablero/server/cmd/daily/main.go; el pulso, Makefile `pulse-install`). Lo que levanta Cockpit va a
+// cockpit-<id>.log: para una app de fondo es la copia de la interfaz (Vite) y no el servidor que corre, y antes se
+// leía ésa cuando era la más nueva (la de knowledge se llena de «address already in use»).
+var backgroundLogs = map[string]string{
+	"chat":      "creditop-my-tools-chat.log",
+	"sentinel":  "sentinel.log",
+	"correo":    "correo.log",
+	"jarvis":    "my-tools-jarvis.log",
+	"wally":     "my-tools-wally.log",
+	"knowledge": "my-tools-knowledge.log",
+	"tempo":     "tempo.log",
+	"daily":     "my-tools-daily.log",
+	"pulse":     "tablero-pulso.log",
 }
 
 var errorLine = regexp.MustCompile(`(?i)error|panic|fatal|failed|no pude|no contest|refused|timeout|exception|✗`)
 
-// logs muestra lo último del registro de una app: `bin/cockpit logs <app> [--lines N] [--errors]`.
+// logs muestra lo último del registro de una app: `bin/cockpit logs <app> [--lines N] [--errors] [--cockpit]`. En una
+// app con servidor de fondo lee el de su LaunchAgent; --cockpit, la copia que levantó Cockpit (cockpit-<id>.log).
 func logs(args []string) int {
 	if len(args) == 0 || strings.HasPrefix(args[0], "-") {
-		fmt.Fprintln(os.Stderr, "uso: bin/cockpit logs <app> [--lines 40] [--errors]")
+		fmt.Fprintln(os.Stderr, "uso: bin/cockpit logs <app> [--lines 40] [--errors] [--cockpit]")
 		return 2
 	}
-	app, lines, onlyErrors := args[0], 40, false
+	app, lines, onlyErrors, fromCockpit := args[0], 40, false, false
 	for i := 1; i < len(args); i++ {
 		switch args[i] {
 		case "--errors":
 			onlyErrors = true
+		case "--cockpit":
+			fromCockpit = true
 		case "--lines":
 			if i+1 < len(args) {
 				if n, err := strconv.Atoi(args[i+1]); err == nil && n > 0 {
@@ -265,21 +288,23 @@ func logs(args []string) int {
 		}
 	}
 	dir := filepath.Join(os.Getenv("HOME"), "Library", "Logs")
-	names := logFiles[app]
-	if names == nil {
-		names = []string{"cockpit-" + app + ".log"}
-	}
-	// De los que existan, el que se escribió último.
-	path, newest := "", time.Time{}
-	for _, n := range names {
-		if st, err := os.Stat(filepath.Join(dir, n)); err == nil && st.ModTime().After(newest) {
-			path, newest = filepath.Join(dir, n), st.ModTime()
+	cockpitLog := filepath.Join(dir, "cockpit-"+app+".log")
+	// El del servidor de fondo si la app tiene uno y ya escribió; si no (o con --cockpit), el de Cockpit.
+	path, other := cockpitLog, ""
+	if name, ok := backgroundLogs[app]; ok && !fromCockpit {
+		if _, err := os.Stat(filepath.Join(dir, name)); err == nil {
+			path = filepath.Join(dir, name)
+			if _, err := os.Stat(cockpitLog); err == nil {
+				other = " · la copia de Cockpit: --cockpit"
+			}
 		}
 	}
-	if path == "" {
+	st, err := os.Stat(path)
+	if err != nil {
 		fmt.Fprintf(os.Stderr, "cockpit: no hay registro de %q en %s (¿se abrió alguna vez? bin/cockpit apps da los ids)\n", app, dir)
 		return 1
 	}
+	newest := st.ModTime()
 	raw, err := os.ReadFile(path)
 	if err != nil {
 		fmt.Fprintln(os.Stderr, "cockpit:", err)
@@ -298,7 +323,8 @@ func logs(args []string) int {
 	if len(keep) > lines {
 		keep = keep[len(keep)-lines:]
 	}
-	fmt.Printf("%s · escrito por última vez %s%s\n", path, newest.Format("15:04:05"), map[bool]string{true: " · sólo lo que huele a falla", false: ""}[onlyErrors])
+	fmt.Printf("%s · escrito por última vez el %s%s%s\n", path, newest.Format("02/01/2006 15:04:05"),
+		map[bool]string{true: " · sólo lo que huele a falla", false: ""}[onlyErrors], other)
 	if len(keep) == 0 {
 		fmt.Println("  (nada)")
 		return 0
@@ -314,6 +340,9 @@ type backgroundApp struct {
 }
 
 var background = map[string]backgroundApp{
+	// El chat con su LaunchAgent lo cuida launchd, no Cockpit (que sólo lo levanta de respaldo): pedírselo a Cockpit
+	// contestaba «lo cuida Cockpit solo».
+	"chat":      {"com.creditop.my-tools.chat", "chat-install", "127.0.0.1:5185"},
 	"wally":     {"com.creditop.my-tools.wally", "wally-install", "127.0.0.1:5229"},
 	"jarvis":    {"com.creditop.my-tools.jarvis", "jarvis-install", "127.0.0.1:5203"},
 	"sentinel":  {"com.creditop.sentinel", "sentinel-install", "127.0.0.1:5211"},
@@ -379,7 +408,8 @@ func doctor(args []string) int {
 	if all {
 		groups = check.Groups
 	}
-	rows := check.Run(check.Select(groups), 12*time.Second)
+	probes, _ := check.Select(groups) // check.Quick y check.Groups existen siempre
+	rows := check.Run(probes, 12*time.Second)
 	failed := 0
 	for _, r := range rows {
 		if r.State == check.Fail {

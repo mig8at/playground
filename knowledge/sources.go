@@ -48,7 +48,7 @@ func (l Library) Check(client *repos.Client) ([]SourceState, error) {
 				} else if blob != s.Blob {
 					state.State, state.Detail = "changed", "cambió desde la revisión: releer la regla antes de actualizar la fuente"
 				} else {
-					state.State, state.Detail = "unchanged", "archivo sin cambios en "+ref+" ("+reason+")"
+					state.State, state.Detail = "unchanged", "archivo sin cambios en "+ref+refNote(ref, reason)
 				}
 			}
 			if state.State != "unchanged" {
@@ -61,6 +61,18 @@ func (l Library) Check(client *repos.Client) ([]SourceState, error) {
 		return states, fmt.Errorf("%d fuente(s) requieren revisión", bad)
 	}
 	return states, nil
+}
+
+/* refNote aclara por qué se leyó esa ref. «el local va N detrás» hablaba de la rama main LOCAL del clon, que no se usa:
+ * se compara contra origin/main, y se leía como si la comparación estuviera atrasada (2026-12-12). */
+func refNote(ref, reason string) string {
+	if n, ok := strings.CutPrefix(reason, "el local va "); ok && strings.HasPrefix(ref, "origin/") {
+		return " (la rama local va " + n + ": no se usa)"
+	}
+	if reason == "" {
+		return ""
+	}
+	return " (" + reason + ")"
 }
 
 // treeCache: el árbol entero de cada repo y commit, leído una vez con `git ls-tree -r`. Antes eran cuatro procesos de git

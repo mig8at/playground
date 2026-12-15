@@ -31,6 +31,10 @@ func main() {
 	cache := flag.String("cache", "../.cache", "dónde se guardan las imágenes exportadas")
 	links := flag.String("links", "", "en vez de servir: recorre esta carpeta y dice cómo están las pantallas que enlazan sus archivos")
 	flag.Parse()
+	if a := flag.Arg(0); a == "help" || a == "-h" || a == "--help" {
+		fmt.Print(cliHelp) // la ayuda no pide el token de Figma ni levanta nada
+		return
+	}
 	tok, err := figma.LoadToken()
 	if err != nil {
 		log.Fatal(err)

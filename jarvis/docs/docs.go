@@ -291,10 +291,15 @@ func parseRecipe(src string) Recipe {
 		r.Operations = append(r.Operations, m[2])
 	}
 	switch {
+	// La cabecera manda cuando lo dice: una receta «CON TU SESIÓN» repite los pedidos desde tu Chrome (openChrome) y
+	// no maneja la pantalla, aunque use el navegador.
+	case strings.Contains(firstLine(src), "CON TU SESIÓN"):
+		r.Mode = "session"
 	case strings.Contains(src, "graphqlInPage("):
 		r.Mode = "session"
-	case strings.Contains(src, "openChrome(") || strings.Contains(src, "connectOverCDP(") || strings.Contains(src, "'bin/jarvis'"):
-		// bin/jarvis: la receta maneja la pestaña en vivo de Jarvis, o sea la pantalla.
+	case strings.Contains(src, "openChrome(") || strings.Contains(src, "openAIStudio(") || strings.Contains(src, "connectOverCDP(") || strings.Contains(src, "'bin/jarvis'"):
+		// bin/jarvis: la receta maneja la pestaña en vivo de Jarvis, o sea la pantalla. openAIStudio es la página de AI
+		// Studio en tu Chrome (recipes/aistudio/page.ts): speak, transcribe e image decían «API con la llave» sin serlo.
 		r.Mode = "screen"
 	default:
 		r.Mode = "api"
@@ -511,4 +516,12 @@ func regroup(sections []Section, groups map[string]string) []Section {
 		out[i].Screens = append(out[i].Screens, s.Screens...)
 	}
 	return out
+}
+
+// firstLine: la primera línea de un archivo.
+func firstLine(s string) string {
+	if i := strings.IndexByte(s, '\n'); i >= 0 {
+		return s[:i]
+	}
+	return s
 }

@@ -33,12 +33,14 @@ type Proposal struct {
 	PulseSlots int           `json:"pulseSlots"` // tramos de 5′ con cambios en el pulso dentro del lapso
 	Commits    []repoCommits `json:"commits"`
 	JarvisRuns []jarvisRun   `json:"jarvisRuns,omitempty"` // lo que se corrió con Jarvis en el lapso (jarvis.go)
-	Mail       []mailEvent   `json:"mail,omitempty"`       // los correos de `correo:` que llegaron o respondiste en el lapso (correo.go)
-	BlockTitle string        `json:"blockTitle"`
-	BlockBody  string        `json:"blockBody"`
-	BlockCmd   string        `json:"blockCmd"`
-	WorklogCmd string        `json:"worklogCmd"`
-	Notes      []string      `json:"notes,omitempty"`
+	// JarvisScoped: JarvisRuns ya son sólo las de la tarea (`jarvis:` del task.md), no todas las del lapso.
+	JarvisScoped bool        `json:"jarvisScoped,omitempty"`
+	Mail         []mailEvent `json:"mail,omitempty"` // los correos de `correo:` que llegaron o respondiste en el lapso (correo.go)
+	BlockTitle   string      `json:"blockTitle"`
+	BlockBody    string      `json:"blockBody"`
+	BlockCmd     string      `json:"blockCmd"`
+	WorklogCmd   string      `json:"worklogCmd"`
+	Notes        []string    `json:"notes,omitempty"`
 }
 
 type timedEntry struct {
@@ -201,7 +203,7 @@ func propose(data string, t task, now time.Time, myTools, reposDir string) (Prop
 	p.Since = since.Format("15:04")
 	_, p.PulseSlots = pulseSince(data, since)
 	p.Commits = taskCommits(myTools, reposDir, t, since)
-	p.JarvisRuns = jarvisRuns(myTools, since, now)
+	p.JarvisRuns, p.JarvisScoped = scopeJarvisRuns(jarvisRuns(myTools, since, now), t.Jarvis)
 	p.Mail = mailEvents(myTools, t.Mail, since, now)
 	if len(p.Commits) == 0 {
 		p.Notes = append(p.Notes, "no hay commits de la tarea en el lapso: si el trabajo fue correr o leer, el bloque nombra el comando y lo que dio")
@@ -221,7 +223,7 @@ func propose(data string, t task, now time.Time, myTools, reposDir string) (Prop
 		}
 		body.WriteString("\n")
 	}
-	body.WriteString(jarvisSection(p.JarvisRuns))
+	body.WriteString(jarvisSection(p.JarvisRuns, p.JarvisScoped))
 	body.WriteString(mailSection(t.Mail, p.Mail))
 	p.BlockBody = strings.TrimSpace(body.String())
 	p.BlockCmd = fmt.Sprintf("bin/pg task block --task %d --dry --title %s --body %s", t.ID, shellQuote(p.BlockTitle), shellQuote(p.BlockBody))

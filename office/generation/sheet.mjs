@@ -10,10 +10,7 @@ import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..', '..')
-const [, , who = 'wario', out = 'sheet.png', model = 'gemini-3-pro-image'] = process.argv
-const env = readFileSync(join(root, 'connectors', '.env'), 'utf8')
-const key = env.split('\n').find((l) => l.startsWith('GEMINI_API_KEY='))?.slice('GEMINI_API_KEY='.length).trim().replace(/^["']|["']$/g, '')
-if (!key) throw new Error('falta GEMINI_API_KEY en connectors/.env')
+const [, , who, out, model = 'gemini-3-pro-image'] = process.argv
 
 // La paleta es la de Office (index.html): la hoja tiene que caer en esos mismos colores.
 const PALETTE = 'deep teal #13323a, teal #2b6670, soft teal #4f8b8a, sage #8db3a9, cream #f1e4c7, red #c5381f, dark red #962b19, orange #e5592a, amber #f08c3d'
@@ -35,8 +32,17 @@ const CHARACTERS = {
     panels: '1 neutral, small smile; 2 blinking, both eyes as short curved lines; 3 talking, mouth a small open oval; 4 big happy smile, eyes as upward arcs; 5 looking to the left, only the eyes move; 6 waving hello with one hand raised, the rest unchanged; 7 both hands together in front of the chest, as if typing; 8 thinking, one mitten on the chin, eyes looking up; 9 surprised, eyes as bigger round dots and a small round open mouth',
   },
 }
+// Sin el personaje y la salida, la ayuda: antes generaba «wario» en sheet.png y gastaba la llave de Gemini.
+if (!who || !out || ['help', '-h', '--help'].includes(who)) {
+  console.log(`uso: node office/generation/sheet.mjs <personaje> <salida.jpg> [modelo]   (gasta la llave de Gemini de connectors/.env)
+personajes: ${Object.keys(CHARACTERS).join(', ')}`)
+  process.exit(0)
+}
 const c = CHARACTERS[who]
 if (!c) throw new Error(`no conozco a «${who}»: ${Object.keys(CHARACTERS).join(', ')}`)
+const env = readFileSync(join(root, 'connectors', '.env'), 'utf8')
+const key = env.split('\n').find((l) => l.startsWith('GEMINI_API_KEY='))?.slice('GEMINI_API_KEY='.length).trim().replace(/^["']|["']$/g, '')
+if (!key) throw new Error('falta GEMINI_API_KEY en connectors/.env')
 
 const prompt = `A character sheet: a 3x3 grid of nine square panels of equal size on a pure flat white background, separated by generous white space, no borders, no text, no letters, no numbers.
 The SAME single character in every panel: ${c.desc}.

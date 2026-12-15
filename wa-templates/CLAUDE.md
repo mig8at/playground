@@ -93,7 +93,7 @@ si es medida, oficial (Meta o Twilio, con enlace) o convención nuestra. Una reg
   | `onvacation_disbursement_voucher` | `HX79c750a666da627c0fb8125ee049bab8` | media: PDF en `https://ct-app-dev.s3.us-east-2.amazonaws.com/{{1}}` (la base que usa producción) | UTILITY, **aprobado** el 2026-12-01 (antes, borrador local revisado con Miguel) | comprobante y plan de pagos del desembolso (`disbursement_voucher_co`) |
   | `onvacation_payment_voucher` | `HXb3faec3462eacbfe6f2f2cc21d073879` | media: `{{1}}` nombre, PDF en la misma base con `{{2}}` | UTILITY, **aprobado** el 2026-12-01 | comprobante de una cuota (`payment_voucher_co`); sin «con Elite Vacances» (el contrato es de Creditop) ni el «¡Gracias por confiar en Creditop!» que llevó a MARKETING al de producción |
   | `onvacation_payment_date_change` | `HX449743fefb7914a10756b4cd8dc8e31c` | texto: `{{1}}` nombre, `{{2}}` fecha | UTILITY, **aprobado** el 2026-12-01 | cambio de fecha de pago (`payment_date_confirmation_co`, que no tiene fila en prod). Twilio dejó reusar el nombre de uno NUNCA mandado |
-  | `onvacation_self_management` | `HXbc383ad29cf7f2fc0572a0e299df37fc` | **call-to-action**: `{{1}}` monto, `{{2}}` comercio, `{{3}}` entidad; botón «Completar mi solicitud» a `https://originaciones.creditop.com/{{4}}` | pedido UTILITY el 2026-12-02, en revisión | el aviso al elegir entidad (`lenders_message_self_management_co`), que en qa le llegó a Duncan por la línea principal |
+  | `onvacation_self_management` | `HXbc383ad29cf7f2fc0572a0e299df37fc` | **call-to-action**: `{{1}}` monto, `{{2}}` comercio, `{{3}}` entidad; botón «Completar mi solicitud» a `https://originaciones.creditop.com/{{4}}` | UTILITY, aprobado (pedido el 2026-12-02; visto aprobado el 2026-12-12 con `bin/pg twilio templates --account alianza`) | el aviso al elegir entidad (`lenders_message_self_management_co`), que en qa le llegó a Duncan por la línea principal |
 
   ⚠ `onvacation_continue_on_mobile` lo **rechazó Meta** en minutos: «Variables can’t be at the start or end of the
   template» (subCode 2388299). La regla vale aunque en la principal haya aprobados viejos que terminan en variable: un
@@ -122,6 +122,11 @@ si es medida, oficial (Meta o Twilio, con enlace) o convención nuestra. Una reg
   «borrador local» (punto gris: verde publicado, naranja en revisión), con la vista previa de WhatsApp. Su SID es `draft-<cuenta>-<nombre>`, sin `/`: la ruta `#/template/<sid>` corta en la barra. Se escribe, se revisa con Miguel y recién después se crea en Twilio.
 - **Qué se muestra**: sin los rechazados y, de cada mensaje, sólo la última versión aprobada (y las más nuevas en revisión);
   el ojo del encabezado muestra todo el historial (decisión de Miguel, 2026-12-01).
+- **Leer por consola, sin la app**: `bin/pg twilio templates --account <cuenta>` (cada template con su SID, estado de
+  Meta y categoría; ~1,5 s) y `bin/pg twilio accounts` (las cuentas configuradas y si su llave lee). La cuenta `otp`
+  (pullman, tuboleta, tedu en `groups.json`) no está en `TWILIO_ACCOUNTS`: Eco la muestra de su foto
+  (`.data/snapshots/otp.json`), que no se renueva sola; mirá su fecha antes de concluir. Qué template usa el backend
+  (`backend-map.json`) sólo se ve en la interfaz.
 - **Sólo lee.** Twilio por el conector (`connectors/twilio`, `ContentAndApprovals` y los senders). No escribe nada fuera
   de las fotos. Crear, mandar a Meta o borrar un template es `bin/pg twilio create|submit|delete` (con `--apply`; `connectors/twilio/README.md`).
 - Un cambio en `server/` se toma con `bin/cockpit restart wa-templates --wait`.

@@ -14,6 +14,12 @@ licencia, formatos, librería, idiomas, base, tendencia, y qué hace y qué trae
 papers son los de sus días, pero la tendencia es la del día en que se trae (Hugging Face no guarda la de antes), así que
 «nuevo» es lo de esa semana que todavía sigue en tendencia. Queda marcada `late` y la interfaz dice «rellenada después».
 
+**Por consola, para un agente: `bin/news`** (`news/cli`, 2026-12-12). Lee las semanas guardadas directo del disco: no
+levanta el servidor ni gasta el modelo. `bin/news weeks` lista las semanas (cuándo se trajeron, quién escribió, si es
+rellenada o si el modelo falló); `bin/news week [AAAA-Www]` muestra una (por defecto la última): lo más innovador y por
+qué, los modelos nuevos con lo que hacen y los papers más votados en español. `--json` da lo mismo sin los 100 modelos en
+tendencia (~35 KB contra ~80 KB) y `--full`, el archivo entero. Traer o rellenar una semana sigue siendo `make news ONCE=1`.
+
 ## Cómo está armada la pantalla (el taller, 2026-11-19)
 
 Usa las regiones de `tools/ui` y nada propio para dividir la pantalla:
@@ -191,7 +197,9 @@ nombre y lo dice antes de borrar: sale del registro `models/registry.json`, el m
 ## Cómo lo arma
 
 - **La semana es la ISO**, de lunes a domingo. La de hoy se actualiza **cada 6 horas** mientras el servidor corre (y al
-  tocar «Actualizar» en el pie); al cambiar de semana, la anterior queda como estaba en su última actualización. Cada
+  tocar «Actualizar» en el pie); al cambiar de semana, la anterior queda como estaba en su última actualización.
+  ⚠ **No tiene LaunchAgent**: el servidor corre sólo mientras Cockpit tiene abierto News, así que una semana puede
+  quedar a medias (la W48 no se trajo después del 26/11/2026) o vacía (la W49 se rellenó el 10/12 con `WEEK=`). Cada
   semana es un archivo: `news/.data/weeks/<año>-W<semana>.json` (fuera de git).
 - **Los datos son de la API pública de Hugging Face, sin cuenta**: los 100 modelos en tendencia (`/api/models?sort=
   trendingScore`), la ficha de los creados en la semana y de los primeros 8 (`/api/models/<id>`: licencia por el tag
@@ -199,8 +207,9 @@ nombre y lo dice antes de borrar: sale del registro `models/registry.json`, el m
   del README de cada nuevo (`/<id>/raw/main/README.md`, 5.000 caracteres sin el YAML ni HTML) y los papers de cada día
   de la semana (`/api/daily_papers?date=`; sin fecha devuelve sólo los últimos, por eso va día por día). «Nuevo» es
   creado dentro de la semana.
-- **Los textos, con el modelo de fondo** (`lib/background`: Claude en el Bedrock de Creditop por defecto, el elegido en
-  Cockpit). Dos preguntas por actualización: una con los modelos nuevos y sus README (elige el más innovador —«el que
+- **Los textos, con el modelo de fondo** (`lib/background`: Gemini por la web de AI Studio por defecto desde el
+  2026-11-24, en el Chrome de Miguel con Jarvis y con cupo diario compartido con Sentinel y Knowledge; o el elegido en
+  Cockpit, como Claude por el puente de Bedrock; `writtenBy` dice cuál escribió cada semana). Dos preguntas por actualización: una con los modelos nuevos y sus README (elige el más innovador —«el que
   trae algo realmente nuevo, no el más popular»— y escribe qué hace y qué trae cada uno, y si la licencia permite uso
   comercial) y otra que pasa al español los 25 papers más votados. Sólo viaja lo público de Hugging Face. Medido el
   2026-11-18: una actualización completa tarda ~70 s.
@@ -222,4 +231,5 @@ nombre y lo dice antes de borrar: sale del registro `models/registry.json`, el m
 | las áreas fuera del rubro y su ruta | `fields.json` · `server/fields.go` |
 | los repos y su ruta | `repos.json` · `server/repos.go` |
 | los instalados: la API, sobre `lib/models` y el registro | `server/installed.go` (las pruebas, en `lib/models`) |
+| la consola (`bin/news`), que lee las semanas del disco | `cli/main.go` (pruebas en `cli/main_test.go`) |
 | la interfaz | `src/App.vue` · `src/style.css`, con la base de `tools/ui` (`make style-sync`); los colores de cada tema son propios (`--t-*`) |

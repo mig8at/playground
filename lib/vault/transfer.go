@@ -68,6 +68,10 @@ func ParseEnv(r io.Reader) ([][2]string, error) {
 // ImportResult dice qué pasó con cada llave, sin valores.
 type ImportResult struct {
 	Added, Updated, Same []string
+	// Renamed: los nombres del archivo que se guardaron distinto (EnvName los pasa a MAYÚSCULAS). Se avisa porque
+	// `vault run` exporta el nombre nuevo y quien lee el `.env` espera el viejo (2026-12-12: ECOMMERCE_TOKEN_8ffe96e2
+	// quedó ECOMMERCE_TOKEN_8FFE96E2 sin que nadie se enterara).
+	Renamed []Renamed
 }
 
 // ImportEnv guarda en el llavero `ring` (lo crea si no existe) cada par. Con only, sólo esas claves; con except, todas
@@ -106,6 +110,9 @@ func (p Paths) ImportEnv(ring string, pairs [][2]string, only, except []string) 
 			return res, err
 		}
 		todo = append(todo, sealedPair{name, s, fingerprint(pass, kv[1])})
+		if name != kv[0] {
+			res.Renamed = append(res.Renamed, Renamed{From: kv[0], To: name})
+		}
 	}
 	_, err = p.update(func(d *Data) error {
 		i, err := ringIndex(d, ring)
@@ -163,7 +170,7 @@ const readme = `EL LLAVERO DE COCKPIT, exportado el %s.
 llavero.json tiene los llaveros y sus llaves. Cada valor está cifrado con la CONTRASEÑA que se eligió al exportar (no
 con la llave personal de la máquina), en el formato de openssl.
 
-Para traerlo a Cockpit en otra máquina: engranaje → Llavero → Importar, o
+Para traerlo a Cockpit en otra máquina: la app Llavero → Importar, o
     printf '%%s\n' '<contraseña>' | bin/pg vault import --file %s
 
 Para abrir un valor a mano, sin Cockpit:

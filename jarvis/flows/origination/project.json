@@ -1,0 +1,8 @@
+{
+  "name": "Originación",
+  "description": "El wizard de originación (qa): una solicitud de punta a punta.",
+  "hosts": [
+    "originaciones-qa.dev.creditop.com"
+  ],
+  "start": "https://originaciones-qa.dev.creditop.com"
+}

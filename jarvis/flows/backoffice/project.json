@@ -1,0 +1,8 @@
+{
+  "name": "Backoffice",
+  "description": "El backoffice de Creditop en dev: comercios, sucursales y entidades.",
+  "hosts": [
+    "backoffice.dev.creditop.com"
+  ],
+  "start": "https://backoffice.dev.creditop.com"
+}

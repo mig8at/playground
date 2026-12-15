@@ -45,6 +45,8 @@ type Verdict struct {
 	Model string `json:"model"`
 	Level string `json:"level"` // green · yellow · red · «» si no se leyó
 	Text  string `json:"text"`
+	// Note: sólo la consola, cuando el que se muestra NO es el de hoy: de qué día es y por qué hoy no hay (no se guarda).
+	Note string `json:"note,omitempty"`
 }
 
 // verdictState: lo que no se guarda: si hay uno en curso y cuándo se intentó (para no reintentar en cada pasada).
@@ -134,7 +136,30 @@ de Colombia.
 
 MUY CORTO: Miguel lo lee en un minuto, antes de la daily. Máximo 12 renglones en total. Cada viñeta, UNA línea: qué, el
 número contra lo normal y desde cuándo, y el comando para confirmar; sin explicar cómo decide Sentinel. «Ruido o ya
-conocido» en una sola línea que los nombre. Si no hubo despliegues, «Despliegues: ninguno desde ayer» y nada más.`
+conocido» en una sola línea que los nombre. Si no hubo despliegues, «Despliegues: ninguno desde ayer» y nada más.
+El comando para confirmar lleva la clave de la señal tal como sale en «Las claves de las señales»
+(«bin/sentinel signal reject:52»), nunca un marcador para completar como <id>.`
+
+// signalKeys: la tabla nombre → clave de lo que pide atención, lo conocido y lo que se sigue. El texto de `now` nombra
+// las señales sin su clave, y sin ella el dictamen sugería `bin/sentinel signal reject:<id>`, un comando que no se
+// puede correr (los del 04/12, 10/12 y 11/12 de 2026).
+func signalKeys(r *NowReport) string {
+	seen := map[Signal]bool{}
+	var b strings.Builder
+	for _, list := range [][]Subject{r.Attention, r.Known, r.Following} {
+		for _, x := range list {
+			if x.Signal == "" || seen[x.Signal] {
+				continue
+			}
+			seen[x.Signal] = true
+			fmt.Fprintf(&b, "- %s → `%s`\n", x.Name, x.Signal)
+		}
+	}
+	if b.Len() == 0 {
+		return ""
+	}
+	return "## Las claves de las señales\n\n" + b.String() + "\n"
+}
 
 // makeVerdict: el dictamen de `day` (hoy), con lo de ayer y lo de hoy hasta ahora.
 func (s *sentinel) makeVerdict(ctx context.Context, rules Rules, now time.Time) (Verdict, error) {
@@ -148,6 +173,7 @@ func (s *sentinel) makeVerdict(ctx context.Context, rules Rules, now time.Time) 
 	var b strings.Builder
 	if r, err := c.now(); err == nil {
 		b.WriteString("## sentinel now\n\n" + r.Text() + "\n\n")
+		b.WriteString(signalKeys(r))
 	} else {
 		return v, err
 	}
@@ -363,7 +389,35 @@ func verdictCLI(c *cli, cmd string, positional []string, makeIt, asJSON, onlyPro
 		fmt.Fprintln(os.Stderr, "sentinel: no hay dictamen guardado en los últimos días (`bin/sentinel verdict --make` arma el de hoy)")
 		return 1
 	}
-	return printWith(v, asJSON, func() { fmt.Printf("Dictamen del %s (%s, %s)\n\n%s\n", v.Day, v.Model, clockOf(v.At), v.Text) })
+	v.Note = verdictNote(v.Day, time.Now().In(bogota))
+	return printWith(v, asJSON, func() {
+		if v.Note != "" {
+			fmt.Printf("⚠ %s\n\n", v.Note)
+		}
+		fmt.Printf("Dictamen del %s (%s, %s)\n\n%s\n", v.Day, v.Model, clockOf(v.At), v.Text)
+	})
+}
+
+// verdictNote: si el dictamen que se muestra no es el de hoy, de qué día es y por qué hoy no hay. Sin esto, el sábado
+// `verdict` mostraba el del viernes sin decirlo, y un agente lo leía como el de hoy (2026-12-12).
+func verdictNote(day string, now time.Time) string {
+	today := now.Format("2006-01-02")
+	if day == today {
+		return ""
+	}
+	of := day
+	if d, err := time.ParseInLocation("2006-01-02", day, bogota); err == nil {
+		of = spanishWeekdays[d.Weekday()] + " " + day
+	}
+	switch {
+	case now.Weekday() == time.Saturday || now.Weekday() == time.Sunday:
+		return fmt.Sprintf("Hoy es %s: el dictamen sale de lunes a viernes, así que hoy no toca. Éste es el del %s.",
+			spanishWeekdays[now.Weekday()], of)
+	case now.Hour()*60+now.Minute() < verdictHour*60+verdictMinute:
+		return fmt.Sprintf("El de hoy sale desde las %d:%02d. Éste es el del %s.", verdictHour, verdictMinute, of)
+	default:
+		return fmt.Sprintf("Hoy no hay dictamen todavía (si falló, se reintenta a los 30 min; `bin/sentinel verdict --make` lo arma ya). Éste es el del %s.", of)
+	}
 }
 
 func printWith(out any, asJSON bool, text func()) int {

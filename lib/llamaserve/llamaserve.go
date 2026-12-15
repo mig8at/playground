@@ -4,7 +4,10 @@
 package llamaserve
 
 import (
+	"encoding/json"
 	"fmt"
+	"io"
+	"net"
 	"net/http"
 	"os"
 	"os/exec"
@@ -24,7 +27,8 @@ type Spec struct {
 	Args []string      // lo que va después de `llama-server` (-m, --embedding…), sin --host ni --port
 	Idle time.Duration // sin uso tanto tiempo, se apaga
 	// Command: otro servidor en vez de llama-server (p. ej. el python de un entorno y su script). Se le agrega
-	// `--port <Port>` y tiene que contestar GET /health con 200 recién cuando está listo. Args no se usa.
+	// `--port <Port>` y tiene que contestar GET /health con 200 y un JSON {"ok": true} (o {"status":"ok"}, como
+	// llama-server) recién cuando está listo: Healthy no acepta otra cosa. Args no se usa.
 	Command []string
 }
 
@@ -39,15 +43,30 @@ func (s Spec) dir() string {
 
 func (s Spec) URL() string { return "http://127.0.0.1:" + strconv.Itoa(s.Port) }
 
-// Healthy: el servidor contesta /health.
-func (s Spec) Healthy() bool {
+// Healthy: el servidor que contesta /health es uno de los nuestros y está listo. No alcanza con un 200: otra app en el
+// mismo puerto (un Vite, que devuelve su index.html para cualquier ruta) también lo da, y entonces los pedidos irían a
+// ella. Cuenta sólo un JSON que diga que está listo: llama-server contesta {"status":"ok"} (503 mientras carga el
+// modelo) y los servidores de speech (tts_server.py, asr_server.py) {"ok": true}.
+func (s Spec) Healthy() bool { return healthyAt(s.URL() + "/health") }
+
+func healthyAt(url string) bool {
 	c := http.Client{Timeout: 2 * time.Second}
-	resp, err := c.Get(s.URL() + "/health")
+	resp, err := c.Get(url)
 	if err != nil {
 		return false
 	}
-	resp.Body.Close()
-	return resp.StatusCode == http.StatusOK
+	defer resp.Body.Close()
+	if resp.StatusCode != http.StatusOK {
+		return false
+	}
+	var body struct {
+		Status string `json:"status"`
+		OK     bool   `json:"ok"`
+	}
+	if json.NewDecoder(io.LimitReader(resp.Body, 64<<10)).Decode(&body) != nil {
+		return false
+	}
+	return body.Status == "ok" || body.OK
 }
 
 // Touch deja la marca de uso que mira el vigía.
@@ -66,6 +85,18 @@ func (s Spec) Ensure(wait time.Duration) error {
 	if s.Healthy() {
 		s.Touch()
 		return nil
+	}
+	// Si algo ya escucha en el puerto, no se lanza otro: o es el nuestro ocupado (Libra atiende de a un pedido y su
+	// /health espera a que termine la síntesis; llama-server contesta 503 mientras carga) o es otra app. Lanzar uno
+	// nuevo chocaba con el puerto, truncaba el server.log del vivo y pisaba su pid, y Stop quedaba apuntando a un
+	// proceso muerto. Se espera a que el que está conteste.
+	if portBusy(s.Port) {
+		if s.waitHealthy(wait) {
+			s.Touch()
+			return nil
+		}
+		return fmt.Errorf("el puerto %d está tomado y no contesta como %s en %s: ¿otra app en ese puerto? (lsof -iTCP:%d -sTCP:LISTEN)",
+			s.Port, s.Name, wait, s.Port)
 	}
 	if len(s.Command) == 0 {
 		if _, err := exec.LookPath("llama-server"); err != nil {
@@ -105,14 +136,33 @@ func (s Spec) Ensure(wait time.Duration) error {
 	if err := w.Start(); err == nil {
 		w.Process.Release()
 	}
+	if s.waitHealthy(wait) {
+		return nil
+	}
+	return fmt.Errorf("el servidor %s no contestó en %s (mirá %s)", s.Name, wait, filepath.Join(s.dir(), "server.log"))
+}
+
+// waitHealthy pregunta /health hasta que conteste listo o pase `wait`.
+func (s Spec) waitHealthy(wait time.Duration) bool {
 	deadline := time.Now().Add(wait)
 	for time.Now().Before(deadline) {
 		if s.Healthy() {
-			return nil
+			return true
 		}
 		time.Sleep(300 * time.Millisecond)
 	}
-	return fmt.Errorf("el servidor %s no contestó en %s (mirá %s)", s.Name, wait, filepath.Join(s.dir(), "server.log"))
+	return false
+}
+
+// portBusy: algo acepta conexiones en 127.0.0.1:port. La conexión la completa el sistema aunque el servidor esté
+// ocupado con otro pedido, así que sirve también para un servidor de un solo hilo.
+func portBusy(port int) bool {
+	c, err := net.DialTimeout("tcp", "127.0.0.1:"+strconv.Itoa(port), 300*time.Millisecond)
+	if err != nil {
+		return false
+	}
+	c.Close()
+	return true
 }
 
 // Stop apaga el servidor que arrancó este paquete (por su pid guardado).

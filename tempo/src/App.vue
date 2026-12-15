@@ -3,16 +3,17 @@
  * y sólo lectura, lo que pasa cada minuto y lo guarda en memoria; esto lo muestra:
  *   · a la izquierda, LA MEMORIA: qué fuentes la llenan, cada cuánto y cómo les fue;
  *   · al centro, las cifras del día (calculadas sólo con la memoria) y LOS EVENTOS EN VIVO, cada uno con su hora real;
- *   · a la derecha, LAS REGLAS: «avisame cuando…», y cuándo se cumplieron. Avisa el servidor, por Cockpit.
- * La ruta es `#/rules/<id>`: el aviso de una regla, al tocarlo, abre Tempo con esa regla marcada. */
-import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue'
+ * Las reglas («avisame cuando…») se manejan por consola (`bin/tempo rule`) y avisa el servidor, por Cockpit; la sección de
+ * reglas de la interfaz salió el 2026-11-27. El aviso de una regla abre `#/live/rule.fired`: los eventos en vivo
+ * filtrados a las reglas que se cumplieron (`#/live/<tipo>` filtra por cualquiera de FILTERS). */
+import { computed, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue'
 import Pond from './Pond.vue'
 import Raspberry from './Raspberry.vue'
 import RaspberryStream from './RaspberryStream.vue'
 import PaperView from './PaperView.vue'
 import LedBoard from './LedBoard.vue'
 import { PANELS, GENRES, buildChannel, isMilestone, MILESTONE_GROUPS, milestonePreview, RETIRED_MILESTONES, RETIRED_PROGRAMS, AD_CLOCK, AD_EVENTS, TV_MINUTES, tvSlotAt, PRIORITY_LABEL, MILESTONE_SECONDS, milestonePriority, milestoneSeconds } from './led/panels.js'
-import { vResize, readSize, saveSize, fitRegions, cssSize, bindThemeToggle, confirmDialog, toast } from './workbench.js'
+import { vResize, readSize, saveSize, fitRegions, cssSize, bindThemeToggle, toast } from './workbench.js'
 
 // EL ESTADO VA EN shallowRef (2026-11-28, optimización): el tablero lo lee 20 veces por segundo, propiedad por propiedad,
 // y con `ref` cada lectura pasaba por el proxy reactivo de Vue (`get`, lo segundo que más gastaba después de pintar).
@@ -22,7 +23,6 @@ const apiError = ref('')
 const events = shallowRef([])  // los más nuevos primero
 const freshSeq = ref(new Set()) // los que llegaron en vivo desde que se abrió (se resaltan un momento)
 const filter = ref('')
-const ruleId = ref('')
 const view = ref('panels') // panels (el tablero LED) · live · raspberry (lo que recibiría la Pi) · pond (el estanque en modo prueba)
 const panelId = ref(PANELS[0].id)
 function setView(v) { location.hash = v === 'panels' ? `#/panels/${panelId.value}` : `#/${v}` }
@@ -512,22 +512,19 @@ function listen() {
 
 function readRoute() {
   const parts = location.hash.replace(/^#\/?/, '').split('/').filter(Boolean)
-  ruleId.value = parts[0] === 'rules' ? parts[1] || '' : ''
   // Papel (el motor de papel en capas) está oculto por ahora (Miguel, 2026-11-27): el código sigue en src/paper/ y se
   // vuelve a mostrar agregando 'paper' acá y su botón.
   view.value = ['pond', 'live', 'raspberry'].includes(parts[0]) ? parts[0] : 'panels'
   // un programa o un canal; `mix-<programa>` era la ruta de un canal cuando se llamaban mezclas (2026-11-28)
   if (parts[0] === 'panels' && parts[1]) panelId.value = parts[1].replace(/^mix-/, 'channel-')
-  if (ruleId.value) nextTick(() => document.getElementById(`rule-${ruleId.value}`)?.scrollIntoView({ block: 'nearest' }))
+  // el aviso de una regla llega a `#/live/rule.fired`: los eventos en vivo filtrados a ese tipo
+  if (parts[0] === 'live' && parts[1] !== undefined && FILTERS.some((f) => f.id === parts[1])) filter.value = parts[1]
 }
 
 // ── lo que se muestra ──
 const memory = computed(() => data.value?.memory)
 const sources = computed(() => data.value?.sources || [])
 const values = computed(() => data.value?.metrics?.values || {})
-const rules = computed(() => data.value?.rules || [])
-const kinds = computed(() => data.value?.kinds || {})
-const metricNames = computed(() => data.value?.metricNames || {})
 
 const FILTERS = [
   { id: '', label: 'Todo' },
@@ -565,37 +562,6 @@ function ago(t) {
   return short(t)
 }
 
-// ── las reglas ──
-const adding = ref(false)
-const form = ref({ when: 'first_sale', lender: '', merchant: '', metric: 'sales_today', value: 200, once: true, name: '' })
-const formError = ref('')
-const needsWho = computed(() => form.value.when !== 'threshold')
-async function addRule() {
-  formError.value = ''
-  const f = form.value
-  const body = { when: f.when, name: f.name.trim(), once: f.once }
-  if (f.when === 'threshold') Object.assign(body, { metric: f.metric, value: Number(f.value) })
-  else Object.assign(body, { lender: f.lender.trim(), merchant: f.merchant.trim() })
-  try {
-    const r = await api('/api/rules', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) })
-    adding.value = false
-    form.value = { ...form.value, lender: '', merchant: '', name: '' }
-    toast(`Regla creada: ${r.name}`)
-    await load()
-  } catch (e) { formError.value = e.message }
-}
-async function setEnabled(r, on) {
-  try { await api(`/api/rules/${r.id}/enabled`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ enabled: on }) }); await load() } catch (e) { toast(e.message) }
-}
-async function removeRule(r) {
-  if (!(await confirmDialog({ title: '¿Borrar la regla?', description: `«${r.name}» deja de avisar y se pierde lo que anotó.`, confirm: 'Borrar', destructive: true }))) return
-  try { await api(`/api/rules/${r.id}`, { method: 'DELETE' }); await load() } catch (e) { toast(e.message) }
-}
-function ruleMeta(r) {
-  const what = kinds.value[r.when] || r.when
-  if (r.when === 'threshold') return `${metricNames.value[r.metric] || r.metric} ≥ ${num(r.value)} · una vez por día`
-  return [what, r.lender && `entidad «${r.lender}»`, r.merchant && `comercio «${r.merchant}»`, r.once && 'avisa una vez'].filter(Boolean).join(' · ')
-}
 async function refresh() {
   try { await api('/api/refresh', { method: 'POST' }); toast('Leyendo ya'); setTimeout(load, 4000) } catch (e) { toast(e.message) }
 }

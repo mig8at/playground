@@ -2,7 +2,9 @@ package models
 
 import (
 	"os"
+	"os/exec"
 	"path/filepath"
+	"regexp"
 	"strings"
 	"testing"
 )
@@ -178,5 +180,75 @@ func TestLocateMatchesScan(t *testing.T) {
 		if _, ok := Locate(r, k); ok {
 			t.Errorf("%s no está y Locate dice que sí", k)
 		}
+	}
+}
+
+// Cada modelo que el código le pide al registro está en el registro: si no, `bin/models unused` lo ofrece para borrar
+// y la herramienta deja de andar (la regla «se agrega al registro en el mismo commit» no la vigilaba nadie). Mira las
+// llamadas a models.For con la herramienta escrita y las de lib/speech (speech.TTS/ASR con la herramienta).
+func TestCodeModelsAreRegistered(t *testing.T) {
+	root := "../.."
+	reg, err := LoadRegistry(root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	has := func(tool, model string) bool {
+		for _, u := range reg.Uses {
+			if u.Tool == tool && (model == "" || u.Model == model) {
+				return true
+			}
+		}
+		return false
+	}
+	out, err := exec.Command("git", "-C", root, "ls-files", "*.go").Output()
+	if err != nil {
+		t.Skipf("sin git: %v", err)
+	}
+	speechSrc, err := os.ReadFile(filepath.Join(root, "lib", "speech", "speech.go"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	engines := map[string]string{} // TTS → Ekam/Libra-TTS
+	for _, m := range regexp.MustCompile(`(TTS|ASR)\s*=\s*Engine\{[^}]*?Model:\s*"([^"]+)"`).FindAllStringSubmatch(string(speechSrc), -1) {
+		engines[m[1]] = m[2]
+	}
+	if len(engines) != 2 {
+		t.Fatalf("no encontré los modelos de speech.TTS y speech.ASR en lib/speech/speech.go: %v", engines)
+	}
+	forLit := regexp.MustCompile(`models\.For\([^,]+,\s*"([a-z-]+)",\s*"([^"]*)"\)`)
+	forVar := regexp.MustCompile(`models\.For\([^,]+,\s*"([a-z-]+)",\s*[A-Za-z_][\w.]*\)`)
+	speechCall := regexp.MustCompile(`speech\.(TTS|ASR)\.(?:Available|Ensure|Warm)\("([a-z-]+)"\)`)
+	checked := 0
+	for _, f := range strings.Fields(string(out)) {
+		if strings.HasSuffix(f, "_test.go") {
+			continue
+		}
+		raw, err := os.ReadFile(filepath.Join(root, f))
+		if err != nil {
+			continue
+		}
+		src := string(raw)
+		for _, m := range forLit.FindAllStringSubmatch(src, -1) {
+			checked++
+			if !has(m[1], m[2]) {
+				t.Errorf("%s pide %q para %q y models/registry.json no lo tiene", f, m[2], m[1])
+			}
+		}
+		for _, m := range forVar.FindAllStringSubmatch(src, -1) {
+			checked++
+			if !has(m[1], "") {
+				t.Errorf("%s pide un modelo para %q y models/registry.json no tiene ninguno", f, m[1])
+			}
+		}
+		for _, m := range speechCall.FindAllStringSubmatch(src, -1) {
+			checked++
+			if !has(m[2], engines[m[1]]) {
+				t.Errorf("%s usa speech.%s para %q y models/registry.json no le da %q", f, m[1], m[2], engines[m[1]])
+			}
+		}
+	}
+	t.Logf("%d pedidos de modelos en el código, todos en el registro", checked)
+	if checked < 5 {
+		t.Fatalf("encontré sólo %d pedidos de modelos en el código: ¿cambió la forma de las llamadas?", checked)
 	}
 }

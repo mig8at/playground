@@ -61,9 +61,11 @@ import (
 	"os/exec"
 	"path/filepath"
 	"regexp"
+	"runtime"
 	"sort"
 	"strconv"
 	"strings"
+	"sync"
 	"time"
 	"unicode/utf8"
 
@@ -149,16 +151,17 @@ func Sorted(items []Item) []Item {
 	return out
 }
 
-// Checker guarda lo que ya le preguntó a git: el mismo archivo se abre muchas veces por documento.
+// Checker guarda lo que ya le preguntó a git: el mismo archivo se abre muchas veces por documento. Las cachés son
+// memos seguros para varias gorutinas, porque Review evalúa las citas en paralelo.
 type Checker struct {
 	repos   *repos.Client
 	myTools string
 
-	repoOf   map[string][2]string
-	shaAt    map[string]string
-	renames  map[string]map[string]string
-	contents map[string][]string
-	absent   map[string]bool
+	repoOf     memo[[2]string]
+	shaAt      memo[string]
+	renames    memo[map[string]string]
+	renameLogs memo[[]renameEvent]
+	contents   memo[[]string] // nil: el archivo no existe en ese commit
 
 	existing map[string]bool
 	byRel    map[string][][2]string
@@ -175,9 +178,35 @@ func New(client *repos.Client) *Checker {
 	sort.Strings(aliases) // el orden no decide nada: los candidatos se ordenan antes de evaluarse
 	return &Checker{
 		repos: client, myTools: client.MyTools, indexed: aliases,
-		repoOf: map[string][2]string{}, shaAt: map[string]string{}, renames: map[string]map[string]string{},
-		contents: map[string][]string{}, absent: map[string]bool{},
 	}
+}
+
+/* memo: una caché por clave que calcula cada valor UNA vez aunque lo pidan varias gorutinas a la vez (las demás
+ * esperan al que llegó primero). Sin el «una vez», dos citas del mismo repo evaluadas juntas corrían dos veces el
+ * `git log` de renombres, que es lo más caro del chequeo. */
+type memo[V any] struct {
+	mu sync.Mutex
+	m  map[string]*memoEntry[V]
+}
+
+type memoEntry[V any] struct {
+	once sync.Once
+	v    V
+}
+
+func (m *memo[V]) get(key string, compute func() V) V {
+	m.mu.Lock()
+	if m.m == nil {
+		m.m = map[string]*memoEntry[V]{}
+	}
+	e := m.m[key]
+	if e == nil {
+		e = &memoEntry[V]{}
+		m.m[key] = e
+	}
+	m.mu.Unlock()
+	e.once.Do(func() { e.v = compute() })
+	return e.v
 }
 
 func git(dir string, args ...string) (string, bool) {
@@ -222,17 +251,15 @@ func head(s string, n int) string {
  * asimetría ya causó dos bugs reales (alinear.py contaba 1 de 44 en vez de 16; refs.py armaba
  * `legacy-backend/legacy-backend/...`). Con toplevel+prefix hay una sola forma de nombrar un archivo. */
 func (c *Checker) repoOfAlias(alias string) (string, string) {
-	if got, ok := c.repoOf[alias]; ok {
-		return got[0], got[1]
-	}
-	dir := c.repos.Indexed()[alias]
-	top, ok := git(dir, "rev-parse", "--show-toplevel")
-	pre, _ := git(dir, "rev-parse", "--show-prefix")
-	res := [2]string{"", ""}
-	if ok && strings.TrimSpace(top) != "" {
-		res = [2]string{strings.TrimSpace(top), strings.TrimSpace(pre)}
-	}
-	c.repoOf[alias] = res
+	res := c.repoOf.get(alias, func() [2]string {
+		dir := c.repos.Indexed()[alias]
+		top, ok := git(dir, "rev-parse", "--show-toplevel")
+		pre, _ := git(dir, "rev-parse", "--show-prefix")
+		if ok && strings.TrimSpace(top) != "" {
+			return [2]string{strings.TrimSpace(top), strings.TrimSpace(pre)}
+		}
+		return [2]string{"", ""}
+	})
 	return res[0], res[1]
 }
 
@@ -249,27 +276,38 @@ func (c *Checker) refOf(repo string) string {
  * un `main` local atrasado el «cierre de hoy» cae en un commit de días atrás y toda la comparación se
  * corre con él. */
 func (c *Checker) shaAtDate(repo, date string) string {
-	key := repo + "\x00" + date
-	if sha, ok := c.shaAt[key]; ok {
-		return sha
-	}
-	out, _ := git(repo, "rev-list", "-1", "--before="+date+" 23:59:59", c.refOf(repo))
-	c.shaAt[key] = strings.TrimSpace(out)
-	return c.shaAt[key]
+	return c.shaAt.get(repo+"\x00"+date, func() string {
+		out, _ := git(repo, "rev-list", "-1", "--before="+date+" 23:59:59", c.refOf(repo))
+		return strings.TrimSpace(out)
+	})
 }
 
-// renamesSince: {ruta_hoy: ruta_cuando_se_selló}, siguiendo cadenas (un archivo pudo renombrarse dos veces).
+/* renamesSince: {ruta_hoy: ruta_cuando_se_selló}, siguiendo cadenas (un archivo pudo renombrarse dos veces).
+ *
+ * Hasta el 2026-12-12 era un `git log --diff-filter=R -M sha..main` por cada fecha distinta en que se
+ * escribió una cita: 58 en las trampas, 6,7 de los 16 s de `make traps`, y cada uno cuesta lo mismo que la
+ * historia entera (~0,2 s: lo caro es arrancar la detección de renombres, no el largo del rango). Ahora el
+ * log de renombres se lee UNA vez por repo, sobre toda la historia de main (`renameLog`), y para cada sello
+ * se quedan sólo los commits de `sha..main`, que da `git rev-list` (barato). Es el mismo conjunto de commits
+ * que el rango de antes, recorrido en el mismo orden del log: no se corta por fecha, porque con merges un
+ * commit más nuevo que el sello puede ser su ancestro, y uno más viejo, no serlo. */
 func (c *Checker) renamesSince(repo, sha string) map[string]string {
-	key := repo + "\x00" + sha
-	if got, ok := c.renames[key]; ok {
-		return got
-	}
-	out, _ := git(repo, "log", "--diff-filter=R", "-M", "--name-status", "--format=", sha+".."+c.refOf(repo))
+	return c.renames.get(repo+"\x00"+sha, func() map[string]string { return c.computeRenamesSince(repo, sha) })
+}
+
+func (c *Checker) computeRenamesSince(repo, sha string) map[string]string {
+	events := c.renameLog(repo)
 	direct := map[string]string{}
-	for _, ln := range text.SplitLines(out) {
-		p := strings.Split(ln, "\t")
-		if len(p) == 3 && strings.HasPrefix(p[0], "R") {
-			direct[p[2]] = p[1] // nuevo -> viejo
+	if len(events) > 0 {
+		out, _ := git(repo, "rev-list", sha+".."+c.refOf(repo))
+		inRange := map[string]bool{}
+		for _, h := range text.SplitLines(out) {
+			inRange[strings.TrimSpace(h)] = true
+		}
+		for _, ev := range events {
+			if inRange[ev.commit] {
+				direct[ev.now] = ev.was // nuevo -> viejo; en el orden del log, como antes
+			}
 		}
 	}
 	origin := func(p string) string {
@@ -287,30 +325,60 @@ func (c *Checker) renamesSince(repo, sha string) map[string]string {
 	for n := range direct {
 		res[n] = origin(n)
 	}
-	c.renames[key] = res
 	return res
 }
 
+// renameEvent: un renombre de la historia de main: en qué commit, de qué ruta a cuál.
+type renameEvent struct{ commit, was, now string }
+
+// renameLog: todos los renombres de la historia de main del repo, en el orden de `git log` (del más nuevo al
+// más viejo). Una sola lectura por repo; renamesSince la recorta por sello.
+func (c *Checker) renameLog(repo string) []renameEvent {
+	return c.renameLogs.get(repo, func() []renameEvent { return c.readRenameLog(repo) })
+}
+
+func (c *Checker) readRenameLog(repo string) []renameEvent {
+	out, _ := git(repo, "log", "--diff-filter=R", "-M", "--name-status", "--format=%H", c.refOf(repo))
+	var events []renameEvent
+	commit := ""
+	for _, ln := range text.SplitLines(out) {
+		if gitHash.MatchString(ln) {
+			commit = ln
+			continue
+		}
+		p := strings.Split(ln, "\t")
+		if len(p) == 3 && strings.HasPrefix(p[0], "R") && commit != "" {
+			events = append(events, renameEvent{commit: commit, was: p[1], now: p[2]})
+		}
+	}
+	return events
+}
+
+// everRenamedTo: ¿alguna vez un renombre de main dejó un archivo en esta ruta?
+func (c *Checker) everRenamedTo(repo, path string) bool {
+	for _, ev := range c.renameLog(repo) {
+		if ev.now == path {
+			return true
+		}
+	}
+	return false
+}
+
+var gitHash = regexp.MustCompile(`^[0-9a-f]{40}$`)
+
 // content: el archivo tal como está en ese commit, o nil si ahí no existe.
 func (c *Checker) content(repo, sha, path string) []string {
-	key := repo + "\x00" + sha + "\x00" + path
-	if c.absent[key] {
-		return nil
-	}
-	if got, ok := c.contents[key]; ok {
-		return got
-	}
-	out, ok := git(repo, "show", sha+":"+path)
-	if !ok {
-		c.absent[key] = true
-		return nil
-	}
-	lines := text.SplitLines(out)
-	if lines == nil {
-		lines = []string{}
-	}
-	c.contents[key] = lines
-	return lines
+	return c.contents.get(repo+"\x00"+sha+"\x00"+path, func() []string {
+		out, ok := git(repo, "show", sha+":"+path)
+		if !ok {
+			return nil
+		}
+		lines := text.SplitLines(out)
+		if lines == nil {
+			lines = []string{}
+		}
+		return lines
+	})
 }
 
 /* inRef: el archivo tal como está en `ref` (por defecto `main`), NO como está en disco.
@@ -436,8 +504,12 @@ func (c *Checker) byAnchor(alias, rel string, n, end int, date string, today []s
 	}
 	full := pre + rel
 	was := full
-	if old, ok := c.renamesSince(repo, sha)[full]; ok {
-		was = old
+	// Sólo se recorta el log por sello si el archivo llegó a su ruta por un renombre en algún momento de
+	// la historia: si nunca, tampoco en el rango, y se ahorra el `rev-list` (la mayoría de las citas).
+	if c.everRenamedTo(repo, full) {
+		if old, ok := c.renamesSince(repo, sha)[full]; ok {
+			was = old
+		}
 	}
 	base := c.content(repo, sha, was)
 	if base == nil || n > len(base) || len(base) == 0 {
@@ -524,6 +596,11 @@ func (c *Checker) index() {
 	}
 }
 
+// oldAliases: el nombre con que una cita vieja nombra a un repo → su alias en `tools/repos.json`. Se traduce
+// sólo si el archivo existe con el alias nuevo: un directorio `application/` de verdad dentro de otro repo
+// sigue resolviéndose como antes.
+var oldAliases = map[string]string{"application": "legacy-application"}
+
 // resolve: los candidatos [(alias, relpath)] para una cita tal como está escrita en el doc.
 func (c *Checker) resolve(citation string) [][2]string {
 	// Los docs eliden tramos con `...` o `…`. Es un estilo de escritura, no una ruta rota: se toma lo
@@ -532,6 +609,14 @@ func (c *Checker) resolve(citation string) [][2]string {
 	if strings.Contains(citation, "...") || strings.Contains(citation, "…") {
 		parts := elision.Split(citation, -1)
 		citation = strings.TrimLeft(parts[len(parts)-1], "/")
+	}
+	// Un prefijo viejo se traduce al alias de hoy: el repo `application` pasó a llamarse
+	// `legacy-application`, y las trampas escritas antes lo citan como `application/app/…`. Sin esto, 25
+	// citas de controladores que existen en main caían en «no existe» y nadie las validaba (2026-12-12).
+	if prefix, rest, ok := strings.Cut(citation, "/"); ok {
+		if alias, renamed := oldAliases[prefix]; renamed && c.existing[alias+"/"+rest] {
+			citation = alias + "/" + rest
+		}
 	}
 	// 0) la cita YA trae el alias. Sin este caso primero, el paso 1 le pega otro alias delante y arma
 	//    `legacy-backend/legacy-backend/app/...`: no resuelve y el archivo aparece como inexistente.
@@ -718,6 +803,14 @@ func (c *Checker) Review(documents []string) Result {
 	c.index()
 	res := Result{Buckets: map[string][]Item{}}
 	unstamped := map[string]bool{}
+	// Las citas se juntan primero y se evalúan en paralelo (evaluateAll): cada una son varias llamadas a git, y en
+	// fila `make traps` tardaba ~10 s esperando procesos. El orden de los baldes es el del documento, como antes.
+	type job struct {
+		where, tag, citation string
+		n, end               int
+		since                string
+	}
+	var pending []job
 	for _, doc := range documents {
 		info, err := os.Stat(doc)
 		if err != nil || info.IsDir() {
@@ -755,8 +848,7 @@ func (c *Checker) Review(documents []string) Result {
 					end, _ = strconv.Atoi(m[3])
 					tag += fmt.Sprintf("-%d", end)
 				}
-				key, note := c.evaluate(citation, n, end, since)
-				res.Buckets[key] = append(res.Buckets[key], Item{where, tag, note})
+				pending = append(pending, job{where, tag, citation, n, end, since})
 			}
 			// Cortas: se CUENTAN, no se validan (ver el comentario de `short`). Van por documento
 			// para que se vea dónde conviene convertirlas a ruta completa.
@@ -769,11 +861,42 @@ func (c *Checker) Review(documents []string) Result {
 			}
 		}
 	}
+	verdicts := make([][2]string, len(pending))
+	parallel(len(pending), func(i int) {
+		j := pending[i]
+		key, note := c.evaluate(j.citation, j.n, j.end, j.since)
+		verdicts[i] = [2]string{key, note}
+	})
+	for i, j := range pending {
+		key, note := verdicts[i][0], verdicts[i][1]
+		res.Buckets[key] = append(res.Buckets[key], Item{j.where, j.tag, note})
+	}
 	for name := range unstamped {
 		res.Unstamped = append(res.Unstamped, name)
 	}
 	sort.Strings(res.Unstamped)
 	return res
+}
+
+// parallel corre do(0..n-1) con tantas gorutinas como núcleos (mínimo 2). Lo que se paraliza es esperar a git.
+func parallel(n int, do func(i int)) {
+	workers := max(runtime.NumCPU(), 2)
+	next := make(chan int)
+	var wg sync.WaitGroup
+	for range min(workers, n) {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			for i := range next {
+				do(i)
+			}
+		}()
+	}
+	for i := range n {
+		next <- i
+	}
+	close(next)
+	wg.Wait()
 }
 
 var sections = []struct{ key, title string }{

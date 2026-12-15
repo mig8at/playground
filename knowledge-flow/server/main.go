@@ -21,7 +21,6 @@ import (
 	"flag"
 	"fmt"
 	"log"
-	"net"
 	"net/http"
 	"os"
 	"path/filepath"
@@ -61,6 +60,11 @@ type flow struct {
 	fetchFailed map[string]string
 	clonesAt    time.Time // la caché de /api/clones: leerlos son ~4 llamadas a git por clon
 	clonesRaw   json.RawMessage
+	// Para las pruebas (una corrida de juguete en una carpeta temporal): el modelo, `knowledge check --json` y
+	// `make knowledge-test`. nil: los de verdad.
+	ask          func(context.Context, background.Request) (background.Answer, error)
+	libraryCheck func(context.Context) (string, error)
+	libraryTest  func(context.Context) error
 }
 
 // Look: la última mirada a main.
@@ -193,21 +197,17 @@ func main() {
 		writeJSON(w, 202, map[string]bool{"ok": true})
 	})
 	// Dos servidores no se pisan: si el puerto ya lo tiene otro de Knowledge (el de fondo, o el de Cockpit), éste
-	// espera su turno. Sólo el que escucha mira main y corre: dos corridas a la vez se pisarían los temas.
-	for {
-		ln, err := net.Listen("tcp", *serve)
-		if err != nil {
-			log.Printf("knowledge-flow: %v; reintento en 30 s", err)
-			time.Sleep(30 * time.Second)
-			continue
-		}
-		log.Printf("knowledge-flow: escuchando en %s", *serve)
-		/* Recién acá, con el puerto tomado: una segunda instancia que espera el puerto (la de Cockpit mientras corre la
-		 * de fondo) marcaba como cortada la corrida que la otra seguía haciendo (la #28, 2026-11-25). */
-		f.recover()
-		go f.loop()
-		log.Fatal(http.Serve(ln, mux))
-	}
+	// espera callado su turno (launchagent.Listen, como Sentinel, Tempo, Correo y News; hasta el 2026-12-12 reintentaba
+	// cada 30 s y lo anotaba cada vez: 18.248 líneas de «address already in use» en el log de Cockpit). Sólo el que
+	// escucha mira main y corre: dos corridas a la vez se pisarían los temas.
+	ln, err := launchagent.Listen("knowledge-flow", *serve)
+	exit(err)
+	log.Printf("knowledge-flow: escuchando en %s", *serve)
+	/* Recién acá, con el puerto tomado: una segunda instancia que espera el puerto (la de Cockpit mientras corre la de
+	 * fondo) marcaba como cortada la corrida que la otra seguía haciendo (la #28, 2026-11-25). */
+	f.recover()
+	go f.loop()
+	log.Fatal(http.Serve(ln, mux))
 }
 
 // recover: una corrida que quedó «corriendo» de un proceso cortado se marca fallada y se RETOMA desde el paso donde iba
@@ -252,7 +252,8 @@ func (f *flow) loop() {
 	}
 }
 
-// canResume: sólo la ÚLTIMA corrida, si frenó, y sin otra en curso (una más vieja la taparía una más nueva).
+// canResume: sólo la ÚLTIMA corrida, si frenó o quedó a medias, y sin otra en curso (una más vieja la taparía una más
+// nueva).
 func (f *flow) canResume(id int) error {
 	f.mu.Lock()
 	busy := f.running != nil
@@ -264,8 +265,8 @@ func (f *flow) canResume(id int) error {
 	if last == nil || last.ID != id {
 		return fmt.Errorf("sólo se retoma la última corrida")
 	}
-	if last.State != stStopped {
-		return fmt.Errorf("la corrida #%d no está frenada", id)
+	if last.State != stStopped && last.State != stPartial {
+		return fmt.Errorf("la corrida #%d no está frenada ni a medias", id)
 	}
 	return nil
 }
@@ -315,11 +316,14 @@ func (f *flow) cycle() {
 		// siguen viejos, algo no selló, y repetirla sería un bucle que gasta modelo sin arreglar nada.
 		// Una que FALLÓ sí se reintenta (algo se rompió, no hubo veredicto): sin límite si fue porque el modelo no
 		// contestaba, y hasta maxFailedTries si fue otra cosa, para no girar sobre un error que no se arregla solo.
-		if last := f.lastRun(); last != nil && last.Fingerprint == fp && !f.retryable(last, fp) {
+		// Una a medias espera mientras lo viejo sea sólo lo que dejó sin sellar (Run.blocks).
+		if last := f.lastRun(); last != nil && last.blocks(fp) && !f.retryable(last, fp) {
 			why := "frenó"
 			switch last.State {
 			case stPassed:
 				why = "terminó pero estas fuentes siguen viejas"
+			case stPartial:
+				why = fmt.Sprintf("aplicó lo decidido y dejó %d sección(es) sin decidir", len(last.Pending.Sections))
 			case stFailed:
 				why = fmt.Sprintf("falló %d veces seguidas", maxFailedTries)
 			}
@@ -359,7 +363,7 @@ func (f *flow) cycle() {
 		f.mu.Unlock()
 		f.tell(r)
 		if r.State != stPassed || f.once {
-			return // frenó o falló: no se insiste; la próxima mirada decide (y -once hace una sola)
+			return // frenó, falló o quedó a medias: no se insiste; la próxima mirada decide (y -once hace una sola)
 		}
 		// Terminó bien: mirar otra vez ya, por si entró algo mientras corría.
 	}
@@ -516,7 +520,19 @@ func (f *flow) newRun(changes []Change, fp string, lookedAt time.Time, fetchSec,
 // mano lo que la frenó). Si frenó en la verificación, desde «Juntar»: la corrección a mano entra por overrides.json.
 func (f *flow) resume(r *Run) *Run {
 	from := -1
+	// A medias: la pasada siguiente cierra sólo lo que quedó pendiente, desde «Juntar» (toma las decisiones a mano).
+	if r.State == stPartial && r.Pending != nil {
+		r.Scope, r.Pending = r.Pending, nil
+		for i := range r.Steps {
+			if r.Steps[i].ID == "final" {
+				from = i
+			}
+		}
+	}
 	for i := range r.Steps {
+		if from >= 0 {
+			break
+		}
 		if s := r.Steps[i].State; s == stFailed || s == stRunning || s == stStopped {
 			from = i
 			if r.Steps[i].ID == "verify" && s == stStopped && i > 0 && r.Steps[i-1].ID == "final" {
@@ -549,6 +565,8 @@ func (f *flow) tell(r *Run) {
 		title, sound = "Knowledge · frenó", true
 	case stFailed:
 		title, sound = "Knowledge · falló", true
+	case stPartial:
+		title, sound = "Knowledge · a medias", true
 	}
 	_, _ = notice.Send(notice.Notice{Title: title, Body: fmt.Sprintf("#%d · %s", r.ID, r.Result),
 		URL: fmt.Sprintf("cockpit://knowledge/#/run/%d", r.ID), Group: "creditop-knowledge", Important: sound, Sound: sound})
@@ -597,7 +615,7 @@ func (f *flow) state(w http.ResponseWriter, _ *http.Request) {
 		"resumePending": pending})
 }
 
-// superseded: las corridas frenadas o falladas que ya no piden nada: después pasó otra y ninguno de sus temas sigue
+// superseded: las corridas frenadas, falladas o a medias que ya no piden nada: después pasó otra y ninguno de sus temas sigue
 // viejo en la última mirada (Miguel, 2026-11-19: «que no quede ese ruido»). Sin ninguna mirada todavía, ninguna.
 func (f *flow) superseded(look Look) map[int]bool {
 	out := map[int]bool{}
@@ -614,7 +632,7 @@ func (f *flow) superseded(look Look) map[int]bool {
 		if err != nil {
 			continue
 		}
-		if (r.State == stFailed || r.State == stStopped) && laterPassed {
+		if (r.State == stFailed || r.State == stStopped || r.State == stPartial) && laterPassed {
 			out[id] = true
 			for _, t := range r.Topics {
 				if stale[t] {
@@ -663,8 +681,8 @@ func (f *flow) deleteRun(id int) error {
 		return fmt.Errorf("no existe la corrida #%d", id)
 	case running || r.State == stRunning:
 		return fmt.Errorf("la corrida #%d está corriendo", id)
-	case r.State == stPassed:
-		return fmt.Errorf("la corrida #%d pasó y está atada a un commit: no se borra", id)
+	case r.State == stPassed || r.State == stPartial || r.Commit != "":
+		return fmt.Errorf("la corrida #%d aplicó y está atada a un commit: no se borra", id)
 	}
 	return os.RemoveAll(filepath.Dir(f.runs.path(id)))
 }

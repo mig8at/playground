@@ -9,7 +9,8 @@
 #   pdf-mapper    :8100   mock del harness: sin él la firma da 500
 #   bureaus       :8105   mock del harness: sin él Experian contesta un reporte que el motor de cupo rechaza
 #
-# uso: bin/bo-local [up|status|down|logs <pieza>|update]      (make bo-local [CMD=…])
+# uso: bin/bo-local up|status|down|logs <pieza>|update      (make bo-local [CMD=…], que sin CMD hace up)
+#   (sin argumentos, o help: esta ayuda; no levanta nada)
 #   up      levanta lo que esté abajo, en orden, y prueba que el backoffice conteste
 #   status  qué está arriba, y de qué commit de main es cada copia (no toca nada; --fetch mira cuánto se atrasó)
 #   down    baja las piezas propias (los mocks del harness quedan: los usan otras corridas; --all los baja también)
@@ -19,6 +20,13 @@
 # Las copias de los repos son worktrees en ~/Desktop/CREDITOP/github/<repo>-bo-local, sobre main y sin rama: no se
 # commitea nada desde ahí. Los logs y los pid, en ~/.cache/my-tools/bo-local.
 set -u
+# La ayuda, antes de todo: no crea carpetas ni toca nada (tools/CLAUDE.md §«La ayuda de un CLI no arranca nada»). Es el
+# bloque de comentarios de arriba, hasta la primera línea que no es comentario.
+case "${1:-help}" in
+  help | -h | --help) awk 'NR > 1 && /^#/ { sub(/^# ?/, ""); print; next } NR > 1 { exit }' "$0"; exit 0 ;;
+  up | status | down | logs | update) ;;
+  *) echo "bo-local: no conozco «$1» · bin/bo-local help" >&2; exit 2 ;;
+esac
 root=$(cd "$(dirname "$0")/.." && pwd -P) || exit 1
 GH=${CREDITOP_GITHUB:-$HOME/Desktop/CREDITOP/github}
 FM=$GH/frontend-monorepo-bo-local
@@ -186,12 +194,11 @@ cmd_update() {
   done
 }
 
-case "${1:-up}" in
+case "$1" in
   up) cmd_up ;;
   status) shift; cmd_status "$@" ;;
   down) shift; cmd_down "$@" ;;
   logs) shift; cmd_logs "$@" ;;
   update) cmd_update ;;
-  help | -h | --help) sed -n '2,22p' "$0" | sed 's/^# \{0,1\}//' ;;
   *) echo "bo-local: no conozco «$1» · bin/bo-local help" >&2; exit 2 ;;
 esac

@@ -16,17 +16,17 @@ La historia —cómo se midió cada cosa, qué se probó y se descartó— y el 
 | Capa | Qué es | Cuándo la tocás |
 |---|---|---|
 | `panel/` | La UI del harness (`npm run dev` → **:5195**). Es una cáscara sobre `bin/advisor`, no un segundo motor. | Camino visual: lo maneja Miguel |
-| `bin/` | **Plumbing**: launchers (`asesor` · `ecommerce` · `qr` · `panel`), los 11 `mock-*` y utilidades (`dbops.ts` · `env-get.ts` · `steps-check.ts` · `preflight.ts`) | Casi nunca directo — el panel los llama |
+| `bin/` | **Plumbing**: launchers (`advisor` · `ecommerce` · `qr` · `panel`), los 17 `bin/mock-*` y utilidades (`dbops.ts` · `env-get.ts` · `steps-check.ts` · `preflight.ts`) | Casi nunca directo — el panel los llama |
 | `dev/` | **Herramientas por consola**, una por pregunta (abajo) | Camino rápido: es TU camino |
 | `pkg/` | La **librería compartida**: `trace.ts` (aserciones) · `db.ts` · `inject.ts` · `cognito.ts` · `http.ts` · `phones.ts` · `merchants.ts` · `otp-bypass.ts` · `qr.ts`+`qr-steps.ts` · `checkout-b64.ts` · `windows.ts` · … | Al agregar capacidad, va acá — no duplicada en dos runners |
-| `mock-*/` | **la flota de mocks con launcher** (la tabla de puertos, abajo) + 2 páginas estáticas (`mock-bank/`, `mock-store/`, sin launcher: las sirve el spec) | Cuando el proveedor externo estorba |
-| `channel/` | **13 suites de caracterización** (`*.spec.ts`): congelan el comportamiento ACTUAL | Antes de cambiar algo, para tener red |
+| `mock-*/` | **la flota de mocks con launcher** (la tabla de puertos, abajo) + 2 páginas estáticas (`mock-bank/`, `mock-store/`, sin launcher: las sirve el spec). `mock-bureaus`, `mock-wompi` y `mock-codes` no tienen `bin/`: se levantan con su `make harness-bureaus|wompi|codes` | Cuando el proveedor externo estorba |
+| `channel/` | **16 suites de caracterización** (`*.spec.ts`): congelan el comportamiento ACTUAL | Antes de cambiar algo, para tener red |
 | `.runs/` · `.auth/` | Forense de la última corrida (volcados, screenshots) | Cuando algo falló y hay que reconstruir |
 
 **La cadena del camino visual:** panel (:5195) → `bin/advisor <comercio>` → `dev/guided.spec.ts`
 (Playwright) → wizard real (:5174) → backend del target.
 
-**Los mocks y sus puertos** (el launcher es `bin/<nombre>`):
+**Los mocks y sus puertos** (el launcher es `bin/<nombre>`; la lista de verdad es `pkg/mock-registry.ts`):
 
 | | | | |
 |---|---|---|---|
@@ -34,7 +34,7 @@ La historia —cómo se midió cada cosa, qué se probó y se descartó— y el 
 | `mock-lenders` :8099 | `mock-pdf-mapper` :8100 | `mock-forms` :8101 | `mock-abaco` :8102 |
 | `mock-corbeta` :8103 | `mock-bancolombia` :8104 | `mock-financial-health` :4000 | `mock-bureaus` :8105 (centrales de riesgo) |
 | `mock-deceval` :8106 | `mock-netco` :8107 | `mock-credifamilia` :8108 | `mock-forms-g2` :8109 |
-| `mock-payment-link` :8113 (la API de CORE-746 + los plugins de VTEX y Shopify + tienda demo) | | | |
+| `mock-cuotealo` :8110 (el simulador de BCP) | `mock-codes` :8111 (`make harness-codes`) | `mock-wompi` :8112 (`make harness-wompi`, la cuota inicial) | `mock-payment-link` :8113 (la API de CORE-746 + los plugins de VTEX y Shopify + tienda demo) |
 
 ⚠ **`mock-mdm` y Candado se excluyen**: el backend local le habla a UNO, el de `MERCHANT_GATEWAYS_HOST` en su `.env`. Con
 `bin/candado backend on` es el merchant-gateways real de Candado (`:5274`, con tenant obligatoria) y `mock-mdm` queda sin
@@ -57,10 +57,10 @@ que escribe cada una, fila por fila: [`HISTORY.md`](HISTORY.md) §«Las herramie
 | ¿qué devuelve ESTE código del backend? (una clase, un servicio privado, una consulta, en local) | `make harness-recipe` (la lista) · `NAME=<receta> ARGS='--param valor'` · `CODE='return …;'` (PHP suelto) · `REPO=legacy-application` · `JSON=1` · `BLOCK=`. Abajo, «Las recetas de código» |
 | ¿el FRONT encadena las pantallas? | `make harness-walk-wizard` (`ENGINE=browser`; skill `harness-caminador`) · `make harness-screens`. Desde el 2026-12-01: `IDENTITY_LATE=1` (la foto después del formulario adicional, por la acción que corre la etapa extendida), `DOC=… PHONE=…` (el mismo cliente otra vez: crédito activo y tope del mes) y `AGE=` (la edad que devuelve Ágil Data). Medido en qa con Finandina: 505477, 505479 y 505480 |
 | probar A MANO en el wizard (qa o local) con un cliente listo: precargarlo, dictarle las centrales, empezar de cero, ver el OTP y el dictamen | la extensión **Probeta** (`make harness-extension` dice cómo cargarla; `harness/extension/README.md`): un panel lateral de Chrome que habla con el panel (`/api/ext/*`). Sólo qa y local dictan (F-149) |
-| «corré Finandina» y quiero el VIDEO para compartir · dejarla ARMADA en el panel para avanzarla yo | `make harness-run RUN=finandina` (`PANEL=1`: no la corre, la deja armada en el panel; también la vista «Corridas» de la barra) (o `RUN=finandina,pullman`, a la vez): corridas con nombre de `runs.json`, sin ventana, en un celular de 420×900 (agente de iPhone), 600 ms por acción, y un `.mp4` por corrida en `.runs/videos/<fecha>/` (`SLOW=`, `HEADED=1`, `VIDEO=0`, `BLOCK=`). Sin `RUN`, la lista. Las que comparten ambiente y perillas van en UN proceso con `--parallel` (dos procesos contra qa se pisarían el bypass de OTP). Graba el Chromium del harness, no el Chrome de Jarvis: Playwright no graba un contexto que no creó. Una corrida entra a `runs.json` cuando ya cerró con esas perillas. Cada video se anota en `.runs/recordings.json` y se ve en el panel, en «Grabaciones» (skill `harness-panel`). Medido el 2026-11-19, las dos a la vez: Finandina en qa (505169, 3 min 46 s de video) y CrediPullman en local (468438, 1 min 9 s), las dos en 11 |
+| «corré Finandina» y quiero el VIDEO para compartir · dejarla ARMADA en el panel para avanzarla yo | `make harness-run RUN=finandina TARGET=qa` (`TARGET=` obligatorio para correrla, desde el 2026-12-12: antes tomaba el primero de sus `targets`, que en finandina es qa) (`PANEL=1`: no la corre, la deja armada en el panel; también la vista «Corridas» de la barra) (o `RUN=finandina,pullman`, a la vez): corridas con nombre de `runs.json`, sin ventana, en un celular de 420×900 (agente de iPhone), 600 ms por acción, y un `.mp4` por corrida en `.runs/videos/<fecha>/` (`SLOW=`, `HEADED=1`, `VIDEO=0`, `BLOCK=`). Sin `RUN`, la lista. Las que comparten ambiente y perillas van en UN proceso con `--parallel` (dos procesos contra qa se pisarían el bypass de OTP). Graba el Chromium del harness, no el Chrome de Jarvis: Playwright no graba un contexto que no creó. Una corrida entra a `runs.json` cuando ya cerró con esas perillas. Cada video se anota en `.runs/recordings.json` y se ve en el panel, en «Grabaciones» (skill `harness-panel`). Medido el 2026-11-19, las dos a la vez: Finandina en qa (505169, 3 min 46 s de video) y CrediPullman en local (468438, 1 min 9 s), las dos en 11 |
 | configurar Probeta sin abrirla (escenario, perfil, «Nueva solicitud») para que un agente pruebe en el navegador | `bin/probeta set --scenario noAgil --profile approves --new` · `bin/probeta state` · `bin/probeta scenarios`. Probeta tiene que estar abierta en el Chrome de Miguel; el wizard lo recorre Jarvis (`harness/extension/README.md`) |
 | ¿mi cambio rompió OTRO flujo? · ¿la regla de `knowledge/` sigue en pie? | `make harness-regression TARGET=local` · `make harness-suite` · `make harness-knowledge TARGET=local` |
-| ¿local está listo para decir la verdad? | `make harness-doctor TARGET=local` · `make harness-environment TARGET=local LIVE=1` · `make harness-wizard` (:5174) |
+| ¿local está listo para decir la verdad? | `make harness-doctor TARGET=local` · `make harness-environment TARGET=local LIVE=1` · `make harness-wizard` (:5174; sin `TARGET`, local, y SÓLO diagnostica: `FIX=1` lo baja y lo vuelve a levantar. Hasta el 2026-12-12 reiniciaba por defecto, y contra dev) |
 | ¿el ambiente remoto está al día con su rama? | `make harness-env-drift TARGET=qa` |
 | ¿qué FALLA, desde cuándo y dónde? | `make harness-failures` |
 | ¿en qué recorrido cae cada entidad? · ¿qué desenlace da cada comercio × entidad? | `make harness-journey TARGET=… MERCHANT=…` · `dev/sweep.ts` |
@@ -126,6 +126,17 @@ no con SQL propio. El comando que encuentra las duplicadas y la lección de cada
 
 Los specs de `channel/` corren contra **local** por defecto (`playwright.config.ts` fija
 `E2E_TARGET ||= 'local'`); sin eso escribían en dev, y la guarda F-53 no frena las escrituras por API.
+
+**Sin `E2E_TARGET`, todo el harness va contra LOCAL** (desde el 2026-12-12; antes, `dev`). El default vive en
+`pkg/env.ts` y es lo que recibe quien corre un script a mano con `node`: varios scripts que escriben (`create3.ts`,
+`close-lender.ts`, `bin/dbops.ts`…) lo importaban sin fijar el ambiente, y por `make` andaban
+contra local pero a mano caían en la base compartida, frenados sólo por la guarda de escrituras. Lo que va contra un
+ambiente remoto lo dice: `TARGET=` en `make`, `E2E_TARGET=dev|qa|staging node …` a mano, `CFE_TARGET=` en `bin/advisor`
+(que también cae a local). Lo que leía dev a propósito lo pasa explícito su `make`: `harness-sandbox` y
+`harness-countries` (`TARGET=dev` por defecto, a la vista), `harness-table-restore` y `harness-env-drift` (qa),
+`harness-login-check` (`TARGETS=dev`). ⚠ **El ambiente se resuelve UNA vez, al importar `pkg/env.ts`** (F-187): un
+`process.env.E2E_TARGET ||= …` escrito después de un import estático que llega ahí no cambia nada; quien lo fija en el
+código lo hace antes, y después `await import(…)` (`dev/case.ts`, `dev/qa-code.ts`).
 
 ## Las recetas de código: correr el backend sin armar un flujo
 
@@ -196,14 +207,15 @@ regla: el panel corre, no valida.
 
 ## Cada corrida destruye la anterior — hacé la forense ANTES
 
-`bin/advisor` arranca siempre con `scrubphone` (`bin/advisor:99`), que borra los users cliente del teléfono
-de bypass **y sus `user_requests`**, con `FOREIGN_KEY_CHECKS=0` (`pkg/advisor.ts:178-197`). No hay undo.
+`bin/advisor` arranca siempre con `scrubphone` (el paso «scrub-cliente» de `bin/advisor`), que fuera de local borra
+los users cliente del teléfono de bypass **y sus `user_requests`**, con `FOREIGN_KEY_CHECKS=0` (`pkg/advisor.ts`,
+`deleteUsers`); en local los archiva. No hay undo.
 
 - Antes de borrar, el scrub **vuelca lo que está por perderse** a `.runs/ureq-<id>.json` (estado, lender,
   records). Si te falta una corrida vieja, entrá por ahí.
 - Si `user_requests` te da vacío para un id que imprimió una corrida vieja, no concluyas "nunca existió":
   lo borró el scrub (F-52). Mirá `.runs/`.
-- `user_request_records` **no** está en `childTables` (`pkg/advisor.ts:17-24`) → sobrevive huérfano. Es lo
+- `user_request_records` **no** está en `childTables` (`pkg/advisor.ts:17-25`) → sobrevive huérfano. Es lo
   único que permite reconstruir a posteriori; entrá por ahí.
 
 ## No le creas al verde
@@ -236,7 +248,7 @@ Se diferencian en **qué recorren**, y eso decide qué pueden encontrar (la tabl
 **Las corridas con nombre (`runs.json`, 2026-11-19) son la puerta de todo lo de arriba para los casos que ya cierran.**
 Cada una dice su recorrido (`journey`: canal, riel, producto, variaciones de `journeys.json`) y lo que la hace distinta
 (`notes`); `make harness-run` sin `RUN` las compara una al lado de la otra y con `CHECK=1` verifica el riel contra la
-base de cada ambiente. Con la misma corrida: `make harness-run RUN=x` es el camino 2 con video y dictamen; `PANEL=1` (o
+base de cada ambiente. Con la misma corrida: `make harness-run RUN=x TARGET=…` es el camino 2 con video y dictamen; `PANEL=1` (o
 la vista «Corridas») la deja armada en el panel, el camino 1, para avanzarla tocando Continuar. Un caso nuevo o una
 pregunta puntual siguen por `harness-walk-wizard` o `harness-case`; cuando cierra, se suma a `runs.json`.
 
@@ -258,9 +270,10 @@ pregunta puntual siguen por `harness-walk-wizard` o `harness-case`; cuando cierr
 - **Una prueba que dicta un buró comprueba que contestó el lambda** (`bureauSourceProblem` en `pkg/loki.ts`): ante
   cualquier no-2xx el backend cae al fixture en silencio y el flujo sigue (F-139).
 - **Las corridas que cierran agotan el cupo mensual del perfil en local**: `make harness-quota-reset TARGET=local APPLY=1`.
-- **`TARGET=` es obligatorio** en `harness-case`, `-listing`, `-walk-wizard` y `-suite`, y es el que manda. Hasta el
-  2026-11-02 esos cuatro no lo pasaban: el runner sólo lee `E2E_TARGET` (default `dev`), así que `TARGET=local`
-  corría contra la base compartida. `E2E_TARGET` exportado sigue valiendo; si los dos difieren, no se corre.
+- **`TARGET=` es obligatorio** en `harness-case`, `-listing`, `-walk-wizard`, `-suite` y `-run` (todo lo que pasa por
+  la macro `harness_target` del `Makefile`), y es el que manda. Hasta el 2026-11-02 los cuatro primeros no lo pasaban:
+  el runner sólo lee `E2E_TARGET` (cuyo default era `dev`), así que `TARGET=local` corría contra la base compartida.
+  `E2E_TARGET` exportado sigue valiendo; si los dos difieren, no se corre. `harness-run` lo pide desde el 2026-12-12.
 - **Dos tandas lanzadas a la vez comparten identidad** (skill `harness-caminador`): los casos que tienen
   que ir juntos van en UNA tanda, con `PARALLEL=1`.
 - **En paralelo sale casi gratis** en 2 y 3a: la tanda tarda lo que su caso más lento, y un caso completo
@@ -378,8 +391,15 @@ tampoco dispara con ninguno de los dos valores. *(Vivía en el `CLAUDE.md` raíz
 
 ## Reglas sueltas
 
-- **No corras `npm test` pelado**: colecta 98 tests en 35 archivos e incluye `dev/guided.spec.ts`, que es
-  interactivo (`testIgnore` solo saca `_scratch/` y los reportes — `playwright.config.ts:28`). Pasá rutas.
+- **No corras `npm test` pelado**: colecta todos los `*.spec.ts` (`testDir: '.'`) e incluye `dev/guided.spec.ts`, que es
+  interactivo (`testIgnore` solo saca `_scratch/` y los reportes — `playwright.config.ts:46`). Pasá rutas.
+- **El `make` del harness es el de la RAÍZ.** `harness/Makefile` ya no corre nada (2026-12-12): era una segunda puerta
+  que nadie citaba, apuntaba a dev y su `make test` corría Playwright entero. Cualquier target suyo dice el equivalente
+  de la raíz y sale 2.
+- **Sintaxis y tipos: `make harness-check`** (`tsc --noEmit`, ~2 s, no ejecuta nada). ⚠ `node --check` da errores
+  FALSOS en los `.ts` sin imports estáticos (no les quita los tipos: `dev/qa-code.ts`, `pkg/phones.ts`…), y correr o
+  importar un script de `dev/` para «ver si anda» lo EJECUTA (así nació el comercio 351 en dev). Todo corre con `node`
+  (Node quita los tipos solo), no con `npx tsx`, que no es dependencia y resuelve los imports de otra forma (F-187).
 - **En toda llamada por API mandá `x-cognito-identity-id`**: sin ese header `update-user-request` pone
   `corporate_user_id = NULL` y te borra el asesor de la solicitud en silencio (F-46).
 - **Qué puede hacer el harness en cada ambiente lo dice UN archivo: `pkg/target-policy.ts`.** Prod (y cualquier
@@ -409,12 +429,21 @@ tampoco dispara con ninguno de los dos valores. *(Vivía en el `CLAUDE.md` raíz
   ⚠ Lo que esto **no** cubre: que alguien abra el ámbito sobre una persona real a propósito. Eso deja de
   ser un accidente, que es la línea que el permiso general no sabía trazar. Para escribir algo que no sea
   del arnés, el flag se exporta igual.
-- **El scrub por consola va con `E2E_TARGET=local` EXPLÍCITO** en el env del hijo: `bin/dbops.ts` es otro
-  proceso, su default es **dev**, y ahí el guard de escrituras compartidas lo bloquea (F-53) sin que se note.
-- El panel lanza `bin/advisor <slug>` **sin `auto`** (`panel/server.ts:153`) → siempre modo manual. El
+  ⚠ **`bin/advisor` fuera de local NO tiene permiso angosto, y lo pide a quien llama** (2026-12-12). Su scrub del
+  teléfono borra usuarios y solicitudes en varias tablas, en una conexión y con las claves foráneas apagadas
+  (`deleteUsers` en `pkg/advisor.ts`), y el `assign` del asesor reescribe una fila de `users`: ninguno va sentencia
+  por sentencia, así que no encajan en un patrón. Hasta ese día el script se ponía `I_KNOW_THIS_TOUCHES_SHARED_DEV=1`
+  a sí mismo en esas dos llamadas. Ahora, con `CFE_TARGET` remoto y sin el permiso en su entorno, sale 2 antes de
+  tocar nada y dice cómo pedirlo; el panel lo pasa al lanzar contra un ambiente remoto (`envFor` en
+  `panel/server.ts`), que es la elección explícita de Miguel. `preboot` no toca la base y no lo pide; en local no
+  hace falta. Y si el scrub falla, la corrida se corta: antes el error se tragaba y la línea decía «0 borrado(s)».
+- **El scrub por consola va con `E2E_TARGET` EXPLÍCITO** en el env del hijo: `bin/dbops.ts` es otro proceso y resuelve
+  su propio ambiente. Sin él cae a local (el default de `pkg/env.ts` desde el 2026-12-12; antes **dev**, donde el guard
+  de escrituras compartidas lo bloqueaba sin que se notara, F-53).
+- El panel lanza `bin/advisor <slug>` **sin `auto`** (`panel/server.ts`, el `spawn` de la corrida) → siempre modo manual. El
   guiado es solo por terminal, y ahí el **comercio va primero**: `bin/advisor <comercio> auto`.
 - Si matás `bin/advisor` con `kill -9`, verificá que el wizard recuperó su `.env.local`: queda en
-  `.env.local.asesor-bak` y solo lo restaura el `trap EXIT` (`bin/advisor:198-201`).
+  `.env.local.asesor-bak` y solo lo restaura el `trap EXIT` (`restore_envlocal` en `bin/advisor`).
 - **El panel (:5195) suele estar YA arriba**: lo levanta Cockpit cuando Miguel abre la app Harness
   (`bin/cockpit status`). Si contesta, usá ése. Si lo levantás vos, bajalo al terminar: una instancia tuya
   colgada deja a Miguel sin poder arrancar el suyo (ya pasó dos veces).

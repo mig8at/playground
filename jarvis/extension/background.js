@@ -44,20 +44,10 @@ async function setLists(next) {
   Object.assign(lists, next)
   await chrome.storage.local.set({ shared: lists.shared, opened: lists.opened, groupTitles: lists.groupTitles })
   notifyShared()
-  broadcastStatus()
 }
 
 function notifyShared() {
   send({ method: 'tabs.shared', params: [allowedIds()] })
-}
-
-async function share(tabId) {
-  await setLists({ shared: [...new Set([...lists.shared, tabId])] })
-}
-
-async function unshare(tabId) {
-  await setLists({ shared: lists.shared.filter((id) => id !== tabId), opened: lists.opened.filter((id) => id !== tabId) })
-  try { await chrome.debugger.detach({ tabId }) } catch { /* no estaba enganchada */ }
 }
 
 // ── la conexión ──
@@ -103,7 +93,6 @@ async function connect() {
   if (ws && (ws.readyState === WebSocket.OPEN || ws.readyState === WebSocket.CONNECTING)) return
   clearTimeout(retry)
   status = 'conectando'
-  broadcastStatus()
   probing = true
   try {
     await fetch(PROBE, { cache: 'no-store', signal: AbortSignal.timeout(2000) })
@@ -111,7 +100,6 @@ async function connect() {
     profile = await profileInfo().catch(() => ({ email: '', id: '' }))
   } catch {
     status = 'desconectado'
-    broadcastStatus()
     scheduleRetry()
     return
   } finally {
@@ -122,7 +110,6 @@ async function connect() {
     ws = new WebSocket(SERVER + '?' + new URLSearchParams({ profile: profile.id, email: profile.email }))
   } catch {
     status = 'desconectado'
-    broadcastStatus()
     scheduleRetry()
     return
   }
@@ -142,13 +129,11 @@ async function connect() {
     notifyView()
     clearInterval(heartbeat)
     heartbeat = setInterval(() => send({ method: 'extension.ping', params: [] }), 20000)
-    broadcastStatus()
   }
   ws.onclose = () => {
     status = 'desconectado'
     clearInterval(heartbeat)
     ws = null
-    broadcastStatus()
     scheduleRetry()
   }
   ws.onerror = () => { /* onclose reintenta */ }
@@ -222,7 +207,12 @@ async function handle(method, params) {
         }
         return { id: born.id }
       }
-      const tab = await chrome.tabs.create({ url: props.url || 'about:blank', active: props.active !== false })
+      // Un perfil abierto por Jarvis sin ventana (`--no-startup-window`, server/installed.go) no tiene dónde poner una
+      // pestaña: `chrome.tabs.create` falla con «No current window». Ahí se abre una ventana propia, sin el foco.
+      const wins = await chrome.windows.getAll({ windowTypes: ['normal'] }).catch(() => [])
+      const tab = wins.length
+        ? await chrome.tabs.create({ url: props.url || 'about:blank', active: props.active !== false })
+        : (await chrome.windows.create({ url: props.url || 'about:blank', focused: false })).tabs[0]
       await setLists({ opened: [...lists.opened, tab.id] })
       await keepAlive(tab.id)
       await addToGroup(tab)
@@ -249,21 +239,6 @@ async function handle(method, params) {
         out.push({ id, groupId: tab.groupId, group: title, title: tab.title || '', url: tab.url || '' })
       }
       return out
-    }
-    case 'chrome.tabs.sendBehind': {
-      // Deja la pestaña detrás de verdad, para medir si el sitio anda de fondo (bin/jarvis focus check): al frente
-      // de su ventana va la pestaña Jarvis de esa ventana; si no hay, otra cualquiera de la ventana; si es la única,
-      // se abre la pestaña Jarvis ahí. No se toca el contenido de ninguna.
-      const [tabId] = params
-      guard(tabId)
-      const tab = await chrome.tabs.get(tabId)
-      const url = chrome.runtime.getURL('control.html')
-      const [control] = await chrome.tabs.query({ url, windowId: tab.windowId })
-      const others = (await chrome.tabs.query({ windowId: tab.windowId })).filter((t) => t.id !== tabId)
-      const target = control || others[0]
-      if (target) await chrome.tabs.update(target.id, { active: true })
-      else await chrome.tabs.create({ url, windowId: tab.windowId, pinned: true, index: 0, active: true })
-      return { active: (await chrome.tabs.get(tabId)).active }
     }
     case 'attention.set': {
       // Las pestañas que necesitan a la persona (server/attention.go): el número en el ícono, el motivo al pasar por
@@ -294,33 +269,6 @@ async function handle(method, params) {
       await chrome.storage.session.set({ marked })
       return {}
     }
-    case 'chrome.tabs.surface': {
-      // Que la pestaña de una sesión quede activa SIN robarte la vista: si en tu ventana (la última con foco, la tengas
-      // delante o no) tenés activa otra pestaña, la sesión se muda a la ventana aparte de Jarvis y se activa ahí; si no,
-      // se activa en su ventana. Devuelve si se mudó.
-      const [tabId] = params
-      guard(tabId)
-      const tab = await chrome.tabs.get(tabId)
-      const win = await chrome.windows.getLastFocused({ windowTypes: ['normal'] }).catch(() => null)
-      const { asideWindowId } = await chrome.storage.session.get('asideWindowId')
-      // La ventana de la persona es la última que tuvo foco: aunque ahora esté en otra app, la pestaña activa ahí es la
-      // que va a encontrar al volver, y no se le cambia.
-      const inYourWay = !!win && win.id === tab.windowId && !tab.active && tab.windowId !== asideWindowId
-      if (!inYourWay) {
-        await chrome.tabs.update(tabId, { active: true })
-        return { moved: false }
-      }
-      let aside = null
-      if (asideWindowId) aside = await chrome.windows.get(asideWindowId).catch(() => null)
-      if (aside) {
-        await chrome.tabs.move(tabId, { windowId: aside.id, index: -1 })
-        await chrome.tabs.update(tabId, { active: true })
-      } else {
-        const w = await chrome.windows.create({ tabId, focused: false })
-        await chrome.storage.session.set({ asideWindowId: w.id })
-      }
-      return { moved: true }
-    }
     case 'chrome.tabs.setGroup': {
       // La sesión tiene un grupo propio (bin/jarvis start --group): su pestaña sale del «Jarvis» y va al de su tarea.
       const [tabId, title, color] = params
@@ -335,6 +283,10 @@ async function handle(method, params) {
     case 'chrome.tabs.remove': {
       const [tabId] = params
       guard(tabId)
+      // Primero sale de su grupo: si Chrome cierra la última pestaña de un grupo, lo GUARDA y lo deja en la barra de
+      // marcadores (ninguna extensión puede borrar un grupo guardado). Un grupo que se queda sin pestañas por
+      // desagruparlas, en cambio, desaparece. Así quedaron siete «Medir» de una medición (2026-12-14, 0.2.24).
+      await chrome.tabs.ungroup(tabId).catch(() => { /* no estaba en un grupo */ })
       await chrome.tabs.remove(tabId)
       return {}
     }
@@ -455,29 +407,8 @@ chrome.tabs.onRemoved.addListener((tabId) => {
   setLists({ shared: lists.shared.filter((id) => id !== tabId), opened: lists.opened.filter((id) => id !== tabId) })
 })
 
-// ── la pestaña Jarvis (control.html) ──
-
-async function statusPayload() {
-  await loaded
-  return { type: 'status', status, shared: lists.shared, opened: lists.opened }
-}
-
-async function broadcastStatus() {
-  chrome.runtime.sendMessage(await statusPayload()).catch(() => { /* la pestaña Jarvis está cerrada */ })
-}
-
-chrome.runtime.onMessage.addListener((msg, _sender, reply) => {
-  ;(async () => {
-    if (msg.type === 'share') await share(msg.tabId)
-    if (msg.type === 'unshare') await unshare(msg.tabId)
-    if (msg.type === 'reconnect') connect()
-    reply(await statusPayload())
-  })()
-  return true
-})
-
-// El ícono abre el panel lateral (side-panel.html: los grupos abiertos y sus pestañas). La pestaña Jarvis ya no se abre
-// sola (2026-11-20, decisión de Miguel: lo de ver está en Cockpit).
+// El ícono abre el panel lateral (side-panel.html: los grupos abiertos y sus pestañas). La «pestaña Jarvis»
+// (control.html) se sacó el 2026-12-13: nada la abría desde el 2026-11-20 (lo de ver está en Cockpit).
 chrome.sidePanel?.setPanelBehavior({ openPanelOnActionClick: true }).catch(() => {})
 
 chrome.alarms.create('navegador-keepalive', { periodInMinutes: 1 })

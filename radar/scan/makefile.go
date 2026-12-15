@@ -18,19 +18,47 @@ var (
 	reTarget = regexp.MustCompile(`(?m)^([a-z][a-zA-Z0-9_-]*):.*## @[a-z]+ `)
 	// reAlias es una línea del bloque de nombres viejos: `  viejo:nuevo \`.
 	reAlias = regexp.MustCompile(`(?m)^\s+([a-z][a-zA-Z0-9_-]*):([a-z][a-zA-Z0-9_-]*)\s*\\?$`)
+	// reRule: el comienzo de cualquier regla (`target:`), para saber dónde termina la receta de la anterior.
+	reRule = regexp.MustCompile(`^([a-z][a-zA-Z0-9_-]*):`)
+	// reBinRecipe: una receta que ES una llamada a un CLI de `bin/` (`@bin/sentinel now $(if …)`). Sólo al
+	// comienzo de la línea: `cd harness && bin/…` es otra carpeta y `… && bin/sign …` arma un binario, no lo usa.
+	reBinRecipe = regexp.MustCompile(`^\t@?(?:\./)?bin/([a-z][a-z0-9-]*)(?:[ \t]+(\S+))?`)
 )
 
 // Makefile es el catálogo de hoy.
 type Makefile struct {
 	Targets map[string]bool   // documentados (`## @…`)
 	Aliases map[string]string // nombre viejo → nombre nuevo
+	// BinOf: el CLI de `bin/` que corre un target, con la clave de BashKeys (`sentinel-now` → `bin/sentinel now`).
+	// Un target así se usa también por consola, sin pasar por make: la deriva no lo da por «sin uso».
+	BinOf map[string]string
 }
 
 // ParseMakefile lee el catálogo de un Makefile.
 func ParseMakefile(src string) Makefile {
-	m := Makefile{Targets: map[string]bool{}, Aliases: map[string]string{}}
+	m := Makefile{Targets: map[string]bool{}, Aliases: map[string]string{}, BinOf: map[string]string{}}
 	for _, g := range reTarget.FindAllStringSubmatch(src, -1) {
 		m.Targets[g[1]] = true
+	}
+	// La primera línea de la receta de cada target documentado, si es un `bin/…`.
+	current, first := "", false
+	for _, line := range strings.Split(src, "\n") {
+		if g := reRule.FindStringSubmatch(line); g != nil {
+			current, first = g[1], true
+			continue
+		}
+		if !strings.HasPrefix(line, "\t") {
+			continue
+		}
+		if c := strings.TrimLeft(line, "\t@"); strings.HasPrefix(c, "#") || strings.HasPrefix(c, "test ") || strings.HasPrefix(c, "[ ") {
+			continue // un comentario o la guarda de un parámetro (`@test -n "$(UREQ)" || …`) no es lo que corre
+		}
+		if first && m.Targets[current] {
+			if g := reBinRecipe.FindStringSubmatch(line); g != nil {
+				m.BinOf[current] = BinKey(g[1], g[2])
+			}
+		}
+		first = false
 	}
 	// Los alias viven en los bloques `*_OLD_TARGETS := \` … hasta la primera línea que no sigue.
 	for _, block := range strings.Split(src, "_OLD_TARGETS :=")[1:] {
