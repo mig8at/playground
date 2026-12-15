@@ -66,9 +66,9 @@ ramas: [pre-approvals-service:lender-mock-routing]
 - [x] (2026-12-15) Cargar en la base local Crédito 365 (local 222, comercio 184) y Brilla (19, Compulago 53) y probarlas por
   mimic: las dos preaprueban, también desde el listado del wizard. Welli Risk (166) no pasa por el servicio de
   preaprobados (no tiene adaptador).
-- [ ] Publicar las rutas SOAP de mimic ([mimic-service#3](https://github.com/Creditop-SAS/mimic-service/pull/3): la radicación de Credifamilia Consumo) y apuntar
-  `CREDIFAMILIA_CONSUMO_WSDL` del backend local a mimic desplegado en vez del mock del harness (:8108). Termina con el PR
-  mergeado y una solicitud de Credifamilia cerrada en local con la radicación en mimic.creditop.com.
+- [x] (2026-12-15) Publicar las rutas SOAP de mimic ([mimic-service#3](https://github.com/Creditop-SAS/mimic-service/pull/3),
+  mergeado y desplegado) y apuntar `CREDIFAMILIA_CONSUMO_WSDL` del backend local a mimic desplegado: una solicitud de
+  Credifamilia cerró en local con la radicación en mimic.creditop.com.
 - [ ] Decidir si se corrige que una radicación de Credifamilia Consumo con error en `transaccionConsumo` termine en
   `CREDIT_COMPLETED` (el envío del documento pisa el error). Pasa en `main` y en `qa`. Termina con un PR en legacy-backend o
   con la decisión de dejarlo. Depende de: Miguel — si va en esta tarea o en una aparte.
@@ -88,8 +88,14 @@ ramas: [pre-approvals-service:lender-mock-routing]
   esa rama de `UserRequestService`. Termina con una tarea o un issue. Depende de: Miguel — si se abre.
 - [ ] Averiguar el 422 de `update-user-request` al elegir Prami (sucursal a203793f) y el 404 de Welli en
   `/self-service/<hash>/` al cerrar. Los dos pasan también con el mock viejo. Termina con la causa en un bloque.
-- [ ] Averiguar por qué el wizard le pide preaprobación a `banco-de-bogota`, que el servicio no conoce (400). Termina con
-  la causa en un bloque.
+- [ ] Decidir si Banco de Bogotá (5 y 133) pasa a `response_type` 0 en la base compartida, como en prod. Con 1 el
+  wizard la consulta al servicio de preaprobados, que no la conoce, y la tarjeta sale con error (29 veces en 7 días en
+  qa; Rogans la tiene prendida). En local ya pasa lo mismo. Termina con el dato igual al de prod en qa y en local.
+  Depende de: Miguel — aprobar el cambio en la base compartida.
+- [ ] Revisar cómo elige el servicio de preaprobados entre la entidad real y mimic: hoy es un desvío por comercio
+  (`mock_api_url` en la credencial, [#121](pr:pre-approvals-service#121)). Miguel prefiere que cada ambiente apunte a
+  mimic o a la entidad real desde sus variables y secretos, como legacy-backend. Termina con la forma decidida y el
+  PR ajustado. Depende de: Miguel — la decisión.
 
 ## Objetivo
 
