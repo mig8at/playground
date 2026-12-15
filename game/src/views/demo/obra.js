@@ -16,6 +16,7 @@
 //  · SIN PLANO (2026-12-10, Miguel: «el ver plano no me llama la atención… elimínalo todo»): ya no hay editor 2D; se pinta sólo acá.
 //  · Se guarda solo —el borrador, a OBRA.guarda ms de soltar—; «Listo» guarda y vuelve a caminar; «Publicar» lo publica.
 // crearObra(X): X es lo que la vista le presta —cada X.nombre se lee al usarlo—; devuelve lo que la vista usa de acá.
+import {PANETE,uv1DelMundo,laminaConPanete} from '../../lib/texturas3d.js';
 import * as THREE from 'three';
 import {ref,watch} from 'vue';
 import {cursorDe} from '../../lib/iconos-obra.js';
@@ -54,6 +55,8 @@ function laminaDe(w,parte){const L=lienzoDe(w),F=marcoDe(w),an=L.cols*L.px,al=L.
  const pos=new THREE.Vector3(F.O[0]+F.T[0]*a+F.U[0]*b+F.N[0]*s,F.O[1]+F.T[1]*a+F.U[1]*b+F.N[1]*s,F.O[2]+F.T[2]*a+F.U[2]*b+F.N[2]*s);
  const malla=new THREE.Mesh(geo,new THREE.MeshStandardMaterial({map:tex,transparent:true,alphaTest:.5,roughness:.9,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2}));malla.position.copy(pos);malla.quaternion.copy(q);malla.receiveShadow=true;malla.name='obra:'+w.numero;
  if(w.clase==='interior'){malla.material.emissive=new THREE.Color('#ffffff');malla.material.emissiveMap=tex;malla.material.emissiveIntensity=.45;}
+ // (afuera, con el pañete de la pared de atrás —texturas3d.js laminaConPanete, 2026-12-15—: lo que se pinta no la alisa)
+ else if(PANETE.on&&!w.plano){malla.updateMatrix();uv1DelMundo(geo,malla.matrix);laminaConPanete(malla.material);}
  // (SIN LA CUADRÍCULA VERDE de 5 cm —2026-12-12, Miguel: «quita la verde y que la roja tenga color verde»—: con el píxel de 1 cm no era
  // ni el píxel ni lo que se cobra; la guía son las baldosas, ahora en verde —BALDOSA_LINEA—)
  const bald=baldosasDe(w,L,geo,pos,q,mascara);

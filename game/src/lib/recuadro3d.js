@@ -111,12 +111,12 @@ vec4 lienzoEn(vec3 nf){if(uLienzoOn<.5)return vec4(0.);for(int z=0;z<${LZ};z++){
 `;
 function vestirMaterial(m){if(!m||m.userData.lienzo||m.transparent||!(m.isMeshStandardMaterial||m.isMeshLambertMaterial||m.isMeshPhongMaterial))return false;
  const prev=m.onBeforeCompile,prevKey=m.customProgramCacheKey;m.userData.lienzo=true;
- m.onBeforeCompile=function(sh,r){prev?.call(this,sh,r);Object.assign(sh.uniforms,U);
+ m.onBeforeCompile=function(sh,r){prev?.call(this,sh,r);Object.assign(sh.uniforms,U);if(this.userData.panete&&this.map)sh.fragmentShader='#define PANETE_PARED\n'+sh.fragmentShader;/* (lo proyectado, con el grano del pañete de la pared —texturas3d.js PANETE, 2026-12-15—; el relieve ya lo pone su normalMap) */
   sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\n'+VERT_PARS).replace('#include <project_vertex>','#include <project_vertex>'+VERT);
   sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\n'+FRAG_PARS+MURAL_PARS)
-   .replace('#include <color_fragment>','#include <color_fragment>\n vec3 lienzoNf=normalize(cross(dFdx(vLienzoPos),dFdy(vLienzoPos)));vec4 muralC=muralEn(lienzoNf);diffuseColor.rgb=mix(diffuseColor.rgb,muralC.rgb,muralC.a);vec4 lienzoC=lienzoEn(lienzoNf);diffuseColor.rgb=mix(diffuseColor.rgb,lienzoC.rgb,lienzoC.a);')
+   .replace('#include <color_fragment>','#include <color_fragment>\n vec3 lienzoNf=normalize(cross(dFdx(vLienzoPos),dFdy(vLienzoPos)));vec4 muralC=muralEn(lienzoNf);\n#ifdef PANETE_PARED\n muralC.rgb*=sampledDiffuseColor.rgb;\n#endif\n diffuseColor.rgb=mix(diffuseColor.rgb,muralC.rgb,muralC.a);vec4 lienzoC=lienzoEn(lienzoNf);diffuseColor.rgb=mix(diffuseColor.rgb,lienzoC.rgb,lienzoC.a);')
    .replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\n totalEmissiveRadiance+=lienzoC.rgb*lienzoC.a*.35;');};
- m.customProgramCacheKey=function(){return (prevKey?prevKey.call(this):'')+'|lienzo|murales';};m.needsUpdate=true;return true;}
+ m.customProgramCacheKey=function(){return (prevKey?prevKey.call(this):'')+'|lienzo|murales'+(this.userData.panete&&this.map?'|panete':'');};m.needsUpdate=true;return true;}
 
 export function createRecuadro(paredes,{abierta=null}={}){const M=indiceParedes(paredes),group=new THREE.Group();group.name='recuadro';
  let actual=null;

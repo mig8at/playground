@@ -51,6 +51,24 @@ const panetes=new Map();let cargador=null;
 export function texturaPanete(repetir=1){if(panetes.has(repetir))return panetes.get(repetir);cargador||=new THREE.TextureLoader();
  const una=(url,srgb)=>{const t=cargador.load(url);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(repetir,repetir);if(srgb)t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=8;return t;};
  const T={map:una(PANETE.color,true),normalMap:una(PANETE.normal,false),normalScale:new THREE.Vector2(PANETE.relieve,PANETE.relieve)};panetes.set(repetir,T);return T;}
+// LO PINTADO, CON EL PAÑETE DE SU PARED (2026-12-15, Miguel: «que la textura de la pared se plasme por detrás del diseño… se ve raro, como
+// si lo pintado arreglara la pared y se pierde esa textura de grietas»): la lámina de lo pintado —lib/grafitis3d.js— lleva el mismo pañete,
+// en las mismas coordenadas del mundo que la pared de atrás —uvDelMundo, en metros / PANETE.lado— por un segundo juego de coordenadas
+// (uv1): su relieve, el mapa de normales; su grano y sus grietas multiplican el color pintado, como en la pared.
+let panete1=null;
+export function texturaPaneteUv1(){if(panete1)return panete1;const T=texturaPanete(1),una=t=>{const c=t.clone();c.channel=1;c.repeat.set(1,1);return c;};
+ panete1={map:una(T.map),normalMap:una(T.normalMap),normalScale:T.normalScale};return panete1;}
+// (las coordenadas uv1 de una malla ya en su lugar —matriz: la suya—, como las de uvDelMundo: a lo largo de la pared y hacia arriba)
+export function uv1DelMundo(geo,matriz){const p=geo.attributes.position,n=new THREE.Vector3(),v=new THREE.Vector3(),k=1/PANETE.lado,uv=new Float32Array(p.count*2);
+ const nm=new THREE.Matrix3().getNormalMatrix(matriz),N=geo.attributes.normal;
+ for(let i=0;i<p.count;i++){v.fromBufferAttribute(p,i).applyMatrix4(matriz);n.fromBufferAttribute(N,i).applyMatrix3(nm);const ax=Math.abs(n.x),ay=Math.abs(n.y),az=Math.abs(n.z);
+  if(ay>ax&&ay>az){uv[i*2]=v.x*k;uv[i*2+1]=v.z*k;}else if(ax>az){uv[i*2]=v.z*k;uv[i*2+1]=v.y*k;}else{uv[i*2]=v.x*k;uv[i*2+1]=v.y*k;}}
+ geo.setAttribute('uv1',new THREE.BufferAttribute(uv,2));return geo;}
+// (el pañete en el material de una lámina pintada: el relieve por su normalMap y el grano multiplicando el color, los dos por uv1)
+export function laminaConPanete(m){if(!PANETE.on)return m;const T=texturaPaneteUv1(),prev=m.onBeforeCompile;m.normalMap=T.normalMap;m.normalScale=T.normalScale;m.userData.panete=true;
+ m.onBeforeCompile=function(sh,r){prev?.call(this,sh,r);sh.uniforms.uPaneteGris={value:T.map};
+  sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nuniform sampler2D uPaneteGris;').replace('#include <map_fragment>','#include <map_fragment>\n diffuseColor.rgb*=texture2D(uPaneteGris,vNormalMapUv).rgb;');};
+ const k0=m.customProgramCacheKey;m.customProgramCacheKey=function(){return (k0?k0.call(this):'')+'|panete-lamina';};return m;}
 // (le pone el pañete a un material: las coordenadas de su malla van por `metros` metros cada unidad)
 export function conPanete(m,metros){const T=texturaPanete(metros/PANETE.lado);m.map=T.map;m.normalMap=T.normalMap;m.normalScale=T.normalScale;m.userData.panete=true;return m;}
 export function texturaPared(nombre){if(hechas.has(nombre))return hechas.get(nombre);const P=TEXTURAS3D.PX,c=document.createElement('canvas');c.width=c.height=P;const g=c.getContext('2d');(DIBUJOS[nombre]||DIBUJOS.estuco)(g,P,rnd(NOMBRES_TEXTURA.indexOf(nombre)*7919+13));
