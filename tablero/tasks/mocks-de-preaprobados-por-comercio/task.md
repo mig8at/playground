@@ -69,9 +69,14 @@ ramas: [pre-approvals-service:lender-mock-routing]
 - [ ] Mostrar el rechazo de Bancolombia en mimic. Fuera de producción el servicio cambia la cédula por la del sandbox
   (1998228111 BNPL, 999977778888 consumo), y mimic aprueba por defecto, mientras que el sandbox real rechaza a todos menos
   a 1998228194. Termina con un rechazo dictado que se ve en el listado.
-- [ ] Averiguar por qué Credifamilia autogestión (sucursal 63c07b84) llega al listado sin cédula: el servicio real recibe
-  tipo «-» y número `TEMP-…` y contesta 400. Al elegirla da «No se pudo procesar la solicitud» (también con el mock viejo).
-  Termina con la causa en un bloque.
+- [x] (2026-12-15) Averiguar por qué Credifamilia llega sin cédula y falla al elegirla. Lo primero es una deriva local:
+  `corbeta_allieds` incluye al comercio 24 sólo en la base local. Lo segundo pasa en autogestión cuando la entidad del
+  riel 4 tiene credencial y `user_self_management = 0`: el backend no manda `continueUrl` y el front muestra «No se pudo
+  procesar la solicitud» (así está en qa y en main).
+- [ ] Decidir si se saca el 24 de `corbeta_allieds` en la base local (en qa no está). Depende de: Miguel — si alguien lo
+  puso a propósito para probar el QR.
+- [ ] Decidir si se abre el arreglo del riel 4 con credencial en autogestión: guardar `$inPlatformContinueUrl` también en
+  esa rama de `UserRequestService`. Termina con una tarea o un issue. Depende de: Miguel — si se abre.
 - [ ] Averiguar el 422 de `update-user-request` al elegir Prami (sucursal a203793f) y el 404 de Welli en
   `/self-service/<hash>/` al cerrar. Los dos pasan también con el mock viejo. Termina con la causa en un bloque.
 - [ ] Averiguar por qué el wizard le pide preaprobación a `banco-de-bogota`, que el servicio no conoce (400). Termina con
