@@ -25,8 +25,10 @@
 //     y la limpieza saca SÓLO los teléfonos que puso esta corrida (`JSON_REMOVE` sobre `JSON_SEARCH`).
 //     Sin ventana entre leer y escribir, no hay nada que pisarse.
 //
-// ⚠ Y NO SE TOCA SI ESTÁ EL COMODÍN. Con `"*"` en la lista cualquier teléfono pasa: ampliarla sería
-// escribir en la base sin motivo y dejar a la corrida creyendo que hizo algo que no hizo.
+// ⚠ EL COMODÍN `"*"` NO CUBRE NADA. El harness lo tomaba como «cualquier teléfono pasa» y no escribía, pero
+// legacy-backend no lo entiende: `OtpBypassService::phonesFromSetting` normaliza cada entrada a sus dígitos y el `"*"`
+// queda vacío y se descarta (verificado en `main` y en `qa` el 2026-12-15). Con el comodín en la lista de local, el
+// caminador no sumaba su teléfono y moría en el OTP con «El código no es correcto». Ahora se suma igual.
 
 const { exec, one } = await import('./db.ts');
 
@@ -59,14 +61,13 @@ export async function registerBypass(tels: string[]): Promise<BypassResult> {
     const uniqueOnes = [...new Set(tels.map(String).filter(Boolean))];
     if (!uniqueOnes.length) return { ok: true, puesto: { agregados: [], comodin: false } };
 
-    const row = await one<{ value: string; comodin: number; ya: number }>(
-        'SELECT value, JSON_CONTAINS(value, \'"*"\') AS comodin, JSON_VALID(value) AS ya'
+    const row = await one<{ value: string; ya: number }>(
+        'SELECT value, JSON_VALID(value) AS ya'
         + ' FROM settings WHERE `key`=?', [BYPASS_KEY],
     ).catch((e) => { throw new Error(`no se pudo leer \`${BYPASS_KEY}\`: ${message(e)}`); });
 
     if (!row) return { ok: false, motivo: `no existe la fila \`${BYPASS_KEY}\` en \`settings\`` };
     if (!row.ya) return { ok: false, motivo: `\`${BYPASS_KEY}\` no es JSON válido — alguien lo dejó a medias` };
-    if (row.comodin) return { ok: true, puesto: { agregados: [], comodin: true } };
 
     // Los que YA están no se vuelven a agregar: `JSON_MERGE_PRESERVE` conserva duplicados, y una lista
     // con el mismo teléfono ocho veces funciona pero es basura que después nadie sabe de dónde salió.
@@ -77,7 +78,7 @@ export async function registerBypass(tels: string[]): Promise<BypassResult> {
     try {
         await exec(
             'UPDATE settings SET value = JSON_MERGE_PRESERVE(value, CAST(? AS JSON))'
-            + ' WHERE `key`=? AND JSON_CONTAINS(value, \'"*"\') = 0',
+            + ' WHERE `key`=?',
             [JSON.stringify(missing), BYPASS_KEY],
             { permiso: 'otp-bypass' },
         );

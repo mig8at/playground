@@ -1584,8 +1584,12 @@ let bypassSet: { agregados: string[]; comodin: boolean } | null = null;
 // corrida CON `--close` sí pasaba, el patrón parecía del comercio o de la entidad, y mandaba a
 // buscar donde no era.
 //
-// `local` sigue afuera a propósito: ahí el driver de OTP es falso y no mira el teléfono.
-if (TARGET !== 'local' && process.env.E2E_OTP_ASK !== '1') {
+// ⚠ TAMBIÉN EN LOCAL (desde el 2026-12-15). Antes quedaba afuera porque ahí «el driver de OTP es falso y no mira el
+// teléfono», y ya no es así: el `otp-validate` del onboarding sólo acepta el código (los últimos 4 dígitos) de un
+// teléfono que esté en `qa_otp_bypass_phones`, y sólo con el modo QA prendido (`QA_MODE_ENABLED=true` en el `.env` de
+// legacy-backend, `QaModeService`). La corrida moría en la pantalla 3 con «El código no es correcto». `dev/case.ts` ya
+// lo registraba en local al cerrar.
+if (process.env.E2E_OTP_ASK !== '1') {
     // `E2E_OTP_ASK=1` (`OTP_ASK=1`): el OTP es el REAL que recibe la persona, así que el teléfono NO va al bypass
     // —con bypass el backend no manda nada—. Lo pide `pkg/otp-ask.ts` en cada pantalla de OTP.
     // Los teléfonos se derivan del PAÍS de cada comercio, así que hay que resolver las sucursales

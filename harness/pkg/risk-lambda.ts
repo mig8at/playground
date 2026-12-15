@@ -25,11 +25,13 @@ export const COMPANY_LAMBDA: Record<string, string> = {
 // ⚠ FUERA DE LOCAL SE DICTA AL LAMBDA DEL AMBIENTE, no al mock local. Hasta el 2026-10-15 el default era
 // siempre `localhost:8105`: en qa el dictado se confirmaba contra el mock local («7/7 dictados») y al
 // backend de qa nunca le llegaba —ni el nombre, ni una central caída—. Mismo síntoma que F-139.
-// ⚠ EN LOCAL, MIMIC (desde el 2026-12-15): mimic-service en la Mac (`bin/mock-mimic`, :8131), espacio `local`. Es el
-// mismo servicio que corre en https://mimic.creditop.com para los ambientes de prueba y entiende el mismo dictado
-// (`/{espacio}/mockoon-admin/global-vars`). El mock viejo del harness (:8105, `make harness-bureaus`) sigue a mano con
-// `RISK_LAMBDA_URL=http://localhost:8105`, y legacy-backend tiene que apuntar al mismo (`*_MOCK_HOST` en su `.env`).
-export const MIMIC_LOCAL = `http://localhost:${process.env.MOCK_MIMIC_PORT || 8131}/local`;
+// ⚠ EN LOCAL, MIMIC (desde el 2026-12-15): el mimic-service desplegado, https://mimic.creditop.com (pide la VPN), en
+// su espacio `local`. Entiende el mismo dictado que el lambda (`/{espacio}/mockoon-admin/global-vars`), y
+// legacy-backend tiene que apuntar al mismo (`*_MOCK_HOST` en su `.env`). Con `MIMIC_URL=http://localhost:8131` se usa
+// el mimic compilado en la Mac (`bin/mock-mimic`), para probar un cambio de mimic antes de desplegarlo. El mock viejo
+// del harness (:8105, `make harness-bureaus`) sigue a mano con `RISK_LAMBDA_URL=http://localhost:8105`.
+export const MIMIC_URL = (process.env.MIMIC_URL || 'https://mimic.creditop.com').replace(/\/+$/, '');
+export const MIMIC_LOCAL = `${MIMIC_URL}/local`;
 export const LAMBDA = process.env.RISK_LAMBDA_URL
     ?? COMPANY_LAMBDA[(process.env.E2E_TARGET || 'local').toLowerCase()]
     ?? MIMIC_LOCAL;
