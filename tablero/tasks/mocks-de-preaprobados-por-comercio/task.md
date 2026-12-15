@@ -99,8 +99,9 @@ ramas: [pre-approvals-service:lender-mock-routing]
   las renombradas, 73 entidades nuevas con id nuevo y su configuración. Los ids de local siguen siendo los de qa.
 - [x] (2026-12-15) Enseñarle al caminador a pedir la preaprobación como el front, a reconocer la entrega a la
   entidad y a frenar ante una tarjeta bloqueada: Crédito 365 llega a la entidad por HTTP y por navegador en local.
-- [ ] Averiguar por qué el cliente sintético sale «Probabilidad muy baja» en Credifamilia con la configuración de
-  prod, y correrla con un perfil que la abra. Termina con Credifamilia en 11 por HTTP y por navegador en local.
+- [x] (2026-12-15) Averiguar por qué Credifamilia salía «muy baja»: una regla de sucursal vieja en local. Las reglas
+  de cada sucursal quedaron como prod, y Credifamilia se prueba en la DENTIX `7c519cfb`; cierra en 11 por los dos
+  motores.
 - [ ] Revisar cómo elige el servicio de preaprobados entre la entidad real y mimic: hoy es un desvío por comercio
   (`mock_api_url` en la credencial, [#121](pr:pre-approvals-service#121)). Miguel prefiere que cada ambiente apunte a
   mimic o a la entidad real desde sus variables y secretos, como legacy-backend. Termina con la forma decidida y el
