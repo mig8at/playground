@@ -66,7 +66,7 @@ ramas: [pre-approvals-service:lender-mock-routing]
 - [x] (2026-12-15) Cargar en la base local Crédito 365 (local 222, comercio 184) y Brilla (19, Compulago 53) y probarlas por
   mimic: las dos preaprueban, también desde el listado del wizard. Welli Risk (166) no pasa por el servicio de
   preaprobados (no tiene adaptador).
-- [ ] Publicar las rutas SOAP de mimic (rama `feat/soap-routes`: la radicación de Credifamilia Consumo) y apuntar
+- [ ] Publicar las rutas SOAP de mimic ([mimic-service#3](https://github.com/Creditop-SAS/mimic-service/pull/3): la radicación de Credifamilia Consumo) y apuntar
   `CREDIFAMILIA_CONSUMO_WSDL` del backend local a mimic desplegado en vez del mock del harness (:8108). Termina con el PR
   mergeado y una solicitud de Credifamilia cerrada en local con la radicación en mimic.creditop.com.
 - [ ] Decidir si se corrige que una radicación de Credifamilia Consumo con error en `transaccionConsumo` termine en
