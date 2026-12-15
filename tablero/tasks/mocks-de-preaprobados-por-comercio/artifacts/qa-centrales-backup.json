@@ -1,0 +1,10 @@
+{
+ "AGILDATA_HOST": "https://9b6r8ticg0.execute-api.us-east-2.amazonaws.com/development/agildata",
+ "AGILDATA_MOCK_HOST": "https://9b6r8ticg0.execute-api.us-east-2.amazonaws.com/development",
+ "MAREIGUA_HOST": "https://9b6r8ticg0.execute-api.us-east-2.amazonaws.com/development/mareigua",
+ "MAREIGUA_MOCK_HOST": "https://9b6r8ticg0.execute-api.us-east-2.amazonaws.com/development",
+ "TUSDATOS_MOCK_HOST": "https://9b6r8ticg0.execute-api.us-east-2.amazonaws.com/development",
+ "EXPERIAN_HOST": "https://9b6r8ticg0.execute-api.us-east-2.amazonaws.com/development/experian",
+ "EXPERIAN_MOCK_HOST": "https://9b6r8ticg0.execute-api.us-east-2.amazonaws.com/development",
+ "EXPERIAN_OPEN_CUSTOMER_INFO_HOST": "https://9b6r8ticg0.execute-api.us-east-2.amazonaws.com/development/experian-credit-info/credithapigee-ws"
+}
