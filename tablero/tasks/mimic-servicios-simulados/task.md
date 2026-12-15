@@ -69,14 +69,21 @@ hay que revisar esas variables además de las del servicio.
 Los servicios externos que se llaman entre la elección y el desembolso. Hoy, en local, los contestan los mocks del
 harness, no mimic (medido en el `.env` local de legacy-backend el 2026-12-15).
 
-- [ ] Medir qué servicio externo llama cada paso después del listado (identidad, plan de pagos, formulario adicional,
-  documentos, firma, pagaré, autorización, formalización) y cuáles son internos de Creditop (pdf-mapper, form-service)
-  y no van a mimic. Termina con la tabla paso → servicio → quién contesta hoy en local y en qa, en un bloque.
-- [ ] Firma con Netco (`NETCO_BASE_URL`, hoy el mock :8107 del harness): llevarla a mimic, probarla en local hasta el
-  desenlace y después en qa.
-- [ ] Pagaré con Deceval (`DECEVAL_SOAP_HOST`, `DECEVAL_NOTE_HOST`, hoy :8106): ídem.
-- [ ] Cuota inicial con Wompi (`WOMPI_HOST`, hoy :8112): ídem.
-- [ ] Pagos con Payvalida (`PAYVALIDA_HOST`, hoy :8097): ídem, si el escalón anterior muestra que un flujo lo usa.
+- [x] (2026-12-15) Medir qué servicio externo llama cada paso después del listado: en un cierre de Credifamilia,
+  CrediPullman y Finandina en local, sólo Credifamilia llama afuera (Netco para la firma, Deceval para el pagaré); el
+  pdf-mapper y form-service son internos. CreditopX cierra sin ningún externo después del listado. Wompi aparece sólo
+  con cuota inicial.
+- [ ] Firma con Netco y pagaré con Deceval: en local ya contestan desde mimic (rama `feat/formalization-netco-deceval`
+  de mimic-service, commit d0c0c8b, sin publicar) y Credifamilia cierra en 11 por los dos motores. Falta publicar el PR
+  de mimic, desplegarlo y, en qa, apuntar `NETCO_BASE_URL` y `DECEVAL_SOAP_HOST` a mimic. Termina con Credifamilia
+  cerrando en qa contra mimic. Depende de: Miguel — el cambio del secreto de qa.
+- [ ] Decidir cómo va Wompi (cuota inicial). El backend consulta `GET /transactions?reference=<orden>` y con el
+  `amount_in_cents` que vuelve RECALCULA la cuota y el monto: el mock necesita estado (qué se pagó por cada
+  referencia), que mimic no tiene. Opciones: que mimic guarde el pago (como el `/__mock/pay` del harness), o dejar qa
+  con el sandbox real de Wompi, que no cobra. En prod, la cuota inicial pasa cientos de veces al mes (CREDIMOVIL 316,
+  CrediPullman 278 en 30 días). Depende de: Miguel — cuál.
+- [ ] Ver si alguna entidad activa usa Payvalida (sólo aparece en `app/Actions/Lenders/Payvalida.php`); si ninguna,
+  sale del plan.
 - [ ] Formalización y radicación por entidad (Credifamilia SOAP ya está en mimic; Finandina, Bancolombia y las demás
   según la tabla). Termina con cada entidad del escalón 2 llegando a su desenlace en qa sin tocar el sandbox real.
 - [ ] Decidir si el bloqueo de equipos (merchant-gateways y LB One) entra en mimic o sigue en Candado.
