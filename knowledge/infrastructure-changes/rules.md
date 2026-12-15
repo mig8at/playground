@@ -113,18 +113,18 @@ Las rutas con `customer-authorizer` cuyo backend confía en la identidad que le 
 `/legacy-api/v1/mobile-onboarding/…` y `POST /legacy-api/v1/mobile/ecommerce/store-link`) agregan dos
 sobrescrituras más, tomadas del contexto del authorizer: `overwrite:header.x-user-id`
 (`$context.authorizer.internal_id`) y `overwrite:header.x-cognito-identity-id` (`$context.authorizer.cognito_sub`).
-Así un valor mandado por quien llama no llega al backend. No todas las rutas de cliente las llevan: en `prod`,
-`GET /legacy-api/loans/debt-summary` arma la ruta con `internal_id_expr` en `overwrite:path` sin esas cabeceras, y
-las de `/legacy-api/loans/requests/…` no pasan la identidad; en `development` (`customer-authorizer` con
-`result_ttl_seconds = 30`), tanto `GET /legacy-api/loans/debt-summary` y
-`GET /legacy-api/loans/customer/{user_id}/debt-summary` como
-`GET /legacy-api/loans/requests/{user_request_id}/documents` ya pasan `overwrite:header.x-user-id` y
+Así un valor mandado por quien llama no llega al backend. No todas las rutas de cliente las llevan: tanto en `prod`
+(`customer-authorizer` con `result_ttl_seconds = 300`) como en `development` (`result_ttl_seconds = 30`),
+`GET /legacy-api/loans/debt-summary` (que además arma `overwrite:path` con `internal_id_expr`),
+`GET /legacy-api/loans/customer/{user_id}/debt-summary` y
+`GET /legacy-api/loans/requests/{user_request_id}/documents` pasan `overwrite:header.x-user-id` y
 `overwrite:header.x-cognito-identity-id`, mientras que las otras cuatro rutas de
 `/legacy-api/loans/requests/{user_request_id}/…` (`fee-number-options`, `payment-date-options`, `change-payment-date`
-y `change-fee-number`) no pasan identidad. En `development`, `routes_customers` incluye además rutas de `identity`
+y `change-fee-number`) no pasan identidad. En ambos ambientes, `routes_customers` incluye además rutas de `identity`
 (`/api/v1/identity/…`): las protegidas con `customer-authorizer` pasan `x-user-id` y `x-cognito-identity-id` (salvo
-`GET …/account` y `…/verifications…`, que pasan `X-User-Id`), y las públicas (`authorizer_name = null`, como
-`sessions/not-me`, `sessions/current`, `public/…` y `password-recovery…`) pasan `overwrite:header.x-creditop-client-ip`
+`GET …/account` y `…/verifications…`, que pasan `X-User-Id`; en `prod`, `POST /api/v1/identity/password/setup` suma
+`overwrite:header.x-creditop-client-ip`), y las públicas (`authorizer_name = null`, como `sessions/not-me`,
+`sessions/current`, `public/…` y `password-recovery…`) pasan `overwrite:header.x-creditop-client-ip`
 (`$context.identity.sourceIp`) y limpian esas cabeceras con `remove:header.x-user-id` y
 `remove:header.x-cognito-identity-id` (`"''"`).
 
@@ -140,13 +140,16 @@ que lo use (las de la propia ruta ganan), y las dos unidades `api-gateway-backof
 en la ruta las otras tres.
 
 En `environments/prod`, las rutas de cliente bajo `/legacy-api/loans/customer/…` (consumer, revolving —incluida
-`GET …/revolving/credits/{revolving_credit_id}/payment-info`— y `customer/payments/{reference}` con su `/receipt`)
-pasan esas mismas dos cabeceras con `overwrite:header.x-user-id` y `overwrite:header.x-cognito-identity-id`, igual que
-`v1/mobile-onboarding` y `v1/mobile/ecommerce/store-link`. Las demás rutas de cliente de `routes` y `routes_customers`
-que pasan identidad (`onboarding/mobile/user-data`, `delete-user`, financial-health, `merchant-api-service/…/creditop-x`,
-preapprovals, self-manager-api) usan `overwrite:header.X-User-Id`. En `api-gateway` de prod no queda ninguna con
-`append:`, que agrega el valor del contexto al de la cabecera que ya venga en vez de reemplazarlo y por eso no da la
-garantía de `overwrite:`.
+`GET …/revolving/credits/{revolving_credit_id}/payment-info`— y `customer/payments/{reference}` con su `/receipt`),
+`GET /legacy-api/loans/debt-summary` y `GET /legacy-api/loans/requests/{user_request_id}/documents` pasan esas
+mismas dos cabeceras con `overwrite:header.x-user-id` y `overwrite:header.x-cognito-identity-id`, igual que
+`v1/mobile-onboarding`, `v1/mobile/ecommerce/store-link` y las rutas protegidas de `identity` (salvo
+`GET …/account` y `…/verifications…`). Las de `messaging-service` (`/api/v1/push/…` y `/v1/devices/push-tokens…`)
+pasan sólo `overwrite:header.x-user-id`. Las demás rutas de cliente de `routes` y `routes_customers` que pasan
+identidad (`onboarding/mobile/user-data`, `delete-user`, `identity` `account` y `verifications…`, financial-health,
+entitlement, `merchant-api-service/…/storefronts` y `…/creditop-x`, preapprovals, self-manager-api, form-service) usan
+`overwrite:header.X-User-Id`. En `api-gateway` de prod no queda ninguna con `append:`, que agrega el valor del
+contexto al de la cabecera que ya venga en vez de reemplazarlo y por eso no da la garantía de `overwrite:`.
 
 Un servicio sólo sale por el gateway si su ruta está declarada: que el backend tenga el endpoint desplegado no basta
 (la excepción es el backoffice de legacy, que cubre el comodín). Una ruta que falta en el gateway responde 404 aunque

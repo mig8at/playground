@@ -2,7 +2,7 @@
   "version": 1,
   "title": "Cartera CreditopX: noche, cobranza, colilla y beneficios",
   "summary": "Qué le pasa a un crédito CreditopX sin que el cliente pague: la cadena nocturna que corre loan-servicing sobre los comandos de legacy-application, el gasto de cobranza por tramo de mora y qué caminos lo incluyen en el saldo total (y por qué la vista previa de la refinanciación lo cuenta dos veces), la colilla que se condona en el corte, cuándo se puede cambiar la fecha de pago, recuperación, condonación libre, refinanciación y paz y salvo desde el admin, y el subsidio de intereses Creditop.",
-  "reviewedAt": "2026-12-14T13:28:24+00:00",
+  "reviewedAt": "2026-12-15T22:34:10+00:00",
   "sources": [
     {
       "repo": "legacy-application",
@@ -70,8 +70,8 @@
     {
       "repo": "infrastructure",
       "path": "environments/prod/ecs-application/terragrunt.hcl",
-      "commit": "75fac149b42fde3b6de432a1586df8c9b64ce866",
-      "blob": "f76cdcae8efac7ed19780b6eb6a320a989b3a703",
+      "commit": "721d7b4dc349ea32c3316ce8db1e07cb8d12005c",
+      "blob": "942eaf1d0e4a1126a97d69f277c94c15da8c56a9",
       "sections": [
         "la-noche-de-cartera-la-corre-loan-servicing"
       ]

@@ -2,7 +2,7 @@
   "version": 1,
   "title": "Comercios en el backoffice nuevo",
   "summary": "Qué hace el backoffice nuevo (apps/backoffice) con un comercio en main: el BFF y sus dos proxies, las rutas de legacy-backend con el token de staff, el alta en merchant-api y lo que queda por configurar (los flags nacen apagados), el asesor de prueba y los usuarios del comercio, las ubicaciones en merchant-api y el gateway con su authorizer.",
-  "reviewedAt": "2026-12-14T22:31:48+00:00",
+  "reviewedAt": "2026-12-15T22:34:10+00:00",
   "sources": [
     {
       "repo": "frontend-monorepo",
@@ -102,8 +102,8 @@
     {
       "repo": "infrastructure",
       "path": "environments/prod/ecs-application/terragrunt.hcl",
-      "commit": "75fac149b42fde3b6de432a1586df8c9b64ce866",
-      "blob": "f76cdcae8efac7ed19780b6eb6a320a989b3a703",
+      "commit": "721d7b4dc349ea32c3316ce8db1e07cb8d12005c",
+      "blob": "942eaf1d0e4a1126a97d69f277c94c15da8c56a9",
       "sections": [
         "el-gateway-del-backoffice"
       ]
