@@ -132,7 +132,14 @@ function guardarDivisiones(D,lista){return accionMural(X.seed.value,X.team.value
  const ot=divisiones.filter(x=>!(x.lote===D.lote&&x.nivel===D.nivel&&x.unidad===D.unidad)),ref=X.paredes.find(w=>w.clase==='interior'&&w.lote===D.lote&&w.nivel===D.nivel&&w.unidad===D.unidad);
  ponerDivisiones(lista.length&&ref?[...ot,{...D,lista,prefijo:ref.numero.slice(0,7),y0:ref.y0}]:ot);return r;});}
 const paredPorNumero=n=>X.paredes.find(w=>w.numero===n);
-function ponerPropios(){const l=[];for(const d of X.murales.mios||[])for(const [n,s] of Object.entries(d.borrador||{})){const w=paredPorNumero(n),t=w&&texturaMural(w,s);if(t)l.push(t);}X.recuadro?.setPropios(l);X.muralReloj=0;}
+// (EL BORRADOR, CON SU LÁMINA —2026-12-15, Miguel: «cuando me acerco se van cargando partes… ya lo había visto»—: el proyector tiene
+//  MURALES.cerca lugares y un borrador que cruza más paredes —la fachada va por piso y por tramo— sólo mostraba las 8 más cercanas; al
+//  moverse cambiaban cuáles. Ahora cada pared del borrador tiene su lámina, como lo publicado: la que no se proyecta se ve en ella)
+let grupoPropios=null,propios=[];
+function ponerPropios(){for(const m of propios){m.mesh?.geometry.dispose();m.mesh?.material.dispose();m.tex.dispose();}grupoPropios?.parent?.remove(grupoPropios);
+ grupoPropios=new THREE.Group();grupoPropios.name='grafitis-borrador';etiquetar(grupoPropios,'grafitis');const l=[];
+ for(const d of X.murales.mios||[])for(const [n,s] of Object.entries(d.borrador||{})){const w=paredPorNumero(n),t=w&&texturaMural(w,s,true);if(!t)continue;l.push(t);grupoPropios.add(t.mesh);}
+ propios=l;X.padrePintura?.()?.add(grupoPropios);X.recuadro?.setPropios(l);X.muralReloj=0;}
 // LA SELECCIÓN DEL MODO PINTAR (2026-11-24, Miguel: «que la persona pueda escoger varias secciones y luego le salga una sección 2D»):
 // clic, una pared; Mayús+clic, suma o quita (de la misma fachada: engine/murales.js validarDiseno); clic en una pared de un borrador
 // mío, todas las suyas; Enter abre el editor. El velo verde se ve sobre todo lo elegido (el estándar, lib/recuadro3d.js; la cuadrícula, en el editor).

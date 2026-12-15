@@ -59,7 +59,7 @@ try{const p=await nav.abrir('http://localhost:5181/ciudad?lugar=bogota&jugadores
     d.OBRA.herramienta.value='lapiz';cv.dispatchEvent(new PointerEvent('pointermove',{clientX:R.left+cx,clientY:R.top+cy,buttons:0,bubbles:true,pointerId:1}));${W(100)}const cu=d.OBRA.en.cursor;o.puntico={raton:cv.style.cursor,visible:cu.visible,color:'#'+cu.material.color.getHexString(),elegido:d.OBRA.paleta.value[5]};
     for(let k=0;k<2;k++)d.OBRA.deshacer();d.OBRA.grosor.value=4;/* (el aro y el balde de adentro) */}}
   // (sin plano 2D: ni el botón ni el editor —2026-12-10—)
-  const n2=d.obra.n;o.sinPlano={boton:[...document.querySelectorAll('.obra button')].some(b=>/plano/i.test(b.textContent)),editor2d:!!document.querySelector('.herramientas'),verPlano:typeof d.OBRA.verPlano};
+  let n2=d.obra.n;o.sinPlano={boton:[...document.querySelectorAll('.obra button')].some(b=>/plano/i.test(b.textContent)),editor2d:!!document.querySelector('.herramientas'),verPlano:typeof d.OBRA.verPlano};
   {const g0=d.OBRA.grosor.value;for(let k=0;k<30;k++)d.OBRA.alTecla({type:'keydown',key:']',target:document.body});o.punta={deslizador:+document.querySelector('.obra .tamano')?.max,teclas:d.OBRA.grosor.value};d.OBRA.grosor.value=g0;}/* (la punta, a lo sumo la cuarta parte de un piso —2026-12-10—) */
   o.herramientas=[...document.querySelectorAll('.obra .herr button')].map(b=>b.getAttribute('aria-label'));o.iconos=[...document.querySelectorAll('.obra .herr button')].every(b=>b.querySelector('svg path')?.getAttribute('d')&&!b.textContent.trim());
   // (la paleta)
@@ -74,7 +74,11 @@ try{const p=await nav.abrir('http://localhost:5181/ciudad?lugar=bogota&jugadores
   {const M=await import('/src/engine/murales.js'),G=await import('/src/engine/grafiti.js'),c=M.partirDiseno(d.editor.Z,d.OBRA.en.g,d.editor.pal);let mal=0,paredes=0,conPaleta=0,colores=0;
    for(const s of Object.values(c)){const q=G.deTexto(s.t,s.cols,s.rows),u=new Set([...q.d].filter(v=>v)).size,p=G.paletaDeTexto(s.t);paredes++;if(p!==G.GRAFITI.paleta){conPaleta++;colores+=p.length-1;if(p.length-1!==u)mal++;}}
    o.compacta={paredes,conPaleta,colores,mal,mural:d.editor.pal.length-1};}
+  // (EL BORRADOR SE VE ENTERO —2026-12-15, Miguel: «cuando me acerco se van cargando partes… ya lo había visto»—: el proyector tiene
+  // MURALES.cerca lugares; con un píxel en CADA pared de la casa —más de 8— y «Listo», todas se ven: proyectadas o en su lámina)
+  {const O=d.OBRA;let k=0;for(const l of O.en.laminas){let ok=false;for(let f=0;f<l.L.rows&&!ok;f+=3)for(let c=0;c<l.L.cols&&!ok;c+=3)if(O.en.Z.mascara[(l.parte.f0+f)*O.en.Z.cols+l.parte.c0+c])ok=O.pintarEn(l.w.numero,c,f,9)||O.en.g.d[(l.parte.f0+f)*O.en.Z.cols+l.parte.c0+c]>0;if(ok)k++;}o.borrador={paredes:k};n2=0;for(const v of O.en.g.d)if(v)n2++;/* (lo que se espera al reabrir: también estos píxeles) */}
   await d.OBRA.listo();${W(2000)}o.fin={obra:d.obra,editor:!!d.editor,pintando:d.pintando};
+  {const R=d.recuadro;for(let i=0;i<20&&!R.propios;i++)${W(100)}${W(300)}o.borrador={...o.borrador,propios:R.propios,vistos:R.vistosPropios,proyectados:R.proyectados};}
   // (al reabrirla, lo pintado está)
   {${casa}${abrir}}o.reabre=d.obra?.n===n2;if(d.obra&&o.paleta?.indice>0){const i=d.OBRA.paleta.value.indexOf('#abc123');let n=0;if(i>0)for(const v of d.OBRA.en.g.d)if(v===i)n++;o.paleta.reabre={indice:i,pintados:n};}if(d.obra){await d.descartarEditor();d.OBRA.cerrar();}await d.soltarMios();return JSON.stringify(o)})()`,{tiempo:180000}));
  r.edificio=JSON.parse(await p.evaluar(`(async()=>{${util}const o={};/* (2026-12-10: si el edificio de siempre lo protege un mural de verdad —lo pinta quien juega—, se prueba con otro) */const lotesW=[...new Set(d.paredesTodas().filter(w=>w.clase==='exterior'&&typeof w.lote==='number'&&w.nivel===0&&!w.plano&&w.ancho>4).map(w=>w.lote))];for(const li of [53,...lotesW.filter(x=>x!==53).slice(0,8)]){const L=d.plan.lots[li];if(!L?.parts?.length)continue;const pp=L.parts[0],cx=pp.x+pp.w/2,cz=pp.y+pp.h/2,dx=147.5-cx,dz=90-cz,n=Math.hypot(dx,dz);d.player.x=147.5+dx/n*8;d.player.z=90+dz/n*8;d.player.feet=0;
@@ -162,7 +166,8 @@ else{if(C.obra.paredes!==C.pedidas)fallas.push(`la obra de la casa trae ${C.obra
  if(!C.salto?.hay)fallas.push('no se encontró en la pantalla una línea que cruce de una pared a otra (el trazo rápido no se midió)');else if(!(C.salto.lento>0&&C.salto.rapido>=C.salto.lento*.85))fallas.push(`un trazo rápido que cruza de una pared a otra se corta: pinta ${C.salto.rapido} px y el lento ${C.salto.lento}`);
  if(!(C.balde>=C.techo*.9))fallas.push(`el balde no llena el techo (${C.balde} de ${C.techo})`);if(!(C.rueda<.8))fallas.push(`la rueda no acerca (${C.rueda})`);
  if(C.sinPlano?.boton||C.sinPlano?.editor2d||C.sinPlano?.verPlano!=='undefined')fallas.push('todavía hay «Ver en plano» o editor 2D en la obra');
- if(C.fin?.obra||C.fin?.editor||C.fin?.pintando)fallas.push('«Listo» no vuelve a caminar');if(!C.reabre)fallas.push('al reabrir la casa no está lo pintado');}
+ if(C.fin?.obra||C.fin?.editor||C.fin?.pintando)fallas.push('«Listo» no vuelve a caminar');
+ {const Q=C.borrador;if(!Q||!(Q.propios>8)||Q.vistos!==Q.propios)fallas.push(`el borrador de más de 8 paredes no se ve entero al volver a caminar (${JSON.stringify(Q||null)})`);}if(!C.reabre)fallas.push('al reabrir la casa no está lo pintado');}
 if(B.obra){const U=B.cupo;if(!U||!(U.obra>0)||U.cupo!==4||!/Baldosas:/.test(B.cupoPanel||''))fallas.push(`la obra no dice cuántas baldosas usa de su cupo (${JSON.stringify(U)} · «${B.cupoPanel}»)`);}
 if(B.obra){const T=B.tope||{},L=B.elegir||{};
  {const K=B.baldeCruza;if(!K)fallas.push('no se midió el balde de pared a pared');else if(!(K.tocan>=2&&K.llenas===K.tocan))fallas.push(`el balde no llena la baldosa elegida en todas las paredes que toca (${K.llenas} de ${K.tocan})`);}
@@ -182,6 +187,7 @@ console.log(`  elegir: al señalar una baldosa que cruza ${B.senal?.tocan??'—'
 console.log(`  lienzo: ${B.lienzo?`pintando, la elegida limpia en ${B.lienzo.limpias} de ${B.lienzo.tocan} paredes y ${B.lienzo.oscuras} de ${B.lienzo.afuera} no elegidas en sombra; eligiendo, verde en ${B.lienzo.verdes}; el balde ${B.lienzo.cursorBalde?'con':'SIN'} su ícono; ${B.lienzo.cortes??0} cortes de pared sobre ella y ${B.lienzo.sucios??0} píxeles de línea adentro`:'—'}`);
 console.log(`  baldosas: ${B.baldosas?`${B.baldosas.con} de ${B.baldosas.afuera} paredes de afuera con sus líneas de baldosa (${B.baldosas.lineas} líneas)`:'—'}`);
 console.log(`  contorno: ${C.contorno?.radio?`círculo de ${C.contorno.radio} px en pantalla, ${C.contorno.aro} px de aro, el balde llenó ${C.contorno.adentro} adentro y afuera quedan ${C.contorno.afuera} de ${C.contorno.fondo}`:'—'} · puntico: ${JSON.stringify(C.puntico||null)}`);
+console.log(`  borrador: ${C.borrador?`${C.borrador.propios} paredes pintadas, ${C.borrador.vistos} se ven (${C.borrador.proyectados} proyectadas, el resto en su lámina)`:'—'}`);
 console.log(`  paleta: ${C.paleta?`${C.paleta.antes-1} → ${C.paleta.despues-1} colores con #123abc, ${C.paleta.pintados} px con la punta de 9, cambiar ${C.paleta.cambia?'repinta':'—'}, al reabrir ${C.paleta.reabre?.pintados??'—'} px`:'—'}`);
 console.log(`  sólo los colores usados: ${C.compacta?`${C.compacta.paredes} paredes, ${C.compacta.conPaleta} con paleta propia, ${C.compacta.colores} colores entre todas (el mural tiene ${C.compacta.mural})`:'—'}`);
 if(!B.obra)console.log('  edificio sin abrir:',JSON.stringify({q0:B.q0,ra:B.ra,lote:B.lote}));
