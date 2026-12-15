@@ -371,7 +371,8 @@ async function reachable(btn: ReturnType<Page['getByRole']>): Promise<boolean> {
 
 /** El botón que ELIGE la entidad dentro de su tarjeta desplegada: el más cercano por debajo del
  *  encabezado. Por posición y no por el DOM, porque la tarjeta no tiene un contenedor con nombre. */
-const CARD_CTA = /validar pre ?aprobado|activar mi cr[eé]dito|continuar|solicitar|elegir|seleccionar/i;
+// «Tu crédito está listo →»: el botón de una tarjeta ya preaprobada que entrega al cliente a la entidad (`LenderCard.tsx`, `isReady`); medido el 2026-12-15 con Crédito 365.
+const CARD_CTA = /validar pre ?aprobado|activar mi cr[eé]dito|tu cr[eé]dito est[aá] listo|continuar|solicitar|elegir|seleccionar/i;
 async function ctaInCard(page: Page, header: ReturnType<Page['getByRole']>) {
     const cands = page.getByRole('button', { name: CARD_CTA });
     const n = await cands.count().catch(() => 0);

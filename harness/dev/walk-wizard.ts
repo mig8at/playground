@@ -49,6 +49,7 @@
 // `loan-approved` y comprueba el estado 11 en la BD.
 import '../pkg/cli-aliases.ts';   // los flags viejos (en español) siguen andando: ver ese archivo
 import { synthIdImageUrl } from '../pkg/synth-id-images.ts';
+import { preapprovalsUrl, preapprove } from '../pkg/preapproval.ts';
 process.env.E2E_TARGET ||= 'local';
 (await import('../pkg/env.ts')).refuseReadOnlyTarget('walk-wizard.ts');
 export {};
@@ -646,6 +647,31 @@ async function correr(c: Case, i: number): Promise<Result> {
             // El recorrido que le toca a la entidad elegida, en el vocabulario del catálogo (journeys.json).
             for (const l of await routeSummary(Number(chosenLender.id), br.hash, FLOW)) log(l);
             if (!flag('close')) return finish('listo', `listó ${options.length} entidad(es), con la pedida (${order})`);
+            // La PREAPROBACIÓN que el front hace en el navegador por cada entidad que no es tipo 0: sin ella el
+            // `transaction_data` va vacío y una tipo 1 que lo necesita (Crédito 365 y su `resumeUrl`) no se puede
+            // elegir. Se consulta sólo la elegida, que es la que viaja en el formulario.
+            /* LA COMPUERTA: con `can_check_preapproval === false` el front pinta «No disponible para tu perfil», no
+             * consulta y no deja elegir (`policy_blocked`). El motor HTTP posteaba igual y cerraba: un verde falso, medido
+             * el 2026-12-15 con Credifamilia —HTTP en 11, el navegador trabado en el listado—. La compuerta la abre
+             * `RiskCentralValidationService` sólo si el perfil NO salió «muy baja» ni «0%» y el buró pasa la regla de
+             * datacrédito de la sucursal: ese día el cliente sintético salía «muy baja». */
+            if (chosenLender.can_check_preapproval === false) {
+                return finish('malo', `${chosenLender.name}: la tarjeta viene bloqueada (can_check_preapproval=false: no pasó la compuerta de preaprobación); el front no deja elegirla · probabilidad «${chosenLender.probability ?? '?'}» (con «muy baja» o «0%» la compuerta ni se evalúa)${chosenLender.preapproval_gate_reason ? ` · ${chosenLender.preapproval_gate_reason}` : ''}`);
+            }
+            const preUrl = preapprovalsUrl(TARGET);
+            if (Number(chosenLender.response_type) !== 0 && preUrl && chosenLender.transaction_data == null) {
+                const who = await one<{ user_id: number; allied_id: number; slug: string | null }>(
+                    `SELECT ur.user_id, b.allied_id, l.slug FROM user_requests ur, allied_branches b, lenders l
+                      WHERE ur.id=? AND b.hash=? AND l.id=?`, [r.ur, br.hash, chosenLender.id]).catch(() => null);
+                if (who) {
+                    const pa = await preapprove(preUrl, {
+                        lender: { id: chosenLender.id, response_type: chosenLender.response_type, slug: chosenLender.slug ?? who.slug },
+                        applicantId: who.user_id, merchantId: who.allied_id, userRequestId: r.ur!, branchHash: br.hash, amount: Number(amount),
+                    });
+                    log(`preaprobación de ${chosenLender.name}: ${pa.status}${pa.ok ? '' : ` (${pa.detail})`}`);
+                    if (pa.ok) chosenLender.transaction_data = pa.transactionData;
+                }
+            }
             // El mismo payload que arma `useLenderSelection.ts`. `amount` va igual al pedido: el
             // cálculo de garantía que hace el cliente (financedAmountWithGuarantee) no se replica acá.
             form = {
@@ -889,6 +915,12 @@ async function correr(c: Case, i: number): Promise<Result> {
                     log(`  segundo dispositivo ni nada que entregar: el link que manda apunta a esta misma app (F-219).`);
                 }
                 jumpTo = `${baseHandoff}/${r.ur}/confirmation`;
+            } else if (sheet === 'lenders' && chosenLender && [0, 1].includes(Number(chosenLender.response_type))
+                       && typeof acc.cuerpo?.data?.url === 'string') {
+                // Una tipo 0 o 1 se elige y el front abre la página de la ENTIDAD (`tryPopup` + `url`): desde ahí
+                // decide ella, y en la plataforma la solicitud queda en 3 «Seleccionó entidad». Es su desenlace.
+                const st = await one<{ s: number }>('SELECT user_request_status_id s FROM user_requests WHERE id=?', [r.ur]).catch(() => null);
+                return finish('listo', `${chosenLender.name} (rt=${chosenLender.response_type}) entregó al cliente a la entidad: ${String(acc.cuerpo.data.url).slice(0, 100)} · la BD en ${st?.s ?? '?'}`);
             } else {
                 if (sheet === 'lenders' && chosenLender && [2, 3, 4].includes(Number(chosenLender.response_type))) {
                     log(`⚠ ${chosenLender.name} (rt=${chosenLender.response_type}) NO mandó al handoff: el front redirigió a ${acc.redirect}. Se sigue esa redirección, que es lo que hace el navegador.`);
@@ -927,6 +959,12 @@ async function correr(c: Case, i: number): Promise<Result> {
                 const d = acc.cuerpo?.data ?? {};
                 log(`${CUSTOMER_SEGMENT} CreditopX (${chosenLender.name}) → ${baseHandoff}/${r.ur}/confirmation  [el front devolvió ${d.showModal ? `modal «${String(d.modalMessage ?? '').slice(0, 60)}»` : 'datos sin redirect'}]`);
                 jumpTo = `${baseHandoff}/${r.ur}/confirmation`;
+            } else if (sheet === 'lenders' && chosenLender && [0, 1].includes(Number(chosenLender.response_type))
+                       && typeof acc.cuerpo?.data?.url === 'string') {
+                // Una tipo 0 o 1 se elige y el front abre la página de la ENTIDAD (`tryPopup` + `url`): desde ahí
+                // decide ella, y en la plataforma la solicitud queda en 3 «Seleccionó entidad». Es su desenlace.
+                const st = await one<{ s: number }>('SELECT user_request_status_id s FROM user_requests WHERE id=?', [r.ur]).catch(() => null);
+                return finish('listo', `${chosenLender.name} (rt=${chosenLender.response_type}) entregó al cliente a la entidad: ${String(acc.cuerpo.data.url).slice(0, 100)} · la BD en ${st?.s ?? '?'}`);
             } else {
                 return finish('trabado', `${sheet}: el action no redirigió ni dio error · ${JSON.stringify(acc.cuerpo).slice(0, 160)}`);
             }
@@ -1406,7 +1444,22 @@ async function runBrowser(c: Case, i: number, browser: any): Promise<Result> {
                     log(`   ▸ cuota inicial en el listado: ${DOWN_PAYMENT.toLocaleString('es-CO')}`);
                 }
             }
+            /* Una tipo 0 o 1 se elige y el front abre la página de la ENTIDAD en otra ventana (`tryPopup` + `url`), o en
+             * la misma si el navegador bloquea la ventana. El listado queda quieto, y sin mirar eso el caminador reintentaba
+             * cinco veces (medido el 2026-12-15 con Crédito 365: dos registros de la misma solicitud). */
+            const rt = flag('close') && c.lender != null
+                ? (await one<{ rt: number }>('SELECT response_type rt FROM lenders WHERE id=?', [c.lender]).catch(() => null))?.rt : null;
+            const popup = rt === 0 || rt === 1 ? page.context().waitForEvent('page', { timeout: 10_000 }).catch(() => null) : null;
             const el = await chooseEntity(page, entityName, { lookOnly: !flag('close') });
+            const outside = el.ok && popup ? await popup : null;
+            const here = new URL(page.url());
+            if (el.ok && (outside || here.origin !== new URL(config.feBaseUrl).origin)) {
+                const url = outside ? outside.url() : page.url();
+                await outside?.close().catch(() => {});
+                const st = r.ur ? await one<{ s: number }>('SELECT user_request_status_id s FROM user_requests WHERE id=?', [r.ur]).catch(() => null) : null;
+                r.enListado = true;
+                return finish('listo', `«${entityName}» entregó al cliente a la entidad: ${url.slice(0, 100)} · la BD en ${st?.s ?? '?'}`);
+            }
             // Con la ruta ADVISOR MANAGEMENT, elegir la entidad lleva al asesor a `…/gestionar` y no a la pantalla que
             // `chooseEntity` espera: la elección se hizo (la BD queda en 3), aunque ella diga «su botón no responde».
             if (!el.ok && el.found && flag('close') && /\/gestionar$/.test(new URL(page.url()).pathname)) {
