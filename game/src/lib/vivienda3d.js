@@ -16,7 +16,7 @@ import {kitModel} from './objetos3d.js';
 import {LOWPOLY,VIDRIO} from './downtown3d.js';
 import {PALETA} from '../engine/medidas.js';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
-import {TEXTURAS3D,PANETE,conPanete} from './texturas3d.js';
+import {TEXTURAS3D,PANETE,conPanete,conAcabado} from './texturas3d.js';
 
 // Las tablas de las paredes: una textura de líneas que se tiñe con el color de la casa (una tabla cada 25 cm).
 let sidingTex=null;
@@ -125,7 +125,9 @@ export function createHouses(items,{kit=null,shadows=true}={}){
  let tris=0;const mats={},porMalla=new Map();
  for(const [kk,B] of Object.entries(buf)){if(!B.p.length)continue;const [k,t,casa]=kk.split('|');const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(B.p,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(B.n,3));
   g.setAttribute('color',new THREE.Float32BufferAttribute(B.c,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(B.u,2));g.computeBoundingSphere();g.computeBoundingBox();(porMalla.get(k+'|'+t)||porMalla.set(k+'|'+t,[]).get(k+'|'+t)).push({g,casa:+casa});tris+=B.p.length/9;}
- for(const [kt,lista] of porMalla){const [k,t]=kt.split('|'),m=new THREE.MeshStandardMaterial({name:k,vertexColors:true,flatShading:true,...MATS[k]});if(PANETE.on&&(k==='liso'||k==='tablas'||k==='zocalo'))conPanete(m,3);/* (el pañete en las paredes de afuera —texturas3d.js—: sus coordenadas van de a 3 m) */(mats[k]||(mats[k]=[])).push(m);
+ for(const [kt,lista] of porMalla){const [k,t]=kt.split('|'),m=new THREE.MeshStandardMaterial({name:k,vertexColors:true,flatShading:true,...MATS[k]});if(PANETE.on&&(k==='liso'||k==='tablas'||k==='zocalo'))conPanete(m,3);
+   /* (las tejas —texturas3d.js ACABADOS, 2026-12-15—: cada hilera de tejado es una fila de tejas de la textura —8 por repetición—; u va en metros) */
+   else if(k==='teja_barro'||k==='teja_madera'){const fila=k==='teja_barro'?.36:.42;conAcabado(m,'teja',1/(8*fila),1/8);}/* (el pañete en las paredes de afuera —texturas3d.js—: sus coordenadas van de a 3 m) */(mats[k]||(mats[k]=[])).push(m);
   const bm=new THREE.BatchedMesh(lista.length,lista.reduce((a,o)=>a+o.g.attributes.position.count,0),0,m);bm.castShadow=shadows&&k!=='cielo'&&k!=='vidrio';if(k==='vidrio'){bm.renderOrder=2;bm.sortObjects=true;}bm.receiveShadow=true;bm.name='casas:'+k;
   for(const {g,casa} of lista){const iid=bm.addInstance(bm.addGeometry(g));filas.push({tipo:'casa',id:casa,parte:'cascaron',piso:0,material:k,tri:g.attributes.position.count/3,clase:'bm',bm,iid});g.dispose();}
   grupoDe(t).add(bm);own.push(bm,m);}

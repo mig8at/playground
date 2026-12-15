@@ -71,6 +71,19 @@ export function laminaConPanete(m){if(!PANETE.on)return m;const T=texturaPaneteU
  const k0=m.customProgramCacheKey;m.customProgramCacheKey=function(){return (k0?k0.call(this):'')+'|panete-lamina';};return m;}
 // (le pone el pañete a un material: las coordenadas de su malla van por `metros` metros cada unidad)
 export function conPanete(m,metros){const T=texturaPanete(metros/PANETE.lado);m.map=T.map;m.normalMap=T.normalMap;m.normalScale=T.normalScale;m.userData.panete=true;return m;}
+// LA MADERA Y LA TEJA (2026-12-15, Miguel: «textura de madera… de tejado… las puertas de madera»): como el pañete, de ambientCG (CC0;
+// Wood049 y RoofingTiles006, preparadas en gris a 512 px —la madera, girada para que la veta vaya a lo alto—). El gris multiplica el color
+// de la pieza —la puerta de su edificio, el techo—: la de madera natural se ve madera; la pintada, madera pintada. lado: los metros que
+// cubre una repetición.
+export const ACABADOS={madera:{on:true,lado:1.1,relieve:.9,color:'/texturas/madera.jpg',normal:'/texturas/madera-relieve.jpg'},
+ teja:{on:true,lado:2.4,relieve:1.2,color:'/texturas/teja.jpg',normal:'/texturas/teja-relieve.jpg'}};
+const acabados=new Map();
+export function texturaAcabado(nombre,ru=1,rv=ru){const k=nombre+'|'+ru+'|'+rv;if(acabados.has(k))return acabados.get(k);const A=ACABADOS[nombre];cargador||=new THREE.TextureLoader();
+ const una=(url,srgb)=>{const t=cargador.load(url);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(ru,rv);if(srgb)t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=8;return t;};
+ const T={map:una(A.color,true),normalMap:una(A.normal,false),normalScale:new THREE.Vector2(A.relieve,A.relieve)};acabados.set(k,T);return T;}
+// (le pone un acabado a un material: sus coordenadas van por `metros` metros cada unidad —o ru, rv repeticiones por unidad, si se dan—)
+export function conAcabado(m,nombre,metros=1,rv=null){const A=ACABADOS[nombre];if(!A?.on)return m;const ru=rv==null?metros/A.lado:metros;const T=texturaAcabado(nombre,ru,rv??ru);
+ m.map=T.map;m.normalMap=T.normalMap;m.normalScale=T.normalScale;m.userData.acabado=nombre;return m;}
 export function texturaPared(nombre){if(hechas.has(nombre))return hechas.get(nombre);const P=TEXTURAS3D.PX,c=document.createElement('canvas');c.width=c.height=P;const g=c.getContext('2d');(DIBUJOS[nombre]||DIBUJOS.estuco)(g,P,rnd(NOMBRES_TEXTURA.indexOf(nombre)*7919+13));
  const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=8;t.generateMipmaps=true;t.minFilter=THREE.LinearMipmapLinearFilter;hechas.set(nombre,t);return t;}
 

@@ -555,8 +555,9 @@ export const PALETA={
  //  · las paredes, de pinturas vivas —como las de La Candelaria—, no los claros de antes; la pared sigue siendo UNA (el lienzo);
  //  · cada edificio, su puerta (y sus barandas) y el color de sus marcos: una de las `combinaciones` de su pared —color.js elegirEsquema—;
  //  · los escalones de la entrada, la pared más oscura (`escalon`: cuánto) —fachada3d.js escalinataLowPoly, MI_Escalon—;
- //  · los techos, grises. (Los marcos fueron negros en toda la ciudad unas horas: Miguel pidió después su armonía por edificio)
- fijo:{marco:'#1c1d1f',puerta:'#8c6342',techo:'#6b6e70'},
+ //  · los techos, de barro —la teja de texturas3d.js ACABADOS lo multiplica—; antes, grises. (Los marcos fueron negros en toda la ciudad
+ //    unas horas: Miguel pidió después su armonía por edificio)
+ fijo:{marco:'#1c1d1f',puerta:'#8c6342',techo:'#9c4a30'},
  pared:{cal:['Cal','#f0dfb0'],blanco:['Azul hielo','#d7e6ea'],crema:['Mostaza clara','#f2cf7e'],arena:['Arena','#e0b77a'],ocre:['Ocre','#e7a83e'],amarillo:['Amarillo','#f4cc3f'],
   durazno:['Durazno','#f2a072'],rosa:['Rosa','#e88a8f'],terracota:['Terracota','#cf6b45'],menta:['Menta','#7fcca5'],salvia:['Pistacho','#a9c47a'],
   cielo:['Azul','#6fb3dc'],perla:['Lavanda','#b6acd8']},
