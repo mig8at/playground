@@ -102,10 +102,11 @@ ramas: [pre-approvals-service:lender-mock-routing]
 - [x] (2026-12-15) Averiguar por qué Credifamilia salía «muy baja»: una regla de sucursal vieja en local. Las reglas
   de cada sucursal quedaron como prod, y Credifamilia se prueba en la DENTIX `7c519cfb`; cierra en 11 por los dos
   motores.
-- [ ] Revisar cómo elige el servicio de preaprobados entre la entidad real y mimic: hoy es un desvío por comercio
-  (`mock_api_url` en la credencial, [#121](pr:pre-approvals-service#121)). Miguel prefiere que cada ambiente apunte a
-  mimic o a la entidad real desde sus variables y secretos, como legacy-backend. Termina con la forma decidida y el
-  PR ajustado. Depende de: Miguel — la decisión.
+- [ ] Publicar el PR de pre-approvals-service que deja mock o entidad real sólo por la variable del host de cada
+  entidad (rama `refactor/lender-hosts-by-env-only`, probada en local; descripción en
+  `artifacts/pr-hosts-by-env.md`). Termina con el PR mergeado en `develop` y, en el mismo despliegue, los hosts de
+  Crédito 365 y Credifamilia apuntados a mimic en desarrollo, sin `LENDING_PRODUCTS_MOCK_ROUTING_*` y sin
+  `mock_api_url` en las credenciales de Cencosud. Depende de: Miguel — cuándo publicarlo, y el cambio del secreto compartido.
 
 ## Objetivo
 
