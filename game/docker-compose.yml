@@ -33,13 +33,13 @@ services:
   #  que cambia cada vez que arranca; la dirección sale en `docker compose logs tunel-rapido`. Con dominio, el túnel de abajo)
   tunel-rapido:
     profiles: [rapido]
-    image: cloudflare/cloudflared:2024.12.2
+    image: cloudflare/cloudflared:2026.12.0
     command: tunnel --no-autoupdate --url http://mycity:8080
     restart: unless-stopped
     depends_on: { mycity: { condition: service_healthy } }
   tunel:
     profiles: [tunel]
-    image: cloudflare/cloudflared:2024.12.2
+    image: cloudflare/cloudflared:2026.12.0
     command: tunnel --no-autoupdate run
     restart: unless-stopped
     env_file: .env

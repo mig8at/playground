@@ -33,6 +33,12 @@ lugar (`--radio=10`, el peor caso):
   No es el juego: con 2000, los dos núcleos al 100 % —el juego 44 %, los seis `sshd` cifrando ~70 % y el proxy de Docker 25 %—, y la
   red da más (Vultr → aquí, 45 MB/s por seis conexiones). Lo que de verdad aguanta esta máquina se mide por el túnel con dominio:
   `cloudflared` también cifra y gasta CPU, pero no seis veces.
+- **El dominio: https://mycity.place** (comprado en Cloudflare el 2026-12-15; túnel «mycity», ruta `mycity.place → http://mycity:8080`,
+  `TUNNEL_TOKEN` en el `.env` del servidor). Por ahí, desde una sola casa, la carga no pasa: de 500 a 3000 jugadores casi todo falló y
+  el servidor no subió del 3 % de CPU —no le llegaba—; 150 conexiones a la vez abren bien (146 de 150). Miles de conexiones cifradas
+  desde una misma IP las frena Cloudflare (parece un ataque) o el enrutador de la casa. El tope real por el dominio se mide con la
+  carga REPARTIDA en varias máquinas (paso 8, «simulador no da abasto»).
+- `cloudflared` en 2026.12.0: el panel marcaba la 2024.12.2 como «Unsupported».
 - La demora se mide con la hora del servidor: contra otra máquina se corrige el desfase de los relojes (`medir-carga.mjs`).
 
 ## Lo de producción, por variables de entorno
