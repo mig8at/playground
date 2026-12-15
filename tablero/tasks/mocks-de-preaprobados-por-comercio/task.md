@@ -88,10 +88,14 @@ ramas: [pre-approvals-service:lender-mock-routing]
   esa rama de `UserRequestService`. Termina con una tarea o un issue. Depende de: Miguel — si se abre.
 - [ ] Averiguar el 422 de `update-user-request` al elegir Prami (sucursal a203793f) y el 404 de Welli en
   `/self-service/<hash>/` al cerrar. Los dos pasan también con el mock viejo. Termina con la causa en un bloque.
-- [ ] Decidir si Banco de Bogotá (5 y 133) pasa a `response_type` 0 en la base compartida, como en prod. Con 1 el
-  wizard la consulta al servicio de preaprobados, que no la conoce, y la tarjeta sale con error (29 veces en 7 días en
-  qa; Rogans la tiene prendida). En local ya pasa lo mismo. Termina con el dato igual al de prod en qa y en local.
-  Depende de: Miguel — aprobar el cambio en la base compartida.
+- [x] (2026-12-15) Igualar en local la tabla `lenders` a prod (a qa las que prod no usa): Banco de Bogotá queda en tipo 0
+  y ya no se le pide preaprobación. Credifamilia, Finandina y CrediPullman cierran en local así.
+- [ ] Decidir si Banco de Bogotá (5 y 133) pasa a `response_type` 0 en la base compartida, como en prod: con 1 el wizard
+  la consulta al servicio de preaprobados, que no la conoce, y la tarjeta sale con error (29 veces en 7 días en qa;
+  Rogans la tiene prendida). Depende de: Miguel — aprobar el cambio en la base compartida.
+- [ ] Igualar a prod el resto de lo que arma una entidad en local: los 24 ids que en local son otra entidad, las 59 que
+  faltan, las columnas que falta migrar y las tablas de la entidad (reglas base, DataCrédito base, perfiles del riel 4).
+  Termina con un comparador que diga cero diferencias o las explique.
 - [ ] Revisar cómo elige el servicio de preaprobados entre la entidad real y mimic: hoy es un desvío por comercio
   (`mock_api_url` en la credencial, [#121](pr:pre-approvals-service#121)). Miguel prefiere que cada ambiente apunte a
   mimic o a la entidad real desde sus variables y secretos, como legacy-backend. Termina con la forma decidida y el
