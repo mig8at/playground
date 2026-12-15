@@ -66,6 +66,9 @@ ramas: [pre-approvals-service:lender-mock-routing]
 - [x] (2026-12-15) Cargar en la base local Crédito 365 (local 222, comercio 184) y Brilla (19, Compulago 53) y probarlas por
   mimic: las dos preaprueban, también desde el listado del wizard. Welli Risk (166) no pasa por el servicio de
   preaprobados (no tiene adaptador).
+- [ ] Llevar a qa las preaprobaciones de Credifamilia, Finandina y CrediPullman, de a una entidad (no todo el servicio
+  de una vez). En local ya aprueban y rechazan con el servicio real. Termina con las tres aprobando y rechazando en qa por
+  dictado. Depende de: Miguel — aprobar cada cambio en la configuración o los datos compartidos de qa.
 - [x] (2026-12-15) Publicar los escenarios de rechazo de mimic ([mimic-service#2](https://github.com/Creditop-SAS/mimic-service/pull/2),
   mergeado y desplegado) y ver un rechazo en el listado: con `"scenario":"rejected"` dictado a la cédula del sandbox de
   BNPL, el wizard local muestra «Bancolombia - Compra y paga después · Sin cupo disponible».
