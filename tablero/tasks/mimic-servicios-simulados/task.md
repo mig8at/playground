@@ -1,0 +1,117 @@
+---
+id: 155
+title: "mimic: los servicios externos simulados en qa, escalón por escalón"
+clase: proyecto
+nivel: creditop
+stage: work
+created: "2026-12-15T18:45:00-05:00"
+knowledge: [pre-approvals-service]
+jira: []
+jira_title: ""
+ramas: [pre-approvals-service:refactor/lender-hosts-by-env-only]
+---
+
+## Pendientes
+
+Los escalones van en el orden en que el cliente pasa por la solicitud. Cada uno se arma y se prueba primero en LOCAL
+(mimic en su espacio `local`, el backend y los servicios de la Mac apuntados a él, el caminador hasta el desenlace) y
+recién después se lleva a qa, de a un servicio, con la aprobación de Miguel para cada cambio compartido. Un escalón no
+empieza en qa hasta que el anterior pasa en qa.
+
+### Escalón 1 · Onboarding (centrales y validación de identidad)
+
+- [x] (2026-12-15, lo cuenta Miguel) Dejar en qa el onboarding contra mimic: Ágil Data, Mareigua, TusDatos, Experian,
+  CrossCore/Jumio, Evidente, ADO y el OTP. Las variables están en `GET mimic.creditop.com/api/spaces/qa`; mimic tenía
+  189 dictados en qa ese día.
+
+### Escalón 2 · Preaprobados (lo de mañana)
+
+En local ya pasan, contra mimic y con la rama por host: Credifamilia, CrediPullman y Finandina cierran en 11; Crédito
+365, Prami, Welli y Meddipay le pasan el cliente a la entidad (tarea 154, bloques del 2026-12-15). Al elegir la entidad,
+el BACKEND también le habla: Prami recotiza y confirma (`PRAMI_HOST`), Meddipay confirma la orden (`MEDDIPAY_HOST`,
+`MEDDIPAY_AUTH_HOST`), Welli consulta la solicitud (`WELLI_HOST`) y Crédito 365 su estado (`CREDITO365_API_URL`). En qa
+hay que revisar esas variables además de las del servicio.
+
+- [ ] En qa, apuntar a mimic por variable de entorno, de a una, las entidades que el servicio de
+  preaprobados consulta afuera (medido el 2026-12-15 en la base de qa y en `GET mimic.creditop.com/api/spaces/qa`):
+  - con mock en mimic y variable lista: Prami (12), Welli (23 y sus variantes 141, 142, 166, 215), Meddipay (39),
+    Bancolombia BNPL (68) y Consumo (100), Flamingo (171), Credifamilia (24 y 216, rt=4, que también consulta por el
+    servicio);
+  - con mock en mimic pero SIN la variable del host en su lista: Crédito 365 (212). Hay que agregar
+    `lending_products.credito365.api_url` en mimic antes;
+  - Brilla (19, 123): su URL viene en la credencial de cada distribuidora, no en una variable;
+  - sin mock en mimic: BCP Consumo (206) y BCP vehicular (207), que son de Perú;
+  - tipo 1 en qa pero NO en prod: Banco de Bogotá (5, 133) y Su+pay (11) son tipo 0 en prod; SmartPay (153) es tipo 2.
+    En local ya están como en prod. Compensar (47) es tipo 1 en los dos pero sin uso ni cliente en el servicio.
+  Termina con cada entidad del primer grupo consultando mimic en qa y aprobando y rechazando por dictado. Depende de:
+  Miguel — aprobar cada cambio en los secretos compartidos.
+- [ ] Llevar a qa las preaprobaciones de Credifamilia, Finandina y CrediPullman, de a una entidad (no todo el servicio
+  de una vez). En local ya aprueban y rechazan con el servicio real. Termina con las tres aprobando y rechazando en qa por
+  dictado. Depende de: Miguel — aprobar cada cambio en la configuración o los datos compartidos de qa.
+- [ ] Decidir si Banco de Bogotá (5 y 133) y Su+pay (11) pasan a `response_type` 0, y SmartPay (153) a 2, en la base
+  compartida, como en prod (medido el 2026-12-15 por nombre contra prod: son las únicas que difieren, además de Finandina,
+  que en qa es 4 a propósito y en prod no tiene solicitudes). Con 1 el wizard
+  la consulta al servicio de preaprobados, que no la conoce, y la tarjeta sale con error (29 veces en 7 días en qa;
+  Rogans la tiene prendida). Depende de: Miguel — aprobar el cambio en la base compartida.
+- [ ] Hacer más pruebas en local con la rama por host antes de publicarla. Termina con las
+  corridas de las cuatro entidades en verde por los dos motores, el día del PR.
+- [ ] Publicar el PR de pre-approvals-service que deja mock o entidad real sólo por la variable del host de cada
+  entidad (rama `refactor/lender-hosts-by-env-only`, probada en local; descripción en
+  `artifacts/pr-hosts-by-env.md`). Termina con el PR mergeado en `develop` y, en el mismo despliegue, los hosts de
+  Crédito 365 y Credifamilia apuntados a mimic en desarrollo, sin `LENDING_PRODUCTS_MOCK_ROUTING_*` y sin
+  `mock_api_url` en las credenciales de Cencosud. Depende de: Miguel — cuándo publicarlo, y el cambio del secreto compartido.
+- [ ] Agregar a la lista de variables sugeridas de mimic las que faltan: `PRAMI_HOST` de legacy-backend y
+  `lending_products.credito365.api_url` de pre-approvals-service, y sacar las de `mock_api_url`. Termina con el PR de
+  mimic mergeado y `GET /api/spaces/qa` mostrándolas.
+
+### Escalón 3 · Después de elegir la entidad (primero en local)
+
+Los servicios externos que se llaman entre la elección y el desembolso. Hoy, en local, los contestan los mocks del
+harness, no mimic (medido en el `.env` local de legacy-backend el 2026-12-15).
+
+- [ ] Medir qué servicio externo llama cada paso después del listado (identidad, plan de pagos, formulario adicional,
+  documentos, firma, pagaré, autorización, formalización) y cuáles son internos de Creditop (pdf-mapper, form-service)
+  y no van a mimic. Termina con la tabla paso → servicio → quién contesta hoy en local y en qa, en un bloque.
+- [ ] Firma con Netco (`NETCO_BASE_URL`, hoy el mock :8107 del harness): llevarla a mimic, probarla en local hasta el
+  desenlace y después en qa.
+- [ ] Pagaré con Deceval (`DECEVAL_SOAP_HOST`, `DECEVAL_NOTE_HOST`, hoy :8106): ídem.
+- [ ] Cuota inicial con Wompi (`WOMPI_HOST`, hoy :8112): ídem.
+- [ ] Pagos con Payvalida (`PAYVALIDA_HOST`, hoy :8097): ídem, si el escalón anterior muestra que un flujo lo usa.
+- [ ] Formalización y radicación por entidad (Credifamilia SOAP ya está en mimic; Finandina, Bancolombia y las demás
+  según la tabla). Termina con cada entidad del escalón 2 llegando a su desenlace en qa sin tocar el sandbox real.
+- [ ] Decidir si el bloqueo de equipos (merchant-gateways y LB One) entra en mimic o sigue en Candado.
+
+### Lo que cruza los escalones
+
+- [ ] Proponer al equipo un servicio único de mocks que reemplace las lambdas por entidad. El prototipo está en
+  `Creditop-SAS/mimic-service` (`main`, subido el 2026-12-14; su README tiene el diseño), sin Mockoon: rutas `/{ambiente}/{proveedor}/{ruta
+  real}`, un happy path por ruta y el resto dictado por cédula, compatible con el `mockoon-admin/global-vars` de hoy.
+  Sin S3: el catálogo va en el binario y lo dictado en memoria, con una sola instancia (falta confirmar que el despliegue
+  lo permite; si no, DynamoDB). Faltan las secuencias y portar Credifamilia y los demás. Termina cuando el
+  equipo decide si se hace.
+
+## Objetivo
+
+Que en qa toda la solicitud —del onboarding al desembolso— se pueda probar sin depender del sandbox de ninguna entidad
+ni proveedor, con mimic contestando y cada respuesta dictable por cédula, y que encender o apagar el mock de un servicio
+sea cambiar su variable de entorno, como en legacy-backend.
+
+## Cómo se ataca
+
+- **Mock o real se elige por la variable del host del servicio**, en el ambiente. Nada de desvíos por comercio guardados
+  como dato (decisión de Miguel, 2026-12-15).
+- **Primero local, después qa, de a un servicio**: el escalón se arma en local, el caminador lo lleva hasta el desenlace
+  por HTTP y con navegador, y recién ahí se cambia la variable en qa.
+- mimic vive en `Creditop-SAS/mimic-service` (`https://mimic.creditop.com`, pide la VPN): rutas
+  `/{ambiente}/{proveedor}/{ruta real}`, un camino feliz por ruta y el resto dictado por cédula.
+
+## Lo que NO entra
+
+- Producción: ahí todo va siempre a la entidad real.
+- Los servicios internos de Creditop (pdf-mapper, form-service): en qa son los reales.
+
+## Referencias
+
+- Tarea 154 [`mocks-de-preaprobados-por-comercio`](../mocks-de-preaprobados-por-comercio/task.md): el desvío por
+  comercio (#121) y las pruebas en local de los preaprobados.
+- Tarea 144 [`conmutador-centrales`](../conmutador-centrales/task.md): el conmutador de centrales por cédula.

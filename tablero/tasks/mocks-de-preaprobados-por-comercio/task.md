@@ -12,6 +12,10 @@ ramas: [pre-approvals-service:lender-mock-routing]
 
 ## Pendientes
 
+> Desde el 2026-12-15 lo de mimic —preaprobados en qa, el PR por host y los escalones que siguen— vive en
+> la tarea 155 [`mimic-servicios-simulados`](../mimic-servicios-simulados/task.md). Acá queda la historia del desvío
+> por comercio (#121), que se reemplaza.
+
 - [x] Publicar el PR de `feat/lender-mock-routing` contra `develop` en pre-approvals-service:
   [#121](pr:pre-approvals-service#121), abierto el 2026-12-14 con la descripción de `artifacts/pr-description.md`.
 - [x] Subir a [#121](pr:pre-approvals-service#121) los arreglos de CodeRabbit (`4689579`) y contestar sus ocho comentarios.
@@ -36,12 +40,6 @@ ramas: [pre-approvals-service:lender-mock-routing]
   contesta `PREAPPROVED`. El #20 ya se mergeó, pero su despliegue falló en Trivy; el arreglo de dependencias va en
   [Creditop-SAS/credifamilia-mockery-lamba#21](https://github.com/Creditop-SAS/credifamilia-mockery-lamba/pull/21).
   Depende de: Miguel — mergear el #21.
-- [ ] Proponer al equipo un servicio único de mocks que reemplace las lambdas por entidad. El prototipo está en
-  `Creditop-SAS/mimic-service` (`main`, subido el 2026-12-14; su README tiene el diseño), sin Mockoon: rutas `/{ambiente}/{proveedor}/{ruta
-  real}`, un happy path por ruta y el resto dictado por cédula, compatible con el `mockoon-admin/global-vars` de hoy.
-  Sin S3: el catálogo va en el binario y lo dictado en memoria, con una sola instancia (falta confirmar que el despliegue
-  lo permite; si no, DynamoDB). Faltan las secuencias y portar Credifamilia y los demás. Termina cuando el
-  equipo decide si se hace.
 - [x] Cargar `mock_api_url` en las credenciales de Cencosud (364) para Crédito 365 (212) y Credifamilia (24) (2026-12-14):
   las dos salen preaprobadas por el mock en el servicio de qa; Credifamilia aprueba sólo cédulas 2997/2998 y en la
   segunda consulta.
@@ -72,22 +70,6 @@ ramas: [pre-approvals-service:lender-mock-routing]
 - [ ] Decidir si se corrige que una radicación de Credifamilia Consumo con error en `transaccionConsumo` termine en
   `CREDIT_COMPLETED` (el envío del documento pisa el error). Pasa en `main` y en `qa`. Termina con un PR en legacy-backend o
   con la decisión de dejarlo. Depende de: Miguel — si va en esta tarea o en una aparte.
-- [ ] (plan del 2026-12-16) En qa, apuntar a mimic por variable de entorno, de a una, las entidades que el servicio de
-  preaprobados consulta afuera (medido el 2026-12-15 en la base de qa y en `GET mimic.creditop.com/api/spaces/qa`):
-  - con mock en mimic y variable lista: Prami (12), Welli (23 y sus variantes 141, 142, 166, 215), Meddipay (39),
-    Bancolombia BNPL (68) y Consumo (100), Flamingo (171), Credifamilia (24 y 216, rt=4, que también consulta por el
-    servicio);
-  - con mock en mimic pero SIN la variable del host en su lista: Crédito 365 (212). Hay que agregar
-    `lending_products.credito365.api_url` en mimic antes;
-  - Brilla (19, 123): su URL viene en la credencial de cada distribuidora, no en una variable;
-  - sin mock en mimic: BCP Consumo (206) y BCP vehicular (207), que son de Perú;
-  - tipo 1 en qa pero NO en prod: Banco de Bogotá (5, 133) y Su+pay (11) son tipo 0 en prod; SmartPay (153) es tipo 2.
-    En local ya están como en prod. Compensar (47) es tipo 1 en los dos pero sin uso ni cliente en el servicio.
-  Termina con cada entidad del primer grupo consultando mimic en qa y aprobando y rechazando por dictado. Depende de:
-  Miguel — aprobar cada cambio en los secretos compartidos.
-- [ ] Llevar a qa las preaprobaciones de Credifamilia, Finandina y CrediPullman, de a una entidad (no todo el servicio
-  de una vez). En local ya aprueban y rechazan con el servicio real. Termina con las tres aprobando y rechazando en qa por
-  dictado. Depende de: Miguel — aprobar cada cambio en la configuración o los datos compartidos de qa.
 - [x] (2026-12-15) Publicar los escenarios de rechazo de mimic ([mimic-service#2](https://github.com/Creditop-SAS/mimic-service/pull/2),
   mergeado y desplegado) y ver un rechazo en el listado: con `"scenario":"rejected"` dictado a la cédula del sandbox de
   BNPL, el wizard local muestra «Bancolombia - Compra y paga después · Sin cupo disponible».
@@ -99,15 +81,11 @@ ramas: [pre-approvals-service:lender-mock-routing]
   personales.
 - [ ] Decidir si se abre el arreglo del riel 4 con credencial en autogestión: guardar `$inPlatformContinueUrl` también en
   esa rama de `UserRequestService`. Termina con una tarea o un issue. Depende de: Miguel — si se abre.
-- [ ] Averiguar el 422 de `update-user-request` al elegir Prami (sucursal a203793f) y el 404 de Welli en
-  `/self-service/<hash>/` al cerrar. Los dos pasan también con el mock viejo. Termina con la causa en un bloque.
+- [x] (2026-12-15) Averiguar el 422 de `update-user-request` al elegir Prami y el 404 de Welli: el 422 era
+  `PRAMI_HOST` sin definir en el backend local (la recotización no tenía a dónde ir) y el 404, que Dentisalud no abre
+  por autogestión. Con el backend apuntado a mimic, Prami, Welli y Meddipay llegan a su desenlace (bloque del día).
 - [x] (2026-12-15) Igualar en local la tabla `lenders` a prod (a qa las que prod no usa): Banco de Bogotá queda en tipo 0
   y ya no se le pide preaprobación. Credifamilia, Finandina y CrediPullman cierran en local así.
-- [ ] Decidir si Banco de Bogotá (5 y 133) y Su+pay (11) pasan a `response_type` 0, y SmartPay (153) a 2, en la base
-  compartida, como en prod (medido el 2026-12-15 por nombre contra prod: son las únicas que difieren, además de Finandina,
-  que en qa es 4 a propósito y en prod no tiene solicitudes). Con 1 el wizard
-  la consulta al servicio de preaprobados, que no la conoce, y la tarjeta sale con error (29 veces en 7 días en qa;
-  Rogans la tiene prendida). Depende de: Miguel — aprobar el cambio en la base compartida.
 - [x] (2026-12-15) Igualar a prod en local las tablas de configuración de cada entidad (reglas base, DataCrédito base,
   categorías, validación de identidad, estados, requisitos, perfiles del riel 4), sin las claves de credencial de prod.
 - [x] (2026-12-15) Igualar a prod lo que faltaba en local, emparejando por nombre: las columnas que prod agregó por SQL,
@@ -117,13 +95,6 @@ ramas: [pre-approvals-service:lender-mock-routing]
 - [x] (2026-12-15) Averiguar por qué Credifamilia salía «muy baja»: una regla de sucursal vieja en local. Las reglas
   de cada sucursal quedaron como prod, y Credifamilia se prueba en la DENTIX `7c519cfb`; cierra en 11 por los dos
   motores.
-- [ ] (plan del 2026-12-16) Hacer más pruebas en local con la rama por host antes de publicarla. Termina con las
-  corridas de las cuatro entidades en verde por los dos motores, el día del PR.
-- [ ] Publicar el PR de pre-approvals-service que deja mock o entidad real sólo por la variable del host de cada
-  entidad (rama `refactor/lender-hosts-by-env-only`, probada en local; descripción en
-  `artifacts/pr-hosts-by-env.md`). Termina con el PR mergeado en `develop` y, en el mismo despliegue, los hosts de
-  Crédito 365 y Credifamilia apuntados a mimic en desarrollo, sin `LENDING_PRODUCTS_MOCK_ROUTING_*` y sin
-  `mock_api_url` en las credenciales de Cencosud. Depende de: Miguel — cuándo publicarlo, y el cambio del secreto compartido.
 
 ## Objetivo
 
