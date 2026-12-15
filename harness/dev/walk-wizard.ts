@@ -920,7 +920,7 @@ async function correr(c: Case, i: number): Promise<Result> {
                 // Una tipo 0 o 1 se elige y el front abre la página de la ENTIDAD (`tryPopup` + `url`): desde ahí
                 // decide ella, y en la plataforma la solicitud queda en 3 «Seleccionó entidad». Es su desenlace.
                 const st = await one<{ s: number }>('SELECT user_request_status_id s FROM user_requests WHERE id=?', [r.ur]).catch(() => null);
-                return finish('listo', `${chosenLender.name} (rt=${chosenLender.response_type}) entregó al cliente a la entidad: ${String(acc.cuerpo.data.url).slice(0, 100)} · la BD en ${st?.s ?? '?'}`);
+                return finish('listo', `${chosenLender.name} (rt=${chosenLender.response_type}) ${acc.cuerpo.data.url ? `entregó al cliente a la entidad: ${String(acc.cuerpo.data.url).slice(0, 100)}` : 'confirmó con la entidad, que sigue con el cliente por su canal (sin redirección)'} · la BD en ${st?.s ?? '?'}`);
             } else {
                 if (sheet === 'lenders' && chosenLender && [2, 3, 4].includes(Number(chosenLender.response_type))) {
                     log(`⚠ ${chosenLender.name} (rt=${chosenLender.response_type}) NO mandó al handoff: el front redirigió a ${acc.redirect}. Se sigue esa redirección, que es lo que hace el navegador.`);
@@ -964,7 +964,7 @@ async function correr(c: Case, i: number): Promise<Result> {
                 // Una tipo 0 o 1 se elige y el front abre la página de la ENTIDAD (`tryPopup` + `url`): desde ahí
                 // decide ella, y en la plataforma la solicitud queda en 3 «Seleccionó entidad». Es su desenlace.
                 const st = await one<{ s: number }>('SELECT user_request_status_id s FROM user_requests WHERE id=?', [r.ur]).catch(() => null);
-                return finish('listo', `${chosenLender.name} (rt=${chosenLender.response_type}) entregó al cliente a la entidad: ${String(acc.cuerpo.data.url).slice(0, 100)} · la BD en ${st?.s ?? '?'}`);
+                return finish('listo', `${chosenLender.name} (rt=${chosenLender.response_type}) ${acc.cuerpo.data.url ? `entregó al cliente a la entidad: ${String(acc.cuerpo.data.url).slice(0, 100)}` : 'confirmó con la entidad, que sigue con el cliente por su canal (sin redirección)'} · la BD en ${st?.s ?? '?'}`);
             } else {
                 return finish('trabado', `${sheet}: el action no redirigió ni dio error · ${JSON.stringify(acc.cuerpo).slice(0, 160)}`);
             }
@@ -1459,6 +1459,15 @@ async function runBrowser(c: Case, i: number, browser: any): Promise<Result> {
                 const st = r.ur ? await one<{ s: number }>('SELECT user_request_status_id s FROM user_requests WHERE id=?', [r.ur]).catch(() => null) : null;
                 r.enListado = true;
                 return finish('listo', `«${entityName}» entregó al cliente a la entidad: ${url.slice(0, 100)} · la BD en ${st?.s ?? '?'}`);
+            }
+            /* Prami y Meddipay no redirigen: confirman con la entidad, que le escribe al cliente por WhatsApp, y el front
+             * deja un aviso que espera su confirmación (`LenderResponseModal.tsx`). Es la entrega, no un botón trabado
+             * (medido el 2026-12-15: sin esto, «su botón no responde» con la BD ya en 3). */
+            if ((rt === 0 || rt === 1)
+                && await page.getByText(/esperando la confirmaci[oó]n de la entidad/i).first().isVisible().catch(() => false)) {
+                const st = r.ur ? await one<{ s: number }>('SELECT user_request_status_id s FROM user_requests WHERE id=?', [r.ur]).catch(() => null) : null;
+                r.enListado = true;
+                return finish('listo', `«${entityName}» confirmó con la entidad, que sigue con el cliente por su canal (el front espera su confirmación) · la BD en ${st?.s ?? '?'}`);
             }
             // Con la ruta ADVISOR MANAGEMENT, elegir la entidad lleva al asesor a `…/gestionar` y no a la pantalla que
             // `chooseEntity` espera: la elección se hizo (la BD queda en 3), aunque ella diga «su botón no responde».
