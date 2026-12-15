@@ -14,12 +14,14 @@
 // devolver datos aleatorios con períodos viejos (F-149). Y además es serverless, así que dictar en
 // paralelo pierde escrituras (F-139). El local es un proceso, responde en milisegundos y el estado es
 // compartido. Mismo contrato: para volver al lambda alcanza con `RISK_LAMBDA_URL=<su url>`.
-/* ── EL LAMBDA DE LA EMPRESA, el que consulta el backend de cada ambiente remoto ──────────────────────────
- * Sólo qa le pregunta a uno con dictado (F-149): el 2026-10-08 se apuntó el secreto de `legacy-backend-qa`
- * a `9b6r8ticg0`, el que despliega risk-services-mockery-lambda. dev y staging siguen en `ub79ck0htd`, sin
- * admin API: dictarles no cambia nada, y se dice en vez de fingir que se dictó. */
+/* ── EL MOCK DE CENTRALES QUE CONSULTA EL BACKEND DE CADA AMBIENTE REMOTO ──────────────────────────────────
+ * Sólo qa tiene uno con dictado. Desde el 2026-12-15 es mimic (espacio `qa` de https://mimic.creditop.com): ese día se
+ * apuntaron a mimic los hosts de Ágil Data, Mareigua, TusDatos y Experian del secreto de `legacy-backend-qa`. Antes
+ * (desde el 2026-10-08) era el lambda `9b6r8ticg0` de risk-services-mockery-lambda (F-149). dev y staging siguen en
+ * `ub79ck0htd`, sin admin API: dictarles no cambia nada, y se dice en vez de fingir que se dictó. */
+export const MIMIC_DEPLOYED = 'https://mimic.creditop.com';
 export const COMPANY_LAMBDA: Record<string, string> = {
-    qa: 'https://9b6r8ticg0.execute-api.us-east-2.amazonaws.com/development',
+    qa: `${MIMIC_DEPLOYED}/qa`,
 };
 
 // ⚠ FUERA DE LOCAL SE DICTA AL LAMBDA DEL AMBIENTE, no al mock local. Hasta el 2026-10-15 el default era
@@ -30,7 +32,7 @@ export const COMPANY_LAMBDA: Record<string, string> = {
 // legacy-backend tiene que apuntar al mismo (`*_MOCK_HOST` en su `.env`). Con `MIMIC_URL=http://localhost:8131` se usa
 // el mimic compilado en la Mac (`bin/mock-mimic`), para probar un cambio de mimic antes de desplegarlo. El mock viejo
 // del harness (:8105, `make harness-bureaus`) sigue a mano con `RISK_LAMBDA_URL=http://localhost:8105`.
-export const MIMIC_URL = (process.env.MIMIC_URL || 'https://mimic.creditop.com').replace(/\/+$/, '');
+export const MIMIC_URL = (process.env.MIMIC_URL || MIMIC_DEPLOYED).replace(/\/+$/, '');
 export const MIMIC_LOCAL = `${MIMIC_URL}/local`;
 export const LAMBDA = process.env.RISK_LAMBDA_URL
     ?? COMPANY_LAMBDA[(process.env.E2E_TARGET || 'local').toLowerCase()]
@@ -510,7 +512,7 @@ const activeCard = (i: number) => ({
 export async function dictateCompanyLambda(target: string, doc: string, c: CompanyCase): Promise<{ ok: boolean; lines: string[] }> {
     const base = COMPANY_LAMBDA[target];
     if (!base) return { ok: false, lines: [`en ${target} el backend consulta un lambda sin dictado (F-149): las centrales contestan su default`] };
-    return dictateWholeCase(base, doc, c);
+    return dictateWholeCase(base, doc, c, isMimic(base) ? MIMIC_SPREAD : undefined);
 }
 
 type Spread = { writes?: number; reads?: number; rounds?: number };
