@@ -2,13 +2,13 @@
   "version": 1,
   "title": "País y documentos del flujo",
   "summary": "Origen del país, documentos permitidos y diferencias entre API modular, monolito y selector; largo del celular, tipo de documento en el alta y validación de datos personales; país activo frente a país con operación.",
-  "reviewedAt": "2026-12-10T22:04:28+00:00",
+  "reviewedAt": "2026-12-15T01:10:59+00:00",
   "sources": [
     {
       "repo": "legacy-backend",
       "path": "Modules/Loans/App/Http/Controllers/Customer/AlliedInfoController.php",
-      "commit": "f633899b97c6a9193ea2b85f308d67e5373f5ad7",
-      "blob": "2ac7a56be304c45433e49067366da185dfbedcc4",
+      "commit": "b24c154492d8334c1184d5af0dc27ed6bc16c25e",
+      "blob": "6ff166fcf5250117471ae46bfcc79f4ec047f585",
       "sections": [
         "pais-del-comercio",
         "largo-del-celular"
