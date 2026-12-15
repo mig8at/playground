@@ -36,6 +36,13 @@ La historia —cómo se midió cada cosa, qué se probó y se descartó— y el 
 | `mock-deceval` :8106 | `mock-netco` :8107 | `mock-credifamilia` :8108 | `mock-forms-g2` :8109 |
 | `mock-cuotealo` :8110 (el simulador de BCP) | `mock-codes` :8111 (`make harness-codes`) | `mock-wompi` :8112 (`make harness-wompi`, la cuota inicial) | `mock-payment-link` :8113 (la API de CORE-746 + los plugins de VTEX y Shopify + tienda demo) |
 
+⚠ **Las centrales, en local, las contesta mimic** (desde el 2026-12-15): `bin/mock-mimic` (:8131, espacio `local`), el
+mismo mimic-service de los ambientes de prueba, compilado del clon de `~/Desktop/CREDITOP/github/mimic-service`.
+`pkg/risk-lambda.ts` le dicta ahí por defecto (a Experian, el reporte entero: mimic no tiene `experian_profile`), y
+legacy-backend tiene que apuntarle sus `*_MOCK_HOST` a `http://host.docker.internal:8131/local` (las variables de cada
+servicio: `curl -s localhost:8131/api/spaces/local`). El mock viejo (:8105) queda a mano con
+`RISK_LAMBDA_URL=http://localhost:8105` y el `.env` apuntado a él.
+
 ⚠ **`mock-mdm` y Candado se excluyen**: el backend local le habla a UNO, el de `MERCHANT_GATEWAYS_HOST` en su `.env`. Con
 `bin/candado backend on` es el merchant-gateways real de Candado (`:5274`, con tenant obligatoria) y `mock-mdm` queda sin
 usar aunque esté arriba; `bin/candado backend off` devuelve el valor anterior ([`candado/CLAUDE.md`](../candado/CLAUDE.md)).
@@ -66,7 +73,7 @@ que escribe cada una, fila por fila: [`HISTORY.md`](HISTORY.md) §«Las herramie
 | ¿en qué recorrido cae cada entidad? · ¿qué desenlace da cada comercio × entidad? | `make harness-journey TARGET=… MERCHANT=…` · `dev/sweep.ts` |
 | ¿POR QUÉ terminó así? | `make harness-loki UREQ=… TARGET=…` (F-234; no mira prod) · sin uReq, `bin/pg logs` · el SSR: `make harness-ssr` |
 | ¿qué VIO el cliente? | `make harness-posthog UREQ=… TARGET=… TEL=…` · `make harness-posthog-errors` |
-| ¿qué contesta cada BURÓ para mi cédula? · ¿omitió el buró? | `make harness-bureaus-set DOC=… SET='…'` (`-show`, `-reset`; sólo el mock local :8105) · `bin/bureaus-profile.ts` (también qa) · `dev/experian-check.ts` |
+| ¿qué contesta cada BURÓ para mi cédula? · ¿omitió el buró? | `make harness-bureaus-set DOC=… SET='…'` (`-show`, `-reset`; en local, mimic :8131) · `bin/bureaus-profile.ts` (también qa) · `dev/experian-check.ts` |
 | el canal QR (skill `harness-canal-qr`) | `dev/qr-corbeta.ts` · `dev/walk-qr.ts` · `npm run contrato:bancolombia` · `make harness-sandbox` (el gateway REAL del banco) |
 | el canal ecommerce (skill `harness-canal-ecommerce`) | `make harness-ecommerce` · `make harness-payment-link TARGET=local` · `make harness-store` (tienda demo :8113). Las dos últimas ESCRIBEN |
 | auto-onboarding · CreditopX rotativo | `make harness-auto-onboarding TARGET=local\|qa` · `make harness-revolving TARGET=local\|qa` (la copia desde prod: `dev/copy-creditopx.ts`, `--apply` escribe) |

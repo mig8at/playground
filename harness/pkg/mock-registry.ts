@@ -31,6 +31,9 @@ export const MOCKS: MockDef[] = [
     { id: 'corbeta', label: 'corbeta/fondos', port: 8103, portEnv: 'MOCK_CORBETA_PORT', needs: 'qr' },
     { id: 'bancolombia', label: 'bancolombia', port: 8104, portEnv: 'MOCK_BC_PORT', needs: 'qr' },
     { id: 'bureaus', label: 'centrales', port: 8105, portEnv: 'MOCK_BUREAUS_PORT', needs: 'todos' },
+    // mimic-service (Go): centrales, identidad, OTP y las APIs de las entidades, el mismo de mimic.creditop.com. Lo
+    // corre `mock-mimic/server.mjs`, que llama a `bin/mock-mimic run` (lo compila del clon si cambió).
+    { id: 'mimic', label: 'mimic', port: 8131, portEnv: 'MOCK_MIMIC_PORT', needs: 'todos' },
     { id: 'deceval', label: 'deceval/pagaré', port: 8106, portEnv: 'MOCK_DECEVAL_PORT', needs: 'rt4' },
     { id: 'netco', label: 'netco/firma', port: 8107, portEnv: 'MOCK_NETCO_PORT', needs: 'rt4' },
     { id: 'credifamilia', label: 'credifamilia/radicación', port: 8108, portEnv: 'MOCK_CREDIFAMILIA_PORT', needs: 'rt4' },

@@ -29,7 +29,8 @@ const { config } = await import('../pkg/config.ts');
 
 const API = config.mockUrl;
 const CPS = process.env.PIPELINE_CPS_URL ?? 'http://localhost:8082';
-const MOCK = process.env.RISK_LAMBDA_URL ?? 'http://localhost:8105';
+// Las centrales: mimic en local (`pkg/risk-lambda.ts`, el mismo default de todo el harness).
+const { LAMBDA: MOCK } = await import('../pkg/risk-lambda.ts');
 const ALLIED = Number(process.env.PIPELINE_ALLIED ?? 26);
 
 async function http(method: string, url: string, body?: unknown, timeoutMs = 60_000): Promise<{ status: number; json: any }> {

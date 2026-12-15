@@ -25,9 +25,19 @@ export const COMPANY_LAMBDA: Record<string, string> = {
 // ⚠ FUERA DE LOCAL SE DICTA AL LAMBDA DEL AMBIENTE, no al mock local. Hasta el 2026-10-15 el default era
 // siempre `localhost:8105`: en qa el dictado se confirmaba contra el mock local («7/7 dictados») y al
 // backend de qa nunca le llegaba —ni el nombre, ni una central caída—. Mismo síntoma que F-139.
+// ⚠ EN LOCAL, MIMIC (desde el 2026-12-15): mimic-service en la Mac (`bin/mock-mimic`, :8131), espacio `local`. Es el
+// mismo servicio que corre en https://mimic.creditop.com para los ambientes de prueba y entiende el mismo dictado
+// (`/{espacio}/mockoon-admin/global-vars`). El mock viejo del harness (:8105, `make harness-bureaus`) sigue a mano con
+// `RISK_LAMBDA_URL=http://localhost:8105`, y legacy-backend tiene que apuntar al mismo (`*_MOCK_HOST` en su `.env`).
+export const MIMIC_LOCAL = `http://localhost:${process.env.MOCK_MIMIC_PORT || 8131}/local`;
 export const LAMBDA = process.env.RISK_LAMBDA_URL
     ?? COMPANY_LAMBDA[(process.env.E2E_TARGET || 'local').toLowerCase()]
-    ?? 'http://localhost:8105';
+    ?? MIMIC_LOCAL;
+
+/** ¿La base es mimic? Mimic no tiene la clave `experian_profile` del mock viejo: a Experian se le dicta el reporte
+ *  entero, como al lambda de la empresa. Es un solo proceso: lo dictado se lee al instante, sin repartirlo. */
+export const isMimic = (base: string = LAMBDA): boolean => /mimic|:8131\//.test(base);
+const MIMIC_SPREAD = { writes: 1, reads: 1, rounds: 2 };
 
 /** Le dicta a la lambda qué contesta cada central PARA ESA CÉDULA. Es el paso que vuelve el caso
  *  hipotético: se pide de antemano la respuesta que se quiere recibir. */
@@ -166,6 +176,13 @@ export interface BureauProfile {
  * condiciones de ninguna entidad que las pida.
  */
 export async function dictateBureauProfile(doc: string, profile: BureauProfile): Promise<boolean> {
+    if (isMimic()) {
+        return (await dictateExperianReport(LAMBDA, doc, {
+            score: profile.score, consulted: profile.consultedLast6Months, creditCards: profile.creditCards,
+            delinquencies: profile.currentNegativeCredits, negatives: profile.negativeHistoricalLast12Months,
+            maturationSince: profile.maturationSince, quantoIncome: profile.quantoIncome,
+        }, MIMIC_SPREAD)).ok;
+    }
     return dictate(doc, 'experian_profile', profile);
 }
 
@@ -212,13 +229,14 @@ export async function dictateCase(doc: string, c: DictatedCase): Promise<{ emplo
     // backend recibía el reporte por defecto del lambda (con `creditCard: null` en Acierta+Quanto) y el cupo
     // CreditopX de Pullman se caía con «foreach() … null given». El caminador ya dictaba bien (dictateCompanyLambda).
     const company = Object.entries(COMPANY_LAMBDA).find(([, url]) => url === LAMBDA)?.[0];
-    if (company) {
-        const r = await dictateCompanyLambda(company, doc, {
+    if (company || isMimic()) {
+        const whole = {
             name: c.name ?? 'CARLOS RUIZ MENDOZA', income: c.income, occupation: c.occupation ?? 'Empleado',
             months: c.months ?? d.months, score: c.score, consulted: c.consulted ?? d.consulted,
             creditCards: c.creditCards ?? d.creditCards, delinquencies: c.delinquencies ?? d.delinquencies,
             negatives: c.negatives ?? d.negatives, maturationSince: c.maturationSince ?? d.maturationSince,
-        });
+        };
+        const r = company ? await dictateCompanyLambda(company, doc, whole) : await dictateWholeCase(LAMBDA, doc, whole, MIMIC_SPREAD);
         return { employment: !r.lines.some((l) => l.startsWith('Ágil Data ✗')),
                  bureau: !r.lines.some((l) => l.startsWith('Experian ✗')) };
     }
@@ -295,8 +313,8 @@ export function mareiguaAnswer(doc: string, income: number, months = 8, name?: s
 }
 
 /** Olvida lo dictado para esa central y esa cédula: vuelve a su default. */
-export async function forgetDictation(doc: string, central: string): Promise<boolean> {
-    const r = await fetch(`${LAMBDA}/mockoon-admin/global-vars/${encodeURIComponent(`${central}_${doc}`)}`,
+export async function forgetDictation(doc: string, central: string, base = LAMBDA): Promise<boolean> {
+    const r = await fetch(`${base}/mockoon-admin/global-vars/${encodeURIComponent(`${central}_${doc}`)}`,
         { method: 'DELETE', signal: AbortSignal.timeout(10_000) }).catch(() => null);
     return !!r?.ok;
 }
@@ -402,11 +420,29 @@ export async function applyBureauConfig(doc: string, cfg: BureauConfig = {}): Pr
     return { ok: results.every((r) => r.ok), config: full, lines: results.map((r) => r.detalle) };
 }
 
+/** Lo dictado en mimic, con la forma del `GET global-vars` de Mockoon (`{proveedor}_{cédula}` → el JSON contestado; una
+ *  falla, como `{"__http_status":…}`): así lo lee igual quien leía el mock viejo. */
+async function mimicDictations(): Promise<Record<string, string>> {
+    const origin = new URL(LAMBDA).origin;
+    const r = await fetch(`${origin}/api/dictations`, { signal: AbortSignal.timeout(10_000) }).catch(() => null);
+    if (!r?.ok) throw new Error(`mimic no responde en ${origin} (bin/mock-mimic start)`);
+    const out: Record<string, string> = {};
+    for (const d of await r.json() as { provider: string; document: string; response?: { status?: number; body?: unknown }; value?: string }[]) {
+        const body = d.response?.body;
+        const text = typeof body === 'string' ? body : JSON.stringify(body ?? d.value ?? '');
+        out[`${d.provider}_${d.document}`] = (d.response?.status ?? 200) >= 400
+            ? JSON.stringify({ __http_status: d.response!.status, __body: text }) : text;
+    }
+    return out;
+}
+
 /** Qué contesta HOY cada central para esa cédula, leído del mock (no de lo que alguien cree que dictó). */
 export async function readBureauConfig(doc: string): Promise<Record<string, string>> {
-    const r = await fetch(`${LAMBDA}/mockoon-admin/global-vars`, { signal: AbortSignal.timeout(10_000) }).catch(() => null);
-    if (!r?.ok) throw new Error(`el mock de burós no responde en ${LAMBDA} (make harness-bureaus)`);
-    const all = await r.json() as Record<string, string>;
+    const all = isMimic() ? await mimicDictations() : await (async () => {
+        const r = await fetch(`${LAMBDA}/mockoon-admin/global-vars`, { signal: AbortSignal.timeout(10_000) }).catch(() => null);
+        if (!r?.ok) throw new Error(`el mock de burós no responde en ${LAMBDA} (make harness-bureaus)`);
+        return await r.json() as Record<string, string>;
+    })();
     const parse = (k: string) => { try { return k in all ? JSON.parse(all[k]) : undefined; } catch { return undefined; } };
     const money = (n: unknown) => '$' + Math.round(Number(n) || 0).toLocaleString('es-CO');
     const out: Record<string, string> = {};
@@ -416,6 +452,10 @@ export async function readBureauConfig(doc: string): Promise<Record<string, stri
         else if (v.__http_status) out[c] = `falla (HTTP ${v.__http_status})`;
         else if (c === 'agildata') out[c] = v.codRespuesta !== '01' ? `sin información (codRespuesta ${v.codRespuesta})`
             : `responde ${money(v.respuesta?.detalladoEmpleos?.[0]?.pagos?.[0]?.ibc)} · ${v.respuesta?.detalladoEmpleos?.[0]?.nombreEmpleador === v.respuesta?.datosBasicos?.nombre ? 'independiente' : 'empleado'} · ${v.respuesta?.detalladoEmpleos?.[0]?.pagos?.length ?? 0} meses`;
+        else if (c === 'experian' && v.ReportHDCplus) {
+            const r = v.ReportHDCplus, pr = r.agregatedInfo?.overview?.principals ?? {};
+            out[c] = `responde Acierta score ${r.models?.[0]?.scoreValue ?? '?'} · ${pr.negativeHistoricalLast12Months ?? '?'} negativos · ${pr.consultedLast6Months ?? '?'} consultas · ${pr.currentNegativeCredits ?? '?'} moras · ${(r.creditCard ?? []).length} tarjeta(s)`;
+        }
         else if (c === 'mareigua') out[c] = v.respuesta_id !== 4 ? `sin información (respuesta_id ${v.respuesta_id})`
             : `responde ${money(v.aportantes?.[0]?.media_ingresos)} · ${v.aportantes?.[0]?.resultado_pagos?.length ?? 0} meses`;
         else out[c] = 'dictado a mano';
@@ -468,6 +508,14 @@ const activeCard = (i: number) => ({
 export async function dictateCompanyLambda(target: string, doc: string, c: CompanyCase): Promise<{ ok: boolean; lines: string[] }> {
     const base = COMPANY_LAMBDA[target];
     if (!base) return { ok: false, lines: [`en ${target} el backend consulta un lambda sin dictado (F-149): las centrales contestan su default`] };
+    return dictateWholeCase(base, doc, c);
+}
+
+type Spread = { writes?: number; reads?: number; rounds?: number };
+
+/** El caso entero (Ágil Data, Mareigua y el reporte de Experian) dictado a `base` y confirmado leyendo: el lambda de
+ *  la empresa (repartido entre sus contenedores) o mimic (`spread` de a uno: es un solo proceso). */
+export async function dictateWholeCase(base: string, doc: string, c: CompanyCase, spread?: Spread): Promise<{ ok: boolean; lines: string[] }> {
     const lines: string[] = [];
 
     const agilPath = `${base}/agildata/agildata-services/rest/afiliado/historicoDetalladoEmpleo/CC/${doc}`;
@@ -488,46 +536,67 @@ export async function dictateCompanyLambda(target: string, doc: string, c: Compa
                 const r = await fetch(agilPath, { signal: AbortSignal.timeout(15_000) }).then((x) => x.ok ? x.text() : null).catch(() => null);
                 if (r === null) return null;
                 return agilEmpty ? /"codRespuesta"\s*:\s*"02"/.test(r) : r.includes(c.name) && r.includes(String(c.income));
-            }),
-        spreadDictation(() => dictate(doc, 'mareigua', mareiguaEmpty ? NO_INFO.mareigua!(doc) : mareiguaAnswer(doc, c.income, c.months, c.name, c.occupation), base), mareiguaRead),
+            }, spread),
+        spreadDictation(() => dictate(doc, 'mareigua', mareiguaEmpty ? NO_INFO.mareigua!(doc) : mareiguaAnswer(doc, c.income, c.months, c.name, c.occupation), base), mareiguaRead, spread),
     ]);
     lines.push(agil.ok ? `Ágil Data ✓ ${agilEmpty ? 'sin información' : `${c.name} · ${c.occupation} · ${c.income} · ${c.months} meses`} · ${agil.hits}/${agil.reads} lecturas`
         : `Ágil Data ✗ sólo ${agil.hits}/${agil.reads} lecturas contestan lo dictado: el resto, su default`);
     lines.push(mar.ok ? `Mareigua ✓ ${mareiguaEmpty ? 'sin información' : `${c.income} · ${c.months} meses`} · ${mar.hits}/${mar.reads} lecturas`
         : `Mareigua ✗ sólo ${mar.hits}/${mar.reads} lecturas contestan lo dictado: el resto, su default`);
 
-    // El reporte de Experian se arma UNA vez (se le pide el suyo y se le cambia lo que miran las categorías) y se
-    // reparte igual que Ágil Data. Pesa ~250 KB: se confirma con menos lecturas.
+    const exp = await dictateExperianReport(base, doc, { ...c, quantoIncome: c.quantoIncome ?? c.income }, spread ?? { writes: 4, reads: 4 });
+    lines.push(exp.ok ? `Experian ✓ score ${c.score} · ${c.consulted} consulta(s) · ${c.creditCards} tarjeta(s) · mora ${c.delinquencies} · negativos ${c.negatives} · ${exp.hits}/${exp.reads} lecturas`
+        : exp.reads || exp.rounds ? `Experian ✗ sólo ${exp.hits}/${exp.reads} lecturas contestan lo dictado: el resto, su reporte de siempre`
+        : 'Experian ✗ no se pudo leer su reporte para dictarlo');
+    return { ok: agil.ok && mar.ok && exp.ok, lines };
+}
+
+/** Lo que se le cambia al reporte de Experian: lo que miran las categorías. Lo que no se dice queda como venía. */
+export interface ExperianReportPatch {
+    score?: number; consulted?: number; creditCards?: number; delinquencies?: number; negatives?: number;
+    maturationSince?: string;
+    /** QUANTO en pesos (los productCode 62, en miles). 0 = no estima. Sin decir, no se toca. */
+    quantoIncome?: number;
+}
+
+/**
+ * Le dicta a `base` el reporte ENTERO de Experian para esa cédula (lo leen `hdcplus`, `hdcplus/acierta-quanto` y
+ * `hdcplus/quanto`): se le pide el suyo, se le cambia lo que miran las categorías y se le dicta de vuelta.
+ *
+ * En mimic, primero se olvida lo dictado a Experian para esa cédula: si quedó una falla (`__http_status`), su reporte
+ * no se podría leer para armar el nuevo.
+ */
+export async function dictateExperianReport(base: string, doc: string, p: ExperianReportPatch,
+    spread: Spread = { writes: 4, reads: 4 }): Promise<{ ok: boolean; hits: number; reads: number; rounds: number }> {
+    if (isMimic(base)) await forgetDictation(doc, 'experian', base);
     let report: any = null;
     for (let i = 0; i < 4 && !report; i++) {
         const got = await hdcplusFor(base, doc);
         const r = got?.ReportHDCplus;
         if (!r?.models?.[0] || !r.agregatedInfo?.overview?.principals) continue;
-        r.models[0].scoreValue = c.score;
-        Object.assign(r.agregatedInfo.overview.principals, {
-            consultedLast6Months: c.consulted, currentNegativeCredits: c.delinquencies,
-            negativeHistoricalLast12Months: c.negatives, maturationSince: c.maturationSince,
-        });
-        r.creditCard = Array.from({ length: c.creditCards }, (_, k) => activeCard(k));
+        if (p.score !== undefined) r.models[0].scoreValue = p.score;
+        const principals = r.agregatedInfo.overview.principals;
+        const set = (k: string, v: unknown) => { if (v !== undefined) principals[k] = v; };
+        set('consultedLast6Months', p.consulted); set('currentNegativeCredits', p.delinquencies);
+        set('negativeHistoricalLast12Months', p.negatives); set('maturationSince', p.maturationSince);
+        if (p.creditCards !== undefined) r.creditCard = Array.from({ length: p.creditCards }, (_, k) => activeCard(k));
         // Quanto (el ingreso estimado): este mismo reporte también lo sirve Acierta+Quanto, y el backend pisa el ingreso
-        // con el promedio de los productCode 62 (por posición, en miles). Va del ingreso del caso, o lo pisa con otro.
-        const quanto = (r.productValueList?.[0] ?? []).filter((p: any) => Number(p.productCode) === 62);
-        const avg = Math.round((c.quantoIncome ?? c.income) / 1000);
-        [avg, Math.round(avg * 0.7), Math.round(avg * 1.3)].forEach((v, k) => { if (quanto[k]) quanto[k].value = v; });
+        // con el promedio de los productCode 62 (por posición, en miles).
+        if (p.quantoIncome !== undefined) {
+            const quanto = (r.productValueList?.[0] ?? []).filter((x: any) => Number(x.productCode) === 62);
+            const avg = Math.round(p.quantoIncome / 1000);
+            [avg, Math.round(avg * 0.7), Math.round(avg * 1.3)].forEach((v, k) => { if (quanto[k]) quanto[k].value = v; });
+        }
         report = got;
     }
-    const exp = report
-        ? await spreadDictation(() => dictate(doc, 'experian', report, base), async () => {
-            const back = await hdcplusFor(base, doc);
-            if (!back) return null;
-            return back?.ReportHDCplus?.models?.[0]?.scoreValue === c.score
-                && back?.ReportHDCplus?.agregatedInfo?.overview?.principals?.consultedLast6Months === c.consulted;
-        }, { writes: 4, reads: 4 })
-        : { ok: false, hits: 0, reads: 0, rounds: 0 };
-    lines.push(exp.ok ? `Experian ✓ score ${c.score} · ${c.consulted} consulta(s) · ${c.creditCards} tarjeta(s) · mora ${c.delinquencies} · negativos ${c.negatives} · ${exp.hits}/${exp.reads} lecturas`
-        : report ? `Experian ✗ sólo ${exp.hits}/${exp.reads} lecturas contestan lo dictado: el resto, su reporte de siempre`
-        : 'Experian ✗ no se pudo leer su reporte para dictarlo');
-    return { ok: agil.ok && mar.ok && exp.ok, lines };
+    if (!report) return { ok: false, hits: 0, reads: 0, rounds: 0 };
+    return spreadDictation(() => dictate(doc, 'experian', report, base), async () => {
+        const back = await hdcplusFor(base, doc);
+        if (!back) return null;
+        const r = back?.ReportHDCplus;
+        return (p.score === undefined || r?.models?.[0]?.scoreValue === p.score)
+            && (p.consulted === undefined || r?.agregatedInfo?.overview?.principals?.consultedLast6Months === p.consulted);
+    }, spread);
 }
 
 /**
