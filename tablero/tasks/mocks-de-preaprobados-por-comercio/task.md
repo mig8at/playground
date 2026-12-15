@@ -50,6 +50,18 @@ ramas: [pre-approvals-service:lender-mock-routing]
 - [ ] Arreglar en el harness la consulta de preaprobados de `harness-case PRE=1`: que use el servicio del ambiente
   (no el mock local :8095) y mande `applicant_id`/`merchant_id` como texto. Termina con `PRE=1 TARGET=qa` dando el
   mismo estado que la consulta a mano.
+- [ ] Decidir con el equipo qué hacer cuando Experian se cae en el formulario laboral. Con un cliente sin ingreso en Ágil
+  Data ni Mareigua, la compra forzada de Acierta+Quanto (`storeLaboralInfoOrchestrator`) relanza el error y el cliente ve
+  ONB030, un 500 genérico. En datos personales, en cambio, el mismo error se atrapa y la solicitud termina en un rechazo
+  limpio. Así está en `main`; medido en local y en qa el 2026-12-15 (505915). Termina con una tarea o un issue que lo
+  cubra. Depende de: Miguel — si se abre.
+- [ ] Decidir con el equipo el hallazgo alto del AML de TusDatos que no cancela. Con la foto AWS aprobada,
+  `identity-validation-status` sigue por `requestCompletionPath()` → `resolvePostValidationStep`, que no mira el AML, y
+  llega a la fecha de pago. El polling sí cancela con `has_findings`, pero pierde la carrera. Visto con navegador en qa el
+  2026-12-15: 505938 cerró en 11 con `has_findings` true. Falta confirmar con un cliente real, donde la foto la aprueba
+  una persona o Rekognition. Termina con una tarea o un issue que lo cubra. Depende de: Miguel — si se abre.
+- [ ] Los mocks de preaprobados de las entidades en mimic, empezando por las más usadas, y el servicio de preaprobados
+  local apuntado a mimic. Termina con las entidades más usadas preaprobando por mimic en local.
 
 ## Objetivo
 
