@@ -31,12 +31,12 @@ export const sombra=(h,k)=>'#'+hex(h).map(c=>Math.round(Math.max(0,Math.min(1,c*
 // los que caben en su barrio (PALETA.fachadasDe) y uno de los tonos de su pared. Entre vecinos, el que más se aleja: la
 // pared y la puerta (distancia: ΔE de las paredes + la mitad del de las puertas) a lo menos reglas.fachadas; si ninguno
 // alcanza, el que más se aleja. Las piezas no se mezclan entre esquemas: así combinan.
-// (2026-12-15, LA CIUDAD A COLOR: la puerta de cada edificio, de PALETA.puertas —una que se aleje de la pared—, y sus escalones, la pared
+// (2026-12-15, LA CIUDAD A COLOR: el marco y la puerta de cada edificio, una de las PALETA.combinaciones de su pared; sus escalones, la pared
 // más oscura —PALETA.escalon—)
-const coloresDe=(id,pared,puerta)=>{const E=PALETA.fachadas[id];puerta||=E.puerta;return {fachada:pared,moldura:E.detalle,detalle:E.detalle,marco:E.marco,acento:puerta,puerta,zocalo:E.zocalo,escalon:sombra(pared,PALETA.escalon??.72),techo:E.techo,culata:E.culata,esquema:id};};
-const puertasPara=(pared,r)=>{const P=(PALETA.puertas||[]).filter(c=>deltaE(c,pared)>=(PALETA.reglas.puerta??30));return P.length?[...P].sort(()=>r()-.5):[null];};
+const coloresDe=(id,pared,par)=>{const E=PALETA.fachadas[id],marco=par?.[0]||E.marco,puerta=par?.[1]||E.puerta;return {fachada:pared,moldura:E.detalle,detalle:E.detalle,marco,acento:puerta,puerta,zocalo:E.zocalo,escalon:sombra(pared,PALETA.escalon??.72),techo:E.techo,culata:E.culata,esquema:id};};
+const paresDe=(id,r)=>{const P=PALETA.combinaciones?.[id];return P?.length?[...P].sort(()=>r()-.5):[null];};
 export const distanciaFachadas=(a,b)=>deltaE(a.fachada,b.fachada)+.5*deltaE(a.acento,b.acento);
-export function elegirEsquema(ids,vecinos,min,r){const ops=[...ids].sort(()=>r()-.5).flatMap(id=>[...PALETA.fachadas[id].pared].sort(()=>r()-.5).flatMap(p=>puertasPara(p,r).map(q=>coloresDe(id,p,q))));
+export function elegirEsquema(ids,vecinos,min,r){const ops=[...ids].sort(()=>r()-.5).flatMap(id=>[...PALETA.fachadas[id].pared].sort(()=>r()-.5).flatMap(p=>paresDe(id,r).map(q=>coloresDe(id,p,q))));
  let mejor=null,md=-1;for(const c of ops){const d=vecinos.length?Math.min(...vecinos.map(v=>distanciaFachadas(c,v))):1e9;if(d>=min)return c;if(d>md){md=d;mejor=c;}}return mejor;}
 export const colorCuarto=(dueno,nivel,q)=>dueno?.colores?.cuartos?.[nivel+':'+q.id]??null;
 // pinta un piso: cs = [{id, tipo, rect}], fijos = vecinos ya pintados (los pasillos); devuelve {id: color}

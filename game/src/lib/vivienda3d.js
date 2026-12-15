@@ -94,7 +94,7 @@ export function createHouses(items,{kit=null,shadows=true}={}){
    const x0=o.axis==='x'?o.c+u0:o.at+o.out*w0,x1=o.axis==='x'?o.c+u1:o.at+o.out*w1;
    const z0=o.axis==='x'?o.at+o.out*w0:o.c+u0,z1=o.axis==='x'?o.at+o.out*w1:o.c+u1;
    addBox(cat,hex,Math.min(x0,x1),Math.max(x0,x1),o.y0+v0,o.y0+v1,Math.min(z0,z1),Math.max(z0,z1));};
-  const sinTecho=!!h.plan.spec?.sinTecho,cMarco=PALETA.fijo.marco,cMadera=PALETA.fijo.puerta,cTecho=PALETA.fijo.techo;
+  const sinTecho=!!h.plan.spec?.sinTecho,cMarco=h.colores?.marco||PALETA.fijo.marco,/* (2026-12-15: el marco de la armonía de la casa —color.js—) */cMadera=PALETA.fijo.puerta,cTecho=PALETA.fijo.techo;
   for(const o of h.plan.openings){
    if(o.kind==='window'&&o.w>=.85&&(!sinTecho||o.y0<2.6)){// visera parasol superior dentro de CASA_HUECO.dintel (0.12 m)
     const hw=o.w/2+.06;

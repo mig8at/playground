@@ -49,8 +49,12 @@ const BOUNCE_DAY='#6b665e',BOUNCE_PLAIN='#4d4840',BOUNCE_NIGHT='#1c1a17';
 // LOWPOLY (2026-10-16, Miguel: «quitar todas las texturas y usar colores, acorde al estilo low poly»): cada material del
 // paquete, un color plano con caras planas —sin la foto, sin el relieve (normalMap) ni el brillo por textura—; el tinte
 // de cada edificio (sus colores del 2D, color.js) lo pinta tal cual. BASE: el color de cada material sin tinte.
+// LA HOJA MACIZA (2026-12-15, Miguel: «las puertas, completamente de madera; no veo la necesidad de que todas tengan un vidrio… las únicas
+// con vidrio, la venta de carros y la inmobiliaria»): cada hoja Door_N tiene su versión sin el vidrio —los tres paños hasta arriba—, de
+// MI_Hoja, que town3d tiñe del color de la puerta del edificio. town3d VITRINA dice quién conserva el vidrio.
+export const HOJA_MACIZA='_maciza';
 export const LOWPOLY={on:true,BASE:{MI_RedBrick:'#d9765f',MI_RedBrick_Pale:'#e8a58f',MI_InteriorWall:'#ece5d8',MI_Trim:'#f4efe4',MI_Trim_Dark:'#5d6266',MI_Trim_Green:'#5f8f6a',
- MI_Trim_MetalConcrete:'#9aa3a8',MI_Concrete:'#c9c4bb',MI_InteriorRoof:'#f3efe7',MI_Asphalt:'#9b958d',MI_InteriorFloor:'#d8cdbd',MI_Roof_Slate:'#6e6a72',MI_Ornaments:'#f4efe4',MI_Dirt:'#8a7a62',MI_Marco:'#f4efe4',MI_Muro:'#c9c4bb',MI_Zocalo:'#5d6266',MI_Escalon:'#8a8580',MI_Blanco:'#f6f5f0',MI_Cruz:'#d0312d'}};
+ MI_Trim_MetalConcrete:'#9aa3a8',MI_Concrete:'#c9c4bb',MI_InteriorRoof:'#f3efe7',MI_Asphalt:'#9b958d',MI_InteriorFloor:'#d8cdbd',MI_Roof_Slate:'#6e6a72',MI_Ornaments:'#f4efe4',MI_Dirt:'#8a7a62',MI_Marco:'#f4efe4',MI_Muro:'#c9c4bb',MI_Zocalo:'#5d6266',MI_Escalon:'#8a8580',MI_Hoja:'#8c5a35',MI_Blanco:'#f6f5f0',MI_Cruz:'#d0312d'}};
 
 let cache=null;
 export function loadDowntown(){
@@ -64,7 +68,7 @@ export function loadDowntown(){
    if(!geo.index)geo.setIndex([...Array(geo.attributes.position.count).keys()]);
    parts.push({geo,mat:o.material.name,color:o.material.color.clone()});});
   pieces[n]={parts};}).catch(()=>{})))
-  .then(()=>{if(LOWPOLY.on){for(const n of Object.keys(pieces))if(ES_DE_FACHADA(n)){const orig=pieces[n];pieces[n]=lowPolyDe(n,orig);if(!/FirstFloor|Door/.test(n)&&orig.parts.some(p=>p.mat==='MI_Glass'))for(const a of ARQUETIPOS)pieces[PIEZA_ARQUETIPO(n,a)]=lowPolyDe(n,orig,a);}
+  .then(()=>{if(LOWPOLY.on){for(const n of Object.keys(pieces))if(ES_DE_FACHADA(n)){const orig=pieces[n];pieces[n]=lowPolyDe(n,orig);if(/^Door_\d$/.test(n))pieces[n+HOJA_MACIZA]=lowPolyDe(n,orig,null,{maciza:true});if(!/FirstFloor|Door/.test(n)&&orig.parts.some(p=>p.mat==='MI_Glass'))for(const a of ARQUETIPOS)pieces[PIEZA_ARQUETIPO(n,a)]=lowPolyDe(n,orig,a);}
    // (la puerta doble, una por material de muro: town3d.js la pide con el de su fachada)
    for(const m of PARED)pieces[PUERTA_DOBLE(m)]=deCajas(puertaDobleLowPoly(m,PUERTA.doble.ancho));
    for(const t of ['urgencias','hotel','portal'])pieces[MARQUESINA(t)]=deCajas(marquesinaLowPoly(t));
@@ -74,9 +78,10 @@ export function loadDowntown(){
 }
 
 // La pieza low poly propia (fachada3d.js) en el formato del paquete: una geometría por material, con la misma huella.
-function lowPolyDe(nombre,piece,arquetipo=null){
- const parts=piece.parts.filter(p=>!p.mat.startsWith('MI_FakeInterior')).map(p=>{p.geo.computeBoundingBox();const b=p.geo.boundingBox;return {mat:p.mat,box:{min:b.min.toArray(),max:b.max.toArray()}};});
- return deCajas(piezaLowPoly(nombre,medidasDePartes(parts),arquetipo),nombre);}
+// (maciza: la hoja de puerta sin su vidrio y de MI_Hoja —HOJA_MACIZA—)
+function lowPolyDe(nombre,piece,arquetipo=null,{maciza=false}={}){
+ const parts=piece.parts.filter(p=>!p.mat.startsWith('MI_FakeInterior')&&!(maciza&&p.mat==='MI_Glass')).map(p=>{p.geo.computeBoundingBox();const b=p.geo.boundingBox;return {mat:p.mat,box:{min:b.min.toArray(),max:b.max.toArray()}};});
+ const cajas=piezaLowPoly(nombre,medidasDePartes(parts),arquetipo);return deCajas(maciza?cajas.map(c=>({...c,mat:'MI_Hoja'})):cajas,nombre+(maciza?HOJA_MACIZA:''));}
 // (2026-11-21: las cajas de PARED —la capa de afuera del muro, de ACABADO.capa de espesor, o una columna entera— van
 // aparte de las demás del mismo material, marcadas `pared`: son las que llevan textura —texturas3d.js—; un marco o una
 // puerta del mismo material sigue liso)

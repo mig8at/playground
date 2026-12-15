@@ -36,9 +36,9 @@ for(let s=S0;s<S0+N;s++){const bp=generateBlueprint({seed:s,team:3}),id={semilla
  const exterior=(o,donde,casa=false)=>{const C=o.colores;if(!C){falla('sin pintar',{...id,donde});return;}const E=PALETA.fachadas[C.esquema];if(!E){falla('sin esquema',{...id,donde});return;}
   const ej={...id,donde,esquema:C.esquema,f:C.fachada};med.n++;med.esq[C.esquema]=(med.esq[C.esquema]||0)+1;
   if(!E.pared.includes(C.fachada))falla('pared fuera de su esquema',ej);
-  for(const [k,v] of [['moldura',casa?E.marco:E.detalle],['marco',E.marco],['zocalo',E.zocalo],['techo',E.techo],['culata',E.culata]])if(C[k]!==v)falla('una pieza de otro esquema',{...ej,pieza:k,es:C[k],deberia:v});
-  // (LA CIUDAD A COLOR —2026-12-15—: la puerta —y el acento, que es ella— ya no es la del esquema: es de PALETA.puertas; validar-panos la mide)
-  if(C.acento!==C.puerta||!(PALETA.puertas.includes(C.puerta)||C.puerta===E.puerta))falla('la puerta no es de las puertas de la ciudad',{...ej,puerta:C.puerta,acento:C.acento});
+  for(const [k,v] of [['moldura',casa?C.marco:E.detalle],['zocalo',E.zocalo],['techo',E.techo],['culata',E.culata]])if(C[k]!==v)falla('una pieza de otro esquema',{...ej,pieza:k,es:C[k],deberia:v});
+  // (LA CIUDAD A COLOR —2026-12-15—: el marco y la puerta —y el acento, que es ella— ya no son los del esquema: son una de PALETA.combinaciones; validar-panos la mide)
+  if(C.acento!==C.puerta||!(PALETA.combinaciones[C.esquema]||[]).some(([m,p])=>m===C.marco&&p===C.puerta))falla('el marco y la puerta no son una combinación de su pared',{...ej,marco:C.marco,puerta:C.puerta,acento:C.acento});
   med.fachadas[C.fachada]=(med.fachadas[C.fachada]||0)+1;};
  const vecinos=(a,b,ej)=>{med.vecinos++;if(distanciaFachadas(a.colores,b.colores)<R.fachadas){med.parecidos++;if(med.parecidos<=3)falla('vecinos que no se distinguen (ejemplo)',{...ej,a:a.colores.esquema,b:b.colores.esquema});}};
  const ec=new Set(bp.lots.map(L=>L.colores.esquema));med.porCiudad.push(ec.size);if(ec.size<4)falla('la ciudad con menos de 4 esquemas',{...id,n:ec.size});
