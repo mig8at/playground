@@ -30,9 +30,12 @@ jira_title: "Habilitar el botón de recaudo desde el backoffice"
   `embedded_origination` (otra columna por sede que lab ya tiene) y se resolvió dejando las dos.
 - [x] Migración corrida en la base compartida (dev, qa, staging y lab) el 2026-12-10, sólo la de la tarea con `--path`:
   `tinyint(1) NOT NULL DEFAULT 1`, las 1838 sedes en 1 y la fila en `migrations` (medido, ver la pila).
-- [ ] Migración en producción cuando lab pase a main: a mano, Oscar o Laura. Hasta entonces, en prod el backoffice
-  lee todas las sedes como que reciben pagos y cambiar el interruptor da un error que lo dice.
-  Depende de: Oscar Rincón o Laura.
+- [x] Producción: llegó con el paso a producción del 2026-12-15 — legacy-backend `v0.7.4`
+  ([#2359](pr:legacy-backend#2359)), el backoffice ([#1761](pr:frontend-monorepo#1761), desplegado en verde) y
+  legacy-application `v1.2.31` ([#430](https://github.com/Creditop-SAS/legacy-application/pull/430), con #434, #438, #440
+  y #441). La migración `enable_payment_registration` corrió en producción (batch 262) y la columna existe (ver la pila).
+- [ ] Probarlo en producción: apagar y volver a prender una sede desde el backoffice de producción y ver que
+  «Registrar pago» se esconde y vuelve. Termina con el caso en la pila.
 - [x] legacy-application: «Registrar pago» lee el interruptor de la sede del crédito — e34cbeeae, mergeado a `develop`
   con [#434](https://github.com/Creditop-SAS/legacy-application/pull/434). Sólo en el portal del comercio: apagado, no se muestra y el registro se
   rechaza (también el pendiente de Pullman). Probado en local contra el controlador (ver la pila).

@@ -12,11 +12,9 @@ ramas: legacy-backend:CORE-654, frontend-monorepo:CORE-654
 
 ## Pendientes
 
-**Lo que queda es producción.** El cambio está probado en qa y en lab: en el backoffice de desarrollo (el gateway del
+**Lo que queda es probarlo en producción**: las cuatro piezas ya están desplegadas (2026-12-15). El cambio está probado en qa y en lab: en el backoffice de desarrollo (el gateway del
 backoffice apunta a `leg-lab`), Duncan hizo cuatro cambios de punta a punta con la plataforma de bloqueo real y el
-código equivocado da el error en el acto (2026-12-10). Falta que llegue a producción y probarlo ahí. No se abren PRs a `main`:
-lo lleva el paso a producción de la compañía (`qa` → `main` en los monolitos y el front, `develop` → `main` en los
-microservicios, que no tienen qa); las cuatro casillas «Próximo despliegue» se comprueban después de ese paso. Las decisiones de producto de abajo no frenan la salida: ajustan lo que ya anda.
+código equivocado da el error en el acto (2026-12-10). Las decisiones de producto de abajo no frenan la salida: ajustan lo que ya anda.
 
 - [x] Backend del cambio (legacy-backend `ae3a6fa76`, entró a qa con [#2204](pr:legacy-backend#2204)): rutas, servicio,
   historial `device_swaps` y los Specs S1–S8 pasando contra Candado (ver la pila).
@@ -127,35 +125,24 @@ microservicios, que no tienen qa); las cuatro casillas «Próximo despliegue» s
   `old_product_id` y `new_product_id` (ver la pila). Revisado esa tarde: legacy-backend no dañó nada (errores a la baja,
   ninguno de base, solicitudes al mismo ritmo) y `device-swaps:retry` corre cada 10 minutos sin error. Lo que sí falló
   ese día es identity-service `v0.0.8`, desplegado aparte (ver la pila).
-- [ ] **Próximo despliegue**, pantalla: que el backoffice de producción se despliegue con la pestaña. El front del release
-  ([#1709](pr:frontend-monorepo#1709)) se mergeó, pero «Deploy Backoffice Production» falló en el escaneo de
-  vulnerabilidades (`cross-spawn` 7.0.6, CVE-2026-137199, con arreglo en 7.1.0) y no llegó a publicar. Termina con ese
-  despliegue en verde y la pestaña «Cambio de equipo» visible en la ficha de un comercio en producción.
-  Ya está en `qa`: cross-spawn 7.1.2 llegó con «traer lab a qa» ([#1715](pr:frontend-monorepo#1715)); `main` sigue en
-  7.0.6 (medido el 2026-12-10). Lo arregla el próximo release `qa` → `main`, que lleva además #1720.
-  Depende de: el próximo paso a producción (`qa` → `main`).
-- [ ] **Próximo despliegue**, gateway: que las nueve rutas sean alcanzables. Hay dos caminos y sólo va uno:
-  1. [infrastructure#464](https://github.com/Creditop-SAS/infrastructure/pull/464) (Joel, abierto, con el plan en
-     verde): pasa `/legacy-api/backoffice/` de producción a cinco `{proxy+}` y con eso las publica sin enumerarlas;
-  2. ~~enumerarlas una por una~~ (commit `cf2e755` de infrastructure, nunca subido): descartado al mergearse #464; la
-     rama se borró y el commit queda en `refs/prune-backup/feat/CORE-654-device-swap-routes-prod`, con el texto del PR
-     en `artifacts/pr-infrastructure-device-swap-routes-prod.md` y el parche en
-     `artifacts/infrastructure-device-swap-routes-prod.patch`.
-  #464 se mergeó el 2026-12-09 (21:17 UTC). Falta comprobarlo: termina con
-  `GET …/merchants/{merchant}/devices` contestando 200 desde el backoffice de producción.
-- [ ] **Próximo despliegue**, permiso: que `imei-check` deje de estar negada. Es la única de las nueve que no está en
-  `routes.json` de `main` de authz-policies; llega con
-  [authz-policies#79](https://github.com/Creditop-SAS/authz-policies/pull/79) (`develop` → `main`, abierto) y el
-  workflow «Release policies» sobre `main`. Los roles ya están en `main`: `operaciones` tiene `view_devices` y
-  `swap_device`, `lectura` sólo `view_devices`. Termina con la revisión en vivo del IMEI nuevo dando verde en
-  producción. #79 se mergeó el 2026-12-09 (21:40 UTC); falta comprobar que «Release policies» la publicó.
-- [ ] **Próximo despliegue**, gateway de bloqueo: el motivo al liberar ([#7](pr:merchant-gateways#7)) ya está en
-  `develop`, que es donde tiene que estar (el gateway no tiene qa); producción sigue en `v0.0.5` de junio. No se abre PR
-  a `main`: lo lleva el paso a producción de la compañía, que pasa `develop` → `main` en los microservicios. Termina con
-  un cambio hecho desde el backoffice de producción que libera el equipo anterior sin quedar pendiente.
-  Depende de: el próximo paso a producción.
+- [x] Producción, pantalla: el paso a producción del 2026-12-15 ([#1761](pr:frontend-monorepo#1761), `qa` → `main`)
+  trajo cross-spawn 7.1 y «Deploy Backoffice Production» quedó en verde (23:01 UTC). La pestaña está en `main`; verla
+  en la ficha de un comercio de producción es parte de la prueba de abajo.
+- [x] Producción, gateway: [infrastructure#464](https://github.com/Creditop-SAS/infrastructure/pull/464) aplicado el
+  2026-12-09 (21:33 UTC). `backoffice-api.creditop.com` publica `/legacy-api/backoffice/{proxy+}` en los cinco verbos,
+  con autorizador; `GET …/devices/1/imei-check` sin sesión da 401 del autorizador, no 404 (2026-12-15). El camino 2
+  (enumerar las rutas) quedó descartado: su commit está en `refs/prune-backup/feat/CORE-654-device-swap-routes-prod` y
+  el texto en `artifacts/pr-infrastructure-device-swap-routes-prod.md`.
+- [x] Producción, permiso: `imei-check` está en `routes.json` de `main` de authz-policies
+  ([#79](https://github.com/Creditop-SAS/authz-policies/pull/79), mergeado el 2026-12-09) y «Release policies» corrió
+  en verde sobre `main` el 2026-12-14 (21:56 UTC).
+- [x] Producción, gateway de bloqueo: [merchant-gateways#10](https://github.com/Creditop-SAS/merchant-gateways/pull/10)
+  (`develop` → `main`) trajo el motivo al liberar ([#7](pr:merchant-gateways#7)); `v0.0.6` se desplegó el 2026-12-15 y
+  el servicio de producción corre esa imagen (despliegue completo a las 18:40, hora Colombia).
 - [ ] **Probar el cambio en producción**, con las cuatro piezas de arriba desplegadas: un cambio por garantía real desde
-  la pestaña del backoffice de producción (el primero, uno de los seis de Viviana). Es la primera vez que se libera un
+  la pestaña del backoffice de producción (el primero, uno de los seis de Viviana). Comprueba de paso lo que el
+  despliegue no prueba: la pestaña visible, `GET …/devices` con 200 y la revisión del IMEI nuevo en verde. Al
+  2026-12-15 nadie lo usó: `device_swaps` de producción está vacía y la gateway no registra pedidos a `/devices/`. Es la primera vez que se libera un
   equipo `Active`. Termina con el cambio `completed` en `device_swaps` de producción, el equipo nuevo enrolado y el
   anterior liberado en la plataforma, en la pila.
   Depende de: Oscar o Laura — hacerlo en producción (Claude sólo lee ahí).

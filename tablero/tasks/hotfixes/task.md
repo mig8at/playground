@@ -18,9 +18,10 @@ chat: [duncan]
 - [ ] Que Duncan cierre la prueba 5 de CORE-1047: el arreglo ya está en `staging`
       ([#2184](pr:legacy-backend#2184)) y en `qa`, `develop` y `lab` (llegó desde `main`). Termina con un
       `POST /api/ecommerce/payment-link` de cuerpo vacío con el token 46 de Refurbi que responde 422 en stg.
-- [ ] Confirmar en producción que payment-link vuelve a crear pedidos. Termina con filas nuevas de
-      `ecommerce_requests` con `origin = payment_link` y cero errores `AlliedBranch::getAuthIdentifier` en Loki
-      después del despliegue.
+- [x] Confirmar en producción que payment-link vuelve a crear pedidos: desde el 2026-12-04 hay filas nuevas de
+      `ecommerce_requests` con `origin = payment_link` (47 ese día, ~200 diarios hasta el 9) y el último
+      `AlliedBranch::getAuthIdentifier` en Loki es del 2026-12-04 a las 21:09 UTC, justo después del despliegue;
+      después, cero (ver la pila).
 - [ ] Revisar con Refurbi (y los otros comercios con token) los pedidos que no se pudieron crear desde el
       2026-11-23. Termina con la lista de comercios afectados y a quién se le avisó.
 - [ ] Preguntarle a Refurbi qué cambiaron en su checkout el 2026-12-10: desde ese día mandan casi nada a payment-link
