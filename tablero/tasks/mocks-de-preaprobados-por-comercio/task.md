@@ -73,8 +73,8 @@ ramas: [pre-approvals-service:lender-mock-routing]
   `corbeta_allieds` incluye al comercio 24 sólo en la base local. Lo segundo pasa en autogestión cuando la entidad del
   riel 4 tiene credencial y `user_self_management = 0`: el backend no manda `continueUrl` y el front muestra «No se pudo
   procesar la solicitud» (así está en qa y en main).
-- [ ] Decidir si se saca el 24 de `corbeta_allieds` en la base local (en qa no está). Depende de: Miguel — si alguien lo
-  puso a propósito para probar el QR.
+- [x] (2026-12-15) Sacar el 24 de `corbeta_allieds` en la base local, como en qa: Calle 127 vuelve a pedir datos
+  personales.
 - [ ] Decidir si se abre el arreglo del riel 4 con credencial en autogestión: guardar `$inPlatformContinueUrl` también en
   esa rama de `UserRequestService`. Termina con una tarea o un issue. Depende de: Miguel — si se abre.
 - [ ] Averiguar el 422 de `update-user-request` al elegir Prami (sucursal a203793f) y el 404 de Welli en
