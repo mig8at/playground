@@ -429,10 +429,12 @@ async function closeCreditopX(arr: any[], ur: number, tel: string, amount: numbe
 async function preApprove(lender: any, ureq: number, userId: number, alliedId: number,
                           hash: string, amount: number, mockStatus?: string) {
     const payload: Record<string, unknown> = {
-        applicant_id: userId,
+        // texto, como lo manda el wizard (`pre-approval-payload.ts`): el servicio real rechaza un número con 400; el mock
+        // de :8095 lo aceptaba, y por eso no se veía.
+        applicant_id: String(userId),
         lending_product_key: productKey(Number(lender.response_type), Number(lender.id), String(lender.slug ?? '')),
         lending_product_id: String(lender.id),
-        merchant_id: alliedId,
+        merchant_id: String(alliedId),
         user_request_id: ureq,
         allied_branch_hash: hash,
     };
