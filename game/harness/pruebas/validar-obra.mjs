@@ -117,7 +117,7 @@ try{const p=await nav.abrir('http://localhost:5181/ciudad?lugar=bogota&jugadores
        const c0=t.i*D.B-D.u.c0,c1=(t.i+1)*D.B-D.u.c0,f0=t.j*D.B-D.u.f0,f1=(t.j+1)*D.B-D.u.f0,X0=Math.round(Math.max(0,c0)/D.k),Y0=Math.round(Math.max(0,f0)/D.k),X1=Math.max(X0+1,Math.round(Math.min(l.L.cols,c1)/D.k)),Y1=Math.max(Y0+1,Math.round(Math.min(l.L.rows,f1)/D.k));
        lz.cortes=(lz.cortes||0)+(c0<0)+(c1>l.L.cols)+(f0<0)+(f1>l.L.rows);const px=D.x.getImageData(X0,Y0,X1-X0,Y1-Y0).data;
        for(let yy=Y0;yy<Y1;yy++)for(let xx=X0;xx<X1;xx++){if((xx===X0&&c0>=0)||(yy===Y0&&f0>=0))continue;if(px[((yy-Y0)*(X1-X0)+xx-X0)*4+3]>0)lz.sucios=(lz.sucios||0)+1;}}else if(!E0.mias.has(t.k)){lz.afuera++;if(D.x.getImageData(x,y,1,1).data[3]>0)lz.oscuras++;}}}
-     cv.dispatchEvent(new PointerEvent('pointermove',{clientX:R.left+pt.x,clientY:R.top+pt.y,buttons:0,bubbles:true,pointerId:1}));${W(50)}lz.cursorBalde=/svg/.test(cv.style.cursor)&&/circle/.test(decodeURIComponent(cv.style.cursor));
+     cv.dispatchEvent(new PointerEvent('pointermove',{clientX:R.left+pt.x,clientY:R.top+pt.y,buttons:0,bubbles:true,pointerId:1}));${W(50)}lz.cursorBalde=/svg/.test(cv.style.cursor)&&!/circle/.test(decodeURIComponent(cv.style.cursor));/* (el bote de Paint, sin gota) */
      O.herramienta.value='elegir';${W(80)}for(const l of ls){const D=l.bald.userData.D,t=rango(l).find(t=>t.k===pt.k);if(!t)continue;const [x,y]=medio(D,l,t),px=D.xE.getImageData(x,y,1,1).data;if(px[3]>0&&px[1]>px[0])lz.verdes++;}
      O.herramienta.value='balde';${W(80)}o.lienzo=lz;}
     E0.elegidas=el0;O.deshacer();/* (las elegidas de antes, antes de deshacer: deshacer recuenta las baldosas) */O.herramienta.value=h0;O.pincel.value=p0;}}
@@ -153,7 +153,7 @@ if(C.herramientas&&!C.iconos)fallas.push('las herramientas no son íconos (lleva
 {const K=C.contorno;if(!K?.radio)fallas.push('no se pudo dibujar el círculo sobre el techo (la prueba del contorno no mide nada)');
  else{if(!(K.aro>0))fallas.push('el círculo con el lápiz no pinta');if(!(K.adentro>0))fallas.push('el balde dentro del círculo no llena');
   if(!(K.afuera>=K.fondo-K.aro-K.adentro-2&&K.afuera>K.fondo*.3))fallas.push(`el balde se sale del círculo cerrado (afuera quedan ${K.afuera} de ${K.fondo})`);}
- const P=C.puntico;if(K?.radio&&(!P||!/svg/.test(P.raton||'')||!P.visible||P.color!==P.elegido))fallas.push(`con el lápiz sobre la pared, el cursor no es el ícono del lápiz con el puntico del color elegido (${JSON.stringify(P)})`);}
+ const P=C.puntico;if(K?.radio&&(!P||P.raton!=='none'||!P.visible||P.color!==P.elegido))fallas.push(`con el lápiz sobre la pared, el cursor no es sólo el puntico del color elegido (${JSON.stringify(P)})`);}
 if(!C.compacta||C.compacta.mal)fallas.push('una pared guarda colores que no usa');
 
 if(C.mira!=='casa')fallas.push(`la casa no se señala (${C.mira})`);if(!C.obra||!C.panel||C.editor2d)fallas.push('«Sí, pintar» no deja la casa en la obra 3D (o abre el plano 2D)');

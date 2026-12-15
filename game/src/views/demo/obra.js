@@ -234,7 +234,7 @@ const alBajar=e=>{if(!activa()||e.button!==0||herramienta.value==='mano')return 
  pintando=true;trazo=null;ultimo=null;pintar(e);return true;};
 // alMover(e, arrastrando): pintando, pinta; sin arrastrar, señala el píxel y pone el cursor (true: la vista no hace nada más); arrastrando, gira la vista
 const alMover=(e,arrastrando)=>{if(!activa())return false;if(eligiendo){const b=bajo(e);elegirEn(b);senalar(b);return true;}if(pintando){pintar(e);senalar(bajo(e));return true;}if(arrastrando){en.cursor.visible=false;return false;}
- if(e.target!==X.renderer?.domElement){en.cursor.visible=false;senalarBaldosa(null);return true;}const b=bajo(e);senalar(b);X.renderer.domElement.style.cursor=herramienta.value==='mano'||!b?'grab':cursorDe(herramienta.value,paleta.value[pincel.value])||'none';/* (sobre la pared, el ícono de la herramienta —lib/iconos-obra.js, 2026-12-15—, y debajo el puntico que se va a pintar) */return true;};
+ if(e.target!==X.renderer?.domElement){en.cursor.visible=false;senalarBaldosa(null);return true;}const b=bajo(e);senalar(b);X.renderer.domElement.style.cursor=herramienta.value==='mano'||!b?'grab':cursorDe(herramienta.value)||(herramienta.value==='elegir'?'crosshair':'none');/* (como en Paint —2026-12-15—: el balde, su ícono —lib/iconos-obra.js—; elegir, la cruz; el lápiz y el borrador, sólo el puntico que se va a pintar) */return true;};
 const alSoltar=e=>{if(!en)return false;if(eligiendo){eligiendo=null;return true;}if(pintando){pintar(e);pintando=false;trazo=null;ultimo=null;contar();programarGuardado();}return true;};
 // (la rueda: acerca hacia lo que hay bajo el ratón; al alejar, la órbita vuelve a su centro)
 const rueda=e=>{if(!activa())return false;const o=X.orbita;if(!o)return false;e.preventDefault();
