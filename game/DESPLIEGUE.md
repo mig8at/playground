@@ -76,6 +76,11 @@ game/despliegue/subir.sh <ip>
 - Termina con la dirección: `https://….trycloudflare.com`, un túnel rápido de Cloudflare que no pide dominio ni cuenta.
 - Para subir una versión nueva, se vuelve a correr. Lo guardado (el volumen `datos`) no se toca.
 
+**El servidor de la prueba (creado el 2026-12-15):** `mycity-miami`, IP `45.77.73.173`, vhp-2c-4gb con respaldos automáticos
+($28,80/mes). Se creó con Jarvis (el flujo: `jarvis/flows/console-vultr-com/`) y `subir.sh` lo dejó andando en ~5 min: la dirección del
+túnel rápido sale con `ssh root@45.77.73.173 'cd mycity && docker compose logs tunel-rapido' | grep trycloudflare`.
+Al elegir el sistema, Vultr ofrece primero Ubuntu 26.10: hay que cambiarlo a 24.04 LTS.
+
 **Lo que la prueba de concepto todavía no tiene:**
 
 - **Una dirección fija:** la del túnel rápido cambia cada vez que el túnel arranca. Con dominio, el túnel con nombre (pasos 3 y 4).
