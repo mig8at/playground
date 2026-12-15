@@ -423,6 +423,11 @@ export async function clickAdvance(page: Page, pattern = ADVANCE): Promise<{ ok:
         const c = cand.nth(i);
         if (!(await c.isVisible().catch(() => false))) continue;
         if (!(await c.isEnabled().catch(() => false))) continue;
+        // Uno TAPADO no es de esta pantalla: los botones de una tarjeta cerrada del listado están en el DOM, visibles y
+        // habilitados, debajo de otra tarjeta. Apretarlo daba un timeout con «intercepts pointer events» (2026-12-15).
+        if (!(await c.evaluate((b) => { b.scrollIntoView({ block: 'center' }); const r = b.getBoundingClientRect();
+            const t = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return !!t && (t === b || b.contains(t)); })
+            .catch(() => true))) continue;
         const name = ((await c.textContent().catch(() => '')) ?? '').trim();
         // «Reenviar» matchea `enviar` y NO avanza: pide otro código y deja inválido el que ya llegó. Con el bypass
         // pasaba inadvertido (se confirmaba antes de que terminara la cuenta regresiva); con el OTP real, esperando a
@@ -447,7 +452,7 @@ export async function clickAdvance(page: Page, pattern = ADVANCE): Promise<{ ok:
             // pointer events», «element is not stable»— viene DESPUÉS de «Timeout exceeded», así que
             // recortar corto deja el síntoma sin la causa. Es el mismo error que ya se cometió con los
             // mensajes de consola.
-            .catch((e) => String(e?.message ?? e).replace(/\s+/g, ' ').slice(0, 300));
+            .catch((e) => String(e?.message ?? e).replace(/\s+/g, ' ').replace(/ class="[^"]*"/g, '').slice(0, 700));   // la clase de Tailwind llenaba el recorte
         if (failure) return { ok: false, candidatos: [name], motivo: `el click sobre «${name}» falló: ${failure}` };
         return { ok: true, nombre: name };
     }

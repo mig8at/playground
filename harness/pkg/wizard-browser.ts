@@ -74,6 +74,11 @@ export const WIZARD_FIELDS = (d: WizardData, sheet = ''): Field[] => [
      * cualquier cadena sirve; se les da igual la FORMA de un chasis y un motor de verdad —17 caracteres
      * el primero— porque una captura con «CARLOS RUIZ» en el número de chasis no se puede mirar y
      * decir si la pantalla está bien. Derivados del documento: distintos por caso y reproducibles. */
+    /* El formulario adicional de Credifamilia (paso «Información Financiera»): activos y pasivos son obligatorios, y
+     * Credifamilia valida activos > 1 SMLMV y pasivos <= activos. Los mismos valores que `credifamilia-form.ts`
+     * siembra por HTTP. Medido el 2026-12-15: sin ellos el navegador se quedaba en «Total activos es requerido». */
+    { label: /total activos/i, name: 'total_assets', valor: '30000000', tecleado: true },
+    { label: /total pasivos?/i, name: 'total_liabilities', valor: '5000000', tecleado: true },
     { label: /n[uú]mero de chasis/i, name: 'chassis_number', valor: `9BWZZZ377VT${d.doc.slice(-6)}`, tecleado: true },
     { label: /n[uú]mero de motor/i, name: 'engine_number', valor: `ABC${d.doc.slice(-9)}`, tecleado: true },
 ];
@@ -495,10 +500,23 @@ export async function chooseEntity(page: Page, name: string, opts: { lookOnly?: 
     /* ⚠ POR EL TEXTO EXACTO PRIMERO: la tarjeta DESTACADA («Opción más adecuada según tu perfil») no es un botón, y por
      * subcadena «Rogans X» encontraba también «Rogans X 0% Interés». Si el nombre exacto está, se busca el botón de
      * elegir debajo de él (`ctaInCard`) en vez de clickear cualquier botón de avance de la pantalla. */
-    const exact = page.getByText(name, { exact: true }).first();
+    /* El PRIMER visible, no el primero: puede haber una copia oculta del nombre antes que la tarjeta (medido el
+     * 2026-12-15 con Credifamilia en DENTIX: la tarjeta destacada a la vista y el caminador sin encontrarla). */
+    const exacts = page.getByText(name, { exact: true });
+    let exact = exacts.first();
+    for (let i = 0, k = await exacts.count().catch(() => 0); i < k; i++) {
+        if (await exacts.nth(i).isVisible().catch(() => false)) { exact = exacts.nth(i); break; }
+    }
     if (await exact.isVisible().catch(() => false)) {
         if (opts.lookOnly) return { ok: true, visibles };
-        const cta = await ctaInCard(page, exact as ReturnType<Page['getByRole']>);
+        /* La tarjeta puede seguir CONSULTANDO con su botón apagado: se espera hasta 20 s a que se habilite. Sin esto se
+         * caía al respaldo de abajo, que apretaba el primer botón de avance de la página —el de una tarjeta cerrada,
+         * tapado— (medido el 2026-12-15 con Credifamilia en DENTIX, preaprobación «pending»). */
+        let cta = await ctaInCard(page, exact as ReturnType<Page['getByRole']>);
+        for (let t = 0; !cta && t < 10; t++) {
+            await page.waitForTimeout(2000);
+            cta = await ctaInCard(page, exact as ReturnType<Page['getByRole']>);
+        }
         if (cta) {
             const failure = await cta.click({ timeout: 15_000 }).then(() => null)
                 .catch((e) => String(e?.message ?? e).replace(/\s+/g, ' ').slice(0, 300));
