@@ -24,8 +24,10 @@ LOG=/tmp/mock-mimic.log
 
 up() { curl -s -o /dev/null --max-time 2 "http://localhost:$PORT/health" 2>/dev/null; }
 
-# La huella del clon: el commit más lo que tenga sin commitear. Si cambia, se recompila.
-fingerprint() { (cd "$REPO" && { git rev-parse HEAD; git status --porcelain -- . ':!*.md'; } | shasum | cut -c1-16); }
+# La huella del clon: el commit más el CONTENIDO de lo que tenga sin commitear. Si cambia, se recompila. Antes miraba
+# sólo la lista de archivos cambiados, así que corregir un archivo nuevo (un proveedor sin commitear) no recompilaba y
+# seguía sirviendo la versión anterior (medido el 2026-12-15 con providers/netco.json).
+fingerprint() { (cd "$REPO" && { git rev-parse HEAD; git status --porcelain -- . ':!*.md'; git ls-files -mo --exclude-standard -- . ':!*.md' | while read -r f; do [ -f "$f" ] && shasum "$f"; done; } | shasum | cut -c1-16); }
 
 build() {
   [ -d "$REPO" ] || { echo "✗ no está el clon de mimic-service en $REPO (MIMIC_REPO=…)"; exit 1; }
