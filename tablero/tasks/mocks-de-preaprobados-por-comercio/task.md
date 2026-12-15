@@ -60,8 +60,21 @@ ramas: [pre-approvals-service:lender-mock-routing]
   llega a la fecha de pago. El polling sí cancela con `has_findings`, pero pierde la carrera. Visto con navegador en qa el
   2026-12-15: 505938 cerró en 11 con `has_findings` true. Falta confirmar con un cliente real, donde la foto la aprueba
   una persona o Rekognition. Termina con una tarea o un issue que lo cubra. Depende de: Miguel — si se abre.
-- [ ] Los mocks de preaprobados de las entidades en mimic, empezando por las más usadas, y el servicio de preaprobados
-  local apuntado a mimic. Termina con las entidades más usadas preaprobando por mimic en local.
+- [x] (2026-12-15) Levantar el servicio de preaprobados en local apuntado a mimic y conectarle el backend y el wizard
+  locales. Bancolombia consumo y BNPL, Welli, Meddipay, Credifamilia y Prami preaprueban por mimic, directo y desde el
+  listado del wizard. No hizo falta cambiar mimic.
+- [ ] Cargar en la base local las credenciales de Crédito 365 (201), Brilla (19) y Welli Risk (166) y probarlas por
+  mimic. Termina con las tres preaprobadas en local.
+- [ ] Mostrar el rechazo de Bancolombia en mimic. Fuera de producción el servicio cambia la cédula por la del sandbox
+  (1998228111 BNPL, 999977778888 consumo), y mimic aprueba por defecto, mientras que el sandbox real rechaza a todos menos
+  a 1998228194. Termina con un rechazo dictado que se ve en el listado.
+- [ ] Averiguar por qué Credifamilia autogestión (sucursal 63c07b84) llega al listado sin cédula: el servicio real recibe
+  tipo «-» y número `TEMP-…` y contesta 400. Al elegirla da «No se pudo procesar la solicitud» (también con el mock viejo).
+  Termina con la causa en un bloque.
+- [ ] Averiguar el 422 de `update-user-request` al elegir Prami (sucursal a203793f) y el 404 de Welli en
+  `/self-service/<hash>/` al cerrar. Los dos pasan también con el mock viejo. Termina con la causa en un bloque.
+- [ ] Averiguar por qué el wizard le pide preaprobación a `banco-de-bogota`, que el servicio no conoce (400). Termina con
+  la causa en un bloque.
 
 ## Objetivo
 
