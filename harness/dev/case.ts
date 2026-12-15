@@ -570,6 +570,9 @@ type Case = {
      *  sirve su fixture (`app/Actions/RiskCentrals/*Fixture.php`), que es OTRA persona — Ágil «caída» se ve como
      *  `wrong_document`. Para la cascada de v1 sirve `empty`; las caídas se prueban en v2 (`dev/pipeline-local.ts`). */
     agildataMode?: 'ok' | 'empty' | 'fail'; mareiguaMode?: 'ok' | 'empty' | 'fail'; tusdatosMode?: 'ok' | 'fail';
+    /** `experian=fail` — que Experian no esté disponible para la cédula del caso: lo pide el conmutador de centrales
+     *  del backend (local y qa), porque un 500 del mock cae al fixture fuera de producción. */
+    experianMode?: 'ok' | 'fail';
     /** `@webhook=fulfilled` — dispara el webhook REAL de la entidad en `legacy-application` para darle
      *  desenlace a un rt=1. Es OPT-IN a propósito: nunca debe pasar solo, porque el código que corre no
      *  es el de `legacy-backend` (F-170) y un desenlace automático se leería como si lo fuera. */
@@ -644,6 +647,7 @@ function parseCase(spec: string, dflt: { amount: number; income: number; score: 
             c[k === 'agildata' ? 'agildataMode' : 'mareiguaMode'] = v as 'ok' | 'empty' | 'fail'; continue;
         }
         if (k === 'tusdatos' && ['ok', 'fail'].includes(v)) { c.tusdatosMode = v as 'ok' | 'fail'; continue; }
+        if (k === 'experian' && ['ok', 'fail'].includes(v)) { c.experianMode = v as 'ok' | 'fail'; continue; }
         // cualquier otra clave es el ESCENARIO de una entidad: `pullman@meddipay=rechaza`.
         // Se dicta al mock de integraciones POR CÉDULA, así que dos casos en paralelo pueden pedir
         // cosas distintas de la misma entidad sin pisarse.
@@ -687,7 +691,7 @@ const SUITE_KEYS = {
     // `recorrido`: en qué recorrido del catálogo (journeys.json) cae la suite; lo lee `make agent` para decir qué la cubre.
     top: ['nombre', 'recorrido', 'requiere', 'porDefecto', 'casos', 'nota', 'ambientes', 'preparar'],
     caso: ['comercio', 'lender', 'nombre', 'nota', 'espera', 'ocupacion', 'cuotas', 'webhook', 'name', 'surname', 'agilname',
-           'doc', 'agildata', 'mareigua', 'tusdatos', 'pasos', 'escenarios', 'amount', 'income', 'score',
+           'doc', 'agildata', 'mareigua', 'tusdatos', 'experian', 'pasos', 'escenarios', 'amount', 'income', 'score',
            'negatives', 'delinquencies', 'consulted', 'cards', 'months', 'maturation', 'quanto'],
     paso: ['nombre', 'lender', 'amount', 'espera', 'cerrar'],
     espera: ['enListado', 'cierra', 'estado', 'entidades', 'noEntidades', 'radicacion', 'pais', 'conConsulta',
@@ -795,7 +799,7 @@ async function loadSuite(path: string, dflt: { amount: number; income: number; s
             surname: c.surname ? String(c.surname) : undefined,
             agilname: c.agilname ? String(c.agilname) : undefined,
             doc: c.doc ? String(c.doc) : undefined,
-            agildataMode: c.agildata, mareiguaMode: c.mareigua, tusdatosMode: c.tusdatos,
+            agildataMode: c.agildata, mareiguaMode: c.mareigua, tusdatosMode: c.tusdatos, experianMode: c.experian,
             pasos: Array.isArray(c.pasos) ? c.pasos : undefined,
             escenarios: c.escenarios,
             amount: Number(c.amount ?? base.amount),
@@ -1101,8 +1105,17 @@ async function dictateAll(cases: Case[]): Promise<string[]> {
         // y lo pisaría. Se dicta varias veces: en el lambda serverless cada POST puede caer en otro
         // contenedor, y repetir cubre más de los que después atienden al backend (F-139).
         for (const [central, mode] of [['agildata', cases[i].agildataMode], ['mareigua', cases[i].mareiguaMode],
-                                       ['tusdatos', cases[i].tusdatosMode]] as const) {
+                                       ['tusdatos', cases[i].tusdatosMode], ['experian', cases[i].experianMode]] as const) {
             if (!mode || mode === 'ok') continue;
+            // Experian caído va por el CONMUTADOR de centrales del backend (`pkg/central-switch.ts`): un 500 del mock no
+            // sirve, porque fuera de producción el backend cae en silencio a su fixture (score 654, Quanto 2.320.000) y
+            // el caso sigue como si Experian hubiera contestado. El conmutador lanza el error de conexión sin fixture.
+            if (central === 'experian') {
+                const { setSwitch } = await import('../pkg/central-switch.ts');
+                const r = await setSwitch(process.env.E2E_TARGET || 'local', doc, 'experian', 'fail');
+                if (!r.ok) failures.push(`${doc}:experian=fail (${r.detail})`);
+                continue;
+            }
             let took = false;
             for (let k = 0; k < 4; k++) took = (await dictateBureauMode(doc, central, mode)).ok || took;
             if (!took) failures.push(`${doc}:${central}=${mode}`);
