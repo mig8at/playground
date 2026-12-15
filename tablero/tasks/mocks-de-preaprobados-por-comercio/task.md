@@ -95,8 +95,11 @@ ramas: [pre-approvals-service:lender-mock-routing]
   Rogans la tiene prendida). Depende de: Miguel — aprobar el cambio en la base compartida.
 - [x] (2026-12-15) Igualar a prod en local las tablas de configuración de cada entidad (reglas base, DataCrédito base,
   categorías, validación de identidad, estados, requisitos, perfiles del riel 4), sin las claves de credencial de prod.
-- [ ] Igualar a prod lo que falta en local: los 24 ids que en local son otra entidad, las 59 entidades que sólo existen en
-  prod y las columnas que falta migrar. Termina con un comparador que diga cero diferencias o las explique.
+- [x] (2026-12-15) Igualar a prod lo que faltaba en local, emparejando por nombre: las columnas que prod agregó por SQL,
+  las renombradas, 73 entidades nuevas con id nuevo y su configuración. Los ids de local siguen siendo los de qa.
+- [ ] Enseñarle al caminador HTTP a pedir la preaprobación como el navegador (hoy elige con `transaction_data` vacío y
+  Crédito 365 cae en `CREDITO365_RESUME_URL_MISSING`) y a llenar la cuota inicial que pide una tarjeta. Termina con
+  Crédito 365 seleccionada por HTTP y por navegador en local.
 - [ ] Revisar cómo elige el servicio de preaprobados entre la entidad real y mimic: hoy es un desvío por comercio
   (`mock_api_url` en la credencial, [#121](pr:pre-approvals-service#121)). Miguel prefiere que cada ambiente apunte a
   mimic o a la entidad real desde sus variables y secretos, como legacy-backend. Termina con la forma decidida y el
