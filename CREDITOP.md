@@ -249,6 +249,9 @@ Montos en pesos colombianos. Cada línea es el comportamiento; el detalle y las 
   - `#los-triggers-de-negocio`: `disbursed_at`, la entidad que desembolsó, el hash de la sucursal, `is_test`.
   - `#que-esta-vivo-en-un-ambiente`: dev y prod no tienen los mismos (F-251).
 - **Infraestructura:** [infrastructure-changes](knowledge/infrastructure-changes/rules.md): cómo se propone y aplica un cambio, rutas del API Gateway.
+  - `#mergear-un-pr-a-la-vez-con-la-rama-al-dia`: **un PR a la vez** (el siguiente, cuando el anterior está mergeado), la rama al día y la re-aprobación tras cada push; un servicio con secreto nuevo son dos PRs.
+  - `#un-pr-toca-un-solo-ambiente-primero-development-despues-prod`: development, internal y prod nunca en el mismo PR.
+  - `#las-herramientas-internas-solo-responden-a-la-vpn`: `internal-tools` es público pero filtra por IP (la VPN); lo que llama desde development necesita su NAT en la lista.
   - `#el-backoffice-de-development-vive-en-la-rama-lab`: por qué el backoffice de dev (front, gateway y legacy-backend) pega a `leg-lab` y no a `qa`.
 
 ## Fuera de los temas

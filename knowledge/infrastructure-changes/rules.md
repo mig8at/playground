@@ -43,6 +43,32 @@ El workflow reutilizable `guard-single-environment.yml` (job «Guard single envi
 
 Un cambio en `modules/**` dispara el plan de los tres ambientes (development, production e internal: los tres workflows incluyen `modules/**` en sus paths), y hay que comprobar que ninguno tenga diff inesperado. Al mergearlo se aplica solo en development e internal; prod espera su `workflow_dispatch`.
 
+## Mergear: un PR a la vez, con la rama al día
+
+Las reglas de `main` no están en el repo (son un ruleset de GitHub; leídas con
+`gh api repos/Creditop-SAS/infrastructure/rules/branches/main` el 2026-12-15): piden la rama **al día con `main`**
+antes de mergear, una aprobación, y la aprobación **posterior al último push**; un push nuevo la descarta. Como infra
+mergea seguido, una rama aprobada queda atrás enseguida: «Update branch» es un push, se cae la aprobación y hay que
+pedirla de nuevo, y después mergear sin esperar.
+
+Por eso un cambio que necesita varios PRs se abre **de a uno**: el siguiente, cuando el anterior está mergeado y
+aplicado (lo pide el equipo de infra). Dos PRs abiertos a la vez terminan uno desactualizado, y dos planes o applies
+del mismo ambiente al mismo tiempo chocan en el lock del state: el backend es S3 con `use_lockfile`, y el que llega
+segundo falla con `Error acquiring the state lock` (`PreconditionFailed`), aunque no toque esos stacks.
+
+**Un servicio de ECS con un secreto nuevo son dos PRs.** El módulo `ecs-application` lee el secreto de cada servicio
+con un `data "aws_secretsmanager_secret"` al planear: si el secreto se crea en el mismo PR, el plan falla con
+`couldn't find resource`. Primero va el PR con el secreto (y lo demás que el servicio necesita: ECR, bucket, host),
+se aplica, y después el del servicio. Un servicio sin `secret` (con sus variables en `environment`) entra en un solo PR.
+
+## Las herramientas internas sólo responden a la VPN
+
+El ALB de `internal-tools` (cuenta interna) es público (`internal = false`) y sirve `*.creditop.com`, pero sólo acepta
+las IPs de su `cidr_blocks`: el módulo crea una regla de entrada por cada una. Entre ellas está la salida de la VPN,
+así que una herramienta ahí es «interna» por la red, sin login, aunque su dominio sea público; las que lo piden suman
+Google en el balanceador (`oidc`). Lo que llama desde la cuenta de development (legacy-backend, pre-approvals-service)
+sale por el NAT de esa cuenta, que no está en la lista: para que llegue hay que agregar esa IP.
+
 ## Qué se exige dentro del PR
 
 - Alcance mínimo: sólo lo que el PR necesita; no reordenar listas, reformatear ni «limpiar» código ajeno.

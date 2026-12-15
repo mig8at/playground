@@ -1,7 +1,7 @@
 {
   "version": 1,
   "title": "Infraestructura: cómo se propone y se aplica un cambio",
-  "summary": "Repo infrastructure: PR por rama, un ambiente por PR (development y luego prod), sin plan ni apply local, apply manual desde main, reglas del PR, cómo se publica una ruta en el API Gateway y qué backend elige cada ruta en development, y por qué el backoffice de development (front, gateway y legacy-backend) vive en la rama lab.",
+  "summary": "Repo infrastructure: PR por rama, un ambiente por PR (development y luego prod), sin plan ni apply local, apply manual desde main, reglas del PR, cómo se publica una ruta en el API Gateway y qué backend elige cada ruta en development, y por qué el backoffice de development (front, gateway y legacy-backend) vive en la rama lab, cómo se mergea (un PR a la vez, con la rama al día, y un servicio con secreto nuevo en dos PRs) y por qué las herramientas internas sólo responden a la VPN.",
   "reviewedAt": "2026-12-15T15:16:59+00:00",
   "sources": [
     {
@@ -128,6 +128,42 @@
       "blob": "9935abc4c0d1f7934ee9ff4461ab33cc9e106a15",
       "sections": [
         "el-backoffice-de-development-vive-en-la-rama-lab"
+      ]
+    },
+    {
+      "repo": "infrastructure",
+      "path": "environments/development/root.hcl",
+      "commit": "1ed2b3eec48cba372b6a3d12fc2db443e6744bb8",
+      "blob": "e55801bc360cc4231c29cbedad215457f3c863d0",
+      "sections": [
+        "mergear-un-pr-a-la-vez-con-la-rama-al-dia"
+      ]
+    },
+    {
+      "repo": "infrastructure",
+      "path": "modules/ecs-application/task-definition.tf",
+      "commit": "6a9846b831379eb0e6cdd389f1e65b4b35956eab",
+      "blob": "8305b42d1a19e08b4488046174f49d632744ccce",
+      "sections": [
+        "mergear-un-pr-a-la-vez-con-la-rama-al-dia"
+      ]
+    },
+    {
+      "repo": "infrastructure",
+      "path": "environments/internal/internal-tools/terragrunt.hcl",
+      "commit": "090b880ba783ccf50643989af76cfcdcd9d627f2",
+      "blob": "1c3ada446156d9b8c56593fe55bd85f7a5135696",
+      "sections": [
+        "las-herramientas-internas-solo-responden-a-la-vpn"
+      ]
+    },
+    {
+      "repo": "infrastructure",
+      "path": "modules/ecs-application/alb.tf",
+      "commit": "cbf679fba0bb3addab457bb8e1be95c2a0748469",
+      "blob": "bbe88f16fd1577bfd226a8d75b51c1a3fb72ee7b",
+      "sections": [
+        "las-herramientas-internas-solo-responden-a-la-vpn"
       ]
     }
   ]
