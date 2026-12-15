@@ -105,7 +105,17 @@ try{const p=await nav.abrir('http://localhost:5181/ciudad?lugar=bogota&jugadores
      const c0=Math.max(0,t.i*D.B-D.u.c0),c1=Math.min(l.L.cols,(t.i+1)*D.B-D.u.c0),f0=Math.max(0,t.j*D.B-D.u.f0),f1=Math.min(l.L.rows,(t.j+1)*D.B-D.u.f0);let n=0,m=0;
      for(let f=f0;f<f1;f++)for(let c=c0;c<c1;c++){const i=(l.parte.f0+f)*E0.Z.cols+l.parte.c0+c;if(!E0.Z.mascara[i])continue;m++;if(E0.g.d[i]===9)n++;}if(m){tocan++;if(n===m)llenas++;}pint+=n;}
     o.baldeCruza={tocan,llenas,pint};
-    /* (las elegidas van DEBAJO de la pintura: encima y sin luz, en la cara en sombra se comían el color) */{const ls=E0.laminas.filter(l=>l.bald),e=l=>l.bald.children.find(c=>c.name==='obra-elegidas');o.debajo={paredes:ls.length,bien:ls.filter(l=>e(l)&&e(l).renderOrder<l.malla.renderOrder&&e(l).material.polygonOffsetFactor>l.malla.material.polygonOffsetFactor).length};}E0.elegidas=el0;O.deshacer();/* (las elegidas de antes, antes de deshacer: deshacer recuenta las baldosas) */O.herramienta.value=h0;O.pincel.value=p0;}}
+    /* (las elegidas van DEBAJO de la pintura: encima y sin luz, en la cara en sombra se comían el color) */{const ls=E0.laminas.filter(l=>l.bald),e=l=>l.bald.children.find(c=>c.name==='obra-elegidas');o.debajo={paredes:ls.length,bien:ls.filter(l=>e(l)&&e(l).renderOrder<l.malla.renderOrder&&e(l).material.polygonOffsetFactor>l.malla.material.polygonOffsetFactor).length};}
+    /* (EL LIENZO —2026-12-15, Miguel: «si selecciono 4 cuadros, quiero que quede como un lienzo»—: pintando, el medio de la baldosa elegida
+       queda limpio en las dos capas —ni líneas ni verde— y una baldosa no elegida, en sombra; eligiendo —T—, la elegida vuelve a verse
+       verde. Y el balde tiene su ícono de cursor, con la gota) */
+    {const ls=E0.laminas.filter(l=>l.bald),medio=(D,l,t)=>{const c0=Math.max(0,t.i*D.B-D.u.c0),c1=Math.min(l.L.cols,(t.i+1)*D.B-D.u.c0),f0=Math.max(0,t.j*D.B-D.u.f0),f1=Math.min(l.L.rows,(t.j+1)*D.B-D.u.f0);return [Math.floor((c0+c1)/2/D.k),Math.floor((f0+f1)/2/D.k)];};
+     const lz={tocan:0,limpias:0,afuera:0,oscuras:0,verdes:0};for(const l of ls){const D=l.bald.userData.D;for(const t of rango(l)){const [x,y]=medio(D,l,t);
+      if(t.k===pt.k){lz.tocan++;if(D.x.getImageData(x,y,1,1).data[3]===0&&D.xE.getImageData(x,y,1,1).data[3]===0)lz.limpias++;}else if(!E0.mias.has(t.k)){lz.afuera++;if(D.x.getImageData(x,y,1,1).data[3]>0)lz.oscuras++;}}}
+     cv.dispatchEvent(new PointerEvent('pointermove',{clientX:R.left+pt.x,clientY:R.top+pt.y,buttons:0,bubbles:true,pointerId:1}));${W(50)}lz.cursorBalde=/svg/.test(cv.style.cursor)&&/circle/.test(decodeURIComponent(cv.style.cursor));
+     O.herramienta.value='elegir';${W(80)}for(const l of ls){const D=l.bald.userData.D,t=rango(l).find(t=>t.k===pt.k);if(!t)continue;const [x,y]=medio(D,l,t),px=D.xE.getImageData(x,y,1,1).data;if(px[3]>0&&px[1]>px[0])lz.verdes++;}
+     O.herramienta.value='balde';${W(80)}o.lienzo=lz;}
+    E0.elegidas=el0;O.deshacer();/* (las elegidas de antes, antes de deshacer: deshacer recuenta las baldosas) */O.herramienta.value=h0;O.pincel.value=p0;}}
   // (EL CUPO AL ELEGIR —2026-12-12, views/demo/obra.js elegirEn y rellenar—: con el cupo justo en las que ya tiene, elegir una baldosa más no se
   // deja y lo dice, y el balde ahí no pinta; con una más de cupo, se elige y el balde la llena sin salirse de ella)
   {const O=d.OBRA,E0=O.en,Z=E0.Z,clave=b=>{const D=b.l.bald.userData.D;return D.u.pieza+':'+Math.floor((D.u.c0+b.c)/D.B)+':'+Math.floor((D.u.f0+b.f)/D.B);},tope={};let pt=null;
@@ -138,7 +148,7 @@ if(C.herramientas&&!C.iconos)fallas.push('las herramientas no son íconos (lleva
 {const K=C.contorno;if(!K?.radio)fallas.push('no se pudo dibujar el círculo sobre el techo (la prueba del contorno no mide nada)');
  else{if(!(K.aro>0))fallas.push('el círculo con el lápiz no pinta');if(!(K.adentro>0))fallas.push('el balde dentro del círculo no llena');
   if(!(K.afuera>=K.fondo-K.aro-K.adentro-2&&K.afuera>K.fondo*.3))fallas.push(`el balde se sale del círculo cerrado (afuera quedan ${K.afuera} de ${K.fondo})`);}
- const P=C.puntico;if(K?.radio&&(!P||P.raton!=='none'||!P.visible||P.color!==P.elegido))fallas.push(`con el lápiz sobre la pared, el cursor no es sólo el puntico del color elegido (${JSON.stringify(P)})`);}
+ const P=C.puntico;if(K?.radio&&(!P||!/svg/.test(P.raton||'')||!P.visible||P.color!==P.elegido))fallas.push(`con el lápiz sobre la pared, el cursor no es el ícono del lápiz con el puntico del color elegido (${JSON.stringify(P)})`);}
 if(!C.compacta||C.compacta.mal)fallas.push('una pared guarda colores que no usa');
 
 if(C.mira!=='casa')fallas.push(`la casa no se señala (${C.mira})`);if(!C.obra||!C.panel||C.editor2d)fallas.push('«Sí, pintar» no deja la casa en la obra 3D (o abre el plano 2D)');
@@ -151,6 +161,7 @@ else{if(C.obra.paredes!==C.pedidas)fallas.push(`la obra de la casa trae ${C.obra
 if(B.obra){const U=B.cupo;if(!U||!(U.obra>0)||U.cupo!==4||!/Baldosas:/.test(B.cupoPanel||''))fallas.push(`la obra no dice cuántas baldosas usa de su cupo (${JSON.stringify(U)} · «${B.cupoPanel}»)`);}
 if(B.obra){const T=B.tope||{},L=B.elegir||{};
  {const K=B.baldeCruza;if(!K)fallas.push('no se midió el balde de pared a pared');else if(!(K.tocan>=2&&K.llenas===K.tocan))fallas.push(`el balde no llena la baldosa elegida en todas las paredes que toca (${K.llenas} de ${K.tocan})`);}
+ {const Z=B.lienzo;if(!Z||!Z.tocan||Z.limpias!==Z.tocan||!Z.afuera||Z.oscuras!==Z.afuera||Z.verdes!==Z.tocan||!Z.cursorBalde)fallas.push(`al pintar, lo elegido no queda como lienzo limpio, o al elegir no vuelve el verde, o el balde no tiene su ícono (${JSON.stringify(Z||null)})`);}
  {const U=B.debajo;if(!U||!U.paredes||U.bien!==U.paredes)fallas.push(`el sombreado de las elegidas no va debajo de la pintura (${U?.bien??'—'} de ${U?.paredes??'—'} paredes)`);}
  {const S=B.senal||{};if(!S.hay)fallas.push('no se encontró una baldosa que cruce varias paredes (la marca de la baldosa entera no se midió)');else if(!(S.tocan>=2&&S.marcadas===S.tocan)||S.cuadro)fallas.push(`al señalar con «Elegir», la baldosa no se marca entera en las paredes que toca (${S.marcadas} de ${S.tocan}${S.cuadro?', y sale el cuadro de una sola pared':''})`);}
  if(L.herramienta!=='elegir'||!/elige las baldosas/i.test(L.estado||''))fallas.push(`la obra nueva no empieza pidiendo elegir las baldosas (${JSON.stringify(L)})`);
@@ -163,6 +174,7 @@ if(B.mira!=='edificio')fallas.push(`el edificio no se señala (${B.mira})`);else
 for(const e of r.errores||[])fallas.push('error de la página: '+e);
 console.log(`obra · casa: ${C.obra?.paredes??'—'} paredes (${(C.acostadas||[]).join(' y ')}), trazo ${C.trazo} px, de pared a pared de un salto ${C.salto?.rapido??'—'} px y despacio ${C.salto?.lento??'—'}, balde ${C.balde} de ${C.techo}, rueda a ${C.rueda} · edificio: ${B.obra??'—'} de ${B.pedidas??'—'} paredes, ${B.pinta} px, ${B.huecos??'—'} huecos probados y ${B.atraviesa??'—'} atravesados`);
 console.log(`  elegir: al señalar una baldosa que cruza ${B.senal?.tocan??'—'} paredes se marca en ${B.senal?.marcadas??'—'} · el balde en ella la llena en ${B.baldeCruza?.llenas??'—'} de ${B.baldeCruza?.tocan??'—'} (${B.baldeCruza?.pint??'—'} px) · empieza con «${B.elegir?.herramienta}», sin elegir el lápiz pinta ${B.elegir?.sinElegir??'—'} px, con un clic ${B.elegir?.despues??'—'} elegida · cupo: «${B.cupoPanel||'—'}» · con el cupo lleno ${B.tope?.justo?.elegida?'SE ELIGE':'no se elige'} y el balde pinta ${B.tope?.justo?.pinto??'—'} px; con una más, ${B.tope?.uno?.pinto??'—'} px de ${B.tope?.uno?.baldosa??'—'} y usa ${B.tope?.uno?.usadas??'—'} de ${B.tope?.uno?.cupo??'—'}`);
+console.log(`  lienzo: ${B.lienzo?`pintando, la elegida limpia en ${B.lienzo.limpias} de ${B.lienzo.tocan} paredes y ${B.lienzo.oscuras} de ${B.lienzo.afuera} no elegidas en sombra; eligiendo, verde en ${B.lienzo.verdes}; el balde ${B.lienzo.cursorBalde?'con':'SIN'} su ícono`:'—'}`);
 console.log(`  baldosas: ${B.baldosas?`${B.baldosas.con} de ${B.baldosas.afuera} paredes de afuera con sus líneas de baldosa (${B.baldosas.lineas} líneas)`:'—'}`);
 console.log(`  contorno: ${C.contorno?.radio?`círculo de ${C.contorno.radio} px en pantalla, ${C.contorno.aro} px de aro, el balde llenó ${C.contorno.adentro} adentro y afuera quedan ${C.contorno.afuera} de ${C.contorno.fondo}`:'—'} · puntico: ${JSON.stringify(C.puntico||null)}`);
 console.log(`  paleta: ${C.paleta?`${C.paleta.antes-1} → ${C.paleta.despues-1} colores con #123abc, ${C.paleta.pintados} px con la punta de 9, cambiar ${C.paleta.cambia?'repinta':'—'}, al reabrir ${C.paleta.reabre?.pintados??'—'} px`:'—'}`);

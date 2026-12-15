@@ -17,7 +17,8 @@
 //  · Se guarda solo —el borrador, a OBRA.guarda ms de soltar—; «Listo» guarda y vuelve a caminar; «Publicar» lo publica.
 // crearObra(X): X es lo que la vista le presta —cada X.nombre se lee al usarlo—; devuelve lo que la vista usa de acá.
 import * as THREE from 'three';
-import {ref} from 'vue';
+import {ref,watch} from 'vue';
+import {cursorDe} from '../../lib/iconos-obra.js';
 import {GRAFITI,lienzoDe,pixelEn,marcoDe,PALETA_MAX,POR} from '../../engine/grafiti.js';
 import {porRayo} from '../../lib/recuadro3d.js';
 import {ALTURA} from '../../engine/medidas.js';
@@ -43,6 +44,7 @@ const puntas=new Map();
 function puntaDe(n){let P=puntas.get(n);if(P)return P;P=[];const g0=-Math.floor((n-1)/2);for(let y=0;y<n;y++)for(let x=0;x<n;x++)P.push([g0+x,g0+y]);puntas.set(n,P);return P;}
 const tamanoEn=v=>Math.max(OBRA.tamano.min,Math.min(OBRA.tamano.max,Math.round(v)));
 const obra=ref(null),pincel=ref(3),grosor=ref(POR)/* (la punta empieza en una celda, 5 cm —2026-12-10—) */,herramienta=ref('lapiz');let en=null,pintando=false,trazo=null,reloj=0;
+watch(herramienta,()=>{if(en)contarBaldosas();});/* (al pasar de elegir a pintar, lo elegido se vuelve lienzo —LIENZO—, y al revés) */
 // (la lámina de una pared: en su marco —engine/grafiti.js marcoDe—, sobre su grilla)
 function laminaDe(w,parte){const L=lienzoDe(w),F=marcoDe(w),an=L.cols*L.px,al=L.rows*L.px,a=L.du+an/2,b=L.dy+al/2,s=(w.sale||0)+OBRA.sale;
  const datos=new Uint8Array(L.cols*L.rows*4),tex=new THREE.DataTexture(datos,L.cols,L.rows);tex.magFilter=tex.minFilter=THREE.NearestFilter;tex.colorSpace=THREE.SRGBColorSpace;
@@ -75,11 +77,30 @@ function baldosasDe(w,L,geo,pos,q,mascara){const u=X.enPieza?.(w),B=X.ladoBaldos
 //  puntero —2026-12-12, Miguel: «me sale como si fueran pedacitos»: una fachada son varias paredes, por piso y por tramo, y una baldosa
 //  cruza dos o tres—; verde si se va a poner, blanca si se va a quitar. Con la máscara de la lámina: no tapa ventanas)
 const SENAL={poner:'rgba(46,232,138,.5)',quitar:'rgba(255,255,255,.4)'};
+// (EL LIENZO —2026-12-15, Miguel: «si selecciono 4 cuadros, quiero que quede como un lienzo… el color real de la pared de atrás para poder
+//  trabajar perfecto»—: con una herramienta de pintar y baldosas elegidas, lo elegido queda limpio —sin el verde de debajo ni las líneas
+//  que lo cruzan—, con un borde verde alrededor; afuera, la cuadrícula tenue y un poco de sombra, para que se note dónde se puede pintar.
+//  Eligiendo —T— se ve como antes: toda la cuadrícula y lo elegido en verde. LIENZO.)
+const LIENZO={borde:'rgba(46,232,138,.95)',linea:'rgba(46,232,138,.35)',afuera:'rgba(18,22,28,.3)'};
 function dibujarBaldosas(D,mias,senal=null){const {x,u,B,k,W,H,L}=D;x.clearRect(0,0,W,H);
- if(senal){x.fillStyle=senal.quitar?SENAL.quitar:SENAL.poner;for(let i=Math.floor(u.c0/B);i*B<u.c0+L.cols;i++)for(let j=Math.floor(u.f0/B);j*B<u.f0+L.rows;j++){if(claveBaldosa(u.pieza,i,j)!==senal.k)continue;
-  const c0=Math.max(0,i*B-u.c0),c1=Math.min(L.cols,(i+1)*B-u.c0),f0=Math.max(0,j*B-u.f0),f1=Math.min(L.rows,(j+1)*B-u.f0);x.fillRect(Math.round(c0/k),Math.round(f0/k),Math.max(1,Math.round((c1-c0)/k)),Math.max(1,Math.round((f1-f0)/k)));}}
- D.xE?.clearRect(0,0,W,H);if(mias?.size){const x=D.xE||D.x;x.fillStyle=BALDOSA_LINEA.usada;for(let i=Math.floor(u.c0/B);i*B<u.c0+L.cols;i++)for(let j=Math.floor(u.f0/B);j*B<u.f0+L.rows;j++){if(!mias.has(claveBaldosa(u.pieza,i,j)))continue;
-  const c0=Math.max(0,i*B-u.c0),c1=Math.min(L.cols,(i+1)*B-u.c0),f0=Math.max(0,j*B-u.f0),f1=Math.min(L.rows,(j+1)*B-u.f0);x.fillRect(Math.round(c0/k),Math.round(f0/k),Math.max(1,Math.round((c1-c0)/k)),Math.max(1,Math.round((f1-f0)/k)));}}
+ const lienzo=!!(en&&herramienta.value!=='elegir'&&mias?.size),rect=(i,j)=>{const c0=Math.max(0,i*B-u.c0),c1=Math.min(L.cols,(i+1)*B-u.c0),f0=Math.max(0,j*B-u.f0),f1=Math.min(L.rows,(j+1)*B-u.f0);return [Math.round(c0/k),Math.round(f0/k),Math.max(1,Math.round((c1-c0)/k)),Math.max(1,Math.round((f1-f0)/k))];};
+ const I0=Math.floor(u.c0/B),J0=Math.floor(u.f0/B),dentro=(i,j)=>i*B<u.c0+L.cols&&j*B<u.f0+L.rows,es=(i,j)=>mias.has(claveBaldosa(u.pieza,i,j));
+ if(senal){x.fillStyle=senal.quitar?SENAL.quitar:SENAL.poner;for(let i=I0;dentro(i,J0);i++)for(let j=J0;dentro(i,j);j++){if(claveBaldosa(u.pieza,i,j)!==senal.k)continue;x.fillRect(...rect(i,j));}}
+ D.xE?.clearRect(0,0,W,H);
+ if(lienzo){let hay=0;
+  for(let i=I0;dentro(i,J0);i++)for(let j=J0;dentro(i,j);j++)if(!es(i,j)){x.fillStyle=LIENZO.afuera;x.fillRect(...rect(i,j));}
+  x.fillStyle=LIENZO.linea;
+  for(let c=(B-u.c0%B)%B;c<=L.cols;c+=B){x.fillRect(Math.min(W-1,Math.round(c/k)),0,1,H);hay++;}
+  for(let f=(B-u.f0%B)%B;f<=L.rows;f+=B){x.fillRect(0,Math.min(H-1,Math.round(f/k)),W,1);hay++;}
+  // (adentro de lo elegido no queda ninguna línea; el borde, donde lo elegido toca lo que no —también en las paredes vecinas: la clave es de
+  //  la pieza—, en la misma columna o fila que la cuadrícula)
+  for(let i=I0;dentro(i,J0);i++)for(let j=J0;dentro(i,j);j++){if(!es(i,j))continue;const [cx,cy,cw,ch]=rect(i,j);x.clearRect(cx,cy,cw,ch);}
+  x.fillStyle=LIENZO.borde;
+  for(let i=I0;dentro(i,J0);i++)for(let j=J0;dentro(i,j);j++){if(!es(i,j))continue;const [cx,cy,cw,ch]=rect(i,j);
+   if(!es(i-1,j))x.fillRect(cx,cy,1,ch);if(!es(i+1,j))x.fillRect(Math.min(W-1,cx+cw),cy,1,ch);
+   if(!es(i,j-1))x.fillRect(cx,cy,cw,1);if(!es(i,j+1))x.fillRect(cx,Math.min(H-1,cy+ch),cw+(es(i+1,j)?0:1),1);}
+  if(D.t)D.t.needsUpdate=true;if(D.tE)D.tE.needsUpdate=true;return hay;}
+ if(mias?.size){const x=D.xE||D.x;x.fillStyle=BALDOSA_LINEA.usada;for(let i=I0;dentro(i,J0);i++)for(let j=J0;dentro(i,j);j++){if(!es(i,j))continue;x.fillRect(...rect(i,j));}}
  x.fillStyle=BALDOSA_LINEA.color;let hay=0;
  for(let c=(B-u.c0%B)%B;c<=L.cols;c+=B){x.fillRect(Math.min(W-1,Math.round(c/k)),0,1,H);hay++;}
  for(let f=(B-u.f0%B)%B;f<=L.rows;f+=B){x.fillRect(0,Math.min(H-1,Math.round(f/k)),W,1);hay++;}
@@ -95,7 +116,7 @@ function baldosasDeLaObra(){const out=new Set(),Z=en.Z,d=en.g.d;
   for(let f=0;f<rows;f++){const j=Math.floor((u.f0+f)/B),o=(l.parte.f0+f)*Z.cols+l.parte.c0;let c=0;while(c<cols){if(!d[o+c]){c++;continue;}const i=Math.floor((u.c0+c)/B);out.add(claveBaldosa(u.pieza,i,j));c=(i+1)*B-u.c0;}}}
  return out;}
 function contarBaldosas(){if(!en||!obra.value||!en.laminas.some(l=>l.bald))return;const mias=new Set([...baldosasDeLaObra(),...(en.elegidas||[])]),k=[...mias].sort().join(',');/* (las elegidas, sombreadas; y lo pintado, por si una obra vieja pintó fuera) */
- en.mias=mias;if(k!==en.clavesMias){en.clavesMias=k;for(const l of en.laminas)if(l.bald)dibujarBaldosas(l.bald.userData.D,mias,en.senal);}
+ en.lienzo=herramienta.value!=='elegir';const kl=k+(en.lienzo?'|lienzo':'');en.mias=mias;if(kl!==en.clavesMias){en.clavesMias=kl;for(const l of en.laminas)if(l.bald)dibujarBaldosas(l.bald.userData.D,mias,en.senal);}
  const C=en.cupo,todas=new Set([...(C?.usadas||[]),...mias]);obra.value.baldosas={obra:mias.size,usadas:todas.size,cupo:C?.cupo??null,precio:C?.precio??null,saldo:C?.saldo??null};}
 async function senalarBaldosa(sn){if(!en)return;const c=sn?sn.k+(sn.quitar?'-':'+'):'';if(c===(en.senalClave||''))return;en.senalClave=c;en.senal=sn;
  const mias=en.mias||new Set(en.elegidas||[]);for(const l of en.laminas)if(l.bald)dibujarBaldosas(l.bald.userData.D,mias,sn);}
@@ -211,7 +232,7 @@ const alBajar=e=>{if(!activa()||e.button!==0||herramienta.value==='mano')return 
  pintando=true;trazo=null;ultimo=null;pintar(e);return true;};
 // alMover(e, arrastrando): pintando, pinta; sin arrastrar, señala el píxel y pone el cursor (true: la vista no hace nada más); arrastrando, gira la vista
 const alMover=(e,arrastrando)=>{if(!activa())return false;if(eligiendo){const b=bajo(e);elegirEn(b);senalar(b);return true;}if(pintando){pintar(e);senalar(bajo(e));return true;}if(arrastrando){en.cursor.visible=false;return false;}
- if(e.target!==X.renderer?.domElement){en.cursor.visible=false;senalarBaldosa(null);return true;}const b=bajo(e);senalar(b);X.renderer.domElement.style.cursor=herramienta.value==='mano'||!b?'grab':'none';/* (sobre la pared, sin la cruz del ratón: sólo el puntico) */return true;};
+ if(e.target!==X.renderer?.domElement){en.cursor.visible=false;senalarBaldosa(null);return true;}const b=bajo(e);senalar(b);X.renderer.domElement.style.cursor=herramienta.value==='mano'||!b?'grab':cursorDe(herramienta.value,paleta.value[pincel.value])||'none';/* (sobre la pared, el ícono de la herramienta —lib/iconos-obra.js, 2026-12-15—, y debajo el puntico que se va a pintar) */return true;};
 const alSoltar=e=>{if(!en)return false;if(eligiendo){eligiendo=null;return true;}if(pintando){pintar(e);pintando=false;trazo=null;ultimo=null;contar();programarGuardado();}return true;};
 // (la rueda: acerca hacia lo que hay bajo el ratón; al alejar, la órbita vuelve a su centro)
 const rueda=e=>{if(!activa())return false;const o=X.orbita;if(!o)return false;e.preventDefault();
