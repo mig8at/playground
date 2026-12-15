@@ -72,6 +72,19 @@ ramas: [pre-approvals-service:lender-mock-routing]
 - [ ] Decidir si se corrige que una radicación de Credifamilia Consumo con error en `transaccionConsumo` termine en
   `CREDIT_COMPLETED` (el envío del documento pisa el error). Pasa en `main` y en `qa`. Termina con un PR en legacy-backend o
   con la decisión de dejarlo. Depende de: Miguel — si va en esta tarea o en una aparte.
+- [ ] (plan del 2026-12-16) En qa, apuntar a mimic por variable de entorno, de a una, las entidades que el servicio de
+  preaprobados consulta afuera (medido el 2026-12-15 en la base de qa y en `GET mimic.creditop.com/api/spaces/qa`):
+  - con mock en mimic y variable lista: Prami (12), Welli (23 y sus variantes 141, 142, 166, 215), Meddipay (39),
+    Bancolombia BNPL (68) y Consumo (100), Flamingo (171), Credifamilia (24 y 216, rt=4, que también consulta por el
+    servicio);
+  - con mock en mimic pero SIN la variable del host en su lista: Crédito 365 (212). Hay que agregar
+    `lending_products.credito365.api_url` en mimic antes;
+  - Brilla (19, 123): su URL viene en la credencial de cada distribuidora, no en una variable;
+  - sin mock en mimic: BCP Consumo (206) y BCP vehicular (207), que son de Perú;
+  - tipo 1 sin cliente en el servicio: Banco de Bogotá (5, 133), Su+pay, Compensar, Crediteame, SmartPay y otras. No
+    pasan por el servicio y no hace falta mimic.
+  Termina con cada entidad del primer grupo consultando mimic en qa y aprobando y rechazando por dictado. Depende de:
+  Miguel — aprobar cada cambio en los secretos compartidos.
 - [ ] Llevar a qa las preaprobaciones de Credifamilia, Finandina y CrediPullman, de a una entidad (no todo el servicio
   de una vez). En local ya aprueban y rechazan con el servicio real. Termina con las tres aprobando y rechazando en qa por
   dictado. Depende de: Miguel — aprobar cada cambio en la configuración o los datos compartidos de qa.
