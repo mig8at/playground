@@ -81,8 +81,8 @@ ramas: [pre-approvals-service:lender-mock-routing]
     `lending_products.credito365.api_url` en mimic antes;
   - Brilla (19, 123): su URL viene en la credencial de cada distribuidora, no en una variable;
   - sin mock en mimic: BCP Consumo (206) y BCP vehicular (207), que son de Perú;
-  - tipo 1 sin cliente en el servicio: Banco de Bogotá (5, 133), Su+pay, Compensar, Crediteame, SmartPay y otras. No
-    pasan por el servicio y no hace falta mimic.
+  - tipo 1 en qa pero NO en prod: Banco de Bogotá (5, 133) y Su+pay (11) son tipo 0 en prod; SmartPay (153) es tipo 2.
+    En local ya están como en prod. Compensar (47) es tipo 1 en los dos pero sin uso ni cliente en el servicio.
   Termina con cada entidad del primer grupo consultando mimic en qa y aprobando y rechazando por dictado. Depende de:
   Miguel — aprobar cada cambio en los secretos compartidos.
 - [ ] Llevar a qa las preaprobaciones de Credifamilia, Finandina y CrediPullman, de a una entidad (no todo el servicio
@@ -103,7 +103,9 @@ ramas: [pre-approvals-service:lender-mock-routing]
   `/self-service/<hash>/` al cerrar. Los dos pasan también con el mock viejo. Termina con la causa en un bloque.
 - [x] (2026-12-15) Igualar en local la tabla `lenders` a prod (a qa las que prod no usa): Banco de Bogotá queda en tipo 0
   y ya no se le pide preaprobación. Credifamilia, Finandina y CrediPullman cierran en local así.
-- [ ] Decidir si Banco de Bogotá (5 y 133) pasa a `response_type` 0 en la base compartida, como en prod: con 1 el wizard
+- [ ] Decidir si Banco de Bogotá (5 y 133) y Su+pay (11) pasan a `response_type` 0, y SmartPay (153) a 2, en la base
+  compartida, como en prod (medido el 2026-12-15 por nombre contra prod: son las únicas que difieren, además de Finandina,
+  que en qa es 4 a propósito y en prod no tiene solicitudes). Con 1 el wizard
   la consulta al servicio de preaprobados, que no la conoce, y la tarjeta sale con error (29 veces en 7 días en qa;
   Rogans la tiene prendida). Depende de: Miguel — aprobar el cambio en la base compartida.
 - [x] (2026-12-15) Igualar a prod en local las tablas de configuración de cada entidad (reglas base, DataCrédito base,
