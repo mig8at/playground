@@ -23,6 +23,13 @@ chat: [duncan]
       después del despliegue.
 - [ ] Revisar con Refurbi (y los otros comercios con token) los pedidos que no se pudieron crear desde el
       2026-11-23. Termina con la lista de comercios afectados y a quién se le avisó.
+- [ ] Preguntarle a Refurbi qué cambiaron en su checkout el 2026-12-10: desde ese día mandan casi nada a payment-link
+      y empezaron a consultar `status` (ver la pila). Termina con su respuesta.
+      Depende de: Refurbi — qué cambiaron.
+- [ ] PR a legacy-backend (contra qa) para que un rechazo de las rutas de ecommerce con token deje rastro. Hoy
+      `EnsureEcommerceToken` devuelve 401 (sin token o inválido) y 403 (sin la ability) sin loguear nada, y la gateway
+      sólo guarda el código, sin decir de qué comercio. Loguear el motivo y, si se puede, la sucursal del token, sin el
+      token. Termina con el PR mergeado y un 401 de prueba visible en Loki de qa.
 
 ## Objetivo
 
