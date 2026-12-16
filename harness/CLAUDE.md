@@ -36,14 +36,17 @@ La historia —cómo se midió cada cosa, qué se probó y se descartó— y el 
 | `mock-deceval` :8106 | `mock-netco` :8107 | `mock-credifamilia` :8108 | `mock-forms-g2` :8109 |
 | `mock-cuotealo` :8110 (el simulador de BCP) | `mock-codes` :8111 (`make harness-codes`) | `mock-wompi` :8112 (`make harness-wompi`, la cuota inicial) | `mock-payment-link` :8113 (la API de CORE-746 + los plugins de VTEX y Shopify + tienda demo) |
 
-⚠ **Las centrales, en local, las contesta mimic** (desde el 2026-12-15): el mimic-service desplegado,
-`https://mimic.creditop.com` (pide la VPN), en su espacio `local`. `pkg/risk-lambda.ts` le dicta ahí por defecto (a
-Experian, el reporte entero: mimic no tiene `experian_profile`), y legacy-backend tiene que apuntarle sus `*_MOCK_HOST` a
-`https://mimic.creditop.com/local` y `OTP_SERVICE_HOST` a `…/local/otp` (las variables de cada servicio:
-`curl -s https://mimic.creditop.com/api/spaces/local`). Qué consultó el backend para cada cédula: `/api/requests`. Para
-probar un cambio de mimic antes de desplegarlo, `bin/mock-mimic start` (:8131, compilado del clon) con
-`MIMIC_URL=http://localhost:8131` y el `.env` a `http://host.docker.internal:8131/local`. El mock viejo (:8105) queda a
-mano con `RISK_LAMBDA_URL=http://localhost:8105` y el `.env` apuntado a él.
+⚠ **En local, los servicios externos los contesta mimic, y se elige cuál con UN comando** (desde el 2026-12-15):
+`make harness-mimic USE=deployed` (el desplegado, `https://mimic.creditop.com`, pide la VPN) o `USE=local` (el de la Mac,
+:8131, compilado del clon con `bin/mock-mimic`: para probar un cambio de mimic antes de desplegarlo). Cambia las TRES
+perillas a la vez, que tienen que coincidir o el dictado no llega y la prueba corre con la respuesta por defecto sin
+avisar: a quién le dicta el harness (`harness/.mimic.json`, que lee `pkg/risk-lambda.ts`; `MIMIC_URL` del proceso le
+gana), las variables del `.env` de legacy-backend que publica ese mimic (`/api/spaces/local`: centrales, OTP, identidad,
+entidades, firma, pagaré, Bancolombia, Ábaco; con copia en `.runs/env-backups/` y `config:clear`) y el perfil
+`lenders-mimic` del pre-approvals-service local, que decide la compuerta de preaprobación (lo lee al arrancar: hay que
+reiniciarlo, y el comando lo avisa). Sin `USE`, el estado; `harness-doctor` frena si lo dictado va a otro lado. Medido
+el 2026-12-15: con el perfil en el desplegado y el harness en la Mac, Credifamilia salía bloqueada en el listado; con
+los tres en la Mac, cierra en 11. Los mocks viejos del harness (:8105, :8104, :8106, :8107, :8102) quedan de respaldo.
 
 ⚠ **`mock-mdm` y Candado se excluyen**: el backend local le habla a UNO, el de `MERCHANT_GATEWAYS_HOST` en su `.env`. Con
 `bin/candado backend on` es el merchant-gateways real de Candado (`:5274`, con tenant obligatoria) y `mock-mdm` queda sin

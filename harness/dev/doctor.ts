@@ -161,6 +161,18 @@ if (calculators) {
               : 'todos los planes de renting declaran su plazo',
           arreglo: noTerm.length ? 'usar en la prueba una entidad que declare `weeks`, o alinear su `lenders.calculator` con prod (`bin/pg sql --target prod`)' : undefined });
 }
+// 8 · MIMIC. El harness dicta a un mimic (el desplegado o el de la Mac) y el backend local le pregunta al que diga su
+// `.env`: si no es el mismo, el dictado no llega y la corrida usa la respuesta por defecto sin avisar (F-139). Frena
+// si lo que se dicta (centrales, OTP) va a otro lado; el resto, avisa. El detalle: `make harness-mimic`.
+{
+    const mimicCheck = spawnSync('node', [resolve(import.meta.dirname, 'mimic-use.ts')], { encoding: 'utf8', timeout: 30_000 });
+    const lines = (mimicCheck.stdout || '').split('\n').map((l) => l.trim()).filter(Boolean);
+    const head = lines.find((l) => l.startsWith('MIMIC')) ?? 'MIMIC · sin estado';
+    const problem = lines.find((l) => l.startsWith('✗') || l.startsWith('⚠ el mimic elegido') || /^⚠ \d+ variable/.test(l));
+    add({ id: 'mimic', ok: mimicCheck.status === 0 && !problem, frena: mimicCheck.status === 1,
+          detalle: problem ? `${head.replace(/^MIMIC · /, '')} · ${problem.replace(/^[✗⚠] /, '')}` : head.replace(/^MIMIC · /, ''),
+          arreglo: problem ? 'make harness-mimic (el detalle) · make harness-mimic USE=deployed|local (los alinea)' : undefined });
+}
 await close().catch(() => {});
 
 const blocking = checks.filter((c) => !c.ok && c.frena);

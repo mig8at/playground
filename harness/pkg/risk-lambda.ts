@@ -19,7 +19,8 @@
  * apuntaron a mimic los hosts de Ágil Data, Mareigua, TusDatos y Experian del secreto de `legacy-backend-qa`. Antes
  * (desde el 2026-10-08) era el lambda `9b6r8ticg0` de risk-services-mockery-lambda (F-149). dev y staging siguen en
  * `ub79ck0htd`, sin admin API: dictarles no cambia nada, y se dice en vez de fingir que se dictó. */
-export const MIMIC_DEPLOYED = 'https://mimic.creditop.com';
+import { MIMIC_DEPLOYED, mimicUrl } from './mimic.ts';
+export { MIMIC_DEPLOYED };
 export const COMPANY_LAMBDA: Record<string, string> = {
     qa: `${MIMIC_DEPLOYED}/qa`,
 };
@@ -32,7 +33,8 @@ export const COMPANY_LAMBDA: Record<string, string> = {
 // legacy-backend tiene que apuntar al mismo (`*_MOCK_HOST` en su `.env`). Con `MIMIC_URL=http://localhost:8131` se usa
 // el mimic compilado en la Mac (`bin/mock-mimic`), para probar un cambio de mimic antes de desplegarlo. El mock viejo
 // del harness (:8105, `make harness-bureaus`) sigue a mano con `RISK_LAMBDA_URL=http://localhost:8105`.
-export const MIMIC_URL = (process.env.MIMIC_URL || MIMIC_DEPLOYED).replace(/\/+$/, '');
+// Cuál de los dos lo decide `make harness-mimic USE=local|deployed` (`pkg/mimic.ts`), que además apunta el backend al mismo.
+export const MIMIC_URL = mimicUrl();
 export const MIMIC_LOCAL = `${MIMIC_URL}/local`;
 export const LAMBDA = process.env.RISK_LAMBDA_URL
     ?? COMPANY_LAMBDA[(process.env.E2E_TARGET || 'local').toLowerCase()]
