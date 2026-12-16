@@ -8,7 +8,7 @@ created: "2026-12-15T18:45:00-05:00"
 knowledge: [pre-approvals-service]
 jira: []
 jira_title: ""
-ramas: [pre-approvals-service:refactor/lender-hosts-by-env-only]
+ramas: [pre-approvals-service:refactor/lender-hosts-by-env-only, mimic-service:feat/formalization-netco-deceval]
 ---
 
 ## Pendientes
