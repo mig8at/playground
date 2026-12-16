@@ -94,11 +94,11 @@ código equivocado da el error en el acto (2026-12-10). Las decisiones de produc
   impide ahora, y el de la decisión de producto de abajo. Reintentos: 1 en dos días, aunque `device-swaps:retry` está
   agendado cada 10 min (`app/Console/Kernel.php:35`): el despliegue de lab (`main-lab.yaml`) sólo actualiza el servicio
   web, y el de prod nombra además `legacy-backend-scheduler`. Que lab no tenga scheduler no se confirmó en AWS.
-- [ ] Correr en producción los cambios por garantía que pidió Viviana Gómez (6 créditos de CREDIMOVIL) con
-  `artifacts/imei-swap/imei-swap.php` (instrucciones en su `README.md`): primero el modo sólo-mirar, Miguel revisa la
-  salida, después `--apply`. Termina cuando el resumen dice «completado» (o «el anterior queda enrolado» con
-  `--leave-old`) en los seis. Depende de: Viviana — confirmar el IMEI registrado de la 506440 y el nuevo de la 581391
-  (los dos que escribió no son válidos); Oscar o Laura — correrlo en producción.
+- [ ] Resolver los cambios por garantía que pidió Viviana Gómez (6 créditos de CREDIMOVIL): ninguno pasa por la
+  pestaña del backoffice. Cinco tienen el IMEI nuevo ya enrolado en Trustonic por la tienda (y en la 559737 y la 586458
+  el anterior ya está liberado); la 581391 tiene el nuevo inválido y el actual sin activar (ver la pila). Termina con
+  cada crédito apuntando a su IMEI nuevo, por el camino que se elija (`artifacts/imei-swap/imei-swap.php`, o a mano).
+  Depende de: Miguel — por qué camino van; Viviana — el IMEI nuevo de la 581391.
 - [ ] Decidir qué se hace con un equipo que no se va a activar nunca (uno dañado de fábrica): los PR de arriba eligen «no
   se cambia hasta que se active» y el caso se resuelve a mano. Depende de: producto — dejarlo así, o cambiarlo igual y
   liberar el anterior con `reason=SOLD_FOR_CASH` (en Idle con cola la plataforma contesta `DEVICE_INVALID_STATE`: está
@@ -140,12 +140,14 @@ código equivocado da el error en el acto (2026-12-10). Las decisiones de produc
   (`develop` → `main`) trajo el motivo al liberar ([#7](pr:merchant-gateways#7)); `v0.0.6` se desplegó el 2026-12-15 y
   el servicio de producción corre esa imagen (despliegue completo a las 18:40, hora Colombia).
 - [ ] **Probar el cambio en producción**, con las cuatro piezas de arriba desplegadas: un cambio por garantía real desde
-  la pestaña del backoffice de producción (el primero, uno de los seis de Viviana). Comprueba de paso lo que el
+  la pestaña del backoffice de producción, con un IMEI nuevo que la tienda NO haya enrolado en Trustonic (decisión de
+  Miguel, 2026-12-16: se espera ese caso; los IMEI nuevos ya enrolados no se liberan para destrabarlos). Comprueba de paso lo que el
   despliegue no prueba: la pestaña visible, `GET …/devices` con 200 y la revisión del IMEI nuevo en verde. Al
   2026-12-15 nadie lo usó: `device_swaps` de producción está vacía y la gateway no registra pedidos a `/devices/`. Es la primera vez que se libera un
   equipo `Active`. Termina con el cambio `completed` en `device_swaps` de producción, el equipo nuevo enrolado y el
   anterior liberado en la plataforma, en la pila.
-  Depende de: Oscar o Laura — hacerlo en producción (Claude sólo lee ahí).
+  Depende de: Viviana — un caso de garantía con el IMEI nuevo sin enrolar; Miguel — hacerlo en la pestaña (Claude sólo
+  lee en producción).
 
 ## Objetivo
 
