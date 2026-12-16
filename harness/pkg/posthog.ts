@@ -62,8 +62,11 @@ export function posthogConfig(): PostHogConfig {
     }
     return {
         ...pc,
-        settleMs: Number(env('E2E_POSTHOG_SETTLE_MS', '8000')) || 0,
-        maxWaitMs: Number(env('E2E_POSTHOG_MAX_WAIT_MS', '120000')) || 0,
+        // Por defecto UNA lectura, sin esperar la ingesta: esperarla sumaba hasta 2 min a cada caso que fallaba
+        // (medido el 2026-12-16: 135 s de 219 en una corrida de AltaX en qa, para 0 eventos). Lo completo se mira
+        // después con `make harness-posthog`. `FORENSE=1` vuelve a esperar, para cuando se prueba el forense mismo.
+        settleMs: Number(env('E2E_POSTHOG_SETTLE_MS', process.env.FORENSE === '1' ? '8000' : '0')) || 0,
+        maxWaitMs: Number(env('E2E_POSTHOG_MAX_WAIT_MS', process.env.FORENSE === '1' ? '120000' : '0')) || 0,
     };
 }
 
@@ -416,14 +419,15 @@ export async function postHogForensic(ureq: number | string, since: Date, paths:
     const partial = !(ev.length > 0 && lastTs >= until.getTime() - 15_000);
     const srv = ev.filter((e) => /posthog-node/.test(e.lib)).length;
     log(`── POSTHOG · uReq ${ureq} · environment=${c.env} · desde el inicio de la corrida · ${attempts} lectura(s) en ${wait} s${partial ? ' · PARCIAL' : ''} ──`);
-    if (partial && ev.length) {
+    if (partial && ev.length && c.maxWaitMs) {
         log(`   ⚠ la ingesta todavía no trajo el final de la corrida: lo que sigue es lo que HABÍA a los ${wait} s.`);
         log(`     Para mirarlo entero, en unos minutos: make harness-posthog UREQ=${ureq} TARGET=${process.env.E2E_TARGET ?? 'qa'} WINDOW=1d`);
     }
+    if (!c.maxWaitMs) log(`   una sola lectura, sin esperar la ingesta (tarda minutos): lo completo, en unos minutos, con make harness-posthog UREQ=${ureq} TARGET=${process.env.E2E_TARGET ?? 'qa'} WINDOW=1d`);
     log(`   ${ev.length} evento(s) · ${srv} del servidor · ${ev.length - srv} del navegador`
         + (ev.length - srv === 0 ? '   (sin navegador no hay $pageview ni replay: es lo esperado por HTTP)' : ''));
     if (!ev.length) {
-        log(`   nada en ${wait} s. O la ingesta sigue atrasada (subí E2E_POSTHOG_MAX_WAIT_MS), o esta corrida no pasó por el front.`);
+        if (c.maxWaitMs) log(`   nada en ${wait} s. O la ingesta sigue atrasada (subí E2E_POSTHOG_MAX_WAIT_MS), o esta corrida no pasó por el front.`);
         return;
     }
     printEvents(ev);
