@@ -160,7 +160,12 @@ go run ./server -target qa -purge-person 3000000077 -confirm 3000000077         
   (la persona como codeudor de otro), esa referencia se vacía. Medido en qa el 2026-12-16: el celular de Oscar
   (3224675745) juntaba 13 cuentas, 65 solicitudes y 3.924 filas en 44 tablas.
 - **Qué se queda:** la lista negra de cédulas y los dictados de centrales (configuración de pruebas, se cuentan en el
-  plan), la cuenta de Cognito y los archivos en S3.
+  plan), la cuenta de Cognito y los archivos en S3. También **las tablas de auditoría** (`*_audit`, `*_audits`): en qa
+  las llenan triggers, y al borrar una solicitud o un usuario escriben una fila con la foto completa de lo borrado. Esa
+  fila es la constancia del borrado y se queda, así que los datos de la persona siguen en `applications_audit` y
+  `users_audit` (el plan las cuenta en `kept`). Las columnas calculadas (`STORED GENERATED`, como
+  `device_lock_grace_periods.active_user_request_id`) no se siguen: MySQL no deja escribirlas y salen de otra columna
+  de la fila.
 - **Guardas:** sólo `local` y `qa`; la confirmación es el mismo dato; topes de 30 usuarios y 300 solicitudes (una
   cédula fija de la automatización de QA junta hasta 57 bajas `-tN` y es la misma persona: después de leer el plan,
   `-max-users 60` o `-max-requests N` los suben); una

@@ -76,7 +76,7 @@ type PersonPlan struct {
 	Requests  int          `json:"requests"`
 	Tables    []TableCount `json:"tables"`    // filas que se borran, por tabla (users y user_requests incluidas)
 	Nullified []TableCount `json:"nullified"` // referencias de otras filas que se vacían, por tabla.columna
-	Kept      []TableCount `json:"kept"`      // lo que guarda la cédula y se queda (configuración de pruebas)
+	Kept      []TableCount `json:"kept"`      // lo que se queda: la configuración de pruebas por cédula y la auditoría
 	Total     int          `json:"total"`
 	Confirm   string       `json:"confirm"`
 	Blocked   string       `json:"blocked,omitempty"`
@@ -89,6 +89,16 @@ type columnInfo struct{ nullable bool }
 type schemaInfo struct {
 	cols  map[string]map[string]columnInfo
 	hasID map[string]bool
+	audit map[string]map[string]columnInfo // las tablas de auditoría: se quedan (ver isAuditTable)
+}
+
+// isAuditTable: las tablas de auditoría (`users_audit`, `applications_audit`, `device_lock_audits`…) se quedan. En qa
+// las llenan triggers: al borrar una solicitud o un usuario, el trigger escribe una fila con la foto de lo borrado,
+// que es la constancia del borrado. Si se las tratara como hijas, esas filas nuevas quedarían «huérfanas» y el
+// control lo deshace todo (medido en qa el 2026-12-16); borrarlas sería borrar el registro de lo que hizo esta
+// herramienta. No se borran, no se vacían, no entran al control de huérfanos, y el plan las cuenta en `kept`.
+func isAuditTable(t string) bool {
+	return strings.HasSuffix(t, "_audit") || strings.HasSuffix(t, "_audits")
 }
 
 func (s *schemaInfo) has(table, col string) bool { _, ok := s.cols[table][col]; return ok }
@@ -147,14 +157,26 @@ func readSchema(src Source) (*schemaInfo, error) {
 	list, err := rows(src, `SELECT c.TABLE_NAME AS t, c.COLUMN_NAME AS c, c.COLUMN_KEY AS k, c.IS_NULLABLE AS n
 		FROM information_schema.COLUMNS c JOIN information_schema.TABLES tb
 			ON tb.TABLE_SCHEMA = c.TABLE_SCHEMA AND tb.TABLE_NAME = c.TABLE_NAME AND tb.TABLE_TYPE = 'BASE TABLE'
-		WHERE c.TABLE_SCHEMA = DATABASE()`)
+		WHERE c.TABLE_SCHEMA = DATABASE()
+			AND c.EXTRA NOT LIKE '%STORED GENERATED%' AND c.EXTRA NOT LIKE '%VIRTUAL GENERATED%'`)
+	// Sin las columnas calculadas: MySQL no deja escribirlas (no se pueden vaciar) y salen de otra columna de la misma
+	// fila, que sí se sigue (en qa, device_lock_grace_periods.active_user_request_id sale de user_request_id). La
+	// copia en .backups/ las trae igual: para volver a insertar una fila a mano, se sacan. «DEFAULT_GENERATED» (un
+	// default CURRENT_TIMESTAMP) es una columna común y se queda.
 	if err != nil {
 		return nil, fmt.Errorf("el esquema: %w", err)
 	}
-	s := &schemaInfo{cols: map[string]map[string]columnInfo{}, hasID: map[string]bool{}}
+	s := &schemaInfo{cols: map[string]map[string]columnInfo{}, hasID: map[string]bool{}, audit: map[string]map[string]columnInfo{}}
 	for _, r := range list {
 		t, c := cell(r, "t"), cell(r, "c")
 		if !reTable.MatchString(t) || !reTable.MatchString(c) {
+			continue
+		}
+		if isAuditTable(t) {
+			if s.audit[t] == nil {
+				s.audit[t] = map[string]columnInfo{}
+			}
+			s.audit[t][c] = columnInfo{}
 			continue
 		}
 		if s.cols[t] == nil {
@@ -546,6 +568,34 @@ func PlanPerson(target, key string) (*PersonPlan, error) {
 		}
 		if n, _ := strconv.Atoi(cell(got, "n")); n > 0 {
 			plan.Kept = append(plan.Kept, TableCount{t, n})
+		}
+	}
+	auditTables := make([]string, 0, len(s.audit))
+	for t := range s.audit {
+		auditTables = append(auditTables, t)
+	}
+	sort.Strings(auditTables)
+	for _, t := range auditTables {
+		cols := s.audit[t]
+		var conds []string
+		if _, ok := cols["user_id"]; ok {
+			conds = append(conds, inList("user_id", ids))
+		}
+		if _, ok := cols["user_request_id"]; ok {
+			conds = append(conds, inList("user_request_id", requests))
+		}
+		if _, ok := cols["record_id"]; ok && t == "users_audit" {
+			conds = append(conds, inList("record_id", ids))
+		}
+		if len(conds) == 0 {
+			continue
+		}
+		got, err := first(src, fmt.Sprintf("SELECT COUNT(*) AS n FROM `%s` WHERE %s", t, strings.Join(conds, " OR ")))
+		if err != nil {
+			return nil, fmt.Errorf("%s: %w", t, err)
+		}
+		if n, _ := strconv.Atoi(cell(got, "n")); n > 0 {
+			plan.Kept = append(plan.Kept, TableCount{t + " (auditoría)", n})
 		}
 	}
 	sort.SliceStable(plan.Tables, func(i, j int) bool { return plan.Tables[i].Rows > plan.Tables[j].Rows })

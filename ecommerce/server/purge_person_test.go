@@ -127,3 +127,14 @@ func TestInListNeverEmpty(t *testing.T) {
 		t.Errorf("inList = %q", got)
 	}
 }
+
+func TestIsAuditTable(t *testing.T) {
+	for name, want := range map[string]bool{
+		"users_audit": true, "applications_audit": true, "device_lock_audits": true,
+		"audit_scope_users": false, "user_requests": false, "auditors": false,
+	} {
+		if got := isAuditTable(name); got != want {
+			t.Errorf("isAuditTable(%q) = %v, quiero %v", name, got, want)
+		}
+	}
+}
