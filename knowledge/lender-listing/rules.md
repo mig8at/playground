@@ -134,8 +134,12 @@ Por tabla, el backend modular lee `age`, `gender` y `document_type` del usuario;
 `gender`. Cualquier otra columna compara contra vacío. Los operadores son `=` (varios valores separados por `|`), `>=`,
 `<=` y `!=`. En ambos monolitos se evalúan sólo las reglas del `lender_id` de la entidad iterada y sólo las prendidas:
 `lender_rules.status = 1` siempre, y `group_rules.status = 1` (en legacy-application, condicionado a que la columna
-exista, `OptionalColumn::exists`). En el backend modular, si la sucursal tiene reglas activas pero ninguna de esa
-entidad (`$filteredGroupRules->count() === 0`), la entidad se descarta del listado (`no_rules_for_lender_in_branch`).
+exista, `OptionalColumn::exists`). En el backend modular, si la sucursal no tiene reglas activas de esa entidad
+(`$filteredGroupRules->count() === 0`), la entidad se descarta del listado (`no_rules_for_lender_in_branch`), salvo que
+su base la exima de la política dura: si la entidad tiene filas en `lender_base_rules` y todas con `status = 0`
+(`LenderValidationService::waivesHardRules()`, que es como el backoffice declara que no filtra por política), pasa sin
+filtrar y queda en el listado (se registra una entrada `base` con `all_rules_disabled`). Una base sin ninguna fila es una
+base sin sembrar, no una decisión, y no exime.
 Lo que pasa cuando una entidad no cumple depende de su `response_type`:
 
 - Con 2 (CreditopX) sale del listado.

@@ -160,17 +160,28 @@ etiqueta neutra de `clientLabel` (`config('creditop_x_states.client_label')`, «
 
 ## Wompi: consulta de estado y reconciliación
 
-`Wompi::updateStatus` consulta a Wompi por la referencia y delega lo que guarda y aplica en `recordQueriedStatus`: el pago
-se aplica sólo al pasar a APPROVED, y sale si el estado ya era APPROVED o si ya hay registro con esa transacción. No mira
-`concept` para aplicar. Tipo 1 de `creditop_x_payment_type_id` es cuota inicial; si no, cuota de consumo o pago de cupo.
-Es el camino de las transacciones de legacy-application (sin `concept`), por su poller.
+`Wompi::updateStatus` consulta a Wompi por la referencia y, en legacy-backend, delega lo que guarda y aplica en
+`recordQueriedStatus`: el pago se aplica sólo al pasar a APPROVED, y sale si el estado ya era APPROVED o si ya hay
+registro con esa transacción. No mira `concept` para aplicar. Tipo 1 de `creditop_x_payment_type_id` es cuota inicial;
+si no, cuota de consumo o pago de cupo. Es el camino de las transacciones de legacy-application (sin `concept`), por su
+poller.
 
-`recordQueriedStatus` corre bajo `lockForUpdate` de la fila de `payment_gateway_transactions` (y del cupo, si es
-rotativo), como el webhook; la consulta a Wompi queda fuera del lock. El estado previo se lee después del lock, así que
-dos actores concurrentes no aplican el mismo pago, y una consulta por referencia no saca una transacción de APPROVED
-(`PaymentStatusTransition::leavesApproval`). La cuota inicial se asienta en ese mismo nivel y la aplicación del pago va en
-una transacción anidada: si ésta falla, el APPROVED queda guardado y el error se relanza afuera. Los DECLINED, VOIDED y
-ERROR disparan `BackgroundJobResolved` sólo al cambiar de estado.
+En legacy-backend, `recordQueriedStatus` corre bajo `lockForUpdate` de la fila de `payment_gateway_transactions` (y del
+cupo, si es rotativo), como el webhook; la consulta a Wompi queda fuera del lock. El estado previo se lee después del
+lock, así que dos actores concurrentes no aplican el mismo pago, y una consulta por referencia no saca una transacción
+de APPROVED (`PaymentStatusTransition::leavesApproval`). La cuota inicial se asienta en ese mismo nivel y la aplicación
+del pago va en una transacción anidada: si ésta falla, el APPROVED queda guardado y el error se relanza afuera. Los
+DECLINED, VOIDED y ERROR disparan `BackgroundJobResolved` sólo al cambiar de estado.
+
+La `Wompi::updateStatus` de legacy-application no delega en `recordQueriedStatus`: hace lo mismo en línea. Tras consultar
+a Wompi (fuera del lock) abre `DB::transaction`, bloquea con `lockForUpdate` la fila de `payment_gateway_transactions` y
+después la del `RevolvingCredit` si la transacción es de cupo (el mismo orden que legacy-backend), y lee el estado previo
+de la fila bloqueada. Una consulta no saca una transacción de APPROVED (compara contra el id del estado APPROVED de
+`lender_id` 52). Al pasar a APPROVED, si no hay `CreditopXPaymentRegister` para esa transacción, `applyApprovedPayment`
+(cuota inicial, pago de consumo o pago de cupo) corre en una transacción anidada: si falla, el APPROVED queda guardado y
+el error se relanza afuera, al catch que avisa por correo y devuelve PENDING. Los avisos (`BackgroundJobResolved` y
+`SendReturnInitialFeeMessage` de la cuota inicial) salen con `DB::afterCommit`; los DECLINED, VOIDED y ERROR disparan
+`BackgroundJobResolved` sólo al cambiar de estado.
 
 Para consultar Wompi necesita la credencial de la sucursal que firmó el cobro (`credentialFor`), porque Wompi sólo
 devuelve la transacción con esa llave: en una solicitud, su sucursal; en un cupo rotativo, legacy-application sí mira

@@ -2,7 +2,7 @@
   "version": 1,
   "title": "Alta y baja de comercios",
   "summary": "Las dos entradas de alta, sus efectos y diferencias, los hashes que se repiten, la clave del asesor de prueba y la baja y reactivación en la base.",
-  "reviewedAt": "2026-12-16T01:19:34+00:00",
+  "reviewedAt": "2026-12-16T01:32:52+00:00",
   "sources": [
     {
       "repo": "legacy-application",
@@ -40,8 +40,8 @@
     {
       "repo": "legacy-backend",
       "path": "Modules/Partner/routes/api.php",
-      "commit": "f633899b97c6a9193ea2b85f308d67e5373f5ad7",
-      "blob": "8dcce4d7785ea0e25b2bcd549c831d3e3f74f955",
+      "commit": "bdc5767b6b052a9d0bccecf2a1198678f2d5729c",
+      "blob": "d768bc988adbec161dd79241d6b5dee4f1985951",
       "sections": [
         "la-api-modular-es-otra-entrada"
       ]
@@ -49,8 +49,8 @@
     {
       "repo": "legacy-backend",
       "path": "Modules/Partner/App/Http/Controllers/AlliedController.php",
-      "commit": "f633899b97c6a9193ea2b85f308d67e5373f5ad7",
-      "blob": "92a6feb86f0dc119341caa5e057f25cd55853707",
+      "commit": "bdc5767b6b052a9d0bccecf2a1198678f2d5729c",
+      "blob": "8a59b94f420e137e7ef592137b807cb2c5b351a6",
       "sections": [
         "la-api-modular-es-otra-entrada"
       ]
@@ -58,8 +58,8 @@
     {
       "repo": "legacy-backend",
       "path": "Modules/Partner/App/Services/AlliedManagementService.php",
-      "commit": "f633899b97c6a9193ea2b85f308d67e5373f5ad7",
-      "blob": "d99efdf1707a2be56856d6d7f30c8efe02a91ed4",
+      "commit": "bdc5767b6b052a9d0bccecf2a1198678f2d5729c",
+      "blob": "801489470ad52866e2181ba46b604fb0d426c0fe",
       "sections": [
         "los-hashes-de-alta-se-repiten-dentro-del-mismo-segundo",
         "la-api-modular-es-otra-entrada",

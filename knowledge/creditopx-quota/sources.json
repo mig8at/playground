@@ -2,7 +2,7 @@
   "version": 1,
   "title": "Cupo mensual y mandato de CreditopX",
   "summary": "Cupo mensual por perfil CreditopX: cálculo, carga, reinicio y backoffice; el cupo del log, el creditCard nulo del buró y el mandato de la entidad.",
-  "reviewedAt": "2026-12-16T01:19:34+00:00",
+  "reviewedAt": "2026-12-16T01:32:52+00:00",
   "sources": [
     {
       "repo": "legacy-backend",
@@ -65,8 +65,8 @@
     {
       "repo": "legacy-application",
       "path": "app/Http/Controllers/Admin/CreditopXRequestHistoryController.php",
-      "commit": "cb3e2f5418bfca5bdd40bbb221a02df098f2ba1a",
-      "blob": "641f83cae3763eea5ac80dfa2ec9145b18873166",
+      "commit": "6cc6a932b09d8f80daadc488a4b08d344f018faf",
+      "blob": "5b7b328efc0bbc889d2bddff65dbf629814a9469",
       "sections": [
         "se-carga-al-autorizar-con-la-fila-bloqueada",
         "el-mandato-no-frena-ninguna-originacion"
@@ -102,8 +102,8 @@
     {
       "repo": "legacy-backend",
       "path": "Modules/Backoffice/routes/backoffice.php",
-      "commit": "5c1db8850a34f794770f20cbbcbe51279a7530d4",
-      "blob": "0ef7f0ea936dddc17e934f3845686cf5dbae6e0d",
+      "commit": "bdc5767b6b052a9d0bccecf2a1198678f2d5729c",
+      "blob": "5c79e49a500ca48920974582bae51e3f34475dba",
       "sections": [
         "el-dia-1-se-reinicia-y-el-backoffice-puede-reiniciar-o-cambiar-el-tope"
       ]
@@ -185,8 +185,8 @@
     {
       "repo": "frontend-monorepo",
       "path": "modules/backoffice/lender-rules/src/components/LenderRulesView.tsx",
-      "commit": "c752ceb2e4e0193ab6cddf34c59f027d938dee4a",
-      "blob": "693c89bfc480ea130c629d83f534cf808ab7074e",
+      "commit": "05191969011217eed9bde110de1358190afc00bb",
+      "blob": "3326afff24162aa528cd7c70274cd12187ee2d81",
       "sections": [
         "el-mandato-no-frena-ninguna-originacion"
       ]

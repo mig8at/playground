@@ -77,10 +77,12 @@ Sólo para pagos de cartera CreditopX:
   más reciente.
 - **legacy-application** ya no lo genera: al aplicar un pago (`CreditopXPaymentController::processPayment`) encola
   `RequestPaymentVoucher`, que le pide a legacy-backend que lo haga (`PaymentVoucherApiClient`, ruta interna
-  `.../payment-vouchers/payments/{id}/enqueue`). Las etiquetas viejas se traducen: «Cajas» y «caja comercio» son
-  «Físico»; «PSE» y lo demás, «En línea» (`PaymentVoucherMethodLabel`). El pago en caja de Pullman pasa por ahí y
-  tiene voucher; el comando que aplica pagos pendientes en efectivo (`ApplyPendingCashPaymentCommand`) no genera
-  ninguno.
+  `.../payment-vouchers/payments/{id}/enqueue`). El encolado también sale `afterCommit()`: `processPayment` puede
+  correr dentro de una transacción ya abierta (`Wompi::updateStatus` y el nightly, con el lock de fila), y sin eso el
+  worker podía correr antes de que el pago existiera o aunque después se revirtiera. Sin transacción abierta sale
+  de inmediato, como antes. Las etiquetas viejas se traducen: «Cajas» y «caja comercio» son «Físico»; «PSE» y lo
+  demás, «En línea» (`PaymentVoucherMethodLabel`). El pago en caja de Pullman pasa por ahí y tiene voucher; el
+  comando que aplica pagos pendientes en efectivo (`ApplyPendingCashPaymentCommand`) no genera ninguno.
 
 Llega por **correo** y por **WhatsApp** (plantilla `payment_voucher_{sufijo}`), los dos desde legacy-backend.
 

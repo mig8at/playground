@@ -2,7 +2,7 @@
   "version": 1,
   "title": "Solicitud: estados, cierre y guardas contra el retroceso",
   "summary": "El catálogo de estados de user_requests con sus ids anotados y por qué se lee por nombre, qué estados cierran una solicitud en cada monolito, la cancelación en cascada de solicitudes CreditopX hermanas al autorizar y safeCancel, la guarda de 11 y 8 que vive en el grupo de rutas (y el desembolso IMEI que la saltea), el 11 confirmado antes de radicar en originación delegada, el webhook tardío contra Autorizada, la gestión manual del comercio, una solicitud por pedido en ecommerce, Nequi (y que nadie le pregunta el estado cuando se cierra la pantalla) y los links que vencen.",
-  "reviewedAt": "2026-12-16T01:19:34+00:00",
+  "reviewedAt": "2026-12-16T01:32:52+00:00",
   "sources": [
     {
       "repo": "legacy-backend",
@@ -115,8 +115,8 @@
     {
       "repo": "legacy-backend",
       "path": "Modules/Loans/routes/api.php",
-      "commit": "583e68b71e79452719660e7c82d8f501d9867e97",
-      "blob": "ea31ac525201ecb4875bc311cb5f28a9119e4553",
+      "commit": "bdc5767b6b052a9d0bccecf2a1198678f2d5729c",
+      "blob": "5dd8e250791f79975e92358bc92b46aeaa72cace",
       "sections": [
         "la-guarda-de-11-y-8-vive-en-el-grupo-de-rutas-no-en-la-transicion",
         "con-originacion-delegada-11-se-confirma-antes-de-radicar"
@@ -154,8 +154,8 @@
     {
       "repo": "legacy-backend",
       "path": "Modules/Loans/App/Http/Controllers/Customer/ValidateOtpPromissoryNoteController.php",
-      "commit": "583e68b71e79452719660e7c82d8f501d9867e97",
-      "blob": "c9c2d50f4a51e6f1d0bf03224ceabb56adcc2967",
+      "commit": "bdc5767b6b052a9d0bccecf2a1198678f2d5729c",
+      "blob": "d1ae278e8b344d4f60ab2713834875afbf004d0a",
       "sections": [
         "la-guarda-de-11-y-8-vive-en-el-grupo-de-rutas-no-en-la-transicion",
         "con-originacion-delegada-11-se-confirma-antes-de-radicar"
@@ -173,8 +173,8 @@
     {
       "repo": "legacy-backend",
       "path": "Modules/Onboarding/App/Services/UserRequestService.php",
-      "commit": "6cba0db22fb184f1423755b86ec729ea5f9854c0",
-      "blob": "adf8f439769c477642d2acec5829a3fcf41af0b5",
+      "commit": "bdc5767b6b052a9d0bccecf2a1198678f2d5729c",
+      "blob": "d3f9a77fd24fd42dcab8827725360f6bc4f11fc1",
       "sections": [
         "en-ecommerce-hay-una-solicitud-por-pedido"
       ]

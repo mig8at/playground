@@ -2,7 +2,7 @@
   "version": 1,
   "title": "Rieles de una entidad: response_type",
   "summary": "Qué separa a los tipos 0 a 4 de una entidad (de quién es la política y por qué riel se origina), qué dispara cada uno en el código y por qué la cobranza externa es otro eje.",
-  "reviewedAt": "2026-12-16T01:19:34+00:00",
+  "reviewedAt": "2026-12-16T01:32:52+00:00",
   "sources": [
     {
       "repo": "frontend-monorepo",
@@ -92,8 +92,8 @@
     {
       "repo": "legacy-backend",
       "path": "Modules/Onboarding/App/Services/lenders/LenderValidationService.php",
-      "commit": "f633899b97c6a9193ea2b85f308d67e5373f5ad7",
-      "blob": "0aae46a137d212723c3575edb08a04d1722e2846",
+      "commit": "bdc5767b6b052a9d0bccecf2a1198678f2d5729c",
+      "blob": "3240d67502a72848dbab66ab9fbb2edb7c628a57",
       "sections": [
         "tipos-2-y-3-creditop-define-la-politica",
         "tipo-4-politica-de-la-entidad-rieles-de-creditop"
@@ -297,8 +297,8 @@
     {
       "repo": "legacy-backend",
       "path": "Modules/Loans/App/Repositories/UserRequestRepository.php",
-      "commit": "df3e36bacd1428c45f3f43955b300758bba31f1c",
-      "blob": "41a3ebb0fd9b881dba2f562e8b7f4b0bb748ab48",
+      "commit": "bdc5767b6b052a9d0bccecf2a1198678f2d5729c",
+      "blob": "20bb7654df33bd5c23db564323a5f2b0fd94d529",
       "sections": [
         "tipos-2-y-3-creditop-define-la-politica"
       ]

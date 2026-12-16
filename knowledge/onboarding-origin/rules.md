@@ -60,12 +60,16 @@ El canal entra al crear el usuario temporal y no después:
   encuentra usuario por celular: un usuario existente conserva lo que tenía.
 - Los que llaman pasan su canal: `OtpService::sendOtpCode` y `sendOtpCodeViaEmail` el del request,
   `RegisterCellPhoneService` el del request, `BackDoorUserService` (el `create-temporary-user` del flujo dinámico) el de
-  `BackDoorPhoneNumberRequest`, `MobileOnboardingService` el literal `mobile` y
+  `BackDoorPhoneNumberRequest`, `MobileOnboardingService` el literal `mobile` (sólo en el atajo del usuario mock: el
+  envío real de OTP no lleva canal y lo completa `markMobileCreated`) y
   `OnboardingController::startMerchantVerifiedSession` (pedido firmado, sin OTP) el literal `ecommerce`. `BackDoorService`
   y `CreditStudyService` pasan `null`, y `DynamicFormsService::createUserForAdvisorDrivenIntake` no lo pasa (queda
   `null`).
-- `MobileOnboardingService::markMobileCreated`, al final del registro móvil, escribe `onboarding_channel = 'mobile'` y
-  `onboarding_backend = OnboardingBackend::SELF` (`'refactor'`), cada uno sólo si estaba en `null`.
+- `MobileOnboardingService::markMobileCreated`, en el registro móvil (`registerUserOrchestrator`), escribe
+  `mobile_created = true`, `onboarding_channel = 'mobile'` y `onboarding_backend = OnboardingBackend::SELF`
+  (`'refactor'`), cada canal/backend sólo si estaba en `null`. Se llama apenas la app escribió la identidad de una
+  fila temporal, antes de pedir la sesión, y otra vez al final si la sesión salió bien; no hace nada si el usuario ya
+  tiene `mobile_created`.
 - El registro móvil de la nueva arquitectura (`UsersV1 UserRepository::createTemporalMobileUser`) escribe `mobile` y
   `refactor` al crear la fila, no al final.
 

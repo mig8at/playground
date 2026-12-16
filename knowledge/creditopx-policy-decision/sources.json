@@ -2,7 +2,7 @@
   "version": 1,
   "title": "La decisión de política guardada: qué se evaluó para el cupo y dónde se lee",
   "summary": "Foto por solicitud y momento (listado, selección, etapa extendida, autorización) de lo que evaluó la política finandina_v1 en legacy-backend —compuertas con sus PolicyCheck, perfil, capacidad, topes y monto— en user_request_policy_decisions, que no cambia el cupo y que legacy-application muestra en «Cómo se calculó el cupo» de la pestaña Perfilamiento junto al recálculo de hoy, recortada por entidad.",
-  "reviewedAt": "2026-12-14T20:45:40+00:00",
+  "reviewedAt": "2026-12-16T01:32:52+00:00",
   "sources": [
     {
       "repo": "legacy-backend",
@@ -169,8 +169,8 @@
     {
       "repo": "legacy-backend",
       "path": "Modules/Onboarding/App/Services/UserRequestService.php",
-      "commit": "6cba0db22fb184f1423755b86ec729ea5f9854c0",
-      "blob": "adf8f439769c477642d2acec5829a3fcf41af0b5",
+      "commit": "bdc5767b6b052a9d0bccecf2a1198678f2d5729c",
+      "blob": "d3f9a77fd24fd42dcab8827725360f6bc4f11fc1",
       "sections": [
         "cuando-se-escribe-cada-momento"
       ]
@@ -224,8 +224,8 @@
     {
       "repo": "legacy-backend",
       "path": "app/Http/Kernel.php",
-      "commit": "583e68b71e79452719660e7c82d8f501d9867e97",
-      "blob": "a0b6abb83f99e28fda7e34fc379d0520c39ee16b",
+      "commit": "bdc5767b6b052a9d0bccecf2a1198678f2d5729c",
+      "blob": "a0d6658cb7c18e58896c1245c80d7bdae67b5097",
       "sections": [
         "la-lectura-get-policy-decision"
       ]

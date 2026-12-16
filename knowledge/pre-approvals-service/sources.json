@@ -2,7 +2,7 @@
   "version": 1,
   "title": "Servicio de preaprobaciones: una puerta para todas las entidades",
   "summary": "Qué hace pre-approvals-service y qué hace el asistente con su respuesta: el servicio no decide ni guarda la preaprobación (cada consulta vuelve a la entidad), guarda historia en DynamoDB y credenciales en memoria; el asistente veta, resuelve, oculta y ordena cada tarjeta según la respuesta.",
-  "reviewedAt": "2026-12-16T01:19:34+00:00",
+  "reviewedAt": "2026-12-16T01:32:52+00:00",
   "sources": [
     {
       "repo": "pre-approvals-service",
@@ -17,8 +17,8 @@
     {
       "repo": "pre-approvals-service",
       "path": "internal/infra/lending_products/creditop_x/adapter.go",
-      "commit": "ce751f18293b7f50871c07377b1ff47cb5fda686",
-      "blob": "5e9fe2570e94170b3fe0c7adc7fd327b3ded43e1",
+      "commit": "16096d62db27f71b5fcefc10c2fcbdf38817c839",
+      "blob": "03748f4992b5cc1dda516510779af005be7c8599",
       "sections": [
         "cada-consulta-vuelve-a-la-entidad-no-hay-cache-de-preaprobaciones",
         "el-flujo-de-cada-entidad-credenciales-autenticacion-llamada-y-adaptacion"
@@ -154,8 +154,8 @@
     {
       "repo": "frontend-monorepo",
       "path": "apps/loan-request-wizard/app/routes/lenders-marketplace/available-lenders.tsx",
-      "commit": "f70415baf46d83a1550b590c6a1e6015969c0d41",
-      "blob": "251b9ec131e8fa90310fb0a631e7c00403dc98df",
+      "commit": "05191969011217eed9bde110de1358190afc00bb",
+      "blob": "95f75ba1aa047dd07d63a680a10bc58c67f417b8",
       "sections": [
         "lo-que-hace-el-asistente-con-cada-respuesta-el-estado-de-la-tarjeta"
       ]
@@ -172,8 +172,8 @@
     {
       "repo": "legacy-backend",
       "path": "Modules/Onboarding/App/Services/lenders/LenderListingService.php",
-      "commit": "6cba0db22fb184f1423755b86ec729ea5f9854c0",
-      "blob": "8eec9981723c1c9f7501f98ecde5f933ecf664ff",
+      "commit": "bdc5767b6b052a9d0bccecf2a1198678f2d5729c",
+      "blob": "41115635f4e737444111e100bf8224fb4a6761b4",
       "sections": [
         "lo-que-hace-el-asistente-con-cada-respuesta-el-estado-de-la-tarjeta"
       ]

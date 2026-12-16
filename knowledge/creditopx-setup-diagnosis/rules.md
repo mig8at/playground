@@ -15,10 +15,14 @@ El listado y el cupo leen filas y tablas distintas:
 
 - El listado `lenders-v2` (`LenderValidationService`) evalúa las `lender_rules` activas (`status = 1`) de los
   `group_rules` activos (`status = 1`) de la sucursal de la solicitud, y sólo si la sucursal tiene algún `group_rule`
-  activo (`LenderListingService`); una entidad sin ningún `group_rule` activo con reglas activas en la sucursal
-  desaparece del listado (`no_rules_for_lender_in_branch`, no queda ni aprobada ni rechazada). Como la consulta ya
-  filtra `lenderRules` por `status = 1`, una regla con `status = 0` no se carga y un grupo con todas sus reglas apagadas
-  no cuenta como grupo de la entidad; basta un grupo con reglas activas que pase. Las reglas por `specific_table` sólo
+  activo (`LenderListingService`). Una entidad sin ningún `group_rule` activo con reglas activas en la sucursal
+  desaparece del listado (`no_rules_for_lender_in_branch`, no queda ni aprobada ni rechazada), salvo que su base
+  (`lender_base_rules`) tenga filas y todas con `status = 0`: así declara el backoffice que la entidad no filtra por
+  política (`LenderValidationService::waivesHardRules`, con caché de 30 s). En ese caso pasa sin filtrar, se registra
+  `base_policy_waives_hard_rules` y queda en `responseRules` una entrada con `all_rules_disabled`. Una base sin ninguna
+  fila no es una decisión (es una base sin sembrar) y la entidad desaparece igual. Como la consulta ya filtra
+  `lenderRules` por `status = 1`, una regla con `status = 0` no se carga y un grupo con todas sus reglas apagadas no
+  cuenta como grupo de la entidad; basta un grupo con reglas activas que pase. Las reglas por `specific_table` sólo
   leen `age`, `gender` y `document_type`; otra columna se compara contra vacío. Este listado no evalúa reglas de buró
   para excluir: lee `lender_datacredito_rules` por sucursal en `RiskCentralValidationService` para la probabilidad y
   `can_check_preapproval`, ignorando la regla si tiene `status = 0` (en ese caso deja `can_check_preapproval = true`).

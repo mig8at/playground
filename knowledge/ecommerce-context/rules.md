@@ -123,9 +123,9 @@ Ese 422 exige revisar el pedido, no inventar un monto desde un dato del navegado
 ## El canal de tienda tiene precedencia y gobierna el monto
 
 `OnboardingOrigin::resolve` recibe dos booleanos y mira el vínculo ecommerce antes que la
-autenticación; el vínculo lo calcula el llamador con `existsForUserRequest`
-(`UserRequestService.php:943-947`; en el listado, `LenderListingService::alliedBranchForResponse`,
-`:765-768`, con `OnboardingOrigin::locksAmountFor`).
+autenticación; el vínculo lo calcula el llamador con `existsForUserRequest` (en la selección de entidad,
+`UserRequestService`; en el listado, `LenderListingService::alliedBranchForResponse`, con
+`OnboardingOrigin::locksAmountFor`).
 Con pedido devuelve `ECOMMERCE` incluso si viaja sesión de asesor. Sólo sin pedido distingue
 `ADVISOR` y `SELF_SERVICE`. `isCustomerPresent` es falso únicamente para asesor;
 `locksAmount` es verdadero únicamente para ecommerce.

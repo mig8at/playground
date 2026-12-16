@@ -2,7 +2,7 @@
   "version": 1,
   "title": "Cómo entra y se aplica un pago CreditopX",
   "summary": "La cascada del pago mínimo, qué se hace con el sobrante (pago total, abono o retenido), la idempotencia por transacción y cómo llega el pago por Wompi (intención, webhook, vista previa pública y su token, consulta de estado), la cuota inicial, el pago que el comercio registra en su caja (quién ve «Registrar pago») y la caja de Pullman, en los dos monolitos.",
-  "reviewedAt": "2026-12-16T01:19:34+00:00",
+  "reviewedAt": "2026-12-16T01:32:52+00:00",
   "sources": [
     {
       "repo": "legacy-backend",
@@ -19,8 +19,8 @@
     {
       "repo": "legacy-application",
       "path": "app/Http/Controllers/Admin/CreditopXPaymentController.php",
-      "commit": "ed2a74fbfa494eb41e2b9d61c38442943f68e14d",
-      "blob": "a97b15050b85c026c3a2d5da2545aa0be1624139",
+      "commit": "6cc6a932b09d8f80daadc488a4b08d344f018faf",
+      "blob": "40ba89b2071f9507ba17d4bc0d221fc5fa4fc3f8",
       "sections": [
         "dos-motores-con-la-misma-cascada",
         "el-pago-minimo-va-en-cascada",
@@ -138,8 +138,8 @@
     {
       "repo": "legacy-application",
       "path": "app/Actions/Lenders/Wompi.php",
-      "commit": "9ec33cd7e73de6be6b6cd92a8344cdda49ac5216",
-      "blob": "128d1cba0a1c2ce8612f7981b1bad00d4d2c6116",
+      "commit": "6cc6a932b09d8f80daadc488a4b08d344f018faf",
+      "blob": "9387eda99c82a95a43b8e0d4267d3f7538fa6a7f",
       "sections": [
         "wompi-consulta-de-estado-y-reconciliacion",
         "cuota-inicial",
@@ -279,8 +279,8 @@
     {
       "repo": "legacy-backend",
       "path": "config/services.php",
-      "commit": "583e68b71e79452719660e7c82d8f501d9867e97",
-      "blob": "c25c67c38965686c09a534422419e4c021eb7cdc",
+      "commit": "bdc5767b6b052a9d0bccecf2a1198678f2d5729c",
+      "blob": "8d5906ac1734a4ec365c667665a65aedb9c6a243",
       "sections": [
         "wompi-intencion-y-webhook",
         "wompi-vista-previa-publica"
@@ -289,8 +289,8 @@
     {
       "repo": "legacy-backend",
       "path": "Modules/Loans/routes/api.php",
-      "commit": "583e68b71e79452719660e7c82d8f501d9867e97",
-      "blob": "ea31ac525201ecb4875bc311cb5f28a9119e4553",
+      "commit": "bdc5767b6b052a9d0bccecf2a1198678f2d5729c",
+      "blob": "5dd8e250791f79975e92358bc92b46aeaa72cace",
       "sections": [
         "wompi-intencion-y-webhook",
         "wompi-vista-previa-publica"
@@ -308,8 +308,8 @@
     {
       "repo": "legacy-backend",
       "path": "app/Providers/RouteServiceProvider.php",
-      "commit": "583e68b71e79452719660e7c82d8f501d9867e97",
-      "blob": "5e476e14e31f668b2223914de9b304b1fdb98c67",
+      "commit": "bdc5767b6b052a9d0bccecf2a1198678f2d5729c",
+      "blob": "0a221d02f2a101edf49700836c9ffb754c2080f1",
       "sections": [
         "wompi-vista-previa-publica"
       ]
@@ -389,8 +389,8 @@
     {
       "repo": "legacy-backend",
       "path": "app/Models/Lender.php",
-      "commit": "6cba0db22fb184f1423755b86ec729ea5f9854c0",
-      "blob": "421f1cd6d0fbdbdfb9f82d20aad28ca75fe57e73",
+      "commit": "bdc5767b6b052a9d0bccecf2a1198678f2d5729c",
+      "blob": "7d505c45a0f831bb51e618509144eb86a0a92f0d",
       "sections": [
         "que-pasa-con-el-sobrante"
       ]

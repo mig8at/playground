@@ -104,8 +104,11 @@ En legacy-backend, el grupo `api/loans/requests` lleva los middlewares `onlyMobi
 `validate.authorized.status` y `origination.flow`. `validate.authorized.status`: si la ruta trae
 `user_request_id` (en la URL o en el cuerpo), responde 403 `CREDIT_ALREADY_DISBURSED` con la
 solicitud en 11 y 403 `CREDIT_CANCELLED` con la solicitud en 8. Así se protege
-`promissory-note/validate/authorize`, la autorización estándar, cuyo controlador además rechaza el 11
-por su cuenta (`CREDIT_ALREADY_AUTHORIZED`). `LoanAuthorizationService` no mira el estado previo: antes
+`promissory-note/validate/authorize`, la autorización estándar (que además lleva `origination.step:sign`), cuyo
+controlador además rechaza el 11 por su cuenta (`CREDIT_ALREADY_AUTHORIZED`). `disburse` toma antes un candado por
+solicitud (`AuthorizationLockInterface`): si otra petición está autorizando la misma solicitud espera, y si la otra la
+dejó en 11 responde el mismo éxito; si la espera se agota o el candado falla, responde 409 (`AUTHORIZATION_IN_PROGRESS`
+o `AUTHORIZATION_NOT_COMPLETED`) sin autorizar. `LoanAuthorizationService` no mira el estado previo: antes
 de numerar cortan el OTP validado (422; si la petición trae `otp_id`, el OTP tiene que ser del titular de
 la solicitud, si no también 422), `OfferStillStandsGuard` (409 si el cupo de la entidad bajó
 desde la oferta o si el cliente ya llegó al tope de créditos del mes con ella; no compara cupo si
@@ -121,6 +124,12 @@ solicitud Cancelada (8)**, y además corre la cascada, que cancela sólo las sol
 entidad tipo 2 que no estén en 11; `safeCancel` salta las que ya tienen fila `CREACIÓN`. Si no es SmartPay, llama a
 `authorize()` sin `otp_id` (por eso no aplica la comprobación de titularidad del OTP), que exige un OTP validado y aplica
 `OfferStillStandsGuard` (el controlador devuelve su 409), pero tampoco mira el estado.
+
+Las rutas de la app dentro de `requests` también quitan los tres middlewares del grupo: `requests/active`,
+`requests/{user_request_id}/next-step` y `requests/{user_request_id}/origination/*` (entre ellas `authorize`). En su
+lugar llevan `auth.cognito` y, las que tienen id, `VerifyCreditOwnership` en modo `enforce` (404 si la solicitud no es
+del usuario); `origination/*` suma además el límite de frecuencia por cliente `ThrottleOriginationActions`. El 403 por
+11 u 8 de `validate.authorized.status` no corre en ellas.
 
 La gestión manual del comercio (abajo) tampoco mira el estado actual: con entidades de riel 0 o 1
 puede mover una solicitud que ya está en 11.

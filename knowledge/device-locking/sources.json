@@ -2,7 +2,7 @@
   "version": 1,
   "title": "Bloqueo y desbloqueo de equipos IMEI por mora",
   "summary": "Los dos motores de bloqueo IMEI de legacy-backend (legacy y DeviceLockingV1), el umbral de mora de cada uno, las capas contra el doble bloqueo, cómo se lee la respuesta del gateway, los caminos de desbloqueo y liberación con sus interruptores en ambos monolitos, y qué protege (y qué no) a los endpoints del bloqueo manual.",
-  "reviewedAt": "2026-12-16T01:19:34+00:00",
+  "reviewedAt": "2026-12-16T01:32:52+00:00",
   "sources": [
     {
       "repo": "legacy-backend",
@@ -206,8 +206,8 @@
     {
       "repo": "legacy-backend",
       "path": "Modules/Partner/routes/api.php",
-      "commit": "f633899b97c6a9193ea2b85f308d67e5373f5ad7",
-      "blob": "8dcce4d7785ea0e25b2bcd549c831d3e3f74f955",
+      "commit": "bdc5767b6b052a9d0bccecf2a1198678f2d5729c",
+      "blob": "d768bc988adbec161dd79241d6b5dee4f1985951",
       "sections": [
         "bloqueo-y-desbloqueo-manual"
       ]
@@ -224,8 +224,8 @@
     {
       "repo": "legacy-backend",
       "path": "app/Http/Kernel.php",
-      "commit": "583e68b71e79452719660e7c82d8f501d9867e97",
-      "blob": "a0b6abb83f99e28fda7e34fc379d0520c39ee16b",
+      "commit": "bdc5767b6b052a9d0bccecf2a1198678f2d5729c",
+      "blob": "a0d6658cb7c18e58896c1245c80d7bdae67b5097",
       "sections": [
         "bloqueo-y-desbloqueo-manual"
       ]
@@ -242,8 +242,8 @@
     {
       "repo": "legacy-backend",
       "path": "Modules/Partner/App/Services/AlliedProductService.php",
-      "commit": "583e68b71e79452719660e7c82d8f501d9867e97",
-      "blob": "0e0805352cde4478a18db10f563a3ec6e571d04a",
+      "commit": "bdc5767b6b052a9d0bccecf2a1198678f2d5729c",
+      "blob": "4b353b6d2c690360148e7812aab21fbecb483761",
       "sections": [
         "bloqueo-y-desbloqueo-manual"
       ]
@@ -251,8 +251,8 @@
     {
       "repo": "legacy-application",
       "path": "app/Http/Controllers/Admin/CreditopXRequestHistoryController.php",
-      "commit": "cb3e2f5418bfca5bdd40bbb221a02df098f2ba1a",
-      "blob": "641f83cae3763eea5ac80dfa2ec9145b18873166",
+      "commit": "6cc6a932b09d8f80daadc488a4b08d344f018faf",
+      "blob": "5b7b328efc0bbc889d2bddff65dbf629814a9469",
       "sections": [
         "bloqueo-y-desbloqueo-manual"
       ]
