@@ -298,7 +298,13 @@ con un centavo de tolerancia se aplica con `processPayment` (con la referencia d
 `cashReference`) y el pendiente se borra. Si el crédito pasó a un estado especial después de generado el código y
 `processPayment` no aplicó nada (`leftUnappliedBySpecialState`), el pendiente no se borra: queda con `status_id = 2`
 (reversado), para conservar la referencia de Pullman y que no se vuelva a intentar, y el aviso de plata sin aplicar lleva
-esa referencia. Un administrador puede reabrir el sondeo.
+esa referencia.
+
+Reabrir el sondeo (`retryPendingPayment`, ruta `creditopx.payment.retry-pending`) exige el permiso
+`retry pullman payments` (`PullmanService::RETRY_PERMISSION`), no el de registrar pagos. Además `reachesRegister`
+limita el alcance: el Administrador llega a cualquier registro; el resto, sólo a los de créditos de los comercios que
+`CreditopXMerchantAccess::alliedIdsFor` le asigna. El mismo permiso gobierna lo que muestra el detalle del crédito:
+la cuenta regresiva del sondeo, el botón de reintento y el diagnóstico `pending_reason`.
 
 ## Límites
 

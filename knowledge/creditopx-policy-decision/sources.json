@@ -2,7 +2,7 @@
   "version": 1,
   "title": "La decisión de política guardada: qué se evaluó para el cupo y dónde se lee",
   "summary": "Foto por solicitud y momento (listado, selección, etapa extendida, autorización) de lo que evaluó la política finandina_v1 en legacy-backend —compuertas con sus PolicyCheck, perfil, capacidad, topes y monto— en user_request_policy_decisions, que no cambia el cupo y que legacy-application muestra en «Cómo se calculó el cupo» de la pestaña Perfilamiento junto al recálculo de hoy, recortada por entidad.",
-  "reviewedAt": "2026-12-16T01:32:52+00:00",
+  "reviewedAt": "2026-12-16T20:38:13+00:00",
   "sources": [
     {
       "repo": "legacy-backend",
@@ -308,8 +308,8 @@
     {
       "repo": "legacy-application",
       "path": "routes/admin.php",
-      "commit": "33e40bfa72b7656f54676cd9a70d1e341f25dd3a",
-      "blob": "02591c1caffbad6d4b7f95ffb08c0727d122d9b5",
+      "commit": "e82925c346577f89ca932d89206268fd581c92a8",
+      "blob": "7ba22ecf558aa69f303dbba5b0e612f846a6800e",
       "sections": [
         "la-pestana-perfilamiento-de-legacy-application"
       ]

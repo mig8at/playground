@@ -2,7 +2,7 @@
   "version": 1,
   "title": "Cartera CreditopX: noche, cobranza, colilla y beneficios",
   "summary": "Qué le pasa a un crédito CreditopX sin que el cliente pague: la cadena nocturna que corre loan-servicing sobre los comandos de legacy-application, el gasto de cobranza por tramo de mora y qué caminos lo incluyen en el saldo total (y por qué la vista previa de la refinanciación lo cuenta dos veces), la colilla que se condona en el corte, cuándo se puede cambiar la fecha de pago, recuperación, condonación libre, refinanciación y paz y salvo desde el admin, y el subsidio de intereses Creditop.",
-  "reviewedAt": "2026-12-16T14:39:27+00:00",
+  "reviewedAt": "2026-12-16T20:38:13+00:00",
   "sources": [
     {
       "repo": "legacy-application",
@@ -128,8 +128,8 @@
     {
       "repo": "legacy-application",
       "path": "app/Http/Controllers/Admin/CreditopXPaymentController.php",
-      "commit": "6cc6a932b09d8f80daadc488a4b08d344f018faf",
-      "blob": "40ba89b2071f9507ba17d4bc0d221fc5fa4fc3f8",
+      "commit": "e82925c346577f89ca932d89206268fd581c92a8",
+      "blob": "cd335808d68568e156388f69cfd6be3a8f753fd9",
       "sections": [
         "gasto-de-cobranza-por-dias-de-mora",
         "saldo-total-y-gasto-de-cobranza"
@@ -185,8 +185,8 @@
     {
       "repo": "legacy-application",
       "path": "app/Http/Controllers/Admin/CreditopXRequestHistoryController.php",
-      "commit": "6cc6a932b09d8f80daadc488a4b08d344f018faf",
-      "blob": "5b7b328efc0bbc889d2bddff65dbf629814a9469",
+      "commit": "e82925c346577f89ca932d89206268fd581c92a8",
+      "blob": "88a9031178b340ff7b11282f0897dcd5fbd1b9e5",
       "sections": [
         "cambio-de-fecha-de-pago",
         "acciones-del-admin-sobre-la-cartera",
@@ -299,8 +299,8 @@
     {
       "repo": "legacy-application",
       "path": "routes/admin.php",
-      "commit": "33e40bfa72b7656f54676cd9a70d1e341f25dd3a",
-      "blob": "02591c1caffbad6d4b7f95ffb08c0727d122d9b5",
+      "commit": "e82925c346577f89ca932d89206268fd581c92a8",
+      "blob": "7ba22ecf558aa69f303dbba5b0e612f846a6800e",
       "sections": [
         "cartera-por-riesgo-el-reporte-del-admin"
       ]

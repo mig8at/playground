@@ -2,7 +2,7 @@
   "version": 1,
   "title": "CreditopX: alta de una entidad y por qué no aparece",
   "summary": "Qué filas necesita una entidad CreditopX (plantilla de reglas y copias por sucursal, regla de datacrédito sin sucursal, perfiles por priority, proveedor de identidad order 1) y cómo leer hard_rules, la razón de available-quota, el rechazo de la autorización sin categoría y users_category_log para saber por qué un cliente no la vio, la vio sin cupo o no pudo autorizar.",
-  "reviewedAt": "2026-12-16T01:32:52+00:00",
+  "reviewedAt": "2026-12-16T20:38:13+00:00",
   "sources": [
     {
       "repo": "legacy-backend",
@@ -307,8 +307,8 @@
     {
       "repo": "legacy-application",
       "path": "app/Http/Controllers/Admin/CreditopXRequestHistoryController.php",
-      "commit": "6cc6a932b09d8f80daadc488a4b08d344f018faf",
-      "blob": "5b7b328efc0bbc889d2bddff65dbf629814a9469",
+      "commit": "e82925c346577f89ca932d89206268fd581c92a8",
+      "blob": "88a9031178b340ff7b11282f0897dcd5fbd1b9e5",
       "sections": [
         "sin-buro-sin-categoria-y-la-autorizacion-rechaza"
       ]

@@ -2,7 +2,7 @@
   "version": 1,
   "title": "Infraestructura: cómo se propone y se aplica un cambio",
   "summary": "Repo infrastructure: PR por rama, un ambiente por PR (development y luego prod), sin plan ni apply local, apply manual desde main, reglas del PR, cómo se publica una ruta en el API Gateway y qué backend elige cada ruta en development, y por qué el backoffice de development (front, gateway y legacy-backend) vive en la rama lab, cómo se mergea (un PR a la vez, con la rama al día, y un servicio con secreto nuevo en dos PRs) y por qué las herramientas internas sólo responden a la VPN.",
-  "reviewedAt": "2026-12-16T01:19:34+00:00",
+  "reviewedAt": "2026-12-16T20:38:13+00:00",
   "sources": [
     {
       "repo": "infrastructure",
@@ -31,8 +31,8 @@
     {
       "repo": "infrastructure",
       "path": ".github/workflows/production.yml",
-      "commit": "75fac149b42fde3b6de432a1586df8c9b64ce866",
-      "blob": "a75a3d4a75d7c4ea734dd57379371f33d8ec38ae",
+      "commit": "ca1fd556d07c470458470d1455cfcbb2c5c66ba3",
+      "blob": "b8909686a514e6a697cf4d6e30d3d0fdd16748ec",
       "sections": [
         "un-cambio-entra-por-pr-development-e-internal-se-aplican-al-mergear-prod-a-mano"
       ]

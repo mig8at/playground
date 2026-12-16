@@ -2,7 +2,7 @@
   "version": 1,
   "title": "Estados de un crédito CreditopX: vivos, Insolvencia y estados especiales",
   "summary": "Catálogo de estados de un crédito CreditopX de consumo (vivos, suspendidos, Insolvencia, recuperaciones, cancelado y producto recuperado): quién los escribe y con qué permiso, qué bloquean y qué efecto tienen en pagos, causación, cobranza, bloqueo de equipos, cupo y lo que ven cliente y admin en legacy-application y legacy-backend.",
-  "reviewedAt": "2026-12-16T01:19:34+00:00",
+  "reviewedAt": "2026-12-16T20:38:13+00:00",
   "sources": [
     {
       "repo": "legacy-application",
@@ -152,8 +152,8 @@
     {
       "repo": "legacy-application",
       "path": "app/Http/Controllers/Admin/CreditopXRequestHistoryController.php",
-      "commit": "6cc6a932b09d8f80daadc488a4b08d344f018faf",
-      "blob": "5b7b328efc0bbc889d2bddff65dbf629814a9469",
+      "commit": "e82925c346577f89ca932d89206268fd581c92a8",
+      "blob": "88a9031178b340ff7b11282f0897dcd5fbd1b9e5",
       "sections": [
         "cancelar-y-producto-recuperado",
         "lo-que-ve-el-admin",
@@ -163,8 +163,8 @@
     {
       "repo": "legacy-application",
       "path": "routes/admin.php",
-      "commit": "33e40bfa72b7656f54676cd9a70d1e341f25dd3a",
-      "blob": "02591c1caffbad6d4b7f95ffb08c0727d122d9b5",
+      "commit": "e82925c346577f89ca932d89206268fd581c92a8",
+      "blob": "7ba22ecf558aa69f303dbba5b0e612f846a6800e",
       "sections": [
         "cancelar-y-producto-recuperado",
         "marcar-un-estado-especial",
@@ -277,8 +277,8 @@
     {
       "repo": "legacy-application",
       "path": "app/Http/Controllers/Admin/CreditopXPaymentController.php",
-      "commit": "6cc6a932b09d8f80daadc488a4b08d344f018faf",
-      "blob": "40ba89b2071f9507ba17d4bc0d221fc5fa4fc3f8",
+      "commit": "e82925c346577f89ca932d89206268fd581c92a8",
+      "blob": "cd335808d68568e156388f69cfd6be3a8f753fd9",
       "sections": [
         "pagos-segun-el-estado"
       ]
@@ -305,8 +305,8 @@
     {
       "repo": "legacy-application",
       "path": "app/Services/PullmanService.php",
-      "commit": "cb3e2f5418bfca5bdd40bbb221a02df098f2ba1a",
-      "blob": "66a0e7404c97c3c7147c8e27c4917fb00954c949",
+      "commit": "e82925c346577f89ca932d89206268fd581c92a8",
+      "blob": "8af43f5bb7d871e5ebfdf3cec5af71b4f3e13dfd",
       "sections": [
         "pagos-segun-el-estado"
       ]
@@ -581,8 +581,8 @@
     {
       "repo": "legacy-application",
       "path": "resources/js/pages/admin/requestsCreditopX/request-detail/RequestDetail.vue",
-      "commit": "cb3e2f5418bfca5bdd40bbb221a02df098f2ba1a",
-      "blob": "a3569029eb92224b0746b8389db09aec7fb50edb",
+      "commit": "e82925c346577f89ca932d89206268fd581c92a8",
+      "blob": "d6b1eebf047295a4744b279d3ec05b5eb3fb807f",
       "sections": [
         "lo-que-ve-el-admin"
       ]

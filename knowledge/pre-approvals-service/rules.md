@@ -138,7 +138,7 @@ cuando falta la regla o la frecuencia activa del comercio. El asistente no consu
 |---|---|---|
 | `approved` | `approved` | completa y elegible; toma el monto aprobado y, en `creditop_x`, la tasa y el FGA del perfil y el % de cuota inicial (`mergeLenderWithResolution`) |
 | `rejected` | `rejected` | inerte, «Sin cupo disponible» |
-| `not_eligible` | `not_eligible` | inerte, «No elegible por cupo desembolsado»; con `transaction_data.reason === 'no_quotas'` (aprobó sin planes de pago) cambia el copy (`NO_PAYMENT_PLANS_MESSAGE` / `NoPaymentPlansPill`) y, si trae `maxApprovedAmount`, ofrece reintento cuando el monto pedido no lo supera (`canRetryInertResolution`) |
+| `not_eligible` | `not_eligible` | inerte, «No elegible por cupo desembolsado»; con `transaction_data.reason === 'no_quotas'` (aprobó sin planes de pago, `isNoQuotasResolution`) cambia el copy (`NO_PAYMENT_PLANS_MESSAGE` / `NoPaymentPlansPill`) y, si trae `maxApprovedAmount` (`noQuotasApprovedAmount`), ofrece reintento cuando el monto pedido no lo supera (`canRetryInertResolution`); ese monto también cuenta para la destacada, el vacío y `lender-results` (ver abajo) |
 | `frontend_response` | `frontend_response` | completa y elegible, «Probabilidad media» |
 | `pending` | `processing` | sigue esperando; para Credifamilia vuelve a preguntar hasta 6 veces en 3 minutos |
 | timeout, 4xx, 5xx o un cuerpo que no valida | `error` | inerte, con reintento si `isRetryableResolution` lo permite (o bajo `minimumAmount`, si el monto pedido lo alcanza) |
@@ -157,10 +157,21 @@ del servicio y sólo cae a `http_5xx` o `timeout` cuando no viene. Los reintento
   alguna de `fallback_removal_specific_lender_ids`, o si una principal aprobó un monto mayor o igual al umbral
   (`fallback_removal_min_amount`, o el monto pedido si no hay umbral) (`fallback-lender.service.ts`).
 - Una de las variantes de Welli se oculta según la comisión del aliado.
+- La destacada (`destacada`) es la mejor aprobada; si ésa quedó oculta, la primera aprobada visible. Sin ninguna
+  aprobada, cuando ya terminaron todas las consultas, es la primera visible con `no_quotas` y monto aprobado
+  (`firstWithQuotaOnly`); con la consulta en curso no se destaca ninguna.
+- La pantalla no se considera vacía (`vacio` devuelve `none`) si alguna entidad terminó en `no_quotas` con monto
+  aprobado, aunque ninguna esté `approved`.
 - El orden se recalcula a medida que llegan las respuestas (`computeLenderProbabilityBucket`): aprobadas arriba;
   rechazadas, no elegibles, con error o vetadas abajo; las que esperan se ordenan por la probabilidad del listado.
 
 Cuando todas terminan, el asistente manda a legacy-backend las tarjetas que el cliente vio, sin las ocultas
-(`lender-results`, ver [el listado](knowledge:lender-listing)). Como las tarjetas con error siguen visibles, también
-viajan en ese snapshot con su razón, taxonomía (`error_code`, `failure_category`, `lender_http_status`, `retryable`) y
-`leg_ref` (`buildLenderErrorFields`), salvo un 401 de Meddipay que se reporta como `not_registered` sin detalle.
+(`lender-results`, ver [el listado](knowledge:lender-listing)). `buildLenderResultsPayload` pone `is_approved` sólo para
+`approved`; `available_amount` es el cupo de la aprobada o, en una `no_quotas`, su `maxApprovedAmount`
+(`noQuotasApprovedAmount`), y `null` en el resto. `probability` refleja lo que el cliente ve
+(`deriveProbabilityLabelForResults`): para `no_quotas` es `NO_PAYMENT_PLANS_MESSAGE` y para el resto de `not_eligible`
+«No elegible por cupo desembolsado».
+
+Como las tarjetas con error siguen visibles, también viajan en ese snapshot con su razón, taxonomía (`error_code`,
+`failure_category`, `lender_http_status`, `retryable`) y `leg_ref` (`buildLenderErrorFields`), salvo un 401 de Meddipay
+que se reporta como `not_registered` sin detalle.

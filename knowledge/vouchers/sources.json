@@ -2,7 +2,7 @@
   "version": 1,
   "title": "Vouchers: el comprobante de la compra y el de cada pago",
   "summary": "Los dos PDF tipo tirilla que recibe el cliente: el voucher de compra (al quedar Autorizada, para que el comercio entregue; llave fija en S3, traza en request_vouchers, WhatsApp y correo, marca blanca, generación manual en el backoffice y el admin viejo) y el voucher de pago de cada cuota CreditopX (job después del commit, legacy-application se lo pide a legacy-backend, payment_vouchers, llave por id de usuario, las reglas para generarlo a mano). Lo que no es un voucher aunque se llame así.",
-  "reviewedAt": "2026-12-16T01:32:52+00:00",
+  "reviewedAt": "2026-12-16T20:38:13+00:00",
   "sources": [
     {
       "repo": "legacy-backend",
@@ -305,8 +305,8 @@
     {
       "repo": "legacy-application",
       "path": "app/Http/Controllers/Admin/CreditopXPaymentController.php",
-      "commit": "6cc6a932b09d8f80daadc488a4b08d344f018faf",
-      "blob": "40ba89b2071f9507ba17d4bc0d221fc5fa4fc3f8",
+      "commit": "e82925c346577f89ca932d89206268fd581c92a8",
+      "blob": "cd335808d68568e156388f69cfd6be3a8f753fd9",
       "sections": [
         "el-voucher-de-pago-cuando-sale"
       ]
@@ -333,8 +333,8 @@
     {
       "repo": "legacy-application",
       "path": "app/Services/PullmanService.php",
-      "commit": "cb3e2f5418bfca5bdd40bbb221a02df098f2ba1a",
-      "blob": "66a0e7404c97c3c7147c8e27c4917fb00954c949",
+      "commit": "e82925c346577f89ca932d89206268fd581c92a8",
+      "blob": "8af43f5bb7d871e5ebfdf3cec5af71b4f3e13dfd",
       "sections": [
         "el-voucher-de-pago-cuando-sale"
       ]
@@ -369,8 +369,8 @@
     {
       "repo": "legacy-application",
       "path": "routes/admin.php",
-      "commit": "33e40bfa72b7656f54676cd9a70d1e341f25dd3a",
-      "blob": "02591c1caffbad6d4b7f95ffb08c0727d122d9b5",
+      "commit": "e82925c346577f89ca932d89206268fd581c92a8",
+      "blob": "7ba22ecf558aa69f303dbba5b0e612f846a6800e",
       "sections": [
         "generar-o-regenerar-el-de-compra-a-mano",
         "generar-uno-de-pago-a-mano-las-reglas"

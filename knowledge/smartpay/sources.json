@@ -2,7 +2,7 @@
   "version": 1,
   "title": "SmartPay: qué lo identifica en el código y qué cambia",
   "summary": "isSmartPay (ruta IMEI + id fijo) frente a isSmartpayChannel (id de config), el id que fuera de producción vale 152, 153 o 160 según el sitio, y sus tratos: sin TusDatos, acuerdo de bloqueo, desembolso IMEI, correo propio, recordatorios, República Dominicana en Gestionar, permisos y validación manual.",
-  "reviewedAt": "2026-12-16T01:19:34+00:00",
+  "reviewedAt": "2026-12-16T20:38:13+00:00",
   "sources": [
     {
       "repo": "legacy-backend",
@@ -178,8 +178,8 @@
     {
       "repo": "legacy-application",
       "path": "app/Http/Controllers/Admin/CreditopXRequestHistoryController.php",
-      "commit": "6cc6a932b09d8f80daadc488a4b08d344f018faf",
-      "blob": "5b7b328efc0bbc889d2bddff65dbf629814a9469",
+      "commit": "e82925c346577f89ca932d89206268fd581c92a8",
+      "blob": "88a9031178b340ff7b11282f0897dcd5fbd1b9e5",
       "sections": [
         "lo-que-el-admin-no-deja-hacer-con-republica-dominicana"
       ]

@@ -2,7 +2,7 @@
   "version": 1,
   "title": "Entidades integradas: reglas propias de cada una",
   "summary": "Reglas por entidad con su porqué en Jira: la compuerta de buró de Prami y su policy_blocked en el asistente, las cuatro variantes de Welli con Sonría aparte y pendiente_desembolso en 28 (legacy-application) o 11 (legacy-backend), los reintentos y el 401 de Meddipay, Sistecrédito oculto al moroso sólo en el camino viejo (el asistente nuevo lo aprueba), el NIT de Corbeta que marca el canal en Bancolombia BNPL, los estados de Crédito 365, el endpoint de UMA y la probabilidad oculta por convenio o comercio.",
-  "reviewedAt": "2026-12-16T01:32:52+00:00",
+  "reviewedAt": "2026-12-16T20:38:13+00:00",
   "sources": [
     {
       "repo": "legacy-backend",
@@ -81,8 +81,8 @@
     {
       "repo": "frontend-monorepo",
       "path": "modules/loan-request-wizard/lenders-marketplace/src/components/lender-card/LenderCardProcessing.tsx",
-      "commit": "e7ab1173b15d7bb395f63eb6328ed5545d426b34",
-      "blob": "2d29a67bdfb8be811bf3890d82e00be7e0f8fbc7",
+      "commit": "a814f2fd8d19a9b8af96cda517846a07244fb231",
+      "blob": "655e37b38aaebf26bf78691f4f80a3a447ca9904",
       "sections": [
         "prami-solo-se-consulta-si-pasa-sus-reglas-de-buro"
       ]
@@ -162,8 +162,8 @@
     {
       "repo": "frontend-monorepo",
       "path": "modules/loan-request-wizard/lenders-marketplace/src/components/available-lenders/lender-resolution.service.ts",
-      "commit": "f70415baf46d83a1550b590c6a1e6015969c0d41",
-      "blob": "ad0e27a4abbd0cd6165c9ca50000b839e7a94294",
+      "commit": "a814f2fd8d19a9b8af96cda517846a07244fb231",
+      "blob": "07ef50b1ce12536b68097272af6b05b60e3266b0",
       "sections": [
         "meddipay-reintentos-solo-ante-caidas"
       ]

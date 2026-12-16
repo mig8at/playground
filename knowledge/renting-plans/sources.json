@@ -2,7 +2,7 @@
   "version": 1,
   "title": "Planes de renting y RTO",
   "summary": "Calculadora por entidad, planes y conteo de pagos, tarjeta y recálculo; límites entre listado, simulación y firma; montos que se guardan al autorizar con calculadora.",
-  "reviewedAt": "2026-12-16T01:19:34+00:00",
+  "reviewedAt": "2026-12-16T20:38:13+00:00",
   "sources": [
     {
       "repo": "legacy-backend",
@@ -130,8 +130,8 @@
     {
       "repo": "frontend-monorepo",
       "path": "modules/loan-request-wizard/lenders-marketplace/src/components/available-lenders/lender-resolution.service.ts",
-      "commit": "f70415baf46d83a1550b590c6a1e6015969c0d41",
-      "blob": "ad0e27a4abbd0cd6165c9ca50000b839e7a94294",
+      "commit": "a814f2fd8d19a9b8af96cda517846a07244fb231",
+      "blob": "07ef50b1ce12536b68097272af6b05b60e3266b0",
       "sections": [
         "tarjeta-y-seleccion-del-plan"
       ]
@@ -229,8 +229,8 @@
     {
       "repo": "frontend-monorepo",
       "path": "modules/loan-request-wizard/lenders-marketplace/src/components/available-lenders/marketplace-view.service.ts",
-      "commit": "f8c10f715ed3feec165b2fc51cbcafe066833f15",
-      "blob": "ef58613473bb9f492ba1cc7ebf2e58703e2eb211",
+      "commit": "a814f2fd8d19a9b8af96cda517846a07244fb231",
+      "blob": "ed2b08a94cdafb2b81b61333828dd6a09cb8904d",
       "sections": [
         "recalculo-por-monto"
       ]

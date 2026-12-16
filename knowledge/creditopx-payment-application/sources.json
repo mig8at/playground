@@ -2,7 +2,7 @@
   "version": 1,
   "title": "Cómo entra y se aplica un pago CreditopX",
   "summary": "La cascada del pago mínimo, qué se hace con el sobrante (pago total, abono o retenido), la idempotencia por transacción y cómo llega el pago por Wompi (intención, webhook, vista previa pública y su token, consulta de estado), la cuota inicial, el pago que el comercio registra en su caja (quién ve «Registrar pago») y la caja de Pullman, en los dos monolitos.",
-  "reviewedAt": "2026-12-16T01:32:52+00:00",
+  "reviewedAt": "2026-12-16T20:38:13+00:00",
   "sources": [
     {
       "repo": "legacy-backend",
@@ -19,8 +19,8 @@
     {
       "repo": "legacy-application",
       "path": "app/Http/Controllers/Admin/CreditopXPaymentController.php",
-      "commit": "6cc6a932b09d8f80daadc488a4b08d344f018faf",
-      "blob": "40ba89b2071f9507ba17d4bc0d221fc5fa4fc3f8",
+      "commit": "e82925c346577f89ca932d89206268fd581c92a8",
+      "blob": "cd335808d68568e156388f69cfd6be3a8f753fd9",
       "sections": [
         "dos-motores-con-la-misma-cascada",
         "el-pago-minimo-va-en-cascada",
@@ -186,8 +186,8 @@
     {
       "repo": "legacy-application",
       "path": "app/Services/PullmanService.php",
-      "commit": "cb3e2f5418bfca5bdd40bbb221a02df098f2ba1a",
-      "blob": "66a0e7404c97c3c7147c8e27c4917fb00954c949",
+      "commit": "e82925c346577f89ca932d89206268fd581c92a8",
+      "blob": "8af43f5bb7d871e5ebfdf3cec5af71b4f3e13dfd",
       "sections": [
         "pago-en-caja-de-pullman"
       ]
@@ -443,8 +443,8 @@
     {
       "repo": "legacy-application",
       "path": "resources/js/pages/admin/requestsCreditopX/request-detail/RequestDetail.vue",
-      "commit": "ed2a74fbfa494eb41e2b9d61c38442943f68e14d",
-      "blob": "a3569029eb92224b0746b8389db09aec7fb50edb",
+      "commit": "e82925c346577f89ca932d89206268fd581c92a8",
+      "blob": "d6b1eebf047295a4744b279d3ec05b5eb3fb807f",
       "sections": [
         "el-comercio-registra-el-pago-en-su-caja"
       ]
@@ -497,8 +497,8 @@
     {
       "repo": "legacy-application",
       "path": "routes/admin.php",
-      "commit": "33e40bfa72b7656f54676cd9a70d1e341f25dd3a",
-      "blob": "02591c1caffbad6d4b7f95ffb08c0727d122d9b5",
+      "commit": "e82925c346577f89ca932d89206268fd581c92a8",
+      "blob": "7ba22ecf558aa69f303dbba5b0e612f846a6800e",
       "sections": [
         "el-comercio-registra-el-pago-en-su-caja"
       ]
