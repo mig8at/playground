@@ -23,16 +23,17 @@ Brilla no cambia: su URL sigue llegando en la credencial de cada distribuidora, 
 
 ## Para el revisor
 
-Con #121 también se va el descarte de la sesión previa de un cliente cuando la había emitido otro destino (mock o real). Sin el desvío por comercio, eso pasa al cambiar el host de un ambiente, y también en este despliegue: una consulta de Cencosud que contestó un mock por la credencial puede llevarle su sesión al host nuevo si ese host no es el mismo mock. Antes de #121 tampoco existía. Apuntar los hosts al mismo mock que usaban las credenciales (paso 1) lo evita.
+Con #121 también se va el descarte de la sesión previa de un cliente cuando la había emitido otro destino (mock o real). Sin el desvío por comercio, eso pasa al cambiar el host de un ambiente, y también en este despliegue: una consulta de Cencosud que contestó un mock por la credencial puede llevarle su sesión al host nuevo si ese host no es el mismo mock. Antes de #121 tampoco existía. El paso 1 lo evita.
 
 ## Antes de desplegar (o junto con el despliegue)
 
 El servicio desplegado en desarrollo lo comparten develop, qa y staging, y hoy tiene el desvío por comercio prendido. Sin estos pasos, las consultas de los comercios que lo usan salen al host del ambiente y dejan de ver la preaprobación que pedían.
 
-1. En los secretos del servicio de desarrollo, apuntar al servicio de mocks los hosts de las entidades que hoy se desvían: `LENDING_PRODUCTS_CREDITO365_API_URL` y `LENDING_PRODUCTS_CREDIFAMILIA_API_URL` / `_AUTH_URL`. Esto cambia el destino para todos los comercios de esos ambientes, no para uno solo: es la regla nueva.
-2. Quitar `LENDING_PRODUCTS_MOCK_ROUTING_ENABLED` y `LENDING_PRODUCTS_MOCK_ROUTING_ALLOWED_HOSTS`, que quedan sin efecto.
-3. Sacar la llave `mock_api_url` de las credenciales que la tengan en la base compartida (hoy, las de Cencosud para Crédito 365 y Credifamilia), para que no quede un dato que ya nadie lee.
-4. Después del despliegue, consultar una preaprobación de Crédito 365 en qa y comprobar en el log del servicio que salió al host del mock.
+1. Antes del despliegue o junto con él, en los secretos del servicio de desarrollo, apuntar `LENDING_PRODUCTS_CREDITO365_API_URL` y `LENDING_PRODUCTS_CREDIFAMILIA_API_URL` / `_AUTH_URL` **exactamente a los mismos hosts de mock que hoy tienen las credenciales de Cencosud** (el mock de lambdas de Crédito 365 y credifamilia-mockery). Así, una consulta a medio camino lleva su sesión a quien la emitió. Mover esas entidades a otro mock es un cambio aparte, después.
+2. Avisar al equipo antes de desplegar: el paso 1 cambia el destino para **todos** los comercios de develop, qa y staging, no sólo para Cencosud. Quien hoy pruebe Credifamilia o Crédito 365 contra su sandbox real ahí deja de hacerlo.
+3. Quitar `LENDING_PRODUCTS_MOCK_ROUTING_ENABLED` y `LENDING_PRODUCTS_MOCK_ROUTING_ALLOWED_HOSTS`, que quedan sin efecto.
+4. Sacar la llave `mock_api_url` de las credenciales que la tengan en la base compartida (hoy, las de Cencosud para Crédito 365 y Credifamilia), para que no quede un dato que ya nadie lee.
+5. Después del despliegue, consultar una preaprobación de Crédito 365 en qa y comprobar en el log del servicio que salió al host del mock.
 
 En producción no hay nada que hacer: el desvío nunca se respetó ahí y ninguna credencial tiene la llave.
 
