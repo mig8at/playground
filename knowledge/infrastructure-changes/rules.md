@@ -17,11 +17,11 @@ La lógica reutilizable vive en `modules/` y los valores de cada ambiente en `en
 1. Rama desde `main` actualizado; nunca push directo a `main`.
 2. PR. Cada ambiente tiene su workflow (`development.yml`, `production.yml`, `internal.yml`), que se dispara en el PR
    por los paths de su ambiente (`environments/development/**`, `environments/prod/**` o `environments/internal/**`),
-   por `modules/**` o por un cambio en su propio archivo de workflow (y `production.yml` también por
-   `.github/workflows/destroy-infra.yml`). En el PR corren primero `pre-commit.yml` y `guard-single-environment.yml`, y
-   sólo si los dos pasan, `terragrunt run --all plan` de ese ambiente (`terragrunt-run.yml`); el plan se revisa entero.
-   Mientras el PR es borrador (draft) no corre nada de eso: pre-commit y el guard se saltan y, con ellos, el plan. Corren
-   cuando el PR se marca listo para revisión (`ready_for_review`) y en cada push que le sigue.
+   por `modules/**` o por un cambio en su propio archivo de workflow. En el PR corren primero `pre-commit.yml` y
+   `guard-single-environment.yml`, y sólo si los dos pasan, `terragrunt run --all plan` de ese ambiente
+   (`terragrunt-run.yml`); el plan se revisa entero. Mientras el PR es borrador (draft) no corre nada de eso:
+   pre-commit y el guard se saltan y, con ellos, el plan. Corren cuando el PR se marca listo para revisión
+   (`ready_for_review`) y en cada push que le sigue.
 3. Nadie mergea su propio PR sin revisión del equipo de infra. Los cambios en `.github/` tienen dueño en `CODEOWNERS`
    (`@Creditop-SAS/admins`).
 4. El `apply` depende del ambiente. En **development** e **internal**, mergear SÍ despliega: el push a `main` que toca
