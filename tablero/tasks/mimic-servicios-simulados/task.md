@@ -95,7 +95,11 @@ harness, no mimic (medido en el `.env` local de legacy-backend el 2026-12-15).
   se queda en «procesando». Decidir con Miguel: borrar esa fila de prueba en qa, o arreglar el número en el backend.
   Depende de: Miguel.
 - [ ] Registrar la colisión del número de seguimiento de Consumo como trampa en `knowledge/traps/traps.md`.
-- [ ] Sistecrédito (rt 0, 256 en prod en 30 días): `SISTECREDITO_HOST` va en local al mock :8099. Ídem.
+- [x] (2026-12-15) Sistecrédito (rt 0, 256 en prod en 30 días): no necesita nada nuevo en mimic. Al elegirla el
+  backend sólo redirige al cliente a la página de la entidad (`url_utm`); en local, Godentist y Amoblar dejan la
+  solicitud en 3 sin ninguna llamada. La consulta de cupo del backend (`SistecreditoPos::consult`) la usaba la
+  pantalla `lender-otp-verification`, y en prod dejó de llamarse el 2026-11-24 (1.094 en 30 días, casi todas con
+  error). La preaprobación ya está en mimic (ruta `credit-limit`, de pre-approvals-service).
 - [ ] Ábaco, los ingresos de plataformas de Motai (159 en prod en 30 días; `ABACO_HOST`, hoy :8102): es del
   onboarding, no del escalón 3. Ídem.
 - [ ] Formalización y radicación por entidad (Credifamilia SOAP ya está en mimic; Finandina, Bancolombia y las demás
