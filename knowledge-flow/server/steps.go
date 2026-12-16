@@ -52,8 +52,13 @@ func (f *flow) drift(ctx context.Context, r *Run, step string) (string, error) {
 // driftIn: un paso de drift.py sobre una carpeta de corrida (la de drift, o la de aplicar con lo que sella esta pasada).
 func (f *flow) driftIn(ctx context.Context, dir, step string) (string, error) {
 	args := []string{"tools/knowledge-drift/drift.py", step, "--run", dir, "--groups", "4"}
-	if knowledgeModel == "aistudio" && (step == "paquete" || step == "codigo") {
-		args = append(args, "--big") // paquetes grandes: la ventana de AI Studio
+	if step == "paquete" || step == "codigo" {
+		/* Siempre explícito: sin ninguno de los dos, drift.py mira el modelo de Cockpit, que no es el de Knowledge. */
+		if knowledgeModel == "aistudio" {
+			args = append(args, "--big") // paquetes grandes: la ventana de AI Studio
+		} else {
+			args = append(args, "--no-big")
+		}
 	}
 	if step == "paquete" {
 		args = append(args, "--no-fetch") // la mirada que disparó la corrida ya trajo main

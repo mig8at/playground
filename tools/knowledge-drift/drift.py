@@ -31,8 +31,13 @@ WORK = os.path.expanduser(os.environ.get("KNOWLEDGE_DRIFT_DIR", os.path.join(HER
 BIG = dict(triage_size=1_200_000, triage_items=150, code_prose=60_000)
 
 
-def big_model():
-    """Si el modelo de segundo plano elegido en Cockpit es AI Studio: los paquetes van grandes."""
+def big_model(args=None):
+    """Si los paquetes van grandes. Knowledge lo dice siempre (`--big` o `--no-big`, según SU modelo); a mano, sin
+    ninguno de los dos, se toma el modelo de segundo plano elegido en Cockpit. El 2026-12-15 Knowledge pasó a Claude y
+    no decía nada: drift.py leyó AI Studio en Cockpit y le armó a Claude paquetes de ~23 secciones que no entraban en su
+    respuesta (la corrida #86 dejó 44 sin decidir)."""
+    if args is not None and (args.big or args.no_big):
+        return args.big
     try:
         return json.load(open(os.path.expanduser("~/.config/creditop-cockpit/settings.json"))).get("backgroundModel") == "aistudio"
     except (OSError, ValueError):
@@ -277,7 +282,7 @@ def step_paquete(args):
                       + sum(pr_len(p) for p in {p["pr"] for f in files_of(t) for p in by_key[f]["prs"]}))
     # Con 4 grupos fijos, la corrida #20 de Knowledge (2026-11-24, 53 temas) armó grupos de 235 a 350 mil
     # caracteres y ~400 ítems, y Bedrock cortó la invocación: se arman los que hagan falta para los dos topes.
-    big = args.big or big_model()
+    big = big_model(args)
     size_cap, items_cap = (BIG["triage_size"], BIG["triage_items"]) if big else (TRIAGE_SIZE_CAP, TRIAGE_ITEMS_CAP)
     groups = max(1 if big else args.groups, -(-sum(size(t) for t in by_topic) // size_cap), -(-len(items) // items_cap))
     print(f"  triaje: {groups} grupo(s){' grandes (AI Studio)' if big else ''}")
@@ -332,7 +337,7 @@ def step_codigo(args):
     # Cada sección puede volver reescrita en la respuesta: con 4 paquetes fijos, la corrida #19 de Knowledge
     # (2026-11-23, 92 secciones, ~36 mil caracteres por paquete) pasó el tope de salida del modelo y su JSON
     # llegó cortado. Se arman los paquetes que hagan falta para no pasar CODE_PROSE_CAP de prosa por paquete.
-    big = args.big or big_model()
+    big = big_model(args)
     groups = max(1 if big else args.groups, -(-sum(prose(t) for t in by_topic) // (BIG["code_prose"] if big else CODE_PROSE_CAP)))
     print(f"  código: {groups} paquete(s){' grandes (AI Studio)' if big else ''}")
     for g, topics in enumerate(bins(list(by_topic), groups, prose), 1):
@@ -484,6 +489,7 @@ def main():
     ap.add_argument("paso", choices=["paquete", "codigo", "final", "aplicar", "calibrate"])
     ap.add_argument("--run")
     ap.add_argument("--big", action="store_true", help="paquetes grandes para un modelo de ventana enorme (solo, si el elegido es AI Studio)")
+    ap.add_argument("--no-big", action="store_true", help="paquetes chicos aunque Cockpit tenga AI Studio (Knowledge con Claude)")
     ap.add_argument("--no-fetch", action="store_true", help="no traer main: ya lo hizo quien llama (la mirada de Knowledge)")
     ap.add_argument("--groups", "--grupos", dest="groups", type=int, default=8)  # --grupos: el nombre de antes
     args = ap.parse_args()
