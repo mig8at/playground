@@ -77,11 +77,11 @@ harness, no mimic (medido en el `.env` local de legacy-backend el 2026-12-15).
   de mimic-service, commit d0c0c8b, sin publicar) y Credifamilia cierra en 11 por los dos motores. Falta publicar el PR
   de mimic, desplegarlo y, en qa, apuntar `NETCO_BASE_URL` y `DECEVAL_SOAP_HOST` a mimic. Termina con Credifamilia
   cerrando en qa contra mimic. Depende de: Miguel — el cambio del secreto de qa.
-- [ ] Decidir cómo va Wompi (cuota inicial). El backend consulta `GET /transactions?reference=<orden>` y con el
-  `amount_in_cents` que vuelve RECALCULA la cuota y el monto: el mock necesita estado (qué se pagó por cada
-  referencia), que mimic no tiene. Opciones: que mimic guarde el pago (como el `/__mock/pay` del harness), o dejar qa
-  con el sandbox real de Wompi, que no cobra. En prod, la cuota inicial pasa cientos de veces al mes (CREDIMOVIL 316,
-  CrediPullman 278 en 30 días). Depende de: Miguel — cuál.
+- [x] (2026-12-15) Decidir cómo va Wompi (cuota inicial): **en qa, el sandbox real de Wompi**, que no cobra; no va a
+  mimic (decisión de Miguel). El backend recalcula la cuota y el monto con lo que Wompi dice que se pagó, y mimic no
+  guarda estado. En local sigue el mock del harness (:8112, `make harness-wompi`).
+- [ ] Comprobar en qa que la cuota inicial cierra contra el sandbox de Wompi: una compra de CrediPullman con cuota
+  inicial llega a 11. Termina con la solicitud en un bloque.
 - [ ] Ver si alguna entidad activa usa Payvalida (sólo aparece en `app/Actions/Lenders/Payvalida.php`); si ninguna,
   sale del plan.
 - [ ] Formalización y radicación por entidad (Credifamilia SOAP ya está en mimic; Finandina, Bancolombia y las demás
