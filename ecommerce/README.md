@@ -140,6 +140,31 @@ Los mensajes de VTEX se recortan en el servidor: el cuerpo de cada llamada (el c
   solicitudes, o lo borra del todo si ya estaba dado de baja. Las cuentas del equipo no se tocan.
 - No reinicia el límite de 4 intentos por hora del paso 2.
 
+### Borrar a una persona entera (por consola)
+
+Para dejar un celular, un correo o una cédula de prueba como nuevos, también con créditos (la papelera del admin no
+deja dar de baja a quien tiene uno), se borra a la persona entera:
+
+```bash
+go run ./server -target qa -purge-person 3000000077                          # el plan: sólo lee
+go run ./server -target qa -purge-person 3000000077 -confirm 3000000077 -rollback   # todo, y lo deshace
+go run ./server -target qa -purge-person 3000000077 -confirm 3000000077             # borra
+```
+
+- **Quién cae:** el dato puede ser un celular, un correo o una cédula, y la búsqueda se expande: las bajas viejas
+  de la misma cédula (`-t<n>`), los registros a medias del mismo celular (`TEMP-…`) y las cuentas con el mismo
+  correo. Sólo clientes: una cuenta de asesor o de admin con el mismo celular sale en el plan como protegida.
+- **Qué se borra:** sus usuarios, sus solicitudes, toda fila con su `user_id` o el `user_request_id` de sus
+  solicitudes, y las nietas que cuelgan de esas por otra columna (`otp_id`, `user_request_product_id`,
+  `request_history_id`…), descubiertas en el esquema de cada base. Si otra fila apunta a la persona por otra columna
+  (la persona como codeudor de otro), esa referencia se vacía. Medido en qa el 2026-12-16: el celular de Oscar
+  (3224675745) juntaba 13 cuentas, 65 solicitudes y 3.924 filas en 44 tablas.
+- **Qué se queda:** la lista negra de cédulas y los dictados de centrales (configuración de pruebas, se cuentan en el
+  plan), la cuenta de Cognito y los archivos en S3.
+- **Guardas:** sólo `local` y `qa`; la confirmación es el mismo dato; topes de 30 usuarios y 300 solicitudes; una
+  copia de cada fila en `.backups/`; todo en una transacción; y antes de confirmar cuenta los huérfanos (filas que
+  todavía apuntan a algo borrado): si hay uno, deshace todo y dice dónde. El código: `server/purge_person.go`.
+
 ## Productos de prueba
 
 Las 6 bicicletas están en el catálogo de la cuenta, que es uno solo para todos los workspaces (`master` y

@@ -32,6 +32,7 @@ func main() {
 	loadProfile := flag.Bool("load-profile", false, "le dicta a las centrales del ambiente el perfil de .profile.json")
 	purge := flag.Int("purge-user", 0, "borra del todo a ese usuario (cliente dado de baja, sin solicitudes), con respaldo; con -rollback lo deshace")
 	disable := flag.Int("disable-user", 0, "da de baja a ese usuario (cliente, activo), con respaldo; con -rollback lo deshace")
+	person := flag.String("purge-person", "", "borra DEL TODO a la persona con ese celular, correo o cédula: todos sus usuarios (clientes), sus solicitudes y lo que cuelga; sin -confirm, sólo el plan; -confirm es el mismo dato")
 	freeUsers := flag.Bool("free-users", false, "con -delete: además da de baja a los usuarios del celular (con -phone) o al de la solicitud si era su última")
 	flag.Parse()
 
@@ -42,6 +43,23 @@ func main() {
 			os.Exit(1)
 		}
 		_ = json.NewEncoder(os.Stdout).Encode(out)
+		return
+	}
+	if *person != "" {
+		var out any
+		var err error
+		if *confirm == "" {
+			out, err = PlanPerson(*target, *person)
+		} else {
+			out, err = PurgePerson(*target, *person, *confirm, *rollback)
+		}
+		if err != nil {
+			fmt.Fprintln(os.Stderr, "ecommerce:", err)
+			os.Exit(1)
+		}
+		enc := json.NewEncoder(os.Stdout)
+		enc.SetIndent("", "  ")
+		_ = enc.Encode(out)
 		return
 	}
 	if *purge > 0 {

@@ -57,6 +57,8 @@ const TestAllied = "PRUEBA AUTO"
 
 var reTable = regexp.MustCompile(`^[A-Za-z0-9_]+$`)
 
+var reFileUnsafe = regexp.MustCompile(`[^A-Za-z0-9._@+-]`)
+
 // PlanRequest es una solicitud del plan, con por qué se borra o no.
 type PlanRequest struct {
 	ID        int    `json:"id"`
@@ -114,7 +116,8 @@ type Deleted struct {
 	Total      int          `json:"total"`
 	RolledBack bool         `json:"rolledBack"`
 	At         string       `json:"at"`
-	Backup     string       `json:"backup"` // dónde quedó la copia de lo borrado
+	Backup     string       `json:"backup"`          // dónde quedó la copia de lo borrado
+	Label      string       `json:"label,omitempty"` // el nombre de la copia, si no es la solicitud ni el usuario
 }
 
 type childTable struct {
@@ -842,7 +845,9 @@ func writeBackup(d *Deleted, rows map[string][]map[string]any) (string, error) {
 		return "", err
 	}
 	what := "solicitud"
-	if len(d.Requests) > 0 {
+	if d.Label != "" {
+		what = reFileUnsafe.ReplaceAllString(d.Label, "_")
+	} else if len(d.Requests) > 0 {
 		what = strconv.Itoa(d.Requests[0])
 	} else if len(d.Users) > 0 {
 		what = fmt.Sprintf("usuario-%d", d.Users[0])
