@@ -41,12 +41,15 @@ import (
 	"github.com/go-sql-driver/mysql"
 )
 
-const (
-	// MaxPurgeUsers y MaxPurgeRequests: una persona de prueba que junta más que esto es un error de la búsqueda.
+// MaxPurgeUsers y MaxPurgeRequests: una persona de prueba que junta más que esto suele ser un error de la búsqueda.
+// Son variables porque una cédula fija de la automatización de QA junta decenas de bajas (-t1…-t56) y es la misma
+// persona: -max-users y -max-requests los suben a mano, después de leer el plan.
+var (
 	MaxPurgeUsers    = 30
 	MaxPurgeRequests = 300
-	inBatch          = 1000
 )
+
+const inBatch = 1000
 
 // aliasParents son las columnas cuyo padre el nombre no dice. Verificado en legacy-backend (qa, 2026-12-16):
 // `CreditopXPayment::request_history_id` → `CreditopXRequestHistory`.
@@ -473,7 +476,7 @@ func PlanPerson(target, key string) (*PersonPlan, error) {
 		plan.Blocked = "no hay ningún cliente con ese dato"
 		return plan, nil
 	case len(ids) > MaxPurgeUsers:
-		plan.Blocked = fmt.Sprintf("son %d usuarios y el tope es %d: la búsqueda juntó de más", len(ids), MaxPurgeUsers)
+		plan.Blocked = fmt.Sprintf("son %d usuarios y el tope es %d: si son la misma persona, -max-users lo sube", len(ids), MaxPurgeUsers)
 		return plan, nil
 	}
 	reqRows, err := rows(src, "SELECT id FROM user_requests WHERE "+inList("user_id", ids)+" ORDER BY id")
@@ -487,7 +490,7 @@ func PlanPerson(target, key string) (*PersonPlan, error) {
 	}
 	plan.Requests = len(requests)
 	if len(requests) > MaxPurgeRequests {
-		plan.Blocked = fmt.Sprintf("son %d solicitudes y el tope es %d", len(requests), MaxPurgeRequests)
+		plan.Blocked = fmt.Sprintf("son %d solicitudes y el tope es %d: si son de la misma persona, -max-requests lo sube", len(requests), MaxPurgeRequests)
 		return plan, nil
 	}
 	if err := annotateCredits(src, plan, ids); err != nil {

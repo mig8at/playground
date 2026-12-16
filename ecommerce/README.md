@@ -161,7 +161,9 @@ go run ./server -target qa -purge-person 3000000077 -confirm 3000000077         
   (3224675745) juntaba 13 cuentas, 65 solicitudes y 3.924 filas en 44 tablas.
 - **Qué se queda:** la lista negra de cédulas y los dictados de centrales (configuración de pruebas, se cuentan en el
   plan), la cuenta de Cognito y los archivos en S3.
-- **Guardas:** sólo `local` y `qa`; la confirmación es el mismo dato; topes de 30 usuarios y 300 solicitudes; una
+- **Guardas:** sólo `local` y `qa`; la confirmación es el mismo dato; topes de 30 usuarios y 300 solicitudes (una
+  cédula fija de la automatización de QA junta hasta 57 bajas `-tN` y es la misma persona: después de leer el plan,
+  `-max-users 60` o `-max-requests N` los suben); una
   copia de cada fila en `.backups/`; todo en una transacción; y antes de confirmar cuenta los huérfanos (filas que
   todavía apuntan a algo borrado): si hay uno, deshace todo y dice dónde. El código: `server/purge_person.go`.
 

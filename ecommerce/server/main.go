@@ -33,6 +33,8 @@ func main() {
 	purge := flag.Int("purge-user", 0, "borra del todo a ese usuario (cliente dado de baja, sin solicitudes), con respaldo; con -rollback lo deshace")
 	disable := flag.Int("disable-user", 0, "da de baja a ese usuario (cliente, activo), con respaldo; con -rollback lo deshace")
 	person := flag.String("purge-person", "", "borra DEL TODO a la persona con ese celular, correo o cédula: todos sus usuarios (clientes), sus solicitudes y lo que cuelga; sin -confirm, sólo el plan; -confirm es el mismo dato")
+	maxUsers := flag.Int("max-users", MaxPurgeUsers, "con -purge-person: el tope de usuarios (clientes) de la persona")
+	maxRequests := flag.Int("max-requests", MaxPurgeRequests, "con -purge-person: el tope de solicitudes de la persona")
 	freeUsers := flag.Bool("free-users", false, "con -delete: además da de baja a los usuarios del celular (con -phone) o al de la solicitud si era su última")
 	flag.Parse()
 
@@ -46,6 +48,7 @@ func main() {
 		return
 	}
 	if *person != "" {
+		MaxPurgeUsers, MaxPurgeRequests = *maxUsers, *maxRequests
 		var out any
 		var err error
 		if *confirm == "" {
