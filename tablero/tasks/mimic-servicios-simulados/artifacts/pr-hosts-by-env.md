@@ -23,7 +23,7 @@ Brilla no cambia: su URL sigue llegando en la credencial de cada distribuidora, 
 
 ## Para el revisor
 
-Con #121 también se va el descarte de la sesión previa de un cliente cuando la había emitido otro destino (mock o real). Sin el desvío por comercio, eso sólo pasaría al cambiar el host de un ambiente; antes de #121 tampoco existía.
+Con #121 también se va el descarte de la sesión previa de un cliente cuando la había emitido otro destino (mock o real). Sin el desvío por comercio, eso pasa al cambiar el host de un ambiente, y también en este despliegue: una consulta de Cencosud que contestó un mock por la credencial puede llevarle su sesión al host nuevo si ese host no es el mismo mock. Antes de #121 tampoco existía. Apuntar los hosts al mismo mock que usaban las credenciales (paso 1) lo evita.
 
 ## Antes de desplegar (o junto con el despliegue)
 
@@ -35,3 +35,5 @@ El servicio desplegado en desarrollo lo comparten develop, qa y staging, y hoy t
 4. Después del despliegue, consultar una preaprobación de Crédito 365 en qa y comprobar en el log del servicio que salió al host del mock.
 
 En producción no hay nada que hacer: el desvío nunca se respetó ahí y ninguna credencial tiene la llave.
+
+🤖 Generated with [Claude Code](https://claude.com/claude-code)

@@ -55,12 +55,12 @@ hay que revisar esas variables además de las del servicio.
   Rogans la tiene prendida). Depende de: Miguel — aprobar el cambio en la base compartida.
 - [ ] Hacer más pruebas en local con la rama por host antes de publicarla. Termina con las
   corridas de las cuatro entidades en verde por los dos motores, el día del PR.
-- [ ] Publicar el PR de pre-approvals-service que deja mock o entidad real sólo por la variable del host de cada
+- [ ] Publicar el PR de pre-approvals-service (publicado el 2026-12-16: Creditop-SAS/pre-approvals-service#126) que deja mock o entidad real sólo por la variable del host de cada
   entidad (rama `refactor/lender-hosts-by-env-only`, probada en local; descripción en
   `artifacts/pr-hosts-by-env.md`). Termina con el PR mergeado en `develop` y, en el mismo despliegue, los hosts de
   Crédito 365 y Credifamilia apuntados a mimic en desarrollo, sin `LENDING_PRODUCTS_MOCK_ROUTING_*` y sin
   `mock_api_url` en las credenciales de Cencosud. Depende de: Miguel — cuándo publicarlo, y el cambio del secreto compartido.
-- [ ] Agregar a la lista de variables sugeridas de mimic las que faltan: `PRAMI_HOST` de legacy-backend y
+- [x] Agregar a la lista de variables sugeridas de mimic las que faltan (Creditop-SAS/mimic-service#4, mergeado el 2026-12-16): `PRAMI_HOST` de legacy-backend y
   `lending_products.credito365.api_url` de pre-approvals-service, y sacar las de `mock_api_url`. Termina con el PR de
   mimic mergeado y `GET /api/spaces/qa` mostrándolas.
 
