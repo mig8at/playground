@@ -252,7 +252,8 @@ empezar un intento:
 - staff puede registrar una aprobación de soporte (proveedor `manual`), que pasa por la misma regla.
 
 En `ado.Decide`, los estados 1 y 7 de ADO son revisión manual (`provider_review`) y el 17 (la persona canceló en
-el SDK) es un rechazo reintentable (`capture_rejected`).
+el SDK) es un rechazo reintentable (`capture_rejected`). Un estado 2 del mismo documento pero sin prueba de vida
+(`liveness_not_verified`) también es un rechazo reintentable: otra selfie lo arregla.
 
 ADO responde «registrada previamente» (estado 14: documento y rostro ya enrolados) y identity-service lo cierra
 como rechazo terminal no reintentable (`previously_registered`), pero ese rechazo no bloquea: la cuenta sigue en
@@ -261,10 +262,19 @@ plan de captura (`registeredBefore`: el último intento del documento actual ter
 `NeedsAttention` y no era de sólo selfie). Si ese intento quedó marcado para atención, sí se refusa y sólo lo
 destraba una aprobación de soporte.
 
-Esa verificación sin documento (`verifyDecision`) aprueba sólo con la comparación facial confirmada por ADO; si el
-veredicto no es confiable (documento distinto, rostro rechazado, medios sospechosos, transacción que no es propia) el
-intento queda incierto y con `NeedsAttention` para soporte, con motivos `verification_*`; un estado 14 en esa
-verificación (`verification_previously_registered`) tampoco prueba nada y va a soporte.
+Esa verificación sin documento (`verifyDecision`) no tiene foto de documento que comparar, así que la única prueba
+es el veredicto propio de ADO. Un estado 2 aprueba sólo con la comparación facial confirmada
+(`ComparationFacesAproved`). Un estado 14 con la transacción exitosa (`IsTransactionSuccessful`) también aprueba
+(`registeredDecision`) y no pide esa bandera, porque ADO la responde falsa para el rostro del propio enrolado.
+Ambos caminos exigen documento presente e igual al guardado, un veredicto propio de la verificación (no un
+enrolamiento, ni transacción fallida, ni la transacción previa `PriorReference`) y sin medios sospechosos; si no
+se cumple, el intento queda incierto y con `NeedsAttention` para soporte, con motivos `verification_*`
+(`verification_document_missing`, `verification_document_mismatch`, `verification_unconfirmed`,
+`verification_face_unconfirmed`, `verification_media_flagged`). Los estados 4 y 10 dan `verification_face_rejected`
+y los 6, 8, 9, 11, 16 y 18 `verification_provider_rejected`, también a soporte. Un estado 14 sin transacción
+exitosa no aprueba: si ADO nombra otro documento (`otherDocument`) queda incierto con
+`verification_document_mismatch` y `NeedsAttention`; si no, es un rechazo reintentable (`capture_rejected`), porque
+otra selfie puede lograrlo dentro del cupo diario.
 
 En la máquina de estados de la app (`VerificationStep.from`), un estado resuelto manda sobre `next_action`,
 pero el origen cambia cómo se interpreta un rechazo con `next_action: retry`: en `financialHealth` termina
