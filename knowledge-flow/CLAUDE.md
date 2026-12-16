@@ -30,7 +30,7 @@ sin red, con caché de un minuto, más los `✗` del último fetch). Es el lugar
   sin límite si fue porque el modelo no contestaba (`modelDown`), y hasta 3 veces seguidas si fue otra cosa.
 - **Sin modelo no arranca** (2026-11-19: las corridas #4, #5 y #6 fallaron en el triaje con la sesión de `playground
   login` vencida y, por la huella, esos temas quedaban viejos aunque la sesión volviera). Antes de cada corrida pregunta
-  si el modelo contesta (`background.Info`, con el modelo fijado en AI Studio); si no, no gasta una corrida: espera
+  si el modelo contesta (`background.Info`, con el modelo fijado en `knowledgeModel`); si no, no gasta una corrida: espera
   («esperando al modelo» arriba de la corrida), **avisa una vez** por macOS con lo que lo arregla, y mientras haya
   fuentes viejas vuelve a mirar **cada 2 minutos** en vez de 30. Apenas el modelo vuelve (AI Studio sale de la pausa
   del cupo, o vuelven el Chrome y Jarvis), arranca sola y avisa. Lo de `playground login` era del puente de Claude, el
@@ -87,10 +87,12 @@ git no tiene, en lote y con caché. Una mirada no puede tardar 10 minutos consul
 tardaba cada paso antes y después: [`tools/knowledge-drift/CLAUDE.md`](../tools/knowledge-drift/CLAUDE.md) §«Local
 primero».
 
-**El modelo: SIEMPRE Gemini `gemini-4-hydrogen` por la web de AI Studio** en el Chrome de Miguel con Jarvis
-(`knowledgeModel` en `server/model.go`), elija lo que elija Cockpit para lo demás (Miguel, 2026-11-24): sin costo, ~1,5
-min por pregunta, de a una. **Lo que queda sin decidir lo decide Claude en una sesión** (`bin/knowledge decide`). Si AI
-Studio está en pausa (cupo diario, corte de Google) o el modelo no contesta, la corrida queda «esperando al modelo» y el
+**El modelo: Claude por el puente de Bedrock** (`knowledgeModel = "claude"` en `server/model.go`), elija lo que elija
+Cockpit para lo demás. Así desde el 2026-12-15 (Miguel: AI Studio agotó su cupo diario a mitad de la corrida #85 y la
+dejaba esperando hasta la madrugada). Del 2026-11-24 a esa fecha fue **Gemini `gemini-4-hydrogen` por la web de AI
+Studio** en el Chrome de Miguel con Jarvis: sin costo, ~1,5 min por pregunta, de a una, pero con cupo diario; volver a
+él es cambiar esa constante y `make knowledge-flow-install`. **Lo que queda sin decidir lo decide Claude en una sesión**
+(`bin/knowledge decide`). Si el modelo no contesta (el puente caído; con AI Studio, también su cupo o un corte de Google), la corrida queda «esperando al modelo» y el
 vigía la retoma sola desde el paso donde cayó apenas vuelve, aunque haya cambiado el conjunto de fuentes viejas. Los paquetes se arman según su tamaño y el modelo: con Claude, el
 triaje hasta 80 mil caracteres y 60 ítems y el código hasta 15 mil de prosa y 360 mil expandido; **con AI Studio van
 grandes** para aprovechar su ventana de ~1 millón de tokens (el triaje de 53 temas en 3 preguntas de ~190 mil tokens,
@@ -111,8 +113,8 @@ Google espera su pausa. Cada veredicto de la verificación queda guardado: retom
 | 9 | Aplicar | comando | `drift.py aplicar` sobre `drift/apply/`: lo decidido y las fuentes que se sellan, contra el main juzgado. **Frena** si esos temas tienen cambios sin commitear (otra sesión) |
 | 10 | Comprobar y commitear | comando | que las fuentes que selló queden al día (las pendientes quedan viejas a propósito), `make knowledge-test`, y el commit |
 
-- **El modelo es Gemini por la web de AI Studio**, no el de segundo plano que se elige en Cockpit (`knowledgeModel =
-  "aistudio"`, `server/model.go`; va por `lib/background` con el modelo fijado). No corre nada:
+- **El modelo es Claude por el puente de Bedrock**, no el de segundo plano que se elige en Cockpit (`knowledgeModel =
+  "claude"`, `server/model.go`; va por `lib/background` con el modelo fijado). No corre nada:
   los prompts de drift se escribieron para agentes que corren `git`, así que cada paquete le llega con el diff de cada
   archivo y el archivo como está en `main` ya adentro (`expand`, recortados a 40 y 30 mil caracteres). Una pregunta
   por paquete.
@@ -153,8 +155,8 @@ una mirada y, si hace falta, una corrida.
 `make knowledge-flow-install` deja la API como **LaunchAgent** (`com.creditop.my-tools.knowledge`, binario
 `knowledge-flow/bin/knowledge-flow`, fuera de git): mira `main` aunque Cockpit esté cerrado. Después de cambiar el
 servidor, `make knowledge-flow-install` de nuevo. `make knowledge-flow-status` · `make knowledge-flow-uninstall`. Su
-salida: `~/Library/Logs/my-tools-knowledge.log`. Necesita AI Studio en el Chrome de Miguel con Jarvis (el modelo; si
-está en pausa, espera), `gh` con sesión (los PRs del paso 3) y la VPN de dev no hace falta.
+salida: `~/Library/Logs/my-tools-knowledge.log`. Necesita el puente de Claude en Bedrock (el modelo; si no
+contesta, espera), `gh` con sesión (los PRs del paso 3) y la VPN de dev no hace falta.
 
 ## Cómo está construido
 

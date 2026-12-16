@@ -170,10 +170,13 @@ func clip(s string, n int) string {
 	return s[:n] + fmt.Sprintf("\n… (recortado: %d caracteres más)", len(s)-n)
 }
 
-// knowledgeModel: Knowledge pregunta SIEMPRE por la web de AI Studio, elija lo que elija Cockpit para lo demás (Miguel,
-// 2026-11-24): sin costo, con ventana de ~1 millón de tokens y paquetes grandes. Si está en pausa (cupo diario o corte),
-// el vigía espera a que vuelva en vez de pasarse a otro modelo. Lo que queda sin decidir lo decide Claude en una sesión.
-const knowledgeModel = "aistudio"
+// knowledgeModel: el modelo al que Knowledge le pregunta, elija lo que elija Cockpit para lo demás. Desde el 2026-12-15
+// es Claude por el puente de Bedrock (Miguel: AI Studio agotó su cupo diario a mitad de la corrida #85 y la dejaba
+// esperando hasta la madrugada). Entre el 2026-11-24 y esa fecha fue "aistudio": sin costo, con ventana de ~1 millón de
+// tokens y paquetes grandes, pero con cupo diario. Con "aistudio" los paquetes y la verificación vuelven a ir grandes
+// (los `if knowledgeModel == "aistudio"` de abajo). Si el modelo no contesta, el vigía espera a que vuelva en vez de
+// pasarse a otro. Lo que queda sin decidir lo decide Claude en una sesión.
+const knowledgeModel = "claude"
 
 // askRetry: una pregunta al modelo con reintentos ante una falla pasajera. Un 502 o un corte de Bedrock suele pasar
 // (la corrida #23, 2026-11-24, cayó en un grupo que la #22 había pasado; el puente se cortaba y volvía en minutos):
