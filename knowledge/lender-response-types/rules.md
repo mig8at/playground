@@ -50,17 +50,19 @@ como `credifamilia-materiales` → `credifamilia` y `banco-finandina` → `credi
 `expressSaleWait`).
 
 Para exigir credencial propia de la entidad en el punto de venta, `LenderIntegrationRules::requiresOwnCredentialFor`
-consulta `lenders.requires_credential` y, si es `null`, cae al catálogo del riel (`response_types.requires_credential`
-vía `requiresOwnCredential`, cuyo fallback es `REQUIRES_OWN_CREDENTIAL` con `RESPONSE_TYPE_INTEGRATED_API` y
-`RESPONSE_TYPE_CREDIFAMILIA`). Por defecto la exigen los tipos 1 y 4, salvo que una entidad del riel la exima con
-`lenders.requires_credential = false`. Una entidad del riel 1 también puede dejar la credencial como opcional
-configurando `lenders.response_type_without_credential` (`LenderIntegrationRules::OPTIONAL_CREDENTIAL_COLUMN`): donde
-el comercio tiene credencial activa opera como riel 1 y donde no la tiene `UserRequestService` resuelve su
-`$responseType` vía `LenderResponseTypeResolver::forCredential` hacia ese riel alterno. Con esa columna presente en
-`lenders`, `LenderIntegrationRules::optionalCredentialFor` y `excludeOptionalCredentialLenders` excluyen a esas
-entidades del riel 1 (`RESPONSE_TYPE_INTEGRATED_API`) de los chequeos de credenciales sin lector para no apagarlas;
-una entidad de riel 0 con esa columna llena sigue considerándose sin lector porque su riel no exige credencial. El 0
-no la usa, y CreditopX cobra con la credencial de Wompi del comercio.
+decide con `lenders.requires_credential`: `true` la exige y `false` la exime, en cualquier riel. Con `null` ya no cae
+al catálogo del riel (`response_types.requires_credential` y `REQUIRES_OWN_CREDENTIAL`, que sólo usa
+`requiresOwnCredential` por tipo): sólo la exige el riel 1 (`RESPONSE_TYPE_INTEGRATED_API`), porque sin ella
+`LenderAlliedCredential::findOrFailByLenderAndAlly` responde 404. `requiresOwnCredentialSql` aplica la misma regla en
+los `where`. Así, por defecto la exige el tipo 1; el 4 sólo si la entidad la declara en `true`. Una entidad del riel 1
+también puede dejar la credencial como opcional configurando `lenders.response_type_without_credential`
+(`LenderIntegrationRules::OPTIONAL_CREDENTIAL_COLUMN`): donde el comercio tiene credencial activa opera como riel 1 y
+donde no la tiene `UserRequestService` resuelve su `$responseType` vía `LenderResponseTypeResolver::forCredential`
+hacia ese riel alterno. Con esa columna presente en `lenders` (`supportsOptionalCredential`),
+`LenderIntegrationRules::optionalCredentialFor` y `excludeOptionalCredentialLenders` excluyen a esas entidades del
+riel 1 (`RESPONSE_TYPE_INTEGRATED_API`) de los chequeos de credenciales sin lector para no apagarlas; una entidad de
+riel 0 con esa columna llena sigue considerándose sin lector porque su riel no exige credencial. El 0 no la usa, y
+CreditopX cobra con la credencial de Wompi del comercio.
 
 ## Tipos 2 y 3: Creditop define la política
 
@@ -205,15 +207,21 @@ sólo las entidades de tipo 4 sondean, porque su primera consulta contesta `pend
 en un solo intento y un `pending` se trata como error. Son de Credifamilia, y está bien que lo sean, su radicación
 SOAP, CrossCore, Evidente y Jumio, y el adaptador `credifamilia` de pre-approvals-service. Para una segunda entidad
 de tipo 4 hace falta su fila de perfil, una fuente de insumos y una formalización registradas si no usa las de
-Credifamilia, y su clave o alias en pre-approvals-service. `LenderIntegrationRules::requiresOwnCredentialFor` exige
-credencial propia al tipo 4 por su riel (`response_types.requires_credential`, y si es null la constante
-`REQUIRES_OWN_CREDENTIAL`, que incluye `RESPONSE_TYPE_CREDIFAMILIA`, 4), salvo que la entidad diga la suya en
-`lenders.requires_credential`: `false` la exime (Banco Finandina entra a pre-approvals-service con `NoAuthStrategy` y
-no lee credenciales de integración). En `legacy-application`, `UserController` delega la validación manual en
-`legacy-backend` y `solicitudesConValidacionManual` toma como candidata toda solicitud cuya entidad no sea de tipo 0 ni
-1 (`whereNotIn('response_type', [0, 1])`), así que agrupa al 4 con el 2 y el 3; su listado de entidades
-(`LenderRetrievalService`) sigue tratando al 24 por id, no por tipo: le reescribe `response_type` a 1 y, con link de
-pago, lo incluye junto a las de tipo 1.
+Credifamilia, y su clave o alias en pre-approvals-service. `LenderIntegrationRules::requiresOwnCredentialFor` decide la
+credencial propia por entidad con `lenders.requires_credential`: `true` la exige y `false` la exime, en cualquier riel
+(Banco Finandina entra a pre-approvals-service con `NoAuthStrategy` y no lee credenciales de integración). Con null no
+hereda del catálogo del riel y sólo exige el riel 1 (`RESPONSE_TYPE_INTEGRATED_API`): una entidad de tipo 4 que necesite
+credencial propia debe declararla en `true`. `requiresOwnCredentialSql` aplica la misma regla en los `where` de
+`MerchantsService`. El catálogo por tipo sigue vivo en otros lugares: `requiresOwnCredential` (que pregunta por tipo,
+con `response_types.requires_credential` y, si falta, `REQUIRES_OWN_CREDENTIAL`, que incluye
+`RESPONSE_TYPE_CREDIFAMILIA`, 4) lo usan el catálogo de entidades, el alta y la edición del backoffice; y los `where` de
+`IntegrationsService` (listado, resumen y pares rotos) todavía hacen heredar a una entidad en null los tipos que el
+catálogo marca con credencial, mientras el estado de cada par (`stateOf`) usa `requiresOwnCredentialFor`. Una entidad de
+tipo 4 en null puede así contar en esos filtros como si pidiera credencial y mostrarse sin exigirla. En
+`legacy-application`, `UserController` delega la validación manual en `legacy-backend` y `solicitudesConValidacionManual`
+toma como candidata toda solicitud cuya entidad no sea de tipo 0 ni 1 (`whereNotIn('response_type', [0, 1])`), así que
+agrupa al 4 con el 2 y el 3; su listado de entidades (`LenderRetrievalService`) sigue tratando al 24 por id, no por
+tipo: le reescribe `response_type` a 1 y, con link de pago, lo incluye junto a las de tipo 1.
 
 ## El plan del riel 4: una ruta por pantalla y un solo cálculo
 

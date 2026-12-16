@@ -2,7 +2,7 @@
   "version": 1,
   "title": "Ecommerce: entrada, contexto y monto",
   "summary": "Rehidratación del pedido sin cookie de contexto, tres vínculos con la solicitud y prioridad del canal sobre la sesión.",
-  "reviewedAt": "2026-12-14T20:45:40+00:00",
+  "reviewedAt": "2026-12-16T01:19:34+00:00",
   "sources": [
     {
       "repo": "legacy-application",
@@ -171,8 +171,8 @@
     {
       "repo": "legacy-backend",
       "path": "app/Http/Middleware/ResolveCognitoUser.php",
-      "commit": "583e68b71e79452719660e7c82d8f501d9867e97",
-      "blob": "4e70ad82e760b39006e567d9e40b81322c2ae2dc",
+      "commit": "bdc5767b6b052a9d0bccecf2a1198678f2d5729c",
+      "blob": "ec1e83382fdbd917fc5f08408d015f97dd7479f2",
       "sections": [
         "el-contrato-se-deserializa-despues-de-validar-la-credencial"
       ]

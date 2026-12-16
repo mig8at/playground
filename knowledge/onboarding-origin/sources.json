@@ -2,7 +2,7 @@
   "version": 1,
   "title": "Origen del onboarding: canal y backend del usuario",
   "summary": "Quién escribe users.onboarding_channel y users.onboarding_backend en cada front y backend, por qué el canal es write-once a nivel de modelo y por qué el backend puede cambiar después.",
-  "reviewedAt": "2026-12-14T20:45:40+00:00",
+  "reviewedAt": "2026-12-16T01:19:34+00:00",
   "sources": [
     {
       "repo": "legacy-backend",
@@ -34,8 +34,8 @@
     {
       "repo": "frontend-monorepo",
       "path": "apps/loan-request-wizard/app/routes/loan-application-form/phone-number.tsx",
-      "commit": "f8c10f715ed3feec165b2fc51cbcafe066833f15",
-      "blob": "ec70f1c2d5b2db59a54c1981918afb649c120021",
+      "commit": "05191969011217eed9bde110de1358190afc00bb",
+      "blob": "942f860d26c5bf24a90ad676a0c3e85e0df26ee7",
       "sections": [
         "quien-declara-el-canal"
       ]

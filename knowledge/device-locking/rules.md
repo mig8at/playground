@@ -86,21 +86,32 @@ y `backoff = 60`. En V1, `LockDeviceJob` (3 intentos, 60 s) sólo reintenta prov
   llegue a correr dentro de la ventana nocturna (cola atrasada o reintento) no evalúa: responde `DLV13010`
   sin registrar nada y el respaldo lo toma después de la 01:00.
 - En `legacy-application`, `UnlockDeviceIfUpToDate` se despacha al registrar en el admin un pago de un
-  crédito no rotativo, y `app:reconcile-payment-unlocks` lo vuelve a correr cada 10 minutos (salvo de
-  00:00 a 01:00) para los casos sin cerrar, incluidos los pagos que aplicó `legacy-backend`. Los dos
-  dependen de `legacy_application_payment_unlock_enabled`, que sin fila queda **encendido**: el
-  traspaso a V1 es apagar ese y encender el otro. Toma la tenant del comercio de la base y desbloquea
+  crédito no rotativo (`CreditopXPaymentController::processPayment`, igual que `RequestPaymentVoucher`, ambos con
+  `afterCommit()`: si el pago se aplica dentro de una transacción abierta, como hacen `Wompi::updateStatus` y el
+  nocturno, los jobs salen cuando ésta confirma y no corren si se revierte), y `app:reconcile-payment-unlocks` lo
+  vuelve a correr cada 10 minutos (salvo de 00:00 a 01:00) para los casos sin cerrar, incluidos los pagos que
+  aplicó `legacy-backend`. Los dos dependen de `legacy_application_payment_unlock_enabled`
+  (`PaymentUnlockSwitch`), que sin fila queda **encendido**. Toma la tenant del comercio de la base y desbloquea
   a través de `/api/partners/unlock-device` (ver la sección siguiente).
+- El traspaso con DeviceLockingV1 es «inmediato + admin de respaldo». `legacy-backend` tiene dos settings que sin
+  fila quedan apagados: `device_locking_payment_unlock_immediate_enabled` (el desbloqueo inmediato de los pagos en
+  línea) y `device_locking_payment_unlock_enabled` (su conciliación). Con el inmediato prendido, el de
+  `legacy-application` sigue prendido como respaldo: `ReconcilePaymentUnlocksCommand::takenByDeviceLocking` lee
+  `device_payment_unlocks` (misma base) por `payment_register_id` y no evalúa un pago que DeviceLockingV1 ya
+  desbloqueó (cerrado con `DLV13000` o `DLV13001`) o sigue atendiendo (abierto con `next_check_at` más diez
+  minutos de margen todavía por venir). Lo toma si DeviceLockingV1 lo cerró sin desbloquear, si lo dejó abierto y
+  su próxima revisión venció (o no tiene), y siempre que no haya fila (interruptor apagado, pago diferido fuera de
+  la ventana nocturna, fallo antes de encolar) o la tabla no se pueda leer.
 - `app:unroll-devices-paid` libera del MDM los créditos en estado 3 con
   `principal_amount_balance = 0`, entidad IMEI y producto con `imei`, salvo los que ya tienen
   `pending_release` o `released`.
 
 Al aplicar un pago, `legacy-backend` no despacha ningún `DeviceLockStatusJob` de desbloqueo: no hay otro
 `DeviceLockStatusJob` de desbloqueo que el del comando diario. Los pagos en línea que aplica sí encolan de
-inmediato un `UnlockDeviceOnPaymentJob` mediante `DispatchPaymentUnlockService`, el mismo job que despacha la
-conciliación. El comando lleva el `origin` de quien lo encoló (conciliación o desbloqueo inmediato) y ese origen
-queda en la traza y en el ledger. La conciliación es la red de seguridad de lo que ese despacho no encoló
-(apagado, diferido fuera de la ventana nocturna, fallido).
+inmediato (con `device_locking_payment_unlock_immediate_enabled` prendido) un `UnlockDeviceOnPaymentJob` mediante
+`DispatchPaymentUnlockService`, el mismo job que despacha la conciliación. El comando lleva el `origin` de quien lo
+encoló (conciliación o desbloqueo inmediato) y ese origen queda en la traza y en el ledger. La conciliación es la
+red de seguridad de lo que ese despacho no encoló (apagado, diferido fuera de la ventana nocturna, fallido).
 
 ## Bloqueo y desbloqueo manual
 

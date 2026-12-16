@@ -2,13 +2,13 @@
   "version": 1,
   "title": "Credifamilia: preaprobación, identidad y radicación",
   "summary": "Cuándo aprueba la preaprobación de Credifamilia, cómo cae la identidad de CrossCore o ADO a un respaldo, cómo y cuándo se radica por SOAP (después del estado 11, con el 422 por documentos faltantes) y que autorizar no exige identidad terminada: estados, idempotencia, los nueve documentos del PDF y los datos derivados de la ocupación.",
-  "reviewedAt": "2026-12-14T20:45:40+00:00",
+  "reviewedAt": "2026-12-16T01:19:34+00:00",
   "sources": [
     {
       "repo": "pre-approvals-service",
       "path": "internal/infra/lending_products/credifamilia/adapter.go",
-      "commit": "b2684a2e697f67063d04ffa714a30b4d5fc367d4",
-      "blob": "ab6ee8a990836904ab19a6c996348791b7579b59",
+      "commit": "16096d62db27f71b5fcefc10c2fcbdf38817c839",
+      "blob": "4086b8f0eae6c37e4540511f7eddedc93d1a4fc6",
       "sections": [
         "la-preaprobacion-solo-aprueba-con-estado-3-y-aprobado",
         "como-se-consulta-radicar-una-vez-y-despues-preguntar-el-estado"
@@ -128,8 +128,8 @@
     {
       "repo": "legacy-backend",
       "path": "Modules/Loans/App/Http/Controllers/Customer/ValidateOtpPromissoryNoteController.php",
-      "commit": "583e68b71e79452719660e7c82d8f501d9867e97",
-      "blob": "c9c2d50f4a51e6f1d0bf03224ceabb56adcc2967",
+      "commit": "bdc5767b6b052a9d0bccecf2a1198678f2d5729c",
+      "blob": "d1ae278e8b344d4f60ab2713834875afbf004d0a",
       "sections": [
         "la-radicacion-tiene-dos-pasos-soap",
         "autorizar-no-exige-que-la-identidad-haya-terminado"
@@ -147,8 +147,8 @@
     {
       "repo": "legacy-backend",
       "path": "Modules/Loans/routes/api.php",
-      "commit": "583e68b71e79452719660e7c82d8f501d9867e97",
-      "blob": "ea31ac525201ecb4875bc311cb5f28a9119e4553",
+      "commit": "bdc5767b6b052a9d0bccecf2a1198678f2d5729c",
+      "blob": "5dd8e250791f79975e92358bc92b46aeaa72cace",
       "sections": [
         "la-radicacion-tiene-dos-pasos-soap",
         "autorizar-no-exige-que-la-identidad-haya-terminado"
@@ -185,8 +185,8 @@
     {
       "repo": "legacy-backend",
       "path": "Modules/Onboarding/App/Services/UserRequestService.php",
-      "commit": "6cba0db22fb184f1423755b86ec729ea5f9854c0",
-      "blob": "adf8f439769c477642d2acec5829a3fcf41af0b5",
+      "commit": "bdc5767b6b052a9d0bccecf2a1198678f2d5729c",
+      "blob": "d3f9a77fd24fd42dcab8827725360f6bc4f11fc1",
       "sections": [
         "autorizar-no-exige-que-la-identidad-haya-terminado"
       ]
@@ -204,8 +204,8 @@
     {
       "repo": "pre-approvals-service",
       "path": "internal/infra/lending_products/credifamilia/client.go",
-      "commit": "b2684a2e697f67063d04ffa714a30b4d5fc367d4",
-      "blob": "245f6a1bfcb1bfd39e66e55567d6fe838ab9d7bc",
+      "commit": "16096d62db27f71b5fcefc10c2fcbdf38817c839",
+      "blob": "d1f4a85515c28999fab643d08497020d5454df70",
       "sections": [
         "como-se-consulta-radicar-una-vez-y-despues-preguntar-el-estado"
       ]

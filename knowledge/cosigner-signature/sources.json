@@ -2,7 +2,7 @@
   "version": 1,
   "title": "Firma y cierre del codeudor",
   "summary": "Firma del codeudor, autorización y documentos; política de entrada, saga, confirmación persistida y límites de recuperación.",
-  "reviewedAt": "2026-12-10T22:04:28+00:00",
+  "reviewedAt": "2026-12-16T01:19:34+00:00",
   "sources": [
     {
       "repo": "legacy-backend",
@@ -445,8 +445,8 @@
     {
       "repo": "legacy-application",
       "path": "app/Http/Controllers/Admin/CreditopXRequestHistoryController.php",
-      "commit": "cb3e2f5418bfca5bdd40bbb221a02df098f2ba1a",
-      "blob": "641f83cae3763eea5ac80dfa2ec9145b18873166",
+      "commit": "6cc6a932b09d8f80daadc488a4b08d344f018faf",
+      "blob": "5b7b328efc0bbc889d2bddff65dbf629814a9469",
       "sections": [
         "reanudar-autorizacion-y-efectos-posteriores"
       ]

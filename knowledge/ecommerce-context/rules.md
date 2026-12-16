@@ -30,8 +30,8 @@ En legacy-backend, `POST api/onboarding/ecommerce-request/create/{partner_id}`
 (`Modules/Onboarding/routes/api.php`) no lleva middleware propio: el grupo del módulo sólo agrega `otel` y
 `auth.cognito` (`RouteServiceProvider::mapApiRoutes`), sin parámetro de etapa. `ResolveCognitoUser` deja pasar las
 peticiones sin usuario resuelto, pero cuando resuelve un usuario consulta `UserAvailability::reasonFor($user)` y
-responde HTTP 403 si encuentra un motivo (el parámetro opcional `auth.cognito:N` sólo relaja eso por debajo de
-`account_security.stage` en las rutas que lo declaran). `CreateEcommerceRequest::validate` sólo exige cadenas.
+responde HTTP 403 si encuentra un motivo; el middleware ya no recibe parámetros que relajen eso por etapa.
+`CreateEcommerceRequest::validate` sólo exige cadenas.
 
 El orquestador (`createEcommerceRequestOrchestrator`) valida primero la sucursal (`findByHash`) y la credencial:
 `findValidCredential` recibe el token `t` sólo decodificado de base64 (`decodeToken`), sin deserializar nada. Recién

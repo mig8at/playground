@@ -2,7 +2,7 @@
   "version": 1,
   "title": "Rieles de una entidad: response_type",
   "summary": "Qué separa a los tipos 0 a 4 de una entidad (de quién es la política y por qué riel se origina), qué dispara cada uno en el código y por qué la cobranza externa es otro eje.",
-  "reviewedAt": "2026-12-14T21:55:34+00:00",
+  "reviewedAt": "2026-12-16T01:19:34+00:00",
   "sources": [
     {
       "repo": "frontend-monorepo",
@@ -37,8 +37,8 @@
     {
       "repo": "frontend-monorepo",
       "path": "apps/loan-request-wizard/app/routes/lenders-marketplace/available-lenders.tsx",
-      "commit": "f70415baf46d83a1550b590c6a1e6015969c0d41",
-      "blob": "251b9ec131e8fa90310fb0a631e7c00403dc98df",
+      "commit": "05191969011217eed9bde110de1358190afc00bb",
+      "blob": "95f75ba1aa047dd07d63a680a10bc58c67f417b8",
       "sections": [
         "tipos-0-y-1-la-entidad-origina-en-su-flujo"
       ]
@@ -55,8 +55,8 @@
     {
       "repo": "pre-approvals-service",
       "path": "internal/infra/lending_products/creditop_x/adapter.go",
-      "commit": "ce751f18293b7f50871c07377b1ff47cb5fda686",
-      "blob": "5e9fe2570e94170b3fe0c7adc7fd327b3ded43e1",
+      "commit": "16096d62db27f71b5fcefc10c2fcbdf38817c839",
+      "blob": "03748f4992b5cc1dda516510779af005be7c8599",
       "sections": [
         "la-politica-es-lo-que-separa-a-los-rieles"
       ]
@@ -74,8 +74,8 @@
     {
       "repo": "legacy-backend",
       "path": "Modules/Backoffice/App/Support/LenderIntegrationRules.php",
-      "commit": "6cba0db22fb184f1423755b86ec729ea5f9854c0",
-      "blob": "c96d03b4d4dd444e3b196bb241de4f421076054e",
+      "commit": "bdc5767b6b052a9d0bccecf2a1198678f2d5729c",
+      "blob": "a5a504d6a9ba7e94fe9955c22a01529f88baabcd",
       "sections": [
         "tipos-0-y-1-la-entidad-origina-en-su-flujo"
       ]
@@ -83,8 +83,8 @@
     {
       "repo": "legacy-backend",
       "path": "Modules/Onboarding/App/Services/UserRequestService.php",
-      "commit": "6cba0db22fb184f1423755b86ec729ea5f9854c0",
-      "blob": "adf8f439769c477642d2acec5829a3fcf41af0b5",
+      "commit": "bdc5767b6b052a9d0bccecf2a1198678f2d5729c",
+      "blob": "d3f9a77fd24fd42dcab8827725360f6bc4f11fc1",
       "sections": [
         "tipos-0-y-1-la-entidad-origina-en-su-flujo"
       ]
@@ -241,8 +241,8 @@
     {
       "repo": "legacy-backend",
       "path": "Modules/Loans/App/Http/Controllers/Customer/PromissoryNoteController.php",
-      "commit": "583e68b71e79452719660e7c82d8f501d9867e97",
-      "blob": "61e452ec6ea7387354aa337a8a8fa3ae9eb7e73c",
+      "commit": "bdc5767b6b052a9d0bccecf2a1198678f2d5729c",
+      "blob": "b414a79aaa39e63096d588659e2f0d33532277c3",
       "sections": [
         "tipo-4-politica-de-la-entidad-rieles-de-creditop"
       ]

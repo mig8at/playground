@@ -101,19 +101,25 @@ por sí solo qué integraciones la usan hoy.
 
 ## La baja modifica usuarios en la base bajo condiciones concretas
 
-En ambos monolitos, si el comercio estaba activo y el motivo es `Churn` o `No implementado`,
-la operación de cambio de estado desactiva sus usuarios activos salvo los ids `1`, `2` y `5`,
-desactiva el comercio y registra el cambio de estado en una transacción.
+En ambos monolitos, apagar un comercio activo con motivo `Churn` o `No implementado` desactiva sus usuarios activos
+salvo los ids `1`, `2` y `5`, desactiva el comercio y registra el cambio de estado, todo en una transacción. En
+`legacy-application` lo hace `AlliedController::changeStatus`; en legacy-backend, desde el backoffice, la ruta
+`PUT /api/backoffice/merchants/{merchant}/status` (`MerchantsController::changeStatus`) llama a
+`MerchantStatusService::change`, que además exige saber quién hace el cambio y lo deja como autor del registro, y
+rechaza con un error de validación apagar con otro motivo o apagar un comercio que ya está apagado.
 Los métodos revisados no borran cuentas de Cognito. Una baja en la base y la eliminación
 de acceso en un pool son comprobaciones distintas; no extrapolar esta condición a cualquier
 motivo de baja ni a todos los mecanismos de autenticación.
 
 ## La reactivación devuelve el acceso a todos los usuarios inactivos
 
-La misma operación tiene el camino inverso: si el comercio está inactivo y el motivo es `Activacion`,
-pasa a `status = 1` a todos los usuarios del comercio con `status = 0`, salvo los ids `1`, `2` y `5`,
-reactiva el comercio y registra el cambio con motivo `Activacion` (`legacy-application`
-`AlliedController::changeStatus`, legacy-backend `AlliedManagementService::changeAlliedStatus`). No
-distingue a quién desactivó la baja: un usuario que se había desactivado por separado antes de la baja
-vuelve también a quedar activo. Cualquier otra combinación de estado y motivo lanza una excepción sin
-cambiar nada.
+El camino inverso ya no es igual en los dos monolitos. En `legacy-application` (`AlliedController::changeStatus`), si
+el comercio está inactivo y el motivo es `Activacion`, pasa a `status = 1` a todos los usuarios del comercio con
+`status = 0`, salvo los ids `1`, `2` y `5`, reactiva el comercio y registra el cambio con motivo `Activacion`. No
+distingue a quién desactivó la baja: un usuario que se había desactivado por separado antes de la baja vuelve también a
+quedar activo. Cualquier otra combinación de estado y motivo lanza una excepción sin cambiar nada.
+
+En legacy-backend, el backoffice (`MerchantStatusService::change`) prende el comercio y registra el cambio, pero **no
+toca a los usuarios**: sólo los desactiva al apagar. Un comercio prendido desde el backoffice vuelve con sus usuarios
+todavía inactivos, y hay que reactivarlos uno por uno (`MerchantCorporateUsersService::changeStatus`). Prender con un
+motivo que no sea `Activacion`, o un comercio que ya está prendido, es un error de validación.

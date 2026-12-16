@@ -2,7 +2,7 @@
   "version": 1,
   "title": "Requisitos y consulta vigente de Ábaco",
   "summary": "Flag por entidad, vigencia configurable y alcance del salto de buró en el motor modular.",
-  "reviewedAt": "2026-12-14T20:45:40+00:00",
+  "reviewedAt": "2026-12-16T01:19:34+00:00",
   "sources": [
     {
       "repo": "legacy-backend",
@@ -93,8 +93,8 @@
     {
       "repo": "legacy-backend",
       "path": "Modules/Loans/routes/api.php",
-      "commit": "583e68b71e79452719660e7c82d8f501d9867e97",
-      "blob": "ea31ac525201ecb4875bc311cb5f28a9119e4553",
+      "commit": "bdc5767b6b052a9d0bccecf2a1198678f2d5729c",
+      "blob": "5dd8e250791f79975e92358bc92b46aeaa72cace",
       "sections": [
         "donde-se-pide-el-paso"
       ]

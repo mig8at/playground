@@ -2,7 +2,7 @@
   "version": 1,
   "title": "Servicio de preaprobaciones: una puerta para todas las entidades",
   "summary": "Qué hace pre-approvals-service y qué hace el asistente con su respuesta: el servicio no decide ni guarda la preaprobación (cada consulta vuelve a la entidad), guarda historia en DynamoDB y credenciales en memoria; el asistente veta, resuelve, oculta y ordena cada tarjeta según la respuesta.",
-  "reviewedAt": "2026-12-14T20:45:40+00:00",
+  "reviewedAt": "2026-12-16T01:19:34+00:00",
   "sources": [
     {
       "repo": "pre-approvals-service",
@@ -27,8 +27,8 @@
     {
       "repo": "pre-approvals-service",
       "path": "internal/infra/lending_products/workflow.go",
-      "commit": "b2684a2e697f67063d04ffa714a30b4d5fc367d4",
-      "blob": "897d46cb71cf58e9da7c3651093da1b8d479e2c0",
+      "commit": "16096d62db27f71b5fcefc10c2fcbdf38817c839",
+      "blob": "af0751f8ca91c894ed1af4c6a6a1a3a47e753e46",
       "sections": [
         "el-flujo-de-cada-entidad-credenciales-autenticacion-llamada-y-adaptacion"
       ]
@@ -199,8 +199,8 @@
     {
       "repo": "pre-approvals-service",
       "path": "internal/infra/lending_products/workflow.go",
-      "commit": "b2684a2e697f67063d04ffa714a30b4d5fc367d4",
-      "blob": "897d46cb71cf58e9da7c3651093da1b8d479e2c0",
+      "commit": "16096d62db27f71b5fcefc10c2fcbdf38817c839",
+      "blob": "af0751f8ca91c894ed1af4c6a6a1a3a47e753e46",
       "sections": [
         "sin-credencial-la-entidad-falla-antes-de-llamarla"
       ]

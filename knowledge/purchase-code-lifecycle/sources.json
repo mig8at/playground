@@ -2,7 +2,7 @@
   "version": 1,
   "title": "Código de compra y conciliación",
   "summary": "Emisión y reuso del PIN, disponibilidad y reloj del wizard; factura local, confirmación bancaria y límites de conciliación.",
-  "reviewedAt": "2026-12-14T20:45:40+00:00",
+  "reviewedAt": "2026-12-16T01:19:34+00:00",
   "sources": [
     {
       "repo": "legacy-backend",
@@ -90,8 +90,8 @@
     {
       "repo": "legacy-application",
       "path": "app/Console/Commands/InvoiceProcessCorbeta.php",
-      "commit": "cb3e2f5418bfca5bdd40bbb221a02df098f2ba1a",
-      "blob": "4369299641c951fb5d690e58137431f58dde245e",
+      "commit": "6cc6a932b09d8f80daadc488a4b08d344f018faf",
+      "blob": "266f7689d5aef46e67627e8344da85502a66ee3a",
       "sections": [
         "confirmacion-bancaria-de-la-compra",
         "calendario-y-limites-de-verificacion"
@@ -100,8 +100,8 @@
     {
       "repo": "legacy-application",
       "path": "app/Console/Commands/InvoiceProcessCorbetaBnpl.php",
-      "commit": "cb3e2f5418bfca5bdd40bbb221a02df098f2ba1a",
-      "blob": "567d5cfcb0393b994ec22dff38cc5b29d3ee6ad6",
+      "commit": "6cc6a932b09d8f80daadc488a4b08d344f018faf",
+      "blob": "787d976c2b19a3ccf2a4ccc18915a1f29dffec45",
       "sections": [
         "confirmacion-bancaria-de-la-compra",
         "calendario-y-limites-de-verificacion"
@@ -169,8 +169,8 @@
     {
       "repo": "frontend-monorepo",
       "path": "apps/loan-request-wizard/app/routes/bancolombia/purchase-code.tsx",
-      "commit": "e0c370c299cf4a613c7282626a9977d635484616",
-      "blob": "56a93ba239f1d36fa3db71d7464dcd2c07b7d663",
+      "commit": "05191969011217eed9bde110de1358190afc00bb",
+      "blob": "6f2490a92b51f28fd6430afb1d9984a4381d48ce",
       "sections": [
         "disponibilidad-y-vigencia-visual",
         "fecha-limite-y-relojes"
@@ -179,8 +179,8 @@
     {
       "repo": "frontend-monorepo",
       "path": "modules/loan-request-wizard/bancolombia-origination/src/ui/components/origination/shared/finalize-purchase/FinalizePurchase.tsx",
-      "commit": "e0c370c299cf4a613c7282626a9977d635484616",
-      "blob": "fd8f2ec6dee9063daf471f78a517eb0c3747aafd",
+      "commit": "05191969011217eed9bde110de1358190afc00bb",
+      "blob": "9976bb50272424e3355da03b53d752678dd530e7",
       "sections": [
         "disponibilidad-y-vigencia-visual"
       ]
@@ -188,8 +188,8 @@
     {
       "repo": "frontend-monorepo",
       "path": "modules/loan-request-wizard/bancolombia-origination/src/ui/components/origination/shared/finalize-purchase/SuccessView.tsx",
-      "commit": "e0c370c299cf4a613c7282626a9977d635484616",
-      "blob": "5b1218fbbffba6f4cb6d2b5e436e187039df47af",
+      "commit": "05191969011217eed9bde110de1358190afc00bb",
+      "blob": "d1e09880ec4c230403495d4e087cf27dfcd05a1a",
       "sections": [
         "disponibilidad-y-vigencia-visual",
         "reuso-y-persistencia"
@@ -217,8 +217,8 @@
     {
       "repo": "frontend-monorepo",
       "path": "modules/loan-request-wizard/bancolombia-origination/src/ui/components/origination/shared/finalize-purchase/CodeDisplay.tsx",
-      "commit": "e0c370c299cf4a613c7282626a9977d635484616",
-      "blob": "132a3fcd653cafdd279ab638446f6804299848f6",
+      "commit": "05191969011217eed9bde110de1358190afc00bb",
+      "blob": "3528136fc4d87413fedfd7119d0fb844c3377496",
       "sections": [
         "disponibilidad-y-vigencia-visual"
       ]
@@ -255,8 +255,8 @@
     {
       "repo": "frontend-monorepo",
       "path": "apps/loan-request-wizard/app/routes.ts",
-      "commit": "f70415baf46d83a1550b590c6a1e6015969c0d41",
-      "blob": "66aa7957ccc610942b693e8685fb49a9bd4e2f00",
+      "commit": "05191969011217eed9bde110de1358190afc00bb",
+      "blob": "f8059f71fbb68d422e5d9fb155986bd58a9bf514",
       "sections": [
         "entrada-y-emisor"
       ]
@@ -273,8 +273,8 @@
     {
       "repo": "frontend-monorepo",
       "path": "apps/loan-request-wizard/app/routes/bancolombia/loan/processing.tsx",
-      "commit": "e0c370c299cf4a613c7282626a9977d635484616",
-      "blob": "3d5d3f8893a0a46b7924e8da227ff02005aee3d6",
+      "commit": "05191969011217eed9bde110de1358190afc00bb",
+      "blob": "606c859bdf1dc1be8064378fd5824c785005eee4",
       "sections": [
         "entrada-y-emisor"
       ]

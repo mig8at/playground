@@ -2,7 +2,7 @@
   "version": 1,
   "title": "Negocio: cómo funciona Creditop",
   "summary": "El mapa del negocio: quién es quién (cliente, comercio y sucursal, asesor, entidad, solicitud), los rieles por response_type, los cuatro canales de entrada, las etapas de una originación hasta Autorizada, qué pasa después según la entidad, qué sistema hace qué, y qué tema de esta biblioteca contesta cada pregunta.",
-  "reviewedAt": "2026-12-14T20:45:40+00:00",
+  "reviewedAt": "2026-12-16T01:19:34+00:00",
   "sources": [
     {
       "repo": "legacy-backend",
@@ -16,8 +16,8 @@
     {
       "repo": "legacy-backend",
       "path": "app/Models/AlliedBranch.php",
-      "commit": "f633899b97c6a9193ea2b85f308d67e5373f5ad7",
-      "blob": "4b8ed79af1a093c39223ed41d8caaa7ba62c4206",
+      "commit": "bdc5767b6b052a9d0bccecf2a1198678f2d5729c",
+      "blob": "63b005d193a5968f7b8f1730cd746a40422108be",
       "sections": [
         "quien-es-quien"
       ]
@@ -25,8 +25,8 @@
     {
       "repo": "legacy-backend",
       "path": "app/Models/Lender.php",
-      "commit": "6cba0db22fb184f1423755b86ec729ea5f9854c0",
-      "blob": "421f1cd6d0fbdbdfb9f82d20aad28ca75fe57e73",
+      "commit": "bdc5767b6b052a9d0bccecf2a1198678f2d5729c",
+      "blob": "7d505c45a0f831bb51e618509144eb86a0a92f0d",
       "sections": [
         "quien-es-quien",
         "quien-presta-y-con-que-politica-los-rieles"
@@ -53,8 +53,8 @@
     {
       "repo": "legacy-backend",
       "path": "Modules/Onboarding/App/Services/MobileOnboardingService.php",
-      "commit": "583e68b71e79452719660e7c82d8f501d9867e97",
-      "blob": "cee0b3025a72feec76385622a128a228c376b3b1",
+      "commit": "bdc5767b6b052a9d0bccecf2a1198678f2d5729c",
+      "blob": "7c05706bc52da29fdb3d04bc4527375f4cefdeaa",
       "sections": [
         "por-donde-entra-un-cliente"
       ]
@@ -81,8 +81,8 @@
     {
       "repo": "legacy-backend",
       "path": "Modules/Loans/App/Repositories/UserRequestRepository.php",
-      "commit": "df3e36bacd1428c45f3f43955b300758bba31f1c",
-      "blob": "41a3ebb0fd9b881dba2f562e8b7f4b0bb748ab48",
+      "commit": "bdc5767b6b052a9d0bccecf2a1198678f2d5729c",
+      "blob": "20bb7654df33bd5c23db564323a5f2b0fd94d529",
       "sections": [
         "el-recorrido-de-una-solicitud"
       ]

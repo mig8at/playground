@@ -67,7 +67,8 @@ El ALB de `internal-tools` (cuenta interna) es público (`internal = false`) y s
 las IPs de su `cidr_blocks`: el módulo crea una regla de entrada por cada una. Entre ellas está la salida de la VPN,
 así que una herramienta ahí es «interna» por la red, sin login, aunque su dominio sea público; las que lo piden suman
 Google en el balanceador (`oidc`). Lo que llama desde la cuenta de development (legacy-backend, pre-approvals-service)
-sale por el NAT de esa cuenta, que no está en la lista: para que llegue hay que agregar esa IP.
+sale por el NAT de esa cuenta: su IP (`16.58.21.90/32`) ya está en la lista, agregada para llegar a `mimic-service`
+(`mimic.creditop.com`). Cualquier otra salida que deba llegar hay que agregarla a `cidr_blocks`.
 
 ## Qué se exige dentro del PR
 

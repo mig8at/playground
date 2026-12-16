@@ -58,8 +58,10 @@ El endpoint `check/{central}/{userId}` sigue existiendo en `RiskV2` del monolito
 0. la solicitud debe tener sucursal, comercio y usuario;
 1. dato vigente y exitoso de esa variante → `RKV24027`, no consultar;
 2. flujo de preaprobación ya confirmada (`flow_id` 2) → `RKV24029`;
-3. bypass: las mismas tres condiciones de `CREDITOP_X` → consultar (`RKV24020`, `RKV24021`,
-   `RKV24030`) con la variante forzada a Acierta+Quanto, sin tocar el contador;
+3. bypass: las mismas tres condiciones de `CREDITOP_X` → consultar (`RKV24020`, `RKV24021`, `RKV24030`) con la variante
+   forzada Acierta sola (`experian-acierta`, `FORCED_EXPERIAN_VARIANT`; ya no Acierta+Quanto), sin tocar el contador.
+   Si la variante forzada difiere de la de la ruta y el usuario ya tiene dato vigente de ella, `forcedQueryVerdict`
+   responde `RKV24027` en vez de consultar;
 4. frecuencia del comercio (siguiente sección);
 5. si la sucursal tiene el disparador apagado (`dataCreditoTriggerStatus === false`) → `RKV24031`, no
    consultar; si no tiene reglas `datacredito_trigger` → `RKV24032`, no consultar (`RKV24007` fue
@@ -136,8 +138,8 @@ Qué entidad hace evaluar la consulta aunque las reglas fallen, y qué se compra
   credencial de integración de la sucursal o del comercio en `lender_allied_credentials`; `LNV11000` cuenta, `LNV11001`
   pasa a la siguiente entidad y cualquier otro código lanza excepción) hace evaluar la consulta
   (`datacredito_evaluated_by_preapproval_gated_lender_despite_failed_rules`). Cada vez que `validateDatacreditoQuery`
-  consulta (con `frequency` nulo o cuando el contador coincide), compra `Experian::aciertaQuanto($userRequest, 12)` si
-  hay entidad con ese gate y `Experian::creditScore` si no; el `experian_method` que deja en `logs` dice siempre
+  consulta (con `frequency` nulo o cuando el contador coincide), compra `Experian::creditScore($userRequest, $lender_id)`,
+  haya o no entidad con ese gate: ya no compra Acierta+Quanto; el `experian_method` que deja en `logs` dice
   `creditScore`.
 - **`legacy-application`:** sigue fijo **Prami (12)** (`hasActiveIntegratedPrami`): si está activa como entidad, en la
   sucursal y en el comercio, y tiene credencial de integración de la sucursal o del comercio, evalúa aunque las reglas

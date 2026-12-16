@@ -2,7 +2,7 @@
   "version": 1,
   "title": "Cupo rotativo CreditopX: otorgar, comprar, pagar y liberar",
   "summary": "El ciclo del cupo rotativo (riel 3): la cabecera y sus utilizaciones, cómo se calcula el cupo (capacidad × multiplicador de riesgo, la traducción del SP), la fecha y el plazo que impone el cupo a cada compra, el bloqueo al autorizar, el reparto de un pago entre compras, la consolidación nocturna y la gestión del cupo entero.",
-  "reviewedAt": "2026-11-25T14:12:19+00:00",
+  "reviewedAt": "2026-12-16T01:19:34+00:00",
   "sources": [
     {
       "repo": "legacy-backend",
@@ -61,8 +61,8 @@
     {
       "repo": "legacy-backend",
       "path": "Modules/Onboarding/App/Services/lenders/LenderValidationService.php",
-      "commit": "f633899b97c6a9193ea2b85f308d67e5373f5ad7",
-      "blob": "0aae46a137d212723c3575edb08a04d1722e2846",
+      "commit": "bdc5767b6b052a9d0bccecf2a1198678f2d5729c",
+      "blob": "3240d67502a72848dbab66ab9fbb2edb7c628a57",
       "sections": [
         "el-otorgamiento-se-calcula-una-vez"
       ]

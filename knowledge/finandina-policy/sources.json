@@ -2,7 +2,7 @@
   "version": 1,
   "title": "Política de Finandina en el motor de CreditopX",
   "summary": "Perfiles con capacity_method finandina_v1: compuertas de la entidad, letra por Advance 1.1, ingreso sólo de Ágil Data o Mareigua, reporte de 60 días, experiencia, zonas en la etapa extendida, plazos que caben, oferta sostenida hasta firmar, topes del mes atados al tipo 2, y lo que se carga a mano; el crédito activo no frena al riel 4, de dónde salen la ocupación y la edad, y la firma no vuelve a mirar la ciudad.",
-  "reviewedAt": "2026-12-10T22:04:28+00:00",
+  "reviewedAt": "2026-12-16T01:19:34+00:00",
   "sources": [
     {
       "repo": "legacy-backend",
@@ -223,8 +223,8 @@
     {
       "repo": "pre-approvals-service",
       "path": "internal/infra/lending_products/creditop_x/adapter.go",
-      "commit": "ce751f18293b7f50871c07377b1ff47cb5fda686",
-      "blob": "5e9fe2570e94170b3fe0c7adc7fd327b3ded43e1",
+      "commit": "16096d62db27f71b5fcefc10c2fcbdf38817c839",
+      "blob": "03748f4992b5cc1dda516510779af005be7c8599",
       "sections": [
         "lo-que-el-adr-deja-fuera-o-da-por-supuesto"
       ]

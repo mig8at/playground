@@ -2,7 +2,7 @@
   "version": 1,
   "title": "KYC nuevo: qué camino toma una solicitud y cuándo se consulta Experian",
   "summary": "Cómo el pipeline de KYC elige grafo (STANDARD, CREDITOP_X, PULLMAN, DFS) por sucursal, cuándo salta una central por dato vigente y en qué orden decide el disparador de Experian, con su bypass, su frecuencia y la variante que compra.",
-  "reviewedAt": "2026-12-10T22:04:28+00:00",
+  "reviewedAt": "2026-12-16T01:19:34+00:00",
   "sources": [
     {
       "repo": "legacy-backend",
@@ -176,8 +176,8 @@
     {
       "repo": "legacy-backend",
       "path": "Modules/RiskV2/App/Services/CheckExperianTriggerService.php",
-      "commit": "f633899b97c6a9193ea2b85f308d67e5373f5ad7",
-      "blob": "9335f8b8cefbacfafded063750d29159cf0ae0a5",
+      "commit": "bdc5767b6b052a9d0bccecf2a1198678f2d5729c",
+      "blob": "156d695873ef35cceb8de62f116be0403a61d1c6",
       "sections": [
         "el-disparador-etapa-por-etapa",
         "frecuencia-uno-de-cada-n"
@@ -186,8 +186,8 @@
     {
       "repo": "legacy-backend",
       "path": "Modules/RiskV2/App/Constants/CheckExperianTriggerServiceConstants.php",
-      "commit": "c03edaffa465bd07bceccd4076af5d1cec9916b9",
-      "blob": "2fc6e2ad7cd3d730283e3b749bc5081c424eea8a",
+      "commit": "bdc5767b6b052a9d0bccecf2a1198678f2d5729c",
+      "blob": "9f300f66257193447ccf0d65d907617d79c25732",
       "sections": [
         "el-disparador-etapa-por-etapa"
       ]
@@ -249,8 +249,8 @@
     {
       "repo": "legacy-backend",
       "path": "Modules/Risk/App/Http/Controllers/DatacreditoQueryByAlliedController.php",
-      "commit": "f633899b97c6a9193ea2b85f308d67e5373f5ad7",
-      "blob": "5736c3060860e91faa472e16308ec60e03dfcabb",
+      "commit": "bdc5767b6b052a9d0bccecf2a1198678f2d5729c",
+      "blob": "b39defbcdb97054505abe168b3db019f82fdeac6",
       "sections": [
         "el-disparador-viejo-en-los-dos-monolitos"
       ]

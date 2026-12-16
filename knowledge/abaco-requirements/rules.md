@@ -10,7 +10,16 @@ Mecanismo revisado en las refs locales de `main`, acotado al requisito, su consu
 
 ## Dónde se pide el paso
 
-El resolver sólo se invoca desde `CreditopXFlowService::getNextStepData`, que usa `POST requests/confirm`: primero el formulario dinámico, después Ábaco y al final la validación de identidad. `POST requests/identity-validation` llama directo a `getIdentityNextStepData`, sin los resolvers de formulario ni de Ábaco; el controlador lo declara como un salto deliberado para cortar el bucle cuando la consulta todavía no aterrizó, y no verifica que Ábaco se haya completado. En `legacy-application` el modelo `LenderRequirement` lleva la columna `abaco_is_enabled`, pero no se encontró un paso ni un salto de Ábaco en ese monolito.
+El resolver de Ábaco (`AbacoStepResolverInterface`, de Onboarding) se invoca en dos caminos. En la web,
+`CreditopXFlowService::getNextStepData`, que usa `POST requests/confirm`: primero el formulario dinámico, después Ábaco
+y al final la validación de identidad. En la originación de la app (`GET requests/{user_request_id}/next-step` y
+`POST requests/{user_request_id}/origination/advance`), la lista de pasos de `Modules/Loans/config/origination.php` lo
+envuelve en `AbacoStepResolver`, después del formulario dinámico posterior a la selección y antes de la identidad. Como
+`abaco` está en la lista `web_only`, una solicitud que lo necesita no lo pide en la app: responde `continue_on_web`.
+`POST requests/identity-validation` llama directo a `getIdentityNextStepData`, sin los resolvers de formulario ni de
+Ábaco; el controlador lo declara como un salto deliberado para cortar el bucle cuando la consulta todavía no aterrizó,
+y no verifica que Ábaco se haya completado. En `legacy-application` el modelo `LenderRequirement` lleva la columna
+`abaco_is_enabled`, pero no se encontró un paso ni un salto de Ábaco en ese monolito.
 
 ## Vigencia de la consulta
 

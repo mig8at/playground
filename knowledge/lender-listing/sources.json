@@ -2,7 +2,7 @@
   "version": 1,
   "title": "Listado de entidades",
   "summary": "Puertas del listado en ambos monolitos, resolución del monto en lenders-v2, reescritura del perfilamiento guardado, requisitos de Welli Risk, las entidades excluidas del preaprobado y del listado v1, y la oferta especial de Bancolombia en Sonría.",
-  "reviewedAt": "2026-12-14T20:45:40+00:00",
+  "reviewedAt": "2026-12-16T01:19:34+00:00",
   "sources": [
     {
       "repo": "legacy-backend",
@@ -36,8 +36,8 @@
     {
       "repo": "legacy-backend",
       "path": "Modules/Onboarding/App/Services/lenders/LenderListingService.php",
-      "commit": "6cba0db22fb184f1423755b86ec729ea5f9854c0",
-      "blob": "8eec9981723c1c9f7501f98ecde5f933ecf664ff",
+      "commit": "bdc5767b6b052a9d0bccecf2a1198678f2d5729c",
+      "blob": "41115635f4e737444111e100bf8224fb4a6761b4",
       "sections": [
         "el-monto-del-listado-v2-se-resuelve-antes-del-calculo",
         "welli-risk-depende-de-la-sucursal-de-la-consulta-compartida-y-de-la-comision-del-aliado",
@@ -67,8 +67,8 @@
     {
       "repo": "legacy-backend",
       "path": "Modules/Risk/App/Http/Controllers/Customer/ProfilingReviewController.php",
-      "commit": "f633899b97c6a9193ea2b85f308d67e5373f5ad7",
-      "blob": "fb734c866b41cfa2393ba77f99921f2d12007669",
+      "commit": "bdc5767b6b052a9d0bccecf2a1198678f2d5729c",
+      "blob": "e43f27b9ae909ae9551cb38c2ba5c5d4259e5d93",
       "sections": [
         "el-ultimo-guardado-del-perfilamiento-es-lo-que-vio-el-cliente"
       ]
@@ -103,8 +103,8 @@
     {
       "repo": "frontend-monorepo",
       "path": "apps/loan-request-wizard/app/routes/lenders-marketplace/available-lenders.tsx",
-      "commit": "f70415baf46d83a1550b590c6a1e6015969c0d41",
-      "blob": "251b9ec131e8fa90310fb0a631e7c00403dc98df",
+      "commit": "05191969011217eed9bde110de1358190afc00bb",
+      "blob": "95f75ba1aa047dd07d63a680a10bc58c67f417b8",
       "sections": [
         "welli-risk-depende-de-la-sucursal-de-la-consulta-compartida-y-de-la-comision-del-aliado"
       ]

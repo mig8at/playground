@@ -2,7 +2,7 @@
   "version": 1,
   "title": "Entidades integradas: reglas propias de cada una",
   "summary": "Reglas por entidad con su porqué en Jira: la compuerta de buró de Prami y su policy_blocked en el asistente, las cuatro variantes de Welli con Sonría aparte y pendiente_desembolso en 28 (legacy-application) o 11 (legacy-backend), los reintentos y el 401 de Meddipay, Sistecrédito oculto al moroso sólo en el camino viejo (el asistente nuevo lo aprueba), el NIT de Corbeta que marca el canal en Bancolombia BNPL, los estados de Crédito 365, el endpoint de UMA y la probabilidad oculta por convenio o comercio.",
-  "reviewedAt": "2026-12-14T20:45:40+00:00",
+  "reviewedAt": "2026-12-16T01:19:34+00:00",
   "sources": [
     {
       "repo": "legacy-backend",
@@ -199,8 +199,8 @@
     {
       "repo": "pre-approvals-service",
       "path": "internal/infra/lending_products/sistecredito/adapter.go",
-      "commit": "8bfbee92f31a2520c94e371971d469cb399dc7a2",
-      "blob": "667002305d8570a2c2b79ef2e3258457c44f87bb",
+      "commit": "16096d62db27f71b5fcefc10c2fcbdf38817c839",
+      "blob": "cf645cce32a1f4d21f5155156072614eaf3a9066",
       "sections": [
         "sistecredito-al-moroso-lo-oculta-solo-el-camino-viejo"
       ]

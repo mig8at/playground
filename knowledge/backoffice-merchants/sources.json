@@ -2,13 +2,13 @@
   "version": 1,
   "title": "Comercios en el backoffice nuevo",
   "summary": "Qué hace el backoffice nuevo (apps/backoffice) con un comercio en main: el BFF y sus dos proxies, las rutas de legacy-backend con el token de staff, el alta en merchant-api y lo que queda por configurar (los flags nacen apagados), el asesor de prueba y los usuarios del comercio, las ubicaciones en merchant-api y el gateway con su authorizer.",
-  "reviewedAt": "2026-12-15T22:34:10+00:00",
+  "reviewedAt": "2026-12-16T01:19:34+00:00",
   "sources": [
     {
       "repo": "frontend-monorepo",
       "path": "apps/backoffice/app/routes.ts",
-      "commit": "c752ceb2e4e0193ab6cddf34c59f027d938dee4a",
-      "blob": "a07b0a15aa1f2220e8a8e6c0baef41defa100bec",
+      "commit": "05191969011217eed9bde110de1358190afc00bb",
+      "blob": "52d5148dbf44ab8791c6630389194bf43c350aac",
       "sections": [
         "quien-atiende-cada-pantalla"
       ]
@@ -44,8 +44,8 @@
     {
       "repo": "frontend-monorepo",
       "path": "apps/backoffice/app/utils/upstream.server.ts",
-      "commit": "e7ab1173b15d7bb395f63eb6328ed5545d426b34",
-      "blob": "4ce97eae87a99ad97d56ebdaeb4b74c97404f999",
+      "commit": "05191969011217eed9bde110de1358190afc00bb",
+      "blob": "14669d0a833632445b0ce491a17e1dc89dc4ea03",
       "sections": [
         "quien-atiende-cada-pantalla"
       ]
@@ -53,8 +53,8 @@
     {
       "repo": "legacy-backend",
       "path": "Modules/Backoffice/routes/backoffice.php",
-      "commit": "5c1db8850a34f794770f20cbbcbe51279a7530d4",
-      "blob": "0ef7f0ea936dddc17e934f3845686cf5dbae6e0d",
+      "commit": "bdc5767b6b052a9d0bccecf2a1198678f2d5729c",
+      "blob": "5c79e49a500ca48920974582bae51e3f34475dba",
       "sections": [
         "el-asesor-de-prueba-y-los-usuarios-del-comercio",
         "la-ubicacion-de-las-sedes-es-de-merchant-api",
@@ -65,8 +65,8 @@
     {
       "repo": "legacy-backend",
       "path": "app/Http/Kernel.php",
-      "commit": "583e68b71e79452719660e7c82d8f501d9867e97",
-      "blob": "a0b6abb83f99e28fda7e34fc379d0520c39ee16b",
+      "commit": "bdc5767b6b052a9d0bccecf2a1198678f2d5729c",
+      "blob": "a0d6658cb7c18e58896c1245c80d7bdae67b5097",
       "sections": [
         "lo-que-hace-legacy-backend-con-un-comercio"
       ]
@@ -138,8 +138,8 @@
     {
       "repo": "frontend-monorepo",
       "path": "apps/backoffice/app/providers/merchants/merchants-data-provider.ts",
-      "commit": "97df7547d423aa5be5fdff016fbc146a378de0a7",
-      "blob": "02dd8a9fa7f0cbe089d17227a6039b4e5dee30da",
+      "commit": "05191969011217eed9bde110de1358190afc00bb",
+      "blob": "e69842775f7785fb5a8fe34eaa9d05e613e72684",
       "sections": [
         "el-alta-va-a-merchant-api",
         "el-asesor-de-prueba-y-los-usuarios-del-comercio"
@@ -157,27 +157,18 @@
     {
       "repo": "legacy-backend",
       "path": "Modules/Backoffice/App/Http/Controllers/MerchantsController.php",
-      "commit": "fd8fa24ed3690113bdb48533af0acdff8c38fded",
-      "blob": "b6ce50bef70c805352a51c95eb9f8ccc998434a3",
+      "commit": "bdc5767b6b052a9d0bccecf2a1198678f2d5729c",
+      "blob": "168c5f7ae3026b92d7135c4adc4d0d41252feaeb",
       "sections": [
         "el-alta-va-a-merchant-api",
         "el-asesor-de-prueba-y-los-usuarios-del-comercio"
       ]
     },
     {
-      "repo": "frontend-monorepo",
-      "path": "modules/backoffice/merchants/src/components/TestAdvisorPanel.tsx",
-      "commit": "97df7547d423aa5be5fdff016fbc146a378de0a7",
-      "blob": "0f346aef920d7a68dee484004b3d0c2e67147876",
-      "sections": [
-        "el-asesor-de-prueba-y-los-usuarios-del-comercio"
-      ]
-    },
-    {
       "repo": "legacy-backend",
       "path": "Modules/Backoffice/App/Services/TestAdvisorProvisioner.php",
-      "commit": "fd8fa24ed3690113bdb48533af0acdff8c38fded",
-      "blob": "1f32863dca2bae5facde6f47935d187944a5ac34",
+      "commit": "bdc5767b6b052a9d0bccecf2a1198678f2d5729c",
+      "blob": "59d428ed6d07ccfb6109cd520084817fd918bf87",
       "sections": [
         "el-asesor-de-prueba-y-los-usuarios-del-comercio"
       ]
@@ -185,8 +176,8 @@
     {
       "repo": "legacy-backend",
       "path": "Modules/Backoffice/App/Services/MerchantCorporateUsersService.php",
-      "commit": "fd8fa24ed3690113bdb48533af0acdff8c38fded",
-      "blob": "d8cd25d1ae82266f46ecc1bac408fa564280218e",
+      "commit": "bdc5767b6b052a9d0bccecf2a1198678f2d5729c",
+      "blob": "bee4ce88da641cc7d6533f521d8a8326c6d3702d",
       "sections": [
         "el-asesor-de-prueba-y-los-usuarios-del-comercio"
       ]
@@ -194,8 +185,8 @@
     {
       "repo": "legacy-backend",
       "path": "Modules/Backoffice/App/Http/Requests/Merchants/CreateCorporateUserRequest.php",
-      "commit": "fd8fa24ed3690113bdb48533af0acdff8c38fded",
-      "blob": "5f4ad109e9fc0b56540bf964873f2791cba6dc45",
+      "commit": "bdc5767b6b052a9d0bccecf2a1198678f2d5729c",
+      "blob": "e52171c39bdec484d7f50236d39fffd83fc36c28",
       "sections": [
         "el-asesor-de-prueba-y-los-usuarios-del-comercio"
       ]

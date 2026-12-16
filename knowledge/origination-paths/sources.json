@@ -2,13 +2,13 @@
   "version": 1,
   "title": "Recorrido de una solicitud: canal, riel y variaciones",
   "summary": "El vocabulario para describir el camino de una solicitud —canal, tramo común, riel, producto, variaciones, campos, ajustes y desenlace—, qué activa cada variación y qué decide cada campo del formulario.",
-  "reviewedAt": "2026-12-14T21:55:34+00:00",
+  "reviewedAt": "2026-12-16T01:19:34+00:00",
   "sources": [
     {
       "repo": "frontend-monorepo",
       "path": "apps/loan-request-wizard/app/routes.ts",
-      "commit": "f70415baf46d83a1550b590c6a1e6015969c0d41",
-      "blob": "66aa7957ccc610942b693e8685fb49a9bd4e2f00",
+      "commit": "05191969011217eed9bde110de1358190afc00bb",
+      "blob": "f8059f71fbb68d422e5d9fb155986bd58a9bf514",
       "sections": [
         "canal-por-donde-entra-la-solicitud",
         "tramo-comun-hasta-el-listado"
@@ -26,8 +26,8 @@
     {
       "repo": "frontend-monorepo",
       "path": "apps/loan-request-wizard/app/utils/route-helpers.ts",
-      "commit": "f70415baf46d83a1550b590c6a1e6015969c0d41",
-      "blob": "1acbf81aa116646d91d2875bce7f0b0a3bae315a",
+      "commit": "05191969011217eed9bde110de1358190afc00bb",
+      "blob": "73b9a97fb32671b82aa83d8667fb100e263a4be8",
       "sections": [
         "canal-por-donde-entra-la-solicitud"
       ]
@@ -174,8 +174,8 @@
     {
       "repo": "frontend-monorepo",
       "path": "apps/loan-request-wizard/app/routes/lenders-marketplace/available-lenders.tsx",
-      "commit": "f70415baf46d83a1550b590c6a1e6015969c0d41",
-      "blob": "251b9ec131e8fa90310fb0a631e7c00403dc98df",
+      "commit": "05191969011217eed9bde110de1358190afc00bb",
+      "blob": "95f75ba1aa047dd07d63a680a10bc58c67f417b8",
       "sections": [
         "variaciones-y-ajustes"
       ]
@@ -275,8 +275,8 @@
     {
       "repo": "legacy-backend",
       "path": "Modules/Loans/App/Http/Controllers/Customer/PromissoryNoteController.php",
-      "commit": "583e68b71e79452719660e7c82d8f501d9867e97",
-      "blob": "61e452ec6ea7387354aa337a8a8fa3ae9eb7e73c",
+      "commit": "bdc5767b6b052a9d0bccecf2a1198678f2d5729c",
+      "blob": "b414a79aaa39e63096d588659e2f0d33532277c3",
       "sections": [
         "el-riel-4-paso-a-paso-que-es-del-riel-y-que-es-de-credifamilia",
         "la-firma-en-casa-que-documentos-se-muestran-y-se-firman"
@@ -348,8 +348,8 @@
     {
       "repo": "legacy-backend",
       "path": "Modules/Onboarding/App/Services/lenders/LenderValidationService.php",
-      "commit": "f633899b97c6a9193ea2b85f308d67e5373f5ad7",
-      "blob": "0aae46a137d212723c3575edb08a04d1722e2846",
+      "commit": "bdc5767b6b052a9d0bccecf2a1198678f2d5729c",
+      "blob": "3240d67502a72848dbab66ab9fbb2edb7c628a57",
       "sections": [
         "quien-decide-en-el-tramo-comun-datos-listado-y-preaprobacion"
       ]

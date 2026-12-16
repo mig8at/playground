@@ -223,11 +223,19 @@ la del comercio):
 - el saldo del crédito supera el residual de la entidad (5.000 si no tiene), `register_status = 1` y, en la vista
   admin, que no sea una utilización de cupo rotativo;
 - **`enableCollection`**: el controlador lo lee de `lenders_by_allieds.enable_collection` del par comercio × entidad del
-  crédito (si no hay fila, `true`). Apagado, nadie del comercio ve el botón. Se edita en el admin viejo (switch
-  «Habilitar recaudo» de la entidad del comercio) y en el backoffice nuevo (la entidad del comercio, grupo
-  «Comportamiento», en `MerchantSectionsService`);
+  crédito (si no hay fila, `true`) y, además, exige que el punto de venta propio de quien cobra
+  (`User::ownAlliedBranchId`) reciba pagos en caja (`BranchPaymentRegistration::enabledAt`, que lee
+  `allied_branches.enable_payment_registration`). Apagado cualquiera de los dos, nadie del comercio ve el botón.
+  `enable_collection` se edita en el admin viejo (switch «Habilitar recaudo» de la entidad del comercio) y en el
+  backoffice nuevo (la entidad del comercio, grupo «Comportamiento», en `MerchantSectionsService`); el del punto de
+  venta, en la sección de puntos de venta del backoffice (`enablePaymentRegistration`; si la columna no existe se lee
+  como prendido);
 - el permiso Spatie **`register creditop x payments`**: sin él no se pinta el botón del diálogo y las rutas de registro
   y de OTP lo exigen (`can:` en `routes/customer.php` y `routes/admin.php`).
+
+El interruptor del punto de venta también se revisa al registrar, por si alguien manda la petición sin el botón:
+`registerPayment` y `storePending` del portal y `store` y `storePending` del admin lo rechazan con
+`BranchPaymentRegistration::REJECTION`, también en un cupo rotativo.
 
 Quién tiene el permiso lo decide `CreditopXMerchantAccess`: lo da a Comercial (perfil 4), Superadmin de comercio (6) y
 Admin de comercio (7) de todo comercio con una entidad CreditopX o de cupo rotativo (`response_type` 2 o 3), y los
@@ -236,14 +244,15 @@ observers lo recalculan. La única excepción es el setting `creditop_x_allieds_
 cambia el comando `creditopx:register-payment-permission --allied= --revoke|--grant`: no hay pantalla. Para los
 perfiles 6 y 7 un retiro no dura, porque la regla se lo devuelve.
 
-El diálogo pide monto y medio de pago; los medios salen de `CreditopXLenderPaymentMethod` de la entidad. Antes de
-registrar le manda un código al cliente para que lo confirme; se lo saltan quien tenga `register payments without otp`
-y la entidad 160 (fijo en el código). El registro aplica el pago con `processPayment` (la misma cascada de arriba);
-para la entidad 77 va por el camino pendiente de la caja de Pullman (abajo).
+El diálogo pide el monto y cómo aplicarlo. Sólo para la entidad 77 con un crédito de consumo (no un cupo) pide además,
+antes de confirmar, el medio de pago (los medios salen de `CreditopXLenderPaymentMethod` de la entidad) y la tienda de
+Pullman. Antes de registrar le manda un código al cliente para que lo confirme; se lo saltan quien tenga
+`register payments without otp` y la entidad 160 (fijo en el código). El registro aplica el pago con `processPayment`
+(la misma cascada de arriba); para la entidad 77 va por el camino pendiente de la caja de Pullman (abajo).
 
 ### Qué queda registrado y qué no hace el sistema con eso
 
-El registro desde el portal no le pasa el medio de pago elegido en el diálogo a `processPayment`: el pago queda en
+El registro directo desde el portal no le pasa medio de pago a `processPayment`: el pago queda en
 `creditop_x_payment_register` con `payment_method = 'Cajas'` (lo que toma cualquier pago con usuario que registra;
 sin él, `'PSE'`). Con él quedan tres datos de sucursal y de persona:
 
@@ -264,17 +273,21 @@ recibida en caja se concilia con el comercio, se hace fuera del sistema con esos
 
 ## Pago en caja de Pullman
 
-Sólo existe en application. El asesor registra el pago: se busca el pedido «credipullman» del cliente
-en la base de Pullman, se inserta un recaudo allí y se crea un registro pendiente (`status_id = 3`) con
-el id de ese recaudo como referencia. Si el crédito está en un estado especial
-(`SpecialStateGate::paymentRejection`), `storePending` lo rechaza con un mensaje antes de tocar Pullman.
-`ValidatePullmanPayment` consulta cada 15 s, hasta 30 minutos, los recaudos que Pullman confirmó; el que
-cruza el monto con un centavo de tolerancia se aplica con `processPayment` (con la referencia del recaudo
-y del pendiente como `cashReference`) y el pendiente se borra. Si el crédito pasó a un estado especial
-después de generado el código y `processPayment` no aplicó nada (`leftUnappliedBySpecialState`), el
-pendiente no se borra: queda con `status_id = 2` (reversado), para conservar la referencia de Pullman y que
-no se vuelva a intentar, y el aviso de plata sin aplicar lleva esa referencia. Un administrador puede
-reabrir el sondeo.
+Sólo existe en application. El diálogo pide primero el método de pago y la tienda de Pullman y, después de confirmar el
+monto y el código, el asesor registra el pago: `storePending` rechaza antes de consultar Pullman si no llega método de
+pago (`MISSING_PULLMAN_PAYMENT_METHOD`) y si el punto de venta propio de quien registra no recibe pagos en caja
+(`BranchPaymentRegistration::enabledAt`; el portal lo revisa en `Customer\CreditopXRequestHistoryController::storePending`
+antes de delegar y el admin lo revisa en el propio `storePending`). Si el crédito está en un estado especial
+(`SpecialStateGate::paymentRejection`), también lo rechaza con un mensaje antes de tocar Pullman.
+
+Pasadas esas puertas, se busca el pedido «credipullman» del cliente en la base de Pullman, se inserta un recaudo allí y
+se crea un registro pendiente (`status_id = 3`) con el id de ese recaudo como referencia.
+`ValidatePullmanPayment` consulta cada 15 s, hasta 30 minutos, los recaudos que Pullman confirmó; el que cruza el monto
+con un centavo de tolerancia se aplica con `processPayment` (con la referencia del recaudo y del pendiente como
+`cashReference`) y el pendiente se borra. Si el crédito pasó a un estado especial después de generado el código y
+`processPayment` no aplicó nada (`leftUnappliedBySpecialState`), el pendiente no se borra: queda con `status_id = 2`
+(reversado), para conservar la referencia de Pullman y que no se vuelva a intentar, y el aviso de plata sin aplicar lleva
+esa referencia. Un administrador puede reabrir el sondeo.
 
 ## Límites
 

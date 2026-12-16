@@ -74,9 +74,12 @@ Disponibilidad de la orden, reloj, texto y vencimiento del proveedor son comprob
 En `legacy-application`, `InvoiceProcessCorbeta` (Consumo, entidad 100) e `InvoiceProcessCorbetaBnpl` (BNPL, entidad
 68) toman sus pendientes con `BillingCodeReconciliation::pending(<entidad>)` y concilian cada solicitud con
 `BillingCodeReconciliation::process`; una falla en una solicitud queda en `logs` y no corta la corrida. La confirmación
-al banco la pone cada comando: Consumo llama a `consumoConfirmed` (`BancolombiaConsumerLoan`) con el `loan_validate_key`
-de `LenderIntegrationFlow`, y BNPL a `bnplConfirmed` (`BancolombiaBnpl`) con `latestLenderTransaction.order_id`; los dos
-con `purchase_amount`, `invoice_number` y la fecha de facturación.
+al banco ya no vive en los comandos: la pone `App\Services\BillingCodeConfirmation`, inyectado en `handle`. Cada comando
+le pasa a `process` un closure que llama a `BillingCodeConfirmation::consumo` (Consumo) o `::bnpl` (BNPL) con la
+solicitud, la fecha de compra y el `request()` del llamador. `consumo` confirma con `consumoConfirmed`
+(`BancolombiaConsumerLoan`) usando el `loan_validate_key` de `LenderIntegrationFlow`, y `bnpl` con `bnplConfirmed`
+(`BancolombiaBnpl`) usando `latestLenderTransaction.order_id`; los dos con `purchase_amount`, `invoice_number` y la fecha
+de facturación.
 
 `pending` selecciona las solicitudes de esa entidad en estado 25, sin `invoice_number`, creadas dentro de
 `LOOKBACK_DAYS` y sin una fila de información adicional `barcode` con `data_json->billing_status`. `process` toma el

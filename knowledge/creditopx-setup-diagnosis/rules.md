@@ -67,12 +67,31 @@ de su catálogo (`LenderRulesMap::USER_RULES`); las demás se listan como `unman
 `lender_base_rule_group_id` indicado (o crea un `LenderBaseRuleGroup` si falta; rechaza si hay
 varios sin indicar cuál) y propaga a las filas por sucursal (`group_rule_id` no nulo) excluyendo los
 comercios con `scope = 'merchant'` en `lender_rule_scopes`. Con `alliedId`, actualiza sólo los
-`group_rules` activos de ese comercio. Si la entidad no tenía filas por sucursal,
+`group_rules` activos de ese comercio.
+
+Cada sucursal donde la entidad está habilitada queda alineada con la base, tenga o no filas previas:
 `bootstrapBranchGroups` crea un `group_rule` por cada sucursal activa en `lenders_by_allied_branches`
-(acotada a `alliedId` si viene). La regla de datacrédito (`writeBureauPolicy`) se escribe en
-`lender_base_datacredito_rules` cuando no viene `alliedId` (la crea si falta) y actualiza
-`lender_datacredito_rules` por sucursal (sólo las del comercio si viene `alliedId`, o excluyendo
-comercios con `scope = 'merchant'`). Los perfiles (`lender_users_categories` y sus
+que todavía no tiene reglas de la entidad (acotada a `alliedId` si viene; sin él, salta los comercios
+con decisión propia de `scope = 'merchant'`), y esos grupos nuevos entran en la escritura. El nombre del
+grupo por sucursal sale de `PlantillaDeLaEntidad::nombreDelGrupo`. Si la entidad tiene varios grupos
+base y no viene `alliedId`, los grupos creados llevan el nombre propio del grupo base y sólo se
+escriben los de esa alternativa (`branchGroupsOfTheAlternative`). La escritura es en lote
+(`bulkUpsertUserRules`): actualiza por ids y inserta por tandas, conserva el `operator` guardado, un
+valor vacío deja `status` 0, y al final `switchOnGroupsWithActiveRules` pasa a `status = 1` los
+`group_rules` apagados que quedaron con alguna regla activa. Renombrar el grupo base
+(`renameBaseGroup`) rechaza con 422 en `baseGroupName` un nombre que otro grupo de la entidad ya
+usa, y renombra también los `group_rules` por sucursal que llevaban el nombre anterior
+(`renameBranchGroups`; si no había nombre propio, los `AB<id>`).
+
+La regla de datacrédito (`writeBureauPolicy`) se escribe en `lender_base_datacredito_rules` cuando no
+viene `alliedId`: la crea si falta con `status = 1` (y `allow_0_score` si el puntaje es 0), y al
+actualizarla también deja `status = 1` y borra `probability_levels`. Actualiza
+`lender_datacredito_rules` por sucursal, por los ids ya acotados (sólo las del comercio si viene
+`alliedId`, o excluyendo comercios con `scope = 'merchant'`), y siembra con `status = 1`
+(`seedMissingBranchBureauRules`) las sucursales habilitadas de comercios de Colombia (o sin país) que no
+tenían fila, si la entidad aplica a datacrédito (`DatacreditoScope::appliesToLender`). Todo guardado
+sin `alliedId` reactiva además las filas base de buró apagadas (`activateBaseBureauRow`), aun sin
+cambios en el documento. Los perfiles (`lender_users_categories` y sus
 `lender_users_category_rules`) se sincronizan con el orden de la pantalla en `priority`, que es lo
 que ordena la evaluación; `order` es sólo un espejo. `already_used_loan` nunca se escribe desde ahí.
 Sobre una categoría que otra entidad también usa, el guardado sólo lee y escribe las filas de
@@ -143,14 +162,18 @@ Con `response_type` 2, una entidad que no cumple las reglas de la sucursal sale 
 también, salvo que el cliente ya tenga un cupo rotativo aprobado con ella. `LenderValidationService`
 sólo carga grupos activos (`group_rules.status = 1`) con reglas activas (`lender_rules.status = 1`);
 si una entidad no tiene ningún grupo con al menos una regla activa suya (incluido el caso de tener
-todas sus reglas en `status = 0`), sale del listado con `no_rules_for_lender_in_branch`. El detalle
+todas sus reglas en `status = 0`), sale del listado con `no_rules_for_lender_in_branch`, salvo una
+excepción: si la base de la entidad (`lender_base_rules`) tiene filas y todas están en `status = 0`
+(`waivesHardRules`; es como el backoffice declara que no filtra por política), la entidad pasa sin
+filtrar. Una base sin ninguna fila es una base sin sembrar, no una decisión, y no pasa. El detalle
 queda en `profiling_reviews.hard_rules` de la solicitud: por entidad y por `group_rule`, una
 entrada por regla con `rule_id`, `field_id` o `specific_table`/`column`, `operator`, `value`,
 `data_to_validate` y `response`. Una entidad pasa si cualquiera de sus `group_rule` sale entero en
 verdadero, así que una `response` en falso explica la salida sólo si ningún grupo de esa entidad
-pasó; una entrada con `rule_id` nulo y `all_rules_disabled` sólo ocurre si una regla activa del
-grupo carece de `field_id` y de `specific_table`. El reemplazo de la revisión al guardar los
-resultados de preaprobación conserva el mismo `hard_rules`.
+pasó. Una entrada con `rule_id` nulo y `all_rules_disabled` ocurre en dos casos: una regla activa del
+grupo carece de `field_id` y de `specific_table`, o la entidad pasa por `waivesHardRules` (entonces
+la entrada cuelga de la clave `base` en vez de un `group_rule`). El reemplazo de la revisión al
+guardar los resultados de preaprobación conserva el mismo `hard_rules`.
 
 En `lenders-v2` (`LenderListingService`), una entidad también sale si no tiene configuración activa
 en el comercio (`lenders_by_allieds.status = 1`, `dropLendersWithoutAlliedConfig`), si el `flow_id`
@@ -159,6 +182,11 @@ ya llegó al tope de créditos del mes con ella (`lender_requirements.max_credit
 `ClientMonthlyCreditRuleEvaluator`), salida que no deja rastro en `hard_rules`: sus reglas pueden
 figurar todas en verdadero y se confirma pidiendo cupo, que rechaza con
 `client_monthly_credits_exhausted`.
+
+Cuando el listado queda vacío, el log (`logEmptyLenderList`) distingue tres warnings: ninguna entidad
+corresponde al `flow_id` de la solicitud; ninguna superó las reglas duras; o las que pasaron no están
+configuradas en el comercio. El perfilamiento corre después de ese recorte, sobre las entidades que
+quedan.
 
 La falta de categoría no saca a una entidad CreditopX de `lenders-v2`: el listado evalúa la categoría
 (`stampCreditopXApproval`) sólo para sellar el estado 11 cuando alguna entidad 2 aprueba con cupo.

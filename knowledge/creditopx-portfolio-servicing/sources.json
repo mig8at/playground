@@ -2,7 +2,7 @@
   "version": 1,
   "title": "Cartera CreditopX: noche, cobranza, colilla y beneficios",
   "summary": "Qué le pasa a un crédito CreditopX sin que el cliente pague: la cadena nocturna que corre loan-servicing sobre los comandos de legacy-application, el gasto de cobranza por tramo de mora y qué caminos lo incluyen en el saldo total (y por qué la vista previa de la refinanciación lo cuenta dos veces), la colilla que se condona en el corte, cuándo se puede cambiar la fecha de pago, recuperación, condonación libre, refinanciación y paz y salvo desde el admin, y el subsidio de intereses Creditop.",
-  "reviewedAt": "2026-12-15T22:34:10+00:00",
+  "reviewedAt": "2026-12-16T01:19:34+00:00",
   "sources": [
     {
       "repo": "legacy-application",
@@ -61,8 +61,8 @@
     {
       "repo": "loan-servicing",
       "path": "config/config.example.yaml",
-      "commit": "113ec16fa49ccbe48dcf334bc083a100625d5e08",
-      "blob": "4eb2aa8cde83071e259114fadfefb2919ff215bc",
+      "commit": "7fb3c4bef8b8f8f0e285315a88f04c997edb0d7a",
+      "blob": "3c19c6b3aa2c6dbbf5e2c70fdf38d45501d07419",
       "sections": [
         "la-noche-de-cartera-la-corre-loan-servicing"
       ]
@@ -128,8 +128,8 @@
     {
       "repo": "legacy-application",
       "path": "app/Http/Controllers/Admin/CreditopXPaymentController.php",
-      "commit": "cb3e2f5418bfca5bdd40bbb221a02df098f2ba1a",
-      "blob": "a97b15050b85c026c3a2d5da2545aa0be1624139",
+      "commit": "6cc6a932b09d8f80daadc488a4b08d344f018faf",
+      "blob": "40ba89b2071f9507ba17d4bc0d221fc5fa4fc3f8",
       "sections": [
         "gasto-de-cobranza-por-dias-de-mora",
         "saldo-total-y-gasto-de-cobranza"
@@ -185,8 +185,8 @@
     {
       "repo": "legacy-application",
       "path": "app/Http/Controllers/Admin/CreditopXRequestHistoryController.php",
-      "commit": "cb3e2f5418bfca5bdd40bbb221a02df098f2ba1a",
-      "blob": "641f83cae3763eea5ac80dfa2ec9145b18873166",
+      "commit": "6cc6a932b09d8f80daadc488a4b08d344f018faf",
+      "blob": "5b7b328efc0bbc889d2bddff65dbf629814a9469",
       "sections": [
         "cambio-de-fecha-de-pago",
         "acciones-del-admin-sobre-la-cartera",

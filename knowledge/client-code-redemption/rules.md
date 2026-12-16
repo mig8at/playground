@@ -12,7 +12,7 @@ acepta cuatro dígitos históricos o dos letras y cuatro dígitos; convierte las
 después de validar. Sin sucursal para el hash responde `CCO002` (404).
 `ClientCodeRedemptionService` resuelve el comercio desde `partner_branch_hash` y, antes de
 consultar el código, pregunta a `OriginationGuard` si la sucursal y su comercio están habilitados
-(`ClientCodeRedemptionService.php:126`). Si no, responde 403 con `CCO008` y
+(`ClientCodeRedemptionService.php:127`). Si no, responde 403 con `CCO008` y
 `error_subcode: ALLIED_DISABLED`, sin tocar el servicio de códigos; el wizard normaliza ese
 rechazo a `ALLIED_DISABLED` (`client-code.repository.ts` con `toAlliedDisabledError`) y muestra
 su mensaje propio. Si la consulta de habilitación no da un veredicto conocido, `blockReason` lanza
@@ -21,6 +21,10 @@ una excepción en vez del 403 (`OriginationGuard.php:77-78`). En `legacy-applica
 (`ClientCodeController.php:51-131`). Habilitado, consulta el código mediante `GenerateServiceProxyService`.
 Exige ids positivos de usuario y entidad.
 No obtiene la identidad del cliente de la sesión del asesor: proviene de la consulta del código.
+
+Crea la solicitud antes de consumir el código y, al consumirlo, le pasa al servicio de códigos el id de esa
+solicitud. Con el código ya consumido registra la traza de estado y enlaza el código con la solicitud
+(`PurchaseCodeLink::record`); ninguno de los dos bloquea la redención: si fallan, sólo se registra el error.
 
 Los errores se envuelven en el contrato del onboarding: `{success, message, errors: {success,
 error_code, payload}}`; el éxito lleva ese mismo trío en `data`, con la solicitud, la entidad, el
@@ -41,7 +45,12 @@ legacy-application el corte es `success` (2xx sin `success:false`), y el registr
 inserta antes del consumo y se borra junto con la solicitud. Si el borrado
 falla se registra; no prometer una transacción atómica con el servicio externo.
 En legacy-backend el registro de estado se intenta sólo después del consumo y su fallo no
-invalida el canje. Su comentario es `CreditopXRequestHistory::CLIENT_CODE_RECORD_COMMENT` (mismo
+invalida el canje. Al consumir, `ClientCodeRedemptionService` le pasa al servicio de códigos el id de la
+solicitud recién creada (segundo argumento de `consumeConfirmPlainCodeFacade`), que es lo que su consulta de
+estado devuelve después a la app. Tras el registro de estado llama a `PurchaseCodeLink::record` (módulo
+`Loans`, originación embebida) para vincular el código con la solicitud; igual que el registro, su fallo se
+logea (sin el código ni el mensaje de la excepción) y no invalida el canje. Su comentario es
+`CreditopXRequestHistory::CLIENT_CODE_RECORD_COMMENT` (mismo
 texto en los dos monolitos), y la fila CREACIÓN del crédito lo busca para marcar `is_app`
 (`appFlagFor`, espejado en los dos modelos `CreditopXRequestHistory`: en legacy-backend vía
 `CreditBenefitResolver::forNewCredit`, en legacy-application en

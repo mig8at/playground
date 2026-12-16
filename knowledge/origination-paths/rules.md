@@ -49,7 +49,10 @@ Hasta que el cliente elige una tarjeta pasan cuatro cosas, y sólo la última ap
 2. **El listado** trae las entidades de la sucursal, corre sus reglas duras (`lender_rules`: respuestas del formulario
    y edad, género y tipo de documento del usuario, no las centrales) y las ordena por el perfilamiento. Si la sucursal
    tiene reglas duras activas y ninguna es de una entidad, esa entidad queda descartada
-   (`no_rules_for_lender_in_branch`). Las reglas duras sólo **sacan** al tipo 2 y al tipo 3 cuando el cliente no tiene
+   (`no_rules_for_lender_in_branch`), salvo que su base (`lender_base_rules`) tenga filas y todas estén apagadas
+   (`LenderValidationService::waivesHardRules`): así el backoffice declara que no filtra por política, y la entidad pasa
+   sin filtrar (`base_policy_waives_hard_rules`). Una entidad sin ninguna fila en su base es una base sin sembrar, no una
+   decisión, y se descarta. Las reglas duras sólo **sacan** al tipo 2 y al tipo 3 cuando el cliente no tiene
    ya un cupo rotativo aprobado con esa entidad (`LenderValidationService::dropsWhenRulesFail`): su política es de
    Creditop y el motor de cupo las rechazaría igual; también salen las tipo 2 si el cliente alcanzó
    `max_credits_per_client_month`. A los demás los deja con probabilidad baja, porque decide la entidad
@@ -106,12 +109,14 @@ Las variaciones vigentes, con lo que las activa:
 | **Aprobación manual** | la entidad tiene `lender_requirements.manual_approval`: un asesor aprueba antes de seguir | por entidad |
 | **IMEI** | la entidad tiene la ruta `IMEI` (`lenders.path_id`): el equipo financiado es la garantía | por entidad (`ImeiValidationService`, `otp-validation.tsx`) |
 | **Cuotas congeladas** | la entidad tiene una vigencia en `creditop_x_lender_freeze_periods` que cubre la hora actual de Colombia y es mensual (`cutoff_type_id = 1`), no rotativa y no `externally_serviced`: el crédito nace con sus primeras N cuotas (hasta 12) congeladas | por entidad (`InstallmentFreeze`) |
+| **Pantalla de productos** | el tema del comercio (`GetAlliedThemeUc`) pide la pantalla de productos (`needsProductsScreen`) y la URL del listado no trae `productId`: el loader de entidades redirige a `products` antes de consultar nada | por comercio (wizard, `available-lenders.tsx`) |
+| **Código de caja** | el tema del comercio trae `pages.cashierCode`: al elegir la entidad el wizard no sigue el flujo propio de la entidad sino que redirige a `codigo-caja` con la entidad y el monto financiado | por comercio (wizard, `available-lenders.tsx`) |
 | **Codeudor** | la categoría del cliente en esa entidad tiene `requires_cosigner` | por cliente (`CosignerRequirementService`) |
 | **Cuota inicial** | sólo CreditopX (riel 2 y 3): la categoría que le toca al cliente en esa entidad tiene `min_initial_fee` (en el rotativo, el crédito rotativo publica el porcentaje) | por cliente (`InitialFeePolicyResolver`) |
 
-Por eso hay dos clases de variación: las **por entidad**, que se leen en la configuración y valen para
-toda solicitud con esa entidad, y las **por cliente**, que dependen de la categoría que le toca y sólo
-se saben al evaluarlo.
+Por eso hay tres clases de variación: las **por entidad**, que se leen en la configuración y valen para
+toda solicitud con esa entidad, las **por comercio**, que salen del tema del comercio y las resuelve el wizard, y las
+**por cliente**, que dependen de la categoría que le toca y sólo se saben al evaluarlo.
 
 Las cuotas congeladas no agregan pantallas, pero cambian lo que muestran: las opciones de primera fecha
 de pago se corren N meses (`PaymentDateService`), el plan de pagos lleva aparte las fechas de las
@@ -243,6 +248,11 @@ La previsualización y la firma eligen con la misma regla, y los documentos qued
 de firmar. El pagaré se desmaterializa en Deceval sólo si `lenders.promissory_type_id` es 2
 ([el pagaré](knowledge:deceval-promissory-note)). La firma se confirma con un OTP; ahí se autoriza y, en el riel 4,
 corre después la formalización.
+
+La respuesta de `show` lleva `documents` y `summary`. El resumen del crédito (`SigningCreditSummaryBuilder`) sólo se
+calcula en el camino final, el del catálogo y el del juego estándar; en la firma configurable, en Credifamilia y en
+SmartPay viene `null`, porque ahí cada entidad arma sus documentos con su propio cálculo. Si el resumen no se puede
+armar, queda `null` y no frena la firma.
 
 Una entidad nueva del riel 4 sin firma configurable ni catálogo firma el juego estándar, no sus propios documentos.
 

@@ -4,13 +4,33 @@ API servidor a servidor de `Modules/MerchantTransactionsV1` (legacy-backend) con
 
 ## El token es del comercio y lleva una sola habilidad
 
-`RouteServiceProvider` monta `routes/api.php` bajo el prefijo `v1` (sin `api/`) con los middleware `otel` y `api`, y registra el alias `merchant-transactions.token` → `EnsureMerchantTransactionsToken`. Las cuatro rutas van dentro de ese middleware y excluyen `AddOriginationFlowType`: `GET v1/transactions/{codeId}`, `POST v1/transactions/{codeId}/confirm`, `POST v1/transactions/{codeId}/cancellations` y `POST v1/qa/transactions`.
+`RouteServiceProvider` monta `routes/api.php` bajo el prefijo `v1` (sin `api/`) con los middleware `otel` y `api`, y
+registra el alias `merchant-transactions.token` → `EnsureMerchantTransactionsToken`. Las cuatro rutas de la caja van
+dentro de ese middleware y excluyen `AddOriginationFlowType`: `GET v1/transactions/{codeId}`,
+`POST v1/transactions/{codeId}/confirm`, `POST v1/transactions/{codeId}/cancellations` y `POST v1/qa/transactions`.
 
-El middleware resuelve el portador con el guard `sanctum` y responde él mismo, sin lanzar. Si `currentAccessToken()` no es un `PersonalAccessToken` (sin token, o una sesión que resuelve a `TransientToken`) devuelve 401 `Unauthenticated.`. Si el dueño no es un `Allied`, o `merchant:transactions` (`EnsureMerchantTransactionsToken::ABILITY`) no figura literalmente en `abilities`, devuelve 403 `Invalid ability provided.`. Compara con `in_array` sobre el arreglo, no con `tokenCan()`: un token comodín `*` no pasa, y un token de sucursal u otro modelo tampoco.
+Una quinta, `POST v1/self-service/transactions` (`IssueTransactionController@issueTransaction`), no es del comercio: la
+llama el servidor del wizard en nombre de un cliente anónimo y va fuera de ese middleware (excepción `MTV1AE005`). No
+lleva token de comercio ni authorizer, también excluye `AddOriginationFlowType`, no se publica en el API Gateway y su
+llave es el id de la solicitud, como en el resto de endpoints del cliente que usa el wizard. Responde 404 salvo que la
+simulación esté habilitada y el comercio de la solicitud tenga prendido el flag `cashier_code`.
 
-El token se emite con `php artisan merchant-transactions:issue-token {allied_id} {--name=}` (`IssueMerchantTransactionsTokenCommand`): `Allied::createToken` con esa única habilidad; el texto plano se imprime una vez. `Allied` usa `HasApiTokens` y `personal_access_tokens` es polimórfica. El token es del aliado entero: los servicios toman `$request->user()->id` como `alliedId` y la caja no envía sucursal; la transacción queda en la `allied_branch_id` con que se creó.
+El middleware resuelve el portador con el guard `sanctum` y responde él mismo, sin lanzar. Si `currentAccessToken()` no
+es un `PersonalAccessToken` (sin token, o una sesión que resuelve a `TransientToken`) devuelve 401 `Unauthenticated.`.
+Si el dueño no es un `Allied`, o `merchant:transactions` (`EnsureMerchantTransactionsToken::ABILITY`) no figura
+literalmente en `abilities`, devuelve 403 `Invalid ability provided.`. Compara con `in_array` sobre el arreglo, no con
+`tokenCan()`: un token comodín `*` no pasa, y un token de sucursal u otro modelo tampoco.
 
-Las respuestas no usan el sobre `{code, message, data}` de los módulos nuevos. El trait `MerchantContractResponse` arma `{message, ...}` con las llaves del contrato del comercio y manda el código interno (`MTV11xxx` consulta, `MTV12xxx` confirmación, `MTV13xxx` cancelación, `MTV14xxx` simulación) en la cabecera `X-Creditop-Code`. Una excepción no controlada en cualquier servicio sale como el `…003` de su serie, HTTP 500.
+El token se emite con `php artisan merchant-transactions:issue-token {allied_id} {--name=}`
+(`IssueMerchantTransactionsTokenCommand`): `Allied::createToken` con esa única habilidad; el texto plano se imprime una
+vez. `Allied` usa `HasApiTokens` y `personal_access_tokens` es polimórfica. El token es del aliado entero: los servicios
+toman `$request->user()->id` como `alliedId` y la caja no envía sucursal; la transacción queda en la `allied_branch_id`
+con que se creó.
+
+Las respuestas no usan el sobre `{code, message, data}` de los módulos nuevos. El trait `MerchantContractResponse` arma
+`{message, ...}` con las llaves del contrato del comercio y manda el código interno (`MTV11xxx` consulta, `MTV12xxx`
+confirmación, `MTV13xxx` cancelación, `MTV14xxx` simulación, `MTV16xxx` emisión self-service) en la cabecera
+`X-Creditop-Code`. Una excepción no controlada en cualquier servicio sale como el `…003` de su serie, HTTP 500.
 
 ## Los códigos de caja los emite el servicio de códigos
 
@@ -37,13 +57,31 @@ status como error interno.
 
 ## Consultar no gasta el código y confirmar lo consume antes de escribir
 
-`GetTransactionService::getTransactionOrchestrator` sólo lee: `find` y luego `MerchantTransactionRepository::findTransaction(reference)`. Responde `MTV11002`/409 si el código no existe, si su `merchant_id` no es el aliado del token, si `status` no es `ACTIVE` o si la transacción ya no está en `pending`; `MTV11004`/404 si la solicitud referida no tiene fila de transacción. En 200 devuelve `transaction_id`, `lender` (`lending_product_id`, `lending_product_name`), los datos del cliente y `available_amount`. Como no llama a `consume`, se puede repetir hasta que la caja confirme.
+`GetTransactionService::getTransactionOrchestrator` sólo lee: `find` y luego `MerchantTransactionRepository::findTransaction(reference)`.
+Responde `MTV11002`/409 si el código no existe, si su `merchant_id` no es el aliado del token, si `status` no es
+`ACTIVE` o si la transacción ya no está en `pending`; `MTV11004`/404 si la solicitud referida no tiene fila de
+transacción. En 200 devuelve `transaction_id`, `lender` (`TransactionData::lender()`: `lending_product_id` y
+`lending_product_name`), los datos del cliente y `available_amount`. Como no llama a `consume`, se puede repetir hasta
+que la caja confirme.
 
-`lending_product_id` no es una columna: `TransactionLifecycle::lendingProductId` calcula un UUIDv5 de `lender:<id>` bajo `LENDING_PRODUCT_NAMESPACE`. Cambiar esa constante cambia todos los identificadores públicos de entidad.
+`lending_product_id` no es una columna de `lenders`: lo resuelve `TransactionData::lendingProductId()`. Si el comercio
+tiene configurado `lenders_by_allieds.merchant_lender_code` para esa entidad (`findTransaction` lo lee con el aliado y la
+entidad de la solicitud y lo recorta; en blanco cuenta como ausente), ése es el valor. Si no, cae a
+`TransactionLifecycle::lendingProductId`, un UUIDv5 de `lender:<id>` bajo `LENDING_PRODUCT_NAMESPACE`. Cambiar esa
+constante cambia los identificadores públicos de las entidades que no tienen código del comercio.
 
-`ConfirmTransactionService::confirmTransactionOrchestrator` repite las mismas guardas y agrega las suyas, en este orden: `transaction_id` distinto → `MTV12004`/404; transacción no `pending` → `MTV12002`/409; `lending_product_id` o `available_amount` que no coinciden con la transacción, o `status: completed` con `purchase_amount` mayor que el cupo → `MTV12005`/422 con `errors`. El tope de cupo sólo se evalúa para `completed`.
+`ConfirmTransactionService::confirmTransactionOrchestrator` repite las mismas guardas y agrega las suyas, en este orden:
+`transaction_id` distinto → `MTV12004`/404; transacción no `pending` → `MTV12002`/409; `lending_product_id` que no
+coincide con `TransactionData::lendingProductId()`, `available_amount` que no coincide con la transacción, o
+`status: completed` con `purchase_amount` mayor que el cupo → `MTV12005`/422 con `errors`. La comparación del
+`lending_product_id` no distingue mayúsculas: la fachada baja a minúsculas el valor recibido y el servicio el esperado.
+`ConfirmTransactionRequest` ya no exige UUID para ese campo: acepta de 1 a 36 caracteres `[0-9A-Za-z_-]`, para poder
+devolver el código del comercio. El tope de cupo sólo se evalúa para `completed`.
 
-Sólo después llama a `consume`, y antes de cualquier escritura local. Un 404, 409 o 410 del servicio es `MTV12002`/409: ese consumo es el candado de un solo uso contra dos confirmaciones simultáneas. Si `applyOutcome` falla después, el código queda usado y la transacción sigue `pending` (`MTV1TD002`): no hay compensación, y esa transacción ya no se puede confirmar con ese código.
+Sólo después llama a `consume`, y antes de cualquier escritura local. Un 404, 409 o 410 del servicio es `MTV12002`/409:
+ese consumo es el candado de un solo uso contra dos confirmaciones simultáneas. Si `applyOutcome` falla después, el
+código queda usado y la transacción sigue `pending` (`MTV1TD002`): no hay compensación, y esa transacción ya no se puede
+confirmar con ese código.
 
 ## Qué escribe confirmar en cada resultado
 
@@ -69,7 +107,7 @@ Los efectos sobre la solicitud los aplica `ProcessCancellationJob`, despachado c
 
 `ProcessCancellationService::processCancellationOrchestrator` marca la entrada `processed` y llama a `applyOutcome` con `final_amount` igual al saldo restante. Si el saldo es cero, además pasa la solicitud a «Cancelado» y `lender_transactions` al estado equivalente a cancelado de la entidad, si lo tiene; con saldo, no cambia ningún estado. Una entrada ya `processed` responde `MTV15002` sin escribir. No modifica `purchase_amount` ni `request_number`.
 
-## Ninguna entidad se llama y sólo la simulación crea la transacción
+## Ninguna entidad se llama y la transacción la crean la simulación y la emisión de autogestión
 
 Ni `ConfirmTransactionService`, ni `CreateCancellationService`, ni `ProcessCancellationService` tienen un cliente de
 entidad: sus dependencias son `TransactionCodeClientInterface`, `MerchantTransactionRepositoryInterface` y los dos
@@ -78,31 +116,69 @@ aplican como lo haría el aviso de una entidad. No hay configuración que lo cam
 `MTV1TD005`, bloqueante para producción.
 
 Las tres rutas de caja dependen de `findTransaction`, que busca en `user_request_additional_information` la última fila
-de la solicitud con `type_data = 'MERCHANT_TRANSACTION'` (`TransactionLifecycle::ADDITIONAL_INFORMATION_TYPE`). El único
-punto que crea esa fila es `MerchantTransactionRepository::createTransaction`, y su único llamador es la simulación;
-fuera del módulo, ningún archivo de `main` nombra ese `type_data`. Una solicitud aprobada por el recorrido del cliente
-no tiene esa fila ni un código de caja que la referencie: la caja no puede encontrarla.
+de la solicitud con `type_data = 'MERCHANT_TRANSACTION'` (`TransactionLifecycle::ADDITIONAL_INFORMATION_TYPE`). Esa fila la
+crean dos caminos del módulo, los dos en `MerchantTransactionRepository`: `createTransaction`, que usa la simulación
+(`POST v1/qa/transactions`) y crea además la solicitud, y `attachTransaction`, que usa la emisión de autogestión
+(`POST v1/self-service/transactions`, `IssueTransactionService`) sobre una solicitud que ya existe. Fuera del módulo, ningún
+archivo de `main` nombra ese `type_data`. Una solicitud aprobada por un recorrido que no emitió el código no tiene esa fila ni
+un código de caja que la referencie: la caja no puede encontrarla.
+
+La emisión de autogestión la llama el servidor del asistente, sin token de comercio (`MTV1AE005`). Responde 404 salvo que la
+simulación esté habilitada y el comercio de la solicitud tenga el flag `allied_flags.cashier_code`; 409 si la transacción ya
+está cerrada. Sólo emite para solicitudes en un estado previo a la entidad (`ISSUABLE_USER_REQUEST_STATUSES`), toma un lock de
+fila sobre la solicitud (`runLocked`) y elige el formato del código por `allieds.barcode_type`
+(`TransactionLifecycle::CODE_TYPE_BY_BARCODE_TYPE`, `qr_code` si el comercio no tiene uno). `attachTransaction` escribe en una
+transacción de base: la solicitud toma la entidad elegida, el monto en `amount` y `amount_available` y el estado «Aprobada no
+desembolsada»; la fila de `lender_transactions` (una por solicitud, que se mueve a la nueva entidad al reemitir, con el literal
+`merchant-transactions-v1 self-service`) y la fila de estado, creada o reemplazada, con `corporate_user_id = 1`. Si hay un código
+vigente lo devuelve; al cambiar de entidad o de monto emite uno nuevo y el anterior no se anula (`MTV1TD006`).
+
+En el asistente, el comercio con código de caja no sigue el flujo propio de la entidad: al elegirla, la acción de `lenders`
+redirige a `codigo-caja` con la entidad y el monto, y esa pantalla emite o recupera el código.
 
 El recurso `transaction-codes` ya figura en el `openapi.yaml` de `main` de `self-manager-api`. Para cobrar compras reales
-faltan dos piezas en el monolito, y ninguna es una perilla: la integración de confirmación y cancelación con cada entidad,
-y que el recorrido del cliente cree la fila `MERCHANT_TRANSACTION` y pida el código.
+faltan dos piezas en el monolito, y ninguna es una perilla: la integración de confirmación y cancelación con cada entidad
+(`MTV1TD005`), y que el cupo lo apruebe la entidad: hoy el código se emite al elegirla y el cupo es el monto que pidió el
+cliente (`MTV1TD007`).
 
 ## La simulación escribe filas reales y su perilla depende de APP_ENV
 
-`POST v1/qa/transactions` (`SimulateTransactionService`) reemplaza lo que pasa en el celular del cliente. Con el mismo token recibe `document_number` y `available_amount` obligatorios, y `document_type`, `code_type`, `lender_id` y `branch_hash` opcionales (`SimulateTransactionRequest`).
+`POST v1/qa/transactions` (`SimulateTransactionService`) reemplaza lo que pasa en el celular del cliente. Con el mismo token recibe
+`document_number` y `available_amount` obligatorios, y `document_type`, `code_type`, `lender_id` y `branch_hash` opcionales
+(`SimulateTransactionRequest`).
 
-La perilla es `merchanttransactionsv1.simulation.enabled`, definida en `config/config.php` como `(bool) env('MERCHANT_TRANSACTIONS_SIMULATION_ENABLED', env('APP_ENV') !== 'production')`: sin la variable queda encendida en todo ambiente cuyo `APP_ENV` no sea `production`, también con `APP_ENV` sin definir. La fachada valida el cuerpo antes: apagada, un cuerpo inválido responde `MTV14001`/422 y no 404. El orquestador la compara con `!== true` antes de leer nada; apagada responde `MTV14002`/404 sin escribir. Apaga sólo esta ruta: las otras tres siguen respondiendo, sin transacciones que encontrar.
+La perilla es `merchanttransactionsv1.simulation.enabled`, definida en `config/config.php` como
+`(bool) env('MERCHANT_TRANSACTIONS_SIMULATION_ENABLED', env('APP_ENV') !== 'production')`: sin la variable queda encendida
+en todo ambiente cuyo `APP_ENV` no sea `production`, también con `APP_ENV` sin definir. La fachada valida el cuerpo antes:
+apagada, un cuerpo inválido responde `MTV14001`/422 y no 404. El orquestador la compara con `!== true` antes de leer nada;
+apagada responde `MTV14002`/404 sin escribir. Apaga también `POST v1/self-service/transactions` (`IssueTransactionService`,
+la emisión del código desde el asistente del cliente), que responde 404 con la perilla apagada; las tres rutas de caja
+(consulta, confirmación y cancelación) siguen respondiendo, sin transacciones nuevas que encontrar.
 
 Valores por defecto y lo que se comprueba, con `MTV14004`/422 cuando falla:
 
 - Sucursal: `findActiveBranchId` toma la sucursal del aliado con `status = 1` y ese `hash`, o sin `branch_hash` la de menor id.
-- Cliente: `findCustomerIdByDocument` toma el `users.id` más alto con ese documento y `user_profile_id = 1`, filtrando por `document_type` sólo si se envía.
-- Entidad: `lender_id` o `merchanttransactionsv1.simulation.default_lender_id` (`MERCHANT_TRANSACTIONS_SIMULATION_DEFAULT_LENDER_ID`, 68 por defecto). Es un id de `lenders` fijo en la configuración: a qué entidad corresponde depende de la base. Debe existir y tener nombres de estado que resuelvan `pending`, `completed` y `failed`; no se exige el de `cancelled`.
+- Cliente: `findCustomerIdByDocument` toma el `users.id` más alto con ese documento y `user_profile_id = 1`, filtrando por
+  `document_type` sólo si se envía.
+- Entidad: `lender_id` o `merchanttransactionsv1.simulation.default_lender_id`
+  (`MERCHANT_TRANSACTIONS_SIMULATION_DEFAULT_LENDER_ID`, 68 por defecto). Es un id de `lenders` fijo en la configuración: a qué
+  entidad corresponde depende de la base. Debe existir y tener nombres de estado que resuelvan `pending`, `completed` y
+  `failed`; no se exige el de `cancelled`.
 
-No comprueba que la entidad esté habilitada para el comercio o la sucursal, ni que el cliente califique, ni pasa por OTP, listado, centrales o el proceso de la entidad.
+No comprueba que la entidad esté habilitada para el comercio o la sucursal, ni que el cliente califique, ni pasa por OTP,
+listado, centrales o el proceso de la entidad.
 
-`createTransaction` escribe en una transacción de base: la solicitud en «Aprobada no desembolsada» con el cupo en `amount`, `original_amount` y `amount_available` y `credit_line_id = 1`; la fila de `lender_transactions` con el estado pendiente de la entidad y el `transaction_id` (UUIDv4) como `order_id`; y la fila `MERCHANT_TRANSACTION` con `corporate_user_id = 1` y el estado inicial `pending`. Los atributos de la solicitud y de la fila de estado no incluyen ninguna marca de prueba; la única huella es el literal `merchant-transactions-v1 simulation` en `request` y `response` de `lender_transactions`.
+`createTransaction` (sólo lo llama la simulación) escribe en una transacción de base: la solicitud en «Aprobada no
+desembolsada» con el cupo en `amount`, `original_amount` y `amount_available` y `credit_line_id = 1`; la fila de
+`lender_transactions` con el estado pendiente de la entidad y el `transaction_id` (UUIDv4) como `order_id`; y la fila
+`MERCHANT_TRANSACTION` con `corporate_user_id = 1` y el estado inicial `pending`. Los atributos de la solicitud y de la fila de
+estado no incluyen ninguna marca de prueba; la única huella es el literal `merchant-transactions-v1 simulation` en `request` y
+`response` de `lender_transactions` (la emisión de autogestión deja `merchant-transactions-v1 self-service`).
 
-El código se pide después, fuera de esa transacción: `generate` con `reference` = id de la solicitud y `ttl_seconds` de `merchanttransactionsv1.code.ttl_seconds` (86400 por defecto). Si el servicio no responde 201 se lanza una excepción y la respuesta es `MTV14003`/500, con la solicitud ya creada y sin código. Con 201, `saveState` guarda `code_id` y `code_expires_at` y la respuesta trae el código, `image_base64` e `image_url`; esta última es null si `merchanttransactionsv1.code.image_public_base_url` (`MERCHANT_TRANSACTIONS_CODE_IMAGE_BASE_URL`, sin valor por defecto) está vacía.
+El código se pide después, fuera de esa transacción: `generate` con `reference` = id de la solicitud y `ttl_seconds` de
+`merchanttransactionsv1.code.ttl_seconds` (86400 por defecto). Si el servicio no responde 201 se lanza una excepción y la
+respuesta es `MTV14003`/500, con la solicitud ya creada y sin código. Con 201, `saveState` guarda `code_id` y `code_expires_at` y
+la respuesta trae el código, `image_base64` e `image_url`; esta última es null si `merchanttransactionsv1.code.image_public_base_url`
+(`MERCHANT_TRANSACTIONS_CODE_IMAGE_BASE_URL`, sin valor por defecto) está vacía.
 
 Una simulación confirmada como `completed` es una solicitud «Autorizada» como cualquier otra para lo que lea `user_requests`.

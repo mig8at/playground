@@ -2,7 +2,7 @@
   "version": 1,
   "title": "Oferta de CreditopX en la tarjeta: cupo, cuota inicial y cuota",
   "summary": "Cómo calcula el asistente la oferta de una entidad CreditopX o rotativa (CalculateLoanFinancialsUc): de dónde llegan cupo, FGA, tasa y porcentaje, la cuota inicial como el mayor entre excedente y política, qué pasa con la cuota escrita o sin campo al elegir y liquidar, el valor a financiar sin FGA, los plazos por categoría y tramo, y en qué difiere el plan de pagos del backend.",
-  "reviewedAt": "2026-12-14T20:45:40+00:00",
+  "reviewedAt": "2026-12-16T01:19:34+00:00",
   "sources": [
     {
       "repo": "frontend-monorepo",
@@ -98,8 +98,8 @@
     {
       "repo": "frontend-monorepo",
       "path": "apps/loan-request-wizard/app/routes/lenders-marketplace/available-lenders.tsx",
-      "commit": "f70415baf46d83a1550b590c6a1e6015969c0d41",
-      "blob": "251b9ec131e8fa90310fb0a631e7c00403dc98df",
+      "commit": "05191969011217eed9bde110de1358190afc00bb",
+      "blob": "95f75ba1aa047dd07d63a680a10bc58c67f417b8",
       "sections": [
         "la-cuota-inicial-escrita-y-la-que-no-se-escribe"
       ]
@@ -116,8 +116,8 @@
     {
       "repo": "legacy-backend",
       "path": "Modules/Onboarding/App/Services/lenders/LenderListingService.php",
-      "commit": "6cba0db22fb184f1423755b86ec729ea5f9854c0",
-      "blob": "8eec9981723c1c9f7501f98ecde5f933ecf664ff",
+      "commit": "bdc5767b6b052a9d0bccecf2a1198678f2d5729c",
+      "blob": "41115635f4e737444111e100bf8224fb4a6761b4",
       "sections": [
         "de-donde-salen-los-numeros-de-la-tarjeta"
       ]
@@ -144,8 +144,8 @@
     {
       "repo": "pre-approvals-service",
       "path": "internal/infra/lending_products/creditop_x/adapter.go",
-      "commit": "ce751f18293b7f50871c07377b1ff47cb5fda686",
-      "blob": "5e9fe2570e94170b3fe0c7adc7fd327b3ded43e1",
+      "commit": "16096d62db27f71b5fcefc10c2fcbdf38817c839",
+      "blob": "03748f4992b5cc1dda516510779af005be7c8599",
       "sections": [
         "el-cupo-que-llega-como-available"
       ]
@@ -172,8 +172,8 @@
     {
       "repo": "legacy-backend",
       "path": "Modules/Onboarding/App/Services/UserRequestService.php",
-      "commit": "6cba0db22fb184f1423755b86ec729ea5f9854c0",
-      "blob": "adf8f439769c477642d2acec5829a3fcf41af0b5",
+      "commit": "bdc5767b6b052a9d0bccecf2a1198678f2d5729c",
+      "blob": "d3f9a77fd24fd42dcab8827725360f6bc4f11fc1",
       "sections": [
         "la-cuota-inicial-escrita-y-la-que-no-se-escribe"
       ]
@@ -227,8 +227,8 @@
     {
       "repo": "legacy-backend",
       "path": "Modules/Loans/App/Services/PaymentSchedule/PaymentCalculationService.php",
-      "commit": "60d442b53299e10d868919b95f2ecc343a558238",
-      "blob": "29a9a65d725ddb1edd1b0f6e612752fccc818822",
+      "commit": "bdc5767b6b052a9d0bccecf2a1198678f2d5729c",
+      "blob": "c29cc1825f976ab284873ab15f73acd0c7f01c8e",
       "sections": [
         "la-cuota-inicial-escrita-y-la-que-no-se-escribe",
         "el-backend-repite-la-regla-con-iva-fijo"

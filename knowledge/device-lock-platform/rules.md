@@ -218,8 +218,12 @@ contrato publicado de la plataforma:
   todavía no aplicó, o un equipo subido que nunca se conectó;
 - **«Ready For Use»**: sólo se libera con el motivo `SOLD_FOR_CASH`.
 
-El cliente del gateway tiene ese motivo (`dto.ReleaseItem.Reason`), pero en `main` la API del gateway no lo recibe:
-`ReleaseDevicesRequest` sólo trae `deviceIds`, y `ReleaseDevices` le pasa a la plataforma la lista de IMEI sin motivo.
+Ese motivo viaja por el gateway: `ReleaseDevicesRequest` trae `deviceIds` y un `reason` opcional. El handler
+(`ReleaseDevices`) lo pasa a `ReleaseDeviceUseCase.Execute` y éste a `ReleaseDevices` del cliente de la plataforma,
+que lo pone tal cual en cada equipo de la lista (`dto.ReleaseItem.Reason`, armado en `request_mapper.go`). Sin `reason`
+el campo no viaja (`omitempty`). En `legacy-backend`, `DeviceLockingApiClient::releaseDevices` acepta el motivo como
+opcional: el cambio de equipo por garantía (`DeviceSwapService`) manda `SOLD_FOR_CASH` sólo cuando el equipo viejo está
+en «Ready For Use», y la liberación de los créditos pagados (`DeviceUnrollJob`) no manda motivo (ver `device-locking`).
 
 **Registrar** no se deshace con otra orden de registro. Un equipo ya subido da 409 si se lo vuelve a subir. Por eso
 un reintento del registro en la originación choca con «Device UID already exists».

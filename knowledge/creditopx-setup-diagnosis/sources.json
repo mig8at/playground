@@ -2,7 +2,7 @@
   "version": 1,
   "title": "CreditopX: alta de una entidad y por qué no aparece",
   "summary": "Qué filas necesita una entidad CreditopX (plantilla de reglas y copias por sucursal, regla de datacrédito sin sucursal, perfiles por priority, proveedor de identidad order 1) y cómo leer hard_rules, la razón de available-quota, el rechazo de la autorización sin categoría y users_category_log para saber por qué un cliente no la vio, la vio sin cupo o no pudo autorizar.",
-  "reviewedAt": "2026-12-14T21:55:34+00:00",
+  "reviewedAt": "2026-12-16T01:19:34+00:00",
   "sources": [
     {
       "repo": "legacy-backend",
@@ -100,8 +100,8 @@
     {
       "repo": "legacy-backend",
       "path": "Modules/Backoffice/App/Services/LenderRulesWriterService.php",
-      "commit": "5c1db8850a34f794770f20cbbcbe51279a7530d4",
-      "blob": "eca401d191dcb51ad721f087cc965ca49b76ab81",
+      "commit": "bdc5767b6b052a9d0bccecf2a1198678f2d5729c",
+      "blob": "a12143351f97216b23de8432933a4a8e00e2c8bd",
       "sections": [
         "alta-plantilla-copias-y-perfiles"
       ]
@@ -109,8 +109,8 @@
     {
       "repo": "legacy-backend",
       "path": "Modules/Backoffice/routes/backoffice.php",
-      "commit": "5c1db8850a34f794770f20cbbcbe51279a7530d4",
-      "blob": "0ef7f0ea936dddc17e934f3845686cf5dbae6e0d",
+      "commit": "bdc5767b6b052a9d0bccecf2a1198678f2d5729c",
+      "blob": "5c79e49a500ca48920974582bae51e3f34475dba",
       "sections": [
         "alta-plantilla-copias-y-perfiles"
       ]
@@ -174,8 +174,8 @@
     {
       "repo": "legacy-backend",
       "path": "app/Models/Lender.php",
-      "commit": "6cba0db22fb184f1423755b86ec729ea5f9854c0",
-      "blob": "421f1cd6d0fbdbdfb9f82d20aad28ca75fe57e73",
+      "commit": "bdc5767b6b052a9d0bccecf2a1198678f2d5729c",
+      "blob": "7d505c45a0f831bb51e618509144eb86a0a92f0d",
       "sections": [
         "identidad-y-nit"
       ]
@@ -210,8 +210,8 @@
     {
       "repo": "legacy-backend",
       "path": "Modules/Risk/App/Http/Controllers/Customer/ProfilingReviewController.php",
-      "commit": "f633899b97c6a9193ea2b85f308d67e5373f5ad7",
-      "blob": "fb734c866b41cfa2393ba77f99921f2d12007669",
+      "commit": "bdc5767b6b052a9d0bccecf2a1198678f2d5729c",
+      "blob": "e43f27b9ae909ae9551cb38c2ba5c5d4259e5d93",
       "sections": [
         "diagnostico-no-salio-en-el-listado"
       ]

@@ -57,22 +57,36 @@ tiene una fila vigente (30 días), exige documento real (un temporal sale con `R
 códigos `RKV212000`, `RKV212005`, `RKV212006` y `RKV212007` sólo se registran; cualquier otro se registra como advertencia y
 el login sigue.
 
+La sesión del login legacy la entrega identity-service (`createAndAutenticateUser`): si la cuenta tiene contraseña o un
+bloqueo vigente, `validate-otp-code` responde `MOBA2010` (401) en vez de la sesión.
+
 En el camino legacy, al validar, `MOBA2009` (409) no es un error: significa que el usuario tiene que
-registrarse. El registro (`register-user`) pide documento (cédula o cédula de extranjería), nombres,
+registrarse. Si en ese caso existe una fila de `users` con ese celular, `validate-otp-code` deja un «register grant»
+de un solo uso (`grantRegister`): una clave en caché `CTOP_LO_MOBA3_REGISTER_GRANT::{users.id}::{cell_phone}` que
+vale 15 minutos (`REGISTER_SESSION_CODE_WINDOW_MINUTES`). Un OTP validado por otro flujo no la reemplaza.
+El registro (`register-user`) pide documento (cédula o cédula de extranjería), nombres,
 apellidos, correo, fecha de expedición, ingreso, situación laboral y estrato, y legacy:
 
-- si el celular ya existe en Cognito, primero exige una fila de `users` con ese celular (si no,
-  `MOBA3002`). Después, desde `ACCOUNT_SECURITY_STAGE` 3 y salvo para el usuario de prueba (`mock_rules`), exige que
-  ese celular haya validado un OTP en los últimos 15 minutos (`hasRecentlyValidatedCode`, sobre el último OTP
-  validado de ese celular): sin él, con `ACCOUNT_SECURITY_MODE=enforce` responde `MOBA3014` (409) y con `shadow`
-  sólo registra `register_user_session_refused` y sigue. Pasada esa guarda (o por debajo de la etapa 3) sólo
-  autentica y devuelve `MOBA3001`, sin los controles de documento, correo ni identidad;
-- si no, rechaza documento o correo ya asociados a otro usuario (`MOBA3004`, `MOBA3005`);
-- a un usuario temporal le guarda los datos personales, y el rechazo de esa validación de nombres,
-  apellidos, documento o fecha de expedición vuelve como `MOBA3006`–`MOBA3010`;
+- busca la fila de `users` por el celular (sin fila, `MOBA3002`). Considera que el celular ya existe en Cognito si esa
+  fila tiene `cognito_id` (no consulta el pool). Salvo para el usuario de prueba (`mock_rules`), antes de cualquier otra
+  consulta exige el grant: sin él responde siempre `MOBA3014` (409), sin etapa ni modo `shadow`. El grant se gasta con
+  `spendRegisterGrant` (un DEL en Redis: de dos llamadas simultáneas sólo una lo gasta, y si el celular de la fila
+  cambió también se rechaza con `MOBA3014`). Si el celular ya existía, gasta el grant y sólo autentica y devuelve
+  `MOBA3001`, sin los controles de documento, correo ni identidad; si identity-service rechaza la cuenta (contraseña o
+  bloqueo vigente) responde `MOBA3011` (401) sin sesión. Al enlazar el `cognito_id` publica el evento «cognito linked»
+  (best effort);
+- si no, rechaza documento o correo ya asociados a otro usuario (`MOBA3004`, `MOBA3005`), salvo que los tenga la misma
+  fila temporal que se está registrando;
+- gasta el grant antes de la primera escritura (de dos llamadas con el mismo grant sólo una crea la solicitud, guarda los
+  datos y consulta Experian); los rechazos de validación anteriores conservan el grant, y una falla posterior exige un
+  código nuevo;
+- a un usuario temporal le guarda los datos personales (y lo marca `users.mobile_created` en cuanto quedan escritos), y
+  el rechazo de esa validación de nombres, apellidos, documento o fecha de expedición vuelve como `MOBA3006`–`MOBA3010`;
 - crea una solicitud contra el comercio por defecto de la app, que sale del setting
   `mobile_onboarding_settings.default_credit_rules.commerce_id`;
-- consulta Experian si `experian_rules.get_data` está prendido en ese mismo setting.
+- consulta Experian si `experian_rules.get_data` está prendido en ese mismo setting;
+- entrega la sesión por identity-service; si no sale con 200 devuelve esa respuesta, y si sale marca
+  `users.mobile_created`.
 
 El mismo setting trae un usuario de prueba (`mock_rules`, si `enable` está en `true`) con teléfono y
 OTP fijos. Borrar la cuenta (`delete-user`, `deleteUserOrchestrator`) exige que `active_credit_status_ids`
@@ -233,24 +247,24 @@ empezar un intento:
   le pide verificación;
 - tras un **rechazo terminal** (no reintentable) del mismo documento en el último intento, la cuenta queda
   «requiere verificación» con motivo `identity_rejected` y no se puede empezar otro intento (`refuses`). Se
-  reabren los rechazos `document_mismatch` y, si `VerifiesRegistered` está encendido, `previously_registered`,
-  salvo que el intento haya quedado marcado para atención (`NeedsAttention`);
+  reabren siempre los rechazos `document_mismatch` y `previously_registered` (`Policy.reopens`), salvo que el
+  intento haya quedado marcado para atención (`NeedsAttention`);
 - staff puede registrar una aprobación de soporte (proveedor `manual`), que pasa por la misma regla.
 
 En `ado.Decide`, los estados 1 y 7 de ADO son revisión manual (`provider_review`) y el 17 (la persona canceló en
 el SDK) es un rechazo reintentable (`capture_rejected`).
 
 ADO responde «registrada previamente» (estado 14: documento y rostro ya enrolados) y identity-service lo cierra
-como **rechazo terminal no reintentable** (`previously_registered`). Sin `VerifiesRegistered`, la app lo trata como
-aprobado, pero sólo por la sesión, porque esa aprobación vive en memoria. En la sesión siguiente el servicio
-vuelve a responder `verification_required` con `identity_rejected`, y la persona no puede reintentar:
-sólo la destraba una aprobación de soporte.
+como rechazo terminal no reintentable (`previously_registered`), pero ese rechazo no bloquea: la cuenta sigue en
+«requiere verificación» sin motivo `identity_rejected` y el siguiente inicio busca a la persona en vez de repetir el
+plan de captura (`registeredBefore`: el último intento del documento actual terminó en esa razón, sin
+`NeedsAttention` y no era de sólo selfie). Si ese intento quedó marcado para atención, sí se refusa y sólo lo
+destraba una aprobación de soporte.
 
-Con `VerifiesRegistered` (el proveedor puede verificar contra el registro previo) ese rechazo no bloquea: el
-siguiente inicio busca a la persona y no repite el plan de captura (`registeredBefore`). Esa verificación sin
-documento (`verifyDecision`) aprueba sólo con la comparación facial confirmada por ADO; si el veredicto no es
-confiable (documento distinto, rostro rechazado, medios sospechosos, transacción que no es propia) el intento queda
-incierto y con `NeedsAttention` para soporte, con motivos `verification_*`.
+Esa verificación sin documento (`verifyDecision`) aprueba sólo con la comparación facial confirmada por ADO; si el
+veredicto no es confiable (documento distinto, rostro rechazado, medios sospechosos, transacción que no es propia) el
+intento queda incierto y con `NeedsAttention` para soporte, con motivos `verification_*`; un estado 14 en esa
+verificación (`verification_previously_registered`) tampoco prueba nada y va a soporte.
 
 En la máquina de estados de la app (`VerificationStep.from`), un estado resuelto manda sobre `next_action`,
 pero el origen cambia cómo se interpreta un rechazo con `next_action: retry`: en `financialHealth` termina

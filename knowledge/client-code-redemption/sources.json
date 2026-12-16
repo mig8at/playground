@@ -2,7 +2,7 @@
   "version": 1,
   "title": "Canje del código de preaprobado",
   "summary": "Consulta, creación, consumo y filtro del listado; formatos y diferencias con el receptor anterior.",
-  "reviewedAt": "2026-12-10T22:04:28+00:00",
+  "reviewedAt": "2026-12-16T01:19:34+00:00",
   "sources": [
     {
       "repo": "legacy-backend",
@@ -25,8 +25,8 @@
     {
       "repo": "legacy-backend",
       "path": "Modules/Onboarding/App/Services/ClientCodeRedemptionService.php",
-      "commit": "dd1365e85b9cf825bc46991e0b513630c1a74da1",
-      "blob": "49e2fb77860073db72149b02c2dabbef0fcce86f",
+      "commit": "bdc5767b6b052a9d0bccecf2a1198678f2d5729c",
+      "blob": "d59bef21bda09f673a05017666dc39ec588573ab",
       "sections": [
         "el-receptor-admite-dos-formatos-y-consulta-por-comercio",
         "se-crea-la-solicitud-antes-de-consumir-el-codigo"
@@ -108,8 +108,8 @@
     {
       "repo": "frontend-monorepo",
       "path": "apps/loan-request-wizard/app/routes/lenders-marketplace/available-lenders.tsx",
-      "commit": "f70415baf46d83a1550b590c6a1e6015969c0d41",
-      "blob": "251b9ec131e8fa90310fb0a631e7c00403dc98df",
+      "commit": "05191969011217eed9bde110de1358190afc00bb",
+      "blob": "95f75ba1aa047dd07d63a680a10bc58c67f417b8",
       "sections": [
         "el-recorte-del-wizard-depende-de-una-marca-de-sesion"
       ]
@@ -154,8 +154,8 @@
     {
       "repo": "legacy-application",
       "path": "app/Http/Controllers/Admin/CreditopXRequestHistoryController.php",
-      "commit": "cb3e2f5418bfca5bdd40bbb221a02df098f2ba1a",
-      "blob": "641f83cae3763eea5ac80dfa2ec9145b18873166",
+      "commit": "6cc6a932b09d8f80daadc488a4b08d344f018faf",
+      "blob": "5b7b328efc0bbc889d2bddff65dbf629814a9469",
       "sections": [
         "se-crea-la-solicitud-antes-de-consumir-el-codigo"
       ]

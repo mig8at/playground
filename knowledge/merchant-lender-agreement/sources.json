@@ -2,7 +2,7 @@
   "version": 1,
   "title": "Convenio comercio–entidad y su habilitación en sucursales",
   "summary": "Qué escriben y borran crear, editar y quitar un convenio comercio–entidad en los dos admins (garantías y medios de pago por entidad, tope y cobranza, permisos CreditopX, subsidio), cómo guardar la sucursal recrea sus habilitaciones y exige convenio por efecto lateral, y cómo la sucursal ecommerce habilita por credencial sin mirar el convenio; y que «apagar» en main es borrar la fila: casi ningún listado mira el `status` de la habilitación.",
-  "reviewedAt": "2026-12-14T20:45:40+00:00",
+  "reviewedAt": "2026-12-16T01:19:34+00:00",
   "sources": [
     {
       "repo": "legacy-backend",
@@ -18,8 +18,8 @@
     {
       "repo": "legacy-backend",
       "path": "Modules/Partner/routes/api.php",
-      "commit": "f633899b97c6a9193ea2b85f308d67e5373f5ad7",
-      "blob": "8dcce4d7785ea0e25b2bcd549c831d3e3f74f955",
+      "commit": "bdc5767b6b052a9d0bccecf2a1198678f2d5729c",
+      "blob": "d768bc988adbec161dd79241d6b5dee4f1985951",
       "sections": [
         "crear-un-convenio"
       ]
@@ -145,8 +145,8 @@
     {
       "repo": "legacy-backend",
       "path": "Modules/Partner/App/Services/AlliedManagementService.php",
-      "commit": "f633899b97c6a9193ea2b85f308d67e5373f5ad7",
-      "blob": "d99efdf1707a2be56856d6d7f30c8efe02a91ed4",
+      "commit": "bdc5767b6b052a9d0bccecf2a1198678f2d5729c",
+      "blob": "801489470ad52866e2181ba46b604fb0d426c0fe",
       "sections": [
         "habilitar-entidades-al-guardar-la-sucursal",
         "habilitar-entidades-al-crear-una-sucursal-ecommerce"
@@ -218,8 +218,8 @@
     {
       "repo": "legacy-backend",
       "path": "Modules/Onboarding/App/Services/lenders/LenderListingService.php",
-      "commit": "6cba0db22fb184f1423755b86ec729ea5f9854c0",
-      "blob": "8eec9981723c1c9f7501f98ecde5f933ecf664ff",
+      "commit": "bdc5767b6b052a9d0bccecf2a1198678f2d5729c",
+      "blob": "41115635f4e737444111e100bf8224fb4a6761b4",
       "sections": [
         "apagar-una-habilitacion-es-status-0-y-casi-todos-los-lectores-lo-filtran"
       ]
@@ -245,8 +245,8 @@
     {
       "repo": "legacy-backend",
       "path": "Modules/Backoffice/App/Services/ApplicationsService.php",
-      "commit": "f633899b97c6a9193ea2b85f308d67e5373f5ad7",
-      "blob": "adefb34dd0fefeacb722cfe47a1903aaa2e42895",
+      "commit": "bdc5767b6b052a9d0bccecf2a1198678f2d5729c",
+      "blob": "640bc49a02b02998c1c6b1f9be716a951fac0933",
       "sections": [
         "apagar-una-habilitacion-es-status-0-y-casi-todos-los-lectores-lo-filtran"
       ]
