@@ -46,7 +46,7 @@ entidades, firma, pagaré, Bancolombia, Ábaco; con copia en `.runs/env-backups/
 `lenders-mimic` del pre-approvals-service local, que decide la compuerta de preaprobación (lo lee al arrancar: hay que
 reiniciarlo, y el comando lo avisa). Sin `USE`, el estado; `harness-doctor` frena si lo dictado va a otro lado. Medido
 el 2026-12-15: con el perfil en el desplegado y el harness en la Mac, Credifamilia salía bloqueada en el listado; con
-los tres en la Mac, cierra en 11. Los mocks viejos del harness (:8105, :8104, :8106, :8107, :8102) quedan de respaldo.
+los tres en la Mac, cierra en 11. Los mocks viejos del harness (:8105, :8104, :8106, :8107, :8102, :8099) quedan de respaldo; Corbeta (:8103) todavía no está en mimic.
 
 ⚠ **`mock-mdm` y Candado se excluyen**: el backend local le habla a UNO, el de `MERCHANT_GATEWAYS_HOST` en su `.env`. Con
 `bin/candado backend on` es el merchant-gateways real de Candado (`:5274`, con tenant obligatoria) y `mock-mdm` queda sin

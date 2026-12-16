@@ -116,8 +116,10 @@ harness, no mimic (medido en el `.env` local de legacy-backend el 2026-12-15).
 
 - [x] (2026-12-15) Un comando elige el mimic de local: `make harness-mimic USE=local|deployed` (harness, `.env` de
   legacy-backend y perfil del pre-approvals local, a la vez). Quedó en `local`; tras desplegar la rama, `USE=deployed`.
-- [ ] Que mimic publique `PRAMI_HOST` y `WELLI_HOST` para legacy-backend (hoy el comando no los mueve: siguen en el
-  desplegado).
+- [x] (2026-12-15) mimic publica `PRAMI_HOST`, `WELLI_HOST` y `SISTECREDITO_HOST` para legacy-backend (rama, commit
+  175069c): Welli con los PATCH de cambio de clínica y de monto, Sistecrédito con el punto de venta del backend.
+- [ ] Corbeta (la API Fondos del canal QR) sigue en el mock viejo (:8103), y el caminador del QR le dicta al mock viejo
+  de Bancolombia (:8104): pasarlos a mimic más adelante.
 
 - [ ] Proponer al equipo un servicio único de mocks que reemplace las lambdas por entidad. El prototipo está en
   `Creditop-SAS/mimic-service` (`main`, subido el 2026-12-14; su README tiene el diseño), sin Mockoon: rutas `/{ambiente}/{proveedor}/{ruta
