@@ -198,8 +198,10 @@ func readTaskFile(path string) (task, error) {
 				}
 			}
 		case strings.HasPrefix(l, "ramas:"):
-			for _, p := range strings.Split(value(l), ",") {
-				if p = strings.TrimSpace(p); p != "" {
+			// Como jira: y correo:, acepta la lista de YAML. Sin quitar los corchetes, la última rama de
+			// `ramas: [a, b]` quedaba como «b]» y no coincidía con nada (2026-12-16).
+			for _, p := range strings.Split(strings.Trim(value(l), "[]"), ",") {
+				if p = strings.Trim(strings.TrimSpace(p), `"'`); p != "" {
 					t.Branches = append(t.Branches, p)
 				}
 			}
