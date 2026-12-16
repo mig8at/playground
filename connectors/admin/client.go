@@ -40,9 +40,10 @@ type ClientPlan struct {
 
 var digitsOnly = regexp.MustCompile(`^\d{5,15}$`)
 
-// SearchClients lee (sólo lee) las filas de «Usuarios» cuya cédula es `document` o una baja suya (`document-t<n>`).
-func (c *Client) SearchClients(ctx context.Context, document string) ([]ClientRow, error) {
-	r, err := c.Get(ctx, "/usuarios?per-page=100&search="+url.QueryEscape(regexp.QuoteMeta(document)))
+// listUsers lee (sólo lee) las filas de «Usuarios» que trae la búsqueda del admin: una expresión regular que se aplica al
+// nombre, el id, la cédula, el correo y el celular.
+func (c *Client) listUsers(ctx context.Context, search string) ([]ClientRow, error) {
+	r, err := c.Get(ctx, "/usuarios?per-page=100&search="+url.QueryEscape(search))
 	if err != nil {
 		return nil, err
 	}
@@ -54,12 +55,23 @@ func (c *Client) SearchClients(ctx context.Context, document string) ([]ClientRo
 	var out []ClientRow
 	for _, raw := range data {
 		u, _ := raw.(map[string]any)
-		doc := str(u["document_number"])
-		if doc != document && !strings.HasPrefix(doc, document+"-t") {
-			continue
-		}
-		out = append(out, ClientRow{ID: num(u["id"]), Document: doc, Status: num(u["status"]), ProfileID: num(u["user_profile_id"]),
+		out = append(out, ClientRow{ID: num(u["id"]), Document: str(u["document_number"]), Status: num(u["status"]), ProfileID: num(u["user_profile_id"]),
 			Name: strings.TrimSpace(str(u["first_name"]) + " " + str(u["surname"])), HasPhone: str(u["cell_phone"]) != ""})
+	}
+	return out, nil
+}
+
+// SearchClients lee (sólo lee) las filas de «Usuarios» cuya cédula es `document` o una baja suya (`document-t<n>`).
+func (c *Client) SearchClients(ctx context.Context, document string) ([]ClientRow, error) {
+	rows, err := c.listUsers(ctx, regexp.QuoteMeta(document))
+	if err != nil {
+		return nil, err
+	}
+	var out []ClientRow
+	for _, row := range rows {
+		if row.Document == document || strings.HasPrefix(row.Document, document+"-t") {
+			out = append(out, row)
+		}
 	}
 	return out, nil
 }
@@ -96,6 +108,41 @@ func (c *Client) PlanClientDisable(ctx context.Context, document string) (*Clien
 		return nil, fmt.Errorf("la cuenta %d con la cédula %s tiene perfil %d, no de cliente (1): no se da de baja desde acá", active[0].ID, document, active[0].ProfileID)
 	}
 	plan.Target = &active[0]
+	return plan, nil
+}
+
+// PlanClientDisableByID es la baja por el id de la cuenta, para los registros que no tienen una cédula de dígitos: los
+// «TEMPORAL USER» que deja un registro a medias (`TEMP-<n>-<celular>`), que ocupan el celular sin tener cédula. Los mismos
+// controles que por cédula: la fila con ESE id, activa y con perfil de cliente; si ya no está activa no hay nada que hacer.
+func (c *Client) PlanClientDisableByID(ctx context.Context, id int) (*ClientPlan, error) {
+	if id <= 0 {
+		return nil, fmt.Errorf("el id tiene que ser un número positivo (llegó %d)", id)
+	}
+	if who, err := c.Probe(ctx); err != nil || who == "" {
+		return nil, fmt.Errorf("la sesión guardada del admin no sirve (%v): entrá con `pg admin login --target <ambiente>`", errOr(err, "el admin manda al login"))
+	}
+	rows, err := c.listUsers(ctx, fmt.Sprintf("^%d$", id))
+	if err != nil {
+		return nil, err
+	}
+	var found *ClientRow
+	for i := range rows {
+		if rows[i].ID == id {
+			found = &rows[i]
+		}
+	}
+	if found == nil {
+		return nil, fmt.Errorf("no encontré la cuenta %d en la lista de Usuarios del admin", id)
+	}
+	if found.ProfileID != 1 {
+		return nil, fmt.Errorf("la cuenta %d tiene perfil %d, no de cliente (1): no se da de baja desde acá", id, found.ProfileID)
+	}
+	plan := &ClientPlan{Document: found.Document, ActingAs: c.ActingAs()}
+	if found.Status != 1 {
+		plan.Disabled = []ClientRow{*found}
+		return plan, nil
+	}
+	plan.Target = found
 	return plan, nil
 }
 

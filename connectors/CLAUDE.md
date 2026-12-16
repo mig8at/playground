@@ -139,6 +139,12 @@ de Usuarios NO filtra por rol y su búsqueda es una regexp: `1031138508` tambié
 Por eso sólo actúa sobre la cuenta ACTIVA con la cédula EXACTA y `user_profile_id = 1`. Sin `--apply` muestra con
 quién actuaría. Producción la rechaza `BaseFor`, como todo el conector; qa se corre contra dev.
 
+Un registro a medias («TEMPORAL USER», cédula `TEMP-<n>-<celular>`) ocupa el celular sin tener cédula de dígitos: se da
+de baja por su id, `--id <users.id>`, con los mismos controles (la fila de ese id, activa y de cliente). ⚠ El admin NO
+da de baja a quien tenga un crédito (`UserDisableGuard` de legacy-application: solicitud pasada la aprobación —10, 11,
+25…—, pagaré firmado, crédito de CreditopX o transacción abierta con una entidad): contesta, pero la cuenta sigue activa,
+y el comando lo dice («sigue activa»). Medido en qa el 2026-12-16: de 33 clientes de los celulares de prueba, 16 no salieron por eso.
+
 ## Migración y runtime
 
 Admin importa una vez su archivo anterior con identidad y metadatos válidos, sin borrar el respaldo. Un marcador impide resucitarlo después de logout. El asesor no tiene archivo anterior: su sesión nace con el primer login del asesor de prueba. A partir de ahí, consola, casos, caminador y panel leen el mismo archivo.

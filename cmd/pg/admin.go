@@ -465,10 +465,14 @@ func runAdminClientDisable(args []string) int {
 	fs := flag.NewFlagSet("admin client-disable", flag.ContinueOnError)
 	target := fs.String("target", "", "dev | staging | local")
 	document := fs.String("document", "", "la cédula del cliente, sólo dígitos")
+	id := fs.Int("id", 0, "o el id de la cuenta (users.id), para un registro sin cédula de dígitos (TEMP-…)")
 	asJSON := fs.Bool("json", false, "el resultado en JSON")
 	apply := applyFlag(fs)
 	if fs.Parse(args) != nil {
 		return 2
+	}
+	if (*document == "") == (*id == 0) {
+		return fail(2, "pasá --document o --id (uno de los dos)")
 	}
 	if _, err := admin.BaseFor(*target); err != nil {
 		return fail(2, "%v", err)
@@ -479,7 +483,12 @@ func runAdminClientDisable(args []string) int {
 	if err != nil {
 		return fail(2, "%v", err)
 	}
-	plan, err := c.PlanClientDisable(ctx, *document)
+	var plan *admin.ClientPlan
+	if *id > 0 {
+		plan, err = c.PlanClientDisableByID(ctx, *id)
+	} else {
+		plan, err = c.PlanClientDisable(ctx, *document)
+	}
 	if err != nil {
 		return fail(1, "%v", err)
 	}
@@ -491,7 +500,11 @@ func runAdminClientDisable(args []string) int {
 		fmt.Fprintf(out, "  bajas anteriores de %s en %s: %d (la última, %s)\n", plan.Document, t, len(plan.Disabled), plan.Disabled[0].Document)
 	}
 	if plan.Target == nil {
-		fmt.Fprintf(out, "  No hay un cliente ACTIVO con la cédula %s en %s: el próximo registro ya crea uno nuevo.\n", plan.Document, t)
+		if *id > 0 {
+			fmt.Fprintf(out, "  La cuenta %d (cédula %s) ya no está activa en %s: no hay nada que dar de baja.\n", *id, plan.Document, t)
+		} else {
+			fmt.Fprintf(out, "  No hay un cliente ACTIVO con la cédula %s en %s: el próximo registro ya crea uno nuevo.\n", plan.Document, t)
+		}
 		if *asJSON {
 			return printJSON(plan)
 		}
