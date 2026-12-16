@@ -100,8 +100,14 @@ harness, no mimic (medido en el `.env` local de legacy-backend el 2026-12-15).
   solicitud en 3 sin ninguna llamada. La consulta de cupo del backend (`SistecreditoPos::consult`) la usaba la
   pantalla `lender-otp-verification`, y en prod dejó de llamarse el 2026-11-24 (1.094 en 30 días, casi todas con
   error). La preaprobación ya está en mimic (ruta `credit-limit`, de pre-approvals-service).
-- [ ] Ábaco, los ingresos de plataformas de Motai (159 en prod en 30 días; `ABACO_HOST`, hoy :8102): es del
-  onboarding, no del escalón 3. Ídem.
+- [x] (2026-12-15) Ábaco en local contra mimic (commit ccc999c de la misma rama): iniciar, la cookie de sesión, el
+  ingreso a la plataforma en dos pasos y los resultados, con los pedidos como formulario. El backend local apunta
+  `ABACO_HOST=http://host.docker.internal:8131/local/abaco` y `ABACO_SCRAPING_PREFIX=/api/scraping` (no puede ir
+  vacío: `Abaco.php:33` arma `//init`). Motai Renting validó ingresos y cerró en 11; los rechazos se dictan por cédula.
+- [ ] En qa, Ábaco a mimic: `ABACO_HOST={mimic}/qa/abaco` y el prefijo, o el setting `abaco_config` con `use_mock` y
+  `mock_host` (la base es compartida: vale para dev, qa y staging). Depende de: Miguel.
+- [ ] Al publicar la rama de mimic: actualizar `harness/CLAUDE.md` (las formalizaciones, Bancolombia y Ábaco ya van a
+  mimic en local; los mocks :8102, :8104, :8106 y :8107 quedan de respaldo).
 - [ ] Formalización y radicación por entidad (Credifamilia SOAP ya está en mimic; Finandina, Bancolombia y las demás
   según la tabla). Termina con cada entidad del escalón 2 llegando a su desenlace en qa sin tocar el sandbox real.
 - [ ] Decidir si el bloqueo de equipos (merchant-gateways y LB One) entra en mimic o sigue en Candado.
