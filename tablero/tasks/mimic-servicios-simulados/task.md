@@ -114,6 +114,11 @@ harness, no mimic (medido en el `.env` local de legacy-backend el 2026-12-15).
 
 ### Lo que cruza los escalones
 
+- [x] (2026-12-15) Un comando elige el mimic de local: `make harness-mimic USE=local|deployed` (harness, `.env` de
+  legacy-backend y perfil del pre-approvals local, a la vez). Quedó en `local`; tras desplegar la rama, `USE=deployed`.
+- [ ] Que mimic publique `PRAMI_HOST` y `WELLI_HOST` para legacy-backend (hoy el comando no los mueve: siguen en el
+  desplegado).
+
 - [ ] Proponer al equipo un servicio único de mocks que reemplace las lambdas por entidad. El prototipo está en
   `Creditop-SAS/mimic-service` (`main`, subido el 2026-12-14; su README tiene el diseño), sin Mockoon: rutas `/{ambiente}/{proveedor}/{ruta
   real}`, un happy path por ruta y el resto dictado por cédula, compatible con el `mockoon-admin/global-vars` de hoy.
