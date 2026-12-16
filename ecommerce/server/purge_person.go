@@ -65,6 +65,7 @@ var keptByDocument = []string{"creditop_x_blacklisted_documents", "risk_central_
 var (
 	reDisabledSuffix = regexp.MustCompile(`-t\d+$`)
 	reDigits         = regexp.MustCompile(`^\d{5,15}$`)
+	reTokenID        = regexp.MustCompile(`^[0-9A-Za-z]{1,100}$`)
 )
 
 // PersonPlan dice qué se borraría de una persona, sin borrar nada.
@@ -154,7 +155,7 @@ func baseDocument(doc string) string {
 
 // readSchema lee las columnas de esta base: cada vez, como el plan de un borrado (sin caché).
 func readSchema(src Source) (*schemaInfo, error) {
-	list, err := rows(src, `SELECT c.TABLE_NAME AS t, c.COLUMN_NAME AS c, c.COLUMN_KEY AS k, c.IS_NULLABLE AS n
+	list, err := rows(src, `SELECT c.TABLE_NAME AS t, c.COLUMN_NAME AS c, c.COLUMN_KEY AS k, c.IS_NULLABLE AS n, c.DATA_TYPE AS dt
 		FROM information_schema.COLUMNS c JOIN information_schema.TABLES tb
 			ON tb.TABLE_SCHEMA = c.TABLE_SCHEMA AND tb.TABLE_NAME = c.TABLE_NAME AND tb.TABLE_TYPE = 'BASE TABLE'
 		WHERE c.TABLE_SCHEMA = DATABASE()
@@ -183,7 +184,9 @@ func readSchema(src Source) (*schemaInfo, error) {
 			s.cols[t] = map[string]columnInfo{}
 		}
 		s.cols[t][c] = columnInfo{nullable: cell(r, "n") == "YES"}
-		if c == "id" && cell(r, "k") == "PRI" {
+		// Sólo un id numérico sirve para borrar por llave: las de Passport (`oauth_access_tokens`…) y `sessions`
+		// llevan un id de texto y se borran por condición, como una tabla sin id.
+		if c == "id" && cell(r, "k") == "PRI" && strings.HasSuffix(cell(r, "dt"), "int") {
 			s.hasID[t] = true
 		}
 	}
@@ -418,6 +421,25 @@ func buildTree(src Source, s *schemaInfo, users, requests []int) (*personTree, e
 			tree.nullify = append(tree.nullify, r)
 		} else {
 			tree.relations = append(tree.relations, r)
+		}
+	}
+	// Passport: el refresh token cuelga del access token por su id de texto, que no entra en la clausura de ids
+	// numéricos. Se leen los ids ahora (el access token se borra antes, en orden alfabético) y se inlinean validados.
+	if where, ok := tree.roots["oauth_access_tokens"]; ok && s.has("oauth_refresh_tokens", "access_token_id") {
+		list, err := rows(src, "SELECT id FROM `oauth_access_tokens` WHERE "+where)
+		if err != nil {
+			return nil, fmt.Errorf("oauth_access_tokens: %w", err)
+		}
+		var quoted []string
+		for _, r := range list {
+			if id := cell(r, "id"); reTokenID.MatchString(id) {
+				quoted = append(quoted, "'"+id+"'")
+			}
+		}
+		for len(quoted) > 0 {
+			n := min(len(quoted), inBatch)
+			tree.noID["oauth_refresh_tokens"] = append(tree.noID["oauth_refresh_tokens"], "`access_token_id` IN ("+strings.Join(quoted[:n], ",")+")")
+			quoted = quoted[n:]
 		}
 	}
 	for pass := 0; pass < 20; pass++ {
@@ -688,21 +710,31 @@ func PurgePerson(target, key, confirm string, rollback bool) (*Deleted, error) {
 	}
 	sort.Strings(pending)
 	pending = append(pending, "user_requests", "users")
+	// Primero la copia de TODO y después el borrado: una llave con ON DELETE CASCADE se lleva filas de otra tabla
+	// antes de que el bucle llegue a ella (en qa, risk_central_user_data → user_request_risk_central_user_data), y
+	// esas filas no quedaban en la copia.
+	for _, t := range pending {
+		if conds, ok := tree.noID[t]; ok {
+			if err := keep(t, fmt.Sprintf("SELECT * FROM `%s` WHERE %s", t, strings.Join(conds, " OR "))); err != nil {
+				return nil, fmt.Errorf("copia de %s: %w", t, err)
+			}
+			continue
+		}
+		for _, b := range batches(sortedIDs(tree.ids[t])) {
+			if err := keep(t, fmt.Sprintf("SELECT * FROM `%s` WHERE id IN (%s)", t, intList(b))); err != nil {
+				return nil, fmt.Errorf("copia de %s: %w", t, err)
+			}
+		}
+	}
 	for len(pending) > 0 {
 		var retry []string
 		var lastErr error
 		for _, t := range pending {
 			var err error
 			if conds, ok := tree.noID[t]; ok {
-				where := strings.Join(conds, " OR ")
-				if err = keep(t, fmt.Sprintf("SELECT * FROM `%s` WHERE %s", t, where)); err == nil {
-					err = d.exec(t, fmt.Sprintf("DELETE FROM `%s` WHERE %s", t, where))
-				}
+				err = d.exec(t, fmt.Sprintf("DELETE FROM `%s` WHERE %s", t, strings.Join(conds, " OR ")))
 			} else {
 				for _, b := range batches(sortedIDs(tree.ids[t])) {
-					if err = keep(t, fmt.Sprintf("SELECT * FROM `%s` WHERE id IN (%s)", t, intList(b))); err != nil {
-						break
-					}
 					if err = d.exec(t, fmt.Sprintf("DELETE FROM `%s` WHERE id IN (%s)", t, intList(b))); err != nil {
 						break
 					}
