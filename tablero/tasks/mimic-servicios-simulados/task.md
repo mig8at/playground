@@ -82,8 +82,14 @@ harness, no mimic (medido en el `.env` local de legacy-backend el 2026-12-15).
   guarda estado. En local sigue el mock del harness (:8112, `make harness-wompi`).
 - [ ] Comprobar en qa que la cuota inicial cierra contra el sandbox de Wompi: una compra de CrediPullman con cuota
   inicial llega a 11. Termina con la solicitud en un bloque.
-- [ ] Ver si alguna entidad activa usa Payvalida (sólo aparece en `app/Actions/Lenders/Payvalida.php`); si ninguna,
-  sale del plan.
+- [x] (2026-12-15) Ver si alguna entidad usa Payvalida: ninguna en prod (no hay lender con ese nombre y el código sólo
+  lo cita en comentarios). Sale del plan.
+- [ ] Bancolombia (BNPL 68 y Consumo 100, 3.325 solicitudes en prod en 30 días): la preaprobación ya está en mimic,
+  pero lo que el backend le pide después de elegirla (`BANCOLOMBIA_HOST`, `BANCOLOMBIA_AUTH_HOST`) va en local al mock
+  :8104 del harness. Llevarlo a mimic y recorrer el canal QR en local hasta el desenlace.
+- [ ] Sistecrédito (rt 0, 256 en prod en 30 días): `SISTECREDITO_HOST` va en local al mock :8099. Ídem.
+- [ ] Ábaco, los ingresos de plataformas de Motai (159 en prod en 30 días; `ABACO_HOST`, hoy :8102): es del
+  onboarding, no del escalón 3. Ídem.
 - [ ] Formalización y radicación por entidad (Credifamilia SOAP ya está en mimic; Finandina, Bancolombia y las demás
   según la tabla). Termina con cada entidad del escalón 2 llegando a su desenlace en qa sin tocar el sandbox real.
 - [ ] Decidir si el bloqueo de equipos (merchant-gateways y LB One) entra en mimic o sigue en Candado.
