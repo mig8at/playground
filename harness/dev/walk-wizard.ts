@@ -373,6 +373,14 @@ type Result = {
     lineas: string[];
 };
 
+// `E2E_TIMING=1`: cada línea del caso lleva los segundos desde que arrancó, para ver en qué se va el tiempo
+// (las líneas se imprimen juntas al final del caso, así que sin esto no se sabe cuándo pasó cada una).
+function stampLines(lines: string[], t0: number): void {
+    if (process.env.E2E_TIMING !== '1') return;
+    const push = lines.push.bind(lines);
+    lines.push = (...xs: string[]) => push(...xs.map((l) => `[+${((Date.now() - t0) / 1000).toFixed(1).padStart(5)}s]${l}`));
+}
+
 // ─── un caso ─────────────────────────────────────────────────────────────────────────────────────
 async function correr(c: Case, i: number): Promise<Result> {
     const t0 = Date.now();
@@ -380,6 +388,7 @@ async function correr(c: Case, i: number): Promise<Result> {
     let tel = phoneOf(i);
     let doc = idNumberOf(i);
     const lines: string[] = [];
+    stampLines(lines, t0);
     const log = (s: string) => lines.push(`  ▸ ${s}`);
     const r: Result = { caso: c.ref + (c.lender ? `:${c.lender}` : ''), ur: null, tel, doc, pantallas: 0,
         listado: [], enListado: null, fin: 'trabado', motivo: '', estado: null, ms: 0, lineas: lines };
@@ -1064,6 +1073,7 @@ async function runBrowser(c: Case, i: number, browser: any): Promise<Result> {
     let tel = phoneOf(i);
     let doc = idNumberOf(i);
     const lines: string[] = [];
+    stampLines(lines, t0);
     const log = (s: string) => lines.push(`  ▸ ${s}`);
     const r: Result = { caso: c.ref + (c.lender ? `:${c.lender}` : ''), ur: null, tel, doc, pantallas: 0,
         listado: [], enListado: null, fin: 'trabado', motivo: '', estado: null, ms: 0, lineas: lines };
