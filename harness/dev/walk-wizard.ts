@@ -91,7 +91,7 @@ export {};
 }
 
 const { FrontSession } = await import('../pkg/front.ts');
-const { one, exec, close, TARGET, writeLines, dumpWrites } = await import('../pkg/db.ts');
+const { one, exec, close, TARGET, writeLines, dumpWrites, withSeedScope } = await import('../pkg/db.ts');
 
 /* ⚠ CERRAR EN 11 CON OTRA ENTIDAD NO ES CERRAR. El veredicto de `pkg/trace.ts` mira el ESTADO; el caso pidió una entidad.
  * Medido el 2026-12-11 en qa (Rogans, pidiendo la 64): 505659, 505660 y 505665 quedaron con «Rogans X 0% Interés» (148)
@@ -296,8 +296,15 @@ async function seed(ur: number, doc: string, log: (s: string) => void, lender?: 
         ? await synthFill(ur, { lender, occupation: arg('occupation', 'Empleado'), skipIdentity: true } as any)
         : await synthFill(ur, { income: INCOME, score: SCORE, occupation: arg('occupation', 'Empleado'), skipIdentity: true } as any);
     const u = await one<{ user_id: number }>('SELECT user_id FROM user_requests WHERE id=?', [ur]).catch(() => null);
-    if (u?.user_id) await exec('UPDATE users SET front_url=?, back_url=?, updated_at=NOW() WHERE id=?',
-        [synthIdImageUrl('frontal', doc), synthIdImageUrl('reverso', doc), u.user_id]).catch(() => null);
+    // ⚠ Con `permiso: 'siembra'`, como en `pkg/inject.ts`: sin él, fuera de local la guarda de escritura la
+    // niega, y como el error se tragaba, la solicitud llegaba al 11 sin fotos y la formalización de
+    // Credifamilia moría con «faltan documentos obligatorios» (506013 en qa, 2026-12-16).
+    // `siembra` pide además el ámbito del usuario (`withSeedScope`): el patrón solo no distingue un sintético de
+    // una persona real.
+    if (u?.user_id) await withSeedScope([u.user_id], () => exec('UPDATE users SET front_url=?, back_url=?, updated_at=NOW() WHERE id=?',
+        [synthIdImageUrl('frontal', doc), synthIdImageUrl('reverso', doc), u.user_id],
+        { permiso: 'siembra', usuario: u.user_id }))
+        .catch((e) => log(`⚠ no se escribieron las fotos de la cédula: ${String(e?.message ?? e).split('\n')[0]}`));
     if (flag('manual') && !IDENTITY_LATE && u?.user_id) await manualValidation(u.user_id);
     log(`buró ${REAL_BUREAUS ? 'sin inyectar' : 'inyectado'} para uReq ${ur} (Experian ${injected.datacredito_forged})${flag('manual') ? ' · identidad aprobada a mano' : ''}`);
 }
