@@ -88,6 +88,13 @@ Hay dos caminos que deciden la tarjeta de Sistecrédito, y no aplican la misma r
   0. Ni el listado v2 ni el front miran `defaulter`, así que el asistente nuevo **no oculta** a un
   cliente moroso con cuenta activa: sale aprobado. La regla de Energiteca tampoco existe ahí.
 
+La pantalla del código de la entidad (`validate-lender-otp`, `routes/lender-otp-verification.tsx` del asistente)
+pide al cargar el celular al que llegó el código: `GET onboarding/loan-application/loan-requests/{id}/mobile`, cuyo
+controlador (`SistecreditoPosController::show`) **vuelve a consultar a Sistecrédito** (`SistecreditoPos::consult`) con
+la entidad y la sucursal de la solicitud y devuelve sólo el `phone`. Cada carga de esa pantalla (salvo la venta
+express, que resuelve antes `loadExpressSaleOtp`) es una consulta más a la entidad; si falla o no trae celular, el error
+se reporta y la pantalla recibe el rechazo de esa promesa diferida.
+
 Aparte, al guardar los datos laborales legacy-backend consulta a las entidades
 (`OnboardingService::validatePreApproveLender`) para decidir si salta Experian; en local y
 development no la llama y usa un booleano al azar (F-246). Ninguno de esos caminos es el listado del
@@ -102,6 +109,28 @@ Lo pidió Riesgos de Bancolombia para poder bloquear en tienda los cupos que ven
 afectar la tienda online (LEN-272, CORE-386). Está sólo en legacy-backend y sólo en producción: se
 activa cuando la credencial de la sucursal tiene el NIT `890900943` y la solicitud viene de una
 tienda. El `thirdParty` no cambia y los demás comercios no entran.
+
+## Bancolombia fuera de producción: cédula y seguimiento fijos
+
+Fuera de producción, lo que se le manda al banco no sale del cliente:
+
+- **BNPL** (`BancolombiaBnpl::validateQuota`): la compuerta de cupo recibe siempre la cédula `1998228194`, que es «con
+  cupo». Sólo `1998228111` («sin cupo») viaja como es; algunas cédulas de prueba (`1000000011`, `10000000009`,
+  `1000000014`, `1000000015`) también se reescriben a la con cupo, para llegar a los errores de los pasos siguientes.
+  En legacy-application la reescritura es una sola: todo lo que no es producción manda `1998228194`. Por eso, para ver
+  un cliente sin cupo en un ambiente de prueba hay que hacer que el banco simulado conteste «sin cupo» para
+  `1998228194`; no alcanza con cambiar la cédula del cliente.
+- **Consumo** (`ApiBancolombiaLoanRequestBuilder::build`): el escenario se elige por la cédula del cliente
+  (`resolveScenarioByDocumentNumber`: `with_quota`, `frontend_response`, `not_enabled` o `default`) y sus valores salen
+  de `config/api_bancolombia_loan_requests.php`. Entre ellos va el `trackingId` del desembolso, **fijo por escenario**:
+  `3mlGuokji` en `with_quota`, vacío en `default`. En producción es `CD` o `CF` (tienda o punto físico) más 7
+  caracteres al azar.
+
+El `trackingId` es además el `order_id` con que `BancolombiaConsumerLoan` guarda la transacción del desembolso en
+`lender_transactions` (en los dos monolitos), y esa tabla tiene una clave única sobre `(lender_id, order_id)`. Así, en
+una base que no es de producción, **el segundo desembolso de Consumo con el mismo escenario choca con el primero**: el
+banco ya contestó, pero el `create` falla por clave duplicada, la solicitud queda sin avanzar y el front sigue en
+«Estamos procesando la solicitud» (F-255). Pasa en cada base por separado; dev, qa y staging comparten la suya.
 
 ## Crédito 365: el estado va en el cuerpo, no en el HTTP
 

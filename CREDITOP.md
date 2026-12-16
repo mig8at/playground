@@ -131,7 +131,7 @@ Cuáles cierran y cuáles se pueden retomar: [user-request-lifecycle#que-estados
   - [creditopx-setup-diagnosis](knowledge/creditopx-setup-diagnosis/rules.md): **por qué una entidad CreditopX no salió, salió sin cupo o no deja autorizar**.
   - [creditopx-revolving-credit](knowledge/creditopx-revolving-credit/rules.md): el riel 3.
   - [creditopx-policy-decision](knowledge/creditopx-policy-decision/rules.md): **qué evaluó la política para el cupo**, en cada momento, y la pestaña Perfilamiento que lo muestra.
-- **Riel 1 y entidades integradas:** [lender-integrations](knowledge/lender-integrations/rules.md): Prami, Welli, Meddipay, Sistecrédito, Bancolombia BNPL, Crédito 365, UMA.
+- **Riel 1 y entidades integradas:** [lender-integrations](knowledge/lender-integrations/rules.md): Prami, Welli, Meddipay, Sistecrédito, Bancolombia BNPL, Crédito 365, UMA; lo que Bancolombia recibe fuera de producción: [lender-integrations#bancolombia-fuera-de-produccion-cedula-y-seguimiento-fijos](knowledge/lender-integrations/rules.md).
 - **Riel 4:** [lender-response-types#tipo-4-politica-de-la-entidad-rieles-de-creditop](knowledge/lender-response-types/rules.md).
 
 ### 6. Elegir la entidad: oferta, cuota inicial y plan

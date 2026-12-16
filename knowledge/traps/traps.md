@@ -239,6 +239,7 @@ orden de archivo — el ancla `### F-xx` es la única dirección.)
 | **«faltan las credenciales» de una entidad que antes funcionaba sin integración** (Brilla en Sonría) · `credentials service returned non-200 status` | **F-250** |
 | **«el crédito de Creditop X de un comercio nuevo cae al firmar»** · `DecevalSoap::createGirador(): Argument #2 ($credential) must be of type RiskCentralCredential` · «Error al generar pagaré Deceval» | **F-253** · F-163 |
 | **«la salud dice 0/0, completa» de cualquier comercio en local** · el backoffice local no señala nada | **F-254** |
+| **«Bancolombia Consumo se queda en «Estamos procesando la solicitud»»** · la solicitud sigue en 9 tras volver del banco · `LOAN999` · `Duplicate entry` en `lender_transactions_lender_id_order_id_unique` | **F-255** |
 | **«la entidad CreditopX no sale en el listado de un comercio nuevo»** · el comercio no pide ocupación, ingresos ni fecha de expedición · sin log de por qué salió | **F-252** |
 | **«`disbursed_lender` vacío en las desembolsadas»** · el backoffice no la da por congelada · «no aparece en la auditoría» un cambio de entidad o comercio | **F-251** |
 | **«el backend se cayó bajo carga»** / muchos 504 a los 60 s exactos que igual terminaron escribiendo | **F-180** |
@@ -266,6 +267,7 @@ distinto según con qué pregunta llegues.
 | F-252 | Un comercio creado en el backoffice nace sin filas en `allied_flags`, y sin fila el flag vale `false`: no pide la fecha de expedición ni la información laboral, aunque el código diga que por defecto sí. Una entidad CreditopX con reglas sobre esos campos sale del listado sin log a nivel info | ABIERTO · prod |
 | F-253 | Creditop X (37) firma el pagaré en Deceval con una credencial de la entidad o del comercio, y en dev sólo la tiene el comercio «Creditop» (24). Un comercio nuevo que la prende llega a la firma y cae con un `TypeError`; la salud no lo avisa y el backoffice nuevo no tiene dónde cargar esa credencial | TRAMPA · por comercio |
 | F-254 | Las reglas de la salud del comercio (`merchant_health_rules`) son datos que ningún repo siembra: en una base local sin ellas, la salud de cualquier comercio dice «0/0, completa» | TRAMPA · local |
+| F-255 | Fuera de producción el `trackingId` de Bancolombia Consumo es fijo por escenario y es el `order_id` de `lender_transactions`, que es único por entidad: el segundo desembolso de Consumo en la misma base choca y la solicitud no avanza | TRAMPA · no prod |
 | F-247 | Nequi no avisa cuando el cliente aprueba y sólo la pantalla abierta le pregunta: si se cerró, el cobro aprobado no llega y la solicitud queda en «Seleccionó entidad» | ABIERTO · barrido sin agendar |
 | F-248 | El voucher no cuadra con el monto del admin porque el monto se cambió a mano después de desembolsar: lo que se hace es anular y originar de nuevo | regla de operación |
 | F-246 | En `local` y `development`, `validatePreApproveLender` se reemplaza por un booleano al azar al guardar los datos laborales: en un comercio que no dispara Experian, la consulta de viabilidad al buró corre o no según una moneda | TRAMPA |
@@ -6629,3 +6631,26 @@ dos. **No se sabe cuántos diagnósticos viejos eran esto.**
 - **Arreglo (sólo local):** copiar las filas de dev a la base local. Son texto con tildes: al cargarlas, el cliente de
   MySQL va con `--default-character-set=utf8mb4`, o quedan con los acentos rotos.
 - **Tema:** [backoffice-merchants](../backoffice-merchants/rules.md).
+
+### F-255 · Bancolombia Consumo se queda «procesando»: el segundo desembolso de la base choca con el primero
+
+- **Síntoma:** en un ambiente que no es producción, un Consumo de Bancolombia vuelve de la firma en el banco y el front
+  queda en «Estamos procesando la solicitud» para siempre; la solicitud sigue en 9. La primera vez en esa base cerró
+  en 25 sin problema. El POST de la originación (`/api/onboarding/bancolombia-consumer-loan/origination/{id}`) contesta
+  `LOAN999`, y la causa está en el log: `Duplicate entry` sobre `lender_transactions_lender_id_order_id_unique`.
+- **Causa raíz (verificada en `main` bdc5767b de legacy-backend y 6cc6a932 de legacy-application):** fuera de
+  producción, `ApiBancolombiaLoanRequestBuilder::build` toma el `trackingId` del escenario que elige por la cédula
+  (`app/Services/ApiBancolombiaLoanRequestBuilder.php:21-23` y `:184-197`; en legacy-application, `:18-20`): `3mlGuokji` en `with_quota`, vacío en
+  `default` (`config/api_bancolombia_loan_requests.php:240` y `:270`). Después del desembolso,
+  `BancolombiaConsumerLoan` guarda la transacción con ese `trackingId` como `order_id`
+  (`app/Actions/Lenders/BancolombiaConsumerLoan.php:625-629`; en legacy-application, `:599`), y
+  `lender_transactions` es única por `(lender_id, order_id)`. Todas las originaciones de Consumo de un mismo escenario en esa
+  base comparten el `order_id`: la segunda choca. El banco ya contestó, así que no hay error de su lado que buscar.
+- **Cómo se llegó:** medido el 2026-12-15 en local contra el banco simulado. Dos recorridos por la pantalla (468759 y
+  468760) quedaron en 9; repetir el POST de la originación dio `LOAN999`, y en la tabla había una fila de la entidad 100
+  con `order_id` vacío de una corrida anterior. Al borrarla, el tercer recorrido (468761) cerró en 25. dev, qa y staging
+  comparten una base: ahí ya hay una fila con `3mlGuokji`, así que el escenario `with_quota` no puede volver a cerrar.
+- **Arreglo:** en local, borrar la fila de prueba de la entidad 100 con ese `order_id` antes de repetir. En la base
+  compartida es una escritura a pedir. El de fondo es del código: que fuera de producción el `trackingId` lleve algo
+  único (como el sufijo al azar de producción).
+- **Tema:** [lender-integrations#bancolombia-fuera-de-produccion-cedula-y-seguimiento-fijos](../lender-integrations/rules.md).

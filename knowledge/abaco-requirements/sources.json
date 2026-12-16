@@ -2,7 +2,7 @@
   "version": 1,
   "title": "Requisitos y consulta vigente de Ábaco",
   "summary": "Flag por entidad, vigencia configurable y alcance del salto de buró en el motor modular.",
-  "reviewedAt": "2026-12-16T01:19:34+00:00",
+  "reviewedAt": "2026-12-16T01:22:09+00:00",
   "sources": [
     {
       "repo": "legacy-backend",
@@ -149,12 +149,12 @@
     {
       "repo": "legacy-backend",
       "path": "Modules/Onboarding/App/Services/AbacoService.php",
-      "commit": "583e68b71e79452719660e7c82d8f501d9867e97",
+      "commit": "bdc5767b6b052a9d0bccecf2a1198678f2d5729c",
       "blob": "f11aa9f2e84e5e6a0569dcaa63506704c596855f",
       "sections": [
+        "proveedor-simulado-en-produccion",
         "requisito-por-entidad",
-        "vigencia-de-la-consulta",
-        "proveedor-simulado-en-produccion"
+        "vigencia-de-la-consulta"
       ]
     },
     {
@@ -201,6 +201,15 @@
       "blob": "9a2ebc989feae4944b49e8e799335f223e99a31d",
       "sections": [
         "backfill-y-retirada-de-modos"
+      ]
+    },
+    {
+      "repo": "legacy-backend",
+      "path": "Modules/Onboarding/config/config.php",
+      "commit": "bdc5767b6b052a9d0bccecf2a1198678f2d5729c",
+      "blob": "099cb75bd3b4486db0d967b72ffae6642ebeb3ee",
+      "sections": [
+        "proveedor-simulado-en-produccion"
       ]
     }
   ]

@@ -2,7 +2,7 @@
   "version": 1,
   "title": "Entidades integradas: reglas propias de cada una",
   "summary": "Reglas por entidad con su porqué en Jira: la compuerta de buró de Prami y su policy_blocked en el asistente, las cuatro variantes de Welli con Sonría aparte y pendiente_desembolso en 28 (legacy-application) o 11 (legacy-backend), los reintentos y el 401 de Meddipay, Sistecrédito oculto al moroso sólo en el camino viejo (el asistente nuevo lo aprueba), el NIT de Corbeta que marca el canal en Bancolombia BNPL, los estados de Crédito 365, el endpoint de UMA y la probabilidad oculta por convenio o comercio.",
-  "reviewedAt": "2026-12-16T01:19:34+00:00",
+  "reviewedAt": "2026-12-16T01:22:09+00:00",
   "sources": [
     {
       "repo": "legacy-backend",
@@ -235,7 +235,7 @@
     {
       "repo": "legacy-backend",
       "path": "app/Actions/Lenders/SistecreditoPos.php",
-      "commit": "dd1365e85b9cf825bc46991e0b513630c1a74da1",
+      "commit": "bdc5767b6b052a9d0bccecf2a1198678f2d5729c",
       "blob": "43d869c29a50f9c53d887142b41a237544f49e29",
       "sections": [
         "sistecredito-al-moroso-lo-oculta-solo-el-camino-viejo"
@@ -244,10 +244,11 @@
     {
       "repo": "legacy-backend",
       "path": "app/Actions/Lenders/BancolombiaBnpl.php",
-      "commit": "f633899b97c6a9193ea2b85f308d67e5373f5ad7",
+      "commit": "bdc5767b6b052a9d0bccecf2a1198678f2d5729c",
       "blob": "4c613a8b8802af6552b3a2583ec141cf911d8d46",
       "sections": [
-        "bancolombia-bnpl-el-canal-va-en-el-nit-de-corbeta"
+        "bancolombia-bnpl-el-canal-va-en-el-nit-de-corbeta",
+        "bancolombia-fuera-de-produccion-cedula-y-seguimiento-fijos"
       ]
     },
     {
@@ -320,6 +321,105 @@
       "blob": "18c42f14cde24901bea3691cf9644e66b4c9f54c",
       "sections": [
         "probabilidad-oculta-por-convenio-o-por-comercio"
+      ]
+    },
+    {
+      "repo": "legacy-application",
+      "path": "app/Actions/Lenders/BancolombiaBnpl.php",
+      "commit": "6cc6a932b09d8f80daadc488a4b08d344f018faf",
+      "blob": "15e5800d60cd7681a0887cd2c09344d2ef81d66e",
+      "sections": [
+        "bancolombia-fuera-de-produccion-cedula-y-seguimiento-fijos"
+      ]
+    },
+    {
+      "repo": "legacy-backend",
+      "path": "app/Services/ApiBancolombiaLoanRequestBuilder.php",
+      "commit": "bdc5767b6b052a9d0bccecf2a1198678f2d5729c",
+      "blob": "1be6e898116120af3cdfb753c29dc3d4b8fa9050",
+      "sections": [
+        "bancolombia-fuera-de-produccion-cedula-y-seguimiento-fijos"
+      ]
+    },
+    {
+      "repo": "legacy-application",
+      "path": "app/Services/ApiBancolombiaLoanRequestBuilder.php",
+      "commit": "6cc6a932b09d8f80daadc488a4b08d344f018faf",
+      "blob": "adb006bd19e73e4ca155c76498a3d24c86b4f5b0",
+      "sections": [
+        "bancolombia-fuera-de-produccion-cedula-y-seguimiento-fijos"
+      ]
+    },
+    {
+      "repo": "legacy-backend",
+      "path": "config/api_bancolombia_loan_requests.php",
+      "commit": "bdc5767b6b052a9d0bccecf2a1198678f2d5729c",
+      "blob": "85c0692ab7bae72492bd752e2f14412ea597da28",
+      "sections": [
+        "bancolombia-fuera-de-produccion-cedula-y-seguimiento-fijos"
+      ]
+    },
+    {
+      "repo": "legacy-backend",
+      "path": "app/Actions/Lenders/BancolombiaConsumerLoan.php",
+      "commit": "bdc5767b6b052a9d0bccecf2a1198678f2d5729c",
+      "blob": "e81046b05697c9291b1696ba509ea4bea27da582",
+      "sections": [
+        "bancolombia-fuera-de-produccion-cedula-y-seguimiento-fijos"
+      ]
+    },
+    {
+      "repo": "legacy-application",
+      "path": "app/Actions/Lenders/BancolombiaConsumerLoan.php",
+      "commit": "6cc6a932b09d8f80daadc488a4b08d344f018faf",
+      "blob": "a84b0f6e846549e8f0cffd77754ba6e673692f44",
+      "sections": [
+        "bancolombia-fuera-de-produccion-cedula-y-seguimiento-fijos"
+      ]
+    },
+    {
+      "repo": "legacy-backend",
+      "path": "database/migrations/2026_08_12_120000_add_nequi_columns_to_lender_transactions.php",
+      "commit": "bdc5767b6b052a9d0bccecf2a1198678f2d5729c",
+      "blob": "49f4dc5aa47a72e9c3f5a9798fd1eb385b000078",
+      "sections": [
+        "bancolombia-fuera-de-produccion-cedula-y-seguimiento-fijos"
+      ]
+    },
+    {
+      "repo": "legacy-backend",
+      "path": "Modules/Onboarding/App/Http/Controllers/SistecreditoPosController.php",
+      "commit": "bdc5767b6b052a9d0bccecf2a1198678f2d5729c",
+      "blob": "c35f641c1fd393e3eef095f9b2e2dec63458390d",
+      "sections": [
+        "sistecredito-al-moroso-lo-oculta-solo-el-camino-viejo"
+      ]
+    },
+    {
+      "repo": "legacy-backend",
+      "path": "Modules/Onboarding/routes/api.php",
+      "commit": "bdc5767b6b052a9d0bccecf2a1198678f2d5729c",
+      "blob": "24df221eac450f8be0974c92d9a63e587c96a484",
+      "sections": [
+        "sistecredito-al-moroso-lo-oculta-solo-el-camino-viejo"
+      ]
+    },
+    {
+      "repo": "frontend-monorepo",
+      "path": "apps/loan-request-wizard/app/routes/lender-otp-verification.tsx",
+      "commit": "05191969011217eed9bde110de1358190afc00bb",
+      "blob": "1db614f0df046043096cb4b29c79b43f60338695",
+      "sections": [
+        "sistecredito-al-moroso-lo-oculta-solo-el-camino-viejo"
+      ]
+    },
+    {
+      "repo": "frontend-monorepo",
+      "path": "apps/loan-request-wizard/app/modules/user/infrastructure/loan-request-mobile.repository.ts",
+      "commit": "05191969011217eed9bde110de1358190afc00bb",
+      "blob": "2c0bf79c7eeb496bf189e2678ab87de605640865",
+      "sections": [
+        "sistecredito-al-moroso-lo-oculta-solo-el-camino-viejo"
       ]
     }
   ]
