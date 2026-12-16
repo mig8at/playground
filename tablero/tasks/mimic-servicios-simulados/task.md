@@ -43,7 +43,8 @@ hay que revisar esas variables además de las del servicio.
   - sin mock en mimic: BCP Consumo (206) y BCP vehicular (207), que son de Perú;
   - tipo 1 en qa pero NO en prod: Banco de Bogotá (5, 133) y Su+pay (11) son tipo 0 en prod; SmartPay (153) es tipo 2.
     En local ya están como en prod. Compensar (47) es tipo 1 en los dos pero sin uso ni cliente en el servicio.
-  Se lleva de a una (2026-12-16): ✔ Prami. Siguen Welli, Meddipay y Flamingo; después Bancolombia; Crédito 365 y
+  Se lleva de a una (2026-12-16): ✔ Prami · ✔ Welli y Meddipay · Flamingo apuntada a mimic pero sin probar (no tiene sucursal en qa). Sigue
+  Bancolombia; Crédito 365 y
   Credifamilia con el despliegue del #126 (ya mergeado en develop, sin desplegar).
   Termina con cada entidad del primer grupo consultando mimic en qa y aprobando y rechazando por dictado. Depende de:
   Miguel — aprobar cada cambio en los secretos compartidos.
