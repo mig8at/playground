@@ -84,9 +84,17 @@ harness, no mimic (medido en el `.env` local de legacy-backend el 2026-12-15).
   inicial llega a 11. Termina con la solicitud en un bloque.
 - [x] (2026-12-15) Ver si alguna entidad usa Payvalida: ninguna en prod (no hay lender con ese nombre y el código sólo
   lo cita en comentarios). Sale del plan.
-- [ ] Bancolombia (BNPL 68 y Consumo 100, 3.325 solicitudes en prod en 30 días): la preaprobación ya está en mimic,
-  pero lo que el backend le pide después de elegirla (`BANCOLOMBIA_HOST`, `BANCOLOMBIA_AUTH_HOST`) va en local al mock
-  :8104 del harness. Llevarlo a mimic y recorrer el canal QR en local hasta el desenlace.
+- [x] (2026-12-15) Bancolombia en local contra mimic (rama `feat/formalization-netco-deceval` de mimic-service,
+  commit 271afa1, sin publicar): todo lo que el backend le pide al banco en el canal QR, reconocido por el final de la
+  ruta (los prefijos cambian por ambiente), y las dos páginas del banco devuelven al cliente al wizard solas. BNPL y
+  Consumo cierran en 25 con código, por API y con navegador.
+- [ ] En qa, Consumo por el canal QR va a chocar con el backend, no con mimic: fuera de producción el número de
+  seguimiento del desembolso es fijo por escenario (`ApiBancolombiaLoanRequestBuilder.php:21`,
+  `config/api_bancolombia_loan_requests.php`) y `lender_transactions` no admite dos iguales por entidad. La base
+  compartida ya tiene `3mlGuokji` del 2026-06-23: la originación devuelve LOAN999 (llave duplicada) y la pantalla
+  se queda en «procesando». Decidir con Miguel: borrar esa fila de prueba en qa, o arreglar el número en el backend.
+  Depende de: Miguel.
+- [ ] Registrar la colisión del número de seguimiento de Consumo como trampa en `knowledge/traps/traps.md`.
 - [ ] Sistecrédito (rt 0, 256 en prod en 30 días): `SISTECREDITO_HOST` va en local al mock :8099. Ídem.
 - [ ] Ábaco, los ingresos de plataformas de Motai (159 en prod en 30 días; `ABACO_HOST`, hoy :8102): es del
   onboarding, no del escalón 3. Ídem.
