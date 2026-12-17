@@ -7,7 +7,7 @@
  * Con `?preview=<estado>` pinta con los datos de preview.js y no toca Chrome ni Mimic: así se miran las vistas.
  */
 const { detect, mimicFor, STEPS, LABELS } = ProbetaEnv;
-const { PROFILES, CENTRAL_MODES } = ProbetaMimic;
+const { CENTRAL_MODES } = ProbetaMimic;
 
 const SETTINGS = { mimic: 'https://mimic.creditop.com', localMimic: 'http://localhost:8131' };
 const PREVIEW = new URLSearchParams(location.search).get('preview');
@@ -20,7 +20,7 @@ const state = {
   visits: {},         // pantalla → hora, para el recorrido
   requests: [],       // lo que el backend le pidió a Mimic por esta cédula
   recent: [],         // la caché del ambiente
-  adjusting: false,
+  openCentral: null,  // la central abierta para editar, o ninguna
   // Relleno automático: prendido, cada pantalla del wizard que termina de cargar se rellena sola, en todo el flujo.
   // Se recuerda entre aperturas del panel.
   autoFill: localStorage.getItem('probeta.autoFill') === '1',
@@ -96,15 +96,15 @@ function personPanel() {
 function centralsPanel() {
   const p = state.person;
   const c = p.centrals;
-  const v = c.values;
   const order = ['agildata', 'mareigua', 'tusdatos', 'experian'];
   const cells = order.map((id) => {
     const mode = c.modes[id] || 'ok';
     const label = mode === 'ok' ? 'responde' : CENTRAL_MODES[id].modes[mode].label;
-    return `<button class="central ${mode}" data-act="cycle" data-central="${id}" title="Tocá para cambiar lo que contesta">
+    const open = state.openCentral === id;
+    return `<button class="central ${mode}${open ? ' open' : ''}" data-act="central" data-central="${id}" aria-expanded="${open}"
+      title="${open ? 'Ocultar' : 'Ver y cambiar lo que contesta'}">
       <div class="name">${CENTRAL_MODES[id].label}</div><div class="mode">${label}</div></button>`;
   }).join('');
-  const val = (label, value) => `<div class="field"><label>${label}</label><div class="value">${esc(value)}</div></div>`;
   const d = p.dictation;
   const dictated = d
     ? `<div class="dictated"><span class="dot ok"></span>Dictado en Mimic a las ${hhmm(d.at)} · vence en ${Math.max(0, Math.round((d.expiresAt - Date.now()) / 3600000))} h</div>`
@@ -112,16 +112,37 @@ function centralsPanel() {
   return `<section class="panel">
     <header><h2>Centrales</h2><span class="aside">en Mimic · espacio <span class="mono">${esc(state.tab.env)}</span></span></header>
     <div class="body">
-      <div class="seg">${Object.entries(PROFILES).map(([k, pr]) => `<button class="${c.profile === k ? 'on' : ''}" data-act="profile" data-profile="${k}">${pr.label}</button>`).join('')}</div>
       <div class="cascade">${cells}</div>
-      <details class="adjust" ${state.adjusting ? 'open' : ''}><summary>Ajustar valores</summary>
-        <div class="values">
-          ${val('Ingreso', '$ ' + (v.income / 1e6).toLocaleString('es-CO', { maximumFractionDigits: 1 }) + ' M')}${val('Meses', v.months)}${val('Score', v.score)}${val('Consultas', v.inquiries)}
-          ${val('Ocupación', v.occupation)}${val('Tarjetas', v.cards)}${val('Moras', v.arrears)}${val('Negativos', v.negatives)}
-        </div>
-      </details>
+      ${state.openCentral ? centralEditor(state.openCentral) : ''}
       ${dictated}
     </div></section>`;
+}
+
+// Lo que se le puede cambiar a la central abierta: qué contesta y, si responde, sus valores.
+function centralEditor(id) {
+  const c = state.person.centrals;
+  const mode = c.modes[id] || 'ok';
+  const spec = ProbetaMimic.CENTRAL_FIELDS[id];
+  const modes = Object.keys(CENTRAL_MODES[id].modes).map((m) => {
+    const label = m === 'ok' ? 'responde' : CENTRAL_MODES[id].modes[m].label;
+    return `<button class="${m === mode ? 'on ' + m : ''}" data-act="mode" data-central="${id}" data-mode="${m}">${label}</button>`;
+  }).join('');
+  const input = (f) => {
+    const v = c.values[f.field];
+    if (f.type === 'select') {
+      return `<select data-field="${f.field}">${f.options.map((o) => `<option ${o === v ? 'selected' : ''}>${o}</option>`).join('')}</select>`;
+    }
+    const shown = f.type === 'money' ? Number(v).toLocaleString('es-CO') : v;
+    return `<input data-field="${f.field}" data-type="${f.type}" value="${esc(shown)}" inputmode="numeric">`;
+  };
+  const fields = mode === 'ok' && spec.fields.length
+    ? `<div class="editor-fields">${spec.fields.map((f) => `<div class="field${f.wide ? ' wide' : ''}"><label>${f.label}</label>${f.type === 'money' ? '<div class="money">$ ' + input(f) + '</div>' : input(f)}</div>`).join('')}</div>`
+    : mode !== 'ok' ? `<p class="hint">Con «${CENTRAL_MODES[id].modes[mode].label}» no hay valores que cambiar.</p>` : '';
+  return `<div class="central-editor ${id}">
+    <div class="editor-head"><span>Qué contesta</span><div class="seg small">${modes}</div></div>
+    ${fields}
+    <p class="hint">${spec.note}</p>
+  </div>`;
 }
 
 function actions() {
@@ -227,19 +248,15 @@ $app.addEventListener('click', (e) => {
     localStorage.setItem('probeta.autoFill', state.autoFill ? '1' : '0');
     return render();
   }
-  if (act === 'profile') {
-    const k = el.dataset.profile;
-    state.person.centrals.profile = k;
-    state.person.centrals.values = { ...PROFILES[k].values };
-    state.person.dictation = null;
+  if (act === 'central') {
+    // Tocar una central la abre; tocarla otra vez la cierra. Una abierta a la vez.
+    state.openCentral = state.openCentral === el.dataset.central ? null : el.dataset.central;
     return render();
   }
-  if (act === 'cycle') {
-    const id = el.dataset.central;
-    const modes = Object.keys(CENTRAL_MODES[id].modes);
-    const now = state.person.centrals.modes[id] || 'ok';
-    state.person.centrals.modes[id] = modes[(modes.indexOf(now) + 1) % modes.length];
-    if (state.person.centrals.modes[id] === 'ok') delete state.person.centrals.modes[id];
+  if (act === 'mode') {
+    const { central, mode } = el.dataset;
+    if (mode === 'ok') delete state.person.centrals.modes[central];
+    else state.person.centrals.modes[central] = mode;
     state.person.dictation = null;
     return render();
   }
@@ -247,7 +264,16 @@ $app.addEventListener('click', (e) => {
   // v0: lo que toca la pestaña o Mimic se conecta en el paso siguiente, cuando las vistas estén aprobadas.
 });
 
-document.addEventListener('toggle', (e) => { if (e.target.matches?.('details.adjust')) state.adjusting = e.target.open; }, true);
+// Un valor cambiado vuelve a dejar la persona «sin dictar»: se dicta otra vez con «Nueva solicitud».
+$app.addEventListener('change', (e) => {
+  const el = e.target.closest('[data-field]');
+  if (!el) return;
+  const raw = el.value.trim();
+  const value = el.tagName === 'SELECT' ? raw : Number(raw.replace(/\D/g, '')) || 0;
+  state.person.centrals.values[el.dataset.field] = value;
+  state.person.dictation = null;
+  render();
+});
 
 // ── arranque ───────────────────────────────────────────────────────
 

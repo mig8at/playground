@@ -42,8 +42,17 @@
       person: person(), recent, requests: requests.slice(0, 4),
       visits: { solicitar: min(1.4), otp: min(0.9), 'personal-info': min(0.1) },
     }),
+    'central-agildata': () => ({
+      tab: tab('/self-service/13874eb6/solicitar?amount=2000000'), mimic: 'ok', view: 'journey', openCentral: 'agildata',
+      person: person({ dictation: null }), visits: { solicitar: min(0.2) }, recent: recent.slice(1), requests: [],
+    }),
+    'central-mareigua': () => ({
+      tab: tab('/self-service/13874eb6/solicitar?amount=2000000'), mimic: 'ok', view: 'journey', openCentral: 'mareigua',
+      person: person({ dictation: null, centrals: { values: { ...ProbetaMimic.PROFILES.approves.values }, modes: { mareigua: 'empty' } } }),
+      visits: { solicitar: min(0.2) }, recent: recent.slice(1), requests: [],
+    }),
     centrals: () => ({
-      tab: tab('/self-service/13874eb6/solicitar?amount=2000000', 'staging'), mimic: 'ok', view: 'mimic', adjusting: true,
+      tab: tab('/self-service/13874eb6/solicitar?amount=2000000', 'staging'), mimic: 'ok', view: 'mimic', openCentral: 'experian',
       person: person({ centrals: { profile: 'lowScore', values: { ...ProbetaMimic.PROFILES.lowScore.values }, modes: { agildata: 'empty', mareigua: 'down' } }, dictation: null }),
       visits: {}, recent: recent.slice(1), requests: [],
     }),

@@ -38,6 +38,31 @@
     experian: { label: 'Experian', modes: { ok: null, down: { label: 'falla', status: 503, body: { message: 'Service Unavailable' } } } },
   };
 
+  // Lo que se le puede cambiar a cada central. `field` es el campo del perfil de Mimic (`/api/profiles`); las que no
+  // tienen campos contestan la persona de arriba y sólo cambian por su modo (responde · sin aportes · falla).
+  const CENTRAL_FIELDS = {
+    agildata: {
+      note: 'Historia laboral: de acá sale el ingreso y la ocupación.',
+      fields: [
+        { field: 'income', label: 'Ingreso mensual (IBC)', type: 'money', wide: true },
+        { field: 'months', label: 'Meses de aportes', type: 'number' },
+        { field: 'occupation', label: 'Ocupación', type: 'select', options: ['Empleado', 'Independiente'] },
+      ],
+    },
+    mareigua: { note: 'Contesta la persona de arriba. El backend sólo la consulta si Ágil Data no trae aportes.', fields: [] },
+    tusdatos: { note: 'Valida la identidad con la cédula y el nombre de arriba.', fields: [] },
+    experian: {
+      note: 'Historia de crédito. Quanto estima el ingreso con el de Ágil Data.',
+      fields: [
+        { field: 'score', label: 'Score', type: 'number' },
+        { field: 'inquiries', label: 'Consultas (6 meses)', type: 'number' },
+        { field: 'cards', label: 'Tarjetas activas', type: 'number' },
+        { field: 'arrears', label: 'Créditos en mora', type: 'number' },
+        { field: 'negatives', label: 'Negativos (12 meses)', type: 'number' },
+      ],
+    },
+  };
+
   async function call(base, method, path, body) {
     const res = await fetch(base + path, {
       method,
@@ -71,5 +96,5 @@
     return rows.filter((r) => r.document === document);
   }
 
-  root.ProbetaMimic = { PROFILES, CENTRAL_MODES, health, dictatePerson, requestsFor };
+  root.ProbetaMimic = { PROFILES, CENTRAL_MODES, CENTRAL_FIELDS, health, dictatePerson, requestsFor };
 })(typeof globalThis !== 'undefined' ? globalThis : window);

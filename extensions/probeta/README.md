@@ -14,7 +14,7 @@ las centrales dictadas en **Mimic**. Es la versión nueva de la Probeta de `harn
 | | |
 |---|---|
 | Persona | cédula de pruebas (`2997` + 6 dígitos) que no repite las de la caché, celular, correo, monto y expedición. Mimic contesta con JUAN CARLOS PEREZ GOMEZ |
-| Centrales | un perfil (Aprueba, Score bajo, Independiente, Ingreso bajo) que va a `PUT /api/profiles/{cédula}`, y por central lo que contesta: responde · sin aportes · falla (un dictado en `/api/dictations/{proveedor}/{cédula}`) |
+| Centrales | cuatro tarjetas: Ágil Data, Mareigua, TusDatos y Experian. Tocar una la abre (queda resaltada) con qué contesta —responde · sin aportes · falla, un dictado en `/api/dictations/{proveedor}/{cédula}`— y, si responde, sus valores editables: Ágil Data el ingreso, los meses de aportes y la ocupación; Experian el score, las consultas, las tarjetas, las moras y los negativos (los dos van al perfil, `PUT /api/profiles/{cédula}`). Mareigua y TusDatos no tienen valores: contestan la persona de arriba. Tocarla otra vez la cierra. Cambiar algo deja la persona «sin dictar» hasta la próxima «Nueva solicitud» |
 | Nueva solicitud | persona nueva, dicta en Mimic y lleva la pestaña a `/<flujo>/<sucursal>/solicitar?amount=…` |
 | Rellenar | escribe la persona en la pantalla; el OTP lo acepta Mimic con cualquier código. Con el interruptor **Auto** (dentro del botón, a la derecha) prendido, cada pantalla del wizard que termina de cargar y tiene algo que rellenar se rellena sola, sin tocar el botón, durante todo el flujo; abajo dice qué pantalla rellenó, cuántos campos y a qué hora. El interruptor se recuerda entre aperturas del panel. Nunca aprieta «Continuar»: avanzar lo hace la persona |
 | Recorrido | las pantallas por las que pasó la pestaña, con su hora (sale de la URL) |
@@ -33,7 +33,7 @@ sistema (`theme.js`, que corre antes de pintar).
 ## Estado
 
 Prototipo visual. Las vistas se miran sin Chrome ni Mimic con datos de ejemplo: abrí
-`sidepanel.html?preview=<estado>` (`no-wizard`, `start`, `in-progress`, `auto-fill`, `centrals`, `mimic`, `cache`, `prod`;
+`sidepanel.html?preview=<estado>` (`no-wizard`, `start`, `in-progress`, `auto-fill`, `central-agildata`, `central-mareigua`, `centrals`, `mimic`, `cache`, `prod`;
 `preview.js`). La conexión con la pestaña y con Mimic se hace cuando las vistas estén aprobadas.
 
 ## Cargarla
