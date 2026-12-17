@@ -60,6 +60,11 @@ expedición con la casilla de titular, hasta el listado de entidades; con el sco
   Probeta; nunca en producción ni local. Probado en qa con Rogans (`86b07b16`) hasta el listado, sin tocar el código.
 - **Las fechas**: cuál trío es cuál lo dice primero el título de la pantalla (la de expedición muestra la cédula, y su
   reverso dice «lugar de nacimiento»); si el título no nombra ninguna, el rótulo que encabeza el trío.
+- **La cuota inicial** (CreditopX): si el listado muestra «La cuota inicial mínima es $ …», escribe ese mínimo en
+  «Cuota inicial» (el campo es uno para todas: con varias que la piden, el mayor). Con Auto la vuelve a mirar si aparece
+  un mínimo nuevo, por ejemplo al abrir otra tarjeta. Probado con Rogans X en qa: 600.001 y la tarjeta calculó la cuota.
+- **Al recargar la extensión**, el script viejo de las pestañas abiertas se apaga solo (antes tiraba «Extension context
+  invalidated» cada 300 ms) y el panel les pone el nuevo.
 - **La pestaña Mimic** trae cada 4 s los pedidos de ese espacio por la cédula.
 - La persona nace con 35 años (la de Mimic), el 15 de marzo.
 

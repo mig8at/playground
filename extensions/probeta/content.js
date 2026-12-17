@@ -14,6 +14,8 @@
   // En producción Probeta no hace nada: ni rellena ni pone botones.
   if (location.hostname !== 'mimic.creditop.com' && ProbetaEnv.detect(location.href).env === 'prod') return;
 
+  // Hablar con la extensión sin romper si quedó desconectada (al recargarla, la llamada tira en vez de rechazar).
+  const send = (msg) => { try { return chrome.runtime.sendMessage(msg).catch(() => null); } catch { return Promise.resolve(null); } };
   const visible = (el) => { const r = el.getBoundingClientRect(); return r.width > 0 && r.height > 0; };
   const labelOf = (el) => {
     const byFor = el.id && document.querySelector(`label[for="${CSS.escape(el.id)}"]`);
@@ -71,11 +73,11 @@
     const env = ProbetaEnv.detect(location.href).env;
     const n = fields.length > 1 ? fields.length : Number(fields[0].getAttribute('maxlength') || 0) || 4;
     let code;
-    if (await chrome.runtime.sendMessage({ type: 'otpViaMimic', env }).catch(() => false)) {
+    if (await send({ type: 'otpViaMimic', env })) {
       code = (String(p.phone || '') + '123456').replace(/\D/g, '').slice(-n);
     } else {
       // El de verdad, del servicio de OTP (con la VPN). Sólo si tiene el largo del campo: el del ingreso no va en la firma.
-      const r = await chrome.runtime.sendMessage({ type: 'otpCode', env, phone: String(p.phone || '') }).catch(() => null);
+      const r = await send({ type: 'otpCode', env, phone: String(p.phone || '') });
       if (!r?.code || r.code.length !== n) return 'manual';
       code = r.code;
     }
@@ -166,6 +168,20 @@
   // La persona de Mimic tiene 35 años; si la de la caché es vieja y no trae fecha, se arma una.
   const birthOf = (p) => p.birthDate || `${new Date().getFullYear() - 35}-03-15`;
 
+  /* LA CUOTA INICIAL: cuando una entidad la exige (CreditopX), el listado lo dice en su tarjeta («La cuota inicial mínima
+   * es $ 600.001»). Se escribe ese mínimo en el campo «Cuota inicial», que es uno para todas las tarjetas: con varias
+   * entidades que la piden, el mayor de los mínimos, así alcanza para cualquiera. Si el campo ya tiene al menos eso, no
+   * se toca. */
+  const pesos = (t) => Number(String(t || '').replace(/[^\d]/g, '')) || 0;
+  const downPaymentMin = () => Math.max(0, ...[...document.body.innerText.matchAll(/cuota inicial m[ií]nima es\s*\$\s*([\d.,]+)/gi)].map((m) => pesos(m[1])));
+  const downPaymentField = () => find('', /cuota inicial/i);
+  const downPaymentPending = () => { const min = downPaymentMin(), el = min && downPaymentField(); return !!el && pesos(el.value) < min; };
+  const fillDownPayment = () => {
+    if (!downPaymentPending()) return false;
+    setValue(downPaymentField(), String(downPaymentMin()));
+    return true;
+  };
+
   // La casilla «soy el titular» de datos personales.
   const fillConfirm = () => {
     const c = document.querySelector('#confirmIdentity');
@@ -180,6 +196,7 @@
     if (otp === 'filled') done.push('otp');
     done.push(...await fillDateTrio({ birth: birthOf(p), issued: p.issuedAt }));
     if (fillConfirm()) done.push('confirm');
+    if (fillDownPayment()) done.push('downPayment');
     return { done, manualOtp: otp === 'manual' };
   };
 
@@ -200,11 +217,18 @@
     .filter(visible).map((f) => f.name || f.getAttribute('aria-label') || labelOf(f) || f.placeholder || f.getAttribute('role')).join(',');
   let lastSig = '', stableSince = 0, filledSig = '', busy = false, triedSig = '', tries = 0;
   const trioPending = () => combos().some((c) => { const t = norm(c.textContent); return partOf(c) && !/^\d/.test(t) && !MONTHS.includes(t); });
-  setInterval(async () => {
+  // Al recargar la extensión este script queda desconectado («Extension context invalidated»): se apaga solo y deja
+  // el lugar al nuevo.
+  const alive = () => { try { return !!chrome.runtime?.id; } catch { return false; } };
+  const timer = setInterval(async () => {
+    if (!alive()) { clearInterval(timer); return; }
     const sig = screenSig();
     if (sig !== lastSig) { lastSig = sig; stableSince = Date.now(); return; }
-    if (busy || sig === filledSig || Date.now() - stableSince < 700) return;
-    const got = await chrome.storage.local.get(['probeta.autoFill', 'probeta.active']);
+    if (busy || Date.now() - stableSince < 700) return;
+    // Una pantalla ya rellena se vuelve a mirar sólo si la cuota inicial quedó por debajo del mínimo que muestra.
+    if (sig === filledSig && !downPaymentPending()) return;
+    let got;
+    try { got = await chrome.storage.local.get(['probeta.autoFill', 'probeta.active']); } catch { clearInterval(timer); return; }
     if (!got['probeta.autoFill'] || !got['probeta.active']) return;
     busy = true;
     try {
@@ -216,7 +240,7 @@
       if (!trioPending() || tries >= 4) filledSig = sigNow;
       if (done.length || manualOtp) {
         const screen = location.pathname.split('/').filter(Boolean).pop();
-        chrome.runtime.sendMessage({ type: 'autoFilled', screen, fields: done.length, manualOtp, url: location.href }).catch(() => {});
+        send({ type: 'autoFilled', screen, fields: done.length, manualOtp, url: location.href });
       }
     } finally { busy = false; }
   }, 300);
