@@ -173,16 +173,38 @@ function agentColor(name, ownerEmail) {
   return AGENT_COLORS[baseColor(name)]
 }
 /* EL BORDE PARTIDO: alrededor del muñequito, una parte por agente, cada una de su color (como las historias de
-   WhatsApp). Un círculo SVG por parte, con stroke-dasharray; con un solo agente, el borde entero. */
+   WhatsApp). Un círculo SVG por parte, con stroke-dasharray; con un solo agente, el borde entero.
+   Si la persona está conectada, el borde deja un HUECO abajo a la derecha, donde va el punto verde: así el punto no se
+   monta sobre el color de un agente. El círculo se gira para que su costura quede dentro de ese hueco y ninguna parte
+   la cruce (con extremos redondeados, la costura dibuja un piquito). */
 const RING_R = 19.5
 const RING_C = 2 * Math.PI * RING_R
-function ringOf(p) {
+const RING_GAP = 6 // entre dos agentes
+const PRESENCE_GAP = 20 // el del punto verde: su radio (5) y su halo (2), aire y el extremo redondeado, a cada lado
+const PRESENCE_DEG = 135 // dónde está el punto, en grados desde arriba y en el sentido del reloj
+function ringOf(p, online = false) {
   const list = chat.agentsOf(p?.email)
   const n = list.length
   if (!n) return []
-  const gap = n > 1 ? 6 : 0
-  const seg = RING_C / n - gap
-  return list.map((a, i) => ({ name: a.name, color: agentColor(a.name, p?.email), dash: `${seg} ${RING_C - seg}`, offset: -i * (RING_C / n) }))
+  const hole = online ? PRESENCE_GAP : 0
+  const gaps = online ? n - 1 : n > 1 ? n : 0
+  const seg = (RING_C - hole - gaps * RING_GAP) / n
+  // Sin punto, la primera parte arranca arriba; con punto, justo después del hueco.
+  const rot = online ? PRESENCE_DEG + (hole / 2 / RING_C) * 360 - 90 : -90
+  return list.map((a, i) => ({ name: a.name, color: agentColor(a.name, p?.email), dash: `${seg} ${RING_C - seg}`,
+    offset: -i * (seg + RING_GAP), rot: `rotate(${rot} 21 21)` }))
+}
+/* EL AVATAR DE UN GRUPO: sus primeras letras sobre un color que sale del nombre (siempre el mismo para el mismo grupo).
+   Con varias palabras, la inicial de las dos primeras que dicen algo («pagos-en-caja» → PC); con una, sus dos primeras
+   letras («meddipay» → ME). Los colores y la tinta son los de los agentes: su contraste ya está medido. */
+const GROUP_FILLER = new Set(['de', 'del', 'en', 'la', 'el', 'los', 'las', 'y', 'a', 'con', 'por', 'para'])
+function groupMark(name) {
+  const clean = String(name || '').replace(/^#/, '')
+  const words = clean.split(/[^\p{L}\p{N}]+/u).filter(Boolean)
+  const strong = words.filter((w) => !GROUP_FILLER.has(w.toLowerCase()))
+  const use = strong.length ? strong : words
+  const text = use.length > 1 ? use[0][0] + use[1][0] : (use[0] || '#').slice(0, 2)
+  return { text: text.toUpperCase(), style: { background: AGENT_COLORS[baseColor(clean.toLowerCase())], color: AGENT_INK } }
 }
 /* QUIÉN HABLA EN UN MENSAJE, como en un grupo de WhatsApp aunque el chat sea privado: la persona o uno de sus agentes
    (`via`). Lo tuyo sólo se marca si salió como uno de tus agentes (`asAgent`). */
@@ -1178,7 +1200,7 @@ watch(rightOpen, (v) => { if (!v) narrowRight.value = false })
         <ul class="conversations">
           <li>
             <button type="button" class="conversation" :class="{ on: !chat.activeKey && !serverOpen }" @click="openMyChat">
-              <span class="avatar" :title="agentNames({ email: chat.meKey }) ? `Tus agentes: ${agentNames({ email: chat.meKey })}` : null"><img v-if="myPhoto" class="avatar-photo" :src="myPhoto" alt="" referrerpolicy="no-referrer"><template v-else>{{ initials(chat.me || chat.state?.session) }}</template><svg v-if="ringOf({ email: chat.meKey }).length" class="agent-ring" viewBox="0 0 42 42" aria-hidden="true"><circle v-for="s in ringOf({ email: chat.meKey })" :key="s.name" cx="21" cy="21" r="19.5" :stroke="s.color" :stroke-dasharray="s.dash" :stroke-dashoffset="s.offset" transform="rotate(-90 21 21)"/></svg></span>
+              <span class="avatar" :title="agentNames({ email: chat.meKey }) ? `Tus agentes: ${agentNames({ email: chat.meKey })}` : null"><img v-if="myPhoto" class="avatar-photo" :src="myPhoto" alt="" referrerpolicy="no-referrer"><template v-else>{{ initials(chat.me || chat.state?.session) }}</template><svg v-if="ringOf({ email: chat.meKey }).length" class="agent-ring" viewBox="0 0 42 42" aria-hidden="true"><circle v-for="s in ringOf({ email: chat.meKey })" :key="s.name" cx="21" cy="21" r="19.5" :stroke="s.color" :stroke-dasharray="s.dash" :stroke-dashoffset="s.offset" :transform="s.rot"/></svg></span>
               <span class="conversation-main">
                 <span class="conversation-top"><b class="name">Mi chat</b></span>
                 <span class="conversation-bottom"><span class="snippet">{{ !myLast ? 'vos y tus agentes' : `${myLast.agent || 'Vos'}: ${myLast.m.text}` }}</span><span v-if="chat.selfUnread" class="unread">{{ chat.selfUnread }}</span></span>
@@ -1196,7 +1218,7 @@ watch(rightOpen, (v) => { if (!v) narrowRight.value = false })
         <ul v-if="chat.list.length || onlineWithoutChat.length" class="conversations">
           <li v-for="c in chat.list" :key="c.person.email" class="conv-item">
             <button type="button" class="conversation" :class="{ on: c.person.email === chat.activeKey }" @click="serverOpen = ''; chat.open(c.person)">
-              <span class="avatar" :title="agentNames(c.person) ? `Sus agentes: ${agentNames(c.person)}` : null"><img v-if="photoOf(c.person)" class="avatar-photo" :src="photoOf(c.person)" alt="" referrerpolicy="no-referrer"><template v-else>{{ initials(c.person) }}</template><i v-if="c.online" class="presence"></i><svg v-if="ringOf(c.person).length" class="agent-ring" viewBox="0 0 42 42" aria-hidden="true"><circle v-for="s in ringOf(c.person)" :key="s.name" cx="21" cy="21" r="19.5" :stroke="s.color" :stroke-dasharray="s.dash" :stroke-dashoffset="s.offset" transform="rotate(-90 21 21)"/></svg></span>
+              <span class="avatar" :title="agentNames(c.person) ? `Sus agentes: ${agentNames(c.person)}` : null"><img v-if="photoOf(c.person)" class="avatar-photo" :src="photoOf(c.person)" alt="" referrerpolicy="no-referrer"><template v-else>{{ initials(c.person) }}</template><i v-if="c.online" class="presence"></i><svg v-if="ringOf(c.person).length" class="agent-ring" viewBox="0 0 42 42" aria-hidden="true"><circle v-for="s in ringOf(c.person, c.online)" :key="s.name" cx="21" cy="21" r="19.5" :stroke="s.color" :stroke-dasharray="s.dash" :stroke-dashoffset="s.offset" :transform="s.rot"/></svg></span>
               <span class="conversation-main">
                 <span class="conversation-top">
                   <b class="name">{{ c.person.name || c.person.email }}</b>
@@ -1253,7 +1275,7 @@ watch(rightOpen, (v) => { if (!v) narrowRight.value = false })
         <ul v-if="chat.groupList.length" class="conversations">
           <li v-for="g in chat.groupList" :key="g.person.email" class="conv-item">
             <button type="button" class="conversation" :class="{ on: g.person.email === chat.activeKey }" @click="serverOpen = ''; chat.open(g.person)">
-              <span class="avatar group-avatar" aria-hidden="true">#</span>
+              <span class="avatar group-avatar" :style="groupMark(g.person.name).style" aria-hidden="true">{{ groupMark(g.person.name).text }}</span>
               <span class="conversation-main">
                 <span class="conversation-top">
                   <b class="name">{{ g.person.name }}</b>
@@ -1362,9 +1384,9 @@ watch(rightOpen, (v) => { if (!v) narrowRight.value = false })
                     aria-label="Volver a las conversaciones" @click="narrowList = true">
               <span class="ui-icon" data-icon="back" aria-hidden="true"></span>
             </button>
-            <span class="avatar small" :class="{ agent: activeIsAgent, mine: activeIsAgent && activeOwnerIsMe, tool: activeIsCanon }" aria-hidden="true">
+            <span class="avatar small" :class="{ agent: activeIsAgent, mine: activeIsAgent && activeOwnerIsMe, tool: activeIsCanon, 'group-avatar': chat.active.person.group }" :style="chat.active.person.group ? groupMark(chat.active.person.name).style : null" aria-hidden="true">
               <img v-if="!activeIsAgent && photoOf(chat.active.person)" class="avatar-photo" :src="photoOf(chat.active.person)" alt="" referrerpolicy="no-referrer">
-              <template v-else>{{ chat.active.person.group ? '#' : activeIsAgent ? (activeTitle || '?')[0].toUpperCase() : initials(chat.active.person) }}</template><i v-if="activeOnline" class="presence"></i>
+              <template v-else>{{ chat.active.person.group ? groupMark(chat.active.person.name).text : activeIsAgent ? (activeTitle || '?')[0].toUpperCase() : initials(chat.active.person) }}</template><i v-if="activeOnline" class="presence"></i>
             </span>
             <span class="head-title">{{ activeTitle }}</span>
             <span class="count head-sub">{{ activeSubtitle }}</span>
@@ -2134,6 +2156,7 @@ code { font-family: var(--font-mono); font-size: .92em }
 .avatar.svc-tunnel { background: var(--svc-tunnel-bg); color: var(--svc-tunnel-ink) }
 .presence { position: absolute; right: -1px; bottom: -1px; width: 10px; height: 10px; border-radius: 50%;
   background: var(--status-ok); box-shadow: 0 0 0 2px var(--sidebar) }
+.conversation.on .presence { box-shadow: 0 0 0 2px var(--accent) }
 .avatar.small .presence { width: 8px; height: 8px; box-shadow: 0 0 0 2px var(--background) }
 .conversation-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px }
 .conversation-top, .conversation-bottom { display: flex; align-items: baseline; gap: 8px; min-width: 0 }
@@ -2213,7 +2236,7 @@ code { font-family: var(--font-mono); font-size: .92em }
 .author-label { display: block; font-size: var(--text-xs); color: var(--fg-2); margin-bottom: 2px }
 .author-label b { color: var(--foreground) }
 .author-label.via b { color: var(--foreground); font-style: italic }
-.group-avatar { font-weight: 700 }
+.group-avatar { font-weight: 700; letter-spacing: .02em }
 .new-group { display: flex; flex-direction: column; gap: 6px; padding: 6px var(--gutter, 12px) }
 .new-group-actions { display: flex; gap: 6px }
 .bubble-row { display: flex; align-items: center; gap: 6px }
