@@ -1,14 +1,15 @@
 ---
 id: 149
-title: "Arreglos en caliente"
+title: "Tareas cortas"
 nivel: creditop
 clase: proyecto
 stage: work
 created: "2026-12-02T17:24:00-05:00"
-knowledge: [ecommerce-store-api, ecommerce-context]
+knowledge: [ecommerce-store-api, ecommerce-context, lender-integrations, user-request-lifecycle]
 jira: []
 jira_title: ""
-chat: [duncan]
+chat: [duncan, '#meddipay']
+ramas: legacy-application:meddipay-webhook-replaced-order
 ---
 
 ## Pendientes
@@ -27,6 +28,17 @@ chat: [duncan]
 - [ ] Preguntarle a Refurbi qué cambiaron en su checkout el 2026-12-10: desde ese día mandan casi nada a payment-link
       y empezaron a consultar `status` (ver la pila). Termina con su respuesta.
       Depende de: Refurbi — qué cambiaron.
+- [x] Meddipay, caso 356: el arreglo del aviso está en `develop` ([#450](pr:legacy-application#450), mergeado el
+      2026-12-17).
+- [ ] Meddipay, caso 356: el hotfix [#451](pr:legacy-application#451) está mergeado en `main` (2026-12-17); falta que
+      salga en el siguiente tag de producción. Termina cuando el tag que lo lleva está desplegado (`make deploys`).
+- [ ] Meddipay, caso 356: que Santi corra en producción el script de la 662918
+      (`tasks/meddipay-aviso-orden-reemplazada/artifacts/fix-662918.php`, en tinker de legacy-application). Termina
+      cuando la consulta de «Cómo se comprueba» da 11, la orden `3D368051…` y `processed = 1`.
+      Depende de: Santi — correrlo en producción.
+- [ ] Meddipay, caso 356: decidir con operaciones y Meddipay qué pasa con 631017 y 601698, que siguen en 3 con el
+      crédito aprobado en Meddipay, y con 662148, posible crédito doble con 662283. Termina con la decisión de cada una.
+      Depende de: operaciones — confirmar con Meddipay.
 - [ ] PR a legacy-backend (contra qa) para que un rechazo de las rutas de ecommerce con token deje rastro. Hoy
       `EnsureEcommerceToken` devuelve 401 (sin token o inválido) y 403 (sin la ability) sin loguear nada, y la gateway
       sólo guarda el código, sin decir de qué comercio. Loguear el motivo y, si se puede, la sucursal del token, sin el
@@ -34,9 +46,13 @@ chat: [duncan]
 
 ## Objetivo
 
-Un lugar para los arreglos que van directo a producción porque algo se rompió ahí: qué pasó, desde cuándo, a quién le
-pegó, cuál fue el arreglo y cómo se comprobó. Cada arreglo es un frente con su condición de cierre; al cerrarse, lo que
-pasó queda en la pila y el frente sale de los pendientes.
+Un lugar para el trabajo de Creditop que se resuelve en horas o en un par de días y no merece una tarea propia: un
+arreglo en caliente porque algo se rompió en producción, un caso que reporta operaciones, un script para corregir un
+dato. Cada uno es un **frente** con su condición de cierre. Dice qué pasó, desde cuándo, a quién le pegó, cuál fue el
+arreglo y cómo se comprobó. Al cerrarse, lo que pasó queda en la pila y el frente sale de los pendientes.
+
+Si un frente crece (varios repos, varios días, un diseño que discutir), pasa a su propia tarea y el frente la enlaza.
+Lo que se hace sin tarea y todavía no se sabe qué es va a #157 «Sin definir».
 
 ## Frente: payment-link en 500 por el contexto de auditoría (2026-12-02)
 
@@ -54,6 +70,44 @@ el POST de cuerpo vacío dio 500 en stg y dev en vez de 422.
 
 **El arreglo.** Sólo un usuario `Authenticatable` da actor de auditoría; un token de sucursal lo deja en nulo.
 [#2183](pr:legacy-backend#2183) a `main` de legacy-backend (tag `v0.6.75`) y [#2184](pr:legacy-backend#2184) a `staging`.
+
+## Frente: Meddipay aprobó y Creditop siguió en «Seleccionó entidad» (caso 356, 2026-12-17)
+
+**Qué pasó.** Solicitud 662918, de la tienda en línea de Pullman (pedido 2097272): 1.529.000 pesos en 12 cuotas. Visto
+en PostHog, el cliente eligió Meddipay dos veces desde el mismo iPhone y el mismo Safari:
+- 08:20 del 15 de diciembre: el registro guardó la orden `3D368051…`;
+- 11:10, al volver a la pestaña: pidió una orden nueva, la `6652AED7…`, y el `syncOrderId` (CORE-553) pisó la primera;
+- 11:15: Meddipay aprobó y desembolsó la **primera**. El aviso no la encontró en `lender_transactions` y falló seis
+  veces, hasta las 13:26.
+
+La solicitud quedó en 3, sin voucher, y Pullman no recibió el aviso del pago. Trampa del sistema: F-256.
+
+**A quién le pegó.** Desde el 2026-10-06 se perdieron así 17 aprobaciones de Meddipay. 13 llegaron a 11 por otro
+camino; 3 siguen en 3 (662918, 631017, 601698) y 662148 puede ser un crédito doble con 662283.
+
+**El arreglo, paso a paso.**
+1. El aviso de Meddipay, si no encuentra la orden, la busca en el historial `MEDDIPAY_%` de las solicitudes del cliente
+   con la cédula del aviso. Sólo aplica un «Aprobado» con la solicitud en 3, 6 o 7. Bloquea la transacción y vuelve a
+   leer la solicitud antes de decidir.
+2. Probado con 10 pruebas del controlador y cinco avisos reales en local.
+3. Goldfish antes de publicar: atendidas sus dos observaciones.
+4. PR [#450](pr:legacy-application#450) a `develop`: revisado con Joel en el grupo #meddipay del chat, aprobado y
+   mergeado.
+5. Hotfix [#451](pr:legacy-application#451) a `main`, con los mismos dos commits: aprobado.
+6. El script `fix-662918.php` hace con la 662918 lo mismo que el aviso: transacción, solicitud, voucher, entidad
+   desembolsadora y aviso «completed» a Pullman. Tiene chequeos para no cambiar nada si el caso no es el esperado, y
+   se probó en local dos veces.
+
+**Lo que queda, aparte.** El arreglo de fondo para Meddipay y Prami, una tabla de órdenes y los webhooks en
+legacy-backend, es la tarea #156. Welli (F-257) va en otra tarea, con producto.
+
+**Cómo se comprueba la 662918 en producción**, después del script:
+
+```sql prod
+SELECT ur.user_request_status_id, ur.request_number, ur.disbursed_at, lt.order_id, lt.status_id, er.processed FROM user_requests ur JOIN lender_transactions lt ON lt.user_request_id = ur.id AND lt.lender_id = 39 JOIN ecommerce_requests er ON er.user_request_id = ur.id WHERE ur.id = 662918
+```
+
+Tiene que dar 11, `74043067`, una fecha, `3D368051-D3A2-461B-AACC-F92BD257E629`, 45 y `processed = 1`.
 
 ## Lo que se evaluó y NO se eligió
 

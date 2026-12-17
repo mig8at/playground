@@ -260,6 +260,10 @@ citados, está viejo. Las exploraciones de Miguel (`flow`, `engine`, `plantillas
    **Buscá la que ya cubre esto antes de crear una: `make tasks ALL=1`.** Una con `id: 0` no aparece
    en el tablero. Al cerrar la sesión, `make closeout` chequea las tres piezas —el bloque del día, `ramas:`
    medidas y la bitácora con minutos MEDIDOS— y el hook de `Stop` lo corre solo.
+   **Si lo que se hace no es de ninguna tarea abierta, va a #157 «Sin definir»** (bloque y bitácora, como cualquier
+   tarea), para que no se pierda si el chat se cierra; se retoma con `make resume N=157`. Lo de Creditop que se
+   resuelve en horas (un arreglo en caliente, un caso de operaciones, un script) es un frente de #149 «Tareas
+   cortas»; lo que crece pasa a su propia tarea.
 2. **El contexto de la tarea se lee antes de investigar** con `make resume`. Si existe contexto
    local pertinente, se lee en `knowledge/` con sus fuentes y límites. El código real vive en
    `~/Desktop/CREDITOP/github/`.
