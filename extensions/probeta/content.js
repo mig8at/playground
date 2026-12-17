@@ -246,6 +246,34 @@
     } finally { busy = false; }
   }, 300);
 
+  /* LA FIRMA: «Firmar» no se habilita hasta que el documento del diálogo se leyó hasta el final (el front lo sabe por el
+   * `scroll` de su contenedor). Con Auto, Probeta lo lleva al final y vuelve a hacerlo si el documento crece o pasa al
+   * siguiente; apretar «Firmar» queda para la persona. Mismo gesto que el caminador del harness (`readToEnd`). */
+  let readDocs = 0;
+  const readTimer = setInterval(async () => {
+    if (!alive()) { clearInterval(readTimer); return; }
+    if (!/\/sign-documents/.test(location.pathname)) return;
+    const dialogs = [...document.querySelectorAll('[role="dialog"]')].filter((d) => d.getClientRects().length);
+    if (!dialogs.length) return;
+    let got;
+    try { got = await chrome.storage.local.get(['probeta.autoFill']); } catch { clearInterval(readTimer); return; }
+    if (!got['probeta.autoFill']) return;
+    let moved = 0;
+    for (const d of dialogs) {
+      for (const el of [d, ...d.querySelectorAll('*')]) {
+        if (el.scrollHeight > el.clientHeight + 1 && el.scrollTop + el.clientHeight < el.scrollHeight - 1) {
+          el.scrollTop = el.scrollHeight;
+          el.dispatchEvent(new Event('scroll', { bubbles: true }));
+          moved += 1;
+        }
+      }
+    }
+    if (moved) {
+      readDocs += 1;
+      send({ type: 'autoFilled', screen: 'documento leído', fields: 0, url: location.href });
+    }
+  }, 800);
+
   /* EL LISTADO DE ENTIDADES: cada tarjeta lleva el logo con el id de la entidad (`<img alt="64 logo">`). De la tarjeta
    * salen el nombre (su primera línea) y lo que muestra (Pre aprobado, Sin cupo disponible, Probabilidad alta…). Se le
    * manda al panel cada vez que cambia. */

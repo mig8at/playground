@@ -383,7 +383,8 @@ async function boot() {
       render();
     }
     if (msg?.type === 'autoFilled' && sender.tab?.id === tabId) {
-      state.lastAutoFill = msg.fields ? { screen: stepLabel(state.tab?.step) || msg.screen, fields: msg.fields, at: Date.now() } : state.lastAutoFill;
+      state.lastAutoFill = msg.fields ? { screen: stepLabel(state.tab?.step) || msg.screen, fields: msg.fields, at: Date.now() }
+        : msg.screen === 'documento leído' ? { screen: 'Documento leído', at: Date.now() } : state.lastAutoFill;
       state.error = msg.manualOtp ? MANUAL_OTP : null;
       render();
     }
