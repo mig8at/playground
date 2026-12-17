@@ -15,7 +15,8 @@ ramas: legacy-application:fix/meddipay-webhook-replaced-order
   de órdenes de las solicitudes del cliente del aviso (commit 9eaf20906 en la rama).
 - [x] Pruebas automáticas del controlador: `tests/Feature/MeddipayWebhookTest.php`, 8 de 8 (4 fallan sin el arreglo).
 - [x] Prueba en local contra el servidor real: los cinco avisos dan lo esperado (ver «Cómo se comprueba»).
-- [ ] Goldfish y PR a `develop` (legacy-application no tiene rama `qa`). Se sabe que terminó cuando el PR está abierto.
+- [x] Goldfish y PR a `develop` (legacy-application no tiene rama `qa`): [#450](pr:legacy-application#450).
+- [ ] Revisión y merge de #450. Depende de: el equipo — aprobar el PR.
 - [ ] Probar en dev con el PR mergeado a `develop`: un aviso con una orden reemplazada. Depende de: Miguel — el OK para
   escribir en la base compartida.
 - [ ] Hablar con Joel: sus PRs #123 y #40 de legacy-application tocan este mismo controlador.
