@@ -8,8 +8,9 @@
  * El relleno viene de la Probeta vieja (harness/extension/content.js), sin el panel del harness ni la base.
  */
 (() => {
-  if (window.__probetaV0) return;
-  window.__probetaV0 = true;
+  // Uno solo por página. Si el que ya está quedó desconectado (se recargó la extensión), éste lo reemplaza.
+  if (window.__probetaAlive?.()) return;
+  window.__probetaAlive = () => { try { return !!chrome.runtime?.id; } catch { return false; } };
   // En producción Probeta no hace nada: ni rellena ni pone botones.
   if (location.hostname !== 'mimic.creditop.com' && ProbetaEnv.detect(location.href).env === 'prod') return;
 
@@ -171,6 +172,7 @@
   };
 
   chrome.runtime.onMessage.addListener((msg, _s, reply) => {
+    if (msg?.type === 'ping') { reply(true); return false; }
     if (msg?.type === 'fill') {
       fillAll(msg.person || {}).then(reply).catch((e) => reply({ done: [], error: e.message }));
       return true;

@@ -312,7 +312,9 @@ let mimicTimer = null;
 async function boot() {
   cache = await ProbetaPerson.load();
   const got = await chrome.storage.local.get('probeta.autoFill');
-  state.autoFill = !!got['probeta.autoFill'];
+  // Auto viene prendido: si nunca se tocó el interruptor, rellena solo.
+  state.autoFill = got['probeta.autoFill'] !== false;
+  if (got['probeta.autoFill'] === undefined) await chrome.storage.local.set({ 'probeta.autoFill': true });
   chrome.tabs.onActivated.addListener(({ tabId: id }) => chrome.tabs.get(id).then((t) => onTab(t)));
   chrome.tabs.onUpdated.addListener((id, info, t) => { if (t.active && (info.url || info.status === 'complete')) onTab(t); });
   chrome.windows?.onFocusChanged?.addListener(() => activeTab().then(onTab));
@@ -350,6 +352,7 @@ async function onTab(t) {
     if (known) state.person = known;
     else if (!state.person.request) state.person.request = t2.request;
   }
+  ensureContent(t.id);
   if (t2.step) {
     state.person.step = t2.step;
     await visit(t2);
@@ -451,6 +454,13 @@ async function newRequest() {
   const url = `${t.origin}/${t.flow || 'self-service'}/${t.branch}/solicitar?amount=${state.person.amount}`;
   await chrome.tabs.update(tabId, { url });
   render();
+}
+
+/* Al recargar la extensión, las pestañas ya abiertas se quedan con el script viejo, desconectado: no rellena ni oye al
+ * panel hasta recargar la página. Si la pestaña no contesta, se le pone el script de nuevo. */
+async function ensureContent(id) {
+  const alive = await chrome.tabs.sendMessage(id, { type: 'ping' }).catch(() => false);
+  if (!alive) await chrome.scripting.executeScript({ target: { tabId: id }, files: ['lib/environment.js', 'content.js'] }).catch(() => {});
 }
 
 async function fill() {
