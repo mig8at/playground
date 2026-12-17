@@ -130,6 +130,42 @@ harness, no mimic (medido en el `.env` local de legacy-backend el 2026-12-15).
   lo permite; si no, DynamoDB). Faltan las secuencias y portar Credifamilia y los demás. Termina cuando el
   equipo decide si se hace.
 
+### Cambios anotados en otros repos (no se hacen por ahora)
+
+Decisión de Miguel (2026-12-17): por ahora sólo se cambian Mimic y lo local (Probeta, el harness, los `.env` de la Mac).
+Lo que una prueba en local muestra que hay que cambiar en legacy-backend, frontend-monorepo o pre-approvals-service
+queda anotado acá, con la evidencia, y se decide después.
+
+- [ ] **frontend-monorepo · la cuota inicial de $ 0 deja a la persona trabada.** El campo «Cuota inicial» del listado
+  es uno para todas las entidades. Si tiene un valor y la persona elige una entidad que no pide cuota inicial, el front
+  la manda igual a pagarla (`available-lenders.tsx`, rama qa: `if (Number(initial_fee) > 0 && !response.data.standBy)`).
+  El backend la recalcula con el porcentaje de esa entidad (`InitialFeePaymentService::getInitialFeePaymentData`): da
+  0, la pantalla dice «Monto a pagar $ 0» con el botón apagado y no hay salida. Visto en local, Rogans con Bancolombia
+  BNPL, solicitudes 468942 y 468945. Depende de: Miguel — decidir si se arregla y dónde (el front debería mirar si la
+  entidad elegida pide cuota inicial).
+- [ ] **legacy-backend · para mirar, sin concluir: la originación BNPL fuera de Corbeta.** En
+  `BancolombiaBnplController` (rama qa, ~l.1590), cuando la confirmación del banco dice `Recibida`, el código pone
+  `$bnplRequest->user_request_status_id = 10` y guarda `$userRequest`, que no cambió: la solicitud queda en 3. En prod
+  igual llegan a 11 (una de Sonría del 2026-12-17 pasó de 3 a 11 en 20 min sin autor en el historial), así que otra
+  cosa las mueve; en local nadie lo hace y la corrida termina en «procesando» (solicitud 468946). Falta saber qué
+  proceso las pasa a 11 antes de llamarlo bug.
+- [ ] **pre-approvals-service · Creditop-SAS/pre-approvals-service#127** (Bancolombia manda la cédula real fuera del
+  sandbox del banco): probado en local contra Mimic; sin desplegar. Depende de: Miguel — hablarlo con Santi.
+- [ ] **legacy-backend · para mirar, sin concluir: Credifamilia en autogestión termina en «No pudimos procesar tu
+  solicitud».** Al activar, `update-user-request` contesta `standBy: true` sin `continueUrl`, `url` ni modal, y el front
+  cae en su caso no contemplado. En `Modules/Onboarding/App/Services/UserRequestService.php` (igual en `qa` y en lo local) la
+  continuación en pantalla (`$inPlatformContinueUrl`) sólo se llena en la rama SIN credencial; con credencial (Credifamilia
+  la tiene para Élite Dental, comercio 89, en local y en producción) el `case 4` arma `$url` y no la marca, y con
+  `user_self_management = 0` (también así en producción) no sale WhatsApp. Local: 468966 y 468969. Falta medir en
+  producción si pasa: `self_management` de `user_requests` no distingue el canal (las locales de autogestión dicen 0).
+- [ ] **customer-profiling-service ya no consulta centrales sin risk-service** (`:50052`, medido el 2026-12-17): sin él
+  todas dan `QUERY_ERROR` y el KYC v2 de Sonría termina en `PENDING_USER_DATA` pidiendo la fecha de expedición, aunque
+  la persona ya la escribió. Para correrlo en local hay que levantar risk-service (su Postgres, la MySQL, el backend
+  como catálogo y la APP_KEY local); queda anotado en el lanzador del pipeline. No es de Probeta.
+- [ ] **Configuración compartida · dev y staging siguen en la lambda vieja de centrales** (medido el 2026-12-17 en
+  `dev/legacy-backend` y `dev/legacy-backend-stg`); sólo qa usa Mimic. Depende de: Miguel — aprobar cada cambio de
+  secreto.
+
 ## Objetivo
 
 Que en qa toda la solicitud —del onboarding al desembolso— se pueda probar sin depender del sandbox de ninguna entidad

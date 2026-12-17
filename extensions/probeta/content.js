@@ -193,6 +193,30 @@
     return true;
   };
 
+  /* LOS RADIOS SIN CONTESTAR (los de Radix son `button[role=radio]` y su etiqueta es un <label for> hermano). La
+   * «Confirmación de cupo» de la entrada («¿El cliente tiene cupo disponible en Addi, Brilla…?») va en «No»: con «Sí» el
+   * flujo salta las centrales y recorta el listado. Cualquier otro grupo sin contestar toma su primera opción. */
+  const radioLabel = (r) => (document.querySelector(`label[for="${CSS.escape(r.id || '')}"]`)?.innerText || r.getAttribute('aria-label') || r.value || '').trim();
+  const fillRadios = () => {
+    const groups = new Map();
+    for (const r of document.querySelectorAll('button[role=radio], input[type=radio]')) {
+      if (!visible(r)) continue;
+      const g = r.closest('[role=radiogroup]') || r.form || r.parentElement?.parentElement;
+      if (!groups.has(g)) groups.set(g, []);
+      groups.get(g).push(r);
+    }
+    let n = 0;
+    for (const [g, radios] of groups) {
+      if (radios.some((r) => r.getAttribute('aria-checked') === 'true' || r.checked)) continue;
+      // El contexto es lo que rodea al grupo (la pregunta queda FUERA del radiogroup), no el grupo mismo.
+      const ctx = ((g?.closest('form') || g?.parentElement?.parentElement)?.innerText || '').toLowerCase();
+      const quota = radios.some((r) => /^confirm-quota/.test(r.id)) || /cupo disponible|confirmaci[oó]n de cupo/.test(ctx);
+      const pick = quota ? radios.find((r) => r.id === 'confirm-quota-no' || /^no$/i.test(radioLabel(r)) || r.value === 'no') : radios[0];
+      if (pick) { pick.click(); n++; }
+    }
+    return n > 0;
+  };
+
   // La casilla «soy el titular» de datos personales.
   const fillConfirm = () => {
     const c = document.querySelector('#confirmIdentity');
@@ -207,6 +231,7 @@
     if (otp === 'filled') done.push('otp');
     done.push(...await fillDateTrio({ birth: birthOf(p), issued: p.issuedAt }));
     if (fillConfirm()) done.push('confirm');
+    if (fillRadios()) done.push('radio');
     if (fillDownPayment()) done.push('downPayment');
     return { done, manualOtp: otp === 'manual' };
   };

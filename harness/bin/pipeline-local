@@ -11,6 +11,14 @@
 #     ⚠ El `config/config.yaml` que vive en el repo de kyc-gateway en esta máquina apunta a las centrales REALES
 #     (consultas cobradas). Por eso cada binario corre desde su propio directorio en `.runs/pipeline-local/`, donde
 #     está su config, y el arranque se NIEGA si la config generada nombra un host que no es Mimic ni local.
+#   · customer-service (:8080): el pipeline le pide los datos del cliente (`GET /api/v1/customers/{id}`) y sin él
+#     cada corrida termina en «No pudimos verificar tu información». No tiene base propia: lee la MySQL local del
+#     backend y usa su Redis (el contador de intentos se comparte con el monolito), con la clave sacada del `.env` de
+#     legacy-backend, sin mostrarla. Sin Temporal (sólo lo usa el borrado de Cognito).
+#   ⚠ FALTA risk-service (medido el 2026-12-17): customer-profiling-service ya no le pide las centrales a kyc-gateway
+#     sino a `risk.v1.AcquisitionService/Acquire` en :50052 (risk-service, que a su vez habla con kyc-gateway). Sin
+#     él cada consulta da QUERY_ERROR y el pipeline termina en PENDING_USER_DATA. Levantarlo pide su Postgres, la
+#     MySQL local, el backend como catálogo, la APP_KEY local y su frontera de permisos: todavía no está acá.
 #   · la base local: los settings sin los que el pipeline revienta y el comercio en `kyc_pipeline_allieds`
 #     (`dev/pipeline-local.ts seed`).
 #
@@ -22,6 +30,8 @@ DIR="$(cd "$(dirname "$0")/.." && pwd)"
 RUN="$DIR/.runs/pipeline-local"
 CPS_REPO="${CPS_REPO:-$HOME/Desktop/CREDITOP/github/customer-profiling-service}"
 KGW_REPO="${KGW_REPO:-$HOME/Desktop/CREDITOP/github/kyc-gateway}"
+CS_REPO="${CS_REPO:-$HOME/Desktop/CREDITOP/github/customer-service}"
+LB_REPO="${LB_REPO:-$HOME/Desktop/CREDITOP/github/legacy-backend}"
 IMAGE="${TEMPORAL_IMAGE:-temporalio/admin-tools:latest}"
 ALLIED="${PIPELINE_ALLIED:-26}"
 MOCK="${RISK_LAMBDA_URL:-https://mimic.creditop.com/local}"
@@ -44,7 +54,7 @@ esperar() { # puerto, nombre, segundos
 }
 
 configs() {
-  mkdir -p "$RUN/kgw" "$RUN/cps"
+  mkdir -p "$RUN/kgw" "$RUN/cps" "$RUN/cs"
   python3 - "$KGW_REPO/config/config.example.yaml" "$RUN/kgw/config.yaml" "$MOCK" <<'PY'
 import re, sys
 src, dst, M = sys.argv[1:]
@@ -72,7 +82,8 @@ PY
 compilar() {
   (cd "$CPS_REPO" && go generate ./internal/openapi >/dev/null && go build -o "$RUN/cps/customer-profiling" ./cmd/http-server)
   (cd "$KGW_REPO" && go build -o "$RUN/kgw/kyc-gateway" ./cmd/server)
-  echo "  ✓ compilados: customer-profiling-service $(git -C "$CPS_REPO" rev-parse --short HEAD) · kyc-gateway $(git -C "$KGW_REPO" rev-parse --short HEAD)"
+  (cd "$CS_REPO" && go build -o "$RUN/cs/customer-service" ./cmd/http-server)
+  echo "  ✓ compilados: customer-profiling-service $(git -C "$CPS_REPO" rev-parse --short HEAD) · kyc-gateway $(git -C "$KGW_REPO" rev-parse --short HEAD) · customer-service $(git -C "$CS_REPO" rev-parse --short HEAD)"
 }
 
 start() {
@@ -98,6 +109,16 @@ start() {
   compilar
   vivo "$RUN/kgw.pid" || lanzar "$RUN/kgw" kgw ./kyc-gateway
   esperar 50051 "kyc-gateway → Mimic" 30
+  if ! vivo "$RUN/cs.pid" && ! escucha 8080; then
+    # La base y el Redis del backend local. Las claves se leen del .env sin imprimirlas.
+    local user pass db
+    user=$(grep -E '^DB_USERNAME=' "$LB_REPO/.env" | cut -d= -f2-); pass=$(grep -E '^DB_PASSWORD=' "$LB_REPO/.env" | cut -d= -f2-)
+    db=$(grep -E '^DB_DATABASE=' "$LB_REPO/.env" | cut -d= -f2-)
+    HTTP_SERVER_HOST=localhost HTTP_SERVER_PORT=8080 LEGACY_MYSQL_HOST=127.0.0.1 LEGACY_MYSQL_PORT=3306 \
+      LEGACY_MYSQL_USER="$user" LEGACY_MYSQL_PASSWORD="$pass" LEGACY_MYSQL_DATABASE="$db" \
+      REDIS_HOST=127.0.0.1 REDIS_PORT=6379 TEMPORAL_ENABLED=false lanzar "$CS_REPO" cs "$RUN/cs/customer-service"
+  fi
+  esperar 8080 "customer-service (base y Redis locales)" 30
   vivo "$RUN/cps.pid" || lanzar "$RUN/cps" cps ./customer-profiling
   esperar 8082 "customer-profiling-service + worker" 30
 
@@ -107,7 +128,7 @@ start() {
 
 stop() {
   # Por pid exacto, nunca por patrón (un `pkill -f` ya tiró Docker entero).
-  for p in cps kgw; do
+  for p in cps kgw cs; do
     if vivo "$RUN/$p.pid"; then kill "$(cat "$RUN/$p.pid")" && echo "  ✓ bajado $p"; fi
     rm -f "$RUN/$p.pid"
   done
@@ -117,7 +138,7 @@ stop() {
 
 status() {
   for x in "7233 Temporal" "8233 UI de Temporal" "5435 Postgres del servicio" "6382 Redis del servicio" \
-           "50051 kyc-gateway" "8082 customer-profiling-service"; do
+           "50051 kyc-gateway" "8082 customer-profiling-service" "8080 customer-service"; do
     set -- $x; p=$1; shift
     escucha "$p" && echo "  ✓ $* (:$p)" || echo "  ✗ $* (:$p)"
   done
@@ -127,6 +148,6 @@ case "${1:-start}" in
   start)  start ;;
   stop)   stop ;;
   status) status ;;
-  logs)   tail -n 40 "$RUN"/cps.log "$RUN"/kgw.log 2>/dev/null; docker logs --tail 15 "$TEMPORAL" 2>&1 ;;
+  logs)   tail -n 40 "$RUN"/cps.log "$RUN"/kgw.log "$RUN"/cs.log 2>/dev/null; docker logs --tail 15 "$TEMPORAL" 2>&1 ;;
   *) echo "uso: bin/pipeline-local [start|stop|status|logs]"; exit 2 ;;
 esac
