@@ -240,6 +240,7 @@ orden de archivo — el ancla `### F-xx` es la única dirección.)
 | **«el crédito de Creditop X de un comercio nuevo cae al firmar»** · `DecevalSoap::createGirador(): Argument #2 ($credential) must be of type RiskCentralCredential` · «Error al generar pagaré Deceval» | **F-253** · F-163 |
 | **«la salud dice 0/0, completa» de cualquier comercio en local** · el backoffice local no señala nada | **F-254** |
 | **«Bancolombia Consumo se queda en «Estamos procesando la solicitud»»** · la solicitud sigue en 9 tras volver del banco · `LOAN999` · `Duplicate entry` en `lender_transactions_lender_id_order_id_unique` | **F-255** |
+| **«Meddipay dice que aprobó (y desembolsó) y en Creditop sigue en «Seleccionó entidad»»** · el comercio no recibió aviso · en `logs`, `Error Webhook Meddipay` seis veces con un `order_id` que no está en `lender_transactions` | **F-256** · F-111 |
 | **«la entidad CreditopX no sale en el listado de un comercio nuevo»** · el comercio no pide ocupación, ingresos ni fecha de expedición · sin log de por qué salió | **F-252** |
 | **«`disbursed_lender` vacío en las desembolsadas»** · el backoffice no la da por congelada · «no aparece en la auditoría» un cambio de entidad o comercio | **F-251** |
 | **«el backend se cayó bajo carga»** / muchos 504 a los 60 s exactos que igual terminaron escribiendo | **F-180** |
@@ -268,6 +269,7 @@ distinto según con qué pregunta llegues.
 | F-253 | Creditop X (37) firma el pagaré en Deceval con una credencial de la entidad o del comercio, y en dev sólo la tiene el comercio «Creditop» (24). Un comercio nuevo que la prende llega a la firma y cae con un `TypeError`; la salud no lo avisa y el backoffice nuevo no tiene dónde cargar esa credencial | TRAMPA · por comercio |
 | F-254 | Las reglas de la salud del comercio (`merchant_health_rules`) son datos que ningún repo siembra: en una base local sin ellas, la salud de cualquier comercio dice «0/0, completa» | TRAMPA · local |
 | F-255 | Fuera de producción el `trackingId` de Bancolombia Consumo es fijo por escenario y es el `order_id` de `lender_transactions`, que es único por entidad: el segundo desembolso de Consumo en la misma base choca y la solicitud no avanza | TRAMPA · no prod |
+| F-256 | Una solicitud guarda UNA orden de Meddipay y cada registro la pisa con la más nueva: si el cliente termina en Meddipay una orden anterior, el aviso no encuentra la fila, falla seis veces y la solicitud queda en 3 con el crédito hecho | ABIERTO · desde v0.6.6 |
 | F-247 | Nequi no avisa cuando el cliente aprueba y sólo la pantalla abierta le pregunta: si se cerró, el cobro aprobado no llega y la solicitud queda en «Seleccionó entidad» | ABIERTO · barrido sin agendar |
 | F-248 | El voucher no cuadra con el monto del admin porque el monto se cambió a mano después de desembolsar: lo que se hace es anular y originar de nuevo | regla de operación |
 | F-246 | En `local` y `development`, `validatePreApproveLender` se reemplaza por un booleano al azar al guardar los datos laborales: en un comercio que no dispara Experian, la consulta de viabilidad al buró corre o no según una moneda | TRAMPA |
@@ -6654,3 +6656,38 @@ dos. **No se sabe cuántos diagnósticos viejos eran esto.**
   compartida es una escritura a pedir. El de fondo es del código: que fuera de producción el `trackingId` lleve algo
   único (como el sufijo al azar de producción).
 - **Tema:** [lender-integrations#bancolombia-fuera-de-produccion-cedula-y-seguimiento-fijos](../lender-integrations/rules.md).
+
+### F-256 · Meddipay aprobó y Creditop sigue en «Seleccionó entidad»: el aviso trae una orden que el registro ya pisó
+
+- **Síntoma:** Meddipay confirma que el crédito se aprobó y se desembolsó, pero en Creditop la solicitud sigue en 3
+  «Seleccionó entidad» y el comercio no recibió aviso. Visto en #tech-ops el 2026-12-16 (caso 356, Pullman por
+  e-commerce, solicitud 662918). Se parece a «el cliente no terminó en Meddipay», y no es eso: Meddipay avisó y
+  Creditop no encontró la solicitud.
+- **Causa raíz (verificada en `main` 6420f6f8 de legacy-backend y e82925c3 de legacy-application):** cada vez que el
+  cliente vuelve al listado, Meddipay entrega una orden nueva. La solicitud guarda una sola fila en
+  `lender_transactions` por entidad (`app/Actions/Lenders/Meddipay.php:65`), y el registro la pisa con la orden
+  entrante (`app/Actions/Lenders/Meddipay.php:85`, que llama a
+  `app/Actions/Lenders/Concerns/SyncsLenderOrderId.php:47`). Si el cliente ya había abierto el proceso de Meddipay con
+  la orden anterior y lo termina ahí, el aviso llega con esa orden. El webhook busca la fila sólo por `order_id`
+  (`app/Http/Controllers/Api/MeddipayController.php:51` en legacy-application), no la encuentra, deja
+  `Error Webhook Meddipay` en `logs` (`app/Http/Controllers/Api/MeddipayController.php:179`) y contesta error. Meddipay reintenta seis veces y se rinde. Es el mismo
+  vínculo único por `order_id` de F-111 (Prami), que usa el mismo trait (`app/Actions/Lenders/Prami.php:366`).
+- **De dónde viene:** antes el registro conservaba la primera orden y descartaba la nueva, y fallaba al revés. CORE-553
+  (commit `4dbe098b`) pasó a guardar siempre la última; llegó a producción en v0.6.6, el 2026-10-06. En `logs` no hay
+  ningún `Error Webhook Meddipay` entre el 2026-08-22 y el 2026-10-06. Desde el 2026-10-06 hasta el 2026-12-15 hay 17
+  órdenes aprobadas perdidas, y las 17 son una orden registrada y después pisada por otra de la misma solicitud.
+- **Cómo se llegó:** en el caso 356, el registro de las 8:21 guardó `3D368051…`. A las 11:10 el cliente volvió al
+  listado y el registro la cambió por `6652AED7…`. A las 11:15 Meddipay avisó `Aprobado` con `3D368051…`, y se
+  repitió a las 11:37, 12:00, 12:25, 12:53 y 13:26, con error en las seis.
+- **Cómo se encuentra:** las filas de `logs` con `description='Error Webhook Meddipay'` traen en `request` el
+  `order_id`, el estado y la cédula. Esa orden aparece en el registro de alguna solicitud
+  (`method='App\Actions\Lenders\Meddipay::register'`) y ya no está en `lender_transactions`.
+- **Lo que quedó medido el 2026-12-17 (prod, sólo lectura):** de las 17, 13 ya estaban en 11 «Autorizada» por otro
+  camino, todas de punto de venta (no se miró quién las pasó). Tres siguen en 3 con el crédito aprobado en Meddipay:
+  662918 (e-commerce Pullman), 631017 (Floridablanca) y 601698 (Almacén Med 5). En una más (662148, e-commerce
+  Pullman), el cliente sacó a la hora otro crédito en tienda por el mismo monto (662283): puede tener dos créditos en
+  Meddipay por una compra.
+- **Arreglo:** el de fondo es del código: que la solicitud recuerde todas las órdenes que se le pidieron a Meddipay (y
+  a Prami), y que el webhook encuentre la solicitud con cualquiera de ellas. Mientras tanto, cada caso se arregla a
+  mano con lo que confirme Meddipay.
+- **Estado:** abierto. El equipo lo dejó como tarea a validar (hilo del caso 356).
