@@ -13,14 +13,14 @@ cierra. Vivía en `harness/CLAUDE.md` hasta el 2026-09-27.
 **`harness-walk-wizard` también acepta `LAMBDA=1`, y sin él una compra de CrediPullman no cierra en
   local.** El dictado vive en `pkg/risk-lambda.ts` y lo comparten los dos runners. `synthFill` siembra
   «Empleado» al CARGAR personal-info, pero al ENVIARLA el backend consulta Agildata y Experian y evalúa
-  las categorías con lo que contesten; sin dictado, el mock local contesta una persona sin empleo y un
-  reporte fijo (score 654, 59 consultas, ninguna tarjeta). Con eso Premium se rechaza, el cliente cae en
+  las categorías con lo que contesten; sin dictado, Mimic contesta su persona por defecto y su reporte de
+  siempre, que no entran en Premium. Con eso Premium se rechaza, el cliente cae en
   «Segunda oportunidad», que exige cuota inicial, y la corrida pasa por `/down-payment` (ver el punto
   siguiente). Con `LAMBDA=1` se
-  dictan el empleo y un perfil de buró (`experian_profile_<cédula>`: score del caso, 1 consulta,
-  1 tarjeta activa), una clave que sólo tiene el mock local. Medido el 2026-09-25: 0/2 → 2/2 en estado 11
+  dictan a Mimic el empleo y el reporte ENTERO de Experian (score del caso, 1 consulta, 1 tarjeta activa). Medido
+  el 2026-09-25, todavía con el mock local de centrales: 0/2 → 2/2 en estado 11
   (`make harness-walk-wizard CASES='#13874eb6:77;#13874eb6:77' FLOW=ecommerce CLOSE=1 MANUAL=1 PARALLEL=1
-  LAMBDA=1 TARGET=local`). Contra dev/qa se ignora: ahí el backend le pregunta a la lambda de la empresa.
+  LAMBDA=1 TARGET=local`). Contra dev, qa y staging se dicta al espacio de Mimic de ese ambiente.
 
 ## La cuota inicial: el mock de Wompi
 
@@ -139,7 +139,8 @@ Medido el 2026-11-06 con la copia de Mario Hernández (entidad 200) en local y e
 - **`IPHONE_UA` obligatorio**: el wizard gatea validación y `loan-approved` por `onlyMobileValidation` —
   con UA de escritorio responde **403** y el loader queda en blanco. A y B usan UA de iPhone.
 - **Reuse de puertos**: `bin/advisor` reusa el wizard :5174 y lo reinicia **solo si apuntaba a otro
-  backend**; `mock-preapprovals` reusa solo si `MOCK_PA_DELAY_MS` coincide (el env se hornea al bootear).
+  backend**. La preaprobación ya no tiene mock (el de :8095 se borró el 2026-12-17): la contesta el
+  pre-approvals-service real (:8086 en local).
 - **El eje ecommerce se ejercita contra dev, no local** (la entrada del front está PENDIENTE DE MERGE →
   nodo `ecommerce`; F-54). En local el checkout SSR se degrada.
 - **Timeouts**: el wizard usa lenders-v1 (pre-aprobación sincrónica lenta) → «Server Timeout» del

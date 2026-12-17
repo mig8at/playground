@@ -15,11 +15,12 @@
 la solicitud muere en estado 28 con un mensaje que culpa al proveedor, no al mock ausente (**F-165**).
 El runner de consola ya tiene ese prevuelo; el panel lanza a ciegas. Y tres de los mocks
 (`mock-pdf-mapper`, `mock-deceval`, `mock-netco`, más `mock-credifamilia` y MinIO) **no los levanta
-nadie** — `bin/advisor` sólo arranca los seis básicos.
+nadie** — `bin/advisor` sólo arranca los seis básicos. *(2026-12-17: Deceval, Netco y Credifamilia los contesta
+Mimic y esos mocks se borraron; de los de Credifamilia sólo queda `mock-pdf-mapper`.)*
 
 **Qué agregaría:** una tira de puntos verdes/rojos sobre el botón de lanzar — un `GET /` a cada mock
-(:8095…:8108), MinIO (:9000) y, si el flujo lo va a necesitar, `legacy-application` (:8000). Rojo =
-tooltip con el comando exacto (`bin/mock-deceval start`). Opcional: botón «levantar lo que falta»,
+(los de `pkg/mock-registry.ts`), Mimic, MinIO (:9000) y, si el flujo lo va a necesitar, `legacy-application` (:8000). Rojo =
+tooltip con el comando exacto (`bin/mock-pdf-mapper start`). Opcional: botón «levantar lo que falta»,
 que es plumbing, no validación.
 
 **Por qué es «correr»:** es el estado del ambiente, no del negocio. Una corrida lanzada sin sus mocks

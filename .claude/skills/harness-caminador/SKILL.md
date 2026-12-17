@@ -7,7 +7,9 @@ description: Recorrer el wizard con `make harness-walk-wizard` (motor HTTP o ENG
 
 Cómo funciona `make harness-walk-wizard`, qué muros aprendió a pasar y qué recorridos están probados.
 Cuál de las cuatro formas de correr un flujo elegir está en `harness/CLAUDE.md`. Vivía allí hasta el
-2026-09-27.
+2026-09-27. Las centrales y las APIs de las entidades que consulta el backend durante la corrida las contesta Mimic
+(`https://mimic.creditop.com/<target>`) en local, dev, qa y staging: lo que se dicta (`LAMBDA=1`) va ahí, y la
+preaprobación la contesta el pre-approvals-service real.
 
 ## El caminador del wizard tiene DOS motores, y la diferencia entre ellos ES el diagnóstico
 

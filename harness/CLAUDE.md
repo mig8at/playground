@@ -16,41 +16,58 @@ La historia —cómo se midió cada cosa, qué se probó y se descartó— y el 
 | Capa | Qué es | Cuándo la tocás |
 |---|---|---|
 | `panel/` | La UI del harness (`npm run dev` → **:5195**). Es una cáscara sobre `bin/advisor`, no un segundo motor. | Camino visual: lo maneja Miguel |
-| `bin/` | **Plumbing**: launchers (`advisor` · `ecommerce` · `qr` · `panel`), los 17 `bin/mock-*` y utilidades (`dbops.ts` · `env-get.ts` · `steps-check.ts` · `preflight.ts`) | Casi nunca directo — el panel los llama |
+| `bin/` | **Plumbing**: launchers (`advisor` · `ecommerce` · `qr` · `panel`), los `bin/mock-*` y utilidades (`dbops.ts` · `env-get.ts` · `steps-check.ts` · `preflight.ts`) | Casi nunca directo — el panel los llama |
 | `dev/` | **Herramientas por consola**, una por pregunta (abajo) | Camino rápido: es TU camino |
 | `pkg/` | La **librería compartida**: `trace.ts` (aserciones) · `db.ts` · `inject.ts` · `cognito.ts` · `http.ts` · `phones.ts` · `merchants.ts` · `otp-bypass.ts` · `qr.ts`+`qr-steps.ts` · `checkout-b64.ts` · `windows.ts` · … | Al agregar capacidad, va acá — no duplicada en dos runners |
-| `mock-*/` | **la flota de mocks con launcher** (la tabla de puertos, abajo) + 2 páginas estáticas (`mock-bank/`, `mock-store/`, sin launcher: las sirve el spec). `mock-bureaus`, `mock-wompi` y `mock-codes` no tienen `bin/`: se levantan con su `make harness-bureaus|wompi|codes` | Cuando el proveedor externo estorba |
+| `mock-*/` | **los mocks locales que Mimic no cubre** (la tabla de puertos, abajo) + 2 páginas estáticas (`mock-bank/`, `mock-store/`, sin launcher: las sirve el spec). `mock-wompi` y `mock-codes` no tienen `bin/`: se levantan con su `make harness-wompi\|codes` | Cuando el proveedor externo estorba y Mimic no lo tiene |
 | `channel/` | **16 suites de caracterización** (`*.spec.ts`): congelan el comportamiento ACTUAL | Antes de cambiar algo, para tener red |
 | `.runs/` · `.auth/` | Forense de la última corrida (volcados, screenshots) | Cuando algo falló y hay que reconstruir |
 
 **La cadena del camino visual:** panel (:5195) → `bin/advisor <comercio>` → `dev/guided.spec.ts`
 (Playwright) → wizard real (:5174) → backend del target.
 
-**Los mocks y sus puertos** (el launcher es `bin/<nombre>`; la lista de verdad es `pkg/mock-registry.ts`):
+⚠ **Los proveedores los contesta MIMIC, en todos los ambientes, local incluido** (decisión de Miguel, 2026-12-17):
+`https://mimic.creditop.com/<espacio>` (`local`, `dev`, `qa`, `staging`; pide la VPN; código en
+`~/Desktop/CREDITOP/github/mimic-service`, proveedores en `providers/*.json`). Las centrales (Ágil Data, Mareigua,
+TusDatos, Experian), el OTP, la identidad, las APIs de las entidades (Meddipay, Welli, Prami, Sistecrédito, Brilla,
+Flamingo, Crédito 365…), Ábaco, Deceval, Netco y Credifamilia. Se le DICTA por cédula: las centrales con
+`pkg/risk-lambda.ts` (`LAMBDA=1`, `make harness-bureaus-set`), una entidad con `pkg/mimic.ts`
+(`dictateLenderScenario`: `pullman@meddipay=rechaza` en `harness-case` es un `PUT /api/dictations/meddipay/<cédula>`
+con `{route, scenario}`). **Lo dictado es común a todos los espacios**: una cédula dictada vale en local y en qa. Por
+eso se borraron los mocks locales que Mimic cubre (`mock-bureaus` :8105, `mock-lenders` :8099, `mock-abaco` :8102,
+`mock-deceval` :8106, `mock-netco` :8107, `mock-credifamilia` :8108), el mimic compilado en la Mac (`mock-mimic`
+:8131) y el lambda de Credifamilia. La preaprobación la contesta el **pre-approvals-service de verdad** (en local
+:8086; el `mock-preapprovals` :8095 se borró) y el MDM, **Candado** (`mock-mdm` :8098 se borró).
 
-| | | | |
-|---|---|---|---|
-| `mock-preapprovals` :8095 | `mock-redirect` :8096 | `mock-payvalida` :8097 | `mock-mdm` :8098 |
-| `mock-lenders` :8099 | `mock-pdf-mapper` :8100 | `mock-forms` :8101 | `mock-abaco` :8102 |
-| `mock-corbeta` :8103 | `mock-bancolombia` :8104 | `mock-financial-health` :4000 | `mock-bureaus` :8105 (centrales de riesgo) |
-| `mock-deceval` :8106 | `mock-netco` :8107 | `mock-credifamilia` :8108 | `mock-forms-g2` :8109 |
-| `mock-cuotealo` :8110 (el simulador de BCP) | `mock-codes` :8111 (`make harness-codes`) | `mock-wompi` :8112 (`make harness-wompi`, la cuota inicial) | `mock-payment-link` :8113 (la API de CORE-746 + los plugins de VTEX y Shopify + tienda demo) |
+En local, el backend tiene que preguntarle al MISMO Mimic al que dicta el harness: `make harness-mimic USE=deployed`
+escribe en el `.env` de legacy-backend las variables que publica Mimic (`/api/spaces/local`: centrales, OTP,
+identidad, entidades, firma, pagaré, Bancolombia, Ábaco; con copia en `.runs/env-backups/` y `config:clear`), guarda
+la elección (`harness/.mimic.json`) y apunta el perfil `lenders-mimic` del pre-approvals-service local, que decide la
+compuerta de preaprobación (lo lee al arrancar: hay que reiniciarlo, y el comando lo avisa). Sin `USE`, el estado;
+`harness-doctor` frena si lo dictado va a otro lado. Medido el 2026-12-15: con el perfil y el harness en mimics
+distintos, Credifamilia salía bloqueada en el listado; con los dos en el mismo, cierra en 11.
 
-⚠ **En local, los servicios externos los contesta mimic, y se elige cuál con UN comando** (desde el 2026-12-15):
-`make harness-mimic USE=deployed` (el desplegado, `https://mimic.creditop.com`, pide la VPN) o `USE=local` (el de la Mac,
-:8131, compilado del clon con `bin/mock-mimic`: para probar un cambio de mimic antes de desplegarlo). Cambia las TRES
-perillas a la vez, que tienen que coincidir o el dictado no llega y la prueba corre con la respuesta por defecto sin
-avisar: a quién le dicta el harness (`harness/.mimic.json`, que lee `pkg/risk-lambda.ts`; `MIMIC_URL` del proceso le
-gana), las variables del `.env` de legacy-backend que publica ese mimic (`/api/spaces/local`: centrales, OTP, identidad,
-entidades, firma, pagaré, Bancolombia, Ábaco; con copia en `.runs/env-backups/` y `config:clear`) y el perfil
-`lenders-mimic` del pre-approvals-service local, que decide la compuerta de preaprobación (lo lee al arrancar: hay que
-reiniciarlo, y el comando lo avisa). Sin `USE`, el estado; `harness-doctor` frena si lo dictado va a otro lado. Medido
-el 2026-12-15: con el perfil en el desplegado y el harness en la Mac, Credifamilia salía bloqueada en el listado; con
-los tres en la Mac, cierra en 11. Los mocks viejos del harness (:8105, :8104, :8106, :8107, :8102, :8099) quedan de respaldo; Corbeta (:8103) todavía no está en mimic.
+**Los ÚNICOS mocks locales que quedan, y por qué** (el launcher es `bin/<nombre>`; la lista de verdad es
+`pkg/mock-registry.ts`):
 
-⚠ **`mock-mdm` y Candado se excluyen**: el backend local le habla a UNO, el de `MERCHANT_GATEWAYS_HOST` en su `.env`. Con
-`bin/candado backend on` es el merchant-gateways real de Candado (`:5274`, con tenant obligatoria) y `mock-mdm` queda sin
-usar aunque esté arriba; `bin/candado backend off` devuelve el valor anterior ([`candado/CLAUDE.md`](../candado/CLAUDE.md)).
+| mock | puerto | por qué sigue |
+|---|---|---|
+| `mock-bancolombia` | :8104 | Mimic tiene Bancolombia, pero el canal QR (`walk-qr`) y la spec del gateway usan el plano de control de este mock |
+| `mock-corbeta` | :8103 | la API Fondos de Corbeta (el PIN del canal QR) no está en Mimic |
+| `mock-wompi` | :8112 (`make harness-wompi`) | la cuota inicial: Wompi no está en Mimic |
+| `mock-payvalida` | :8097 | Payvalida no está en Mimic |
+| `mock-cuotealo` | :8110 | el simulador de BCP no está en Mimic |
+| `mock-pdf-mapper` | :8100 | no es un proveedor: imita un servicio propio (y tiene modo `real`) |
+| `mock-forms` | :8101 | no es un proveedor: `onboarding-forms-service` |
+| `mock-forms-g2` | :8109 | no es un proveedor: `form-service` (abajo) |
+| `mock-financial-health` | :4000 | no es un proveedor: el MS de salud financiera, leyendo la base local |
+| `mock-codes` | :8111 (`make harness-codes`) | no es un proveedor: los códigos de la app |
+| `mock-redirect` | :8096 | no es un proveedor: el `return_url` de la tienda |
+| `mock-payment-link` | :8113 | no es un proveedor: la API de CORE-746 + los plugins de VTEX y Shopify + tienda demo |
+
+⚠ **El MDM es Candado**: el backend local le habla al de `MERCHANT_GATEWAYS_HOST` en su `.env`, que con `bin/candado
+backend on` es el merchant-gateways real de Candado (`:5274`, con tenant obligatoria)
+([`candado/CLAUDE.md`](../candado/CLAUDE.md)).
 
 ⚠ **`mock-forms` (:8101) y `mock-forms-g2` (:8109) son de DOS servicios distintos**, y el parecido de
 los nombres ya costó una vuelta. El primero imita `onboarding-forms-service` —el flujo dinámico de los
@@ -68,7 +85,7 @@ que escribe cada una, fila por fila: [`HISTORY.md`](HISTORY.md) §«Las herramie
 | ¿qué entidades le salen al comercio? · ¿qué pasa si el cliente es así? | `make harness-listing MERCHANT=…` · `make harness-case CASES='…'` (`CLOSE=1`, `LAMBDA=1`, `JSON=1`) |
 | ¿qué devuelve ESTE código del backend? (una clase, un servicio privado, una consulta, en local) | `make harness-recipe` (la lista) · `NAME=<receta> ARGS='--param valor'` · `CODE='return …;'` (PHP suelto) · `REPO=legacy-application` · `JSON=1` · `BLOCK=`. Abajo, «Las recetas de código» |
 | ¿el FRONT encadena las pantallas? | `make harness-walk-wizard` (`ENGINE=browser`; skill `harness-caminador`) · `make harness-screens`. Desde el 2026-12-01: `IDENTITY_LATE=1` (la foto después del formulario adicional, por la acción que corre la etapa extendida), `DOC=… PHONE=…` (el mismo cliente otra vez: crédito activo y tope del mes) y `AGE=` (la edad que devuelve Ágil Data). Medido en qa con Finandina: 505477, 505479 y 505480 |
-| probar A MANO en el wizard (qa o local) con un cliente listo: precargarlo, dictarle las centrales, empezar de cero, ver el OTP y el dictamen | la extensión **Probeta** (`make harness-extension` dice cómo cargarla; `harness/extension/README.md`): un panel lateral de Chrome que habla con el panel (`/api/ext/*`). Sólo qa y local dictan (F-149) |
+| probar A MANO en el wizard (qa o local) con un cliente listo: precargarlo, dictarle las centrales, empezar de cero, ver el OTP y el dictamen | la extensión **Probeta** (`make harness-extension` dice cómo cargarla; `harness/extension/README.md`): un panel lateral de Chrome que habla con el panel (`/api/ext/*`). Dicta a Mimic: local, dev, qa y staging |
 | «corré Finandina» y quiero el VIDEO para compartir · dejarla ARMADA en el panel para avanzarla yo | `make harness-run RUN=finandina TARGET=qa` (`TARGET=` obligatorio para correrla, desde el 2026-12-12: antes tomaba el primero de sus `targets`, que en finandina es qa) (`PANEL=1`: no la corre, la deja armada en el panel; también la vista «Corridas» de la barra) (o `RUN=finandina,pullman`, a la vez): corridas con nombre de `runs.json`, sin ventana, en un celular de 420×900 (agente de iPhone), 600 ms por acción, y un `.mp4` por corrida en `.runs/videos/<fecha>/` (`SLOW=`, `HEADED=1`, `VIDEO=0`, `BLOCK=`). Sin `RUN`, la lista. Las que comparten ambiente y perillas van en UN proceso con `--parallel` (dos procesos contra qa se pisarían el bypass de OTP). Graba el Chromium del harness, no el Chrome de Jarvis: Playwright no graba un contexto que no creó. Una corrida entra a `runs.json` cuando ya cerró con esas perillas. Cada video se anota en `.runs/recordings.json` y se ve en el panel, en «Grabaciones» (skill `harness-panel`). Medido el 2026-11-19, las dos a la vez: Finandina en qa (505169, 3 min 46 s de video) y CrediPullman en local (468438, 1 min 9 s), las dos en 11 |
 | configurar Probeta sin abrirla (escenario, perfil, «Nueva solicitud») para que un agente pruebe en el navegador | `bin/probeta set --scenario noAgil --profile approves --new` · `bin/probeta state` · `bin/probeta scenarios`. Probeta tiene que estar abierta en el Chrome de Miguel; el wizard lo recorre Jarvis (`harness/extension/README.md`) |
 | ¿mi cambio rompió OTRO flujo? · ¿la regla de `knowledge/` sigue en pie? | `make harness-regression TARGET=local` · `make harness-suite` · `make harness-knowledge TARGET=local` |
@@ -279,7 +296,7 @@ pregunta puntual siguen por `harness-walk-wizard` o `harness-case`; cuando cierr
   (`CASE_BUREAU_DEFAULTS` en `pkg/risk-lambda.ts`). En 3a y 2, `AMOUNT`, el score y el ingreso valen para toda la
   tanda. Las claves que una suite puede dictar y afirmar (`categoria`, `cupo`, `plazo`, `consulta`, `preparar`…) y
   `"ambientes"` (en otro target la suite no corre y sale **3**): `HISTORY.md` §«De Cuatro formas…».
-- **Una prueba que dicta un buró comprueba que contestó el lambda** (`bureauSourceProblem` en `pkg/loki.ts`): ante
+- **Una prueba que dicta un buró comprueba que contestó Mimic** (`bureauSourceProblem` en `pkg/loki.ts`): ante
   cualquier no-2xx el backend cae al fixture en silencio y el flujo sigue (F-139).
 - **Las corridas que cierran agotan el cupo mensual del perfil en local**: `make harness-quota-reset TARGET=local APPLY=1`.
 - **`TARGET=` es obligatorio** en `harness-case`, `-listing`, `-walk-wizard`, `-suite` y `-run` (todo lo que pasa por
@@ -354,30 +371,30 @@ una corrida, «Sin cupo» o un `LNDV001` en la firma. Al adoptar uno huérfano a
   `harness/.mock-modes.json` y el mock lo lee en cada pedido, sin reiniciar nada (el backend sigue en el mismo puerto).
   La cabecera del caminador dice quién contestó. Un proveedor externo (centrales, bancos, Deceval, Wompi) no lleva
   `real`: desde local consultaría o cobraría de verdad.
-- **Los cuatro de Credifamilia no los levanta nadie.** Si tu flujo toca rt=4, corré vos
-  `bin/mock-pdf-mapper start` (:8100, la vinculación **y el merge del paquete**), `bin/mock-deceval start`
-  (:8106, el pagaré), `bin/mock-netco start` (:8107, la firma) y `bin/mock-credifamilia start` (:8108, la
-  **radicación**). Faltando uno de los tres primeros, la solicitud queda en **estado 28** con un mensaje
-  que habla del proveedor y no del mock (F-165).
-  ⚠ **El cuarto es distinto y peor**: sin él la solicitud llega igual a **estado 11**, el endpoint
-  devuelve **200** y el runner dice «cerró» — pero el backend salió al **sandbox real del lender**, dio
-  504, y el crédito **nunca se radicó** (F-168). `dev/case.ts` ya avisa los cuatro en el prevuelo cuando
-  el caso va a cerrar, y ahora reporta el estado de la radicación en cada cierre.
+- **Credifamilia (rt=4) ya no pide mocks locales**: Deceval (el pagaré), Netco (la firma) y la radicación los contesta
+  Mimic (desde el 2026-12-17; antes `mock-deceval` :8106, `mock-netco` :8107 y `mock-credifamilia` :8108, que nadie
+  levantaba, F-165 y F-168). Sí hace falta `bin/mock-pdf-mapper start` (:8100, la vinculación **y el merge del
+  paquete**): sin él la solicitud queda en **estado 28** con un mensaje que habla del proveedor y no del mock. Y que el
+  `.env` de legacy-backend apunte a Mimic (`make harness-mimic`): si no, el backend sale al sandbox REAL del lender,
+  la solicitud llega igual a 11 y la radicación nunca ocurre (F-168).
 - **Si editás un mock, reinicialo** (`bin/<mock> stop && bin/<mock> start`): Node no recarga el módulo y `start`
   contesta `✓ ya arriba` sirviendo el código viejo (F-87). Sólo `mock-bancolombia` y `mock-corbeta` se reinician
   solos.
 
 ## Qué es real en cada target
 
-**La regla del harness: `local` mockea, `dev` y `staging` prueban contra lo real.** Si en dev algo sale
-por un mock, dev deja de ser representativo y la prueba no vale.
+**La regla del harness: los proveedores externos los contesta Mimic en todos los ambientes que no son prod** (en
+dev y staging también, desde el 2026-12-17); lo propio (servicios de Creditop) es real fuera de local. Si en dev un
+servicio PROPIO sale por un mock, dev deja de ser representativo y la prueba no vale.
 
 | | `local` | `dev` | `staging` | `qa` |
 |---|---|---|---|---|
-| pre-aprobaciones | mock `:8095`; toda CreditopX (y Finandina) la decide el motor del backend LOCAL, como el MS (desde 2026-12-11; antes sólo la 149, y sin la respuesta del motor la tarjeta llegaba sin cuota mínima). `MOCK_PA_ENGINE_LENDERS` acota: ids o `none` | **MS real** `pre-approvals-service…:8082` | MS real | MS real |
+| pre-aprobaciones | **MS real** en la Mac (`:8086`, perfil `lenders-mimic`: las entidades le preguntan a Mimic). El mock `:8095` se borró el 2026-12-17 | **MS real** `pre-approvals-service…:8082` | MS real | MS real |
 | └ cupo de CreditopX y Finandina en el MS | — | **el backend de qa** (`LENDING_PRODUCTS_CREDITOP_X_API_URL` → `legacy-backend-qa`, desde 2026-11-26; antes `legacy-backend`, de develop). El MS es UNO para los tres ambientes: dev y staging también consultan el motor de qa | el de qa | el de qa |
-| └ Credifamilia en el MS | — | **lambda mock** `credifamilia-mockery-lamba` (desde 2026-10-15; antes el sandbox `pruebas.credifamilia.com.mx`, que rechazaba a todos). Se dicta con `LAMBDA=1 CF_FIANZA=…` | lambda mock | lambda mock |
-| payvalida · mdm · lenders · forms · ábaco | mocks | reales | reales | reales |
+| └ Credifamilia en el MS | **Mimic** (`credifamilia`, ruta `status`) | **Mimic** (desde 2026-12-17; antes el lambda `credifamilia-mockery-lamba`, y antes del 2026-10-15 el sandbox `pruebas.credifamilia.com.mx`, que rechazaba a todos). Se dicta con `LAMBDA=1 CF_FIANZA=…` | Mimic | Mimic |
+| centrales · entidades · ábaco · Deceval · Netco | **Mimic** (`/local`) | Mimic (`/dev`) | Mimic (`/staging`) | Mimic (`/qa`) |
+| payvalida · forms | mocks | reales | reales | reales |
+| mdm | Candado | reales | reales | reales |
 | backend (rama que sirve) | local (sail/Docker) | `legacy-backend` → **develop** | `legacy-backend-stg` → **staging** | `legacy-backend-qa` → **qa** |
 | BD | local (sail/Docker) | dev real (compartida) | **la misma de dev** | **la misma de dev** |
 | front | local `:5174` | local `:5174` | **desplegado** (`originaciones-stg`) | **desplegado** (`originaciones-qa`) |

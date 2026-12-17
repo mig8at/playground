@@ -164,7 +164,7 @@ Antes de razonar sobre por qué una entidad sale, no sale o sale rechazada, ubic
 [`knowledge/origination-paths`](knowledge/origination-paths/rules.md) §«Quién decide en el tramo común».
 
 1. **Datos personales** → se consultan y se guardan las centrales (Ágil Data, luego Mareigua; TusDatos; Experian si
-   la **sucursal** lo compra). Todavía no se decide nada. En local, dev, qa y staging contesta un mock (F-139).
+   la **sucursal** lo compra). Todavía no se decide nada. En local, dev, qa y staging contesta Mimic (F-139).
 2. **Listado** → las entidades de la sucursal; las reglas duras (lo que el cliente **declaró**) sólo **sacan** a los
    tipos 2 y 3. El perfilamiento ordena.
 3. **Preaprobación por tarjeta** → `pre-approvals-service` le pregunta a la API de la entidad o, para CreditopX (y
@@ -273,10 +273,12 @@ citados, está viejo. Las exploraciones de Miguel (`flow`, `engine`, `plantillas
    - hallazgos **de la tarea** → su **pila**, como bloques (`make task-block`, o `BLOCK=`);
    - trampas **del sistema**, verificadas → `knowledge/traps/traps.md`. **Mirala antes de depurar un
      muro.**
-4. **Probar de verdad es `harness/`**: se comprueba corriendo, no leyendo. ⚠ En local/dev/staging las
-   centrales de riesgo las atiende un lambda de mocks de la empresa
-   (`Creditop-SAS/risk-services-mockery-lambda`, un Mockoon), al que se le dicta la respuesta por
-   cédula (F-139): sin saberlo, una prueba de identidad siempre devuelve la misma persona.
+4. **Probar de verdad es `harness/`**: se comprueba corriendo, no leyendo. ⚠ En local, dev, qa y staging las
+   centrales de riesgo, las APIs de las entidades, Ábaco, Deceval, Netco y Credifamilia las atiende **Mimic**
+   (`https://mimic.creditop.com/<espacio>`, código en `Creditop-SAS/mimic-service`; pide la VPN), al que se le dicta
+   la respuesta por cédula (F-139): sin saberlo, una prueba de identidad siempre devuelve la misma persona. Desde el
+   2026-12-17 también en local: los mocks locales que Mimic cubre se borraron (los pocos que quedan, y por qué, en
+   [`harness/CLAUDE.md`](harness/CLAUDE.md)); el backend local se alinea con `make harness-mimic USE=deployed`.
 5. **Al mergear**, revisá el conocimiento local afectado y archivá la tarea cuando su objetivo
    terminó. Un PR abierto sigue siendo una propuesta de la tarea, no comportamiento vigente.
    Publicar conocimiento para el equipo (en canon) se hace desde el repo compartido, no desde acá;

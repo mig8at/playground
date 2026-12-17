@@ -299,9 +299,9 @@ el LB One simulado ve el alias y la interfaz también (medido el 2026-12-02: uno
 interfaz o `bin/candado swap --tenant local-270` se trabaja sobre los mismos equipos que enroló el backend. Un comercio
 al que le pongas tenant después necesita reiniciar Candado (`bin/cockpit restart candado --wait`).
 
-⚠ **Diferencia con `mock-mdm` del harness (:8098):** aquél imita al GATEWAY, no exige tenant y responde éxito; acá el
-gateway es el real y una tenant que no está en el secreto da `invalid_tenant`. Con `backend on`, `mock-mdm` queda sin
-usar. El `.env` local apuntaba a `mock-mdm` antes del 2026-12-02.
+⚠ **Candado es el único MDM de local**: el `mock-mdm` del harness (:8098), que imitaba al GATEWAY sin exigir tenant y
+respondiendo éxito, se borró el 2026-12-17. Acá el gateway es el real y una tenant que no está en el secreto da
+`invalid_tenant`. El `.env` local apuntaba a `mock-mdm` antes del 2026-12-02.
 
 **El cierre IMEI de punta a punta** es la suite del harness, que llama las mismas rutas que la pantalla del asesor
 (`device/register` → `device/{ur}/disburse`):

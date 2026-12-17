@@ -12,6 +12,10 @@ harness están en `harness/CLAUDE.md`; esto es la receta de cada pieza. Vivía a
 
 - **Puertos**: wizard **:5174** · panel **:5195** · MySQL local `127.0.0.1:3306` (schema `creditop`) ·
   API legacy `http://127.0.0.1:80/api` (vhost por header `Host`). Mocks → `harness/CLAUDE.md`.
+- **Los proveedores (centrales, OTP, identidad, entidades, Ábaco, Deceval, Netco, Credifamilia) los contesta Mimic**,
+  también en local: `https://mimic.creditop.com/local`, con la VPN (desde el 2026-12-17 no hay mocks locales de
+  ellos ni mimic en la Mac). El `.env` de legacy-backend y el perfil del pre-approvals-service (:8086) se alinean con
+  `make harness-mimic USE=deployed`; `make harness-doctor` frena si lo que se dicta va a otro lado.
 - **Cognito** (`/merchant/*` = Motai/SmartPay exigen sesión): se entra con el **asesor de prueba del comercio**
   (`c<hash>-fake@`, lo crea el admin) y la clave compartida `ALLIED_TEST_ADVISOR_PASSWORD` de `connectors/.env.<ambiente>`
   (gitignored; el proceso gana); no hay cuenta de persona para el asesor. Sin credenciales los specs gated **skipean**, no

@@ -137,7 +137,7 @@ un id de un carril que no existe da 404. El techo es el backend local (workers d
   una nueva por corrida, porque el guardado v2 acepta 4 por cédula y por hora, `OBV21009`) y el correo
   (`qa.harness+<letra>@`). Con el mismo celular, abrir una corrida limpiaba al cliente de la otra; con la misma cédula
   en la compartida, la segunda se trababa en la identidad. En local, el celular de un carril que no es el A se suma al
-  bypass al abrir y se saca al cerrar. Fuera de local también el A lleva su cédula, para que se le DICTE a la lambda.
+  bypass al abrir y se saca al cerrar. Fuera de local también el A lleva su cédula, para que se le DICTE a Mimic.
 - **Una consola por carril** (`RUN_LOGS`, `?lane=`), y `autoRuns`, `lastAdvanceWhy` y `followCancelledAt` por carril.
   `/api/lanes` dice en UNA consulta qué hay abierto, su solicitud (`requests`, de la URL de los celulares: segmento
   ENTERO de 5 a 9 cifras) y `lastUsed`; `pollLanes` la pide cada 3 s.
@@ -279,9 +279,9 @@ real en cada target está en `harness/CLAUDE.md`.) Dos mecanismos, y **no son in
   selector de estado por entidad **sólo cuando el mock contesta**. Atarlo a una lista de targets se desincroniza el día
   que alguien cambia la variable.
 - **`const CAPS`** (`panel/index.html`) es para lo que **sí** depende del target: `flotaLocal` (los mocks que
-  `bin/advisor` levanta sólo en local) y `lambdaDictado` (hoy sólo qa: dev y staging consultan el lambda viejo, F-149;
-  el pedido de infra está en `tablero/tasks/harness/artifacts/pedido-infra-centrales-dev-staging.md`, y hecho eso se
-  suman a `COMPANY_LAMBDA` de `pkg/risk-lambda.ts` y a `CAPS.lambdaDictado`). Un target nuevo se agrega ahí: el default
+  `bin/advisor` levanta sólo en local) y `lambdaDictado` (dev, qa y staging: su backend le pregunta a Mimic, cada uno
+  en su espacio, desde el 2026-12-17; antes sólo qa, F-149. Es la lista de `COMPANY_LAMBDA` de `pkg/risk-lambda.ts`
+  sin local, que dicta por estados). Un target nuevo se agrega ahí: el default
   de `cap()` es el más restrictivo **a propósito**.
 
 **En pantalla se avisa sólo lo que está ROTO**, no lo que es normal en ese ambiente: sin selector de estado por entidad,

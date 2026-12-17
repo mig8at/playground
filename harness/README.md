@@ -105,7 +105,7 @@ bin/ecommerce pullman [auto]    # igual, pero entra por el CHECKOUT de la tienda
 | DB | RDS compartido | mysql local |
 | Login | Cognito Hosted UI real (`login.creditop.com`) | el mismo pool (es compartido) |
 | Escrituras | **guardadas** por `I_KNOW_THIS_TOUCHES_SHARED_DEV=1` | libres |
-| Mocks locales | solo `mock-preapprovals` | + payvalida · mdm · lenders · forms (abaco y pdf-mapper: a mano; redirect: solo entrada ecommerce) |
+| Proveedores | Mimic (`/dev`) | Mimic (`/local`) + los mocks que Mimic no cubre: payvalida · forms (pdf-mapper: a mano; redirect: solo entrada ecommerce) |
 
 Lo elige `E2E_TARGET`/`CFE_TARGET` y `pkg/db.ts` lee el `.env.<target>` correspondiente (`.env.dev` /
 `.env.local`, ambos gitignored: credenciales de DB + `APP_KEY`, que es lo que cifra la fila Experian).
@@ -204,24 +204,23 @@ Si el comercio no está, `bin/advisor` lo resuelve con `dbops list` y lo anota s
 
 ## Mocks locales — puertos verificados
 
-Cada uno existe porque un muro concreto lo pedía. Todos: `bin/mock-X [start|stop|status|logs]`.
+Cada uno existe porque un muro concreto lo pedía. Todos: `bin/mock-X [start|stop|status|logs]`. Desde el 2026-12-17
+quedan sólo los que Mimic (https://mimic.creditop.com) no cubre o que no son proveedores: las centrales, las
+entidades, Ábaco, Deceval, Netco y Credifamilia los contesta Mimic, la preaprobación el pre-approvals-service real
+(:8086) y el MDM Candado. Por qué sigue cada uno: `CLAUDE.md` §«Los ÚNICOS mocks locales que quedan».
 
 | Mock | Puerto (env) | Qué destraba | Lo levanta |
 |---|---|---|---|
-| `mock-preapprovals` | **8095** `MOCK_PA_PORT` | MS de pre-aprobaciones: todas las cards aprobadas con cupo, sin proveedores externos | `bin/advisor` **siempre** (salvo `E2E_REAL_PREAPPROVALS=1`) |
 | `mock-redirect` | **8096** `MOCK_REDIRECT_PORT` | shim del redirect de infra `/checkout/{hash}` → wizard, + `/return` (la "tienda" a la que vuelve el cliente) | `bin/ecommerce` |
 | `mock-payvalida` | **8097** `MOCK_PV_PORT` | rt=1 Bancolombia (#8, `action = Payvalida`): sin `PAYVALIDA_HOST` la URL sale sin host → cURL error 3 | `bin/advisor` en `local` |
-| `mock-mdm` | **8098** `MOCK_MDM_PORT` | IMEI / device-locking de SmartPay (`merchant-gateways.fake`) + los 3 crons de servicing | `bin/advisor` en `local` |
-| `mock-lenders` | **8099** `MOCK_LENDERS_PORT` | pasarela de entidades que sí integran (Sistecrédito…). Ruta desconocida → responde 200 y la **loguea en mayúsculas** | `bin/advisor` en `local` |
 | `mock-pdf-mapper` | **8100** `MOCK_PDFMAP_PORT` | `vinculacion` de Credifamilia es microservicio **por diseño** (sin fallback Blade) | a mano |
 | `mock-forms` | **8101** `MOCK_FORMS_PORT` | schema del flujo DINÁMICO (RD, `country_id=60`) — sin él: "Formulario no encontrado" | `bin/advisor` en `local` |
-| `mock-abaco` | **8102** `MOCK_ABACO_PORT` | Ábaco (ingresos gig del renting Motai): solo `init` y `login` — `/results` y `/platforms` ya están resueltos en el código | a mano |
 | `mock-financial-health` | **4000** `MOCK_FINHEALTH_PORT` | MS de salud financiera de la pantalla del ASESOR (`financial-profile`, decisión Motai renting/rto). **No inventa**: lee el sintético real de la BD local (ingreso 87, score, `abaco.average_income`). Puerto = el `FINANCIAL_HEALTH_API_URL` que el `.env` del wizard ya trae (F-70) | `bin/advisor` en `local` |
 | `mock-bancolombia` | **8104** `MOCK_BC_PORT` | **La API de Bancolombia, los dos productos** (BNPL 68 y Consumo 100). En local `BANCOLOMBIA_HOST=https://bancolombia.fake` es un placeholder a propósito → sin mock los 8 pasos de BNPL y los 11 de Consumo mueren con `cURL error 6`. Rutea **por la cola del path** (los prefijos son env). Control: `POST /_control/escenario {hasQuota,balance,bnplStatus,consumoStatus,errorCode}`. ⚠ En los éxitos **no** manda `errors` ni vacío: el controller usa `isset()` y un `[]` se lee como error | `bin/advisor` en `local` |
 | `mock-corbeta` | **8103** `MOCK_CORBETA_PORT` | **API Fondos de Corbeta**: el servicio del COMERCIO que emite el PIN del código de compra en caja (canal QR). Contrato leído de `Allieds/Corbeta.php`: `getToken` · `setOrder` (el PIN va **embebido en el texto**, como lo raspa `CodeGenerationService:72`) · `getOrder` (array plano, filtra por `EstadoOrden`). Control en caliente: `POST /_control/facturar {pin}` pasa la orden a estado 3 → el código **deja de mostrarse** (es la sutileza que hoy sale del filtro, no de una regla). `MOCK_CORBETA_FAIL=1` → 400, que dispara el bug P1 del backend (variable no asignada → `Error` que ningún catch atrapa) | `bin/advisor` en `local` |
 
-Casi todos aceptan un env para **forzar el camino de error** (`MOCK_*_FAIL=1`, `MOCK_MDM_EMPTY=1`,
-`MOCK_PV_CODE≠0000`) y `MOCK_PA_DELAY_MS` para poder VER el loader de las cards.
+Casi todos aceptan un env para **forzar el camino de error** (`MOCK_*_FAIL=1`, `MOCK_PV_CODE≠0000`). A Mimic el error
+se le dicta por cédula (`pkg/mimic.ts`, `pkg/risk-lambda.ts`).
 
 El backend corre en Docker: apuntalo con **`host.docker.internal:<puerto>`**, no `localhost` (excepto
 Payvalida, que en su header dice `localhost`; verificá contra tu `.env` de legacy-backend).
@@ -405,8 +404,8 @@ en local; no es requisito para preparar ni correr el harness.
 
 - **Bug-compatible con producción**: lo que falla acá debe fallar igual en prod. Si un test pasa contra el
   mock pero el flujo real está roto, el bug es del mock.
-- **Mockear lo mínimo, y delatar lo desconocido**: `mock-lenders` responde 200 a rutas que no conoce y las
-  loguea en mayúsculas — el próximo muro se documenta solo en vez de aparecer como un error opaco.
+- **Mockear lo mínimo, y delatar lo desconocido**: `mock-bancolombia` y `mock-corbeta` responden 200 a rutas que no
+  conocen y las loguean en mayúsculas — el próximo muro se documenta solo en vez de aparecer como un error opaco.
 - **Lentos pero claros**: 5-30s por test es aceptable. Cuando falla, el video + trace + las fotos de
   `.auth/` tienen que mostrar exactamente qué pasó.
 - **Selectores semánticos** (`getByRole`/`getByLabel`/`getByText`). Si Playwright se queja de ambigüedad,
