@@ -30,8 +30,12 @@ ramas: legacy-application:meddipay-webhook-replaced-order
       Depende de: Refurbi — qué cambiaron.
 - [x] Meddipay, caso 356: el arreglo del aviso está en `develop` ([#450](pr:legacy-application#450), mergeado el
       2026-12-17).
-- [ ] Meddipay, caso 356: el hotfix [#451](pr:legacy-application#451) está mergeado en `main` (2026-12-17); falta que
-      salga en el siguiente tag de producción. Termina cuando el tag que lo lleva está desplegado (`make deploys`).
+- [x] Meddipay, caso 356: el hotfix [#451](pr:legacy-application#451) está en producción desde el tag `v1.2.33` de
+      legacy-application (2026-12-17). El aviso normal sigue funcionando: hubo uno completo a las 11:25.
+- [ ] Meddipay, caso 356: confirmar con el primer caso real que el arreglo aplica una orden reemplazada. Producción
+      no se puede probar a mano; sale solo cuando un cliente elige dos veces (17 casos en ~70 días). Termina cuando
+      esta consulta trae una fila «Aviso aplicado…» con su solicitud en 11, o con cero 404 de Meddipay en una semana:
+      `SELECT created_at, user_request_id, description FROM logs WHERE controller LIKE '%MeddipayController%' AND description LIKE '%orden reemplazada%' AND created_at >= '2026-12-17'`.
 - [x] Meddipay, caso 356: corregir la 662918 en producción con el script `fix-662918.php`. Lo corrió Oscar el
       2026-12-17 a las 11:36, desde el contenedor de legacy-application; quedó en 11 y Pullman recibió el aviso.
 - [ ] Meddipay, caso 356: decidir con operaciones y Meddipay qué pasa con 631017 y 601698, que siguen en 3 con el
