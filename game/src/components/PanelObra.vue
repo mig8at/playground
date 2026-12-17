@@ -8,6 +8,7 @@
 //    —un cuadro de saturación y brillo, la barra del matiz y el hexadecimal— agrega uno, cambia el elegido o lo quita (colores: las
 //    funciones de la obra: agregar, cambiar, quitar, usado). Lo que se agrega queda también como «mi paleta» (lib/miPaleta.js).
 //  · LA PUNTA: un cuadrado con su tamaño en píxeles de 1 cm desde el 2026-12-10 (grosor; antes de 5 cm), con el deslizador; sobre la pared, con [ y ] o Alt + la rueda.
+import {ICONO} from '../lib/iconos-obra.js';
 import {ref,computed,watch} from 'vue';
 import {GRAFITI} from '../engine/grafiti.js';
 import {dinero} from '../engine/moneda.js';
@@ -27,12 +28,7 @@ const emit=defineEmits(['update:pincel','update:grosor','update:herramienta','de
 // pinta —views/demo/obra.js ELEGIR—; el carro no va en baldosas: en el taller no está)
 const HERR=computed(()=>[...(esTaller.value?[]:[['elegir','Elegir baldosas','T']]),['lapiz','Lápiz','B'],['borrador','Borrador','E'],['balde','Balde','G'],['mano','Girar','H']]);
 // (los íconos —2026-12-10, Miguel: «usa mejor iconos, eso para aprovechar el espacio»—: trazos de 24×24, con el nombre en el título)
-const ICONO={elegir:'M3.5 3.5h7v7h-7zM13.5 3.5h7v7h-7zM3.5 13.5h7v7h-7zM14 17.5l2.3 2.3 4.2-4.6',lapiz:'M4 20l1.2-4.6L15.8 4.8a2 2 0 0 1 2.8 0l.6.6a2 2 0 0 1 0 2.8L8.6 18.8zM13.5 7l3.5 3.5',
- borrador:'M8.5 20H20M4.6 14.6l8.8-8.8a2 2 0 0 1 2.8 0l3.2 3.2a2 2 0 0 1 0 2.8L12 19.2a2.7 2.7 0 0 1-3.8 0l-3.6-3.6a.9.9 0 0 1 0-1zM9 10l5.6 5.6',
- balde:'M5 11l6.5-6.5L19 12l-6.5 6.5a1.4 1.4 0 0 1-2 0L5 13a1.4 1.4 0 0 1 0-2zM5 12h14M20.5 15.5s1.5 2 1.5 3a1.5 1.5 0 0 1-3 0c0-1 1.5-3 1.5-3zM9 2.5l2.5 2',
- mano:'M7 11V6.5a1.5 1.5 0 0 1 3 0V11m0-5.5v-1a1.5 1.5 0 0 1 3 0V11m0-5a1.5 1.5 0 0 1 3 0v5m0-3a1.5 1.5 0 0 1 3 0v6a7 7 0 0 1-7 7h-1a7 7 0 0 1-5.4-2.6L3.3 15a1.5 1.5 0 0 1 2.3-2L7 14.5',
- deshacer:'M9 14L4 9l5-5M4 9h10.5a5.5 5.5 0 0 1 0 11H11',rehacer:'M15 14l5-5-5-5M20 9H9.5a5.5 5.5 0 0 0 0 11H13',
- grilla:'M4 4h16v16H4zM4 9.3h16M4 14.7h16M9.3 4v16M14.7 4v16'};
+// (los trazos viven en lib/iconos-obra.js: el cursor sobre la pared usa los mismos —2026-12-15—)
 const elegir=i=>{emit('update:pincel',i);if(props.herramienta!=='balde')emit('update:herramienta','lapiz');};
 
 // (el selector: matiz 0–360, saturación y brillo 0–1; el hexadecimal sigue a los tres y al revés)

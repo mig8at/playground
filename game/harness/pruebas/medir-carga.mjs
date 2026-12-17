@@ -18,7 +18,9 @@
 // EN BINARIO (2026-12-08): por WebSocket la presencia llega en binario (engine/presencia-bin.js), completa cada PRESENCIA.completoCada tics y
 // parcial en los otros; el jugador simulado pide los nombres como el juego. --quietos=f: la fracción que no se mueve (por HTTP preguntan igual;
 // por WebSocket mandan su punto cada 2 s y no viajan en los parciales). El «refresco» por WebSocket es entre completos (umbral: 1 s + 150 ms).
-// Uso: node harness/pruebas/medir-carga.mjs [--jugadores=10,50,100,200,500,1000] [--ciudades=1] [--segundos=15] [--hilos=12] [--nuevos=0.2] [--quietos=0] [--rampa=s] [--via=http|ws] [--json] [--perfil=<carpeta>]
+// TODOS EN UN MISMO LUGAR (2026-12-15, Miguel: «cuántos jugadores al tiempo pueden estar en una misma ubicación»): --radio=m, el cuadrado
+// de ±m metros donde caen y caminan (100: repartidos, como antes; 10: amontonados, cada uno ve a todos —hasta PRESENCIA.vecinos—, el peor caso).
+// Uso: node harness/pruebas/medir-carga.mjs [--jugadores=10,50,100,200,500,1000] [--ciudades=1] [--segundos=15] [--hilos=12] [--nuevos=0.2] [--quietos=0] [--radio=100] [--rampa=s] [--via=http|ws] [--json] [--perfil=<carpeta>]
 import {Worker,isMainThread,parentPort,workerData} from 'node:worker_threads';
 import http from 'node:http';
 import https from 'node:https';
@@ -39,6 +41,11 @@ const umbralRefresco=via=>via==='ws'?PRESENCIA.completoCada*PRESENCIA.cada*1000+
 // dirección http(s)://…; el WebSocket va por ws(s)://… al mismo lugar.
 const destinoDe=d=>typeof d==='string'?new URL(d):new URL('http://127.0.0.1:'+d);
 const moduloDe=d=>destinoDe(d).protocol==='https:'?https:http,agenteDe=(d,o)=>new (moduloDe(d).Agent)(o);
+// (CONTRA OTRA MÁQUINA, LOS RELOJES —2026-12-15—: la demora de la presencia es «mi hora − la hora de la foto del servidor», y los dos relojes no
+// coinciden: contra Vultr daba negativa y, módulo 2³², 4 294 967 270 ms. conSigno la deja negativa; medirReloj estima el desfase: la
+// demora más chica que llega —el viaje más rápido más el desfase— menos media ida y vuelta de HTTP —el viaje más rápido—. En la misma
+// máquina, 0)
+const conSigno=d=>d>=2**31?d-2**32:d;
 const wsDe=d=>{const u=destinoDe(d);return (u.protocol==='https:'?'wss:':'ws:')+'//'+u.host+'/api/presencia';};
 // ── un pedido con keep-alive: {estado, bytes, cuerpo, ms} (nunca lanza: estado 0 si no contestó)
 function pedido(agente,puerto,ruta,{metodo='GET',cuerpo=null,leer=true}={}){const t=performance.now();return new Promise(ok=>{
@@ -49,7 +56,9 @@ function pedido(agente,puerto,ruta,{metodo='GET',cuerpo=null,leer=true}={}){cons
 
 if(!isMainThread){
  // ── EL HILO: simula sus jugadores y devuelve lo medido
- const {puerto,jugadores,ciudades,nuevos,rampa,segundos,versiones,hilo,via,quietos}=workerData;
+ const {puerto,jugadores,ciudades,nuevos,rampa,segundos,versiones,hilo,via,quietos,radio=100,reloj=0}=workerData;
+ // (vuelve hacia el centro si se sale del radio: con --radio chico, todos siguen amontonados)
+ const paso=(x,z,yaw)=>{yaw+=(Math.random()-.5)*.6;if(Math.hypot(x,z)>radio)yaw=Math.atan2(-z,-x)+(Math.random()-.5)*.6;return [x+Math.cos(yaw)*.35,z+Math.sin(yaw)*.35,yaw];};
  const agente=agenteDe(puerto,{keepAlive:true,maxSockets:Infinity});
  const M={rutas:{},refresco:[],union:[],hay:[]};let midiendo=false,vivo=true;
  const anota=(ruta,r,siempre=false)=>{if(!midiendo&&!siempre)return;const R=M.rutas[ruta]||(M.rutas[ruta]={ms:[],e5:0,e4:0,bytes:0,red:0,n:0});R.n++;/* (los bytes, sólo los de la ventana de medición: entrar —la ciudad entera— pasa en la rampa y se contaba como si fuera de ella) */if(midiendo){R.bytes+=r.bytes;R.red+=r.red??r.bytes;}if(!r.estado||r.estado>=500)R.e5++;else if(r.estado>=400)R.e4++;else R.ms.push(r.ms);};
@@ -64,7 +73,7 @@ if(!isMainThread){
   anota('murales',await pedido(agente,puerto,`/api/pintura?ciudad=${encodeURIComponent(C.clave)}&usuario=${u}`),true);
   M.union.push(performance.now()-t0);/* (la entrada se mide siempre: pasa en la rampa) */
   // conectado
-  let x=Math.random()*200-100,z=Math.random()*200-100,yaw=0,ultimo=performance.now(),proxMarca=performance.now()+Math.random()*6000;
+  let x=(Math.random()*2-1)*radio,z=(Math.random()*2-1)*radio,yaw=0,ultimo=performance.now(),proxMarca=performance.now()+Math.random()*6000;
   const quieto=Math.random()<quietos;/* (no se mueve —pinta, mira, se fue a tomar agua—: por la conexión permanente manda su punto cada PRESENCIA.siga s; por HTTP pregunta igual) */
   if(via==='ws'){/* (por la conexión permanente, en binario: lo que llega no depende de lo que mando; los nombres se piden como el juego) */
    const s=new WebSocket(wsDe(puerto));s.binaryType='arraybuffer';let abierta=false,cerrada=false,miId=null,ultimoCompleto=performance.now();const sabidos=new Set(),faltan=new Set();
@@ -73,19 +82,19 @@ if(!isMainThread){
      if(!o?.ok){anota('presencia',{estado:500,bytes:0,ms:0});return;}miId=o.id;return;}
     const m=leerPresencia(e.data),n=e.data.byteLength;if(!m){anota('presencia',{estado:500,bytes:n,ms:0});return;}
     for(const f of m.filas)if(f.id!==miId&&!sabidos.has(f.id))faltan.add(f.id);
-    if(midiendo){M.hay.push(m.hay);if(m.completo)M.refresco.push(ahora-ultimoCompleto);anota(m.completo?'presencia':'presencia (parcial)',{estado:200,bytes:n,red:n+(n<126?2:n<65536?4:10),ms:demoraBin(m.t)});}if(m.completo)ultimoCompleto=ahora;};
+    if(midiendo){M.hay.push(m.hay);if(m.completo)M.refresco.push(ahora-ultimoCompleto);anota(m.completo?'presencia':'presencia (parcial)',{estado:200,bytes:n,red:n+(n<126?2:n<65536?4:10),ms:conSigno(demoraBin(m.t))-reloj});}if(m.completo)ultimoCompleto=ahora;};
    s.onclose=e=>{cerrada=true;if(vivo)anota(abierta?`presencia (se cerró, ${e.code})`:'presencia (no abrió)',{estado:0,bytes:0,ms:0},true);};
    await new Promise(r=>{s.onopen=()=>{abierta=true;r();};s.onerror=e=>{if(!abierta&&!M.errorAbrir)M.errorAbrir=String(e?.error?.cause?.code||e?.error?.code||e?.error?.message||e?.message||'?');r();};});
    if(abierta)s.send(JSON.stringify({ciudad:C.clave,usuario:u,x,y:0,z,yaw,anda:quieto?0:1}));
    let sigue=0,relojNombres=0;
    while(vivo&&abierta&&!cerrada){const t=performance.now();
-    if(!quieto){yaw+=(Math.random()-.5)*.6;x+=Math.cos(yaw)*.35;z+=Math.sin(yaw)*.35;s.send(`[${x.toFixed(2)},0,${z.toFixed(2)},${yaw.toFixed(2)},1]`);}
+    if(!quieto){[x,z,yaw]=paso(x,z,yaw);s.send(`[${x.toFixed(2)},0,${z.toFixed(2)},${yaw.toFixed(2)},1]`);}
     else if((sigue-=250)<=0){sigue=2000;s.send(`[${x.toFixed(2)},0,${z.toFixed(2)},${yaw.toFixed(2)},0]`);}
     if(faltan.size&&(relojNombres-=250)<=0){relojNombres=500;s.send(JSON.stringify({nombres:[...faltan].slice(0,300)}));faltan.clear();}
     if(t>=proxMarca){proxMarca=t+6000;anota('marca',await pedido(agente,puerto,`/api/pintura?marca=1&ciudad=${encodeURIComponent(C.clave)}`));}
     await espera(Math.max(0,250-(performance.now()-t)));}
    try{s.close();}catch{}return;}
-  while(vivo){const t=performance.now();if(!quieto){yaw+=(Math.random()-.5)*.6;x+=Math.cos(yaw)*.35;z+=Math.sin(yaw)*.35;}
+  while(vivo){const t=performance.now();if(!quieto){[x,z,yaw]=paso(x,z,yaw);}
    const r=await pedido(agente,puerto,'/api/pintura',{metodo:'POST',cuerpo:{ciudad:C.clave,usuario:u,accion:'presencia',x,y:0,z,yaw,anda:quieto?0:1}});anota('presencia',r);
    const ahora=performance.now();if(r.estado===200){if(midiendo){M.refresco.push(ahora-ultimo);try{M.hay.push(JSON.parse(r.cuerpo).hay|0);}catch{}}ultimo=ahora;}
    if(ahora>=proxMarca){proxMarca=ahora+6000;anota('marca',await pedido(agente,puerto,`/api/pintura?marca=1&ciudad=${encodeURIComponent(C.clave)}`));}
@@ -96,15 +105,18 @@ if(!isMainThread){
 }else{
  // ── EL PRINCIPAL
  const A=process.argv.slice(2),op=(k,d)=>{const a=A.find(a=>a.startsWith(`--${k}=`));return a?a.slice(k.length+3):d;};
- const VIA=op('via','http'),ESCALONES=op('jugadores','10,50,100,200,500,1000').split(',').map(Number),CIUDADES=+op('ciudades',1),SEG=+op('segundos',15),HILOS=+op('hilos',12),NUEVOS=+op('nuevos',.2),QUIETOS=+op('quietos',0),JSONSAL=A.includes('--json');
+ const VIA=op('via','http'),ESCALONES=op('jugadores','10,50,100,200,500,1000').split(',').map(Number),CIUDADES=+op('ciudades',1),SEG=+op('segundos',15),HILOS=+op('hilos',12),NUEVOS=+op('nuevos',.2),QUIETOS=+op('quietos',0),RADIO=+op('radio',100),JSONSAL=A.includes('--json');
  const RAMPA_=op('rampa',null),RAMPA=n=>RAMPA_!=null?+RAMPA_:Math.min(6,1+n/200);/* (--rampa=s: en cuántos segundos entran todos; con miles, 6 s es una avalancha que mide la entrada, no la presencia) */
  const libre=()=>new Promise(r=>{const s=net.createServer();s.listen(0,'127.0.0.1',()=>{const p=s.address().port;s.close(()=>r(p));});});
  const pct=(a,p)=>{if(!a.length)return null;const s=Float64Array.from(a).sort();return s[Math.min(s.length-1,Math.floor(p/100*s.length))];};
  const r0=v=>v==null?'—':v<10?v.toFixed(1):Math.round(v)+'';
  // (--contra=<https://…>: un servidor que ya corre —el de producción, ANTES de abrirlo, o uno de prueba—. Los simulados toman viviendas y
  // escriben en su base: se pide --borrable —que sus datos se pueden tirar—. La CPU y la memoria, de su /api/salud)
- const CONTRA=op('contra',null);if(CONTRA&&!A.includes('--borrable')){console.error('--contra escribe en la base de ese servidor (viviendas, conexiones): agrega --borrable si sus datos se pueden tirar.');process.exit(2);}
- const DATOS=CONTRA?null:mkdtempSync(join(tmpdir(),'mycity-carga-')),PUERTO=CONTRA||await libre();
+ const CONTRA=op('contra',null);const RELOJ={desfase:0,ida:0};if(CONTRA&&!A.includes('--borrable')){console.error('--contra escribe en la base de ese servidor (viviendas, conexiones): agrega --borrable si sus datos se pueden tirar.');process.exit(2);}
+ // (--contra=a,b,c: el mismo servidor por varias puertas —túneles SSH a su puerto, cada uno con su tope de archivos abiertos—; los hilos se
+// reparten entre ellas y la salud se pregunta a la primera)
+const DESTINOS=CONTRA?CONTRA.split(','):null;
+const DATOS=CONTRA?null:mkdtempSync(join(tmpdir(),'mycity-carga-')),PUERTO=DESTINOS?DESTINOS[0]:await libre();
  const PERFIL=op('perfil',null);/* (--perfil=<carpeta>: el perfil de CPU del servidor, node --cpu-prof) */
  const srv=CONTRA?null:spawn(process.execPath,[...(PERFIL?['--cpu-prof',`--cpu-prof-dir=${PERFIL}`]:[]),join(RAIZ,'servidor/produccion.mjs'),`--puerto=${PUERTO}`,'--host=127.0.0.1'],{cwd:RAIZ,env:{...process.env,MYCITY_DATOS:DATOS,MYCITY_CONEXIONES_POR_IP:'0',MYCITY_PRECALENTAR:'no'}/* (todos los simulados salen de esta máquina: sin tope por dirección; las ciudades las arma la prueba) */,stdio:['ignore','pipe','pipe']});
  let errSrv='';srv?.stderr.on('data',d=>{errSrv+=d;});
@@ -124,12 +136,17 @@ if(!isMainThread){
    versiones[C.clave]={base:I.base.version,capas:I.capas.map(c=>({nombre:c.nombre,version:c.version}))};
    await pedido(ag,PUERTO,`/api/plano/base?${q}`,{leer:false});for(const c of I.capas)await pedido(ag,PUERTO,`/api/plano/capa?nombre=${c.nombre}&${q}`,{leer:false});
    await pedido(ag,PUERTO,'/api/pintura',{metodo:'POST',cuerpo:{ciudad:C.clave,usuario:'carga-previa',accion:'tomar',propiedad:'entrada'}});}
-  if(!JSONSAL)console.log(`Carga del servidor propio · presencia por ${VIA==='ws'?'WebSocket':'HTTP'} · ${CIUDADES} ciudad(es) · ${HILOS} hilos · ${Math.round(NUEVOS*100)}% bajan la ciudad entera · ${Math.round(QUIETOS*100)}% quietos · ${SEG} s por escalón · preparado en ${((Date.now()-tp)/1000).toFixed(1)} s (${navigator.hardwareConcurrency} núcleos)`);
+  if(CONTRA&&VIA==='ws'){const ms=[];for(let i=0;i<12;i++)ms.push((await pedido(ag,PUERTO,'/api/salud')).ms);RELOJ.ida=Math.min(...ms)/2;
+   const ds=await new Promise(res=>{const s=new WebSocket(wsDe(PUERTO)),out=[];s.binaryType='arraybuffer';
+    s.onopen=()=>s.send(JSON.stringify({ciudad:CIUDAD(0).clave,usuario:'carga-reloj',x:0,y:0,z:0,yaw:0,anda:0}));
+    s.onmessage=e=>{if(typeof e.data==='string')return;const m=leerPresencia(e.data);if(m)out.push(conSigno(demoraBin(m.t)));};s.onerror=()=>res(out);setTimeout(()=>{s.close();res(out);},4000);});
+   if(ds.length){RELOJ.desfase=Math.min(...ds)-RELOJ.ida;}}
+  if(!JSONSAL)console.log(`Carga del servidor propio · presencia por ${VIA==='ws'?'WebSocket':'HTTP'} · ${CIUDADES} ciudad(es) · ${HILOS} hilos · ${Math.round(NUEVOS*100)}% bajan la ciudad entera · ${Math.round(QUIETOS*100)}% quietos · radio ${RADIO} m · ${SEG} s por escalón${CONTRA&&VIA==='ws'?` · ida ${RELOJ.ida.toFixed(0)} ms, relojes desfasados ${RELOJ.desfase.toFixed(0)} ms`:''} · preparado en ${((Date.now()-tp)/1000).toFixed(1)} s (${navigator.hardwareConcurrency} núcleos)`);
   if(!JSONSAL)console.log(`  jugadores  presencia p50/p95/p99 ms  refresco p95 ms  ${VIA==='ws'?'mensajes/s':' pedidos/s'}  salida MB/s  en la red MB/s  kbit/s por jugador  CPU (sistema)  memoria  errores  entrar p95 s  veredicto`);
   const salida=[];
   for(const N of ESCALONES){
    const h=Math.min(HILOS,N),reparto=Array.from({length:h},(_,k)=>Math.floor(N/h)+(k<N%h?1:0));
-   const ws=reparto.map((n,k)=>new Worker(fileURLToPath(import.meta.url),{workerData:{puerto:PUERTO,jugadores:n,ciudades:CIUDADES,nuevos:NUEVOS,rampa:RAMPA(N),segundos:SEG,versiones,hilo:k,via:VIA,quietos:QUIETOS}}));
+   const ws=reparto.map((n,k)=>new Worker(fileURLToPath(import.meta.url),{workerData:{puerto:DESTINOS?DESTINOS[k%DESTINOS.length]:PUERTO,jugadores:n,ciudades:CIUDADES,nuevos:NUEVOS,rampa:RAMPA(N),segundos:SEG,versiones,hilo:k,via:VIA,quietos:QUIETOS,radio:RADIO,reloj:RELOJ.desfase}}));
    await Promise.all(ws.map(w=>new Promise(r=>w.once('message',r))));
    // (que entren todos —la rampa— y un respiro; luego, a medir)
    await new Promise(r=>setTimeout(r,(RAMPA(N)+2)*1000));

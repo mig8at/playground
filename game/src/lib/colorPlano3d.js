@@ -47,6 +47,7 @@ export function createColorPlano(){const hechos=new Map(),own=[];
   p=new THREE.MeshStandardMaterial({color:vidrio?COLOR.material.vidrio:colorPlanoDe(m,o),roughness:ac.roughness,metalness:ac.metalness,flatShading:!!m.flatShading,side:m.side,vertexColors:!!m.vertexColors,
    transparent:vidrio||m.transparent,opacity:vidrio?Math.min(m.opacity,.35):m.opacity,depthWrite:vidrio?false:m.depthWrite,depthTest:m.depthTest,alphaTest:m.alphaTest||0,
    emissive:m.emissive||0x000000,emissiveIntensity:m.emissiveIntensity??1,polygonOffset:m.polygonOffset,polygonOffsetFactor:m.polygonOffsetFactor,polygonOffsetUnits:m.polygonOffsetUnits,visible:m.visible});
+  if(m.userData?.panete||m.userData?.acabado){p.map=m.map;p.normalMap=m.normalMap;p.normalScale=m.normalScale;p.userData.panete=m.userData.panete;p.userData.acabado=m.userData.acabado;}/* (el pañete, la madera y la teja —texturas3d.js PANETE y ACABADOS, 2026-12-15—: las únicas texturas que quedan) */
   p.userData.plano=true;p.userData.original=m;hechos.set(clave,p);own.push(p);return p;};
  const ir=o=>{if(SALVO(o))return 0;let n=0;
   if(o.isMesh){const m=o.material,falta=Array.isArray(m)?m.some(x=>!x?.userData?.plano&&hechos.get(x.uuid+'|')!==x):!m?.userData?.plano&&hechos.get(m?.uuid+'|')!==m;

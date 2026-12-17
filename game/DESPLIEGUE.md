@@ -19,7 +19,27 @@ Medido el 2026-12-10, con la imagen corriendo en local y `medir-carga --contra`:
 - 2000 jugadores en una ciudad: 26 % de un núcleo, 76 kbit/s por jugador, ~1,1 GB de memoria.
 - Al arrancar, la ciudad 1|3 queda armada en 2,6 s.
 
-Falta medirlo en un servidor de verdad y desde Colombia (paso 8).
+Medido el 2026-12-15 en el de la prueba de concepto (Vultr Miami, 2 vCPU, 4 GB), desde Colombia, todos amontonados en un mismo
+lugar (`--radio=10`, el peor caso):
+
+- **Por el túnel rápido (trycloudflare) no entran más de ~200 jugadores a la vez**: de 500, 1000 y 2000, se conectaron ~200 y el
+  resto falló. Es el tope de los túneles sin dominio; antes de abrir, el túnel con dominio (`TUNNEL_TOKEN`).
+- **Directo al servidor** (por un túnel SSH a su 8080): la presencia llega en 67 ms p95 con 100 jugadores y en 89 ms con 1000 (la
+  ida a Miami es de ~37 ms); 63–75 kbit/s por jugador; la CPU, 18 % de un núcleo con 500 y 25 % con 1000; la memoria, ~1 GB.
+- **No pasaba de ~1000 jugadores** con la CPU sobrada: Docker deja al contenedor 1024 archivos abiertos y cada conexión es uno.
+  `docker-compose.yml` sube el tope a 65 536 (`ulimits`).
+- **Con el tope subido, por seis túneles SSH** (`--contra=a,b,…`; cada `sshd` deja ~1000): 1000 jugadores aguantan (99 ms p95, 27 %
+  de un núcleo, 9,4 MB/s); desde 2000 la salida se queda en ~17 MB/s y la presencia se atrasa (200 ms p95 con 2000, 356 con 3000).
+  No es el juego: con 2000, los dos núcleos al 100 % —el juego 44 %, los seis `sshd` cifrando ~70 % y el proxy de Docker 25 %—, y la
+  red da más (Vultr → aquí, 45 MB/s por seis conexiones). Lo que de verdad aguanta esta máquina se mide por el túnel con dominio:
+  `cloudflared` también cifra y gasta CPU, pero no seis veces.
+- **El dominio: https://mycity.place** (comprado en Cloudflare el 2026-12-15; túnel «mycity», ruta `mycity.place → http://mycity:8080`,
+  `TUNNEL_TOKEN` en el `.env` del servidor). Por ahí, desde una sola casa, la carga no pasa: de 500 a 3000 jugadores casi todo falló y
+  el servidor no subió del 3 % de CPU —no le llegaba—; 150 conexiones a la vez abren bien (146 de 150). Miles de conexiones cifradas
+  desde una misma IP las frena Cloudflare (parece un ataque) o el enrutador de la casa. El tope real por el dominio se mide con la
+  carga REPARTIDA en varias máquinas (paso 8, «simulador no da abasto»).
+- `cloudflared` en 2026.12.0: el panel marcaba la 2024.12.2 como «Unsupported».
+- La demora se mide con la hora del servidor: contra otra máquina se corrige el desfase de los relojes (`medir-carga.mjs`).
 
 ## Lo de producción, por variables de entorno
 
@@ -75,6 +95,11 @@ game/despliegue/subir.sh <ip>
 - Sube `game/` (~154 MB) sin lo de trabajo ni lo guardado, compila y levanta el juego.
 - Termina con la dirección: `https://….trycloudflare.com`, un túnel rápido de Cloudflare que no pide dominio ni cuenta.
 - Para subir una versión nueva, se vuelve a correr. Lo guardado (el volumen `datos`) no se toca.
+
+**El servidor de la prueba (creado el 2026-12-15):** `mycity-miami`, IP `45.77.73.173`, vhp-2c-4gb con respaldos automáticos
+($28,80/mes). Se creó con Jarvis (el flujo: `jarvis/flows/console-vultr-com/`) y `subir.sh` lo dejó andando en ~5 min: la dirección del
+túnel rápido sale con `ssh root@45.77.73.173 'cd mycity && docker compose logs tunel-rapido' | grep trycloudflare`.
+Al elegir el sistema, Vultr ofrece primero Ubuntu 26.10: hay que cambiarlo a 24.04 LTS.
 
 **Lo que la prueba de concepto todavía no tiene:**
 

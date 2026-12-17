@@ -40,6 +40,50 @@ const DIBUJOS={
 export const NOMBRES_TEXTURA=Object.keys(DIBUJOS);
 
 const hechas=new Map();
+// EL PAÑETE (2026-12-15, Miguel: «una textura estilo corrugosa, como cuando alguien pañeta, que queda grumosa… una sola textura para todo,
+// todo, todo»): Painted Plaster 017 de ambientCG (CC0, ambientcg.com/a/PaintedPlaster017), a 512 px —public/texturas—: panete.jpg es su
+// color en gris casi blanco (se multiplica por el color de la pared: no lo cambia) y panete-relieve.jpg su relieve (normal GL), que el sol
+// marca. Va en las paredes de afuera de todos los edificios —downtown3d.js— y de todas las casas —vivienda3d.js—, sin TEXTURAS3D (que
+// devolvería las tablas y las tejas dibujadas). lado: cuántos metros de pared cubre una vez; relieve: cuánto se hunde.
+export const PANETE={on:true,lado:1.6,relieve:.8,color:'/texturas/panete.jpg',normal:'/texturas/panete-relieve.jpg'};
+const panetes=new Map();let cargador=null;
+// (las dos texturas, repetidas `repetir` veces por unidad de las coordenadas de la malla; una por repetición, compartidas)
+export function texturaPanete(repetir=1){if(panetes.has(repetir))return panetes.get(repetir);cargador||=new THREE.TextureLoader();
+ const una=(url,srgb)=>{const t=cargador.load(url);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(repetir,repetir);if(srgb)t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=8;return t;};
+ const T={map:una(PANETE.color,true),normalMap:una(PANETE.normal,false),normalScale:new THREE.Vector2(PANETE.relieve,PANETE.relieve)};panetes.set(repetir,T);return T;}
+// LO PINTADO, CON EL PAÑETE DE SU PARED (2026-12-15, Miguel: «que la textura de la pared se plasme por detrás del diseño… se ve raro, como
+// si lo pintado arreglara la pared y se pierde esa textura de grietas»): la lámina de lo pintado —lib/grafitis3d.js— lleva el mismo pañete,
+// en las mismas coordenadas del mundo que la pared de atrás —uvDelMundo, en metros / PANETE.lado— por un segundo juego de coordenadas
+// (uv1): su relieve, el mapa de normales; su grano y sus grietas multiplican el color pintado, como en la pared.
+let panete1=null;
+export function texturaPaneteUv1(){if(panete1)return panete1;const T=texturaPanete(1),una=t=>{const c=t.clone();c.channel=1;c.repeat.set(1,1);return c;};
+ panete1={map:una(T.map),normalMap:una(T.normalMap),normalScale:T.normalScale};return panete1;}
+// (las coordenadas uv1 de una malla ya en su lugar —matriz: la suya—, como las de uvDelMundo: a lo largo de la pared y hacia arriba)
+export function uv1DelMundo(geo,matriz){const p=geo.attributes.position,n=new THREE.Vector3(),v=new THREE.Vector3(),k=1/PANETE.lado,uv=new Float32Array(p.count*2);
+ const nm=new THREE.Matrix3().getNormalMatrix(matriz),N=geo.attributes.normal;
+ for(let i=0;i<p.count;i++){v.fromBufferAttribute(p,i).applyMatrix4(matriz);n.fromBufferAttribute(N,i).applyMatrix3(nm);const ax=Math.abs(n.x),ay=Math.abs(n.y),az=Math.abs(n.z);
+  if(ay>ax&&ay>az){uv[i*2]=v.x*k;uv[i*2+1]=v.z*k;}else if(ax>az){uv[i*2]=v.z*k;uv[i*2+1]=v.y*k;}else{uv[i*2]=v.x*k;uv[i*2+1]=v.y*k;}}
+ geo.setAttribute('uv1',new THREE.BufferAttribute(uv,2));return geo;}
+// (el pañete en el material de una lámina pintada: el relieve por su normalMap y el grano multiplicando el color, los dos por uv1)
+export function laminaConPanete(m){if(!PANETE.on)return m;const T=texturaPaneteUv1(),prev=m.onBeforeCompile;m.normalMap=T.normalMap;m.normalScale=T.normalScale;m.userData.panete=true;
+ m.onBeforeCompile=function(sh,r){prev?.call(this,sh,r);sh.uniforms.uPaneteGris={value:T.map};
+  sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nuniform sampler2D uPaneteGris;').replace('#include <map_fragment>','#include <map_fragment>\n diffuseColor.rgb*=texture2D(uPaneteGris,vNormalMapUv).rgb;');};
+ const k0=m.customProgramCacheKey;m.customProgramCacheKey=function(){return (k0?k0.call(this):'')+'|panete-lamina';};return m;}
+// (le pone el pañete a un material: las coordenadas de su malla van por `metros` metros cada unidad)
+export function conPanete(m,metros){const T=texturaPanete(metros/PANETE.lado);m.map=T.map;m.normalMap=T.normalMap;m.normalScale=T.normalScale;m.userData.panete=true;return m;}
+// LA MADERA Y LA TEJA (2026-12-15, Miguel: «textura de madera… de tejado… las puertas de madera»): como el pañete, de ambientCG (CC0;
+// Wood049 y RoofingTiles006, preparadas en gris a 512 px —la madera, girada para que la veta vaya a lo alto—). El gris multiplica el color
+// de la pieza —la puerta de su edificio, el techo—: la de madera natural se ve madera; la pintada, madera pintada. lado: los metros que
+// cubre una repetición.
+export const ACABADOS={madera:{on:true,lado:1.1,relieve:.9,color:'/texturas/madera.jpg',normal:'/texturas/madera-relieve.jpg'},
+ teja:{on:true,lado:2.4,relieve:1.2,color:'/texturas/teja.jpg',normal:'/texturas/teja-relieve.jpg'}};
+const acabados=new Map();
+export function texturaAcabado(nombre,ru=1,rv=ru){const k=nombre+'|'+ru+'|'+rv;if(acabados.has(k))return acabados.get(k);const A=ACABADOS[nombre];cargador||=new THREE.TextureLoader();
+ const una=(url,srgb)=>{const t=cargador.load(url);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(ru,rv);if(srgb)t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=8;return t;};
+ const T={map:una(A.color,true),normalMap:una(A.normal,false),normalScale:new THREE.Vector2(A.relieve,A.relieve)};acabados.set(k,T);return T;}
+// (le pone un acabado a un material: sus coordenadas van por `metros` metros cada unidad —o ru, rv repeticiones por unidad, si se dan—)
+export function conAcabado(m,nombre,metros=1,rv=null){const A=ACABADOS[nombre];if(!A?.on)return m;const ru=rv==null?metros/A.lado:metros;const T=texturaAcabado(nombre,ru,rv??ru);
+ m.map=T.map;m.normalMap=T.normalMap;m.normalScale=T.normalScale;m.userData.acabado=nombre;return m;}
 export function texturaPared(nombre){if(hechas.has(nombre))return hechas.get(nombre);const P=TEXTURAS3D.PX,c=document.createElement('canvas');c.width=c.height=P;const g=c.getContext('2d');(DIBUJOS[nombre]||DIBUJOS.estuco)(g,P,rnd(NOMBRES_TEXTURA.indexOf(nombre)*7919+13));
  const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=8;t.generateMipmaps=true;t.minFilter=THREE.LinearMipmapLinearFilter;hechas.set(nombre,t);return t;}
 

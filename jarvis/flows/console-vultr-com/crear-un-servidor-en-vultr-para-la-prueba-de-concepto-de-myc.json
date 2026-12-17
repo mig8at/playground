@@ -1,0 +1,283 @@
+{
+  "name": "Crear un servidor en Vultr para la prueba de concepto de mycity: Cloud Compute, Miami, Ubuntu 24.04, High Performance AMD 2 vCPU 4 GB 100 GB NVMe ($24/mes), con la llave SSH id_ed25519; al final, la IP",
+  "meta": "Crear un servidor en Vultr para la prueba de concepto de mycity: Cloud Compute, Miami, Ubuntu 24.04, High Performance AMD 2 vCPU 4 GB 100 GB NVMe ($24/mes), con la llave SSH id_ed25519; al final, la IP",
+  "start": "https://console.vultr.com/sshkeys/",
+  "device": "chrome",
+  "created": "2026-12-15T07:27:52.316536663-05:00",
+  "verified": "0001-01-01T00:00:00Z",
+  "run": "2026-12-15_07-16-19_s1",
+  "updated": "0001-01-01T00:00:00Z",
+  "steps": [
+    {
+      "action": "goto",
+      "target": "https://console.vultr.com/settings/#settingssshkeys",
+      "value": "https://console.vultr.com/settings/#settingssshkeys",
+      "instruction": "Abrí https://console.vultr.com/settings/#settingssshkeys",
+      "why": "Tu cuenta no tiene llaves SSH: agrego la pública de este computador (no es secreta) y vuelvo",
+      "code": "page.goto('https://console.vultr.com/settings/#settingssshkeys')"
+    },
+    {
+      "action": "click",
+      "target": "Add SSH Key",
+      "instruction": "Hacé clic en «Add SSH Key»",
+      "why": "Agrego la llave",
+      "ref": {
+        "loc": {
+          "kind": "nth",
+          "role": "button",
+          "value": "Add SSH Key",
+          "exact": true,
+          "code": "page.getByRole('button', { name: 'Add SSH Key', exact: true }).first()",
+          "count": 1,
+          "works": true
+        }
+      },
+      "code": "page.getByRole('button', { name: 'Add SSH Key', exact: true }).first().click()"
+    },
+    {
+      "action": "fill",
+      "target": "Key Name",
+      "instruction": "Escribí «Key Name» (lo escribís vos)",
+      "secret": true,
+      "pause": true,
+      "ref": {
+        "loc": {
+          "kind": "role",
+          "role": "textbox",
+          "value": "Key Name",
+          "exact": true,
+          "code": "page.getByRole('textbox', { name: 'Key Name', exact: true })",
+          "count": 1,
+          "works": true
+        }
+      },
+      "code": "page.getByRole('textbox', { name: 'Key Name', exact: true }).fill('mycity-este-pc')"
+    },
+    {
+      "action": "fill",
+      "target": "Public SSH Key Contents",
+      "instruction": "Escribí «Public SSH Key Contents» (lo escribís vos)",
+      "secret": true,
+      "pause": true,
+      "ref": {
+        "loc": {
+          "kind": "testid",
+          "value": "textarea",
+          "code": "page.getByTestId('textarea')",
+          "count": 1,
+          "works": true
+        }
+      },
+      "code": "page.getByTestId('textarea').fill('ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIInNYmzMYSb6IguKxJOwZTPkjlcRp54lcFxhBChHin/l mig8at@gmail.com')"
+    },
+    {
+      "action": "click",
+      "target": "Add SSH Key",
+      "instruction": "Hacé clic en «Add SSH Key»",
+      "why": "Guardo la llave",
+      "ref": {
+        "loc": {
+          "kind": "role",
+          "role": "button",
+          "value": "Add SSH Key",
+          "exact": true,
+          "code": "page.getByRole('button', { name: 'Add SSH Key', exact: true })",
+          "count": 1,
+          "works": true
+        }
+      },
+      "code": "page.getByRole('button', { name: 'Add SSH Key', exact: true }).click()"
+    },
+    {
+      "action": "goto",
+      "target": "https://console.vultr.com/deploy/",
+      "value": "https://console.vultr.com/deploy/",
+      "instruction": "Abrí https://console.vultr.com/deploy/",
+      "why": "Vuelvo a crear el servidor con la llave ya guardada",
+      "code": "page.goto('https://console.vultr.com/deploy/')"
+    },
+    {
+      "action": "click",
+      "target": "Shared CPU",
+      "instruction": "Hacé clic en «Shared CPU»",
+      "ref": {
+        "loc": {
+          "kind": "text",
+          "value": "Shared CPU",
+          "visible": true,
+          "code": "page.getByText('Shared CPU', { exact: true }).filter({ visible: true })",
+          "count": 0,
+          "works": false
+        }
+      },
+      "code": "page.getByText('Shared CPU', { exact: true }).filter({ visible: true }).click()"
+    },
+    {
+      "action": "click",
+      "target": "vhp-2c-4gb",
+      "instruction": "Hacé clic en «vhp-2c-4gb»",
+      "ref": {
+        "loc": {
+          "kind": "text",
+          "value": "vhp-2c-4gb",
+          "visible": true,
+          "code": "page.getByText('vhp-2c-4gb', { exact: true }).filter({ visible: true })",
+          "count": 0,
+          "works": false
+        }
+      },
+      "code": "page.getByText('vhp-2c-4gb', { exact: true }).filter({ visible: true }).click()"
+    },
+    {
+      "action": "click",
+      "target": "Miami , US",
+      "instruction": "Hacé clic en «Miami , US»",
+      "ref": {
+        "loc": {
+          "kind": "role",
+          "role": "radio",
+          "value": "Miami , US",
+          "code": "page.getByRole('radio', { name: 'Miami , US' })",
+          "count": 1,
+          "works": true
+        }
+      },
+      "code": "page.getByRole('radio', { name: 'Miami , US' }).click()"
+    },
+    {
+      "action": "click",
+      "target": "Configure",
+      "instruction": "Hacé clic en «Configure»",
+      "ref": {
+        "loc": {
+          "kind": "text",
+          "value": "Configure",
+          "visible": true,
+          "code": "page.getByText('Configure', { exact: true }).filter({ visible: true })",
+          "count": 0,
+          "works": false
+        }
+      },
+      "code": "page.getByText('Configure', { exact: true }).filter({ visible: true }).click()"
+    },
+    {
+      "action": "click",
+      "target": "Ubuntu 26.10 x64",
+      "instruction": "Hacé clic en «Ubuntu 26.10 x64»",
+      "ref": {
+        "loc": {
+          "kind": "css",
+          "value": "#reactBodyRoot > div > main > form > div:nth-of-type(1) > div:nth-of-type(2) > div:nth-of-type(3) > div > div > div:nth-of-type(2) > button",
+          "code": "page.locator('#reactBodyRoot > div > main > form > div:nth-of-type(1) > div:nth-of-type(2) > div:nth-of-type(3) > div > div > div:nth-of-type(2) > button')",
+          "count": 1,
+          "works": true
+        }
+      },
+      "code": "page.locator('#reactBodyRoot > div > main > form > div:nth-of-type(1) > div:nth-of-type(2) > div:nth-of-type(3) > div > div > div:nth-of-type(2) > button').click()"
+    },
+    {
+      "action": "click",
+      "target": "Ubuntu 24.04 LTS x64",
+      "instruction": "Hacé clic en «Ubuntu 24.04 LTS x64»",
+      "ref": {
+        "loc": {
+          "kind": "text",
+          "value": "Ubuntu 24.04 LTS x64",
+          "visible": true,
+          "code": "page.getByText('Ubuntu 24.04 LTS x64', { exact: true }).filter({ visible: true })",
+          "count": 0,
+          "works": false
+        }
+      },
+      "code": "page.getByText('Ubuntu 24.04 LTS x64', { exact: true }).filter({ visible: true }).click()"
+    },
+    {
+      "action": "click",
+      "target": "SSH Keys",
+      "instruction": "Hacé clic en «SSH Keys»",
+      "why": "Elijo tu llave mycity-este-pc",
+      "ref": {
+        "loc": {
+          "kind": "role",
+          "role": "combobox",
+          "value": "SSH Keys",
+          "exact": true,
+          "code": "page.getByRole('combobox', { name: 'SSH Keys', exact: true })",
+          "count": 1,
+          "works": true
+        }
+      },
+      "code": "page.getByRole('combobox', { name: 'SSH Keys', exact: true }).click()"
+    },
+    {
+      "action": "click",
+      "target": "mycity-este-pc",
+      "instruction": "Hacé clic en «mycity-este-pc»",
+      "ref": {
+        "loc": {
+          "kind": "text",
+          "value": "mycity-este-pc",
+          "visible": true,
+          "code": "page.getByText('mycity-este-pc', { exact: true }).filter({ visible: true })",
+          "count": 0,
+          "works": false
+        }
+      },
+      "code": "page.getByText('mycity-este-pc', { exact: true }).filter({ visible: true }).click()"
+    },
+    {
+      "action": "fill",
+      "target": "Server 1 Hostname",
+      "value": "mycity-miami",
+      "instruction": "Escribí «mycity-miami» en «Server 1 Hostname»",
+      "param": "Server 1 Hostname",
+      "ref": {
+        "loc": {
+          "kind": "role",
+          "role": "textbox",
+          "value": "Server 1 Hostname",
+          "exact": true,
+          "code": "page.getByRole('textbox', { name: 'Server 1 Hostname', exact: true })",
+          "count": 1,
+          "works": true
+        }
+      },
+      "code": "page.getByRole('textbox', { name: 'Server 1 Hostname', exact: true }).fill('mycity-miami')"
+    },
+    {
+      "action": "fill",
+      "target": "Server 1 Label",
+      "value": "mycity-miami",
+      "instruction": "Escribí «mycity-miami» en «Server 1 Label»",
+      "param": "Server 1 Label",
+      "ref": {
+        "loc": {
+          "kind": "role",
+          "role": "textbox",
+          "value": "Server 1 Label",
+          "exact": true,
+          "code": "page.getByRole('textbox', { name: 'Server 1 Label', exact: true })",
+          "count": 1,
+          "works": true
+        }
+      },
+      "code": "page.getByRole('textbox', { name: 'Server 1 Label', exact: true }).fill('mycity-miami')"
+    },
+    {
+      "action": "click",
+      "target": "Deploy your server",
+      "instruction": "Hacé clic en «Deploy your server»",
+      "why": "Miguel dijo «Sí, Deploy»: creo el servidor de $28,80/mes",
+      "ref": {
+        "loc": {
+          "kind": "testid",
+          "value": "summary-deploy-button",
+          "code": "page.getByTestId('summary-deploy-button')",
+          "count": 1,
+          "works": true
+        }
+      },
+      "code": "page.getByTestId('summary-deploy-button').click()"
+    }
+  ]
+}

@@ -21,7 +21,9 @@ export const GRAFITI={px:.01,celda:.05,marco:.005,paleta:[null,'#16181b','#fffff
  // LOS COLORES DE LA CIUDAD (2026-11-28, Miguel: sí al gotero del mundo): las 13 paredes y lo fijo —marcos, madera, techos— de PALETA
  // (medidas.js), para pintar con el color de lo que hay —tapar, empalmar con la pared, camuflar—. Van al final: lo ya pintado conserva sus
  // números. 32 lugares en total, uno por dígito de base 32 (aTexto).
- ...Object.values(PALETA.pared).map(p=>p[1]),PALETA.fijo.marco,PALETA.fijo.puerta,PALETA.fijo.techo]};
+ // (2026-12-15, LA CIUDAD A COLOR: las paredes cambiaron de pintura, pero estos lugares quedan con los colores de ese día —escritos acá—:
+ // lo ya pintado con ellos guarda sus NÚMEROS, y si siguieran a la paleta de las paredes, cambiaría de color)
+ '#f1ece0','#efede7','#e9dcc0','#d9c3a0','#e8c98f','#ecd38e','#e9b99a','#dfb3a8','#c98a6a','#bcd3c3','#c9cfb8','#bccbd8','#c9c6bf','#3a3d40','#8c6342','#6b6e70']};
 
 // La grilla de un muro: cuántos píxeles tiene y lo que sobra a cada lado (du, dy), en metros.
 // (las celdas que entran enteras, y cada una partida en POR × POR píxeles)

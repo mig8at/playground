@@ -12,12 +12,15 @@ import {facadeStyle,LEGACY,VIDRIO_PIEZA,VIDRIO_VENTANAL} from '../engine/fachada
 import {liftFor} from './sitting3d.js';
 import {OBJETOS,placeParts,RUG_COUNT,kitModel,REEMPLAZOS} from './objetos3d.js';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
-import {LOWPOLY,BUHARDILLA_MODERNA,MANSARDA_CIERRE,LOSA_BALCON,LOSA_TERRAZA,BARANDA_COSTADO,BARANDA_TERRAZA,PILASTRA_RITMO} from './downtown3d.js';
+import {LOWPOLY,BUHARDILLA_MODERNA,MANSARDA_CIERRE,LOSA_BALCON,LOSA_TERRAZA,BARANDA_COSTADO,BARANDA_TERRAZA,PILASTRA_RITMO,HOJA_MACIZA} from './downtown3d.js';
 import {texturaDeMuro} from '../engine/fachada-medida.js';
 import {modulosDeFachada,VENTANAL as VENTANAL_PLANO,TERRAZA} from '../engine/fachada-piezas.js';
 import {PUERTA_DOBLE,MARQUESINA,VENTANAL,ESCALINATA,PARED,MURO,PIEZA_ARQUETIPO} from './fachada3d.js';
 import {pendienteEn} from '../engine/techos.js';
 import {ALTURA,COLUMNA,CHOQUE_MUEBLE,AZOTEA,MANSARDA,ESCALERA,PUERTA,PARED_ADENTRO} from '../engine/medidas.js';
+// (LAS PUERTAS DE CALLE, MACIZAS —2026-12-15, downtown3d.js HOJA_MACIZA—: con vidrio sólo las de los locales que se miran por la puerta, el
+//  concesionario y la inmobiliaria; las demás, la misma hoja sin vidrio)
+const VITRINA=['concesionario','inmobiliaria'],macizaDe=h=>/^Door_\d$/.test(h||'')?h+HOJA_MACIZA:h;
 const HOJA_CALLE=PUERTA.calle-2*PUERTA.marco;// (la hoja de la puerta de calle sencilla: la luz libre de su vano, lo que mide el hueco de su marco)
 import {cuartoDeVentana,peliculaCerrada} from '../engine/cortinas.js';
 // (el muro de la puerta doble y del ventanal —piezas propias, una por material de PARED—: el primero de la familia que tiene pieza.
@@ -185,7 +188,7 @@ export function buildTown(bp,ctx){SIN_DECO=!!bp.entrega;
   // vidrieras y de los portales de la planta baja era de MI_Trim_MetalConcrete, que en ladrillo y piedra se teñía como carpintería —madera
   // oscura—: el paño entre la puerta y la vidriera no se leía como pared. Con el esquema del 2D va del color de la pared)
   const tzP=tz[0]?[tz[0][0],[...new Set([...tz[0][1],MURO])]]:tz[0],tzJ=tzC;/* (MURO: el material propio de ese muro —fachada3d.js—; las hojas de las puertas y las barandas siguen con la carpintería) */
-  const tint={zones:[tzP||Z0,tz[1]||Z0,tzJ||Z0,[hallC,['MI_InteriorWall']],[C2?.marco||tz[1]?.[0]||null,['MI_Marco']],[C2?.zocalo||null,['MI_Zocalo']],[C2?.techo||null,['MI_Roof_Slate']]]};
+  const tint={zones:[tzP||Z0,tz[1]||Z0,tzJ||Z0,[hallC,['MI_InteriorWall']],[C2?.marco||tz[1]?.[0]||null,['MI_Marco']],[C2?.zocalo||null,['MI_Zocalo']],[C2?.escalon||null,['MI_Escalon']],[C2?.puerta||null,['MI_Hoja']],[C2?.techo||null,['MI_Roof_Slate']]]};
   // (la culata —el muro ciego sobre el vecino más bajo—: del color de C2.culata, ladrillo a la vista; FACHADAS.md mejora 2)
   // (la textura del muro: la que dice el plano para esta familia y este color —engine/fachada-medida.js—; la culata, ladrillo)
   tint.textura=texturaDeMuro(fs.spec?.familia,C2?.fachada||fs.paint);
@@ -300,13 +303,13 @@ export function buildTown(bp,ctx){SIN_DECO=!!bp.entrega;
      // (la marquesina del portal —2026-12-05, mejoras-3d/edificios.md §9—: sobre la puerta doble de un edificio de 3 pisos o más, entre su
      // dintel, 2,32 m, y la imposta, 2,86)
      else if(doble&&L.floors>=3)items.push({piece:MARQUESINA('portal'),x:mx,y:0,z:mz,ry,tint});
-     if(door&&doble){const tienda=['comercio','local'].includes(B.type)||B.levels[0].rooms.some(q=>q.type==='local'&&q.id===door.a),hoja=tienda?'Door_2':fs.leaf,h2=PUERTA.doble.ancho/2;// (las hojas, del hueco del marco —puertaDobleLowPoly con PUERTA.doble.ancho—; el plano la pone siempre de ese ancho)
+     if(door&&doble){const hoja=VITRINA.includes(L.giro)?'Door_2':macizaDe(fs.leaf),h2=PUERTA.doble.ancho/2;// (las hojas, del hueco del marco —puertaDobleLowPoly con PUERTA.doble.ancho—; el plano la pone siempre de ese ancho)
       anota('puerta_doble');items.push({piece:PUERTA_DOBLE(paredDe(fs)),x:mx,y:0,z:mz,ry,tint,lit:lit(0)});
       leaves.push({piece:hoja,x:mx+tx*h2-dx*.12,y:0,z:mz+tz*h2-dy*.12,ry,sx:h2,cx:mx,cz:mz,tint,doble:true},{piece:hoja,x:mx-tx*h2-dx*.12,y:0,z:mz-tz*h2-dy*.12,ry:ry+Math.PI,sx:h2,dir:-1,cx:mx,cz:mz,tint,doble:true});/* (doble: cada hoja lleva su canto —downtown3d—) */
       gaps.push([-1e3,2.5]);hg=h2+.02;doorFronts.push({x:mx,z:mz,nx:dx,nz:dy,half:h2+.4});streetDoors.push({x:mx,z:mz,nx:dx,nz:dy,w:dw});
       if(!plaqueDone){plaques.push({x:mx+dx*.08,z:mz+dy*.08,ry,name:L.bname});plaqueDone=true;}continue;}
      if(door){anota('puerta',fs.door);items.push({piece:fs.door,x:mx,y:0,z:mz,ry,tint,lit:lit(0)});
-      leaves.push({piece:fs.leaf,x:mx+tx*HOJA_CALLE/2-dx*.12,y:0,z:mz+tz*HOJA_CALLE/2-dy*.12,ry,sx:HOJA_CALLE,cx:mx,cz:mz,tint});/* (2026-11-23: la hoja, del ancho del hueco de su marco —fachada3d, hermético—; la pieza del paquete mide 1 m) */
+      leaves.push({piece:VITRINA.includes(L.giro)?fs.leaf:macizaDe(fs.leaf),x:mx+tx*HOJA_CALLE/2-dx*.12,y:0,z:mz+tz*HOJA_CALLE/2-dy*.12,ry,sx:HOJA_CALLE,cx:mx,cz:mz,tint});/* (2026-11-23: la hoja, del ancho del hueco de su marco —fachada3d, hermético—; la pieza del paquete mide 1 m) */
       gaps.push([-1e3,2.5]);hg=HOJA_CALLE/2+.02;doorFronts.push({x:mx,z:mz,nx:dx,nz:dy,half:1});streetDoors.push({x:mx,z:mz,nx:dx,nz:dy});
       if(!plaqueDone){plaques.push({x:mx+dx*.08,z:mz+dy*.08,ry,name:L.bname});plaqueDone=true;}continue;}
      if(f===0&&R)fixed.push({piece:fs.plain,x:mx,y:0,z:mz,ry,sy:R/3,tint});// el zócalo bajo la planta baja

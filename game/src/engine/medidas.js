@@ -550,10 +550,36 @@ export const PALETA={
  //    techos, gris. Así se lee de lejos qué es pared y qué no;
  //  · de un edificio a otro sólo cambia la pared, entre `pared`: tonos claros de una misma familia (cal, crema, arena, durazno…).
  // fachadasDe: qué paredes caben en cada tipo de barrio (L.barrio; las casas y los lotes del monte, «monte»).
- fijo:{marco:'#3a3d40',puerta:'#8c6342',techo:'#6b6e70'},
- pared:{cal:['Cal','#f1ece0'],blanco:['Blanco','#efede7'],crema:['Crema','#e9dcc0'],arena:['Arena','#d9c3a0'],ocre:['Ocre','#e8c98f'],amarillo:['Amarillo','#ecd38e'],
-  durazno:['Durazno','#e9b99a'],rosa:['Rosa viejo','#dfb3a8'],terracota:['Terracota','#c98a6a'],menta:['Menta','#bcd3c3'],salvia:['Salvia','#c9cfb8'],
-  cielo:['Cielo','#bccbd8'],perla:['Gris perla','#c9c6bf']},
+ // ---- LA CIUDAD A COLOR (2026-12-15, Miguel: «ahora sí dale color a la ciudad: a las paredes, a las puertas, a las escaleras… los marcos
+ // de las ventanas déjalos negros para todas») ----
+ //  · las paredes, de pinturas vivas —como las de La Candelaria—, no los claros de antes; la pared sigue siendo UNA (el lienzo);
+ //  · cada edificio, su puerta (y sus barandas) y el color de sus marcos: una de las `combinaciones` de su pared —color.js elegirEsquema—;
+ //  · los escalones de la entrada, la pared más oscura (`escalon`: cuánto) —fachada3d.js escalinataLowPoly, MI_Escalon—;
+ //  · los techos, de barro —la teja de texturas3d.js ACABADOS lo multiplica—; antes, grises. (Los marcos fueron negros en toda la ciudad
+ //    unas horas: Miguel pidió después su armonía por edificio)
+ fijo:{marco:'#1c1d1f',puerta:'#8c6342',techo:'#9c4a30'},
+ pared:{cal:['Cal','#f0dfb0'],blanco:['Azul hielo','#d7e6ea'],crema:['Mostaza clara','#f2cf7e'],arena:['Arena','#e0b77a'],ocre:['Ocre','#e7a83e'],amarillo:['Amarillo','#f4cc3f'],
+  durazno:['Durazno','#f2a072'],rosa:['Rosa','#e88a8f'],terracota:['Terracota','#cf6b45'],menta:['Menta','#7fcca5'],salvia:['Pistacho','#a9c47a'],
+  cielo:['Azul','#6fb3dc'],perla:['Lavanda','#b6acd8']},
+ // (LA ARMONÍA DE CADA EDIFICIO —2026-12-15, Miguel: «mejorar la combinación de colores… cámbiale los colores a los marcos de las ventanas,
+ //  pero uniformes: que cada edificio tenga su armonía»): por cada pared, tres parejas [marco, puerta] pensadas con ella —marco claro u
+ //  oscuro que la recorte, y una puerta que combine con el marco o de madera natural—; cada edificio toma una. Los marcos de todas sus
+ //  ventanas y puertas son del mismo color)
+ combinaciones:{
+  cal:[['#2b3a55','#2e5f9e'],['#24452f','#8c5a35'],['#5a1f24','#9b2f2c']],
+  blanco:[['#2b3a55','#2e5f9e'],['#1c1d1f','#9b2f2c'],['#24452f','#8c5a35']],
+  crema:[['#f4f1ea','#2e5f9e'],['#3d2b22','#8c5a35'],['#24452f','#2f6b48']],
+  arena:[['#f4f1ea','#1f7a7a'],['#3d2b22','#8c5a35'],['#2b3a55','#2e5f9e']],
+  ocre:[['#f4f1ea','#2e5f9e'],['#3d2b22','#8c5a35'],['#24452f','#1f7a7a']],
+  amarillo:[['#f4f1ea','#2e5f9e'],['#1c1d1f','#9b2f2c'],['#24452f','#8c5a35']],
+  durazno:[['#f4f1ea','#1f7a7a'],['#3d2b22','#8c5a35'],['#2b3a55','#2e5f9e']],
+  rosa:[['#f4f1ea','#1f7a7a'],['#5a1f24','#8c5a35'],['#2b3a55','#2e5f9e']],
+  terracota:[['#f4f1ea','#2f6b48'],['#3d2b22','#8c5a35'],['#f0dfb0','#1f7a7a']],
+  menta:[['#f4f1ea','#9b2f2c'],['#24452f','#8c5a35'],['#1c1d1f','#c98f1f']],
+  salvia:[['#f4f1ea','#c4502a'],['#3d2b22','#8c5a35'],['#24452f','#c98f1f']],
+  cielo:[['#f4f1ea','#c98f1f'],['#2b3a55','#8c5a35'],['#1c1d1f','#9b2f2c']],
+  perla:[['#f4f1ea','#5c3a8a'],['#2b3a55','#8c5a35'],['#1c1d1f','#c98f1f']]},
+ escalon:.72,
  fachadasDe:{historico:['cal','ocre','durazno','menta','cielo','rosa'],
   elegante:['crema','salvia','cal','perla','cielo','ocre'],
   moderno:['blanco','perla','arena','salvia','terracota','cielo'],

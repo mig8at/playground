@@ -16,7 +16,7 @@ import {kitModel} from './objetos3d.js';
 import {LOWPOLY,VIDRIO} from './downtown3d.js';
 import {PALETA} from '../engine/medidas.js';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
-import {TEXTURAS3D} from './texturas3d.js';
+import {TEXTURAS3D,PANETE,conPanete,conAcabado} from './texturas3d.js';
 
 // Las tablas de las paredes: una textura de líneas que se tiñe con el color de la casa (una tabla cada 25 cm).
 let sidingTex=null;
@@ -94,7 +94,7 @@ export function createHouses(items,{kit=null,shadows=true}={}){
    const x0=o.axis==='x'?o.c+u0:o.at+o.out*w0,x1=o.axis==='x'?o.c+u1:o.at+o.out*w1;
    const z0=o.axis==='x'?o.at+o.out*w0:o.c+u0,z1=o.axis==='x'?o.at+o.out*w1:o.c+u1;
    addBox(cat,hex,Math.min(x0,x1),Math.max(x0,x1),o.y0+v0,o.y0+v1,Math.min(z0,z1),Math.max(z0,z1));};
-  const sinTecho=!!h.plan.spec?.sinTecho,cMarco=PALETA.fijo.marco,cMadera=PALETA.fijo.puerta,cTecho=PALETA.fijo.techo;
+  const sinTecho=!!h.plan.spec?.sinTecho,cMarco=h.colores?.marco||PALETA.fijo.marco,/* (2026-12-15: el marco de la armonía de la casa —color.js—) */cMadera=PALETA.fijo.puerta,cTecho=PALETA.fijo.techo;
   for(const o of h.plan.openings){
    if(o.kind==='window'&&o.w>=.85&&(!sinTecho||o.y0<2.6)){// visera parasol superior dentro de CASA_HUECO.dintel (0.12 m)
     const hw=o.w/2+.06;
@@ -125,7 +125,9 @@ export function createHouses(items,{kit=null,shadows=true}={}){
  let tris=0;const mats={},porMalla=new Map();
  for(const [kk,B] of Object.entries(buf)){if(!B.p.length)continue;const [k,t,casa]=kk.split('|');const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(B.p,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(B.n,3));
   g.setAttribute('color',new THREE.Float32BufferAttribute(B.c,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(B.u,2));g.computeBoundingSphere();g.computeBoundingBox();(porMalla.get(k+'|'+t)||porMalla.set(k+'|'+t,[]).get(k+'|'+t)).push({g,casa:+casa});tris+=B.p.length/9;}
- for(const [kt,lista] of porMalla){const [k,t]=kt.split('|'),m=new THREE.MeshStandardMaterial({name:k,vertexColors:true,flatShading:true,...MATS[k]});(mats[k]||(mats[k]=[])).push(m);
+ for(const [kt,lista] of porMalla){const [k,t]=kt.split('|'),m=new THREE.MeshStandardMaterial({name:k,vertexColors:true,flatShading:true,...MATS[k]});if(PANETE.on&&(k==='liso'||k==='tablas'||k==='zocalo'))conPanete(m,3);
+   /* (las tejas —texturas3d.js ACABADOS, 2026-12-15—: cada hilera de tejado es una fila de tejas de la textura —8 por repetición—; u va en metros) */
+   else if(k==='teja_barro'||k==='teja_madera'){const fila=k==='teja_barro'?.36:.42;conAcabado(m,'teja',1/(8*fila),1/8);}/* (el pañete en las paredes de afuera —texturas3d.js—: sus coordenadas van de a 3 m) */(mats[k]||(mats[k]=[])).push(m);
   const bm=new THREE.BatchedMesh(lista.length,lista.reduce((a,o)=>a+o.g.attributes.position.count,0),0,m);bm.castShadow=shadows&&k!=='cielo'&&k!=='vidrio';if(k==='vidrio'){bm.renderOrder=2;bm.sortObjects=true;}bm.receiveShadow=true;bm.name='casas:'+k;
   for(const {g,casa} of lista){const iid=bm.addInstance(bm.addGeometry(g));filas.push({tipo:'casa',id:casa,parte:'cascaron',piso:0,material:k,tri:g.attributes.position.count/3,clase:'bm',bm,iid});g.dispose();}
   grupoDe(t).add(bm);own.push(bm,m);}
@@ -303,4 +305,4 @@ export function createHouses(items,{kit=null,shadows=true}={}){
 }
 // Los colores de marcos y puertas de una casa (del plano).
 function houseColorTrim(h){return houseColor('marco',h.plan.spec.marco);}
-function houseColorDoor(h){return houseColor('puerta',h.plan.spec.puertaColor);}
+function houseColorDoor(h){return h.colores?.puerta||houseColor('puerta',h.plan.spec.puertaColor);}/* (2026-12-15: la puerta del esquema de la casa —color.js—) */
