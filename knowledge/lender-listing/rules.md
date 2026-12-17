@@ -74,11 +74,14 @@ Cada entidad que ya estaba en la revisión conserva `weighted_score` y `profilin
 nueva entra con el `name` del payload y esos dos en nulo (`applyLenderResult`). Aprobada queda «Pre aprobado» o el texto
 enviado, con su monto; no aprobada queda con monto 0 y «Rechazado», o el texto enviado, que el asistente deriva de su
 tarjeta («Rechazado», «Sin cupo disponible», «No consultado por políticas internas», «error»…) o de la probabilidad
-original del listado si el estado no tiene etiqueta propia (`deriveProbabilityLabelForResults`). El resultado de una
-sola entidad (Credifamilia, y el endpoint `lender-result`, que en `main` no tiene llamador activo: pre-approvals-service
-lo llama detrás de `legacyLenderResultEnabled = false`) usa `updateAsyncLender`, que reescribe esa entrada sobre la
-revisión vigente sin sacar a las demás. La vuelta de Cuotéalo no lo usa: sólo marca la entidad desembolsada con
-`updateDisbursedLender` (`CuotealoReturnResolver`).
+original del listado si el estado no tiene etiqueta propia (`deriveProbabilityLabelForResults`). Una excepción es la
+resolución «sin planes de pago» (`isNoQuotasResolution`, `lender-resolution.entity`): el asistente manda como etiqueta
+`NO_PAYMENT_PLANS_MESSAGE` (`prami-offer.service`) y, en `buildLenderResultsPayload`, el `available_amount` de la
+entidad que no está aprobada con monto numérico sale de `noQuotasApprovedAmount(state)` en lugar de ir siempre en nulo.
+El resultado de una sola entidad (Credifamilia, y el endpoint `lender-result`, que en `main` no tiene llamador activo:
+pre-approvals-service lo llama detrás de `legacyLenderResultEnabled = false`) usa `updateAsyncLender`, que reescribe esa
+entrada sobre la revisión vigente sin sacar a las demás. La vuelta de Cuotéalo no lo usa: sólo marca la entidad
+desembolsada con `updateDisbursedLender` (`CuotealoReturnResolver`).
 
 ## Welli Risk depende de la sucursal, de la consulta compartida y de la comisión del aliado
 
