@@ -162,6 +162,14 @@ queda anotado acá, con la evidencia, y se decide después.
   todas dan `QUERY_ERROR` y el KYC v2 de Sonría termina en `PENDING_USER_DATA` pidiendo la fecha de expedición, aunque
   la persona ya la escribió. Para correrlo en local hay que levantar risk-service (su Postgres, la MySQL, el backend
   como catálogo y la APP_KEY local); queda anotado en el lanzador del pipeline. No es de Probeta.
+- [ ] **Datos de la base local, para mirar en producción: Bancolombia Consumo con credencial de BNPL.** Elegir
+  «Bancolombia - Crédito de consumo» (100) en la sucursal `1074b0d2` manda un enlace a `/bancolombia/bnpl/…` y la
+  solicitud termina como BNPL (68), en 4 cuotas: el tipo sale de `bancolombia_type` de la credencial, y en local 15 de
+  las 88 credenciales de la 100 dicen `bnpl` (local 468983). En producción la credencial está cifrada y no se pudo leer
+  desde acá.
+- [ ] **Datos de la base local · SmartPay no sale en CeluRD**: los cuatro perfiles de la 153 dan
+  `profile_not_in_engine`; la persona pasa la política dura (local 468990).
+
 - [ ] **Configuración compartida · dev y staging siguen en la lambda vieja de centrales** (medido el 2026-12-17 en
   `dev/legacy-backend` y `dev/legacy-backend-stg`); sólo qa usa Mimic. Depende de: Miguel — aprobar cada cambio de
   secreto.

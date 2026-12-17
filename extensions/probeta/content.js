@@ -44,11 +44,22 @@
     ['firstName', 'name-input', /^\s*nombre/i],
     ['lastName', 'surname-input', /apellido/i],
     ['email', 'email-input', /correo|email/i],
+    ['income', null, /ingresos? mensual/i],
   ];
+  /* La cédula dominicana tiene 11 dígitos y la de la persona, 10 (es colombiana). Donde la pantalla ofrece «NUI» —el
+   * documento que sólo existe en República Dominicana— se escribe la misma cédula con un 1 al final: así se deriva
+   * siempre igual y la persona sigue siendo la misma en cada pantalla. */
+  const dominican = () => [...document.querySelectorAll('button, label, [role=radio]')].some((e) => visible(e) && /^\s*NUI\s*$/.test(e.textContent));
+  // El ingreso de la persona, si no se le puso uno: lo que en cada país alcanza para que no la saque una regla de ingreso.
+  const valueOf = (p, key) => {
+    if (key === 'document' && p.document && String(p.document).length === 10 && dominican()) return `${p.document}1`;
+    if (key === 'income') return p.income ?? (/RD\$/.test(document.body.innerText) ? 80000 : 4000000);
+    return p[key];
+  };
   const fillFields = (p) => {
     const done = [];
     for (const [key, testId, label] of FIELDS) {
-      const v = p[key];
+      const v = valueOf(p, key);
       const el = v != null && v !== '' ? find(testId, label) : null;
       if (!el || el.readOnly || el.disabled || el.value === String(v)) continue;
       setValue(el, String(v));
@@ -217,6 +228,21 @@
     return n > 0;
   };
 
+  /* EL PRODUCTO de la entrada en los comercios que venden un artículo (Motai, CeluRD): un buscador con su lista debajo.
+   * Las opciones son botones que aparecen al enfocar el buscador; se elige la primera. Sin producto, «Iniciar
+   * solicitud» queda apagado aunque el monto esté escrito. */
+  const fillProduct = async () => {
+    const input = [...document.querySelectorAll('input[placeholder]')].find((i) => visible(i) && /buscar tu producto/i.test(i.placeholder));
+    if (!input || input.value.trim()) return false;
+    const box = input.parentElement?.parentElement;
+    const options = () => [...(box?.querySelectorAll('button') || [])].filter((b) => visible(b) && !input.parentElement.contains(b) && b.textContent.trim());
+    if (!options().length) { input.focus(); input.click(); await wait(600); }
+    const first = options()[0];
+    if (!first) return false;
+    first.click();
+    return true;
+  };
+
   // La casilla «soy el titular» de datos personales.
   const fillConfirm = () => {
     const c = document.querySelector('#confirmIdentity');
@@ -227,6 +253,7 @@
 
   const fillAll = async (p) => {
     const done = fillFields(p);
+    if (await fillProduct()) done.push('product');
     const otp = await fillOtp(p);
     if (otp === 'filled') done.push('otp');
     done.push(...await fillDateTrio({ birth: birthOf(p), issued: p.issuedAt }));
