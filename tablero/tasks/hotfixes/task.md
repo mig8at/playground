@@ -32,10 +32,8 @@ ramas: legacy-application:meddipay-webhook-replaced-order
       2026-12-17).
 - [ ] Meddipay, caso 356: el hotfix [#451](pr:legacy-application#451) está mergeado en `main` (2026-12-17); falta que
       salga en el siguiente tag de producción. Termina cuando el tag que lo lleva está desplegado (`make deploys`).
-- [ ] Meddipay, caso 356: que Santi corra en producción el script de la 662918
-      (`tasks/meddipay-aviso-orden-reemplazada/artifacts/fix-662918.php`, en tinker de legacy-application). Termina
-      cuando la consulta de «Cómo se comprueba» da 11, la orden `3D368051…` y `processed = 1`.
-      Depende de: Santi — correrlo en producción.
+- [x] Meddipay, caso 356: corregir la 662918 en producción con el script `fix-662918.php`. Lo corrió Oscar el
+      2026-12-17 a las 11:36, desde el contenedor de legacy-application; quedó en 11 y Pullman recibió el aviso.
 - [ ] Meddipay, caso 356: decidir con operaciones y Meddipay qué pasa con 631017 y 601698, que siguen en 3 con el
       crédito aprobado en Meddipay, y con 662148, posible crédito doble con 662283. Termina con la decisión de cada una.
       Depende de: operaciones — confirmar con Meddipay.
