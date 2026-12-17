@@ -308,7 +308,7 @@ $app.addEventListener('click', (e) => {
     return render();
   }
   if (PREVIEW) return; // en la vista previa, lo demás no hace nada
-  const run = { copy, 'new-request': newRequest, fill, resume: () => resume(el.dataset.document) }[act];
+  const run = { copy, 'new-request': newRequest, fill, requery, resume: () => resume(el.dataset.document) }[act];
   if (run) Promise.resolve(run()).catch((err) => { state.error = err.message; render(); });
 });
 
@@ -357,6 +357,13 @@ async function boot() {
   chrome.tabs.onUpdated.addListener((id, info, t) => { if (t.active && (info.url || info.status === 'complete')) onTab(t); });
   chrome.windows?.onFocusChanged?.addListener(() => activeTab().then(onTab));
   chrome.runtime.onMessage.addListener((msg, sender) => {
+    if (msg?.type === 'lenders' && sender.tab?.id === tabId) {
+      const had = state.lenders.length;
+      state.lenders = msg.list || [];
+      if (!had && state.lenders.length) state.view = 'lenders';
+      if (!state.lenders.length && state.view === 'lenders') state.view = 'journey';
+      render();
+    }
     if (msg?.type === 'autoFilled' && sender.tab?.id === tabId) {
       state.lastAutoFill = msg.fields ? { screen: stepLabel(state.tab?.step) || msg.screen, fields: msg.fields, at: Date.now() } : state.lastAutoFill;
       state.error = msg.manualOtp ? MANUAL_OTP : null;
@@ -390,7 +397,9 @@ async function onTab(t) {
     if (known) state.person = known;
     else if (!state.person.request) state.person.request = t2.request;
   }
-  ensureContent(t.id);
+  ensureContent(t.id).then(() => chrome.tabs.sendMessage(t.id, { type: 'lenders' }).catch(() => null)).then((list) => {
+    if (Array.isArray(list)) { state.lenders = list; if (!list.length && state.view === 'lenders') state.view = 'journey'; render(); }
+  });
   if (t2.step) {
     state.person.step = t2.step;
     await visit(t2);
@@ -467,7 +476,10 @@ async function copy() {
 // Otra persona: lo de las centrales se conserva, porque es lo que se está probando.
 function freshPerson() {
   const next = ProbetaPerson.newPerson(usedDocs(state.tab.env), state.person?.amount || 2000000);
-  if (state.person) next.centrals = structuredClone(state.person.centrals);
+  if (state.person) {
+    next.centrals = structuredClone(state.person.centrals);
+    next.lenders = { ...(state.person.lenders || {}) };
+  }
   return next;
 }
 
@@ -482,6 +494,8 @@ async function newRequest() {
   const m = mimic();
   try {
     state.person.dictation = await ProbetaMimic.dictatePerson(m.base, state.person);
+    await ProbetaMimic.dictateLenders(m.base, state.person.document, chosenSpecs(), state.person.lenders || {});
+    state.person.lendersPending = false;
   } catch (err) {
     state.mimic = 'down';
     throw new Error('Mimic no contestó: no se dictó.');
@@ -499,6 +513,29 @@ async function newRequest() {
 async function ensureContent(id) {
   const alive = await chrome.tabs.sendMessage(id, { type: 'ping' }).catch(() => false);
   if (!alive) await chrome.scripting.executeScript({ target: { tabId: id }, files: ['lib/environment.js', 'content.js'] }).catch(() => {});
+}
+
+// Las entidades que se dictan: las del listado que pasan por Mimic, más las elegidas en otra solicitud.
+function chosenSpecs() {
+  const names = new Set([...state.lenders.map((l) => l.name), ...Object.keys(state.person?.lenders || {})]);
+  return [...names].map((name) => ({ name, ...ProbetaLenders.lenderOf(name) })).filter((l) => l.kind === 'mimic');
+}
+
+// Volver a consultar: dicta lo elegido y recarga el listado, para que el backend les pregunte de nuevo a las entidades.
+async function requery() {
+  const m = mimic();
+  if (!m) return;
+  try {
+    await ProbetaMimic.dictateLenders(m.base, state.person.document, chosenSpecs(), state.person.lenders || {});
+  } catch {
+    state.mimic = 'down';
+    throw new Error('Mimic no contestó: no se dictó.');
+  }
+  state.person.lendersPending = false;
+  await persist();
+  state.lenders = [];
+  render();
+  await chrome.tabs.reload(tabId);
 }
 
 async function fill() {

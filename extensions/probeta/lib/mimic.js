@@ -106,5 +106,16 @@
     return rows.filter((r) => r.document === document && (!space || r.space === space));
   }
 
-  root.ProbetaMimic = { CENTRAL_MODES, CENTRAL_FIELDS, profileOf, health, dictatePerson, requestsFor };
+  /* Lo elegido para cada entidad del listado: un escenario de su ruta de preaprobación (`{route, scenario}`), o nada
+   * (aprueba), que borra lo dictado sólo en esa ruta (`?route=`). `specs` son las de ProbetaLenders.lenderOf. */
+  async function dictateLenders(base, document, specs, chosen) {
+    for (const { name, provider, route } of specs) {
+      const scenario = chosen[name];
+      const path = `/api/dictations/${provider}/${encodeURIComponent(document)}`;
+      if (scenario) await call(base, 'PUT', path, { route, scenario, ttl: '24h' });
+      else await call(base, 'DELETE', `${path}?route=${encodeURIComponent(route)}`).catch(() => null);
+    }
+  }
+
+  root.ProbetaMimic = { CENTRAL_MODES, CENTRAL_FIELDS, profileOf, health, dictatePerson, dictateLenders, requestsFor };
 })(typeof globalThis !== 'undefined' ? globalThis : window);

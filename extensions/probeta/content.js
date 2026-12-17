@@ -14,6 +14,7 @@
   // En producción Probeta no hace nada: ni rellena ni pone botones.
   if (location.hostname !== 'mimic.creditop.com' && ProbetaEnv.detect(location.href).env === 'prod') return;
 
+  const alive = () => { try { return !!chrome.runtime?.id; } catch { return false; } };
   // Hablar con la extensión sin romper si quedó desconectada (al recargarla, la llamada tira en vez de rechazar).
   const send = (msg) => { try { return chrome.runtime.sendMessage(msg).catch(() => null); } catch { return Promise.resolve(null); } };
   const visible = (el) => { const r = el.getBoundingClientRect(); return r.width > 0 && r.height > 0; };
@@ -202,6 +203,7 @@
 
   chrome.runtime.onMessage.addListener((msg, _s, reply) => {
     if (msg?.type === 'ping') { reply(true); return false; }
+    if (msg?.type === 'lenders') { lastLenders = ''; reply(readLenders()); return false; }
     if (msg?.type === 'fill') {
       fillAll(msg.person || {}).then(reply).catch((e) => reply({ done: [], error: e.message }));
       return true;
@@ -219,7 +221,6 @@
   const trioPending = () => combos().some((c) => { const t = norm(c.textContent); return partOf(c) && !/^\d/.test(t) && !MONTHS.includes(t); });
   // Al recargar la extensión este script queda desconectado («Extension context invalidated»): se apaga solo y deja
   // el lugar al nuevo.
-  const alive = () => { try { return !!chrome.runtime?.id; } catch { return false; } };
   const timer = setInterval(async () => {
     if (!alive()) { clearInterval(timer); return; }
     const sig = screenSig();
@@ -244,6 +245,36 @@
       }
     } finally { busy = false; }
   }, 300);
+
+  /* EL LISTADO DE ENTIDADES: cada tarjeta lleva el logo con el id de la entidad (`<img alt="64 logo">`). De la tarjeta
+   * salen el nombre (su primera línea) y lo que muestra (Pre aprobado, Sin cupo disponible, Probabilidad alta…). Se le
+   * manda al panel cada vez que cambia. */
+  const STATUS = /^(pre ?aprobad[oa]|aprobad[oa]|sin cupo( disponible)?|probabilidad \w+|rechazad[oa]|no pudimos consultar.*|en validaci[oó]n|pendiente.*)$/i;
+  const readLenders = () => {
+    if (!/\/lenders\/?$/.test(location.pathname)) return [];
+    const seen = new Map();
+    for (const img of document.querySelectorAll('img[alt$=" logo"]')) {
+      const id = (img.alt.match(/^(\d+) logo$/) || [])[1];
+      if (!id || seen.has(id) || !visible(img)) continue;
+      let card = img.parentElement, lines = [];
+      for (let i = 0; card && i < 6; i++, card = card.parentElement) {
+        lines = (card.innerText || '').split('\n').map((l) => l.trim()).filter(Boolean);
+        if (lines.some((l) => STATUS.test(l))) break;
+      }
+      const name = lines.find((l) => !STATUS.test(l) && !/^\d/.test(l) && !/%/.test(l));
+      if (name) seen.set(id, { id, name, status: lines.find((l) => STATUS.test(l)) || '' });
+    }
+    return [...seen.values()];
+  };
+  let lastLenders = '';
+  setInterval(() => {
+    if (!alive()) return;
+    const list = readLenders();
+    const sig = JSON.stringify(list);
+    if (sig === lastLenders) return;
+    lastLenders = sig;
+    send({ type: 'lenders', list, url: location.href });
+  }, 700);
 
   /* «Continuar como el cliente»: en `…/<solicitud>/continue` el cliente seguiría desde el link del WhatsApp, que en las
    * pruebas no le llega a nadie. Un botón flotante lleva a `/self-service/<sucursal>/<solicitud>/confirmation`. */
