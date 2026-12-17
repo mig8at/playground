@@ -6,7 +6,7 @@ created: "2026-12-17T10:00:00-05:00"
 knowledge: [lender-integrations, user-request-lifecycle]
 jira: []
 jira_title: "Meddipay: registrar la aprobación aunque el cliente haya vuelto a elegir la entidad"
-ramas: legacy-application:fix/meddipay-webhook-replaced-order
+ramas: legacy-application:meddipay-webhook-replaced-order
 ---
 
 ## Pendientes
@@ -16,10 +16,13 @@ ramas: legacy-application:fix/meddipay-webhook-replaced-order
 - [x] Pruebas automáticas del controlador: `tests/Feature/MeddipayWebhookTest.php`, 8 de 8 (4 fallan sin el arreglo).
 - [x] Prueba en local contra el servidor real: los cinco avisos dan lo esperado (ver «Cómo se comprueba»).
 - [x] Goldfish y PR a `develop` (legacy-application no tiene rama `qa`): [#450](pr:legacy-application#450).
-- [ ] Revisión y merge de #450. Depende de: el equipo — aprobar el PR.
+- [x] Revisión y merge de [#450](pr:legacy-application#450) a `develop` (aprobado por Joel, mergeado por Miguel el 2026-12-17).
+- [ ] Hotfix a producción: [#451](pr:legacy-application#451), los mismos dos commits sobre `main`. Depende de: Vivi — confirmar que es urgente; si lo es, se aprueba y se mergea a `main`.
 - [ ] Probar en dev con el PR mergeado a `develop`: un aviso con una orden reemplazada. Depende de: Miguel — el OK para
   escribir en la base compartida.
-- [ ] Hablar con Joel: sus PRs #123 y #40 de legacy-application tocan este mismo controlador.
+- [x] Hablar con Joel (grupo #meddipay del chat): revisó el #450 y lo aprobó.
+- [ ] Tabla de órdenes para Prami y Meddipay, con Joel, en un PR aparte. Depende de: Joel — el diseño juntos.
+- [ ] Preguntarle a Meddipay: cuántas veces reintenta el aviso, si una orden vieja sigue viva cuando el cliente pide otra y si hay API para consultar una orden. Depende de: Joel o Miguel — mandar la pregunta.
 - [ ] Fase 2, aparte: Welli (F-257), cuando producto diga si Creditop debe registrar esos créditos.
 
 ## Objetivo
