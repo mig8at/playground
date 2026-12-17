@@ -39,9 +39,10 @@ ramas: legacy-application:meddipay-webhook-replaced-order, legacy-backend:partne
       `SELECT created_at, user_request_id, description FROM logs WHERE controller LIKE '%MeddipayController%' AND description LIKE '%orden reemplazada%' AND created_at >= '2026-12-17'`.
 - [x] Meddipay, caso 356: corregir la 662918 en producción con el script `fix-662918.php`. Lo corrió Oscar el
       2026-12-17 a las 11:36, desde el contenedor de legacy-application; quedó en 11 y Pullman recibió el aviso.
-- [ ] Meddipay, caso 356: decidir con operaciones y Meddipay qué pasa con 631017 y 601698, que siguen en 3 con el
-      crédito aprobado en Meddipay, y con 662148, posible crédito doble con 662283. Termina con la decisión de cada una.
-      Depende de: operaciones — confirmar con Meddipay.
+- [ ] Meddipay, caso 356: correr en producción `fix-meddipay-pending.php` (artifacts de #156, comando de una línea al lado)
+      para la 601698 y la 631017, primero sin `APPLY` y después con `APPLY=1`. Termina cuando las dos están en 11 con su
+      crédito de Meddipay y la fecha real de desembolso. La 662148 no va: su crédito ya está en la 662283.
+      Depende de: Oscar — correrlo; Vivi u operaciones — si se manda el voucher (`SEND_VOUCHER=1`).
 - [ ] OnVacation (Elite Vacances, comercio 313): confirmar con quien reportó qué asesor vendió en SDV Wayira el
       2026-12-15. La solicitud 662961 la hizo un usuario del comercio Asyco (272) y la pantalla «gestionar» lo
       rechaza. Termina con el asesor identificado y la decisión: mover o crear su usuario en Elite, o cambiar la regla.
