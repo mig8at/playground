@@ -3,7 +3,7 @@
   "name": "Probeta · Creditop",
   "version": "0.0.1",
   "description": "Probeta: pruebas a mano del onboarding en cualquier ambiente de Creditop. Arma una persona nueva, le dicta las centrales en Mimic y rellena el wizard. No usa la base de datos ni herramientas locales.",
-  "permissions": ["sidePanel", "storage", "tabs"],
+  "permissions": ["sidePanel", "storage", "tabs", "scripting"],
   "host_permissions": [
     "https://*.creditop.com/*",
     "http://localhost/*",

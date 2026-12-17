@@ -1,2 +1,235 @@
-// v0: el relleno del wizard se conecta cuando las vistas del panel estén aprobadas.
-// Por ahora el script sólo existe para que el manifiesto quede completo.
+/*
+ * En la página del wizard (y en la de ADO de Mimic): rellena con la persona de Probeta.
+ *
+ * - «Rellenar» del panel manda `fill` y contesta qué campos escribió.
+ * - Con «Auto» prendido, cada pantalla que termina de cargar se rellena sola una vez, sin apretar «Continuar».
+ * - La persona y el interruptor los deja el panel en `chrome.storage.local` (`probeta.active`, `probeta.autoFill`).
+ *
+ * El relleno viene de la Probeta vieja (harness/extension/content.js), sin el panel del harness ni la base.
+ */
+(() => {
+  if (window.__probetaV0) return;
+  window.__probetaV0 = true;
+  // En producción Probeta no hace nada: ni rellena ni pone botones.
+  if (location.hostname !== 'mimic.creditop.com' && ProbetaEnv.detect(location.href).env === 'prod') return;
+
+  const visible = (el) => { const r = el.getBoundingClientRect(); return r.width > 0 && r.height > 0; };
+  const labelOf = (el) => {
+    const byFor = el.id && document.querySelector(`label[for="${CSS.escape(el.id)}"]`);
+    if (byFor) return byFor.textContent || '';
+    let p = el.parentElement;
+    for (let i = 0; p && i < 4; i++, p = p.parentElement) { const l = p.querySelector('label'); if (l && !l.contains(el)) return l.textContent || ''; }
+    return el.getAttribute('aria-label') || el.getAttribute('placeholder') || '';
+  };
+  const find = (testId, label) => {
+    const byId = testId && document.querySelector(`[data-testid="${testId}"]`);
+    if (byId && visible(byId)) return byId;
+    return [...document.querySelectorAll('input:not([type=hidden]), textarea')].find((f) => visible(f) && label.test(labelOf(f))) || null;
+  };
+  // React no ve un `value =` suelto: se usa el setter nativo y se dispara `input`.
+  const setValue = (el, value) => {
+    const proto = el instanceof HTMLTextAreaElement ? HTMLTextAreaElement.prototype : HTMLInputElement.prototype;
+    Object.getOwnPropertyDescriptor(proto, 'value').set.call(el, value);
+    el.dispatchEvent(new Event('input', { bubbles: true }));
+    el.dispatchEvent(new Event('change', { bubbles: true }));
+  };
+  const FIELDS = [
+    ['amount', 'amount-input', /monto|cu[aá]nto/i],
+    ['phone', 'phone-input', /celular|tel[eé]fono/i],
+    ['document', 'docnum-input', /n[uú]mero de (documento|identidad|identificaci[oó]n)|c[eé]dula/i],
+    ['firstName', 'name-input', /^\s*nombre/i],
+    ['lastName', 'surname-input', /apellido/i],
+    ['email', 'email-input', /correo|email/i],
+  ];
+  const fillFields = (p) => {
+    const done = [];
+    for (const [key, testId, label] of FIELDS) {
+      const v = p[key];
+      const el = v != null && v !== '' ? find(testId, label) : null;
+      if (!el || el.readOnly || el.disabled || el.value === String(v)) continue;
+      setValue(el, String(v));
+      done.push(key);
+    }
+    return done;
+  };
+
+  /* El código: si Mimic lo simula en este ambiente acepta cualquiera, y se escribe uno del largo del campo (4 en el
+   * ingreso, 6 en la firma). Si no lo simula, no se escribe: un código inventado sólo trae «El código no es correcto». */
+  const otpFields = () => {
+    if (/\/codigo\/?$/.test(location.pathname)) return null;
+    const inputs = [...document.querySelectorAll('input:not([type=hidden])')].filter(visible);
+    const one = document.querySelector('[data-testid="otp-input"]') || inputs.find((f) => f.name === 'otp' || f.autocomplete === 'one-time-code');
+    if (one && visible(one)) return one.value ? null : [one];
+    const boxes = inputs.filter((f) => f.getAttribute('maxlength') === '1');
+    return boxes.length >= 4 && boxes.some((b) => !b.value) ? boxes : null;
+  };
+  const fillOtp = async (p) => {
+    const fields = otpFields();
+    if (!fields) return 'none';
+    const viaMimic = await chrome.runtime.sendMessage({ type: 'otpViaMimic', env: ProbetaEnv.detect(location.href).env }).catch(() => false);
+    if (!viaMimic) return 'manual';
+    const n = fields.length > 1 ? fields.length : Number(fields[0].getAttribute('maxlength') || 0) || 4;
+    const code = (String(p.phone || '') + '123456').replace(/\D/g, '').slice(-n);
+    if (fields.length > 1) fields.forEach((b, i) => setValue(b, code[i])); else setValue(fields[0], code);
+    return 'filled';
+  };
+
+  /* La fecha de expedición: un trío día / mes / año de Radix. Se abre cada combo y se toca la opción, en orden, volviendo
+   * a buscar los combos en cada paso porque Radix reemplaza el nodo. Sólo si la pantalla habla de la expedición. */
+  const MONTHS = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
+  const norm = (s) => (s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/\*/g, '').trim();
+  const wait = (ms) => new Promise((ok) => setTimeout(ok, ms));
+  const partOf = (el) => {
+    const t = norm(el.textContent);
+    if (MONTHS.includes(t)) return 'month';
+    if (/^\d{4}$/.test(t)) return 'year';
+    if (/^\d{1,2}$/.test(t)) return 'day';
+    const e = `${t} ${norm(el.getAttribute('aria-label'))}`;
+    if (/\bmes\b|\bmonth\b/.test(e)) return 'month';
+    if (/\bano\b|\banio\b|\byear\b/.test(e)) return 'year';
+    if (/\bdia\b|\bday\b/.test(e)) return 'day';
+    return null;
+  };
+  const wanted = (part, date) => {
+    const [yy, mm, dd] = date.split('-');
+    if (part === 'year') return [yy];
+    if (part === 'month') return [MONTHS[Number(mm) - 1], String(Number(mm)), mm];
+    return [String(Number(dd)), dd];
+  };
+  const combos = () => [...document.querySelectorAll('[role=combobox],[aria-haspopup=listbox]')].filter(visible);
+  const closePopover = async (trigger) => {
+    for (let i = 0; i < 2 && trigger.getAttribute('aria-expanded') === 'true'; i++) {
+      (document.activeElement || trigger).dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', code: 'Escape', bubbles: true, cancelable: true }));
+      await wait(120);
+    }
+  };
+  // De qué es el trío: el rótulo que lo encabeza (sube por los ancestros del combo del día hasta encontrarlo).
+  const trioKind = (combo) => {
+    let p = combo.parentElement;
+    for (; p && p !== document.documentElement; p = p.parentElement) {
+      // Si el mismo bloque nombra las dos (la expedición muestra la cédula con su nacimiento), manda la que va primero:
+      // el título de la pantalla.
+      const t = norm(p.textContent);
+      const birth = t.search(/nacimiento/), issued = t.search(/expedici|expedid/);
+      if (birth < 0 && issued < 0) continue;
+      return issued >= 0 && (birth < 0 || issued < birth) ? 'issued' : 'birth';
+    }
+    return null;
+  };
+  // Puede haber más de un trío en la pantalla (nacimiento y expedición): se llenan en orden, el k-ésimo día con el
+  // k-ésimo mes y año, buscándolos de nuevo en cada paso porque Radix reemplaza los nodos.
+  const nth = (part, k) => combos().filter((c) => partOf(c) === part)[k];
+  const fillDateTrio = async (dates) => {
+    const filled = [];
+    const count = combos().filter((c) => partOf(c) === 'day').length;
+    for (let k = 0; k < count; k++) {
+      if (!nth('month', k) || !nth('year', k)) continue;
+      const kind = trioKind(nth('day', k));
+      const date = dates[kind];
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(date || '')) continue;
+      let touched = false;
+      for (const part of ['day', 'month', 'year']) {
+        const trigger = nth(part, k);
+        if (!trigger) continue;
+        const want = wanted(part, date);
+        if (want.some((w) => norm(w) === norm(trigger.textContent))) continue;
+        if (trigger.disabled || trigger.getAttribute('aria-disabled') === 'true' || trigger.hasAttribute('data-disabled')) continue;
+        trigger.click();
+        await wait(250);
+        const panel = document.getElementById(trigger.getAttribute('aria-controls') || '') || document;
+        const option = [...panel.querySelectorAll('[role=option]:not([aria-disabled=true])')].find((o) => want.some((w) => norm(o.textContent) === norm(w)));
+        if (!option) { await closePopover(trigger); continue; }
+        option.scrollIntoView({ block: 'nearest' });
+        option.click();
+        await wait(250);
+        await closePopover(trigger);
+        touched = true;
+      }
+      if (touched) filled.push(kind);
+    }
+    return filled;
+  };
+
+  // La persona de Mimic tiene 35 años; si la de la caché es vieja y no trae fecha, se arma una.
+  const birthOf = (p) => p.birthDate || `${new Date().getFullYear() - 35}-03-15`;
+
+  // La casilla «soy el titular» de datos personales.
+  const fillConfirm = () => {
+    const c = document.querySelector('#confirmIdentity');
+    if (!c || !visible(c) || c.getAttribute('aria-checked') === 'true' || c.checked) return false;
+    c.click();
+    return true;
+  };
+
+  const fillAll = async (p) => {
+    const done = fillFields(p);
+    const otp = await fillOtp(p);
+    if (otp === 'filled') done.push('otp');
+    done.push(...await fillDateTrio({ birth: birthOf(p), issued: p.issuedAt }));
+    if (fillConfirm()) done.push('confirm');
+    return { done, manualOtp: otp === 'manual' };
+  };
+
+  chrome.runtime.onMessage.addListener((msg, _s, reply) => {
+    if (msg?.type === 'fill') {
+      fillAll(msg.person || {}).then(reply).catch((e) => reply({ done: [], error: e.message }));
+      return true;
+    }
+    return false;
+  });
+
+  /* AUTO: cada pantalla que termina de cargar se rellena sola, una vez. «Terminó de cargar» = su firma (ruta, título y
+   * campos a la vista) no cambió en 700 ms. Si la persona borra un campo, no se vuelve a escribir en esa pantalla. */
+  // La firma de la pantalla: la ruta y los campos a la vista (su rótulo). Cambia también cuando la ruta no (el monto y
+  // el celular comparten `/solicitar`, y el wizard no usa h1).
+  const screenSig = () => location.pathname + '|' + [...document.querySelectorAll('input:not([type=hidden]),select,[role=combobox],[role=checkbox]')]
+    .filter(visible).map((f) => f.name || f.getAttribute('aria-label') || labelOf(f) || f.placeholder || f.getAttribute('role')).join(',');
+  let lastSig = '', stableSince = 0, filledSig = '', busy = false, triedSig = '', tries = 0;
+  const trioPending = () => combos().some((c) => { const t = norm(c.textContent); return partOf(c) && !/^\d/.test(t) && !MONTHS.includes(t); });
+  setInterval(async () => {
+    const sig = screenSig();
+    if (sig !== lastSig) { lastSig = sig; stableSince = Date.now(); return; }
+    if (busy || sig === filledSig || Date.now() - stableSince < 700) return;
+    const got = await chrome.storage.local.get(['probeta.autoFill', 'probeta.active']);
+    if (!got['probeta.autoFill'] || !got['probeta.active']) return;
+    busy = true;
+    try {
+      const { done, manualOtp } = await fillAll(got['probeta.active']);
+      // Una fecha que quedó vacía (la pantalla todavía no estaba lista para los combos) se reintenta, hasta 4 veces.
+      const sigNow = screenSig();
+      tries = sigNow === triedSig ? tries + 1 : 1;
+      triedSig = sigNow;
+      if (!trioPending() || tries >= 4) filledSig = sigNow;
+      if (done.length || manualOtp) {
+        const screen = location.pathname.split('/').filter(Boolean).pop();
+        chrome.runtime.sendMessage({ type: 'autoFilled', screen, fields: done.length, manualOtp, url: location.href }).catch(() => {});
+      }
+    } finally { busy = false; }
+  }, 300);
+
+  /* «Continuar como el cliente»: en `…/<solicitud>/continue` el cliente seguiría desde el link del WhatsApp, que en las
+   * pruebas no le llega a nadie. Un botón flotante lleva a `/self-service/<sucursal>/<solicitud>/confirmation`. */
+  const clientLink = () => {
+    const m = /^\/(?:merchant|self-service)\/([0-9a-f]{8})\/(\d{5,9})\/continue/.exec(location.pathname);
+    return m ? `${location.origin}/self-service/${m[1]}/${m[2]}/confirmation` : null;
+  };
+  let jump = null;
+  const syncJump = () => {
+    const link = clientLink();
+    if (!link) { jump?.remove(); jump = null; return; }
+    if (jump?.dataset.link === link && jump.isConnected) return;
+    jump?.remove();
+    jump = document.createElement('div');
+    jump.dataset.link = link;
+    jump.style.cssText = 'position:fixed;z-index:2147483647;left:50%;bottom:16px;transform:translateX(-50%)';
+    const root = jump.attachShadow({ mode: 'open' });
+    root.innerHTML = `<style>
+      button { all: unset; cursor: pointer; padding: 10px 18px; border-radius: 12px; background: #4c39ff; color: #fff;
+        box-shadow: 0 6px 20px rgba(0,0,0,.25); font: 600 14px/1.2 system-ui, -apple-system, sans-serif; white-space: nowrap }
+    </style><button title="${link}">Continuar como el cliente →</button>`;
+    root.querySelector('button').onclick = () => { location.href = link; };
+    document.documentElement.appendChild(jump);
+  };
+  syncJump();
+  setInterval(syncJump, 500);
+})();

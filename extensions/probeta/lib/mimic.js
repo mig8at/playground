@@ -100,10 +100,10 @@
     return { at: Date.now(), expiresAt: Date.now() + 24 * 3600 * 1000 };
   }
 
-  async function requestsFor(base, document) {
+  async function requestsFor(base, document, space) {
     const list = await call(base, 'GET', '/api/requests');
     const rows = Array.isArray(list) ? list : list?.requests || [];
-    return rows.filter((r) => r.document === document);
+    return rows.filter((r) => r.document === document && (!space || r.space === space));
   }
 
   root.ProbetaMimic = { CENTRAL_MODES, CENTRAL_FIELDS, profileOf, health, dictatePerson, requestsFor };

@@ -38,9 +38,32 @@ sistema (`theme.js`, que corre antes de pintar).
 
 ## Estado
 
-Prototipo visual. Las vistas se miran sin Chrome ni Mimic con datos de ejemplo: abrí
-`sidepanel.html?preview=<estado>` (`no-wizard`, `start`, `in-progress`, `auto-fill`, `central-agildata`, `central-dictated`, `central-mareigua`, `centrals`, `mimic`, `cache`, `prod`;
-`preview.js`). La conexión con la pestaña y con Mimic se hace cuando las vistas estén aprobadas.
+Conectada (2026-12-17). Probado contra qa en un Chromium con la extensión cargada, comercio Amoblando (`13874eb6`), por
+autogestión: con Auto prendido rellena sola el monto, el celular, los datos personales, la fecha de nacimiento y la de
+expedición con la casilla de titular, hasta el listado de entidades; con el score de Experian cambiado, Mimic contestó
+Ágil Data y Experian «default + profile» por esa cédula.
+
+- **El panel** sigue a la pestaña activa: ambiente, sucursal, solicitud y pantalla, y el recorrido con la hora de cada
+  pantalla (`chrome.storage.session`, por pestaña). La persona de cada ambiente y las 15 recientes, en
+  `chrome.storage.local` (`probeta.cache.v0`); la que está en uso se copia a `probeta.active` para la página.
+- **«Nueva solicitud»** arma otra persona si la de ahora ya empezó (conserva lo de las centrales), dicta en Mimic sólo lo
+  cambiado y lleva la pestaña a `/<canal>/<sucursal>/solicitar?amount=…`.
+- **El relleno** (`content.js`, heredado de la Probeta vieja sin el harness ni la base) escribe con el setter nativo para
+  que React lo vea, abre los combos de Radix para cada trío de fecha (de cuál es cada uno lo dice el rótulo que va
+  primero: la expedición muestra la cédula con el nacimiento) y marca la casilla de titular. Nunca aprieta «Continuar».
+  Auto rellena cada pantalla una vez, cuando sus campos dejan de cambiar 700 ms; una fecha que quedó vacía se reintenta.
+- **El código del celular** sólo se escribe si Mimic lo simula en ese ambiente (le pidieron generar uno en los últimos
+  dos minutos; lo pregunta `background.js`). En qa y dev hoy lo manda el servicio de verdad y llega a #qa-messages: el
+  panel lo avisa y lo pone la persona.
+- **La pestaña Mimic** trae cada 4 s los pedidos de ese espacio por la cédula.
+- La persona nace con 35 años (la de Mimic), el 15 de marzo.
+
+Las vistas se miran sin Chrome ni Mimic con datos de ejemplo: abrí `sidepanel.html?preview=<estado>` (`no-wizard`,
+`start`, `in-progress`, `auto-fill`, `central-agildata`, `central-dictated`, `central-mareigua`, `centrals`, `mimic`,
+`cache`, `prod`; `preview.js`).
+
+Falta: probar el resto del recorrido (elegir entidad, plan, documentos y la firma con su código de 6 dígitos), el canal
+de asesor y local.
 
 ## Cargarla
 

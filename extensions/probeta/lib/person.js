@@ -24,6 +24,7 @@
       lastName: DEFAULT_NAME.last,
       amount,
       issuedAt: '2010-08-20',
+      birthDate: `${new Date().getFullYear() - 35}-03-15`, // la persona de Mimic tiene 35 años
       // `values` guarda sólo lo cambiado: vacío es «de fábrica», lo que Mimic contesta sin dictado.
       centrals: { values: {}, modes: {} },
       createdAt: Date.now(),

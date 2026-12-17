@@ -10,6 +10,8 @@ const { detect, mimicFor, STEPS, LABELS } = ProbetaEnv;
 const { CENTRAL_MODES } = ProbetaMimic;
 
 const SETTINGS = { mimic: 'https://mimic.creditop.com', localMimic: 'http://localhost:8131' };
+// Fuera de local el código del celular lo manda el servicio de verdad, no Mimic: llega al canal #qa-messages.
+const MANUAL_OTP = 'El código llega a #qa-messages';
 const PREVIEW = new URLSearchParams(location.search).get('preview');
 
 const state = {
@@ -165,20 +167,14 @@ function actions() {
         <span class="track"><span class="knob"></span></span><span class="switch-label">Auto</span>
       </button>
     </div>
-    ${state.autoFill && state.lastAutoFill ? `<div class="auto-note">✓ ${esc(state.lastAutoFill.screen)}</div>` : ''}
+    ${state.error ? `<div class="auto-note ${state.error === MANUAL_OTP ? 'warn' : 'error'}">${esc(state.error)}</div>` : ''}
+    ${state.lastAutoFill ? `<div class="auto-note">✓ ${esc(state.lastAutoFill.screen)}</div>` : ''}
     ${stepButton()}
   </div>`;
 }
 
 // El botón del paso: sólo en las pantallas que en una prueba no se resuelven como la persona.
 function stepButton() {
-  const t = state.tab;
-  if (t.step === 'identity-validation') {
-    return `<button class="btn step" data-act="ado">Aprobar identidad</button>`;
-  }
-  if (t.step === 'otp' || t.step === 'otp-validation') {
-    return `<button class="btn step" data-act="fill">Poner el código</button>`;
-  }
   return '';
 }
 
@@ -229,7 +225,7 @@ function cacheView() {
   return `<ul class="recent">${state.recent.map((r) => `<li class="${r.document === state.person.document ? 'current' : ''}">
       <span class="who">${esc(r.document)} · ${esc(r.phone)}</span>
       <span class="where">${r.request ? `solicitud ${esc(r.request)} · ` : ''}${esc(stepLabel(r.step) || 'sin empezar')} · ${hhmm(r.createdAt)}</span>
-      ${r.document === state.person.document ? '<button disabled>actual</button>' : '<button data-act="resume">Retomar</button>'}
+      ${r.document === state.person.document ? '<button disabled>actual</button>' : `<button data-act="resume" data-document="${esc(r.document)}">Retomar</button>`}
     </li>`).join('')}</ul>`;
 }
 
@@ -250,6 +246,7 @@ $app.addEventListener('click', (e) => {
   if (act === 'auto') {
     state.autoFill = !state.autoFill;
     localStorage.setItem('probeta.autoFill', state.autoFill ? '1' : '0');
+    if (!PREVIEW) chrome.storage.local.set({ 'probeta.autoFill': state.autoFill });
     return render();
   }
   if (act === 'central') {
@@ -262,6 +259,7 @@ $app.addEventListener('click', (e) => {
     for (const f of ProbetaMimic.CENTRAL_FIELDS[id].fields) delete state.person.centrals.values[f.field];
     delete state.person.centrals.modes[id];
     state.person.dictation = null;
+    persist();
     return render();
   }
   if (act === 'mode') {
@@ -269,10 +267,12 @@ $app.addEventListener('click', (e) => {
     if (mode === 'ok') delete state.person.centrals.modes[central];
     else state.person.centrals.modes[central] = mode;
     state.person.dictation = null;
+    persist();
     return render();
   }
   if (PREVIEW) return; // en la vista previa, lo demás no hace nada
-  // v0: lo que toca la pestaña o Mimic se conecta en el paso siguiente, cuando las vistas estén aprobadas.
+  const run = { copy, 'new-person': newPersonHere, 'new-request': newRequest, fill, resume: () => resume(el.dataset.document) }[act];
+  if (run) Promise.resolve(run()).catch((err) => { state.error = err.message; render(); });
 });
 
 // Un valor cambiado vuelve a dejar la persona «sin dictar»: se dicta otra vez con «Nueva solicitud».
@@ -286,6 +286,7 @@ $app.addEventListener('change', (e) => {
   if (value === null || value === factory) delete state.person.centrals.values[field];
   else state.person.centrals.values[field] = value;
   state.person.dictation = null;
+  persist();
   render();
 });
 
@@ -294,5 +295,189 @@ $app.addEventListener('change', (e) => {
 if (PREVIEW) window.__state = state; // para las pruebas de la vista previa
 if (PREVIEW) {
   Object.assign(state, ProbetaPreview[PREVIEW]());
+  render();
+} else {
+  boot();
+}
+
+// ── en Chrome ──────────────────────────────────────────────────────
+//
+// La pestaña activa manda: su URL dice el ambiente, la sucursal, la solicitud y la pantalla. La persona de cada
+// ambiente y las recientes viven en la caché (lib/person.js); la que está en uso se copia a `probeta.active` para que
+// la página (content.js) la tenga a mano al rellenar.
+
+let cache = { byEnv: {}, current: {} };
+let tabId = null;
+let mimicTimer = null;
+
+async function boot() {
+  cache = await ProbetaPerson.load();
+  const got = await chrome.storage.local.get('probeta.autoFill');
+  state.autoFill = !!got['probeta.autoFill'];
+  chrome.tabs.onActivated.addListener(({ tabId: id }) => chrome.tabs.get(id).then((t) => onTab(t)));
+  chrome.tabs.onUpdated.addListener((id, info, t) => { if (t.active && (info.url || info.status === 'complete')) onTab(t); });
+  chrome.windows?.onFocusChanged?.addListener(() => activeTab().then(onTab));
+  chrome.runtime.onMessage.addListener((msg, sender) => {
+    if (msg?.type === 'autoFilled' && sender.tab?.id === tabId) {
+      state.lastAutoFill = msg.fields ? { screen: stepLabel(state.tab?.step) || msg.screen, fields: msg.fields, at: Date.now() } : state.lastAutoFill;
+      state.error = msg.manualOtp ? MANUAL_OTP : null;
+      render();
+    }
+  });
+  setInterval(pollMimic, 4000);
+  onTab(await activeTab());
+}
+
+const activeTab = async () => (await chrome.tabs.query({ active: true, lastFocusedWindow: true }))[0];
+
+async function onTab(t) {
+  if (!t) return;
+  const prevEnv = state.tab?.env;
+  tabId = t.id;
+  state.tab = detect(t.url || '');
+  state.error = null;
+  const env = state.tab.env;
+  if (state.tab.kind === 'other' || !env || env === 'prod') { state.mimic = 'none'; return render(); }
+
+  if (env !== prevEnv || !state.person) {
+    state.person = cache.current[env] || ProbetaPerson.newPerson(usedDocs(env), state.tab.amount || 2000000);
+    remember(state.person);
+    checkMimic();
+  }
+  // La solicitud que aparece en la URL es de la persona en uso, si todavía no tenía; si es de otra reciente, se pasa a ésa.
+  const t2 = state.tab;
+  if (t2.request && state.person.request !== t2.request) {
+    const known = recent(env).find((r) => r.request === t2.request);
+    if (known) state.person = known;
+    else if (!state.person.request) state.person.request = t2.request;
+  }
+  if (t2.step) {
+    state.person.step = t2.step;
+    await visit(t2);
+  }
+  await persist();
+  render();
+  pollMimic();
+}
+
+// El recorrido: qué pantalla y a qué hora, por pestaña y solicitud (en la sesión del navegador).
+async function visit(t) {
+  const key = `probeta.visits.${tabId}`;
+  const got = (await chrome.storage.session.get(key))[key] || { id: null, steps: {} };
+  const id = t.request || `${t.branch}:new`;
+  if (got.id !== id && !(got.id?.endsWith(':new') && t.request)) got.steps = {};
+  got.id = id;
+  if (!got.steps[t.step]) got.steps[t.step] = Date.now();
+  await chrome.storage.session.set({ [key]: got });
+  state.visits = got.steps;
+}
+
+const recent = (env) => (cache.byEnv[env] ||= []);
+const usedDocs = (env) => recent(env).map((r) => r.document);
+
+function remember(person) {
+  const env = state.tab.env;
+  const list = recent(env).filter((r) => r.document !== person.document);
+  list.unshift(person);
+  cache.byEnv[env] = list;
+  state.recent = cache.byEnv[env];
+}
+
+async function persist() {
+  if (PREVIEW || !state.person || !state.tab?.env) return;
+  const env = state.tab.env;
+  cache.current[env] = state.person;
+  const i = recent(env).findIndex((r) => r.document === state.person.document);
+  if (i >= 0) recent(env)[i] = state.person; else remember(state.person);
+  state.recent = recent(env);
+  await ProbetaPerson.save(cache);
+  await chrome.storage.local.set({ 'probeta.active': state.person });
+}
+
+function mimic() { return mimicFor(state.tab?.env, SETTINGS); }
+
+async function checkMimic() {
+  const m = mimic();
+  if (!m) { state.mimic = 'none'; return render(); }
+  state.mimic = 'checking'; renderEnv();
+  try { await ProbetaMimic.health(m.base); state.mimic = 'ok'; } catch { state.mimic = 'down'; }
+  renderEnv();
+}
+
+async function pollMimic() {
+  const m = mimic();
+  if (!m || !state.person || state.mimic === 'down') return;
+  try {
+    const rows = await ProbetaMimic.requestsFor(m.base, state.person.document, m.space);
+    const changed = rows.length !== state.requests.length;
+    state.requests = rows.slice(-30).reverse();
+    if (changed) render();
+  } catch { /* Mimic no contestó: el punto de arriba lo dice */ }
+}
+
+// ── las acciones ───────────────────────────────────────────────────
+
+async function copy() {
+  const p = state.person;
+  const text = [`Cédula: ${p.document}`, `Nombre: ${p.firstName} ${p.lastName}`, `Celular: ${p.phone}`, `Correo: ${p.email}`,
+    `Monto: ${p.amount}`, `Nacimiento: ${p.birthDate || ''}`, `Expedición: ${p.issuedAt}`, p.request ? `Solicitud: ${p.request}` : ''].filter(Boolean).join('\n');
+  await navigator.clipboard.writeText(text);
+}
+
+// Otra persona: lo de las centrales se conserva, porque es lo que se está probando.
+function freshPerson() {
+  const next = ProbetaPerson.newPerson(usedDocs(state.tab.env), state.person?.amount || 2000000);
+  if (state.person) next.centrals = structuredClone(state.person.centrals);
+  return next;
+}
+
+async function newPersonHere() {
+  state.person = freshPerson();
+  remember(state.person);
+  await persist();
+  render();
+}
+
+// Nueva solicitud: persona sin solicitud (la de ahora si no empezó), dicta en Mimic y lleva la pestaña al inicio.
+async function newRequest() {
+  const t = state.tab;
+  if (!t.branch) throw new Error('Abrí el wizard de una sucursal para saber dónde empezar.');
+  if (state.person.request || (state.person.step && state.person.step !== 'solicitar')) {
+    state.person = freshPerson();
+    remember(state.person);
+  }
+  const m = mimic();
+  try {
+    state.person.dictation = await ProbetaMimic.dictatePerson(m.base, state.person);
+  } catch (err) {
+    state.mimic = 'down';
+    throw new Error('Mimic no contestó: no se dictó.');
+  }
+  await persist();
+  await chrome.storage.session.remove(`probeta.visits.${tabId}`);
+  state.visits = {};
+  const url = `${t.origin}/${t.flow || 'self-service'}/${t.branch}/solicitar?amount=${state.person.amount}`;
+  await chrome.tabs.update(tabId, { url });
+  render();
+}
+
+async function fill() {
+  const msg = { type: 'fill', person: state.person };
+  let r;
+  try { r = await chrome.tabs.sendMessage(tabId, msg); } catch {
+    // La pestaña se abrió antes de instalar Probeta: se le inyecta el script y se reintenta.
+    await chrome.scripting.executeScript({ target: { tabId }, files: ['lib/environment.js', 'content.js'] });
+    r = await chrome.tabs.sendMessage(tabId, msg);
+  }
+  state.lastAutoFill = r?.done?.length ? { screen: stepLabel(state.tab.step) || 'Pantalla', fields: r.done.length, at: Date.now() } : null;
+  state.error = r?.manualOtp ? MANUAL_OTP : r?.done?.length ? null : 'Nada que rellenar acá.';
+  render();
+}
+
+async function resume(document) {
+  const found = recent(state.tab.env).find((r) => r.document === document);
+  if (!found) return;
+  state.person = found;
+  await persist();
   render();
 }

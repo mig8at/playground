@@ -244,3 +244,6 @@ details.adjust[open] summary::before { content: '▾ '; }
 .central-editor .icon-btn { color: var(--primary); }
 
 .cascade { margin-top: 0; }
+
+.auto-note.error { color: var(--bad); }
+.auto-note.warn { color: var(--warn); }
