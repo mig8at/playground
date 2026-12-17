@@ -33,7 +33,8 @@ ramas: legacy-application:meddipay-webhook-replaced-order, legacy-backend:partne
 - [x] Meddipay, caso 356: el hotfix [#451](pr:legacy-application#451) está en producción desde el tag `v1.2.33` de
       legacy-application (2026-12-17). El aviso normal sigue funcionando: hubo uno completo a las 11:25.
 - [ ] Meddipay, caso 356: confirmar con el primer caso real que el arreglo aplica una orden reemplazada. Producción
-      no se puede probar a mano; sale solo cuando un cliente elige dos veces (17 casos en ~70 días). Termina cuando
+      no se puede probar a mano; sale solo cuando un cliente elige dos veces (17 casos en ~70 días; 5 avisos perdidos
+      del 6 al 15 de diciembre). Al 2026-12-17 a las 15:40 no hubo ninguno desde el despliegue (ver la pila). Termina cuando
       esta consulta trae una fila «Aviso aplicado…» con su solicitud en 11, o con cero 404 de Meddipay en una semana:
       `SELECT created_at, user_request_id, description FROM logs WHERE controller LIKE '%MeddipayController%' AND description LIKE '%orden reemplazada%' AND created_at >= '2026-12-17'`.
 - [x] Meddipay, caso 356: corregir la 662918 en producción con el script `fix-662918.php`. Lo corrió Oscar el
@@ -48,7 +49,7 @@ ramas: legacy-application:meddipay-webhook-replaced-order, legacy-backend:partne
 - [ ] Términos de Meddipay bajo el celular: que Vivi diga qué hay que cambiar (texto, enlace o PDF). Los documentos
       de esa pantalla salen de `allied_documents` y `terms_and_conditions` por comercio; no hay ninguno de Meddipay.
       Termina con el cambio definido y aplicado. Depende de: Vivi — qué actualizar.
-- [ ] OnVacation: el mensaje nuevo de la gestión ([#2433](pr:legacy-backend#2433)) está en `qa` desde el 2026-12-17
+- [ ] OnVacation: el mensaje nuevo de la gestión ([#2433](pr:legacy-backend#2433), mergeado a `qa`) está en `qa` desde el 2026-12-17
       y desplegado ahí; falta que salga en el siguiente paso a producción. Termina cuando está en `main`.
 - [ ] PR a legacy-backend (contra qa) para que un rechazo de las rutas de ecommerce con token deje rastro. Hoy
       `EnsureEcommerceToken` devuelve 401 (sin token o inválido) y 403 (sin la ability) sin loguear nada, y la gateway

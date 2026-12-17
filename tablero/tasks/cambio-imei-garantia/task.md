@@ -143,7 +143,8 @@ código equivocado da el error en el acto (2026-12-10). Las decisiones de produc
   la pestaña del backoffice de producción, con un IMEI nuevo que la tienda NO haya enrolado en Trustonic (decisión de
   Miguel, 2026-12-16: se espera ese caso; los IMEI nuevos ya enrolados no se liberan para destrabarlos). Comprueba de paso lo que el
   despliegue no prueba: la pestaña visible, `GET …/devices` con 200 y la revisión del IMEI nuevo en verde. Al
-  2026-12-15 nadie lo usó: `device_swaps` de producción está vacía y la gateway no registra pedidos a `/devices/`. Es la primera vez que se libera un
+  2026-12-17 nadie lo usó: `device_swaps` de producción está vacía y la gateway sólo registra consultas (GET) del
+  2026-12-16, de la validación (ver la pila). Es la primera vez que se libera un
   equipo `Active`. Termina con el cambio `completed` en `device_swaps` de producción, el equipo nuevo enrolado y el
   anterior liberado en la plataforma, en la pila.
   Depende de: Viviana — un caso de garantía con el IMEI nuevo sin enrolar; Miguel — hacerlo en la pestaña (Claude sólo

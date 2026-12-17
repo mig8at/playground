@@ -54,7 +54,8 @@ jarvis: [shopify, 2026-12-11_14-44-52_s1]
       `shopify` de Correo (`bin/correo list shopify`). Depende de: Shopify — que escriba.
 - [ ] Atender la revisión de Shopify hasta la aprobación: contestar rápido lo que pidan los revisores (por soporte@)
       y, si piden cambios, hacerlos en la app o la publicación. Termina con la app aprobada (la página de revisión deja
-      de decir «Enviado»). Depende de: Shopify (revisores).
+      de decir «Enviado»). Al 2026-12-17 sigue en «Estamos asignando a alguien para revisar tu envío» (ver la pila).
+      Depende de: Shopify (revisores).
 - [x] Repetir en producción, con la v0.0.3, rechazar, cancelar y reembolsar en `creditop-dev-store`, en COP y modo de
       prueba (2026-12-11, con Jarvis): las tres pasaron y quedaron en los logs.
 - [x] Poner en «Screencast URL» el video nuevo `https://youtu.be/giqq_ADAAU4` (2026-12-11 ~16:08, con Jarvis; sigue ahí
