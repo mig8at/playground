@@ -81,7 +81,6 @@ function personPanel() {
   return `<section class="panel ${locked ? 'locked' : ''}">
     <header><h2>Persona</h2><span class="aside">
       <button class="icon-btn" data-act="copy" title="Copiar los datos">⧉</button>
-      <button class="icon-btn" data-act="new-person" title="Otra persona" ${locked ? 'disabled' : ''}>↻</button>
     </span></header>
     <div class="body"><div class="fields">
       ${f('Cédula', p.document)}${f('Celular', p.phone)}
@@ -271,7 +270,7 @@ $app.addEventListener('click', (e) => {
     return render();
   }
   if (PREVIEW) return; // en la vista previa, lo demás no hace nada
-  const run = { copy, 'new-person': newPersonHere, 'new-request': newRequest, fill, resume: () => resume(el.dataset.document) }[act];
+  const run = { copy, 'new-request': newRequest, fill, resume: () => resume(el.dataset.document) }[act];
   if (run) Promise.resolve(run()).catch((err) => { state.error = err.message; render(); });
 });
 
@@ -429,13 +428,6 @@ function freshPerson() {
   const next = ProbetaPerson.newPerson(usedDocs(state.tab.env), state.person?.amount || 2000000);
   if (state.person) next.centrals = structuredClone(state.person.centrals);
   return next;
-}
-
-async function newPersonHere() {
-  state.person = freshPerson();
-  remember(state.person);
-  await persist();
-  render();
 }
 
 // Nueva solicitud: persona sin solicitud (la de ahora si no empezó), dicta en Mimic y lleva la pestaña al inicio.
