@@ -2,7 +2,7 @@
   "version": 1,
   "title": "Cupo mensual y mandato de CreditopX",
   "summary": "Cupo mensual por perfil CreditopX: cálculo, carga, reinicio y backoffice; el cupo del log, el creditCard nulo del buró y el mandato de la entidad.",
-  "reviewedAt": "2026-12-17T15:09:44+00:00",
+  "reviewedAt": "2026-12-17T15:43:07+00:00",
   "sources": [
     {
       "repo": "legacy-backend",
@@ -194,8 +194,8 @@
     {
       "repo": "frontend-monorepo",
       "path": "modules/loan-request-wizard/lenders-marketplace/src/lib/mappers/lender-response.mapper.ts",
-      "commit": "e7ab1173b15d7bb395f63eb6328ed5545d426b34",
-      "blob": "18c42f14cde24901bea3691cf9644e66b4c9f54c",
+      "commit": "eacf127576ec71f4435b9e4944c397645d3aeadb",
+      "blob": "81ca7cb712f4e61d5c2d794d8d9e77cb6ae0460d",
       "sections": [
         "el-mandato-no-frena-ninguna-originacion"
       ]

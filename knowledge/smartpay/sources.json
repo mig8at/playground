@@ -2,7 +2,7 @@
   "version": 1,
   "title": "SmartPay: qué lo identifica en el código y qué cambia",
   "summary": "isSmartPay (ruta IMEI + id fijo) frente a isSmartpayChannel (id de config), el id que fuera de producción vale 152, 153 o 160 según el sitio, y sus tratos: sin TusDatos, acuerdo de bloqueo, desembolso IMEI, correo propio, recordatorios, República Dominicana en Gestionar, permisos y validación manual.",
-  "reviewedAt": "2026-12-17T15:09:44+00:00",
+  "reviewedAt": "2026-12-17T15:43:07+00:00",
   "sources": [
     {
       "repo": "legacy-backend",
@@ -17,8 +17,8 @@
     {
       "repo": "legacy-backend",
       "path": "app/Models/Lender.php",
-      "commit": "bdc5767b6b052a9d0bccecf2a1198678f2d5729c",
-      "blob": "7d505c45a0f831bb51e618509144eb86a0a92f0d",
+      "commit": "d6adbc7b0e699c367827583d72a87b10f33ca71f",
+      "blob": "308209ad47efae6464207beff1f1ac71943241c5",
       "sections": [
         "dos-preguntas-distintas-es-smartpay-y-es-su-canal",
         "el-correo-con-la-marca-smartpay"

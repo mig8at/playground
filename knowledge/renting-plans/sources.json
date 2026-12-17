@@ -2,13 +2,13 @@
   "version": 1,
   "title": "Planes de renting y RTO",
   "summary": "Calculadora por entidad, planes y conteo de pagos, tarjeta y recálculo; límites entre listado, simulación y firma; montos que se guardan al autorizar con calculadora.",
-  "reviewedAt": "2026-12-16T20:38:13+00:00",
+  "reviewedAt": "2026-12-17T15:43:07+00:00",
   "sources": [
     {
       "repo": "legacy-backend",
       "path": "app/Models/Lender.php",
-      "commit": "bdc5767b6b052a9d0bccecf2a1198678f2d5729c",
-      "blob": "7d505c45a0f831bb51e618509144eb86a0a92f0d",
+      "commit": "d6adbc7b0e699c367827583d72a87b10f33ca71f",
+      "blob": "308209ad47efae6464207beff1f1ac71943241c5",
       "sections": [
         "producto-y-calculadora"
       ]
@@ -112,8 +112,8 @@
     {
       "repo": "frontend-monorepo",
       "path": "modules/loan-request-wizard/lenders-marketplace/src/lib/mappers/lender-response.mapper.ts",
-      "commit": "e7ab1173b15d7bb395f63eb6328ed5545d426b34",
-      "blob": "18c42f14cde24901bea3691cf9644e66b4c9f54c",
+      "commit": "eacf127576ec71f4435b9e4944c397645d3aeadb",
+      "blob": "81ca7cb712f4e61d5c2d794d8d9e77cb6ae0460d",
       "sections": [
         "tarjeta-y-seleccion-del-plan"
       ]
@@ -121,8 +121,8 @@
     {
       "repo": "frontend-monorepo",
       "path": "modules/loan-request-wizard/lenders-marketplace/src/components/available-lenders/lender-approval.service.ts",
-      "commit": "e7ab1173b15d7bb395f63eb6328ed5545d426b34",
-      "blob": "321048531b574c6a3edc2b451ef5762f239c7471",
+      "commit": "eacf127576ec71f4435b9e4944c397645d3aeadb",
+      "blob": "caec05a3a0733ea410d44c22c294f7832a50e775",
       "sections": [
         "tarjeta-y-seleccion-del-plan"
       ]
@@ -130,8 +130,8 @@
     {
       "repo": "frontend-monorepo",
       "path": "modules/loan-request-wizard/lenders-marketplace/src/components/available-lenders/lender-resolution.service.ts",
-      "commit": "a814f2fd8d19a9b8af96cda517846a07244fb231",
-      "blob": "07ef50b1ce12536b68097272af6b05b60e3266b0",
+      "commit": "eacf127576ec71f4435b9e4944c397645d3aeadb",
+      "blob": "9b6b34e3f4b0da37a5728688a66f6ff062992e30",
       "sections": [
         "tarjeta-y-seleccion-del-plan"
       ]
