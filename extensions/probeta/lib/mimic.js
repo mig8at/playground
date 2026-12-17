@@ -36,7 +36,7 @@
     agildata: {
       note: 'Historia laboral: de acá sale el ingreso y la ocupación. Al cambiar cualquiera, Mimic arma una historia nueva con un solo ingreso, repetido mes a mes.',
       fields: [
-        { field: 'income', label: 'Ingreso mensual (IBC)', type: 'money', wide: true, factory: 3451000, factoryLabel: '11 aportes entre 1.246.667 y 3.880.081' },
+        { field: 'income', label: 'Ingreso mensual (IBC)', type: 'money', wide: true, factory: 3451000, factoryLabel: 'variable' },
         { field: 'months', label: 'Meses de aportes', type: 'number', factory: 11 },
         { field: 'occupation', label: 'Ocupación', type: 'select', options: ['Empleado', 'Independiente'], factory: 'Empleado' },
       ],
@@ -48,7 +48,7 @@
       fields: [
         { field: 'score', label: 'Score', type: 'number', factory: 826 },
         { field: 'inquiries', label: 'Consultas (6 m)', type: 'number', factory: 5 },
-        { field: 'cards', label: 'Tarjetas', type: 'number', factory: null, factoryLabel: 'las del reporte' },
+        { field: 'cards', label: 'Tarjetas', type: 'number', factory: null, factoryLabel: '—' },
         { field: 'arrears', label: 'Créditos en mora', type: 'number', factory: 0 },
         { field: 'negatives', label: 'Negativos (12 m)', type: 'number', factory: 0 },
       ],

@@ -40,7 +40,7 @@ function render() {
   const t = state.tab;
   if (!t || t.kind === 'other') return ($app.innerHTML = emptyState());
   if (t.env === 'prod') return ($app.innerHTML = prodState());
-  $app.innerHTML = [personPanel(), centralsPanel(), actions(), lowerPanel(), footer()].join('');
+  $app.innerHTML = [personPanel(), centralsPanel(), actions(), lowerPanel()].join('');
 }
 
 function renderEnv() {
@@ -58,19 +58,17 @@ function emptyState() {
   return `<section class="panel"><div class="empty-state">
     <div class="big">🧪</div>
     <h3>Abrí el wizard de Creditop</h3>
-    <p>Probeta se prende sola en cualquier ambiente: reconoce el ambiente por la URL y le dicta las centrales a Mimic.</p>
     <div class="envs">
       <span>qa</span><span class="mono">originaciones-qa.dev.creditop.com</span>
       <span>dev</span><span class="mono">originaciones-dev.dev.creditop.com</span>
       <span>staging</span><span class="mono">originaciones-staging.dev.creditop.com</span>
       <span>local</span><span class="mono">localhost:5174</span>
     </div>
-  </div></section>${footer()}`;
+  </div></section>`;
 }
 
 function prodState() {
-  return `<div class="notice bad"><span>⛔</span><div><strong>Producción</strong>
-    Acá no contesta Mimic: las centrales son las reales. Probeta no dicta ni rellena en producción.</div></div>${footer()}`;
+  return `<div class="notice bad"><span>⛔</span><div><strong>Producción</strong>Probeta no actúa acá.</div></div>`;
 }
 
 function personPanel() {
@@ -89,7 +87,7 @@ function personPanel() {
       ${f('Correo', p.email, true)}
       ${f('Monto', money(p.amount))}${f('Expedición', p.issuedAt)}
     </div>
-    ${locked ? `<div class="lock-note">🔒 Son los datos de la solicitud <span class="mono">${esc(t.request)}</span>. Para otra persona, «Nueva solicitud».</div>` : ''}
+    ${locked ? `<div class="lock-note">🔒 Solicitud <span class="mono">${esc(t.request)}</span></div>` : ''}
     </div></section>`;
 }
 
@@ -100,21 +98,19 @@ function centralsPanel() {
   const cells = order.map((id) => {
     const mode = c.modes[id] || 'ok';
     const changed = mode === 'ok' && changedIn(id).length;
-    const label = mode !== 'ok' ? CENTRAL_MODES[id].modes[mode].label : changed ? 'dictado' : 'de fábrica';
+    const label = mode !== 'ok' ? CENTRAL_MODES[id].modes[mode].label : changed ? '●' : '';
     const open = state.openCentral === id;
     return `<button class="central ${mode}${changed ? ' changed' : ''}${open ? ' open' : ''}" data-act="central" data-central="${id}" aria-expanded="${open}"
-      title="${open ? 'Ocultar' : 'Ver y cambiar lo que contesta'}">
-      <div class="name">${CENTRAL_MODES[id].label}</div><div class="mode">${label}</div></button>`;
+      title="${open ? 'Ocultar' : 'Cambiar'}">
+      <div class="name">${CENTRAL_MODES[id].label}</div>${label ? `<div class="mode">${label}</div>` : ''}</button>`;
   }).join('');
   const d = p.dictation;
   const factory = !Object.keys(c.values).length && !Object.keys(c.modes).length;
-  const dictated = factory
-    ? `<div class="dictated factory"><span class="dot"></span>De fábrica: Mimic contesta su happy path, sin dictado.</div>`
-    : d
-      ? `<div class="dictated"><span class="dot ok"></span>Dictado en Mimic a las ${hhmm(d.at)} · vence en ${Math.max(0, Math.round((d.expiresAt - Date.now()) / 3600000))} h</div>`
-      : `<div class="dictated pending"><span class="dot warn"></span>Hay cambios sin dictar: se dictan al tocar «Nueva solicitud».</div>`;
+  const dictated = factory ? ''
+    : d ? `<div class="dictated"><span class="dot ok"></span>Dictado · ${hhmm(d.at)}</div>`
+      : `<div class="dictated pending"><span class="dot warn"></span>Sin dictar</div>`;
   return `<section class="panel">
-    <header><h2>Centrales</h2><span class="aside">en Mimic · espacio <span class="mono">${esc(state.tab.env)}</span></span></header>
+    <header><h2>Centrales</h2></header>
     <div class="body">
       <div class="cascade">${cells}</div>
       ${state.openCentral ? centralEditor(state.openCentral) : ''}
@@ -146,16 +142,14 @@ function centralEditor(id) {
     return `<input data-field="${f.field}" data-type="${f.type}" class="${changed ? 'changed' : ''}" value="${changed ? esc(fmt(v)) : ''}"
       placeholder="${esc(placeholder)}" inputmode="numeric">`;
   };
-  const tag = (f) => (f.field in c.values ? '<span class="tag dictation">cambiado</span>' : '<span class="tag">fábrica</span>');
   const fields = mode === 'ok' && spec.fields.length
-    ? `<div class="editor-fields">${spec.fields.map((f) => `<div class="field${f.wide ? ' wide' : ''}"><label>${f.label} ${tag(f)}</label>${f.type === 'money' ? '<div class="money">$ ' + input(f) + '</div>' : input(f)}</div>`).join('')}</div>`
-    : mode !== 'ok' ? `<p class="hint">Con «${CENTRAL_MODES[id].modes[mode].label}» no hay valores que cambiar.</p>` : '';
+    ? `<div class="editor-fields">${spec.fields.map((f) => `<div class="field${f.wide ? ' wide' : ''}"><label>${f.label}</label>${f.type === 'money' ? '<div class="money">$ ' + input(f) + '</div>' : input(f)}</div>`).join('')}</div>`
+    : '';
   const touched = changedIn(id).length || mode !== 'ok';
-  const reset = touched ? `<button class="link" data-act="factory" data-central="${id}">↺ Volver a fábrica</button>` : '';
+  const reset = touched ? `<button class="icon-btn" data-act="factory" data-central="${id}" title="Deshacer">↺</button>` : '';
   return `<div class="central-editor ${id}">
-    <div class="editor-head"><span>Qué contesta</span><div class="seg small">${modes}</div></div>
+    <div class="editor-head"><div class="seg small">${modes}</div>${reset}</div>
     ${fields}
-    <div class="editor-foot"><p class="hint">${spec.note}</p>${reset}</div>
   </div>`;
 }
 
@@ -171,7 +165,7 @@ function actions() {
         <span class="track"><span class="knob"></span></span><span class="switch-label">Auto</span>
       </button>
     </div>
-    ${state.autoFill && state.lastAutoFill ? `<div class="auto-note">✓ ${esc(state.lastAutoFill.screen)} · ${state.lastAutoFill.fields} campos a las ${hhmm(state.lastAutoFill.at)}</div>` : ''}
+    ${state.autoFill && state.lastAutoFill ? `<div class="auto-note">✓ ${esc(state.lastAutoFill.screen)}</div>` : ''}
     ${stepButton()}
   </div>`;
 }
@@ -180,10 +174,10 @@ function actions() {
 function stepButton() {
   const t = state.tab;
   if (t.step === 'identity-validation') {
-    return `<button class="btn step" data-act="ado">Aprobar identidad en Mimic <small>· la página de ADO de Mimic</small></button>`;
+    return `<button class="btn step" data-act="ado">Aprobar identidad</button>`;
   }
   if (t.step === 'otp' || t.step === 'otp-validation') {
-    return `<button class="btn step" data-act="fill">Poner el código <small>· Mimic acepta cualquiera</small></button>`;
+    return `<button class="btn step" data-act="fill">Poner el código</button>`;
   }
   return '';
 }
@@ -210,15 +204,14 @@ function journey() {
     return `<li class="${cls}"><span class="bead"></span><span>${s.label}</span>${when}</li>`;
   }).join('');
   const head = t.request
-    ? `<div class="hint" style="padding:10px 12px 0">Solicitud <span class="mono">${esc(t.request)}</span> · sucursal <span class="mono">${esc(t.branch)}</span> · ${t.flow === 'merchant' ? 'asesor' : 'autogestión'}</div>`
-    : `<div class="hint" style="padding:10px 12px 0">Sucursal <span class="mono">${esc(t.branch)}</span> · todavía sin solicitud</div>`;
+    ? `<div class="hint" style="padding:10px 12px 0"><span class="mono">${esc(t.request)}</span> · ${t.flow === 'merchant' ? 'asesor' : 'autogestión'}</div>`
+    : '';
   return head + `<ol class="timeline">${items}</ol>`;
 }
 
 function requestsView() {
   if (!state.requests.length) {
-    return `<div class="empty-state"><p>El backend todavía no le preguntó nada a Mimic por la cédula <span class="mono">${esc(state.person.document)}</span>.</p>
-      <p>Aparece al enviar los datos personales.</p></div>`;
+    return `<div class="empty-state"><p>Sin pedidos todavía</p></div>`;
   }
   const answered = (a) => a === 'dictation' ? '<span class="tag dictation">dictado</span>'
     : a === 'default + profile' ? '<span class="tag profile">perfil</span>' : `<span class="tag">${esc(a || 'default')}</span>`;
@@ -232,7 +225,7 @@ function requestsView() {
 }
 
 function cacheView() {
-  if (!state.recent.length) return `<div class="empty-state"><p>Todavía no hay personas en ${esc(LABELS[state.tab.env])}.</p></div>`;
+  if (!state.recent.length) return `<div class="empty-state"><p>Vacía</p></div>`;
   return `<ul class="recent">${state.recent.map((r) => `<li class="${r.document === state.person.document ? 'current' : ''}">
       <span class="who">${esc(r.document)} · ${esc(r.phone)}</span>
       <span class="where">${r.request ? `solicitud ${esc(r.request)} · ` : ''}${esc(stepLabel(r.step) || 'sin empezar')} · ${hhmm(r.createdAt)}</span>
@@ -240,9 +233,6 @@ function cacheView() {
     </li>`).join('')}</ul>`;
 }
 
-function footer() {
-  return `<div class="footer"><span class="off">Base de datos · apagada en v0</span><span>${esc(SETTINGS.mimic.replace('https://', ''))}</span></div>`;
-}
 
 const stepLabel = (k) => STEPS.find((s) => s.key === k)?.label;
 

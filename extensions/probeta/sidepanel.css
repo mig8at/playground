@@ -231,3 +231,16 @@ details.adjust[open] summary::before { content: '▾ '; }
 .editor-fields label .tag { font-size: 10px; padding: 0 5px; }
 .editor-foot { display: flex; align-items: flex-end; justify-content: space-between; gap: 8px; }
 .link { border: none; background: none; color: var(--primary); font-size: 11.5px; font-weight: 600; padding: 8px 0 0; white-space: nowrap; }
+
+/* Sin texto: lo normal va neutro; lo que cambió se pinta. */
+.central { border-color: var(--border); }
+.central.ok:not(.changed) { border-color: var(--border); }
+.central .name { font-size: 11.5px; }
+.central .mode { line-height: 1.2; }
+.central.changed { border-color: color-mix(in oklch, var(--primary) 55%, transparent); }
+.central.changed .mode { color: var(--primary); font-size: 9px; }
+.editor-head { justify-content: space-between; }
+.editor-fields { margin-top: 8px; }
+.central-editor .icon-btn { color: var(--primary); }
+
+.cascade { margin-top: 0; }

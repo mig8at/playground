@@ -24,6 +24,12 @@ las centrales dictadas en **Mimic**. Es la versión nueva de la Probeta de `harn
 **Apagado en v0**, para después: todo lo que leía o escribía la base (la pestaña Base, documentos, voucher,
 categorías, aprobar la identidad como el admin). Después de onboarding siguen preaprobados y CreditopX.
 
+## Pocas palabras
+
+El panel lleva el mínimo de texto (decisión de Miguel, 2026-12-17): lo normal no se nombra —sin «fábrica» ni «default»:
+las centrales arrancan con lo que Mimic contesta sin dictado y se ve neutro— y lo que cambió se marca con color (violeta lo
+cambiado, amarillo «sin aportes», rojo «falla»). Sin notas ni descripciones; ↺ deshace lo de una central.
+
 ## Colores y tema
 
 Usa los colores de Mimic (`mimic-service/ui/theme.css`): el violeta Creditop y el verde de la marca, en claro y en
