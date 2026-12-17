@@ -12,6 +12,7 @@
 //	task-lint          PostToolUse (Write|Edit) · valida una tarea del tablero apenas se escribe
 //	closeout           Stop · el cierre de sesión del tablero, sobre las tareas que ESTA sesión tocó
 //	verify             Stop · los chequeos del código que ESTA sesión escribió (typecheck, go test, estilos)
+//	chat-watch         Stop · si ESTA sesión sigue una conversación del chat y nadie espera su próximo mensaje, que lo rearme
 //
 // Nacieron como cinco scripts de Python en `.claude/hooks/` y pasaron a Go el 2026-09-23, comparados
 // entrada por entrada contra esa versión. Los corre `.claude/hooks/run`, que compila el binario cuando
@@ -72,6 +73,8 @@ func Run(name string, env Env) int {
 		return Closeout(env)
 	case "verify":
 		return Verify(env)
+	case "chat-watch":
+		return ChatWatch(env)
 	case "cockpit":
 		return Cockpit(env)
 	}

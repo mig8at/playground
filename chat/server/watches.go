@@ -254,6 +254,8 @@ func watchHandlers(mux *http.ServeMux) {
 		}
 		delete(watches.watches, id)
 		watches.saveLocked()
+		close(watches.changed) // la espera abierta de esa sesión se entera y termina (410), en vez de quedar hasta su tope
+		watches.changed = make(chan struct{})
 		writeJSON(w, http.StatusOK, map[string]any{"removed": true})
 	})
 

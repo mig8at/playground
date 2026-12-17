@@ -101,10 +101,21 @@ func TestWatchFollowsOnlyItsConversations(t *testing.T) {
 		t.Fatalf("en disco: %+v", w)
 	}
 
-	// Dejar de seguir.
+	// Dejar de seguir termina la espera abierta (410), sin esperar a su tope.
+	gone := make(chan int, 1)
+	go func() { code, _ := next("30"); gone <- code }()
+	time.Sleep(200 * time.Millisecond)
 	req, _ := http.NewRequest("DELETE", srv.URL+"/api/watches/"+session, nil)
 	if res, err := http.DefaultClient.Do(req); err != nil || res.StatusCode != 200 {
 		t.Fatalf("borrar: %v", err)
+	}
+	select {
+	case code := <-gone:
+		if code != http.StatusGone {
+			t.Fatalf("la espera abierta tenía que terminar con 410, fue %d", code)
+		}
+	case <-time.After(5 * time.Second):
+		t.Fatal("la espera abierta no se enteró de que se dejó de seguir")
 	}
 	if code, _ := next("1"); code != 404 {
 		t.Fatalf("sin suscripción tiene que ser 404, fue %d", code)

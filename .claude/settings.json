@@ -185,6 +185,14 @@
               "verify"
             ],
             "timeout": 360
+          },
+          {
+            "type": "command",
+            "command": "${CLAUDE_PROJECT_DIR}/.claude/hooks/run",
+            "args": [
+              "chat-watch"
+            ],
+            "timeout": 10
           }
         ]
       }

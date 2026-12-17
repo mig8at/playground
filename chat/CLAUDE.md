@@ -11,7 +11,7 @@ La app (`chat/src`, Vue) y su servidor (`chat/server`, Go, :5185) sobre el CLI `
 | ver quién está conectado · mandar un mensaje suelto | `playground online` · `playground send @jose.guzman "…"` (el CLI del playground compartido, con tu sesión; sin guardar nada) |
 | verlo | `make chat` (conversaciones y contestar, sobre el mismo CLI; su servidor guarda el historial y las imágenes en disco) |
 | el contexto de una conversación | `bin/chat history <who>` (con las imágenes ya bajadas: no uses `playground get`, que le quita el adjunto al chat) |
-| seguir las respuestas | un Monitor sobre `bin/chat follow <who> --theirs` (con `--json`, un mensaje por línea) |
+| **estar pendiente** de un grupo o una persona (lo pide Miguel: «estate pendiente de #finandina») | `bin/chat watch '#finandina'` (sólo eso le llega a ESTA sesión; `--all`, todo) y después **`bin/chat next` de fondo** (Bash con `run_in_background`): termina con el próximo mensaje y te despierta; al leerlo, volvelo a lanzar. Abajo, «Estar pendiente» |
 | contestar o mandar | `bin/chat reply` / `bin/chat send`, con el texto confirmado |
 | un adjunto | `bin/chat send <who> <texto> --file <ruta>`, no `playground send --file`: así el chat guarda una copia y lo muestra |
 | qué falta leer · qué te nombra · a quién mencionar | `bin/chat inbox --unread` · `bin/chat mentions` · `bin/chat who #grupo` (los `@usuario`) |
@@ -30,6 +30,24 @@ La app (`chat/src`, Vue) y su servidor (`chat/server`, Go, :5185) sobre el CLI `
   La página abierta, también la de Cockpit, pregunta cada 15 s por el `index.html` y se recarga cuando cambió el script
   compilado: escondida, enseguida; a la vista, tras 20 s sin teclado ni mouse; nunca en una llamada ni dictando
   (`chat/src/autoUpdate.js`). No hace falta reiniciar el servidor: eso es sólo para un cambio en `chat/server`.
+
+### Estar pendiente: `watch` y `next` (2026-12-17)
+
+Miguel: «a Claude se le olvida volver a preguntar». Antes era un Monitor sobre `bin/chat follow`, que caduca a los 30
+min (si no se rearmaba, Claude quedaba sordo sin saberlo) y sólo ve lo que llega después de arrancar. Ahora la memoria
+la lleva el servidor del chat (`chat/server/watches.go`):
+
+- **`bin/chat watch <who>…`** suscribe a la sesión de Claude que lo corre (`CLAUDE_CODE_SESSION_ID`). Sólo le llega lo
+  de esas conversaciones: si se habla de Finandina, lo de otro grupo no la distrae. `--all` es todo (sólo si Miguel lo
+  pide), `--mine` suma lo que sale de esta cuenta. Cuenta desde ahí: lo de antes se lee con `history`.
+- **`bin/chat next`**, de fondo, espera y sale con lo que llegó (todo lo pendiente, no sólo un mensaje), y el servidor
+  corre su marca: lo que cae mientras nadie espera queda para el próximo `next`. No caduca. Si el servidor se reinicia,
+  sigue esperando. Sale 2 si la sesión no sigue nada.
+- **El hook de Stop `chat-watch`** (`tablero/server/internal/hooks/chat_watch.go`) no deja terminar el turno a una sesión
+  que sigue algo sin un `next` esperando: le recuerda rearmarlo, una vez por turno.
+- `bin/chat watch --list` dice qué sigue cada sesión y si alguien espera; `bin/chat unwatch [<who>]` la saca (y termina
+  la espera abierta). Una suscripción sin ninguna espera en 24 h se borra sola. Se guarda en `watches.json`, al lado
+  del historial.
 
 ### El llavero: claves para el equipo
 
