@@ -6687,6 +6687,14 @@ dos. **No se sabe cuántos diagnósticos viejos eran esto.**
   662918 (e-commerce Pullman), 631017 (Floridablanca) y 601698 (Almacén Med 5). En una más (662148, e-commerce
   Pullman), el cliente sacó a la hora otro crédito en tienda por el mismo monto (662283): puede tener dos créditos en
   Meddipay por una compra.
+- **¿Le pasa a otra entidad? (medido el 2026-12-17, prod, sólo lectura):** el reemplazo de la orden sólo lo hacen
+  Meddipay y Prami, que son los dos únicos que usan el trait. Las demás que buscan su aviso por orden (Approbe, Banco de
+  Bogotá, Sistecrédito, Welli…) crean una fila nueva en cada registro, así que la orden vieja se sigue encontrando.
+  Prami perdió 401 avisos desde el 2026-10-06, pero todos son `Rechazado` o `No_Completado`: ninguna aprobación. Welli
+  falla mucho más (unas 360.000 filas desde octubre, de 568 créditos), pero por otra cosa: 183 de esos créditos avisaron
+  antes de que el registro los guardara y después se encontraron (181 terminaron en 11). Los otros 385 (323 dicen
+  `desembolsado`) no aparecen en ninguna solicitud de Creditop, y desde la base no se puede saber si son de Creditop: el
+  aviso de Welli no trae la cédula. No es esta trampa.
 - **Arreglo:** el de fondo es del código: que la solicitud recuerde todas las órdenes que se le pidieron a Meddipay (y
   a Prami), y que el webhook encuentre la solicitud con cualquiera de ellas. Mientras tanto, cada caso se arregla a
   mano con lo que confirme Meddipay.
