@@ -115,6 +115,19 @@
   .settings-row .state::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--fg-3) }
   .settings-row .state.up::before { background: var(--status-ok) }
   .settings-box.padded { padding: 16px }
+  /* LA TABLA DE APPS (engranaje → Apps): una fila por app, con el ojo (la barra) y el interruptor del servidor. */
+  .apps-table th, .apps-table td { height: 44px; padding: 0 12px }
+  .apps-table tr:last-child td { border-bottom: 0 }
+  .apps-table th.c, .apps-table td.c { text-align: center; width: 1% ; white-space: nowrap }
+  .apps-table .app-name { display: block; font-weight: 600 }
+  .apps-table .app-what { display: block; font-size: var(--text-sm); color: var(--fg-2) }
+  .apps-table .state { display: inline-flex; align-items: center; gap: 6px; font-size: var(--text-sm); color: var(--fg-2); white-space: nowrap }
+  .apps-table .state::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--fg-3) }
+  .apps-table .state.up::before { background: var(--status-ok) }
+  .apps-table .state.part::before { background: var(--status-warn, var(--fg-2)) }
+  .apps-table .eye[aria-pressed="false"] { color: var(--fg-3) }
+  .apps-table .switch[disabled] { opacity: .5; cursor: not-allowed }
+  .apps-note { min-height: 1.6em; font-size: var(--text-sm) }
   /* LAS MUESTRAS de color (como `.paleta-muestra` de canon): cada círculo lleva dos colores FIJOS de su paleta —el
      acento y el lienzo, en claro o en oscuro según su fila—, no var(--primary): con una paleta puesta, un círculo que
      usara el token cambiaría con ella y dejaría de decir qué se elige. */
@@ -741,7 +754,7 @@ const SECTIONS = [
   { id: 'claude', t: 'Claude', icon: 'claude', d: 'Lo que hace Claude, en vivo, en el panel que abre el asterisco del pie de cada app.', keys: 'seguir panel actividad frenar asterisco' },
   { id: 'model', t: 'Modelo', icon: 'clock', d: 'El modelo de lo que corre en segundo plano: lo agendado, a ciertas horas, sin nadie mirando.', keys: 'modelo claude gemini segundo plano agendado tareas bedrock ia' },
   { id: 'notices', t: 'Avisos', icon: 'bell', d: 'Los avisos de todas las herramientas: el no molestar, una pausa y cuánto avisa cada una. Vale también con Cockpit cerrado.', keys: 'avisos notificaciones no molestar silencio pausa sonido campana' },
-  { id: 'apps', t: 'Apps', icon: 'apps', d: 'Las herramientas de la barra: si están arriba, y reiniciar una para que tome un cambio.', keys: 'servidor puerto reiniciar arriba apagada' },
+  { id: 'apps', t: 'Apps', icon: 'apps', d: 'Las herramientas: si se ven en la barra, si su servidor queda prendido, y reiniciar una para que tome un cambio.', keys: 'servidor puerto reiniciar arriba apagada fondo prender apagar ocultar barra ojo' },
   { id: 'help', t: 'Cómo se usa', icon: 'help', d: 'Lo que hay en cada lugar de Cockpit.', keys: 'ayuda guía atajos barra pie' },
 ]
 let settingsSection = 'appearance'
@@ -749,6 +762,8 @@ let settingsFilter = ''
 const option = (act, checked, name, what) => `<button type="button" class="option" role="radio" aria-checked="${checked}" data-act="${act}">
   <span class="option-name">${esc(name)}</span><span class="option-what">${esc(what)}</span><span class="ui-icon" data-icon="check" aria-hidden="true"></span></button>`
 let appStates = []
+let appsNote = ''        // lo que contestó el último interruptor de servidor
+const appsBusy = new Set() // las apps cuyo servidor se está prendiendo o apagando
 async function loadAppStates() {
   appStates = await invoke('apps_state').catch(() => [])
   if (settingsOpen && settingsSection === 'apps') paintSettings()
@@ -821,16 +836,32 @@ function paintSettings() {
   } else if (settingsSection === 'notices') {
     blocks.innerHTML = noticesSettingsHTML()
   } else if (settingsSection === 'apps') {
-    blocks.innerHTML = `<section><h3>Las apps de la barra</h3><div class="settings-box">${apps.map((a) => {
+    /* Dos cosas aparte por app (Miguel, 2026-12-17): el OJO, si se ve en la barra (ocultarla no apaga nada), y el
+       SERVIDOR, si queda prendido siempre o apagado (Rust: `set_app_server`, que guarda ~/.config/creditop-cockpit/
+       servers.json; lo mismo que `bin/cockpit server`). */
+    const rows = apps.map((a) => {
       const st = appStates.find((x) => x.id === a.id) || {}
-      const what = `${(st.ports || []).map((p) => ':' + p.split(':').pop()).join(' · ')}${st.started ? ' · la levantó Cockpit' : st.ready ? ' · la levantó una terminal' : ''}`
-      const canRestart = a.id !== 'chat' && st.ready
+      const up = st.up || []
+      const all = up.length > 0 && up.every(Boolean)
+      const some = up.some(Boolean)
+      const state = all ? ['up', 'arriba'] : some ? ['part', 'de fondo'] : ['', 'apagada']
+      const how = st.sidecar ? 'siempre prendido' : st.agent ? 'servicio de fondo' : st.started ? 'la levantó Cockpit' : st.ready ? 'la levantó una terminal' : ''
+      const what = [(st.ports || []).map((p) => ':' + p.split(':').pop()).join(' · '), how].filter(Boolean).join(' · ')
       const visible = !hiddenApps.has(a.id)
-      return `<div class="settings-row"><span class="settings-row-text"><span class="settings-row-name">${esc(a.name)}</span><span class="settings-row-what">${esc(what)}</span></span>
-        <span class="state ${st.ready ? 'up' : ''}">${st.ready ? 'arriba' : 'apagada'}</span>
-        ${canRestart ? `<button type="button" class="btn btn-outline btn-sm" data-restart="${a.id}">Reiniciar</button>` : ''}
-        <button type="button" class="switch" role="switch" aria-checked="${visible}" data-visible="${a.id}" title="${visible ? 'Se ve en la barra: tocá para ocultarla' : 'Oculta: tocá para mostrarla en la barra'}" aria-label="${esc(a.name)} en la barra"></button></div>`
-    }).join('')}</div><p>El interruptor muestra u oculta la app en la barra; oculta sigue andando (sus avisos, lo de fondo) y se abre igual por un aviso. Reiniciar sirve para que una app tome un cambio en su servidor (Go no se recarga solo). El chat no se reinicia desde acá: lo cuida Cockpit o, si corre de fondo, macOS.</p></section>`
+      const busy = appsBusy.has(a.id)
+      const serverTitle = st.sidecar ? 'El chat queda siempre prendido: junta el historial y avisa aunque no lo mires'
+        : st.server ? 'Prendido: corre siempre. Tocá para apagarlo' : 'Apagado: se prende sólo si abrís la app. Tocá para dejarlo prendido'
+      return `<tr><td><span class="app-name">${esc(a.name)}</span><span class="app-what">${esc(what)}</span></td>
+        <td><span class="state ${state[0]}">${busy ? '…' : state[1]}</span></td>
+        <td class="c"><button type="button" class="region-action eye" aria-pressed="${visible}" data-visible="${a.id}" title="${visible ? 'Se ve en la barra: tocá para ocultarla' : 'Oculta: tocá para mostrarla en la barra'}" aria-label="${esc(a.name)} en la barra"><span class="ui-icon" data-icon="${visible ? 'eye' : 'eye-off'}" aria-hidden="true"></span></button></td>
+        <td class="c"><button type="button" class="switch" role="switch" aria-checked="${!!st.server}" data-server="${a.id}" ${st.sidecar || busy ? 'disabled' : ''} title="${esc(serverTitle)}" aria-label="Servidor de ${esc(a.name)}"></button></td>
+        <td class="c">${a.id !== 'chat' && st.ready ? `<button type="button" class="btn btn-outline btn-sm" data-restart="${a.id}">Reiniciar</button>` : ''}</td></tr>`
+    }).join('')
+    blocks.innerHTML = `<section><div class="settings-box"><table class="table apps-table">
+      <thead><tr><th>App</th><th>Estado</th><th class="c">Barra</th><th class="c">Servidor</th><th class="c"></th></tr></thead>
+      <tbody>${rows}</tbody></table></div>
+      <p class="apps-note" role="status">${esc(appsNote)}</p>
+      <p><b>Barra</b>: el ojo la muestra u oculta; oculta sigue andando y se abre igual por un aviso. <b>Servidor</b>: prendido corre siempre (las de fondo, también con Cockpit cerrado); apagado se apaga ya, no arranca con Cockpit y se prende sólo si abrís la app. <b>Reiniciar</b> sirve para que tome un cambio en su servidor.</p></section>`
   } else {
     blocks.innerHTML = `<section><ol class="settings-steps">
       <li><b>La barra</b>: cada herramienta en su panel; ⌘1, ⌘2… cambian de app. Lo que estabas haciendo sigue ahí.</li>
@@ -865,6 +896,22 @@ document.getElementById('settingsBlocks').addEventListener('click', async (e) =>
     setVisible(visibleId, hiddenApps.has(visibleId))
     paintSettings()
     document.querySelector(`#settingsBlocks [data-visible="${visibleId}"]`)?.focus()
+    return
+  }
+  const serverId = e.target.closest('[data-server]')?.dataset.server
+  if (serverId) {
+    const st = appStates.find((x) => x.id === serverId)
+    if (!st || st.sidecar || appsBusy.has(serverId)) return
+    const on = !st.server
+    appsBusy.add(serverId)
+    st.server = on
+    appsNote = `${on ? 'Prendiendo' : 'Apagando'} ${apps.find((a) => a.id === serverId)?.name || serverId}…`
+    paintSettings()
+    try { appsNote = await invoke('set_app_server', { id: serverId, on }) } catch (err) { appsNote = String(err) }
+    appsBusy.delete(serverId)
+    await loadAppStates()
+    paintSettings()
+    document.querySelector(`#settingsBlocks [data-server="${serverId}"]`)?.focus()
     return
   }
   const restartId = e.target.closest('[data-restart]')?.dataset.restart
@@ -923,8 +970,22 @@ const DOWN_TEXT = {
   down: (name) => `${name} dejó de contestar. Si no vuelve sola en unos segundos, Cockpit la levanta de nuevo.`,
   restarting: (name) => `Levantando ${name} de nuevo…`,
 }
+// SU SERVIDOR SE APAGÓ (el interruptor del engranaje, o `bin/cockpit server <app> off`): se descarga la app, para que
+// la carcasa no la vuelva a pedir (`ensure_app`) ni la tape con «dejó de contestar». Abrirla de nuevo la levanta.
+function unloadApp(id) {
+  frames[id]?.remove()
+  delete frames[id]
+  delete loading[id]
+  for (const w of panels.querySelectorAll(`.waiting[data-app="${id}"]`)) w.remove()
+  if (current === id) {
+    const other = barApps().find((a) => a.id !== id)
+    if (other) select(other.id)
+  }
+}
+tauri.event.listen('cockpit-servers', () => { if (settingsOpen && settingsSection === 'apps') loadAppStates() })
 tauri.event.listen('cockpit-app', (e) => {
   const { id, state } = e.payload || {}
+  if (state === 'off') { unloadApp(id); return }
   const app = apps.find((a) => a.id === id)
   if (!app || !frames[id]) return
   let cover = panels.querySelector(`.waiting.over[data-app="${id}"]`)

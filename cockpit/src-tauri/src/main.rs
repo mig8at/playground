@@ -50,6 +50,8 @@ struct AppDef {
     // Lo que tiene que contestar para que la app esté lista (host:puerto).
     ready: &'static [&'static str],
     start: Start,
+    // Su LaunchAgent (`com.creditop…`), si corre de fondo: el interruptor «Servidor» lo carga o lo descarga.
+    agent: Option<&'static str>,
 }
 
 // Las apps de la barra, en orden. NO se escriben acá: salen de `cockpit/apps.json`, el registro único de las apps de
@@ -242,6 +244,11 @@ impl Running {
     fn watch(&self, id: &'static str) {
         self.watched.lock().unwrap().entry(id).or_insert(0);
     }
+    // Deja de vigilarla: el vigilante ya no la vuelve a levantar (la apagaste con su interruptor).
+    fn unwatch(&self, id: &str) {
+        self.watched.lock().unwrap().remove(id);
+        self.launches.lock().unwrap().remove(id);
+    }
     // Apaga lo que levantó Cockpit para esta app (todo su grupo). `false`: no era suya.
     fn kill(&self, id: &str) -> bool {
         let Some(mut child) = self.children.lock().unwrap().remove(id) else { return false };
@@ -340,20 +347,7 @@ fn restart(app: &tauri::AppHandle, def: &'static AppDef) -> Result<String, Strin
     if running.kill(def.id) {
         how = "la había levantado Cockpit";
     } else if ready(def) {
-        let Start::Make(target) = def.start else { unreachable!() };
-        let group = owner_group(def).ok_or_else(|| format!("no encontré quién escucha en {}", def.ready.join(" · ")))?;
-        let leader = Command::new("/bin/ps")
-            .args(["-o", "command=", "-p", &group.to_string()])
-            .output()
-            .map(|o| String::from_utf8_lossy(&o.stdout).into_owned())
-            .unwrap_or_default();
-        if !runs_make(&leader, target) {
-            return Err(format!(
-                "{} la levantó otro proceso (grupo {group}, no es `make {target}`): apagala vos y Cockpit la vuelve a levantar",
-                def.name
-            ));
-        }
-        let _ = Command::new("/bin/kill").args(["-TERM", &format!("-{group}")]).status();
+        stop_foreign(def)?;
         how = "la había levantado una terminal";
     }
     let _ = app.emit("cockpit-app", serde_json::json!({ "id": def.id, "state": "restarting" }));
@@ -368,6 +362,163 @@ fn restart(app: &tauri::AppHandle, def: &'static AppDef) -> Result<String, Strin
     running.forget_launches(def.id); // lo pidió alguien: no espera
     running.ensure(def);
     Ok(format!("{}: {how}; arrancando de nuevo", def.name))
+}
+
+// Apaga la copia que levantó otro (una terminal), sólo si el líder de su grupo de procesos es el `make <target>` de esta
+// app: el grupo que escucha en su puerto, nunca un patrón ni «lo que esté en el puerto».
+fn stop_foreign(def: &AppDef) -> Result<(), String> {
+    let Start::Make(target) = def.start else { return Err(format!("{} no se levanta con make", def.name)) };
+    let group = owner_group(def).ok_or_else(|| format!("no encontré quién escucha en {}", def.ready.join(" · ")))?;
+    let leader = Command::new("/bin/ps")
+        .args(["-o", "command=", "-p", &group.to_string()])
+        .output()
+        .map(|o| String::from_utf8_lossy(&o.stdout).into_owned())
+        .unwrap_or_default();
+    if !runs_make(&leader, target) {
+        return Err(format!(
+            "{} la levantó otro proceso (grupo {group}, no es `make {target}`): apagala vos y Cockpit la vuelve a levantar",
+            def.name
+        ));
+    }
+    let _ = Command::new("/bin/kill").args(["-TERM", &format!("-{group}")]).status();
+    Ok(())
+}
+
+/* EL SERVIDOR DE CADA APP, PRENDIDO O APAGADO (Miguel, 2026-12-17: «apagar el servidor de Tempo, que casi no miro, y
+   dejar otros prendidos de fondo»). Es aparte de verla en la barra (el ojo, `cockpit.hidden-apps` en la carcasa).
+   - Prendido: corre siempre. Una app con LaunchAgent queda cargada en launchd (anda también con Cockpit cerrado); una
+     sin él la levanta Cockpit al arrancar y el vigilante la vuelve a levantar si se cae.
+   - Apagado: se apaga ya (la copia de Cockpit, su LaunchAgent con `launchctl bootout` —el plist queda: prenderla lo
+     vuelve a cargar— y la de una terminal si es su `make`), y Cockpit no la levanta al arrancar. Abrirla en la barra
+     la levanta igual mientras Cockpit siga abierto, porque verla necesita su servidor; un CLI que la pida (`bin/cockpit
+     ensure`) también.
+   Se guarda en ~/.config/creditop-cockpit/servers.json (`{ "<id>": true|false }`); sin entrada vale lo de antes: las
+   de fondo prendidas si su plist está instalado, las demás apagadas. El chat no se apaga: junta el historial y avisa. */
+fn servers_path() -> Option<PathBuf> {
+    std::env::var("HOME").ok().map(|h| PathBuf::from(h).join(".config/creditop-cockpit/servers.json"))
+}
+
+fn servers() -> HashMap<String, bool> {
+    servers_path()
+        .and_then(|p| std::fs::read_to_string(p).ok())
+        .and_then(|s| serde_json::from_str(&s).ok())
+        .unwrap_or_default()
+}
+
+fn save_server(id: &str, on: bool) -> Result<(), String> {
+    let path = servers_path().ok_or("no sé dónde guardar: falta HOME")?;
+    let mut all = servers();
+    all.insert(id.to_string(), on);
+    if let Some(dir) = path.parent() {
+        let _ = std::fs::create_dir_all(dir);
+    }
+    let body = serde_json::to_string_pretty(&all).map_err(|e| e.to_string())?;
+    std::fs::write(&path, body + "\n").map_err(|e| format!("guardar {}: {e}", path.display()))
+}
+
+fn agent_plist(label: &str) -> Option<PathBuf> {
+    std::env::var("HOME").ok().map(|h| PathBuf::from(h).join(format!("Library/LaunchAgents/{label}.plist")))
+}
+
+fn agent_installed(def: &AppDef) -> bool {
+    def.agent.and_then(agent_plist).is_some_and(|p| p.exists())
+}
+
+fn server_on(def: &AppDef) -> bool {
+    matches!(def.start, Start::Sidecar) || servers().get(def.id).copied().unwrap_or_else(|| agent_installed(def))
+}
+
+fn gui_domain() -> String {
+    let uid = Command::new("/usr/bin/id")
+        .arg("-u")
+        .output()
+        .map(|o| String::from_utf8_lossy(&o.stdout).trim().to_string())
+        .unwrap_or_default();
+    format!("gui/{uid}")
+}
+
+fn agent_loaded(label: &str) -> bool {
+    Command::new("/bin/launchctl")
+        .args(["print", &format!("{}/{label}", gui_domain())])
+        .output()
+        .is_ok_and(|o| o.status.success())
+}
+
+// Carga o descarga el LaunchAgent de la app. `Ok(false)`: no tiene, o su plist no está instalado.
+fn set_agent(def: &AppDef, on: bool) -> Result<bool, String> {
+    let Some(label) = def.agent else { return Ok(false) };
+    let Some(plist) = agent_plist(label).filter(|p| p.exists()) else { return Ok(false) };
+    if agent_loaded(label) == on {
+        return Ok(true);
+    }
+    let verb = if on { "bootstrap" } else { "bootout" };
+    let out = Command::new("/bin/launchctl")
+        .args([verb, &gui_domain(), &plist.to_string_lossy()])
+        .output()
+        .map_err(|e| format!("launchctl: {e}"))?;
+    if out.status.success() || agent_loaded(label) == on {
+        Ok(true)
+    } else {
+        Err(format!("launchctl {verb} {label}: {}", String::from_utf8_lossy(&out.stderr).trim()))
+    }
+}
+
+fn set_server(app: &tauri::AppHandle, def: &'static AppDef, on: bool) -> Result<String, String> {
+    if matches!(def.start, Start::Sidecar) {
+        return Err("el chat queda siempre prendido: junta el historial y avisa aunque no lo mires".into());
+    }
+    save_server(def.id, on)?;
+    let running = app.state::<Running>();
+    if on {
+        if set_agent(def, true)? {
+            return Ok(format!("{}: prendida de fondo (la cuida macOS, también con Cockpit cerrado)", def.name));
+        }
+        running.watch(def.id);
+        running.forget_launches(def.id);
+        running.ensure(def);
+        return Ok(format!("{}: prendida; Cockpit la mantiene arriba", def.name));
+    }
+    // Apagar: primero que nadie la vuelva a levantar (el vigilante, la carcasa), después cada copia.
+    running.unwatch(def.id);
+    let _ = app.emit("cockpit-app", serde_json::json!({ "id": def.id, "state": "off" }));
+    let mut what = Vec::new();
+    if running.kill(def.id) {
+        what.push("la copia de Cockpit");
+    }
+    if set_agent(def, false)? {
+        what.push("el servicio de fondo");
+    }
+    for _ in 0..15 {
+        if !def.ready.iter().any(|hp| answers(hp)) {
+            break;
+        }
+        thread::sleep(Duration::from_millis(200));
+    }
+    if def.ready.iter().any(|hp| answers(hp)) {
+        stop_foreign(def).map_err(|e| format!("quedó apagada para Cockpit, pero sigue arriba: {e}"))?;
+        what.push("la de una terminal");
+    }
+    Ok(if what.is_empty() {
+        format!("{}: apagada (ya no corría)", def.name)
+    } else {
+        format!("{}: apagada ({})", def.name, what.join(", "))
+    })
+}
+
+// Al arrancar, cada servidor como quedó elegido (ver `server_on`). En otro hilo: launchctl y los `make` tardan.
+fn apply_servers(running: Running) {
+    for def in APPS.iter().filter(|a| !matches!(a.start, Start::Sidecar)) {
+        let on = server_on(def);
+        match set_agent(def, on) {
+            Ok(true) => continue, // lo cuida launchd
+            Ok(false) => {}
+            Err(e) => eprintln!("cockpit: {}: {e}", def.id),
+        }
+        if on {
+            running.watch(def.id);
+            running.ensure(def);
+        }
+    }
 }
 
 // El grupo de procesos de quien escucha en el primer puerto de la app (sólo LISTEN: un cliente conectado no cuenta).
@@ -398,6 +549,12 @@ struct AppState {
     ready: bool,
     started: bool,
     ports: &'static [&'static str],
+    // Cuáles de sus puertos contestan (una de fondo puede tener la API arriba y la interfaz no).
+    up: Vec<bool>,
+    // Su servidor, prendido o apagado (`server_on`), y si corre de fondo con un LaunchAgent instalado.
+    server: bool,
+    agent: bool,
+    sidecar: bool,
 }
 
 // Asíncronos y con el trabajo en otro hilo: un comando síncrono corre en el de la ventana, y reiniciar espera hasta
@@ -407,11 +564,30 @@ async fn apps_state(app: tauri::AppHandle) -> Vec<AppState> {
     tauri::async_runtime::spawn_blocking(move || {
         let running = app.state::<Running>();
         APPS.iter()
-            .map(|a| AppState { id: a.id, ready: ready(a), started: running.started(a.id), ports: a.ready })
+            .map(|a| AppState {
+                id: a.id,
+                ready: ready(a),
+                started: running.started(a.id),
+                ports: a.ready,
+                up: a.ready.iter().map(|hp| answers(hp)).collect(),
+                server: server_on(a),
+                agent: agent_installed(a),
+                sidecar: matches!(a.start, Start::Sidecar),
+            })
             .collect()
     })
     .await
     .unwrap_or_default()
+}
+
+#[tauri::command]
+async fn set_app_server(id: String, on: bool, app: tauri::AppHandle) -> Result<String, String> {
+    tauri::async_runtime::spawn_blocking(move || {
+        let def = APPS.iter().find(|a| a.id == id).ok_or_else(|| format!("no hay app «{id}»"))?;
+        set_server(&app, def, on)
+    })
+    .await
+    .map_err(|e| e.to_string())?
 }
 
 #[tauri::command]
@@ -615,7 +791,7 @@ fn control_server(app: tauri::AppHandle, token: String) {
                 let running = app.state::<Running>();
                 let apps: Vec<_> = APPS
                     .iter()
-                    .map(|a| serde_json::json!({ "id": a.id, "name": a.name, "ready": ready(a), "started": running.started(a.id) }))
+                    .map(|a| serde_json::json!({ "id": a.id, "name": a.name, "ready": ready(a), "started": running.started(a.id), "server": server_on(a) }))
                     .collect();
                 let current = app.state::<Current>().0.lock().unwrap().clone();
                 let list = stopped_list(&app);
@@ -685,6 +861,29 @@ fn control_server(app: tauri::AppHandle, token: String) {
                     },
                 }
             }
+            // SERVER: prender o apagar el servidor de una app (lo mismo que su interruptor en el engranaje → Apps).
+            ("POST", "/server") => {
+                let id = text("app", 40);
+                let on = match text("state", 5).as_str() {
+                    "on" => Some(true),
+                    "off" => Some(false),
+                    _ => None,
+                };
+                match (APPS.iter().find(|a| a.id == id), on) {
+                    (None, _) => {
+                        let ids: Vec<_> = APPS.iter().map(|a| a.id).collect();
+                        json_response(404, serde_json::json!({ "error": format!("no hay app «{id}»: {}", ids.join(", ")) }))
+                    }
+                    (Some(_), None) => json_response(400, serde_json::json!({ "error": "state: on u off" })),
+                    (Some(def), Some(on)) => match set_server(&app, def, on) {
+                        Ok(text) => {
+                            let _ = app.emit("cockpit-servers", serde_json::json!({ "id": def.id, "server": on }));
+                            json_response(200, serde_json::json!({ "ok": true, "text": text }))
+                        }
+                        Err(e) => json_response(409, serde_json::json!({ "error": e })),
+                    },
+                }
+            }
             ("POST", "/say") => {
                 let _ = app.emit("cockpit-activity", serde_json::json!({ "kind": "say", "text": text("text", 600), "session": text("session", 40) }));
                 json_response(200, serde_json::json!({ "ok": true }))
@@ -706,7 +905,7 @@ fn control_server(app: tauri::AppHandle, token: String) {
                     json_response(200, serde_json::json!({ "ok": true }))
                 }
             }
-            _ => json_response(404, serde_json::json!({ "error": "rutas: GET /status · /stop · POST /open · /restart · /say · /activity · /stop" })),
+            _ => json_response(404, serde_json::json!({ "error": "rutas: GET /status · /stop · POST /open · /ensure · /restart · /server · /say · /activity · /stop" })),
         };
         let _ = req.respond(reply);
     }
@@ -876,7 +1075,7 @@ fn main() {
         .manage(running)
         .manage(Current::default())
         .manage(Stopped::default())
-        .invoke_handler(tauri::generate_handler![apps, ensure_app, set_current, set_stopped, apps_state, restart_app, model_state, set_model, session_state, session_login, notices_state, notices_read, notices_save, notices_test])
+        .invoke_handler(tauri::generate_handler![apps, ensure_app, set_current, set_stopped, apps_state, restart_app, set_app_server, model_state, set_model, session_state, session_login, notices_state, notices_read, notices_save, notices_test])
         .setup(|app| {
             // El puerto de control, con una llave nueva en cada arranque.
             let token = new_token();
@@ -890,6 +1089,10 @@ fn main() {
                 thread::spawn(move || watchdog(handle, watching));
             }
             thread::spawn(session_watch);
+            {
+                let running = app.state::<Running>().inner().clone();
+                thread::spawn(move || apply_servers(running));
+            }
             {
                 let handle = app.handle().clone();
                 thread::spawn(move || notices_watch(handle));

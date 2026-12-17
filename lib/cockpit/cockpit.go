@@ -89,6 +89,8 @@ type Status struct {
 		ID    string `json:"id"`
 		Name  string `json:"name"`
 		Ready bool   `json:"ready"`
+		// Su servidor prendido (corre siempre) o apagado: el interruptor «Servidor» del engranaje → Apps.
+		Server bool `json:"server"`
 	} `json:"apps"`
 }
 

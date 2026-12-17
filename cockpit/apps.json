@@ -2,7 +2,7 @@
   "about": [
     "EL REGISTRO DE LAS APPS DE MY-TOOLS: la única lista (2026-12-12). Lo leen Cockpit al compilar (src-tauri/build.rs genera APPS de main.rs), la naming (tablero/server/internal/naming), ui-sync, style.py, ui-check, ui-minimum, contrast, ui-icons y ui-shot (por tools/apps.mjs y tools/apps.py).",
     "Cada chequeo elige por un atributo; lo que queda afuera de uno queda afuera por un valor escrito acá, no por olvido. Una app nueva se agrega UNA vez, acá (cockpit/CLAUDE.md, «Agregar una app»).",
-    "id: el nombre con que la piden ONLY=, APP= y la barra. dir: su carpeta. cockpit (si está en la barra, en este orden): url, ready (host:puerto que tienen que contestar) y make (su target) o sidecar (el chat, que viene adentro). dev_url: dónde la sirve su make o .claude/launch.json cuando no coincide con la de Cockpit (o la única, si no está en la barra); los chequeos prueban dev_url y después cockpit.url.",
+    "id: el nombre con que la piden ONLY=, APP= y la barra. dir: su carpeta. cockpit (si está en la barra, en este orden): url, ready (host:puerto que tienen que contestar) y make (su target) o sidecar (el chat, que viene adentro). agent: la etiqueta de su LaunchAgent, si corre de fondo (~/Library/LaunchAgents/<agent>.plist): el interruptor «Servidor» del engranaje → Apps lo carga o lo descarga. dev_url: dónde la sirve su make o .claude/launch.json cuando no coincide con la de Cockpit (o la única, si no está en la barra); los chequeos prueban dev_url y después cockpit.url.",
     "ui.base: panels (usa la base visual compartida, tools/ui) · tailwind (su propio Tailwind, sin la base: pdf-studio) · own (una escena, no una interfaz de trabajo: office) · none (sin interfaz). ui.shared: la carpeta donde ui-sync copia tools/ui. ui.bundler false: sin bundler, no lleva RegionMenu.vue. ui.inline_js: workbench.js va incrustado en <shared>/index.html. ui.theme_boot: <shared>/index.html lleva el renglón del tema entre marcadores. ui.sheets y ui.tree: lo que style.py lee como propio de la app. ui.icons: true si make style-icons revisa sus íconos, o el motivo por el que no. ui.interaction: make style-ui tiene datos de prueba para ella (tools/ui-check.mjs).",
     "naming: qué lee make tablero-naming (go: árboles de Go, también sus claves JSON · vue: los cuatro patrones de una app de Vite · js · py · paths: prefijos de las rutas cuyos nombres se revisan), o skip con el motivo."
   ],
@@ -12,7 +12,7 @@
       "name": "Chat",
       "dir": "chat",
       "about": "El chat del equipo. Su servidor viene adentro de Cockpit (Go, chat-server).",
-      "cockpit": { "url": "http://127.0.0.1:5185/?cockpit=1", "ready": ["127.0.0.1:5185"], "sidecar": true },
+      "cockpit": { "url": "http://127.0.0.1:5185/?cockpit=1", "ready": ["127.0.0.1:5185"], "sidecar": true, "agent": "com.creditop.my-tools.chat" },
       "dev_url": "http://localhost:5184",
       "ui": { "base": "panels", "shared": "chat/src", "sheets": ["chat/src/style.css"], "tree": "chat/src", "icons": true },
       "naming": {
@@ -48,7 +48,7 @@
       "name": "Jarvis",
       "dir": "jarvis",
       "about": "Jarvis maneja tu Chrome con su extensión. Su Vite escucha sólo en IPv6: va con localhost, nunca 127.0.0.1 (jarvis/CLAUDE.md).",
-      "cockpit": { "url": "http://localhost:5202/", "ready": ["localhost:5202", "127.0.0.1:5203"], "make": "jarvis" },
+      "cockpit": { "url": "http://localhost:5202/", "ready": ["localhost:5202", "127.0.0.1:5203"], "make": "jarvis", "agent": "com.creditop.my-tools.jarvis" },
       "ui": { "base": "panels", "shared": "jarvis/src", "sheets": ["jarvis/src/style.css"], "tree": "jarvis/src", "icons": true },
       "naming": {
         "go": ["jarvis/server", "jarvis/cli", "jarvis/docs"],
@@ -81,7 +81,7 @@
       "name": "Sentinel",
       "dir": "sentinel",
       "about": "El vigía de producción: por entidad y comercio, la última hora contra lo normal, y los despliegues.",
-      "cockpit": { "url": "http://localhost:5210/", "ready": ["localhost:5210", "127.0.0.1:5211"], "make": "sentinel" },
+      "cockpit": { "url": "http://localhost:5210/", "ready": ["localhost:5210", "127.0.0.1:5211"], "make": "sentinel", "agent": "com.creditop.sentinel" },
       "ui": { "base": "panels", "shared": "sentinel/src", "sheets": ["sentinel/src/style.css"], "tree": "sentinel/src", "icons": true },
       "naming": { "go": ["sentinel/server"], "vue": true, "paths": ["sentinel/server/", "sentinel/src/"] }
     },
@@ -103,7 +103,7 @@
       "name": "Correo",
       "dir": "correo",
       "about": "Los correos de los remitentes que se siguen en Gmail, con aviso de macOS. Su API también corre de fondo (make correo-install): si ya contesta, Cockpit usa ésa.",
-      "cockpit": { "url": "http://localhost:5224/", "ready": ["localhost:5224", "127.0.0.1:5225"], "make": "correo" },
+      "cockpit": { "url": "http://localhost:5224/", "ready": ["localhost:5224", "127.0.0.1:5225"], "make": "correo", "agent": "com.creditop.correo" },
       "ui": { "base": "panels", "shared": "correo/src", "sheets": ["correo/src/style.css"], "tree": "correo/src", "icons": true },
       "naming": { "go": ["correo/server"], "vue": true, "paths": ["correo/server/", "correo/src/"] }
     },
@@ -112,7 +112,7 @@
       "name": "Tempo",
       "dir": "tempo",
       "about": "El motor de tiempo de la pantalla de notificaciones: trae de producción (Redash, sólo lectura) lo que pasa cada minuto, lo guarda en memoria y avisa cuando se cumple una regla. Su API también corre de fondo (make tempo-install).",
-      "cockpit": { "url": "http://localhost:5256/", "ready": ["localhost:5256", "127.0.0.1:5257"], "make": "tempo" },
+      "cockpit": { "url": "http://localhost:5256/", "ready": ["localhost:5256", "127.0.0.1:5257"], "make": "tempo", "agent": "com.creditop.tempo" },
       "ui": {
         "base": "panels", "shared": "tempo/src", "sheets": ["tempo/src/style.css"], "tree": "tempo/src",
         "icons": "los `icon: '…'` de tempo/src/led/panels.js son los dibujos del panel LED, no íconos de la base (medido el 2026-12-12)"
@@ -129,7 +129,7 @@
       "name": "Wally",
       "dir": "wally",
       "about": "Un chat con Gemini por la web de AI Studio (bin/aistudio), eligiendo el modelo.",
-      "cockpit": { "url": "http://localhost:5228/", "ready": ["localhost:5228", "127.0.0.1:5229"], "make": "wally" },
+      "cockpit": { "url": "http://localhost:5228/", "ready": ["localhost:5228", "127.0.0.1:5229"], "make": "wally", "agent": "com.creditop.my-tools.wally" },
       "ui": { "base": "panels", "shared": "wally/src", "sheets": ["wally/src/style.css"], "tree": "wally/src", "icons": true },
       "naming": {
         "go": ["wally/server"],
@@ -143,7 +143,7 @@
       "name": "Knowledge",
       "dir": "knowledge-flow",
       "about": "El vigía de knowledge/: mira main y, cuando una fuente cambia, la pone al día con los pasos de knowledge-drift, como un workflow. Su API también corre de fondo (make knowledge-flow-install).",
-      "cockpit": { "url": "http://localhost:5232/", "ready": ["localhost:5232", "127.0.0.1:5233"], "make": "knowledge-flow" },
+      "cockpit": { "url": "http://localhost:5232/", "ready": ["localhost:5232", "127.0.0.1:5233"], "make": "knowledge-flow", "agent": "com.creditop.my-tools.knowledge" },
       "ui": { "base": "panels", "shared": "knowledge-flow/src", "sheets": ["knowledge-flow/src/style.css"], "tree": "knowledge-flow/src", "icons": true },
       "naming": { "go": ["knowledge-flow/server"], "vue": true, "paths": ["knowledge-flow/server/", "knowledge-flow/src/"] }
     },

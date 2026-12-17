@@ -54,9 +54,14 @@ fn main() {
             panic!("cockpit/apps.json: sólo el chat, la primera, viene adentro (sidecar); «{id}» también lo dice");
         }
         bar += 1;
+        // Su LaunchAgent, si corre de fondo (el interruptor «Servidor» lo carga o lo descarga).
+        let agent = match def.get("agent").and_then(|v| v.as_str()) {
+            Some(label) if !label.is_empty() => format!("Some({label:?})"),
+            _ => "None".to_string(),
+        };
         writeln!(
             out,
-            "    AppDef {{ id: {id:?}, name: {name:?}, url: {url:?}, ready: &[{}], start: {start} }},",
+            "    AppDef {{ id: {id:?}, name: {name:?}, url: {url:?}, ready: &[{}], start: {start}, agent: {agent} }},",
             ready.join(", ")
         )
         .unwrap();

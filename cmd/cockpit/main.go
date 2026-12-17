@@ -47,6 +47,9 @@ bin/cockpit — manejar Cockpit por consola (y que se vea en su panel «Claude»
   bin/cockpit ensure <app>          que esté arriba, sin traerla al frente (vuelve cuando contesta; sale 1 si no levantó)
   bin/cockpit restart <app> [--wait]  la reinicia para que tome un cambio en su servidor; Cockpit la recarga sola.
                                     --wait: vuelve cuando contesta de nuevo (hasta 90 s; sale 1 si no levantó)
+  bin/cockpit server <app> on|off   su servidor prendido (corre siempre: de fondo, o Cockpit lo mantiene arriba) o
+                                    apagado (se apaga ya y Cockpit no lo levanta al arrancar; abrirla lo levanta igual).
+                                    Lo mismo que el interruptor «Servidor» del engranaje → Apps. El chat no se apaga
   bin/cockpit logs <app> [--lines 40] [--errors] [--cockpit]   lo último que escribió una app: en una de fondo (chat,
                                     sentinel, correo, jarvis, wally, knowledge, tempo, daily, pulse), su servidor;
                                     --cockpit, lo que levantó Cockpit. --errors, sólo lo que huele a falla
@@ -71,7 +74,7 @@ Cada herramienta que usa Claude llega sola al panel (hook «cockpit»); say es p
 	// Un comando que no existe se dice antes de buscar a Cockpit: con Cockpit cerrado contestaba «no está abierto»,
 	// que manda a abrir la app por un error de tipeo.
 	switch args[0] {
-	case "status", "apps", "open", "ensure", "restart", "say", "logs", "doctor", "session", "notices", "notify", "mute", "pause":
+	case "status", "apps", "open", "ensure", "restart", "server", "say", "logs", "doctor", "session", "notices", "notify", "mute", "pause":
 	default:
 		fmt.Fprintf(os.Stderr, "cockpit: no conozco %q (bin/cockpit help)\n", args[0])
 		return 2
@@ -134,14 +137,17 @@ Cada herramienta que usa Claude llega sola al panel (hook «cockpit»); say es p
 				fmt.Println(a.ID)
 				continue
 			}
-			mark, state := " ", "apagada"
+			mark, state, server := " ", "apagada", ""
+			if !a.Server {
+				server = "  · servidor apagado"
+			}
 			if a.ID == st.Current {
 				mark = "▸"
 			}
 			if a.Ready {
 				state = "arriba"
 			}
-			fmt.Printf("%s %-*s %-*s %s\n", mark, idW, a.ID, nameW, a.Name, state)
+			fmt.Printf("%s %-*s %-*s %s%s\n", mark, idW, a.ID, nameW, a.Name, state, server)
 		}
 		return 0
 	case "open":
@@ -227,6 +233,21 @@ Cada herramienta que usa Claude llega sola al panel (hook «cockpit»); say es p
 			fmt.Fprintf(os.Stderr, "cockpit: %s no levantó en 90 s (su log: ~/Library/Logs/cockpit-%s.log)\n", args[1], args[1])
 			return 1
 		}
+		return 0
+	case "server":
+		if len(args) < 3 || (args[2] != "on" && args[2] != "off") {
+			fmt.Fprintln(os.Stderr, "uso: bin/cockpit server <app> on|off")
+			return 2
+		}
+		var out struct {
+			Text string `json:"text"`
+		}
+		// Apagar espera a que suelte el puerto (hasta 3 s) y launchctl: más que el resto.
+		if err := ctl.Do("POST", "/server", map[string]string{"app": args[1], "state": args[2]}, &out, 30*time.Second); err != nil {
+			fmt.Fprintln(os.Stderr, "cockpit:", err)
+			return 1
+		}
+		fmt.Println("Cockpit:", out.Text)
 		return 0
 	case "say":
 		text := strings.TrimSpace(strings.Join(args[1:], " "))

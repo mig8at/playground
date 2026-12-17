@@ -98,6 +98,8 @@ por dentro es `repos`.
                                        la fecha: en una de fondo, el registro de su LaunchAgent (el servidor que corre);
                                        --cockpit, lo que levantó Cockpit (cockpit-<id>.log). No pasa por Cockpit: sirve
                                        con la app caída o Cockpit cerrado
+    bin/cockpit server <app> on|off    su servidor prendido siempre o apagado (el interruptor del engranaje → Apps;
+                                       `status` marca los apagados). El chat no se apaga
     bin/cockpit say "<texto>"          cuenta en el panel «Claude» la intención o una conclusión
     bin/cockpit apps                   los ids
 
@@ -159,7 +161,8 @@ Lo que ya costó, y por qué existe:
 |---|---|
 | qué apps hay y cómo se levantan | `apps.json` (lo vuelve `APPS` `src-tauri/build.rs` al compilar) |
 | enlaces `cockpit://`, el puerto de control, el vigilante | `src-tauri/src/main.rs` |
-| la carcasa: la barra (con la **campana** de avisos), la configuración (el engranaje abre un modal como el de canon: Apariencia, Claude, **Modelo** —el de segundo plano, abajo—, **Avisos**, Apps —su estado y Reiniciar, con `apps_state` y `restart_app`— y Cómo se usa), los iframes, el panel «Claude», el botón Frenar | `shell/index.html` (su tema y taller son copias de `tools/ui`: `make style-sync`) |
+| la carcasa: la barra (con la **campana** de avisos), la configuración (el engranaje abre un modal como el de canon: Apariencia, Claude, **Modelo** —el de segundo plano, abajo—, **Avisos**, Apps —una tabla: su estado, el ojo de la barra, el servidor prendido o apagado y Reiniciar, con `apps_state`,
+`set_app_server` y `restart_app`— y Cómo se usa), los iframes, el panel «Claude», el botón Frenar | `shell/index.html` (su tema y taller son copias de `tools/ui`: `make style-sync`) |
 | el cliente del puerto de control | `lib/cockpit/` · el CLI: `cmd/cockpit/` (`bin/cockpit`) |
 | qué se ve de cada herramienta y a qué app lleva | `tablero/server/internal/hooks/cockpit.go` (con test) |
 | lo que una app le dice a la carcasa | `tools/ui/workbench.js` (todas) · `chat/src/desktop.js` (el chat) |
@@ -186,7 +189,18 @@ levanta sin cambiar la app al frente. Medido: Wally apagado, `bin/wally agents` 
 y sale 1; por eso Wally y Jarvis además corren de fondo (arriba). Los que tienen servicio de fondo (chat, Sentinel, Correo, Knowledge, Wally, Jarvis) y los que no usan servidor (`bin/pg`,
 harness, tablero) no lo necesitan.
 
-**Qué apps se ven en la barra** (engranaje → «Apps», un interruptor por app; 2026-11-18): ocultar una la saca de la
+**El servidor de cada app, prendido o apagado** (engranaje → «Apps», columna «Servidor»; `bin/cockpit server <app>
+on|off`; 2026-12-17, Miguel: «apagar el servidor de Tempo, que casi no miro»). Es aparte del ojo de la barra (abajo).
+Prendido: corre siempre; una app con LaunchAgent (`cockpit.agent` en `apps.json`) queda cargada en launchd y anda con
+Cockpit cerrado, y una sin él la levanta Cockpit al arrancar y la vigila. Apagado: se apaga ya (la copia de Cockpit, su
+LaunchAgent con `launchctl bootout`, y la de una terminal sólo si su líder es el `make` de la app) y Cockpit no la levanta
+al arrancar; abrirla en la barra, o `bin/cockpit ensure` desde un CLI, la levanta igual mientras Cockpit siga abierto. El
+plist no se borra: prenderla lo vuelve a cargar, y un `make <app>-install` también (Cockpit la descarga de nuevo en su
+próximo arranque si quedó apagada). Se guarda en `~/.config/creditop-cockpit/servers.json`; sin entrada, las de fondo
+prendidas y las demás apagadas, como antes. **El chat no se apaga.** Código: `set_server` y `apply_servers` en
+`src-tauri/src/main.rs`.
+
+**Qué apps se ven en la barra** (engranaje → «Apps», el ojo de cada fila; 2026-11-18): ocultar una la saca de la
 barra y de los atajos ⌘1, ⌘2…, nada más: sigue andando (sus avisos, su servidor de fondo) y se abre igual por un aviso o
 con `bin/cockpit open`, y mientras está al frente se ve en la barra. Al menos una queda visible. Se guarda en Cockpit
 (`localStorage`, `cockpit.hidden-apps`), no en un archivo: es una preferencia de esta ventana.

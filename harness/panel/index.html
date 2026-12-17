@@ -194,9 +194,8 @@
        y al arrastrar se pintaba de naranja una franja de 16 px con la línea gris en el medio. */
     .rsz-l::before, .rsz-r::before { left: 1.5px; right: auto; width: 1px }
     .rsz-b::before { top: 1.5px; bottom: auto; height: 1px }
-    /* Plegada su región, la línea queda marcada: si no, es una línea muerta que nadie sabe que se
-       arrastra, y con el panel en 0 es —con el botón del pie— lo único que lo trae de vuelta. */
-    .rsz.folded::before { background: var(--accent) }
+    /* Plegada su región, la línea ya no se marca (Miguel, 2026-12-17: ninguna línea en los redimensionadores). Se
+       vuelve a abrir con el botón del pie o arrastrando el borde. */
     /* Contra el borde de la ventana, la zona de agarre no puede salirse o la cáscara scrollea 4 px. */
     .rsz-r.folded::after { right: 0 }
 
