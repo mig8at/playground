@@ -2,7 +2,7 @@
   "version": 1,
   "title": "Cupo mensual y mandato de CreditopX",
   "summary": "Cupo mensual por perfil CreditopX: cálculo, carga, reinicio y backoffice; el cupo del log, el creditCard nulo del buró y el mandato de la entidad.",
-  "reviewedAt": "2026-12-17T15:43:07+00:00",
+  "reviewedAt": "2026-12-17T16:15:33+00:00",
   "sources": [
     {
       "repo": "legacy-backend",
@@ -149,8 +149,8 @@
     {
       "repo": "legacy-backend",
       "path": "Modules/Backoffice/App/Services/ApplicationsService.php",
-      "commit": "bdc5767b6b052a9d0bccecf2a1198678f2d5729c",
-      "blob": "640bc49a02b02998c1c6b1f9be716a951fac0933",
+      "commit": "876bd4abcdd23c7b4288a688e31ae7d4b79bda6b",
+      "blob": "f3ff6ea7ff7de982675e4f9ec3e7805d4c75995e",
       "sections": [
         "el-cupo-del-log-es-lo-que-le-queda-al-perfil"
       ]
