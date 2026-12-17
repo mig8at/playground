@@ -9,7 +9,7 @@
 const { detect, mimicFor, STEPS, LABELS } = ProbetaEnv;
 const { CENTRAL_MODES } = ProbetaMimic;
 
-const SETTINGS = { mimic: 'https://mimic.creditop.com', localMimic: 'http://localhost:8131' };
+const SETTINGS = { mimic: 'https://mimic.creditop.com' };
 // El código no se pudo leer del servicio de OTP (casi siempre, sin la VPN de dev): queda el de #qa-messages.
 const MANUAL_OTP = 'Sin VPN: el código está en #qa-messages';
 const PREVIEW = new URLSearchParams(location.search).get('preview');

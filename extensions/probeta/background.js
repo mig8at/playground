@@ -2,7 +2,7 @@
 chrome.sidePanel.setPanelBehavior({ openPanelOnActionClick: true }).catch(() => {});
 
 importScripts('lib/environment.js');
-const SETTINGS = { mimic: 'https://mimic.creditop.com', localMimic: 'http://localhost:8131' };
+const SETTINGS = { mimic: 'https://mimic.creditop.com' };
 
 /* ¿El código del celular lo simula Mimic en este ambiente? Sí, si el backend le pidió a Mimic generar uno en los últimos
  * dos minutos: entonces cualquier código vale. Si no (qa y dev hoy usan el servicio de verdad), la página no escribe un

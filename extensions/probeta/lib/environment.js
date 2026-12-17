@@ -68,10 +68,10 @@
     return null;
   }
 
-  // Dónde contesta Mimic para un ambiente, y con qué espacio.
+  // Dónde contesta Mimic para un ambiente, y con qué espacio: el desplegado para todos, también local (su espacio «local»).
   function mimicFor(env, settings) {
     if (!env || env === 'prod') return null;
-    const base = env === 'local' ? settings.localMimic : settings.mimic;
+    const base = settings.mimic;
     return { base: base.replace(/\/$/, ''), space: env };
   }
 

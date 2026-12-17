@@ -74,7 +74,9 @@
     const env = ProbetaEnv.detect(location.href).env;
     const n = fields.length > 1 ? fields.length : Number(fields[0].getAttribute('maxlength') || 0) || 4;
     let code;
-    if (await send({ type: 'otpViaMimic', env })) {
+    // En local cualquier código vale: el del ingreso lo valida el driver falso del backend (ONBOARDING_DRIVER_OTP=fake) y
+    // el de la firma, Mimic. Fuera de local, sólo si Mimic generó el código.
+    if (env === 'local' || await send({ type: 'otpViaMimic', env })) {
       code = (String(p.phone || '') + '123456').replace(/\D/g, '').slice(-n);
     } else {
       // El de verdad, del servicio de OTP (con la VPN). Sólo si tiene el largo del campo: el del ingreso no va en la firma.
