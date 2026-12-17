@@ -30,6 +30,7 @@ type Source struct {
 	Rows    int       `json:"rows"`
 	Err     string    `json:"error,omitempty"`
 	Next    time.Time `json:"next"`
+	fails   int       // errores seguidos: alargan la espera del reintento (`retryWait`)
 }
 
 // SourceView es lo que se muestra de una fuente (sin el candado).

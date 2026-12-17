@@ -74,6 +74,17 @@ func (a *app) source() (connsql.Source, error) {
 	return src, nil
 }
 
+/*
+retryWait: cuánto espera una fuente que falló para volver a probar. Antes era un minuto fijo para todas, también las
+
+	de 6 h: con la VPN caída, las ~20 fuentes le pegaban a Redash cada minuto (309 y 707 errores por hora, medido el
+	2026-12-17) y competían con Sentinel en su cola. Ahora 1, 2, 4, 8, 16 min… hasta 30, nunca más que su ritmo normal.
+*/
+func retryWait(every time.Duration, fails int) time.Duration {
+	wait := time.Minute << min(max(fails-1, 0), 5)
+	return min(wait, 30*time.Minute, max(every, time.Minute))
+}
+
 // runSource corre una fuente y anota cómo le fue.
 func (a *app) runSource(s *Source, now time.Time) {
 	a.runMu.Lock()
@@ -83,9 +94,12 @@ func (a *app) runSource(s *Source, now time.Time) {
 	s.mu.Lock()
 	s.LastRun, s.TookMs, s.Rows, s.Next = now, time.Since(start).Milliseconds(), n, now.Add(s.Every)
 	s.Err = ""
+	fails := s.fails
+	s.fails = 0
 	if err != nil {
 		s.Err = err.Error()
-		s.Next = now.Add(time.Minute) // con error, se reintenta en un minuto aunque su ritmo sea más lento
+		s.fails = fails + 1
+		s.Next = now.Add(retryWait(s.Every, s.fails))
 	}
 	s.mu.Unlock()
 	if err != nil {
