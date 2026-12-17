@@ -1350,6 +1350,19 @@ const sessionStatusCache = new Map<string, { at: number; data: any }>();
 const SESSION_STATUS_TTL = 60_000;   // el chequeo real es una request de red → no repetir en cada render
 let warming: string | null = null;   // target del pre-login en curso (uno a la vez, y no durante una corrida)
 let prebooting = false;              // precalentado del wizard en curso (uno a la vez)
+/* Los grupos de procesos que lanzó ESTE panel con `detached` (corridas y precalentados). El wizard de :5174 que levanta
+   `bin/advisor` queda en ese grupo y vive después de la corrida a propósito (la siguiente lo reusa tibio), pero no después
+   del panel: ~1 GB que seguía días (informe de rendimiento, 2026-12-17). Al apagarse, el panel baja el wizard sólo si su
+   grupo es uno de éstos; el que levantó otra sesión por consola no se toca. */
+const ownGroups = new Set<number>();
+function stopOwnWizard() {
+    try {
+        const pid = execFileSync('lsof', ['-sTCP:LISTEN', '-ti:5174'], { timeout: 3000, encoding: 'utf8' }).trim().split('\n')[0];
+        if (!pid) return;
+        const pgid = Number(execFileSync('ps', ['-o', 'pgid=', '-p', pid], { timeout: 3000, encoding: 'utf8' }).trim());
+        if (pgid > 1 && ownGroups.has(pgid)) process.kill(-pgid, 'SIGTERM');
+    } catch { /* sin wizard arriba, o ya se fue */ }
+}
 
 function sessionCheck(target: string, account?: string): Promise<any> {
     return new Promise((ok) => {
@@ -1739,6 +1752,7 @@ async function launch(slug: string, profile: Profile, target: string, inject: bo
     // inexistente (exit 127, sin solicitud creada).
     const bin = channel === 'ecommerce' ? 'ecommerce' : channel === 'auto' ? 'auto-onboarding' : channel === 'qr' ? 'qr' : channel === 'autogestion' ? 'self-service' : 'advisor';   // ecommerce/qr/self-service son wrappers que exportan CFE_ENTRY
     const child = spawn('/bin/bash', [join(ROOT, 'bin', bin), slug], { cwd: ROOT, env, detached: true });  // sin `auto` → manual
+    if (child.pid) ownGroups.add(child.pid);
     current = { child, slug, target: t, inject, canal: channel, startedAt: Date.now(), done: false, code: null };
     logbook = { user: null, eventos: new Map() };   // arranca limpia: si no, arrastraría la corrida anterior
     // Estampa "listo para explorar en Xs" la PRIMERA vez que el spec canta que aterrizó (entrada DIRECTA/OK).
@@ -3565,6 +3579,7 @@ connect();
         const auto = b.auto === true ? { E2E_AUTO_ONBOARDING: '1', CFE_ENTRY: 'ecommerce' } : {};
         const child = spawn('/bin/bash', [join(ROOT, 'bin', 'advisor'), slug, 'preboot'],
             { cwd: ROOT, env: { ...envFor(t), CFE_FRONT: 'local', ...auto }, detached: true });
+        if (child.pid) ownGroups.add(child.pid);
         let out = '';
         child.stdout?.on('data', (d: Buffer) => { out += d.toString(); });
         child.stderr?.on('data', (d: Buffer) => { out += d.toString(); });
@@ -3720,7 +3735,7 @@ try {
     if (/QUEUE_CONNECTION=redis/.test(String((e as { stdout?: string }).stdout ?? ''))) void queueLocal('off');
 }
 for (const sig of ['SIGINT', 'SIGTERM'] as const) process.on(sig, () => {
-    mockSupervisor.shutdown(); void closeAllDevices();
+    mockSupervisor.shutdown(); void closeAllDevices(); stopOwnWizard();
     // La cola real se apaga con el panel: si quedara en redis sin worker, los trabajos del local se encolarían y nadie los correría.
     if (queueOnByPanel) { try { execFileSync(join(ROOT, 'bin', 'queue-local'), ['off'], { timeout: 20_000 }); } catch { /* el worker igual se va solo a las 4 h */ } }
     setTimeout(() => process.exit(0), 300);
