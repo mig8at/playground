@@ -1,4 +1,4 @@
-// Muelle: los repos de la Mac como los quiere ver Miguel (2026-12-10), sin la mezcla de VS Code o Antigravity.
+// Code: los repos de la Mac como los quiere ver Miguel (2026-12-10), sin la mezcla de VS Code o Antigravity.
 //
 // A la izquierda, los repos de ~/Desktop/CREDITOP/github (y my-tools) con su base, tus ramas y PRs; a la derecha lo
 // que cambió la rama elegida y en el editor su diff. Ni las copias (worktrees) ni los clones de knowledge

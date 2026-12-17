@@ -91,7 +91,7 @@ type Repo struct {
 
 // originRefs: las ramas de origin que tiene el clon (nombre → commit), en UNA llamada y una vez por escaneo. Antes se
 // preguntaba por cada base candidata con un `rev-parse --verify` (en el estado y en las ramas): 330 de los 506 `git` de
-// un escaneo de los 35 repos, que Muelle repite cada 30 s. Con esto, 210 y la mitad del tiempo (medido el 2026-12-17).
+// un escaneo de los 35 repos, que Code repite cada 30 s. Con esto, 210 y la mitad del tiempo (medido el 2026-12-17).
 func (r *Repo) originRefs(ctx context.Context) map[string]string {
 	if r.remotes != nil {
 		return r.remotes

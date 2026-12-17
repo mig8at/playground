@@ -1,6 +1,6 @@
 package main
 
-// `repos notes …`: las notas del editor de Muelle por consola (notes.go), para que un agente deje o lea una sin la app.
+// `repos notes …`: las notas del editor de Code por consola (notes.go), para que un agente deje o lea una sin la app.
 
 import (
 	"errors"

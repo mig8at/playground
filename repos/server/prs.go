@@ -14,7 +14,7 @@ import (
 	"time"
 )
 
-/* Tus PRs en GitHub: los abiertos (con su rama) y cuántos abriste en cada repo en los últimos 6 meses. Con eso Muelle
+/* Tus PRs en GitHub: los abiertos (con su rama) y cuántos abriste en cada repo en los últimos 6 meses. Con eso Code
  * ordena los repos (arriba los que más trabajás) y los colorea: verde con un PR abierto, naranja con ramas tuyas sin
  * PR, gris sin nada (Miguel, 2026-12-10).
  *

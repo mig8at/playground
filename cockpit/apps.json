@@ -247,9 +247,9 @@
     },
     {
       "id": "repos",
-      "name": "Muelle",
+      "name": "Code",
       "dir": "repos",
-      "about": "Muelle: los repos de ~/Desktop/CREDITOP/github y my-tools con su rama, si están atrasados y un botón para ponerlos al día, sin copias ni clones de knowledge; abajo, una consola con pestañas que arranca en my-tools.",
+      "about": "Code (antes Muelle): tu lugar de trabajo con el código, en vez de VS Code: la terminal, lo que cambió cada rama y su diff; los repos de ~/Desktop/CREDITOP/github y my-tools con su rama, si están atrasados y un botón para ponerlos al día, sin copias ni clones de knowledge; abajo, una consola con pestañas que arranca en my-tools.",
       "cockpit": { "url": "http://localhost:5280/", "ready": ["localhost:5280", "127.0.0.1:5281"], "make": "repos" },
       "ui": {
         "base": "panels", "shared": "repos/src", "sheets": ["repos/src/style.css"], "tree": "repos/src",

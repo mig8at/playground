@@ -1,11 +1,11 @@
 package main
 
-/* La consola de Muelle: `bin/repos`. Miguel (2026-12-10): «como el resto de herramientas, no la uso yo: un CLI por
+/* La consola de Code: `bin/repos`. Miguel (2026-12-10): «como el resto de herramientas, no la uso yo: un CLI por
  * detrás es el que trabaja con ella». Lo mismo que se ve en la app, para un agente: los repos y su estado, tus ramas y
  * PRs, lo que cambió una rama y su diff, la guía para destrabar un repo, traer, poner al día y cambiar de base.
  *
  * No pasa por la API: lee los repos directo (el mismo escaneo, sin red ni candados) y escribe con las mismas funciones
- * que la app (fetch, update, switchBase), así que anda con Muelle cerrado. Los PRs salen de la caché que comparte con
+ * que la app (fetch, update, switchBase), así que anda con Code cerrado. Los PRs salen de la caché que comparte con
  * el servidor (~/.cache/my-tools/repos-prs.json); si los abiertos tienen más de 5 min, los trae (~1 s).
  *
  * Lo que imprime va en inglés (regla de my-tools); los datos, como están. `--json` en todos (también el error:
@@ -25,7 +25,7 @@ import (
 	"time"
 )
 
-const cliHelp = `repos — Muelle by console: your repos, your branches and PRs, what a branch changed, and keeping repos up to date.
+const cliHelp = `repos — Code by console: your repos, your branches and PRs, what a branch changed, and keeping repos up to date.
 
 Read (no network except refreshing open PRs older than 5 min):
   repos list [--mine]                   every repo: work state, branch, base, ahead/behind, uncommitted

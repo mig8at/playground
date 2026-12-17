@@ -1,6 +1,6 @@
 package main
 
-/* Las notas de Muelle (Miguel, 2026-12-14: «pestañas para crear archivos, en una carpeta en Muelle»; por ahora notas,
+/* Las notas de Code (Miguel, 2026-12-14: «pestañas para crear archivos, en una carpeta en Code»; por ahora notas,
  * más adelante quizá scripts para correr en la consola). Archivos de texto sueltos en repos/.data/notes, FUERA de git:
  * son borradores y es fácil que alguno termine con un token o un dato de un cliente.
  *

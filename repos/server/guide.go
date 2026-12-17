@@ -5,7 +5,7 @@ package main
 // los conflictos se los delegaba a Claude; quiere entender qué hay que hacer y por qué antes de hacerlo.
 //
 // Los comandos NO se corren desde acá: la interfaz los pega en la consola del repo y Miguel aprieta Enter. Lo único que
-// Muelle hace solo es el avance rápido del botón (update en git.go), que nunca mezcla ni reescribe.
+// Code hace solo es el avance rápido del botón (update en git.go), que nunca mezcla ni reescribe.
 
 import (
 	"context"

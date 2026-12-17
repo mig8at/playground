@@ -1,4 +1,4 @@
-<!-- Una nota de Muelle en el editor (Miguel, 2026-12-14: «un editor para notas, y más adelante para correr scripts»).
+<!-- Una nota de Code en el editor (Miguel, 2026-12-14: «un editor para notas, y más adelante para correr scripts»).
      Texto plano en repos/.data/notes (fuera de git), que se guarda solo al dejar de escribir. Si el archivo cambió
      afuera (la consola, `bin/repos notes write`, otra ventana): sin cambios tuyos, toma lo nuevo; con cambios tuyos, no
      pisa nada y pregunta cuál queda. -->

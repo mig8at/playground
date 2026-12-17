@@ -1,12 +1,14 @@
-# repos — Muelle: los repos de la Mac sin la mezcla del editor
+# repos — Code: los repos de la Mac sin la mezcla del editor
 
 Nació el 2026-12-10 de un pedido de Miguel: abría VS Code o Antigravity sólo para correr comandos y mirar en qué rama
 estaba cada repo, y los dos le mezclaban todo —los repos de trabajo, sus copias y los clones que sólo están para que
 knowledge/ lea main—. Le gusta trabajar en los repos reales, en una rama que sale de qa, y tener todo limpio.
 
-`make repos` (:5280 la interfaz · :5281 la API en Go). En Cockpit es la app **Muelle** (el nombre, del 2026-12-10: los repos
-son los barcos atracados, cada uno con su estado, y de ahí se zarpa con la consola). Por dentro la carpeta, el id de
-Cockpit y el `make` siguen siendo `repos`, como Vitrina es `marketplace` y Eco `wa-templates`.
+`make repos` (:5280 la interfaz · :5281 la API en Go). En Cockpit es la app **Code**, con el ícono `</>` (Miguel,
+2026-12-17: «el muelle es el reemplazo de VS Code: ya no valido el código, pero necesito la terminal y ver los cambios»;
+del 2026-12-10 a ese día se llamó Code). Por dentro la carpeta, el id de Cockpit y el `make` siguen siendo `repos`,
+como Vitrina es `marketplace` y Eco `wa-templates`. Lo que es: la terminal, lo que cambió cada rama y su diff, y las
+notas; las mejoras van orientadas a eso.
 
 ## ⚠ La regla de Miguel: primero la base al día (2026-12-10)
 
@@ -158,7 +160,7 @@ cambia los archivos debajo: antes de mover uno, mirá cuándo se tocó (`git ref
 - **NO se muestran las copias** (los worktrees: una carpeta de github/ cuyo `.git` es un archivo, o los que abre una
   sesión de Claude). Decisión de Miguel (2026-12-10): ensucian la lista y no se trabajan desde acá. **Y ya no se
   crean**: ese mismo día Miguel decidió trabajar sólo en el repo real, una rama a la vez, porque una copia que nadie
-  ve deja trabajo en otro lado (una rama no se podía borrar desde Muelle porque una copia estaba parada en ella). Se
+  ve deja trabajo en otro lado (una rama no se podía borrar desde Code porque una copia estaba parada en ella). Se
   quitaron 38 de 14 repos (más 8 que ya no tenían carpeta), y una la volvió a crear otro chat al rato; lo sin
   commitear de 4 quedó en un stash con nombre («copia <carpeta> (<rama>)») y la lista,
   en `~/.cache/my-tools/repos-prune/worktrees-<fecha>.tsv`. Quedan las 3 de `bin/bo-local`. El hook `worktree-guard`
@@ -167,7 +169,7 @@ cambia los archivos debajo: antes de mover uno, mirá cuándo se tocó (`git ref
   Los pone al día `make knowledge-check FETCH=1` (o el vigía de Knowledge), no esta herramienta; los que no están al
   día se ven a la derecha de la app Knowledge. `playground` no es uno
   de ellos: es el repo compartido del equipo y se lista acá como cualquier repo de trabajo.
-- **Las notas** (Miguel, 2026-12-14: «pestañas para crear archivos, en una carpeta en Muelle»; por ahora notas, más
+- **Las notas** (Miguel, 2026-12-14: «pestañas para crear archivos, en una carpeta en Code»; por ahora notas, más
   adelante quizá scripts para correr en la consola): abajo de la barra, la sección plegable «Notas» con su «+»; un clic
   abre la nota en una **pestaña del editor** (la primera pestaña es el diff de siempre, y sin notas abiertas no hay
   banda de pestañas). Texto plano que se guarda solo al dejar de escribir (⌘S guarda ya; Tab mete un tab). Viven en
@@ -191,7 +193,7 @@ cambia los archivos debajo: antes de mover uno, mirá cuándo se tocó (`git ref
 
 Miguel (2026-12-10): «como el resto de herramientas, no la uso yo: un CLI por detrás es el que trabaja con ella». Lo
 mismo que la app, sin la API: lee los repos directo y escribe con las mismas funciones (`server/cli.go`, en el mismo
-binario que el servidor; `bin/repos` lo compila a `~/.cache/my-tools/repos`). Anda con Muelle cerrado.
+binario que el servidor; `bin/repos` lo compila a `~/.cache/my-tools/repos`). Anda con Code cerrado.
 
 | comando | qué |
 |---|---|
@@ -280,7 +282,7 @@ Lo mismo `bin/repos update` desde el 2026-12-12 (`--all` y uno solo); la tabla d
   la misma shell con lo último que escribió (512 KB). Cerrar la pestaña le manda SIGHUP a su grupo; apagar el
   servidor cierra la PTY y el kernel hace lo mismo (medido: no quedan shells colgadas al reiniciar). Una shell se mira
   desde una ventana a la vez: la segunda desplaza a la primera, que la recupera con un clic en la consola (no sola: dos
-  ventanas reconectando solas se la pelearían). Pasó al abrir Muelle en Cockpit con la pestaña del navegador de una
+  ventanas reconectando solas se la pelearían). Pasó al abrir Code en Cockpit con la pestaña del navegador de una
   sesión todavía abierta.
 - **Es una shell con tus permisos servida por HTTP**, así que la API exige Host localhost (DNS rebinding), el websocket
   rechaza otro Origin y lo que crea o cierra una shell pide la cabecera `X-Repos: 1`, que una página ajena no puede

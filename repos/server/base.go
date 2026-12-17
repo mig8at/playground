@@ -18,7 +18,7 @@ type basesConfig struct {
 	Me      identity            `json:"me"` // tus firmas: el árbol muestra sólo las ramas con commits tuyos
 }
 
-// loadBases lee el archivo en cada escaneo (cambiarlo no pide reiniciar Muelle). Si falta o está roto: develop y main.
+// loadBases lee el archivo en cada escaneo (cambiarlo no pide reiniciar Code). Si falta o está roto: develop y main.
 func loadBases(file string) basesConfig {
 	c := basesConfig{Default: []string{"develop", "main"}}
 	if b, err := os.ReadFile(file); err == nil {

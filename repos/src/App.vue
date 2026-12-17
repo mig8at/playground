@@ -1,4 +1,4 @@
-<!-- Muelle: a la izquierda los repos, con su base, sus ramas y un ícono que dice si se pueden poner al día. Un clic en
+<!-- Code: a la izquierda los repos, con su base, sus ramas y un ícono que dice si se pueden poner al día. Un clic en
      un repo o en una de sus ramas la elige: a la derecha el árbol del repo en esa rama con lo que cambió en verde, en
      el editor el diff del archivo que toques, y abajo la consola del repo (Miguel, 2026-12-10). Las copias (worktrees)
      no se muestran. La guía paso a paso (GuideView.vue) salió del editor ese día y queda para retomarla. -->
@@ -436,7 +436,7 @@ async function doClose() {
 // Otra rama u otro repo: la pregunta pendiente ya no es de lo que se ve.
 watch(() => `${view.value.path}|${view.value.branch}`, () => { delPlan.value = null; closeAsk.value = false; delNote.value = '' })
 /* Por qué no se puede borrar, en español (el servidor manda el motivo; su texto en inglés es para la consola). La copia
- * se nombra por su carpeta: Muelle no lista las copias, y sin el nombre no hay cómo saber cuál es (Miguel, 2026-12-10). */
+ * se nombra por su carpeta: Code no lista las copias, y sin el nombre no hay cómo saber cuál es (Miguel, 2026-12-10). */
 function refusalText(branch, d) {
   const name = (d.worktree || '').split('/').filter(Boolean).at(-1)
   switch (d.reason) {

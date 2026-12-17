@@ -158,7 +158,7 @@ func run(args []string) int {
 		fmt.Printf("\nFuentes: knowledge/%s/sources.json · revisión registrada: %s\n", t.ID, t.ReviewedAt)
 	case "clones":
 		/* El estado de cada clon de main, sin red: si sigue main, de cuándo es su último commit y cuándo se trajo. Lo
-		 * muestra la app Knowledge a la derecha (Miguel, 2026-12-10: Muelle no los lista, son de Knowledge). */
+		 * muestra la app Knowledge a la derecha (Miguel, 2026-12-10: Code no los lista, son de Knowledge). */
 		cs := mainClones(repos.New(filepath.Join(*root, "tools")), l)
 		if *asJSON {
 			printJSON(cs)
