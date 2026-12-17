@@ -34,6 +34,8 @@ use tauri::webview::NewWindowResponse;
 use tauri::{Emitter, Manager, RunEvent, State, WebviewUrl, WebviewWindowBuilder, WindowEvent};
 use tauri_plugin_opener::OpenerExt;
 
+mod usage; // el historial de uso: qué se mira, qué usa Claude y cuánto tarda (usage.rs)
+
 const ROOT: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../..");
 
 enum Start {
@@ -198,6 +200,7 @@ impl Running {
     // ¿Está lista? Si no y no hay nada arrancando, la arranca. La carcasa pregunta hasta que diga que sí.
     fn ensure(&self, app: &AppDef) -> bool {
         if ready(app) {
+            usage::answered(app.id);
             if matches!(app.start, Start::Sidecar) {
                 *self.sidecar_down.lock().unwrap() = None;
             }
@@ -226,6 +229,7 @@ impl Running {
             launches.insert(app.id, (Instant::now(), failed + 1));
             if let Some(child) = spawn(app, &self.path) {
                 children.insert(app.id, child);
+                usage::launched(app.id);
             }
         }
         false
@@ -315,10 +319,12 @@ fn watchdog(app: tauri::AppHandle, running: Running) {
                     let _ = app.emit("cockpit-app", serde_json::json!({ "id": id, "state": "up" }));
                 }
                 (0, 1) => {
+                    usage::app_event("down", id, serde_json::json!({}));
                     let _ = app.emit("cockpit-app", serde_json::json!({ "id": id, "state": "down" }));
                 }
                 (_, n) if n >= DOWN_CHECKS && !matches!(def.start, Start::Sidecar) && !running.alive(id) => {
                     let _ = app.emit("cockpit-app", serde_json::json!({ "id": id, "state": "restarting" }));
+                    usage::app_event("revive", id, serde_json::json!({}));
                     running.ensure(def);
                 }
                 _ => {}
@@ -332,6 +338,7 @@ fn watchdog(app: tauri::AppHandle, running: Running) {
    el `make <target>` de esa app (una sesión que corrió `make tablero`): el grupo de procesos que escucha en su puerto,
    nunca un patrón ni «lo que esté en el puerto». Después la vuelve a levantar Cockpit. */
 fn restart(app: &tauri::AppHandle, def: &'static AppDef) -> Result<String, String> {
+    usage::app_event("restart", def.id, serde_json::json!({}));
     let running = app.state::<Running>();
     running.watch(def.id);
     let mut how = "estaba apagada";
@@ -468,6 +475,7 @@ fn set_server(app: &tauri::AppHandle, def: &'static AppDef, on: bool) -> Result<
         return Err("el chat queda siempre prendido: junta el historial y avisa aunque no lo mires".into());
     }
     save_server(def.id, on)?;
+    usage::app_event("server", def.id, serde_json::json!({ "on": on }));
     let running = app.state::<Running>();
     if on {
         if set_agent(def, true)? {
@@ -723,6 +731,7 @@ fn set_stopped(stopped: bool, session: Option<String>, app: tauri::AppHandle) {
 
 #[tauri::command]
 fn set_current(id: String, current: State<'_, Current>) {
+    usage::set_current(&id);
     *current.0.lock().unwrap() = id;
 }
 
@@ -897,6 +906,9 @@ fn control_server(app: tauri::AppHandle, token: String) {
                     let target = text("app", 40);
                     let target = if APPS.iter().any(|a| a.id == target) { target } else { String::new() };
                     let route: String = text("route", 300).chars().filter(|c| c.is_ascii_alphanumeric() || "#/@._%-+:?=&".contains(*c)).collect();
+                    usage::tool(&kind, &text("id", 80), serde_json::json!({
+                        "tool": text("tool", 60), "text": text("text", 160), "app": target, "session": text("session", 40),
+                    }), input.get("ok").and_then(|v| v.as_bool()));
                     let _ = app.emit("cockpit-activity", serde_json::json!({
                         "kind": kind, "id": text("id", 80), "session": text("session", 40), "tool": text("tool", 60),
                         "text": text("text", 300), "ok": input.get("ok").and_then(|v| v.as_bool()),
@@ -1037,6 +1049,7 @@ fn open_link(app: &tauri::AppHandle, url: &tauri::Url) {
         return;
     }
     let Some(id) = url.host_str().and_then(|h| APPS.iter().find(|a| a.id == h)).map(|a| a.id) else { return };
+    usage::app_event("link", id, serde_json::json!({}));
     let route = url.fragment().map(|h| format!("#{h}")).unwrap_or_default();
     open_in_shell(app, id, &route);
 }
@@ -1077,6 +1090,8 @@ fn main() {
         .manage(Stopped::default())
         .invoke_handler(tauri::generate_handler![apps, ensure_app, set_current, set_stopped, apps_state, restart_app, set_app_server, model_state, set_model, session_state, session_login, notices_state, notices_read, notices_save, notices_test])
         .setup(|app| {
+            usage::started();
+            usage::watch_idle();
             // El puerto de control, con una llave nueva en cada arranque.
             let token = new_token();
             write_control(&token);
@@ -1134,6 +1149,11 @@ fn main() {
             Ok(())
         })
         .on_window_event(|window, event| {
+            if let WindowEvent::Focused(focused) = event {
+                if window.label() == "main" {
+                    usage::set_focused(*focused);
+                }
+            }
             if let WindowEvent::CloseRequested { api, .. } = event {
                 api.prevent_close();
                 let _ = window.hide();
@@ -1145,6 +1165,7 @@ fn main() {
     app.run(move |handle, event| match event {
         RunEvent::Reopen { .. } => show_main(handle),
         RunEvent::Exit => {
+            usage::close();
             remove_control();
             on_exit.stop_all();
         }

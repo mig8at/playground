@@ -35,7 +35,8 @@ afuera.
 ## Límites
 
 - **Cuenta llamadas, no valor.** Un target «sin uso» es una señal, no un veredicto: lo que abre Miguel (tablero, panel,
-  visor, las apps de Cockpit) no pasa por un agente y no deja rastro acá.
+  visor, las apps de Cockpit) no pasa por un agente y no deja rastro acá. Eso, y cuánto tarda cada cosa, lo anota
+  Cockpit desde el 2026-12-17: `bin/cockpit usage` ([`cockpit/CLAUDE.md`](../cockpit/CLAUDE.md) §«El historial de uso»).
 - **Sólo este repo y sólo las transcripciones principales.** Las sesiones de otros repos no entran, y tampoco lo que
   hizo un subagente (su transcripción va aparte, en `<sesión>/subagents/`).
 - **Los ejemplos van filtrados** (`Redact`, en `scan/transcripts.go`): cortados a 160 caracteres y sin lo que parezca

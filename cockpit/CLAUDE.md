@@ -101,6 +101,8 @@ por dentro es `repos`.
     bin/cockpit server <app> on|off    su servidor prendido siempre o apagado (el interruptor del engranaje → Apps;
                                        `status` marca los apagados). El chat no se apaga
     bin/cockpit say "<texto>"          cuenta en el panel «Claude» la intención o una conclusión
+    bin/cockpit usage [--days 30] [--top 15] [--json]   el historial de uso (abajo): qué apps mira Miguel y cuánto,
+                                       cuáles no abrió, lo que usa Claude en cada una y lo que más tarda
     bin/cockpit apps                   los ids
 
 Las rutas son las de cada app:
@@ -131,6 +133,33 @@ y UserPromptSubmit) le pasa una línea por herramienta. Tres cosas que salen de 
 
 ⚠ En un comando compuesto, un `bin/cockpit open` pisa el «seguir» de lo demás: si querés que Cockpit siga a
 una herramienta, corré su comando solo.
+
+## El historial de uso: qué se usa, qué no y cuánto tarda (2026-12-17)
+
+Miguel: «un historial completo de lo que se usa en Cockpit, para tener claridad de qué se usa y qué no, ir mejorando
+ciertas herramientas y borrando otras, y el tiempo que tardan ciertas cosas». **Lo anota Cockpit, en Rust, sin
+interfaz** (`src-tauri/src/usage.rs`), y lo resume **`bin/cockpit usage`** (`cmd/cockpit/usage.go`), con Cockpit
+abierto o cerrado. Se decidió así a propósito: primero juntar datos; una pantalla, si hace falta, después.
+
+- **Qué se anota**, una línea JSON por suceso, un archivo por día (UTC) en
+  `~/Library/Application Support/creditop-my-tools/usage/AAAA-MM-DD.jsonl` (se borra lo de más de 400 días):
+  - `view`: una app **a la vista de Miguel** y cuántos segundos. Cuenta sólo con la ventana de Cockpit al frente y
+    alguien tocando la Mac: cambiar de app, irse a otra ventana o 5 min sin teclado ni mouse (`ioreg`, HIDIdleTime)
+    la cierran. Lo de menos de 2 s (pasar por una app de camino a otra) no se anota.
+  - `tool`: cada herramienta que usó Claude (el hook `cockpit` ya mandaba su inicio y su fin): cuánto tardó, si falló, a
+    qué app lleva y un resumen de 160 caracteres (el comando, el archivo).
+  - `boot`: cuánto tardó en contestar una app que levantó Cockpit. `down`, `revive`, `restart`, `server`, `link`,
+    `start`: se cayó, el vigilante la relanzó, se reinició a pedido, su servidor se prendió o apagó, se abrió por un
+    aviso, arrancó Cockpit.
+- **Qué contesta** `bin/cockpit usage`: lo que mirás por app (tiempo, días, veces) y **las apps que no abriste ni usó
+  Claude** en el período; lo que usa Claude por app; **lo que más tarda** (lo que corre Claude agrupado por `make
+  <target>`, `bin/<cli> <sub>`, `git <sub>`…, por tiempo total, con mediana y p90); y las apps por dentro (cuánto tardan
+  en arrancar, caídas y reinicios).
+- **Con radar se complementan**: radar (`make radar-usage`) cuenta lo que Claude llamó en las transcripciones, desde
+  siempre, pero no ve lo que abre Miguel ni cuánto tarda nada; esto ve las dos cosas, desde el 2026-12-17.
+- **Límites**: sólo lo que pasa por Cockpit. Una app abierta en el navegador, o un comando que Miguel corre en su
+  terminal, no queda. Lo que Claude hace con Cockpit cerrado tampoco (el hook no tiene a quién mandarlo). Una app «sin
+  abrir» en 30 días es una señal para preguntarle a Miguel, no un permiso para borrarla.
 
 ## Verificar una interfaz: Cockpit no es el navegador de la sesión
 

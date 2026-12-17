@@ -57,6 +57,8 @@ bin/cockpit — manejar Cockpit por consola (y que se vea en su panel «Claude»
                                     hora (check; Cockpit lo corre cada 10 min) y entrar (login: el aviso lleva ahí)
   bin/cockpit session fake expired|soon|off   que la CARCASA vea la sesión así, para probar su aviso (no la dejes puesta)
   bin/cockpit say <texto…>          cuenta en el panel qué vas a hacer o qué encontraste
+  bin/cockpit usage [--days 30] [--top 15] [--json]   el historial de uso: qué apps mirás y cuánto, cuáles no abriste,
+                                    lo que usa Claude en cada una, lo que más tarda y cómo arrancan y se caen las apps
   bin/cockpit apps                  los ids de las apps
 
   LOS AVISOS (lib/notice; sirven con Cockpit cerrado)
@@ -74,7 +76,7 @@ Cada herramienta que usa Claude llega sola al panel (hook «cockpit»); say es p
 	// Un comando que no existe se dice antes de buscar a Cockpit: con Cockpit cerrado contestaba «no está abierto»,
 	// que manda a abrir la app por un error de tipeo.
 	switch args[0] {
-	case "status", "apps", "open", "ensure", "restart", "server", "say", "logs", "doctor", "session", "notices", "notify", "mute", "pause":
+	case "status", "apps", "open", "ensure", "restart", "server", "say", "logs", "doctor", "session", "notices", "notify", "mute", "pause", "usage":
 	default:
 		fmt.Fprintf(os.Stderr, "cockpit: no conozco %q (bin/cockpit help)\n", args[0])
 		return 2
@@ -82,6 +84,10 @@ Cada herramienta que usa Claude llega sola al panel (hook «cockpit»); say es p
 	// logs no pasa por Cockpit: lee el archivo, así sirve también con Cockpit cerrado o con la app caída.
 	if args[0] == "logs" {
 		return logs(args[1:])
+	}
+	// usage tampoco: lee el historial que anota Cockpit (usage.go), también con Cockpit cerrado.
+	if args[0] == "usage" {
+		return usageCmd(args[1:])
 	}
 	// doctor tampoco pasa por Cockpit: dice también si está cerrado.
 	if args[0] == "doctor" {
