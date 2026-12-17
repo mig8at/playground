@@ -301,14 +301,33 @@ func sameFile(p string, f cli.File, needHash bool) bool {
 }
 
 // run recolecta cada `every` mientras viva el servidor.
+/* run trae lo del listen cada `every` (5 s) MIENTRAS el vivo (`followListen`) no anda; con el vivo arriba, cada
+   `followedEvery`, de respaldo. Cada consulta es un `playground messages --json` (un node de ~64 MB y 0,08 s de CPU): a
+   5 s fijos eran ~17.000 procesos por día con el vivo ya trayendo cada mensaje (medido el 2026-12-17). Se revisa cada
+   `every`, así que si el vivo se corta vuelve al ritmo rápido enseguida. */
+const followedEvery = 2 * time.Minute
+
 func (h *history) run(every time.Duration) {
 	h.adoptCached()
+	var last time.Time
 	for {
-		ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
-		_, _ = h.collect(ctx)
-		cancel()
+		if time.Since(last) >= pollEvery(every) {
+			ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+			_, _ = h.collect(ctx)
+			cancel()
+			last = time.Now()
+		}
 		time.Sleep(every)
 	}
+}
+
+// pollEvery: el ritmo de la consulta según el vivo. Cuenta como arriba si lleva más de 10 s abierto (uno que falla al
+// abrir vuelve enseguida y no engaña).
+func pollEvery(every time.Duration) time.Duration {
+	if started := followStarted.Load(); started != 0 && time.Since(time.Unix(0, started)) > 10*time.Second {
+		return followedEvery
+	}
+	return every
 }
 
 var chatHistory *history

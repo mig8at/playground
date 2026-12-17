@@ -17,6 +17,7 @@ import (
 	"log"
 	"net/http"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"creditop/my-tools/chat/cli"
@@ -108,12 +109,17 @@ func registerEvents(mux *http.ServeMux) {
 
 // followListen sigue el listen mientras el servidor esté prendido: cada mensaje va al historial (que lo publica) y,
 // si es nuevo, baja sus imágenes y pasa por el llavero. Si el listen no está o se reinicia, vuelve a probar.
+// followStarted: desde cuándo está abierto el vivo (UnixNano; 0, cerrado). Con él arriba, la consulta del historial se
+// espacia (`pollEvery`).
+var followStarted atomic.Int64
+
 func followListen() {
 	wait := 2 * time.Second
 	lastErr := "" // el mismo corte se anota una vez: con el listen apagado a propósito, reintenta sin llenar el registro
 	for {
 		if cli.Installed() && chatHistory != nil {
 			started := time.Now()
+			followStarted.Store(started.UnixNano())
 			err := cli.Follow(context.Background(), func(m cli.Message) {
 				fresh, err := chatHistory.add([]cli.Message{m})
 				if err != nil || len(fresh) == 0 {
@@ -122,6 +128,7 @@ func followListen() {
 				go fetchImagesOf(fresh)
 				go answerKeyring(fresh)
 			})
+			followStarted.Store(0)
 			if time.Since(started) > time.Minute {
 				wait = 2 * time.Second
 			}
