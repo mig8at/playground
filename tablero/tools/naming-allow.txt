@@ -247,3 +247,8 @@ prunable
 ccw
 # la escalera de Jarvis (jarvis/server/levels.go): «rung» es el escalón de una escalera, en inglés
 rung
+# inglés: «preapprove» (preaprobar, el paso de la preaprobación por tarjeta: harness/pkg/preapproval.ts) y «nullify» (anular
+# un dato al borrar a una persona: ecommerce/server/purge_person.go)
+preapprove nullify nullified
+# Cencosud: el grupo de retail de Chile y Colombia (harness/bin/cencosud-qa.sh), nombre propio
+cencosud

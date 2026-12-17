@@ -13,7 +13,7 @@
       <span class="note-state" :class="{ 'bad-text': !!error }" :title="error">{{ stateText }}</span>
       <div class="region-actions">
         <button type="button" class="region-action" title="Renombrar la nota" aria-label="Renombrar la nota" @click="startRename"><span class="ui-icon" data-icon="edit" aria-hidden="true"></span></button>
-        <button type="button" class="region-action" :class="{ danger: delAsk }" :title="`Mandar ${name} a la papelera: primero pregunta, y con el segundo toque la manda`" :aria-label="`Mandar ${name} a la papelera`" @click="askDelete"><span class="ui-icon" data-icon="trash" aria-hidden="true"></span></button>
+        <button type="button" class="region-action" :class="{ danger: deleteAsk }" :title="`Mandar ${name} a la papelera: primero pregunta, y con el segundo toque la manda`" :aria-label="`Mandar ${name} a la papelera`" @click="askDelete"><span class="ui-icon" data-icon="trash" aria-hidden="true"></span></button>
       </div>
     </div>
     <div v-if="conflict" class="aux-confirm warn" role="alert">
@@ -23,11 +23,11 @@
         <button type="button" class="btn btn-sm btn-outline" @click="takeTheirs">Usar la de afuera</button>
       </span>
     </div>
-    <div v-else-if="delAsk" class="aux-confirm warn" role="status">
+    <div v-else-if="deleteAsk" class="aux-confirm warn" role="status">
       <span class="aux-confirm-text">Mandar {{ name }} a la papelera (repos/.data/notes/.trash). Se recupera desde ahí, a mano.</span>
       <span class="aux-confirm-actions">
         <button type="button" class="btn btn-sm btn-destructive" @click="doDelete">Mandar a la papelera</button>
-        <button type="button" class="btn btn-sm btn-outline" @click="delAsk = false">Cancelar</button>
+        <button type="button" class="btn btn-sm btn-outline" @click="deleteAsk = false">Cancelar</button>
       </span>
     </div>
     <textarea ref="area" v-model="text" class="note-text mono" spellcheck="false" :aria-label="`Contenido de ${name}`"
@@ -50,7 +50,7 @@ const loaded = ref(false)
 const saving = ref(false)
 const error = ref('')
 const conflict = ref(null) // la nota como está afuera, si chocó al guardar
-const delAsk = ref(false)
+const deleteAsk = ref(false)
 const renaming = ref(false)
 const newName = ref('')
 const renameInput = ref(null)
@@ -94,7 +94,7 @@ async function load(force = false) {
 
 let timer = 0
 function onInput() {
-  delAsk.value = false
+  deleteAsk.value = false
   clearTimeout(timer)
   if (!conflict.value) timer = setTimeout(() => save(), 700)
 }
@@ -165,8 +165,8 @@ async function doRename() {
 }
 
 function askDelete() {
-  if (delAsk.value) return doDelete()
-  delAsk.value = true
+  if (deleteAsk.value) return doDelete()
+  deleteAsk.value = true
 }
 async function doDelete() {
   clearTimeout(timer)
@@ -176,7 +176,7 @@ async function doDelete() {
     saved.value = text.value // nada que guardar al desmontarse
     emit('removed')
   } catch (e) {
-    delAsk.value = false
+    deleteAsk.value = false
     error.value = `No se pudo borrar: ${e.message}`
   }
 }
