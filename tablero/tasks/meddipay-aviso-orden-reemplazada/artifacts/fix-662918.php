@@ -1,5 +1,8 @@
+<?php
 // Solicitud 662918 (Pullman, tienda en línea): aplica la aprobación de Meddipay que el webhook no pudo aplicar.
-// Se pega entero en `php artisan tinker` de legacy-application en producción. Hace lo mismo que el webhook con
+// Se corre como archivo en legacy-application en producción, desde la raíz del proyecto:
+//   php artisan tinker fix-662918.php
+// (pegarlo en tinker lo desarma; en legacy-backend no existen las clases del aviso a la tienda). Hace lo mismo que el webhook con
 // un «Aprobado»: transacción y solicitud, voucher, entidad desembolsadora y aviso «completed» a la tienda.
 // Si algo no está como se espera, no cambia nada y dice por qué.
 
