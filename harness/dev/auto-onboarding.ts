@@ -1,7 +1,7 @@
 // auto-onboarding.ts — ¿a dónde termina el comprador del AUTO-ONBOARDING según lo que contesten las centrales?
 //
 //   cd harness && E2E_TARGET=local node dev/auto-onboarding.ts   [CASES=aprobado,agil-desempleado] [MERCHANT=pullman]
-//   (necesita el mock de centrales arriba: `make harness-bureaus`)
+//   (necesita Mimic, con la VPN, y el backend local apuntándole: `make harness-mimic`)
 //
 // El auto-onboarding (`/auto/{hash}/…`) entra por la tienda con la fecha de expedición en el pedido: el
 // comprador sólo escribe el código y `validando` guarda los datos personales del pedido, que es lo que
@@ -9,7 +9,7 @@
 // `personal-info` prellenado y con el aviso (`?validacion=fallida`); si falta el empleo, por
 // `employment-info`.
 //
-// Cada caso DICTA al mock local de centrales (:8105, `make harness-bureaus`) lo que contesta cada una para
+// Cada caso DICTA a Mimic (`pkg/risk-lambda.ts`) lo que contesta cada una para
 // SU cédula —incluida una central caída: `{"__http_status": 500}`— y recorre el front por sus `.data`
 // (pkg/front.ts), igual que el caminador: checkout → inicio → código → validando. Lo que reporta es el
 // DESTINO y lo que quedó en la base, no si «pasó»: el desenlace correcto de cada falla es una decisión de

@@ -1,50 +1,113 @@
-// mimic.ts — QUÉ mimic usa el harness en local, y si el backend local le habla al mismo.
+// mimic.ts — el mimic al que le dicta el harness, si el backend local le habla al mismo, y cómo se le dicta.
 //
-// POR QUÉ EXISTE (2026-12-15). En local, las centrales, el OTP, la identidad y las APIs de las entidades las contesta
-// mimic-service: el desplegado (https://mimic.creditop.com, pide la VPN) o el compilado en la Mac (`bin/mock-mimic`,
-// :8131). Son DOS perillas que tienen que coincidir:
-//   · a quién le DICTA el harness (`MIMIC_URL`, que lee `pkg/risk-lambda.ts`), y
+// POR QUÉ EXISTE (2026-12-15). Las centrales, el OTP, la identidad, las APIs de las entidades, Ábaco, Deceval, Netco y
+// Credifamilia los contesta mimic-service, el desplegado (https://mimic.creditop.com, pide la VPN), en TODOS los
+// ambientes que no son prod, local incluido (decisión de Miguel, 2026-12-17: sólo Mimic; los mocks locales del harness
+// y el mimic compilado en la Mac se borraron). En local hay DOS perillas que tienen que coincidir:
+//   · a quién le DICTA el harness (`mimicUrl()`, que lee `pkg/risk-lambda.ts`), y
 //   · a quién le PREGUNTA el backend local (unas 25 variables del `.env` de legacy-backend).
-// Si no coinciden, el dictado va a un mimic y el backend le pregunta al otro: la prueba corre con la respuesta por
-// defecto y no avisa nada (el mismo silencio de F-139). Hasta este archivo se cambiaban a mano, una por una, y el
-// 2026-12-15 el backend quedó mezclado: las centrales en el desplegado y la firma, el pagaré, Bancolombia y Ábaco
-// en el de la Mac.
+// Si no coinciden, el dictado va a un lado y el backend le pregunta a otro: la prueba corre con la respuesta por
+// defecto y no avisa nada (el mismo silencio de F-139). `make harness-mimic USE=deployed` las alinea.
 //
-// LA ELECCIÓN vive en `harness/.mimic.json` (fuera de git) y la escribe `make harness-mimic USE=local|deployed`.
-// `MIMIC_URL` en el proceso le gana, como siempre. Sin archivo ni variable: el desplegado.
+// LA ELECCIÓN vive en `harness/.mimic.json` (fuera de git). `MIMIC_URL` en el proceso le gana (otro Mimic a mano).
+// Sin archivo ni variable: el desplegado.
 //
 // LAS VARIABLES DEL BACKEND NO SE LISTAN ACÁ: las publica el propio mimic, por servicio, en `GET /api/spaces/local`,
-// con el valor ya armado para quien llama (el de la Mac contesta `host.docker.internal` para lo que pide el backend
-// en Docker y `localhost` para lo que abre el navegador, como ADO). Un proveedor nuevo en mimic aparece solo.
+// con el valor ya armado. Un proveedor nuevo en mimic aparece solo.
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { homedir } from 'node:os';
 
 export const MIMIC_DEPLOYED = 'https://mimic.creditop.com';
-export const MIMIC_MAC = 'http://localhost:8131';
-export type MimicUse = 'deployed' | 'local';
+/** Sólo queda el desplegado. El tipo sigue siendo una unión de uno para no romper a quien lo nombra. */
+export type MimicUse = 'deployed';
 
 const HARNESS = resolve(import.meta.dirname, '..');
 export const CHOICE_FILE = resolve(HARNESS, '.mimic.json');
 
-/** Lo elegido con `make harness-mimic`, o null si nunca se eligió. */
+/** Lo elegido con `make harness-mimic USE=deployed`, o null si nunca se eligió. Un `.mimic.json` viejo con
+ *  `use: local` (el mimic de la Mac, que ya no existe) se lee como no elegido. */
 export function readChoice(): { use: MimicUse; url: string; at?: string } | null {
     if (!existsSync(CHOICE_FILE)) return null;
     try {
         const c = JSON.parse(readFileSync(CHOICE_FILE, 'utf8'));
-        return c?.use === 'local' || c?.use === 'deployed' ? { use: c.use, url: urlFor(c.use), at: c.at } : null;
+        return c?.use === 'deployed' ? { use: 'deployed', url: MIMIC_DEPLOYED, at: c.at } : null;
     } catch { return null; }
 }
 
-export function writeChoice(use: MimicUse) {
-    writeFileSync(CHOICE_FILE, JSON.stringify({ use, url: urlFor(use), at: new Date().toISOString() }, null, 2) + '\n');
+export function writeChoice(use: MimicUse = 'deployed') {
+    writeFileSync(CHOICE_FILE, JSON.stringify({ use, url: MIMIC_DEPLOYED, at: new Date().toISOString() }, null, 2) + '\n');
 }
 
-export const urlFor = (use: MimicUse) => (use === 'local' ? MIMIC_MAC : MIMIC_DEPLOYED);
+export const urlFor = (_use: MimicUse = 'deployed') => MIMIC_DEPLOYED;
 
-/** La URL a la que dicta el harness: `MIMIC_URL` del proceso, si no lo elegido, si no el desplegado. */
+/** La URL a la que dicta el harness: `MIMIC_URL` del proceso, si no el desplegado. */
 export function mimicUrl(): string {
-    return (process.env.MIMIC_URL || readChoice()?.url || MIMIC_DEPLOYED).replace(/\/+$/, '');
+    return (process.env.MIMIC_URL || MIMIC_DEPLOYED).replace(/\/+$/, '');
+}
+
+/** El espacio de Mimic de un target (`local`, `dev`, `qa`, `staging`): la base a la que le pregunta su backend. */
+export function mimicSpace(target: string = process.env.E2E_TARGET || 'local'): string {
+    return `${mimicUrl()}/${target.toLowerCase()}`;
+}
+
+/* ── DICTAR UNA ENTIDAD (lo que antes iba al mock de entidades del harness, :8099) ───────────────────────────────
+ * `PUT /api/dictations/{proveedor}/{cédula}` con `{route, scenario}` (un escenario ya escrito de la ruta), o con
+ * `{route, status, body}` (la respuesta entera). Lo dictado es común a todos los espacios. Sin dictado, la ruta
+ * contesta su happy path. */
+export type LenderMode = 'aprueba' | 'rechaza' | 'reserva' | 'falla';
+
+/** Por entidad del harness (`pullman@meddipay=rechaza`): el proveedor de Mimic, la ruta que decide y el escenario
+ *  que es «rechaza». La lista de rutas y escenarios: `GET https://mimic.creditop.com/api/providers/<proveedor>`. */
+export const LENDER_ROUTES: Record<string, { provider: string; route: string; rejected: string }> = {
+    meddipay: { provider: 'meddipay', route: 'create-order', rejected: 'rejected' },
+    welli: { provider: 'welli', route: 'run-risk', rejected: 'rejected' },
+    prami: { provider: 'prami', route: 'evaluate', rejected: 'rejected' },
+    sistecredito: { provider: 'sistecredito', route: 'pos-credit-limit', rejected: 'rejected' },
+    brilla: { provider: 'brilla', route: 'check-quota', rejected: 'rejected' },
+    flamingo: { provider: 'flamingo', route: 'credit-query', rejected: 'rejected' },
+    credito365: { provider: 'credito365', route: 'preapproval-check', rejected: 'not_eligible' },
+    credifamilia: { provider: 'credifamilia', route: 'status', rejected: 'rejected' },
+};
+
+/** Lo dictado a Mimic para una cédula, por su API. Devuelve el error de Mimic si no lo tomó. */
+export async function putDictation(provider: string, doc: string, body: Record<string, unknown>): Promise<{ ok: boolean; detail: string }> {
+    const r = await fetch(`${mimicUrl()}/api/dictations/${encodeURIComponent(provider)}/${encodeURIComponent(doc)}`, {
+        method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body),
+        signal: AbortSignal.timeout(10_000),
+    }).catch((e) => e as Error);
+    if (r instanceof Error) return { ok: false, detail: `mimic no contesta (${r.message}; ¿VPN?)` };
+    if (r.ok) return { ok: true, detail: `${provider}/${doc}` };
+    return { ok: false, detail: `mimic contestó ${r.status}: ${(await r.text().catch(() => '')).slice(0, 200)}` };
+}
+
+export async function deleteDictation(provider: string, doc: string): Promise<boolean> {
+    const r = await fetch(`${mimicUrl()}/api/dictations/${encodeURIComponent(provider)}/${encodeURIComponent(doc)}`,
+        { method: 'DELETE', signal: AbortSignal.timeout(10_000) }).catch(() => null);
+    return !!r && (r.ok || r.status === 404);
+}
+
+/** El escenario de una entidad para ESA cédula: `aprueba` borra lo dictado (el happy path), `rechaza` dicta su
+ *  escenario, `falla` un 500 y `reserva` (HOL, «probabilidad alta») sólo Meddipay, con la respuesta entera. */
+export async function dictateLenderScenario(lender: string, mode: string, doc: string): Promise<{ ok: boolean; detail: string }> {
+    const def = LENDER_ROUTES[lender.toLowerCase()];
+    if (!def) return { ok: false, detail: `${lender}: sin ruta conocida en Mimic (las que hay: ${Object.keys(LENDER_ROUTES).join(', ')})` };
+    switch (mode as LenderMode) {
+        case 'aprueba':
+            return (await deleteDictation(def.provider, doc)) ? { ok: true, detail: `${lender}: happy path` } : { ok: false, detail: `${lender}: no pude borrar lo dictado` };
+        case 'rechaza':
+            return putDictation(def.provider, doc, { route: def.route, scenario: def.rejected });
+        case 'falla':
+            return putDictation(def.provider, doc, { route: def.route, status: 500, body: { error: 'falla simulada por el harness' } });
+        case 'reserva':
+            if (def.provider !== 'meddipay') return { ok: false, detail: `${lender}: «reserva» sólo existe en Meddipay (HOL)` };
+            return putDictation('meddipay', doc, { route: 'create-order', status: 200, body: {
+                data: { order_id: `HARNESS-ORDER-${doc}`, creditLimit: { creditLimit: 4_000_000, result: 'HOL' },
+                        commercialOffer: [{ idGroup: 'NODISC_CUSRISKINT', minTerm: 4 }] },
+                message: 'OK', errorCode: null } });
+        default:
+            return { ok: false, detail: `${lender}=${mode}: el modo es aprueba, rechaza, reserva o falla` };
+    }
 }
 
 export type MimicVar = { name: string; value: string };
@@ -83,22 +146,22 @@ export function preapprovalsProfilePath(): string {
 }
 
 /** A qué mimic apunta el perfil: el primero que aparezca (todas sus entidades apuntan al mismo). */
-export function preapprovalsProfileTarget(): { at: 'deployed' | 'local' | 'other' | 'missing'; base?: string } {
+export function preapprovalsProfileTarget(): { at: 'deployed' | 'other' | 'missing'; base?: string } {
     const p = preapprovalsProfilePath();
     if (!existsSync(p)) return { at: 'missing' };
     const m = readFileSync(p, 'utf8').match(/https?:\/\/(?:mimic\.creditop\.com|localhost:\d+|127\.0\.0\.1:\d+)/);
     return m ? { at: whereTo(m[0]), base: m[0] } : { at: 'other' };
 }
 
-/** Reescribe la base de mimic del perfil a la elegida. Devuelve cuántas URLs cambió (0 si ya estaba). */
-export function pointPreapprovalsProfile(use: MimicUse): number {
+/** Reescribe al desplegado las URLs del perfil que apuntaban a un mimic de la Mac. Devuelve cuántas cambió (0 si ya
+ *  estaba, -1 si no hay perfil). */
+export function pointPreapprovalsProfile(): number {
     const p = preapprovalsProfilePath();
     if (!existsSync(p)) return -1;
-    const to = use === 'local' ? MIMIC_MAC : MIMIC_DEPLOYED;
-    const from = use === 'local' ? /https:\/\/mimic\.creditop\.com/g : /http:\/\/(?:localhost|127\.0\.0\.1):8131/g;
+    const from = /http:\/\/(?:localhost|127\.0\.0\.1):\d+(?=\/(?:local|dev|qa|staging)\b)/g;
     const text = readFileSync(p, 'utf8');
     const n = (text.match(from) ?? []).length;
-    if (n) writeFileSync(p, text.replace(from, to));
+    if (n) writeFileSync(p, text.replace(from, MIMIC_DEPLOYED));
     return n;
 }
 
@@ -113,12 +176,9 @@ export function readEnvKeys(path: string, keys: string[]): Record<string, string
     return out;
 }
 
-/** A qué apunta un valor: al mimic desplegado, al de la Mac, o a otra cosa (un mock viejo del harness, vacío). */
-export function whereTo(value: string | undefined): 'deployed' | 'local' | 'other' {
-    if (!value) return 'other';
-    if (value.startsWith(MIMIC_DEPLOYED)) return 'deployed';
-    if (/^https?:\/\/(localhost|127\.0\.0\.1|host\.docker\.internal):8131(\/|$)/.test(value)) return 'local';
-    return 'other';
+/** A qué apunta un valor: al mimic desplegado, o a otra cosa (un mock viejo del harness, el mimic de la Mac, vacío). */
+export function whereTo(value: string | undefined): 'deployed' | 'other' {
+    return value && value.startsWith(MIMIC_DEPLOYED) ? 'deployed' : 'other';
 }
 
 /** Las variables que DICTA el harness (centrales y OTP): si esas no van al mimic elegido, la corrida miente. */

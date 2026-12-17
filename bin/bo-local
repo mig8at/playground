@@ -1,19 +1,21 @@
 #!/bin/sh
 # bo-local — el backoffice de Creditop en tu Mac, contra la base local de Docker: lo levanta, lo mira y lo baja.
-# Es lo que usa `bin/bo … --env local` (bo/CLAUDE.md §«Local»). Cinco piezas propias y dos mocks del harness:
+# Es lo que usa `bin/bo … --env local` (bo/CLAUDE.md §«Local»). Cuatro piezas propias, un mock del harness y Mimic:
 #
 #   temporal      :7233   el servidor de desarrollo de Temporal (lo pide merchant-api)
 #   merchant-api  :8084   el `main` de merchant-api, compilado
 #   legacy        :8022   el `main` de legacy-backend en un contenedor, con el atajo local de staff (sin commitear)
 #   backoffice    :5177   el `main` de frontend-monorepo, apps/backoffice, con el login local
 #   pdf-mapper    :8100   mock del harness: sin él la firma da 500
-#   bureaus       :8105   mock del harness: sin él Experian contesta un reporte que el motor de cupo rechaza
+#   mimic         https://mimic.creditop.com/local (pide la VPN): las centrales, que contesta el desplegado desde
+#                 el 2026-12-17 (antes el mock del harness en :8105). Sin él Experian no contesta y el motor de cupo
+#                 rechaza. El legacy de acá lee las URLs del .env de su copia: alinealo con `make harness-mimic`.
 #
 # uso: bin/bo-local up|status|down|logs <pieza>|update      (make bo-local [CMD=…], que sin CMD hace up)
 #   (sin argumentos, o help: esta ayuda; no levanta nada)
 #   up      levanta lo que esté abajo, en orden, y prueba que el backoffice conteste
 #   status  qué está arriba, y de qué commit de main es cada copia (no toca nada; --fetch mira cuánto se atrasó)
-#   down    baja las piezas propias (los mocks del harness quedan: los usan otras corridas; --all los baja también)
+#   down    baja las piezas propias (el mock de pdf-mapper queda: lo usan otras corridas; --all lo baja también)
 #   logs    las últimas líneas del log de una pieza
 #   update  trae main a las tres copias, vuelve a poner el atajo local y recompila merchant-api
 #
@@ -78,14 +80,17 @@ stop() {
   if [ -z "$(listening "$2")" ]; then say "✓ $1 abajo"; else say "✗ $1 sigue en :$2 (pid $pid)"; fi
 }
 
+mimic_ok() { [ "$(curl -s -o /dev/null -w '%{http_code}' --max-time 6 https://mimic.creditop.com/health 2>/dev/null)" = 200 ]; }
+
 head_of() { git -C "$1" log -1 --format='%h del %cs' 2>/dev/null || echo "no está"; }
 
 cmd_status() {
   opt=${1:-}
-  for row in "temporal 7233" "merchant-api 8084" "legacy 8022" "backoffice 5177" "pdf-mapper 8100" "bureaus 8105"; do
+  for row in "temporal 7233" "merchant-api 8084" "legacy 8022" "backoffice 5177" "pdf-mapper 8100"; do
     set -- $row
     if [ -n "$(listening "$2")" ]; then say "✓ $1 :$2"; else say "✗ $1 :$2 ABAJO"; fi
   done
+  mimic_ok && say "✓ mimic (https://mimic.creditop.com)" || say "✗ mimic no contesta (¿VPN?): las centrales no van a contestar"
   docker ps --format '{{.Names}}' 2>/dev/null | grep -qx legacy-backend-mysql-1 && say "✓ base local (legacy-backend-mysql-1)" || say "✗ base local ABAJO: levantá el sail de legacy-backend"
   docker ps --format '{{.Names}}' 2>/dev/null | grep -qx merchant-api-local-postgres-1 && say "✓ postgres de merchant-api" || say "✗ postgres de merchant-api ABAJO"
   echo
@@ -125,9 +130,9 @@ cmd_up() {
 
   start backoffice 5177 90 "$FM/apps/backoffice" ./node_modules/.bin/react-router dev --port 5177 || exit 1
 
-  # Los mocks del harness: para que un crédito del comercio llegue a 11.
+  # El mock de pdf-mapper y Mimic (las centrales): para que un crédito del comercio llegue a 11.
   [ -n "$(listening 8100)" ] && say "· pdf-mapper ya está arriba (:8100)" || { "$root/harness/bin/mock-pdf-mapper" start >/dev/null 2>&1; wait_port 8100 20 && say "✓ pdf-mapper arriba (:8100)" || say "⚠ pdf-mapper no levantó: harness/bin/mock-pdf-mapper start"; }
-  start bureaus 8105 20 "$root/harness" node mock-bureaus/server.mjs || true
+  mimic_ok && say "✓ mimic contesta (las centrales)" || say "⚠ mimic no contesta (¿VPN?): sin él Experian no contesta y el motor de cupo rechaza"
 
   echo
   # La prueba de que quedó: entrar y leer. La primera página de Vite tarda en compilar.
@@ -149,19 +154,18 @@ cmd_down() {
   stop merchant-api 8084
   stop temporal 7233
   if [ "${1:-}" = "--all" ]; then
-    stop bureaus 8105
     "$root/harness/bin/mock-pdf-mapper" stop >/dev/null 2>&1; say "✓ pdf-mapper abajo"
   else
-    say "· los mocks del harness (:8100, :8105) quedan arriba: --all los baja"
+    say "· el mock de pdf-mapper (:8100) queda arriba: --all lo baja"
   fi
 }
 
 cmd_logs() {
   case "${1:-}" in
     legacy) docker logs --tail 40 "$CONTAINER" 2>&1 ;;
-    temporal | merchant-api | backoffice | bureaus) tail -n 40 "$STATE/$1.log" ;;
+    temporal | merchant-api | backoffice) tail -n 40 "$STATE/$1.log" ;;
     pdf-mapper) "$root/harness/bin/mock-pdf-mapper" logs ;;
-    *) echo "uso: bin/bo-local logs temporal|merchant-api|legacy|backoffice|pdf-mapper|bureaus" >&2; exit 2 ;;
+    *) echo "uso: bin/bo-local logs temporal|merchant-api|legacy|backoffice|pdf-mapper" >&2; exit 2 ;;
   esac
 }
 

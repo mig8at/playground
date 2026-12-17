@@ -97,10 +97,11 @@ if (status.status !== 0 && /not found|Class "/.test(out)) {
           arreglo: pending.length ? `docker exec ${container} php artisan migrate --path=database/migrations/<archivo>.php (de a una; NUNCA migrate:fresh)` : undefined });
 }
 
-// 4 · LOS MOCKS. Frenan los que exige el prevuelo de la consola (`dev/case.ts`): centrales y entidades. El resto
-// es del wizard en el navegador o de un producto puntual (medido el 2026-11-02: con payvalida, forms y
-// financial-health caídos, las suites por consola pasan), así que avisa con a quién le hace falta.
-const BLOCKING = new Set(['bureaus', 'lenders']);
+// 4 · LOS MOCKS LOCALES. Ninguno frena: las centrales y las entidades, que eran los que exigía el prevuelo de la
+// consola, las contesta Mimic desde el 2026-12-17 (el punto 8). Los que quedan son del wizard en el navegador o de un
+// producto puntual (medido el 2026-11-02: con payvalida, forms y financial-health caídos, las suites por consola
+// pasan), así que avisa con a quién le hace falta.
+const BLOCKING = new Set<string>();
 for (const m of MOCKS) {
     const up = await fetch(`http://127.0.0.1:${m.port}/`, { signal: AbortSignal.timeout(3_000) }).then(() => true).catch(() => false);
     if (up) continue;
@@ -161,17 +162,17 @@ if (calculators) {
               : 'todos los planes de renting declaran su plazo',
           arreglo: noTerm.length ? 'usar en la prueba una entidad que declare `weeks`, o alinear su `lenders.calculator` con prod (`bin/pg sql --target prod`)' : undefined });
 }
-// 8 · MIMIC. El harness dicta a un mimic (el desplegado o el de la Mac) y el backend local le pregunta al que diga su
-// `.env`: si no es el mismo, el dictado no llega y la corrida usa la respuesta por defecto sin avisar (F-139). Frena
+// 8 · MIMIC. El harness dicta al mimic desplegado y el backend local le pregunta al que diga su `.env`: si no es el
+// mismo, el dictado no llega y la corrida usa la respuesta por defecto sin avisar (F-139). Frena
 // si lo que se dicta (centrales, OTP) va a otro lado; el resto, avisa. El detalle: `make harness-mimic`.
 {
     const mimicCheck = spawnSync('node', [resolve(import.meta.dirname, 'mimic-use.ts')], { encoding: 'utf8', timeout: 30_000 });
     const lines = (mimicCheck.stdout || '').split('\n').map((l) => l.trim()).filter(Boolean);
     const head = lines.find((l) => l.startsWith('MIMIC')) ?? 'MIMIC · sin estado';
-    const problem = lines.find((l) => l.startsWith('✗') || l.startsWith('⚠ el mimic elegido') || /^⚠ \d+ variable/.test(l));
+    const problem = lines.find((l) => l.startsWith('✗') || l.startsWith('⚠ el mimic desplegado') || /^⚠ \d+ variable/.test(l));
     add({ id: 'mimic', ok: mimicCheck.status === 0 && !problem, frena: mimicCheck.status === 1,
           detalle: problem ? `${head.replace(/^MIMIC · /, '')} · ${problem.replace(/^[✗⚠] /, '')}` : head.replace(/^MIMIC · /, ''),
-          arreglo: problem ? 'make harness-mimic (el detalle) · make harness-mimic USE=deployed|local (los alinea)' : undefined });
+          arreglo: problem ? 'make harness-mimic (el detalle) · make harness-mimic USE=deployed (los alinea)' : undefined });
 }
 await close().catch(() => {});
 

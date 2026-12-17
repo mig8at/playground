@@ -202,7 +202,7 @@ async function reachTheForm(label: string): Promise<Point> {
         throw new Error(`el front de ${BASE_FE} no resuelve este comercio (country: null): está apuntando a OTRO backend.`
             + `\n   Levantá uno contra local:  cd <frontend-monorepo>/apps/loan-request-wizard && VITE_API_URL=http://localhost`
             + ` VITE_FORM_SERVICE_BASE_URL=http://localhost:8109 VITE_BCP_VEHICLE_FORM_TYPE_ID=8`
-            + ` VITE_PREAPPROVALS_ENDPOINT=http://localhost:8095/v1/preapprovals/check ./node_modules/.bin/react-router dev --port 5176`
+            + ` VITE_PREAPPROVALS_ENDPOINT=http://localhost:8086/v1/preapprovals/check ./node_modules/.bin/react-router dev --port 5176`
             + `\n   y volvé con  --front http://localhost:5176`);
     }
     let r = await step(`${base}/solicitar?amount=${AMOUNT}`, { phoneNumber: tel, amount: AMOUNT }, 'celular');

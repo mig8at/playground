@@ -687,13 +687,15 @@ harness-walk: ## @har recorre las pantallas del canal QR clickeando. PRODUCT=bnp
 harness-qr: ## @har el canal QR por API, sin browser: ¿cierra en estado 25 con código? PRODUCT=bnpl|consumo
 	@cd harness && E2E_TARGET=local node dev/qr-corbeta.ts --product $(or $(PRODUCT),bnpl)
 
-harness-bureaus: ## @har levanta el mock LOCAL de centrales de riesgo (:8105) — reemplaza el lambda de la empresa
-	@cd harness && node mock-bureaus/server.mjs
+harness-bureaus: ## @har ya no levanta nada: el mock local de centrales (:8105) se borró el 2026-12-17 y las contesta Mimic (https://mimic.creditop.com). Dice a dónde ir
+	@echo "  las centrales las contesta Mimic (https://mimic.creditop.com, pide la VPN), también en local:"; \
+	 echo "    make harness-mimic            ¿el backend local le pregunta a Mimic? (USE=deployed lo alinea)"; \
+	 echo "    make harness-bureaus-set DOC=…   qué contesta cada central para una cédula"; exit 2
 
-harness-bureaus-set: ## @har ⚠ qué contesta cada BURÓ para la cédula de una prueba (mock local :8105). Lo no dicho queda POR DEFECTO. DOC=<cédula> SET='agildata=fail mareigua.income=3800000 experian.score=580' (estados ok|empty|fail) · CATEGORY='CrediPullman:Segunda oportunidad' (busca con el simulador del backend los valores que caen en esa categoría) · JSON=1. Sin DOC: la ayuda y los valores por defecto
+harness-bureaus-set: ## @har ⚠ qué contesta cada BURÓ para la cédula de una prueba (se le dicta a Mimic, https://mimic.creditop.com; lo dictado vale en todos los ambientes). Lo no dicho queda POR DEFECTO. DOC=<cédula> SET='agildata=fail mareigua.income=3800000 experian.score=580' (estados ok|empty|fail) · CATEGORY='CrediPullman:Segunda oportunidad' (busca con el simulador del backend los valores que caen en esa categoría) · JSON=1. Sin DOC: la ayuda y los valores por defecto
 	@cd harness && node bin/bureaus.ts $(if $(DOC),set "$(DOC)" $(SET) $(if $(CATEGORY),"category=$(CATEGORY)",),) $(if $(JSON),--json,)
 
-harness-bureaus-show: ## @har qué contesta HOY cada buró del mock local para una cédula, leído del mock. DOC=<cédula> · JSON=1
+harness-bureaus-show: ## @har qué contesta HOY cada buró para una cédula, leído de Mimic. DOC=<cédula> · JSON=1
 	@cd harness && node bin/bureaus.ts show "$(DOC)" $(if $(JSON),--json,)
 
 harness-bureaus-reset: ## @har ⚠ todos los burós responden con los valores por defecto para esa cédula. DOC=<cédula>
@@ -883,7 +885,7 @@ harness-knowledge: ## @har ¿las reglas de knowledge/ que tienen suite siguen en
 harness-doctor: ## @har ¿el ambiente LOCAL está listo para que una corrida diga la verdad? Ramas de legacy-backend y del front contra origin/main, backend que contesta, artisan y migraciones pendientes, mocks caídos y perfiles CreditopX agotados, cada uno con el comando que lo arregla. Sólo lectura. Sale 1 si algo frena. TARGET=local [JSON=1 harness.doctor/v1 en stdout]
 	@cd harness && E2E_TARGET=$(harness_target) node dev/doctor.ts $(if $(JSON),--json)
 
-harness-mimic: ## @har ¿a qué mimic le hablan el harness y el backend LOCAL? Sin USE muestra a dónde apunta cada variable de legacy-backend y sale 1 si lo que se dicta (centrales, OTP) no va al mimic elegido. USE=deployed (https://mimic.creditop.com, pide la VPN) o USE=local (el de la Mac, :8131) cambia LOS DOS a la vez: guarda la elección (harness/.mimic.json), escribe en el .env de legacy-backend las variables que publica ese mimic (con copia en harness/.runs/env-backups) y corre config:clear. ⚠ escribe el .env local de legacy-backend
+harness-mimic: ## @har ¿el harness y el backend LOCAL le hablan al mimic desplegado (https://mimic.creditop.com, pide la VPN)? Sin USE muestra a dónde apunta cada variable de legacy-backend y sale 1 si lo que se dicta (centrales, OTP) no va ahí. USE=deployed los alinea: guarda la elección (harness/.mimic.json), escribe en el .env de legacy-backend las variables que publica mimic (con copia en harness/.runs/env-backups), corre config:clear y apunta el perfil lenders-mimic del pre-approvals-service. Desde el 2026-12-17 no hay mimic de la Mac (USE=local salió). ⚠ escribe el .env local de legacy-backend
 	@cd harness && node dev/mimic-use.ts $(if $(USE),--use $(USE))
 
 harness-regression: ## @har ¿mi cambio rompió OTRO flujo? Corre TODAS las suites del runner de casos (en serie: comparten la base local) después de harness-doctor, y compara cada una con la corrida anterior (`harness/.runs/regression-last.json`): nueva · igual · SE ROMPIÓ · SE ARREGLÓ. Sale 1 si alguna falla, 2 si el ambiente frena. TARGET=local [RESET=1 reinicia antes el cupo local de los perfiles] [ONLY=texto sólo las suites cuyo nombre lo contiene; no guarda] [JSON=1 harness.regression/v1]

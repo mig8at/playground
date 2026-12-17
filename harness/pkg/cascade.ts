@@ -127,12 +127,13 @@ export async function requestCascade(target: string, ureq: number) {
                 }
                 if (/Llamada saliente/.test(msg)) {
                     const prov = String(get('saliente.proveedor') ?? '').toLowerCase(), route = String(get('saliente.ruta') ?? '').toLowerCase();
-                    // El proveedor se reconoce por su nombre o por la ruta: en qa el host de varias es el API Gateway del lambda
-                    // (`…execute-api…/development/<central>/…`), y ahí el proveedor que se anota es el host.
+                    // El proveedor se reconoce por su nombre o por la ruta: el host de varias es Mimic (`mimic.creditop.com`,
+                    // `/<espacio>/<central>/…`, desde 2026-12-15; antes el API Gateway del lambda, `…execute-api…/development/…`),
+                    // y ahí el proveedor que se anota es el host. `lambda` quiere decir «el mock contestó», sea cual sea.
                     const central = (CASCADE as readonly string[]).find((c) => prov.includes(c) || route.includes(`/${c}/`));
                     const host = String(get('saliente.host') ?? '');
                     if (central) calls.push({ central, host, status: get('saliente.estado') == null ? null : Number(get('saliente.estado')),
-                        outcome: String(get('saliente.desenlace') ?? ''), lambda: /execute-api\.[a-z0-9-]+\.amazonaws\.com$/.test(host) && route.startsWith('/development/'),
+                        outcome: String(get('saliente.desenlace') ?? ''), lambda: /(^|\.)mimic\.creditop\.com$/.test(host) || (/execute-api\.[a-z0-9-]+\.amazonaws\.com$/.test(host) && route.startsWith('/development/')),
                         ts: Number(String(ns).slice(0, 13)) });
                     continue;
                 }
@@ -148,7 +149,7 @@ export async function requestCascade(target: string, ureq: number) {
     const accountText = (a: typeof accounts[number]) => `${a.product ? `${a.product}: ` : ''}${a.lenderId != null
         ? `la de ${lenderName[a.lenderId] ?? `la entidad ${a.lenderId}`}${a.credentialId != null ? ` (credencial ${a.credentialId})` : ''}`
         : 'la de Creditop (configuración)'}`;
-    const SOURCE_TEXT: Record<string, string> = { lambda: 'el lambda de mocks', real: 'el proveedor real', real_experian: 'el proveedor real', fixture: 'el fixture (mock_rules)', fixture_fallback: 'el fixture: el lambda falló' };
+    const SOURCE_TEXT: Record<string, string> = { lambda: 'Mimic (el mock de centrales)', real: 'el proveedor real', real_experian: 'el proveedor real', fixture: 'el fixture (mock_rules)', fixture_fallback: 'el fixture: el lambda falló' };
     const centrals = CASCADE.map((c) => {
         const mine = rows.filter((r: any) => CENTRAL_OF[Number(r.risk_central_id)] === c);
         const marks = [...new Set(sources.filter((s) => s.central === c).map((s) => s.source))];
@@ -162,7 +163,7 @@ export async function requestCascade(target: string, ureq: number) {
             // El backend marca «real» cuando sale por el host del proveedor; si ese host es el lambda (qa hoy, en Ágil Data,
             // Mareigua y Experian), contestó el mock.
             sourceText: winningSource?.startsWith('real') && calls.some((k) => k.central === c) && calls.filter((k) => k.central === c).every((k) => k.lambda)
-                ? 'el lambda de mocks: en este ambiente el host «real» de esta central es el mock'
+                ? 'Mimic: en este ambiente el host «real» de esta central es el mock'
                 : winningSource ? (SOURCE_TEXT[winningSource] ?? winningSource) : null,
             mixed: marks.filter((m) => m !== '?').length > 1,
             override: overrides.filter((o) => o.central === c).map((o) => o.mode).pop() ?? null,

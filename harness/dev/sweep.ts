@@ -307,7 +307,7 @@ async function abacoFlow(slug: string, lenderId: number): Promise<void> {
 
     const init = await stepItem('init/gig-economy', '/api/onboarding/scraping/init/gig-economy', { partnerBranchId: hash, creditProcessId: Number(ur) });
     const d = init?.data ?? {};
-    if (!d.customerId) { console.log('  ⚠ init sin customerId — revisá mock-abaco (los campos van al nivel RAÍZ).'); return; }
+    if (!d.customerId) { console.log('  ⚠ init sin customerId — revisá Ábaco en Mimic (los campos van al nivel RAÍZ).'); return; }
 
     const common = { token: d.token, platform: 'uber', customerId: d.customerId, creditProcessId: Number(ur), sessionId: d.sessionId };
     await stepItem('login step-1', '/api/onboarding/scraping/login/step-1', { ...common, credentials: { phone: PHONE } });

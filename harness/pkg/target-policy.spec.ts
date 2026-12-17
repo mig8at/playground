@@ -35,7 +35,7 @@ test('un target remoto no le habla al backend local; los mocks sí', () => {
     expect(requestBlockReason('dev', '', 'GET', 'http://localhost/api/loans/allied/abc')).toContain('backend LOCAL');
     expect(requestBlockReason('prod', '', 'GET', 'http://127.0.0.1:80/api/x')).toContain('backend LOCAL');
     expect(requestBlockReason('local', '', 'POST', 'http://localhost/api/x')).toBeNull();
-    expect(requestBlockReason('dev', '', 'POST', 'http://127.0.0.1:8105/__mock/x')).toBeNull();
+    expect(requestBlockReason('dev', '', 'POST', 'http://127.0.0.1:8104/__mock/x')).toBeNull();
     expect(requestBlockReason('dev', '', 'GET', 'http://localhost:5174/')).toBeNull();
 });
 

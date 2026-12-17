@@ -1293,8 +1293,8 @@
         <!-- LOS BURÓS: qué contesta cada central de riesgo para la cédula del caso. La CASCADA de identidad y
              empleo es Agildata → Mareigua → TusDatos y corta en la primera que resuelve (legacy-backend
              `UsersService.php:313`); cada una puede RESPONDER, contestar «SIN INFORMACIÓN» (la cascada sigue)
-             o FALLAR (HTTP 500, otra rama del backend). Se dicta por cédula al mock de burós (:8105) y SÓLO EN
-             LOCAL: en dev, qa y staging contesta el lambda de la empresa, que no conoce estos estados. Y sólo
+             o FALLAR (HTTP 500, otra rama del backend). Se dicta por cédula a Mimic y SÓLO EN LOCAL: en dev, qa y
+             staging se le dicta el caso entero, sin estados de falla (el ambiente es compartido). Y sólo
              cuenta cuando el backend consulta de verdad (los celulares, el modo «Sin inyección»). -->
         <fieldset class="cfg region-body props" id="viewBureaus" role="tabpanel" aria-labelledby="tabBureaus" hidden><legend class="sr-only">Las centrales de riesgo del caso</legend>
           <section class="alert view-note" id="noteBureaus" role="note" hidden></section>
@@ -1373,7 +1373,7 @@
             </div>
           </div>
           <p id="injectHint" class="prop-hint"></p>
-          <p class="prop-hint" title="Se dicta al mock de burós (:8105) para la cédula del caso, al tocarlo y al abrir un celular. En dev, qa y staging contesta el lambda de la empresa. Ábaco tiene su propio mock (:8102); ADO no existe en local y el harness aprueba la identidad a mano (F-220).">Se aplica a la cédula del caso, sólo en local.</p>
+          <p class="prop-hint" title="Se dicta a Mimic para la cédula del caso, al tocarlo y al abrir un celular. En dev, qa y staging se le dicta el caso entero, sin estados. Ábaco también lo contesta Mimic; ADO no existe en local y el harness aprueba la identidad a mano (F-220).">Se aplica a la cédula del caso, sólo en local.</p>
         </fieldset>
         <!-- EL COMERCIO de la entrada elegida. Sus flags viven en `allieds`: cambiar uno cambia TODAS sus
              sucursales y queda puesto después de la corrida, por eso la vista marca cuándo difiere de como
@@ -1549,21 +1549,20 @@
     //
     // Si agregás un target, agregalo ACÁ. El default de `cap()` es el más restrictivo a propósito:
     // enumerar targets a mano fue lo que dejó a staging afuera del guard de escrituras cuando se sumó.
-    // `lambdaDictado`: el backend de ese ambiente le pregunta al lambda de centrales de la empresa y el panel se lo DICTA
-    // al abrir un celular (`dictateCompanyCase`). Es la lista de `COMPANY_LAMBDA` (pkg/risk-lambda.ts): si se suma un
-    // ambiente allá, se suma acá. Con él, el ingreso y la ocupación del caso son los de Agildata en Burós (F-149).
+    // `lambdaDictado`: el backend de ese ambiente remoto le pregunta a Mimic (su espacio) y el panel le DICTA el caso
+    // entero al abrir un celular (`dictateCompanyCase`). Es la lista de `COMPANY_LAMBDA` (pkg/risk-lambda.ts) sin local,
+    // que dicta por estados: si se suma un ambiente allá, se suma acá. Con él, el ingreso y la ocupación del caso son los
+    // de Agildata en Burós. Desde el 2026-12-17 dev y staging también van a Mimic.
     const CAPS = {
       local:   { flotaLocal: true,  lambdaDictado: false },
-      dev:     { flotaLocal: false, lambdaDictado: false },
-      staging: { flotaLocal: false, lambdaDictado: false },
+      dev:     { flotaLocal: false, lambdaDictado: true  },
+      staging: { flotaLocal: false, lambdaDictado: true  },
       qa:      { flotaLocal: false, lambdaDictado: true  },
     };
     const cap = (k) => (CAPS[target] || CAPS.staging)[k];
 
-    // El mock de PRE-APROBADOS no entra en CAPS: no depende del target sino de `E2E_REAL_PREAPPROVALS`,
-    // que vive en `.env.<target>` y cualquiera puede cambiar. Lo resuelve el servidor por la misma
-    // cadena que `bin/advisor` y llega en /api/lenders — así el selector aparece exactamente cuando el
-    // mock es quien contesta, y no según una lista que se desincroniza sola.
+    // El mock de PRE-APROBADOS se borró el 2026-12-17: contesta el pre-approvals-service de verdad en todos los
+    // targets y el servidor manda siempre `mockPA: false` en /api/lenders, así que el selector de estado no aparece.
     let mockPA = true;
     let inject = true;           // true = inyecta buró sintético (salta consulta real) · false = prueba real
     let channel = 'asesor';        // por dónde ENTRA la solicitud: 'asesor' (login + wizard) | 'autogestion' (el cliente solo) | 'ecommerce' (URL base64) | 'auto' (tienda con fecha: sólo el código) | 'qr' (caja Corbeta)
@@ -2112,8 +2111,8 @@
 
     /* ── LO QUE VALE EN ESTE AMBIENTE, arriba de cada vista ────────────────────────────────────────────────────────────
      * Antes estaba repartido en el tooltip de cada control apagado (siete veces en Comercio) o en una línea chica, y dev y
-     * qa decían lo mismo aunque no se comportan igual: qa le dicta el caso al lambda y dev y staging no pueden (su backend
-     * consulta otro lambda, F-149). Lo que cada ambiente PUEDE sale de `CAPS`. */
+     * qa decían lo mismo aunque no se comportan igual. Desde el 2026-12-17 dev, qa y staging le dictan el caso a Mimic.
+     * Lo que cada ambiente PUEDE sale de `CAPS`. */
     function renderViewNotes() {
       const set = (id, text, warn = false) => {
         const n = $(id); if (!n) return;
@@ -2126,14 +2125,14 @@
       const merchantTab = prodMode ? t?.kind === 'prod' : !!t && !t.kind;
       document.body.classList.toggle('aux-empty', !prodMode && !merchantTab);
       // LAS PESTAÑAS QUE EN ESTE AMBIENTE NO FUNCIONAN se apagan, con el motivo: la forma es la misma en todos lados.
-      // En prod no se inyecta ni se dicta nada (Cliente y Burós); en dev y staging Burós no se aplica (su backend consulta
-      // un lambda que no acepta dictado, F-149). Sin pestaña de comercio no se apaga nada: lo dice el aviso.
+      // En prod no se inyecta ni se dicta nada (Cliente y Burós); un ambiente sin `lambdaDictado` no aplica Burós. Sin
+      // pestaña de comercio no se apaga nada: lo dice el aviso.
       const sharedNoDictation = !prodMode && target !== 'local' && !cap('lambdaDictado');
       const off = {
         tabClient: prodMode ? 'En prod no se inyecta nada: el caso no aplica. Se entra a mano con el asesor de prueba (Comercio).' : '',
         tabMerchant: '',
         tabBureaus: prodMode ? 'En prod contestan las centrales de verdad: no se les dicta nada.'
-          : sharedNoDictation && merchantTab ? `En ${target} no se aplica: el backend consulta un lambda que no acepta dictado y las centrales contestan lo de por defecto (F-149).` : '',
+          : sharedNoDictation && merchantTab ? `En ${target} no se aplica: el backend no consulta Mimic y las centrales contestan lo de por defecto.` : '',
       };
       let selectedOff = false;
       for (const [id, why] of Object.entries(off)) {
@@ -2160,8 +2159,8 @@
         ? `En ${target} los burós contestan lo de por defecto (no se les dicta): el nombre y el ingreso que lleguen al backend pueden no ser los del caso.` : '', true);
       set('noteMerchant', shared ? `Sólo lectura en ${target}: la base es compartida con el equipo. La configuración y las entidades se cambian en local.` : '');
       set('noteBureaus', !shared ? ''
-        : dictated ? `En ${target} se le dicta este caso al lambda de centrales al abrir el celular. Los estados (sin información, caída) sólo se simulan en local.`
-          : `En ${target} el backend consulta un lambda que no acepta dictado: las centrales contestan lo de por defecto y lo de acá no se aplica (F-149).`, !dictated);
+        : dictated ? `En ${target} se le dicta este caso a Mimic al abrir el celular. Los estados (sin información, caída) sólo se simulan en local.`
+          : `En ${target} el backend no consulta Mimic: las centrales contestan lo de por defecto y lo de acá no se aplica.`, !dictated);
     }
     // Recargar la página de un celular (`/api/device/<id>/reload`): el visor en vivo muestra el resultado solo.
     for (const b of document.querySelectorAll('.device-reload:not(.device-advance):not(.device-shot):not(.device-tab)')) {
@@ -2713,7 +2712,7 @@
       const quantoInput = $('bd-experian-quantoIncome');
       if (quantoInput) {
         quantoInput.disabled = dictated;
-        quantoInput.title = dictated ? `En ${target} Quanto sale del salario de Agildata: el lambda lo deriva de ese ingreso` : '';
+        quantoInput.title = dictated ? `En ${target} Quanto sale del salario de Agildata: se dicta con ese ingreso` : '';
       }
       const quanto = !dictated && bureauModes.experian === 'ok' ? Number(String(bureauValue('experian', 'quantoIncome') ?? 0).replace(/\D/g, '')) : 0;
       if (src) {
@@ -2725,12 +2724,12 @@
         hint.innerHTML = '';
         hint.append('Heredado de ', Object.assign(document.createElement('b'), { textContent: BUREAU_NAMES[src] }),
           src === 'agildata' ? ' (ingreso y ocupación)' : ' (ingreso; la ocupación la deduce Mareigua)',
-          dictated ? `: es lo que se le dicta al lambda de ${target} · se cambia en Burós` : ' · se cambia en Burós');
+          dictated ? `: es lo que se le dicta a Mimic en ${target} · se cambia en Burós` : ' · se cambia en Burós');
       } else {
         if (declaredIncome !== null) { income.value = declaredIncome; occ.value = declaredOccupation; declaredIncome = declaredOccupation = null; }
         income.disabled = false; occ.disabled = false;
         hint.textContent = remote
-          ? `En ${target} el panel no le dicta nada al lambda: el ingreso es el que conteste por defecto.`
+          ? `En ${target} el panel no le dicta nada a las centrales: el ingreso es el que contesten por defecto.`
           : 'Ninguna central da el ingreso: es lo que el cliente declara en el wizard.';
       }
       if (quanto > 0) hint.append(` Quanto lo pisa con ${moneyText(quanto)} (y Empleado) si el comercio dispara Experian.`);
@@ -2772,8 +2771,8 @@
       $('bureauResolver').dataset.none = String(!r);
       inheritFromBureaus();
       $('bureauCascade').textContent = $('bureauCascade').title = bureauCascadeText();
-      // Fuera de local no se ofrece: el que contesta es el lambda de la empresa, que no conoce estos estados (el aviso de
-      // la vista lo dice: `renderViewNotes`).
+      // Fuera de local no se ofrece: el ambiente es compartido y ahí se dicta el caso entero, sin estados (el aviso de la
+      // vista lo dice: `renderViewNotes`).
       const remote = typeof target !== 'undefined' && target !== 'local';
       renderViewNotes();
       for (const b of document.querySelectorAll('.bureau-modes button')) {
@@ -3420,13 +3419,10 @@
       // Puerto → cómo se levanta. Va acá porque el momento en que hace falta el comando es
       // EXACTAMENTE éste: viendo que falta, sin ir a buscarlo a otro lado.
       const COMMAND = {
-        8095: 'bin/mock-preapprovals start', 8096: 'bin/mock-redirect start',
-        8097: 'bin/mock-payvalida start',    8098: 'bin/mock-mdm start',
-        8099: 'bin/mock-lenders start',      8100: 'bin/mock-pdf-mapper start',
-        8101: 'bin/mock-forms start',        8102: 'bin/mock-abaco start',
+        8086: 'pre-approvals-service (cd ~/Desktop/CREDITOP/github/pre-approvals-service)',
+        8096: 'bin/mock-redirect start',     8097: 'bin/mock-payvalida start',
+        8100: 'bin/mock-pdf-mapper start',   8101: 'bin/mock-forms start',
         8103: 'bin/mock-corbeta start',      8104: 'bin/mock-bancolombia start',
-        8105: 'make harness-bureaus',         8106: 'bin/mock-deceval start',
-        8107: 'bin/mock-netco start',        8108: 'bin/mock-credifamilia start',
         // El S3 local es MinIO o ministack según la máquina: el servidor prueba el puerto que dice el
         // `.env` del backend, así que acá van los dos comandos, uno por puerto.
         9000: 'docker start creditop-minio',

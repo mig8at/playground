@@ -409,8 +409,8 @@ for (const e of spec.entidades) {
            hizo backfill desde `product IN ('renting','rto')`—, así que clonarlo tal cual le da al
            comercio nuevo el underwriting alternativo por ingresos gig SIN que nadie lo pida. Es justo
            el «gemelo a medias»: heredar una decisión de negocio por venir en la misma fila. Y además
-           rompe la corrida: en local el camino feliz de Ábaco sólo existe con `bin/mock-abaco`, y en
-           dev/qa no hay mock. */
+           rompe la corrida: en local el camino feliz de Ábaco sólo existe con Mimic, y en
+           dev/qa depende de a dónde apunte su ABACO_HOST. */
         /* ⚠ Y EL FORMULARIO DINÁMICO ES LA MISMA TRAMPA QUE ÁBACO, encontrada de nuevo el 2026-09-10 y
            esta vez al revés. `lender_requirements.dynamic_form_type_id` decide si después de elegir la
            entidad el cliente ve un formulario dinámico, y viene en esta misma fila: en local el molde

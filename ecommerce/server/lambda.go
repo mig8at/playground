@@ -1,7 +1,8 @@
 package main
 
-/* El dictado a las centrales: el mock de centrales de la empresa (`Creditop-SAS/risk-services-mockery-lambda`, un
- * Mockoon en un lambda) contesta por cédula lo que se le dicte. Sin dictarle, contesta su persona por defecto
+/* El dictado a las centrales: Mimic (https://mimic.creditop.com/<espacio>, desde 2026-12-15 en qa y 2026-12-17 en
+ * local; antes el lambda de Mockoon `risk-services-mockery-lambda`, con el mismo contrato) contesta por cédula lo que se
+ * le dicte. Sin dictarle, contesta su persona por defecto
  * (JUAN CARLOS PEREZ GOMEZ) y la identidad del cliente no coincide.
  *
  * Se dictan dos centrales y se confirma leyendo:
@@ -9,9 +10,8 @@ package main
  *   · Experian HDCplus: el reporte entero (~250 KB). El lambda no entiende un perfil suelto, así que se le pide su
  *     reporte para esa cédula, se le cambia lo que miran las categorías y se le dicta de vuelta.
  *
- * ⚠ Lo dictado vive en la MEMORIA de cada contenedor del lambda: un POST llega a uno solo. Por eso se dicta muchas
- * veces a la vez y se confirma con muchas lecturas a la vez (spread). Aun así, un contenedor nuevo nace vacío:
- * conviene dictar justo antes de lanzar la compra. */
+ * El reparto (spread) viene del lambda, donde lo dictado vivía en la memoria de cada contenedor; Mimic es un solo
+ * proceso y lo lee al instante, así que contra él sobra pero no estorba. */
 
 import (
 	"bytes"

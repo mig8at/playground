@@ -25,7 +25,7 @@
 // fija de respaldo del backend: sin esa marca, el veredicto no prueba nada.
 //
 // Requisitos (los dice si faltan):
-//   · backend local arriba, con el simulador de centrales (`mock-bureaus`, :8105)
+//   · backend local arriba, con las centrales en Mimic (`make harness-mimic`)
 //   · Loki local (`make harness-obs-up`): el origen de cada respuesta se lee del log
 //
 // ⚠ NO usa el teléfono de bypass ni llama a `scrubphone`: cada corrida genera su propio

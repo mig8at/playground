@@ -1,15 +1,16 @@
 #!/usr/bin/env bash
-# El pipeline de KYC v2 en LOCAL: Temporal + customer-profiling-service + kyc-gateway, con las centrales en el mock.
+# El pipeline de KYC v2 en LOCAL: Temporal + customer-profiling-service + kyc-gateway, con las centrales en Mimic.
 #
 # QUÉ LEVANTA, y por qué así:
 #   · Temporal en Docker (`temporal server start-dev`, en memoria) con la imagen `temporalio/admin-tools`, que trae
 #     la CLI. Se pierde todo al bajarlo: es lo que se quiere para una prueba.
 #   · customer-profiling-service: su Postgres y su Redis (docker compose del repo) + migraciones + el binario, que
 #     se compila acá (los tipos de su API se generan con `go generate`: están en .gitignore del repo).
-#   · kyc-gateway: el binario, con una configuración GENERADA que apunta SÓLO al mock de centrales (:8105).
+#   · kyc-gateway: el binario, con una configuración GENERADA que apunta SÓLO a Mimic, su espacio `local`
+#     (https://mimic.creditop.com/local, pide la VPN; desde el 2026-12-17, antes el mock del harness en :8105).
 #     ⚠ El `config/config.yaml` que vive en el repo de kyc-gateway en esta máquina apunta a las centrales REALES
 #     (consultas cobradas). Por eso cada binario corre desde su propio directorio en `.runs/pipeline-local/`, donde
-#     está su config, y el arranque se NIEGA si la config generada nombra un host real.
+#     está su config, y el arranque se NIEGA si la config generada nombra un host que no es Mimic ni local.
 #   · la base local: los settings sin los que el pipeline revienta y el comercio en `kyc_pipeline_allieds`
 #     (`dev/pipeline-local.ts seed`).
 #
@@ -23,7 +24,7 @@ CPS_REPO="${CPS_REPO:-$HOME/Desktop/CREDITOP/github/customer-profiling-service}"
 KGW_REPO="${KGW_REPO:-$HOME/Desktop/CREDITOP/github/kyc-gateway}"
 IMAGE="${TEMPORAL_IMAGE:-temporalio/admin-tools:latest}"
 ALLIED="${PIPELINE_ALLIED:-26}"
-MOCK="${RISK_LAMBDA_URL:-http://localhost:8105}"
+MOCK="${RISK_LAMBDA_URL:-https://mimic.creditop.com/local}"
 TEMPORAL=harness-temporal
 export PATH="$HOME/go/bin:$PATH"
 
@@ -61,9 +62,9 @@ for a, b in rep.items():
     if n < 1: sys.exit(f"la plantilla de kyc-gateway cambió: no encontré {a!r}")
 open(dst, 'w').write(s)
 PY
-  # Fail-closed: ninguna URL de la config puede salir de la máquina.
-  if grep -E '^\s*(token_url|service_url|base_url):' "$RUN/kgw/config.yaml" | grep -v -E 'localhost|127\.0\.0\.1' | grep -q .; then
-    echo "  ✗ la config de kyc-gateway nombra un host que no es local — no arranco"; exit 1
+  # Fail-closed: ninguna URL de la config puede ir a una central de verdad: sólo Mimic o la máquina.
+  if grep -E '^\s*(token_url|service_url|base_url):' "$RUN/kgw/config.yaml" | grep -v -E 'mimic\.creditop\.com|localhost|127\.0\.0\.1' | grep -q .; then
+    echo "  ✗ la config de kyc-gateway nombra un host que no es Mimic ni local — no arranco"; exit 1
   fi
   sed -e 's#http://localhost:8000/#http://localhost/#g' "$CPS_REPO/config/config.example.yaml" > "$RUN/cps/config.yaml"
 }
@@ -77,10 +78,8 @@ compilar() {
 start() {
   [[ "$(curl -s -o /dev/null -w '%{http_code}' --max-time 5 http://localhost/api/v2/onboarding/kyc-flow/x)" != "000" ]] \
     || { echo "  ✗ el backend local no responde en http://localhost"; exit 1; }
-  if ! escucha 8105; then
-    lanzar "$DIR" mock-bureaus node "$DIR/mock-bureaus/server.mjs"
-    esperar 8105 "mock de centrales (lo levanté yo)" 15
-  else echo "  ✓ mock de centrales (:8105, ya estaba)"; fi
+  [[ "$(curl -s -o /dev/null -w '%{http_code}' --max-time 8 "${MOCK%/*}/health")" == "200" ]] \
+    && echo "  ✓ Mimic contesta ($MOCK)" || { echo "  ✗ Mimic no contesta en ${MOCK%/*} (¿VPN?)"; exit 1; }
 
   if ! escucha 7233; then
     docker rm -f "$TEMPORAL" >/dev/null 2>&1 || true
@@ -98,7 +97,7 @@ start() {
   configs
   compilar
   vivo "$RUN/kgw.pid" || lanzar "$RUN/kgw" kgw ./kyc-gateway
-  esperar 50051 "kyc-gateway → mock" 30
+  esperar 50051 "kyc-gateway → Mimic" 30
   vivo "$RUN/cps.pid" || lanzar "$RUN/cps" cps ./customer-profiling
   esperar 8082 "customer-profiling-service + worker" 30
 
@@ -108,7 +107,7 @@ start() {
 
 stop() {
   # Por pid exacto, nunca por patrón (un `pkill -f` ya tiró Docker entero).
-  for p in cps kgw mock-bureaus; do
+  for p in cps kgw; do
     if vivo "$RUN/$p.pid"; then kill "$(cat "$RUN/$p.pid")" && echo "  ✓ bajado $p"; fi
     rm -f "$RUN/$p.pid"
   done
@@ -118,7 +117,7 @@ stop() {
 
 status() {
   for x in "7233 Temporal" "8233 UI de Temporal" "5435 Postgres del servicio" "6382 Redis del servicio" \
-           "50051 kyc-gateway" "8082 customer-profiling-service" "8105 mock de centrales"; do
+           "50051 kyc-gateway" "8082 customer-profiling-service"; do
     set -- $x; p=$1; shift
     escucha "$p" && echo "  ✓ $* (:$p)" || echo "  ✗ $* (:$p)"
   done

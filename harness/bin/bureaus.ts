@@ -21,12 +21,14 @@
 // encima de lo demás. Si además hace falta otra edad u otro género, lo dice: eso es del caso, no de los burós.
 //   node bin/bureaus.ts set 1032456789 category=CrediPullman:"Segunda oportunidad"
 //
-// ⚠ SÓLO EL MOCK LOCAL (:8105, `make harness-bureaus`): el lambda de la empresa no conoce estos estados y
-// dictarle una falla afectaría a cualquiera que use esa cédula en dev, qa o staging. Por eso se niega si
-// `RISK_LAMBDA_URL` no es local. Y sólo cuenta cuando el backend CONSULTA (no con el buró inyectado).
+// ⚠ SE DICTA A MIMIC (https://mimic.creditop.com, el espacio del target; pide la VPN), el mismo que consulta el
+// backend: desde el 2026-12-17 no hay mock local de centrales (:8105). Lo dictado a Mimic es común a todos los
+// espacios, así que una falla dictada a una cédula la ve cualquiera que la use en dev, qa o staging: usá cédulas
+// de prueba propias. Se niega si `RISK_LAMBDA_URL` apunta a algo que no es Mimic. Y sólo cuenta cuando el backend
+// CONSULTA (no con el buró inyectado).
 
 import { spawn } from 'node:child_process';
-import { LAMBDA, BUREAUS, BUREAU_DEFAULTS, applyBureauConfig, readBureauConfig, withBureauDefaults, type BureauConfig } from '../pkg/risk-lambda.ts';
+import { LAMBDA, isMimic, BUREAUS, BUREAU_DEFAULTS, applyBureauConfig, readBureauConfig, withBureauDefaults, type BureauConfig } from '../pkg/risk-lambda.ts';
 
 const args = process.argv.slice(2);
 const json = args.includes('--json');
@@ -43,7 +45,7 @@ const FIELDS: Record<string, string[]> = {
 function help(): void {
     const d = BUREAU_DEFAULTS;
     out({ defaults: BUREAU_DEFAULTS }, [
-        'Burós de una prueba (mock local :8105). Lo no dicho queda POR DEFECTO:',
+        `Burós de una prueba (Mimic, ${LAMBDA}). Lo no dicho queda POR DEFECTO:`,
         `  agildata  ${d.agildata.mode} · income ${d.agildata.income} · occupation ${d.agildata.occupation} · months ${d.agildata.months}`,
         `  mareigua  ${d.mareigua.mode} · income ${d.mareigua.income} · months ${d.mareigua.months}`,
         `  tusdatos  ${d.tusdatos.mode}`,
@@ -117,8 +119,8 @@ function parsePairs(list: string[]): BureauConfig {
 }
 
 if (!cmd || cmd === 'help' || cmd === '-h' || cmd === '--help') { help(); process.exit(0); }
-if (!/^(https?:\/\/)?(localhost|127\.0\.0\.1|host\.docker\.internal)(:\d+)?/.test(LAMBDA)) {
-    fail(`RISK_LAMBDA_URL apunta a ${LAMBDA}: estos estados sólo se dictan al mock LOCAL (el lambda es de la empresa y compartido)`);
+if (!isMimic(LAMBDA)) {
+    fail(`las centrales apuntan a ${LAMBDA}, que no es Mimic: estos estados sólo se le dictan a Mimic (make harness-mimic)`);
 }
 if (!['show', 'set', 'reset'].includes(cmd)) fail(`comando desconocido «${cmd}»: show | set | reset (sin argumentos, la ayuda)`);
 const docNumber = String(doc || '').replace(/\D/g, '');

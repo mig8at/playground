@@ -138,7 +138,7 @@
         "Cuota inicial mínima: el 20 % del monto con costos (3.000.000 → 600.001). Se escribe en el campo del listado; el comercio la cobra aparte, no pasa por la pasarela",
         "⚠ El campo del listado exige la mínima MÁS ALTA de todas las tarjetas con cupo: si Rogans X 0% Interés (148, tope 2.000.000) también ofrece, pide 1.000.000 y con 600.001 la elección no avanza (knowledge creditopx-offer-calculation)",
         "En qa corre en el pdv de prueba 2266 (p86b07b16-fake), donde se prendió Rogans X con bin/bo el 2026-12-11; en local, en la sede principal 697, prendida con bin/bo --env local",
-        "En local la preaprobación la contesta mock-preapprovals, que desde el 2026-12-11 le pregunta al motor local por toda CreditopX. Antes aprobaba a Rogans X con cupo fijo y sin la respuesta del motor: el campo de cuota inicial no aparecía y la solicitud quedaba con initial_fee 0 (468550, 468552)"
+        "En local la preaprobación la contesta el pre-approvals-service real (:8086; el mock de :8095 se borró el 2026-12-17), que le pregunta por CreditopX al motor de cupo que diga su perfil. El mock viejo, antes del 2026-12-11, aprobaba a Rogans X con cupo fijo y sin la respuesta del motor: el campo de cuota inicial no aparecía y la solicitud quedaba con initial_fee 0 (468550, 468552)"
       ],
       "measured": "2026-12-14: qa 505722 con make harness-run junto a las otras dos (323 s); 2026-12-11: qa 505667 a mano (Probeta y Jarvis) y 505668 con make harness-run (212 s); local 468554 con el mock nuevo (72 s). Todas con initial_fee 600.001 y financiando 2.400.004"
     },

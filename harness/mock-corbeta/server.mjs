@@ -175,7 +175,7 @@ const server = http.createServer(async (req, res) => {
         return json(res, 200, list);
     }
 
-    // Ruta desconocida: 200 + log en mayúsculas, misma convención que mock-lenders (F-25) — así una
+    // Ruta desconocida: 200 + log en mayúsculas, la convención de los mocks del harness (F-25) — así una
     // llamada que no mapeamos se ve en el log en vez de romper el flujo con un 404 silencioso.
     log(`⚠ RUTA NO MAPEADA: ${req.method} ${path} · body=${JSON.stringify(body).slice(0, 300)}`);
     return json(res, 200, {});

@@ -650,10 +650,10 @@ test('guided (semiautomático)', async ({ browser }) => {
             delinquencies: o.delinquencies ?? negatives, consulted: o.consulted, maturationSince: MATURATION_SINCE,
         }).catch(() => ({ employment: false, bureau: false }));
         log(done.employment && done.bureau
-            ? `buró dictado al mock de centrales para ${process.env.E2E_SYNTH_DOC}: la categoría la deciden las perillas del caso`
-            : `⚠ no se pudo dictar el caso al mock de centrales (:8105, \`make harness-bureaus\`): la categoría la decidirá lo que conteste el backend, no las perillas`);
+            ? `buró dictado a Mimic para ${process.env.E2E_SYNTH_DOC}: la categoría la deciden las perillas del caso`
+            : `⚠ no se pudo dictar el caso a Mimic (¿VPN? \`make harness-mimic\`): la categoría la decidirá lo que conteste el backend, no las perillas`);
         if (!(done.employment && done.bureau)) {
-            cardNotes.push('el mock de centrales no respondió: la categoría no la deciden las perillas (make harness-bureaus)');
+            cardNotes.push('Mimic no respondió: la categoría no la deciden las perillas (make harness-mimic)');
             pushCard(page, { notes: cardNotes });
         }
     }
@@ -1529,7 +1529,7 @@ test('guided (semiautomático)', async ({ browser }) => {
         if (RESULT === 'success') {  // success = journey real (firma → loan-approved); rejected/pending = resultado directo (else, abajo)
         if (asksAbacoB) {
             // RENTING/RTO: NO saltear. "Continuar" dispara el redirect real a /abaco, y desde ahí AUTO-MANEJAMOS
-            // las pantallas gig (ingresos por apps). El mock-abaco aprueba con CUALQUIER credencial/OTP: /login
+            // las pantallas gig (ingresos por apps). Ábaco en Mimic aprueba con CUALQUIER credencial/OTP: /login
             // basta con `success` y /results devuelve el fixture (AbacoFixture) en local — así que credencial y
             // código son de relleno. Antes el guiado se comía este paso saltando directo a first-payment.
             log(`${win}: pide ÁBACO (renting/rto) → "Continuar" → /abaco → auto-manejo las plataformas gig.`);

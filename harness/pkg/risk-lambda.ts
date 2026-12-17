@@ -6,43 +6,37 @@
 // que el cliente caía en la categoría de la entidad que exige cuota inicial y la corrida no cerraba.
 
 
-// La lambda de mocks de la empresa. Su `enableAdminApi: true` es TODO el mecanismo: se le PIDE de
-// antemano qué tiene que contestar para una cédula (`POST /mockoon-admin/global-vars`) y después el
-// flujo corre normal. No hace falta ningún fixture: la respuesta se pide, no se inyecta.
-// ⚠ POR DEFECTO, EL MOCK LOCAL — no el lambda de la empresa. El lambda hace lo mismo pero es
-// infraestructura de OTRO: a mitad de sesión lo redesplegaron, dejó de honrar lo dictado y empezó a
-// devolver datos aleatorios con períodos viejos (F-149). Y además es serverless, así que dictar en
-// paralelo pierde escrituras (F-139). El local es un proceso, responde en milisegundos y el estado es
-// compartido. Mismo contrato: para volver al lambda alcanza con `RISK_LAMBDA_URL=<su url>`.
-/* ── EL MOCK DE CENTRALES QUE CONSULTA EL BACKEND DE CADA AMBIENTE REMOTO ──────────────────────────────────
- * Sólo qa tiene uno con dictado. Desde el 2026-12-15 es mimic (espacio `qa` de https://mimic.creditop.com): ese día se
- * apuntaron a mimic los hosts de Ágil Data, Mareigua, TusDatos y Experian del secreto de `legacy-backend-qa`. Antes
- * (desde el 2026-10-08) era el lambda `9b6r8ticg0` de risk-services-mockery-lambda (F-149). dev y staging siguen en
- * `ub79ck0htd`, sin admin API: dictarles no cambia nada, y se dice en vez de fingir que se dictó. */
+// MIMIC (mimic-service, https://mimic.creditop.com, pide la VPN) contesta las centrales en TODOS los ambientes que no son
+// prod: cada uno en su espacio (`/local`, `/dev`, `/qa`, `/staging`), y el backend de cada uno apunta ahí sus
+// `*_MOCK_HOST`. Se le PIDE de antemano qué contestar para una cédula (`POST /{espacio}/mockoon-admin/global-vars`, el
+// mismo contrato que el lambda de Mockoon que reemplazó) y después el flujo corre normal: la respuesta se pide, no se
+// inyecta. Lo dictado es común a todos los espacios (una cédula dictada vale en local, dev, qa y staging).
+//
+// Historia, para entender comentarios viejos: hasta el 2026-12-15 local usaba un mock del harness (:8105) y los
+// ambientes remotos lambdas de Mockoon de risk-services-mockery-lambda (qa uno con dictado; dev y staging, uno sin admin
+// API: dictarles no cambiaba nada, F-149). El 2026-12-15 qa y local pasaron a Mimic; el 2026-12-17, dev y staging, y el
+// mock local se borró (Miguel: todas las herramientas usan sólo Mimic). `RISK_LAMBDA_URL` todavía gana, para apuntar
+// a otro Mimic a mano.
 import { MIMIC_DEPLOYED, mimicUrl } from './mimic.ts';
 export { MIMIC_DEPLOYED };
-export const COMPANY_LAMBDA: Record<string, string> = {
-    qa: `${MIMIC_DEPLOYED}/qa`,
-};
-
-// ⚠ FUERA DE LOCAL SE DICTA AL LAMBDA DEL AMBIENTE, no al mock local. Hasta el 2026-10-15 el default era
-// siempre `localhost:8105`: en qa el dictado se confirmaba contra el mock local («7/7 dictados») y al
-// backend de qa nunca le llegaba —ni el nombre, ni una central caída—. Mismo síntoma que F-139.
-// ⚠ EN LOCAL, MIMIC (desde el 2026-12-15): el mimic-service desplegado, https://mimic.creditop.com (pide la VPN), en
-// su espacio `local`. Entiende el mismo dictado que el lambda (`/{espacio}/mockoon-admin/global-vars`), y
-// legacy-backend tiene que apuntar al mismo (`*_MOCK_HOST` en su `.env`). Con `MIMIC_URL=http://localhost:8131` se usa
-// el mimic compilado en la Mac (`bin/mock-mimic`), para probar un cambio de mimic antes de desplegarlo. El mock viejo
-// del harness (:8105, `make harness-bureaus`) sigue a mano con `RISK_LAMBDA_URL=http://localhost:8105`.
-// Cuál de los dos lo decide `make harness-mimic USE=local|deployed` (`pkg/mimic.ts`), que además apunta el backend al mismo.
 export const MIMIC_URL = mimicUrl();
-export const MIMIC_LOCAL = `${MIMIC_URL}/local`;
+export const COMPANY_LAMBDA: Record<string, string> = {
+    local: `${MIMIC_URL}/local`,
+    dev: `${MIMIC_URL}/dev`,
+    qa: `${MIMIC_URL}/qa`,
+    staging: `${MIMIC_URL}/staging`,
+};
+export const MIMIC_LOCAL = COMPANY_LAMBDA.local;
+
+// ⚠ SE DICTA AL ESPACIO DEL TARGET, no al de local. Hasta el 2026-10-15 el default era siempre el mock local: en qa el
+// dictado se confirmaba contra él («7/7 dictados») y al backend de qa nunca le llegaba —ni el nombre, ni una central
+// caída—. Mismo síntoma que F-139. Que el backend local le pregunte al mismo Mimic lo cuida `make harness-mimic`.
 export const LAMBDA = process.env.RISK_LAMBDA_URL
     ?? COMPANY_LAMBDA[(process.env.E2E_TARGET || 'local').toLowerCase()]
     ?? MIMIC_LOCAL;
 
-/** ¿La base es mimic? Mimic no tiene la clave `experian_profile` del mock viejo: a Experian se le dicta el reporte
- *  entero, como al lambda de la empresa. Es un solo proceso: lo dictado se lee al instante, sin repartirlo. */
-export const isMimic = (base: string = LAMBDA): boolean => /mimic|:8131\//.test(base);
+/** ¿La base es el Mimic elegido? `RISK_LAMBDA_URL` puede apuntar a otra cosa, y a eso no se le dictan estados. */
+export const isMimic = (base: string = LAMBDA): boolean => base.startsWith(MIMIC_URL) || /mimic/.test(base);
 const MIMIC_SPREAD = { writes: 1, reads: 1, rounds: 2 };
 
 /** Le dicta a la lambda qué contesta cada central PARA ESA CÉDULA. Es el paso que vuelve el caso
@@ -176,20 +170,15 @@ export interface BureauProfile {
 /**
  * Le dicta a Experian un perfil de buró PARA ESA CÉDULA: score, consultas de seis meses y tarjetas.
  *
- * ⚠ Sólo lo entiende el mock LOCAL (`mock-bureaus/server.mjs`, clave `experian_profile_<cédula>`): el
- * lambda de la empresa no tiene esa clave y contestaría su reporte de siempre. Su reporte fijo trae score
- * 654, 59 consultas y ninguna tarjeta, que es un cliente que no entra en la categoría de mejores
- * condiciones de ninguna entidad que las pida.
+ * A Mimic se le dicta el reporte ENTERO (`dictateExperianReport`): se le pide el suyo para esa cédula y se le cambia
+ * lo que miran las categorías. La clave `experian_profile_<cédula>` era sólo del mock local, que se borró.
  */
 export async function dictateBureauProfile(doc: string, profile: BureauProfile): Promise<boolean> {
-    if (isMimic()) {
-        return (await dictateExperianReport(LAMBDA, doc, {
-            score: profile.score, consulted: profile.consultedLast6Months, creditCards: profile.creditCards,
-            delinquencies: profile.currentNegativeCredits, negatives: profile.negativeHistoricalLast12Months,
-            maturationSince: profile.maturationSince, quantoIncome: profile.quantoIncome,
-        }, MIMIC_SPREAD)).ok;
-    }
-    return dictate(doc, 'experian_profile', profile);
+    return (await dictateExperianReport(LAMBDA, doc, {
+        score: profile.score, consulted: profile.consultedLast6Months, creditCards: profile.creditCards,
+        delinquencies: profile.currentNegativeCredits, negatives: profile.negativeHistoricalLast12Months,
+        maturationSince: profile.maturationSince, quantoIncome: profile.quantoIncome,
+    }, MIMIC_SPREAD)).ok;
 }
 
 /** El caso del panel, tal como lo dicta `dictateCase`. Lo que no se dice toma `CASE_BUREAU_DEFAULTS`. */
@@ -231,31 +220,20 @@ export const CASE_BUREAU_DEFAULTS = {
  */
 export async function dictateCase(doc: string, c: DictatedCase): Promise<{ employment: boolean; bureau: boolean }> {
     const d = CASE_BUREAU_DEFAULTS;
-    // ⚠ EL LAMBDA DE LA EMPRESA NO ENTIENDE `experian_profile_<cédula>`: ese perfil lo mezcla sólo el mock local.
-    // Allá hay que dictar el reporte ENTERO bajo `experian_<cédula>`, que leen `hdcplus`, `hdcplus/acierta-quanto` y
-    // `hdcplus/quanto`. Hasta el 2026-11-03 el runner de casos dictaba el perfil también en qa: no llegaba, el
-    // backend recibía el reporte por defecto del lambda (con `creditCard: null` en Acierta+Quanto) y el cupo
-    // CreditopX de Pullman se caía con «foreach() … null given». El caminador ya dictaba bien (dictateCompanyLambda).
-    const company = Object.entries(COMPANY_LAMBDA).find(([, url]) => url === LAMBDA)?.[0];
-    if (company || isMimic()) {
-        const whole = {
-            name: c.name ?? 'CARLOS RUIZ MENDOZA', income: c.income, occupation: c.occupation ?? 'Empleado',
-            months: c.months ?? d.months, score: c.score, consulted: c.consulted ?? d.consulted,
-            creditCards: c.creditCards ?? d.creditCards, delinquencies: c.delinquencies ?? d.delinquencies,
-            negatives: c.negatives ?? d.negatives, maturationSince: c.maturationSince ?? d.maturationSince,
-            quantoIncome: c.quantoIncome,
-        };
-        const r = company ? await dictateCompanyLambda(company, doc, whole) : await dictateWholeCase(LAMBDA, doc, whole, MIMIC_SPREAD);
-        return { employment: !r.lines.some((l) => l.startsWith('Ágil Data ✗')),
-                 bureau: !r.lines.some((l) => l.startsWith('Experian ✗')) };
-    }
-    const employment = await dictateEmployment(doc, c.income, c.occupation, c.months ?? d.months, c.name);
-    const bureau = await dictateBureauProfile(doc, {
-        score: c.score, consultedLast6Months: c.consulted ?? d.consulted, creditCards: c.creditCards ?? d.creditCards,
-        negativeHistoricalLast12Months: c.negatives ?? d.negatives, currentNegativeCredits: c.delinquencies ?? d.delinquencies,
-        maturationSince: c.maturationSince ?? d.maturationSince,
-    });
-    return { employment, bureau };
+    // A Mimic se le dicta el reporte ENTERO de Experian bajo `experian_<cédula>`, que leen `hdcplus`,
+    // `hdcplus/acierta-quanto` y `hdcplus/quanto`. Hasta el 2026-11-03 el runner de casos dictaba en qa un perfil que
+    // sólo entendía el mock local: no llegaba, el backend recibía el reporte por defecto (con `creditCard: null` en
+    // Acierta+Quanto) y el cupo CreditopX de Pullman se caía con «foreach() … null given».
+    const whole = {
+        name: c.name ?? 'CARLOS RUIZ MENDOZA', income: c.income, occupation: c.occupation ?? 'Empleado',
+        months: c.months ?? d.months, score: c.score, consulted: c.consulted ?? d.consulted,
+        creditCards: c.creditCards ?? d.creditCards, delinquencies: c.delinquencies ?? d.delinquencies,
+        negatives: c.negatives ?? d.negatives, maturationSince: c.maturationSince ?? d.maturationSince,
+        quantoIncome: c.quantoIncome,
+    };
+    const r = await dictateWholeCase(LAMBDA, doc, whole, MIMIC_SPREAD);
+    return { employment: !r.lines.some((l) => l.startsWith('Ágil Data ✗')),
+             bureau: !r.lines.some((l) => l.startsWith('Experian ✗')) };
 }
 
 
@@ -348,7 +326,7 @@ export async function dictateBureauMode(doc: string, central: Bureau, mode: Bure
     const what = mode === 'fail' ? 'falla (HTTP 500)' : mode === 'empty' ? 'sin información'
         : central === 'agildata' ? `responde ${money(c.income)} · ${String(c.occupation || 'Empleado').toLowerCase()} · ${c.months || 8} meses`
         : central === 'mareigua' ? `responde ${money(c.income)} · ${c.months || 8} meses` : 'responde';
-    return { ok, detalle: ok ? `${central}: ${what}` : `${central}: el mock de burós (${LAMBDA}) no tomó el dictado` };
+    return { ok, detalle: ok ? `${central}: ${what}` : `${central}: Mimic (${LAMBDA}) no tomó el dictado` };
 }
 
 
@@ -434,7 +412,7 @@ export async function applyBureauConfig(doc: string, cfg: BureauConfig = {}): Pr
 async function mimicDictations(): Promise<Record<string, string>> {
     const origin = new URL(LAMBDA).origin;
     const r = await fetch(`${origin}/api/dictations`, { signal: AbortSignal.timeout(10_000) }).catch(() => null);
-    if (!r?.ok) throw new Error(`mimic no responde en ${origin} (bin/mock-mimic start)`);
+    if (!r?.ok) throw new Error(`mimic no responde en ${origin} (¿VPN?)`);
     const out: Record<string, string> = {};
     for (const d of await r.json() as { provider: string; document: string; response?: { status?: number; body?: unknown }; value?: string }[]) {
         const body = d.response?.body;
@@ -447,11 +425,7 @@ async function mimicDictations(): Promise<Record<string, string>> {
 
 /** Qué contesta HOY cada central para esa cédula, leído del mock (no de lo que alguien cree que dictó). */
 export async function readBureauConfig(doc: string): Promise<Record<string, string>> {
-    const all = isMimic() ? await mimicDictations() : await (async () => {
-        const r = await fetch(`${LAMBDA}/mockoon-admin/global-vars`, { signal: AbortSignal.timeout(10_000) }).catch(() => null);
-        if (!r?.ok) throw new Error(`el mock de burós no responde en ${LAMBDA} (make harness-bureaus)`);
-        return await r.json() as Record<string, string>;
-    })();
+    const all = await mimicDictations();
     const parse = (k: string) => { try { return k in all ? JSON.parse(all[k]) : undefined; } catch { return undefined; } };
     const money = (n: unknown) => '$' + Math.round(Number(n) || 0).toLocaleString('es-CO');
     const out: Record<string, string> = {};
@@ -469,9 +443,6 @@ export async function readBureauConfig(doc: string): Promise<Record<string, stri
             : `responde ${money(v.aportantes?.[0]?.media_ingresos)} · ${v.aportantes?.[0]?.resultado_pagos?.length ?? 0} meses`;
         else out[c] = 'dictado a mano';
     }
-    const p = parse(`experian_profile_${doc}`);
-    if (p && !out.experian.startsWith('falla')) out.experian = `responde Acierta score ${p.score ?? '654 (fijo)'} · ${p.negativeHistoricalLast12Months ?? '?'} negativos · ${p.consultedLast6Months ?? '?'} consultas · ${p.currentNegativeCredits ?? '?'} moras · `
-        + (p.quantoIncome == null ? 'Quanto del mock ($2.320.000)' : Number(p.quantoIncome) > 0 ? `Quanto $${Math.round(Number(p.quantoIncome)).toLocaleString('es-CO')}` : 'Quanto sin estimación');
     return out;
 }
 
@@ -506,18 +477,16 @@ const activeCard = (i: number) => ({
 });
 
 /**
- * Le dicta al lambda de la empresa el empleo (Ágil Data) y el buró (Experian HDCplus) de ESA cédula, y confirma
- * leyendo — hasta 4 intentos cada uno, porque el lambda es serverless y lo dictado vive en la memoria de UN
- * contenedor (F-139).
+ * Le dicta a Mimic, en el espacio del target, el empleo (Ágil Data, Mareigua) y el buró (Experian HDCplus) de ESA
+ * cédula, y confirma leyendo. El nombre viene de cuando cada ambiente tenía su lambda de Mockoon.
  *
- * ⚠ Experian no tiene la clave `experian_profile` del mock local: el lambda sólo sirve un reporte ENTERO
- * (~250 KB). Así que se le pide su propio reporte para esa cédula, se le cambia lo que miran las categorías y
- * se le dicta de vuelta.
+ * Experian sirve un reporte ENTERO (~250 KB): se le pide el suyo para esa cédula, se le cambia lo que miran las
+ * categorías y se le dicta de vuelta.
  */
 export async function dictateCompanyLambda(target: string, doc: string, c: CompanyCase): Promise<{ ok: boolean; lines: string[] }> {
     const base = COMPANY_LAMBDA[target];
-    if (!base) return { ok: false, lines: [`en ${target} el backend consulta un lambda sin dictado (F-149): las centrales contestan su default`] };
-    return dictateWholeCase(base, doc, c, isMimic(base) ? MIMIC_SPREAD : undefined);
+    if (!base) return { ok: false, lines: [`en ${target} no hay centrales que dictar (Mimic atiende local, dev, qa y staging)`] };
+    return dictateWholeCase(base, doc, c, MIMIC_SPREAD);
 }
 
 type Spread = { writes?: number; reads?: number; rounds?: number };
@@ -577,7 +546,7 @@ export interface ExperianReportPatch {
  */
 export async function dictateExperianReport(base: string, doc: string, p: ExperianReportPatch,
     spread: Spread = { writes: 4, reads: 4 }): Promise<{ ok: boolean; hits: number; reads: number; rounds: number }> {
-    if (isMimic(base)) await forgetDictation(doc, 'experian', base);
+    await forgetDictation(doc, 'experian', base);
     let report: any = null;
     for (let i = 0; i < 4 && !report; i++) {
         const got = await hdcplusFor(base, doc);

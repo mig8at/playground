@@ -107,20 +107,19 @@ const { findBranch, merchantDocumentType: documentType } = await import('../pkg/
 const API = e2eConfig.mockUrl;
 const UA = 'Mozilla/5.0 (iPhone; CPU iPhone OS 16_5 like Mac OS X) AppleWebKit/605.1.15 '
     + '(KHTML, like Gecko) Version/16.5 Mobile/15E148 Safari/604.1';
-const { LAMBDA, dictate, dictateCase, dictateBureauMode } = await import('../pkg/risk-lambda.ts');
+const { LAMBDA, dictateCase, dictateBureauMode } = await import('../pkg/risk-lambda.ts');
 
 
-// El mock de integraciones de entidades (`mock-lenders`), donde se dicta qué contesta cada proveedor.
-const MOCK_LENDERS = process.env.MOCK_LENDERS_URL ?? 'http://localhost:8099';
-
-// La lambda mock de Credifamilia (`credifamilia-mockery-lamba`). Desde el 2026-10-15 el servicio de
-// pre-aprobados de dev/qa/staging apunta a ella y no al sandbox de Credifamilia, que rechazaba a todos.
-const CREDIFAMILIA_MOCK = process.env.CREDIFAMILIA_MOCK_URL ?? 'https://3l4paj5che.execute-api.us-east-2.amazonaws.com/development';
+// Las APIs de las entidades, Credifamilia, Deceval y Netco las contesta MIMIC en todos los ambientes (desde el
+// 2026-12-17; antes, mocks del harness en :8099 y :8106-:8108 y un lambda de Credifamilia). Lo que cada una contesta
+// para la cédula del caso se le DICTA (`pkg/mimic.ts`: `dictateLenderScenario`, `putDictation`); sin dictado, el
+// happy path. Lo dictado vale en todos los espacios (local, dev, qa, staging).
+const { dictateLenderScenario, putDictation } = await import('../pkg/mimic.ts');
 
 /** `--cf-fianza anticipada|mensual` NO dicta: elige la cédula (ver `CF_DOC_PREFIX`) y es el camino confiable.
- *  `--cf-fianza 1:0.035` → lo que la lambda de Credifamilia contesta para la cédula del caso: aprobado,
+ *  `--cf-fianza 1:0.035` → lo que Credifamilia (en Mimic, la ruta `status`) contesta para la cédula del caso: aprobado,
  *  con ese tipo de fianza (`1` vencida/mensual, `2` anticipada) y ese porcentaje EN DECIMAL, como llega
- *  en producción. Sin dictado, la lambda contesta su respuesta por defecto, con `porcentajeFianza: 10.72`:
+ *  en producción. Sin dictado, Mimic contesta su respuesta por defecto, con `porcentajeFianza: 10.72`:
  *  el plan de pagos calcularía una fianza del 1.072 % y no probaría nada. */
 function credifamiliaApproval(doc: string, spec: string) {
     const [type, pct] = spec.split(':');
@@ -135,21 +134,15 @@ function credifamiliaApproval(doc: string, spec: string) {
         tasaMensual: 0.019176, tasaEfectivoAnual: 25.6, porcentajeSeguroDeVida: 0.1307,  // el nombre que lee el servicio; 0.1307 en las aprobadas de producción
     };
 }
-/** Los dos externos de Credifamilia (rt=4). El backend los ve por `host.docker.internal`; este runner
- *  corre fuera de Docker, así que acá van por `localhost` — misma caja, otra puerta. */
-const DECEVAL = process.env.MOCK_DECEVAL_URL || 'http://localhost:8106/';
-const NETCO = process.env.MOCK_NETCO_URL || 'http://localhost:8107/';
-const CREDIFAMILIA = process.env.MOCK_CREDIFAMILIA_URL || 'http://localhost:8108/';
-
-
-
 // El microservicio de PRE-APROBADOS. Lo llama el FRONT, no el backend (F-141), así que una corrida
 // por API lo saltea sin fallar: el listado se ve completo y la etapa no ocurrió. Acá se REPLICA esa
-// llamada para poder validarla sin levantar el wizard.
+// llamada para poder validarla sin levantar el wizard. Es el servicio de VERDAD (:8086 en local, `preapprovalsUrl`
+// de `pkg/preapproval.ts`; el mock de :8095 se borró el 2026-12-17), que le pregunta a Mimic por las entidades.
 // ⚠ la ruta va COMPLETA: `VITE_PREAPPROVALS_ENDPOINT` del wizard es una URL con path
-// (`…:8082/v1/preapprovals/check`), no un host. Apuntando sólo al host, el mock responde 404 a todo
+// (`…:8082/v1/preapprovals/check`), no un host. Apuntando sólo al host, el servicio responde 404 a todo
 // y las cinco consultas «fallan» por una razón que no tiene nada que ver con el negocio.
-const PREAPPROVALS = process.env.PREAPPROVALS_URL ?? 'http://localhost:8095/v1/preapprovals/check';
+const PREAPPROVALS = (await import('../pkg/preapproval.ts')).preapprovalsUrl((process.env.E2E_TARGET || 'local').toLowerCase())
+    ?? 'http://localhost:8086/v1/preapprovals/check';
 
 // El `lending_product_key` NO es el slug siempre — el contrato lo arma
 // `fetch-lender-preapproval.ts:148-153` del monorepo, y son tres casos:
@@ -430,7 +423,7 @@ async function preApprove(lender: any, ureq: number, userId: number, alliedId: n
                           hash: string, amount: number, mockStatus?: string) {
     const payload: Record<string, unknown> = {
         // texto, como lo manda el wizard (`pre-approval-payload.ts`): el servicio real rechaza un número con 400; el mock
-        // de :8095 lo aceptaba, y por eso no se veía.
+        // que había en :8095 lo aceptaba, y por eso no se veía.
         applicant_id: String(userId),
         lending_product_key: productKey(Number(lender.response_type), Number(lender.id), String(lender.slug ?? '')),
         lending_product_id: String(lender.id),
@@ -441,10 +434,9 @@ async function preApprove(lender: any, ureq: number, userId: number, alliedId: n
     // ⚠ el monto va SÓLO si es > 0: welli, meddipay, prami y bancolombia_consumer_loan rechazan la
     // consulta sin monto positivo, y para el resto el MS lo trata como opcional.
     if (amount > 0) payload.amount = amount;
-    // ⚠ `?status=` NO es parte del contrato: es una perilla del MOCK (`mock-preapprovals`), que
-    // también acepta `x-mock-status` y `body.force_status`. Va en la URL y no en el cuerpo a
-    // propósito — el cuerpo tiene que seguir siendo EXACTAMENTE el que manda el front, o la prueba
-    // deja de probar el contrato real. Contra el MS de verdad, este parámetro se ignora.
+    // ⚠ `?status=` NO es parte del contrato: era una perilla del mock de pre-aprobados, que se borró el 2026-12-17.
+    // Contra el MS de verdad se ignora; para que una entidad rechace, se le dicta a Mimic (`@meddipay=rechaza`). Va en la
+    // URL y no en el cuerpo: el cuerpo tiene que seguir siendo EXACTAMENTE el que manda el front.
     const url = mockStatus ? `${PREAPPROVALS}?status=${encodeURIComponent(mockStatus)}` : PREAPPROVALS;
     const r = await fetch(url, {
         method: 'POST',
@@ -649,7 +641,7 @@ function parseCase(spec: string, dflt: { amount: number; income: number; score: 
         if (k === 'tusdatos' && ['ok', 'fail'].includes(v)) { c.tusdatosMode = v as 'ok' | 'fail'; continue; }
         if (k === 'experian' && ['ok', 'fail'].includes(v)) { c.experianMode = v as 'ok' | 'fail'; continue; }
         // cualquier otra clave es el ESCENARIO de una entidad: `pullman@meddipay=rechaza`.
-        // Se dicta al mock de integraciones POR CÉDULA, así que dos casos en paralelo pueden pedir
+        // Se dicta a Mimic POR CÉDULA, así que dos casos en paralelo pueden pedir
         // cosas distintas de la misma entidad sin pisarse.
         (c.escenarios ??= {})[k] = v;
     }
@@ -1067,22 +1059,19 @@ async function dictateAll(cases: Case[]): Promise<string[]> {
         // POR CÉDULA para que dos casos en paralelo puedan pedir cosas opuestas de la misma entidad
         for (const [lender, mode] of Object.entries(cases[i].escenarios ?? {})) {
             // ⚠ `preaprobado` NO es una entidad: es el estado que debe devolver el MICROSERVICIO de
-            // pre-aprobados, y se aplica en su propia llamada. Mandarlo al admin API del mock de
-            // integraciones lo rechaza y hace fallar la preparación del caso entero.
+            // pre-aprobados, y se aplica en su propia llamada.
             if (lender === 'preaprobado') continue;
-            const r = await fetch(`${MOCK_LENDERS}/__mock/escenario`, {
-                method: 'POST', headers: { 'content-type': 'application/json' },
-                body: JSON.stringify({ lender, modo: mode, doc }), signal: AbortSignal.timeout(8_000),
-            }).catch(() => null);
-            if (!r?.ok) failures.push(`${lender}=${mode}`);
+            // A Mimic, por cédula: `aprueba` (el happy path), `rechaza` (el escenario de la entidad), `falla` (500),
+            // `reserva` (sólo Meddipay). Hasta el 2026-12-17 iba a `POST /__mock/escenario` del mock de :8099.
+            const r = await dictateLenderScenario(lender, mode, doc).catch((e) => ({ ok: false, detail: (e as Error).message }));
+            if (!r.ok) failures.push(`${lender}=${mode} (${r.detail})`);
         }
-        // La pre-aprobación de Credifamilia, dictada a su lambda con la misma cédula. Varias veces, por
-        // la misma razón que el empleo de abajo: cada POST puede caer en otro contenedor.
+        // La pre-aprobación de Credifamilia, dictada a Mimic con la misma cédula: la ruta `status`, que es la que lee
+        // el pre-approvals-service (Mimic devuelve la cédula como `transactionId` de la radicación).
         if (arg('cf-fianza') && !CF_DOC_PREFIX[arg('cf-fianza')]) {
             const answer = credifamiliaApproval(doc, arg('cf-fianza'));
-            let took = false;
-            for (let k = 0; k < 4; k++) took = (await dictate(doc, 'credifamilia', answer, CREDIFAMILIA_MOCK).catch(() => false)) || took;
-            if (!took) failures.push(`${doc}:credifamilia`);
+            const r = await putDictation('credifamilia', doc, { route: 'status', status: 200, body: answer });
+            if (!r.ok) failures.push(`${doc}:credifamilia (${r.detail})`);
         }
 
         // EL CASO ENTERO, como lo dicta el panel: empleo a Agildata (con sus meses, que dan la continuidad) y
@@ -1919,7 +1908,7 @@ async function runSteps(c: Case, i: number): Promise<Res[]> {
  *  levantados a mano— y cuando falta algo, el flujo NO se rompe: devuelve un resultado plausible y
  *  equivocado. Las tres formas ya documentadas:
  *    · drivers KYC en `fake` → el buró contesta siempre lo mismo → «el ingreso no cambia nada» (F-139)
- *    · mock de integraciones caído → la entidad desaparece → «la excluye una regla» (F-140)
+ *    · las entidades sin contestar (antes el mock de :8099 caído; hoy Mimic sin VPN) → la entidad desaparece → «la excluye una regla» (F-140)
  *    · `CREDIFAMILIA_HOST_OAUTH` ausente → el listado revienta → «el comercio no ofrece nada» (F-142)
  *  Las tres se leen como hechos del negocio. Por eso esto avisa ANTES, en vez de dejar que el próximo
  *  las descubra una por una como pasó el 2026-08-18. */
@@ -1960,37 +1949,13 @@ async function preflightCheck(cases: Case[] = []): Promise<string[]> {
         !!(await fetch(url, { signal: AbortSignal.timeout(5_000) }).catch(() => null));
 
     if (!(await alive(`${API}/`))) missing.push(`el backend no responde en ${API}`);
-    if (!(await alive(`${MOCK_LENDERS}/`))) {
-        missing.push(`mock de integraciones caído (${MOCK_LENDERS}) → las rt=1 desaparecen del listado`
-            + ' y parece regla de negocio (F-140). Levantalo: node mock-lenders/server.mjs');
-    }
     if (flag('preapprovals') && !(await alive(PREAPPROVALS.replace(/\/v1\/.*$/, '/')))) {
-        missing.push(`mock de pre-aprobados caído (${PREAPPROVALS}). Levantalo: node mock-preapprovals/server.mjs`);
+        missing.push(`el pre-approvals-service no responde (${PREAPPROVALS}): levantalo en ~/Desktop/CREDITOP/github/pre-approvals-service`);
     }
+    // Las centrales, las entidades, Deceval, Netco y Credifamilia los contesta Mimic (desde el 2026-12-17 ya no hay
+    // mocks locales que mirar). Si Mimic no contesta (sin VPN), las centrales caen al fixture en silencio (F-139).
     if (flag('lambda') && !(await alive(`${LAMBDA}/agildata/agildata-services/rest/afiliado/historicoDetalladoEmpleo/1/1`))) {
-        missing.push(`la lambda de centrales no responde (${LAMBDA})`);
-    }
-    // Los dos de Credifamilia (rt=4). No se piden siempre porque sólo su cierre los toca, pero cuando
-    // faltan el síntoma es el MISMO que un rechazo del negocio: la solicitud queda en estado 28 con
-    // «Error de comunicación con Deceval» o con un secreto ausente, y ninguno de los dos mensajes
-    // nombra al mock. Ver F-165.
-    if (flag('close')) {
-        if (!(await alive(DECEVAL))) {
-            missing.push(`mock de Deceval caído (${DECEVAL}) → Credifamilia se traba en estado 28 y parece`
-                + ' un rechazo del pagaré (F-165). Levantalo: bin/mock-deceval start');
-        }
-        if (!(await alive(NETCO))) {
-            missing.push(`mock de Netco caído (${NETCO}) → la firma de Credifamilia falla en estado 28`
-                + ' (F-165). Levantalo: bin/mock-netco start');
-        }
-        // Éste NO traba la solicitud: sin él el backend sale al sandbox REAL del lender, la
-        // solicitud llega igual a estado 11 y sólo la RADICACIÓN queda en CREDIT_ERROR. O sea que
-        // faltando este mock el runner dice «cerró» y el crédito nunca se radicó.
-        if (!(await alive(CREDIFAMILIA))) {
-            missing.push(`mock de radicación de Credifamilia caído (${CREDIFAMILIA}) → el backend sale al`
-                + ' sandbox REAL del lender y la radicación queda en CREDIT_ERROR con la solicitud igual en'
-                + ' estado 11. Levantalo: bin/mock-credifamilia start');
-        }
+        missing.push(`Mimic no responde en ${LAMBDA} (¿VPN?): sin él lo dictado no llega`);
     }
     // El monolito viejo, y SÓLO si algún caso pidió el webhook: es una dependencia pesada (otro Laravel
     // entero) y exigirla siempre volvería obligatorio levantarla para correr cualquier cosa.
@@ -2080,7 +2045,7 @@ async function main(): Promise<number> {
     await fitSyntheticDocs(cases);
     if (flag('lambda')) {
         const failures = await dictateAll(cases);
-        console.log(`  respuestas del buró pedidas a la lambda: ${cases.length - failures.length}/${cases.length}`
+        console.log(`  respuestas del buró pedidas a Mimic: ${cases.length - failures.length}/${cases.length}`
             + (failures.length ? `  ⚠ fallaron ${failures.join(', ')}` : '') + '\n');
     }
     // Los teléfonos de esta tanda entran a la lista de bypass ANTES de arrancar, de una y en serie

@@ -52,8 +52,8 @@ WIZ_BASE="$(envget E2E_BASE_URL "http://localhost:5174")"
 #   ambiente  → el front YA DESPLEGADO del target (lo que diga su E2E_BASE_URL).
 #   vacío     → lo que diga la cadena del target (comportamiento previo: dev local · staging desplegado).
 # Se resuelve por la CADENA y no con una lista de targets: el día que `dev` tenga front desplegado,
-# ponerlo en su `.env.dev` alcanza para que las dos opciones existan solas (mismo criterio que
-# E2E_REAL_PREAPPROVALS — una lista escrita a mano se desincroniza).
+# ponerlo en su `.env.dev` alcanza para que las dos opciones existan solas (una lista escrita a mano
+# se desincroniza).
 case "${CFE_FRONT:-}" in
   local) WIZ_BASE="http://localhost:5174" ;;
   ambiente)
@@ -414,30 +414,25 @@ FORMS="$( { grep -E '^VITE_ONBOARDING_FORM_SERVICE=' "$WIZARD/.env" 2>/dev/null 
 FORMSVC="$(envget E2E_FORM_SERVICE_BASE_URL)"
 [ -n "$FORMSVC" ] || FORMSVC="http://form-service.inertia-develop:8082"
 # VITE_PREAPPROVALS_ENDPOINT: MS de pre-aprobaciones (rt≠STANDARD; el loader de /lenders hace POST server-to-server).
-# Por la CADENA (envget) y no `${E2E_REAL_PREAPPROVALS:-0}` pelado: así vive en `.env.<target>` y cada
-# ambiente decide, en vez de depender de que alguien exporte la variable a mano en esa shell.
-if [ "$(envget E2E_REAL_PREAPPROVALS 0)" = 1 ]; then
-  PREAPPROVALS="$(envget E2E_PREAPPROVALS_ENDPOINT)"
-  [ -n "$PREAPPROVALS" ] || PREAPPROVALS="http://pre-approvals-service.inertia-develop:8082/v1/preapprovals/check"
-  log "pre-aprobaciones REALES (MS dev, lento) [E2E_REAL_PREAPPROVALS=1]"
-else
-  "$(dirname "$0")/mock-preapprovals" start >/dev/null 2>&1 || true
-  PREAPPROVALS="http://localhost:${MOCK_PA_PORT:-8095}/v1/preapprovals/check"
-  log "pre-aprobaciones MOCK local (:${MOCK_PA_PORT:-8095}, todas pre-aprobadas con cupo)"
+# SIEMPRE el servicio de verdad (desde el 2026-12-17 no hay mock: el de :8095 se borró): en local el
+# pre-approvals-service de la Mac (:8086), que le pregunta a Mimic; fuera, el del ambiente. Sale de la CADENA
+# (`E2E_PREAPPROVALS_ENDPOINT` en `.env.<target>`), y sin ella, el de local o el de dev.
+PREAPPROVALS="$(envget E2E_PREAPPROVALS_ENDPOINT)"
+if [ -z "$PREAPPROVALS" ]; then
+  if [ "$TARGET" = "local" ]; then PREAPPROVALS="http://localhost:8086/v1/preapprovals/check"
+  else PREAPPROVALS="http://pre-approvals-service.inertia-develop:8082/v1/preapprovals/check"; fi
 fi
+log "pre-aprobaciones: el servicio real ($PREAPPROVALS)"
 
 # Mock de PAYVALIDA: lo dispara el lender rt=1 (Bancolombia #8, `action` = App\Actions\Lenders\Payvalida).
 # Sin PAYVALIDA_HOST en legacy-backend/.env la URL sale sin host y el flujo muere con
 # "No pudimos procesar tu solicitud". El backend debe apuntar a este puerto (ver README §8).
 # Solo en LOCAL: contra dev el proveedor real está configurado.
+# Las centrales, las entidades, Ábaco, Deceval, Netco y Credifamilia ya no tienen mock local: los contesta Mimic
+# (https://mimic.creditop.com, `make harness-mimic`), y el MDM, Candado.
 if [ "$TARGET" = "local" ]; then
   MOCK_PV_RETURN_URL="${E2E_RETURN_URL:-}" "$(dirname "$0")/mock-payvalida" start >/dev/null 2>&1 || true
-  "$(dirname "$0")/mock-mdm" start >/dev/null 2>&1 || true
-  "$(dirname "$0")/mock-lenders" start >/dev/null 2>&1 || true
   "$(dirname "$0")/mock-forms" start >/dev/null 2>&1 || true
-  # Ábaco: lo pide el flujo de RENTING (lenders con product='renting', ej. Motai R) después de elegir
-  # entidad. Sin él, ABACO_HOST apunta al propio backend y el init muere con ABAC2004.
-  "$(dirname "$0")/mock-abaco" start >/dev/null 2>&1 || true
   # Financial-health: el MS que consume la pantalla del ASESOR (financial-profile, decisión de Motai
   # renting/rto). Sin él, su loader muere con `fetch failed` (F-70). Lee la BD local (datos reales).
   "$(dirname "$0")/mock-financial-health" start >/dev/null 2>&1 || true
@@ -455,7 +450,7 @@ if [ "$TARGET" = "local" ]; then
   # comercio no sea peruano — es barato, y la alternativa (caer al host de dev) escribe en la base
   # compartida sin avisar.
   "$(dirname "$0")/mock-forms-g2" start >/dev/null 2>&1 || true
-  log "mocks locales: payvalida :${MOCK_PV_PORT:-8097} · mdm/IMEI :${MOCK_MDM_PORT:-8098} · entidades :${MOCK_LENDERS_PORT:-8099} · forms :${MOCK_FORMS_PORT:-8101} · form-service/G2 :${MOCK_FORMS_G2_PORT:-8109} · ábaco :${MOCK_ABACO_PORT:-8102} · fin-health :${MOCK_FINHEALTH_PORT:-4000} · corbeta/fondos :${MOCK_CORBETA_PORT:-8103} · bancolombia :${MOCK_BC_PORT:-8104}"
+  log "mocks locales: payvalida :${MOCK_PV_PORT:-8097} · forms :${MOCK_FORMS_PORT:-8101} · form-service/G2 :${MOCK_FORMS_G2_PORT:-8109} · fin-health :${MOCK_FINHEALTH_PORT:-4000} · corbeta/fondos :${MOCK_CORBETA_PORT:-8103} · bancolombia :${MOCK_BC_PORT:-8104}"
 fi
 
 # ── health-check del backend ANTES del cold-boot ──────────────────────────────────────────────

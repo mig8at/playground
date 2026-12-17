@@ -13,7 +13,7 @@
 stream_over_http_enabled: true
 
 server:
-  # 3200 es el puerto de la API de Tempo. No choca con nada del harness (mocks 8095-8104, :4000,
+  # 3200 es el puerto de la API de Tempo. No choca con nada del harness (mocks 8096-8113, :4000,
   # wizard :5174, panel :5195, Loki local :3100).
   http_listen_port: 3200
 

@@ -856,7 +856,7 @@ del banco: existe para que el link de la pantalla de términos abra una página 
         return json(res, 200, { data: { status: 'Recibida' } });
     }
 
-    // Ruta no mapeada: 200 + log en mayúsculas (convención de mock-lenders, F-25). Así aparece en el
+    // Ruta no mapeada: 200 + log en mayúsculas (la convención de los mocks del harness, F-25). Así aparece en el
     // log en vez de romper el flujo con un 404 que se lee como error del producto.
     log(`⚠ RUTA NO MAPEADA: ${req.method} ${path} · body=${raw.slice(0, 300)}`);
     return json(res, 200, { data: { status: 'OK' } });

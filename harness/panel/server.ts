@@ -582,12 +582,12 @@ async function fireEntityWebhook(uReq: number, lender: number, stateValue: strin
 }
 /**
  * LOS BURÓS DEL CASO (la pestaña «Burós»): qué contesta cada central para la cédula del caso —responde, sin
- * información o falla— dictado al mock de burós. ⚠ SÓLO LOCAL: en dev, qa y staging contesta el lambda de
- * mocks de la empresa, que no conoce estos estados, y dictarle fallas afectaría a cualquiera que use esa
- * cédula. Se aplica al tocar la pestaña y otra vez al abrir un celular, por si el mock se reinició.
+ * información o falla— dictado a Mimic (su espacio `local`). ⚠ SÓLO LOCAL: en dev, qa y staging se le dicta a
+ * Mimic el caso entero (`dictateCompanyCase`), sin estados de falla, que afectarían a cualquiera que use esa cédula
+ * en un ambiente compartido. Se aplica al tocar la pestaña y otra vez al abrir un celular.
  */
 async function applyBureauModes(order: any, target: string): Promise<{ ok: boolean; detalle: string; burós?: string[] }> {
-    if (target !== 'local') return { ok: false, detalle: `los estados de los burós sólo se simulan en local (en ${target} contesta el lambda de la empresa)` };
+    if (target !== 'local') return { ok: false, detalle: `los estados de los burós sólo se simulan en local (en ${target} se le dicta a Mimic el caso entero)` };
     const doc = String(order?.doc || '').replace(/\D/g, '');
     if (!doc) return { ok: false, detalle: 'el caso no tiene cédula' };
     // La MISMA función y los MISMOS valores por defecto que `bin/bureaus.ts`: lo que el panel no dice queda por defecto.
@@ -609,10 +609,10 @@ async function applyBureauModes(order: any, target: string): Promise<{ ok: boole
     return { ok: r.ok, detalle: `cédula ${doc}`, burós: r.lines };
 }
 /**
- * Fuera de local, el backend le pregunta al lambda de mocks DE LA EMPRESA: se le dicta el caso del panel —el nombre del
+ * Fuera de local, el backend le pregunta a Mimic (el espacio del ambiente): se le dicta el caso del panel —el nombre del
  * pedido, el empleo de Ágil Data y el buró de Experian— antes de abrir el checkout, para que la prueba llegue a
  * entidades sin pedir el ingreso. Lo que el panel no dice va con los mismos valores por defecto que la vista.
- * Ágil Data y Mareigua también «sin información» (`order.bureaus`); la caída sigue siendo sólo del mock local.
+ * Ágil Data y Mareigua también «sin información» (`order.bureaus`); la caída sigue siendo sólo de local.
  */
 async function dictateCompanyCase(order: any, target: string): Promise<{ ok: boolean; detalle: string; burós?: string[] }> {
     if (target === 'prod') return { ok: false, detalle: 'en prod no se dicta nada' };
@@ -637,7 +637,7 @@ async function dictateCompanyCase(order: any, target: string): Promise<{ ok: boo
         modes: { agildata: order?.bureaus?.agildata === 'empty' ? 'empty' : 'ok', mareigua: order?.bureaus?.mareigua === 'empty' ? 'empty' : 'ok' },
         quantoIncome: data.experian?.quantoIncome == null || String(data.experian.quantoIncome).trim() === '' ? undefined : num(data.experian.quantoIncome, 0),
     });
-    return { ok: r.ok, detalle: `cédula ${doc} · lambda de ${target}`, burós: r.lines };
+    return { ok: r.ok, detalle: `cédula ${doc} · Mimic de ${target}`, burós: r.lines };
 }
 const deviceBypass = new Map<DeviceId, { target: string; puesto: unknown }>();
 /** El código del OTP de cada celular (los últimos 4 del teléfono en el bypass), para que «Avanzar» lo escriba. */
@@ -1315,24 +1315,20 @@ function branchHashForSlug(slug: string, target = 'local'): string {
 }
 
 /**
- * ¿Esta corrida va contra el MOCK de pre-aprobados, o contra el MS real? Se resuelve por la MISMA
- * cadena que usa `bin/advisor` (envget), no enumerando targets: el selector de estado por entidad solo
- * tiene sentido si el mock es quien contesta. Atarlo a una lista de targets se desincroniza el día que
- * alguien cambia `E2E_REAL_PREAPPROVALS`, y quedaría una perilla que no mueve nada.
+ * ¿Esta corrida va contra un MOCK de pre-aprobados? Ya no, en ningún target: el mock (:8095) se borró el 2026-12-17 y
+ * la preaprobación la contesta el pre-approvals-service de verdad (:8086 en local), que le pregunta a Mimic. Queda la
+ * función para que el panel siga recibiendo `mockPA: false` y esconda el selector de estado por entidad, que no
+ * movería nada contra el servicio real.
  */
-function usesMockPA(target: string): Promise<boolean> {
-    return new Promise((ok) => {
-        execFile('node', ['bin/env-get.ts', 'E2E_REAL_PREAPPROVALS', '0'],
-            { cwd: ROOT, env: envFor(target), timeout: 10000 },
-            (err, out) => ok(!err && String(out || '').trim() !== '1'));
-    });
+function usesMockPA(_target: string): Promise<boolean> {
+    return Promise.resolve(false);
 }
 
 /**
  * URL del front DESPLEGADO del target, por la MISMA cadena que usa `bin/advisor` (envget). Cadena vacía =
  * ese target no tiene deploy configurado (su E2E_BASE_URL apunta a localhost), así que la opción "del
  * ambiente" NO existe para él y el panel la deshabilita: una perilla que no mueve nada es peor que no
- * tenerla. Se resuelve por la cadena y no con una lista de targets, igual que `usesMockPA`: el día que
+ * tenerla. Se resuelve por la cadena y no con una lista de targets: el día que
  * `dev` tenga front desplegado, ponerlo en `.env.dev` alcanza para que la opción aparezca sola.
  */
 function environmentFront(target: string): Promise<string> {
@@ -1575,13 +1571,13 @@ async function runHeader(slug: string, p: Profile, t: string, inject: boolean, s
         // Independiente} —las dos rt=2 además ingreso ≥ 1.000.000—, así que rechazó las tres y el
         // cliente vio UNA. Parecía un filtro del canal ecommerce y no lo era.
         //
-        // ⚠ En este ambiente la central la atiende el LAMBDA DE MOCKS, y para una cédula que no le
+        // ⚠ En este ambiente la central la atiende Mimic, y para una cédula que no le
         // dictaste devuelve una persona sin empleo y sin ingreso. El arreglo de fondo es dictarle la
         // respuesta a esa cédula; el runner ahora además REPONE los dos campos en cuanto Agildata
         // contesta, y lo dice en el rastro.
         L.push(row('empleo', `${p.occupation || 'Empleado'} · ingreso ${money(p.income ?? 0)}`
             + `\n${' '.repeat(16)}↑ se inyecta, pero Agildata lo PISA al enviar personal-info (F-218): en`
-            + `\n${' '.repeat(16)}  este ambiente contesta el lambda de mocks y para una cédula sin dictar`
+            + `\n${' '.repeat(16)}  este ambiente contesta Mimic y para una cédula sin dictar`
             + `\n${' '.repeat(16)}  devuelve «Desempleado · 0». El runner lo repone y lo avisa — y las`
             + `\n${' '.repeat(16)}  reglas duras evalúan esto, así que sin reponerlo el listado sale corto.`));
         L.push(row('buró', p.documentType === 'PEP' ? 'sin buró (PEP)' : `score ${p.score ?? '-'} · negativos ${p.negatives ?? 0} · mora ${p.delinquencies ?? p.negatives ?? 0} · consultas ${p.consulted ?? 0}`));
@@ -1712,7 +1708,8 @@ async function launch(slug: string, profile: Profile, target: string, inject: bo
         E2E_STEP_TARGET: step,
         // monto solicitado (lo usa el spec para sembrar/monto y el /lenders?amount=).
         E2E_AMOUNT: String(amt),
-        // espera del mock de pre-aprobados (para ver el loader de las cards rt≠0). bin/advisor → mock-preapprovals lo hereda.
+        // espera del mock de pre-aprobados (para ver el loader de las cards rt≠0). El mock se borró (2026-12-17): contra el
+        // servicio real no mueve nada, y queda para no cambiar el contrato con el spec.
         MOCK_PA_DELAY_MS: String(paDelay > 0 ? Math.round(paDelay) : 0),
         E2E_SYNTH_INCOME: profile.income ? String(profile.income) : '',
         E2E_SYNTH_SCORE: profile.score ? String(profile.score) : '',
@@ -2030,7 +2027,7 @@ const server = createServer(async (req, res) => {
                 const { COMPANY_LAMBDA } = await import('../pkg/risk-lambda.ts');
                 const r = tgt === 'local' ? await applyBureauModes(order, tgt)
                     : COMPANY_LAMBDA[tgt] ? await dictateCompanyCase(order, tgt)
-                    : { ok: false, detalle: `en ${tgt} el backend consulta un lambda que no acepta dictado (F-149): contestan los valores por defecto` };
+                    : { ok: false, detalle: `en ${tgt} no hay centrales que dictar (Mimic atiende local, dev, qa y staging)` };
                 return send(200, r);
             }
             if (path === '/api/ext/otp') {
@@ -2898,12 +2895,14 @@ const server = createServer(async (req, res) => {
     if (path === '/api/launch' && req.method === 'POST') {
         const b = await readBody(req);
         if (!b.slug) return json(res, 400, { ok: false, msg: 'falta slug del comercio' });
-        // ⚠ CON LAMBDA DICTADO (qa) la corrida hace lo que el caminador: le DICTA el caso al lambda y NO siembra el buró.
+        // ⚠ CON CENTRALES DICTADAS (Mimic: dev, qa y staging) la corrida hace lo que el caminador: le DICTA el caso al lambda y NO siembra el buró.
         // Sembrar hacía que Experian saliera de caché y el lambda no se consultara (así se tapó un 404 durante cuatro
         // corridas), y sin sembrar nadie le dictaba nada: Agildata contestaba «sin empleo» y Burós no se usaba (2026-10-09).
         const launchTarget = String(b.target || 'local');
         const { COMPANY_LAMBDA } = await import('../pkg/risk-lambda.ts');
-        const dictated = !!COMPANY_LAMBDA[launchTarget];
+        // En local no: ahí el panel inyecta el buró como siempre (Mimic también atiende local, pero el lanzamiento local
+        // sigue sembrando).
+        const dictated = launchTarget !== 'local' && !!COMPANY_LAMBDA[launchTarget];
         const dictation = dictated && b.order ? await dictateCompanyCase(b.order, launchTarget) : null;
         const launched = await launch(String(b.slug), {
             income: Number(b.income) || undefined,
@@ -2922,7 +2921,7 @@ const server = createServer(async (req, res) => {
             expeditionDate: b.expeditionDate ? String(b.expeditionDate) : undefined,
             email: b.email ? String(b.email) : undefined,
         }, launchTarget, dictated ? false : b.inject !== false, String(b.stepTarget || 'monto'), Number(b.amount) || 0, Number(b.paDelay) || 0, String(b.canal || 'asesor'), dictated ? false : !!b.omitExperian, String(b.front || 'auto'));
-        if (launched.ok && dictation) deviceLog('panel', `burós dictados al lambda (${dictation.detalle}): ${(dictation.burós || []).join(' · ')}`);
+        if (launched.ok && dictation) deviceLog('panel', `burós dictados a Mimic (${dictation.detalle}): ${(dictation.burós || []).join(' · ')}`);
         return json(res, 200, launched);
     }
 
@@ -3370,7 +3369,7 @@ connect();
                 const bp = await dbopsJson(['otp-bypass-add', casePhone], t);
                 if (bp?.ok) deviceBypass.set(id, { target: t, puesto: bp.puesto });
             }
-            // Fuera de local, donde hay lambda con dictado (qa), se le dicta el caso igual que al abrir la tienda: sin esto
+            // Fuera de local, donde Mimic acepta dictado (dev, qa y staging), se le dicta el caso igual que al abrir la tienda: sin esto
             // Agildata contestaba «sin empleo» y Refurbicredit rechazaba por ocupación (2026-10-13, solicitud 503477).
             const { COMPANY_LAMBDA } = await import('../pkg/risk-lambda.ts');
             const bureausApplied = t === 'local' ? applyBureauModes(b.order, t)

@@ -92,7 +92,7 @@ func (p Profile) normalized() (Profile, error) {
 }
 
 // LoadProfile le dicta un perfil a las centrales del ambiente: el que llega (editado en la interfaz) o, si no llega
-// ninguno, el del archivo. Escribe en el mock de centrales de la empresa (`<T>_RISK_LAMBDA_URL`), nunca en la base.
+// ninguno, el del archivo. Escribe en Mimic, el mock de centrales (`<T>_RISK_LAMBDA_URL`), nunca en la base.
 func LoadProfile(target string, given *Profile) (*ProfileLoad, error) {
 	if !validTarget(target) {
 		return nil, fmt.Errorf("ambiente %q: ecommerce mira %s", target, strings.Join(Targets, " o "))
