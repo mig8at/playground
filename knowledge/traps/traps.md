@@ -241,6 +241,7 @@ orden de archivo — el ancla `### F-xx` es la única dirección.)
 | **«la salud dice 0/0, completa» de cualquier comercio en local** · el backoffice local no señala nada | **F-254** |
 | **«Bancolombia Consumo se queda en «Estamos procesando la solicitud»»** · la solicitud sigue en 9 tras volver del banco · `LOAN999` · `Duplicate entry` en `lender_transactions_lender_id_order_id_unique` | **F-255** |
 | **«Meddipay dice que aprobó (y desembolsó) y en Creditop sigue en «Seleccionó entidad»»** · el comercio no recibió aviso · en `logs`, `Error Webhook Meddipay` seis veces con un `order_id` que no está en `lender_transactions` | **F-256** · F-111 |
+| **«Welli dice que desembolsó y la solicitud de Creditop está en «Formulario de perfil»»** · Welli no aparece en la solicitud · `Error en el webhook de Welli actualizando la transacción` con `No query results for model [App\Models\LenderTransaction]` | **F-257** · F-256 |
 | **«la entidad CreditopX no sale en el listado de un comercio nuevo»** · el comercio no pide ocupación, ingresos ni fecha de expedición · sin log de por qué salió | **F-252** |
 | **«`disbursed_lender` vacío en las desembolsadas»** · el backoffice no la da por congelada · «no aparece en la auditoría» un cambio de entidad o comercio | **F-251** |
 | **«el backend se cayó bajo carga»** / muchos 504 a los 60 s exactos que igual terminaron escribiendo | **F-180** |
@@ -270,6 +271,7 @@ distinto según con qué pregunta llegues.
 | F-254 | Las reglas de la salud del comercio (`merchant_health_rules`) son datos que ningún repo siembra: en una base local sin ellas, la salud de cualquier comercio dice «0/0, completa» | TRAMPA · local |
 | F-255 | Fuera de producción el `trackingId` de Bancolombia Consumo es fijo por escenario y es el `order_id` de `lender_transactions`, que es único por entidad: el segundo desembolso de Consumo en la misma base choca y la solicitud no avanza | TRAMPA · no prod |
 | F-256 | Una solicitud guarda UNA orden de Meddipay y cada registro la pisa con la más nueva: si el cliente termina en Meddipay una orden anterior, el aviso no encuentra la fila, falla seis veces y la solicitud queda en 3 con el crédito hecho | ABIERTO · desde v0.6.6 |
+| F-257 | El listado crea la solicitud en Welli (`run_risk`) antes de que el cliente elija; si el cliente la termina por fuera, Welli desembolsa y avisa con un id que Creditop nunca guardó: la solicitud queda en 9 sin entidad | ABIERTO · medido desde el 2026-11-24 |
 | F-247 | Nequi no avisa cuando el cliente aprueba y sólo la pantalla abierta le pregunta: si se cerró, el cobro aprobado no llega y la solicitud queda en «Seleccionó entidad» | ABIERTO · barrido sin agendar |
 | F-248 | El voucher no cuadra con el monto del admin porque el monto se cambió a mano después de desembolsar: lo que se hace es anular y originar de nuevo | regla de operación |
 | F-246 | En `local` y `development`, `validatePreApproveLender` se reemplaza por un booleano al azar al guardar los datos laborales: en un comercio que no dispara Experian, la consulta de viabilidad al buró corre o no según una moneda | TRAMPA |
@@ -6694,8 +6696,40 @@ dos. **No se sabe cuántos diagnósticos viejos eran esto.**
   falla mucho más (unas 360.000 filas desde octubre, de 568 créditos), pero por otra cosa: 183 de esos créditos avisaron
   antes de que el registro los guardara y después se encontraron (181 terminaron en 11). Los otros 385 (323 dicen
   `desembolsado`) no aparecen en ninguna solicitud de Creditop, y desde la base no se puede saber si son de Creditop: el
-  aviso de Welli no trae la cédula. No es esta trampa.
+  aviso de Welli no trae la cédula. No es esta trampa: es F-257.
 - **Arreglo:** el de fondo es del código: que la solicitud recuerde todas las órdenes que se le pidieron a Meddipay (y
   a Prami), y que el webhook encuentre la solicitud con cualquiera de ellas. Mientras tanto, cada caso se arregla a
   mano con lo que confirme Meddipay.
 - **Estado:** abierto. El equipo lo dejó como tarea a validar (hilo del caso 356).
+
+### F-257 · Welli desembolsa un crédito que el cliente nunca eligió en Creditop: la solicitud queda en «Formulario de perfil»
+
+- **Síntoma:** Welli dice que desembolsó, pero en Creditop la solicitud del cliente sigue en 9 «Formulario de perfil»,
+  sin entidad y sin fila de Welli en `lender_transactions`. En `logs`, el webhook de Welli deja
+  `Error en el webhook de Welli actualizando la transacción` con `No query results for model
+  [App\Models\LenderTransaction]` y Welli lo reintenta cientos de veces (unas 360.000 filas entre el 2026-10-06 y el
+  2026-12-17).
+- **Causa raíz (verificada en `main` 16096d6 de pre-approvals-service y e82925c3 de legacy-application):** al armar
+  el listado, pre-approvals-service le pide a Welli `run_risk`, que **crea** la solicitud en Welli
+  (`internal/infra/lending_products/welli/client.go:83-86`); guarda su id como `lender_session_id` en la tabla de
+  DynamoDB `preapprovals-<ambiente>`, no en la base de Creditop. La fila de `lender_transactions` sólo nace cuando el
+  cliente elige Welli y corre el registro. El webhook busca sólo en `lender_transactions` por ese id
+  (`app/Http/Controllers/Api/WelliController.php:53` en legacy-application). Si el cliente termina la solicitud en
+  Welli sin haberla elegido en Creditop, el aviso no encuentra nada. Cómo llega el cliente a Welli sin pasar por el
+  registro no está verificado. Es el mismo vínculo único por orden de F-256 y F-111, con otra entrada.
+- **Cómo se llegó (prod, sólo lectura, 2026-12-17):** de 568 créditos de Welli con avisos fallidos desde el
+  2026-10-06, 183 terminaron encontrándose (avisaron antes de que el registro guardara la fila; 181 quedaron en 11).
+  Los otros 385 nunca aparecen en `lender_transactions`, y 323 de ellos dicen `desembolsado`. La tabla
+  `preapprovals-prod` sólo conserva filas desde el 2026-11-24: de los 90 de esos 385 que avisaron desde esa fecha, 63
+  los había creado el listado de Creditop. Sumando todo lo que la tabla todavía tenía, son 66 créditos de 66 clientes,
+  46 de ellos desembolsados. De esos 46, la solicitud de Creditop quedó en 9 sin entidad en 36. En 5 quedó en 3, con
+  Welli TS elegida y sin registro. En 1 quedó en 30 y en 1 en 11, con otra entidad. En 3, otra solicitud de la
+  misma sucursal quedó autorizada con Welli por un id distinto: Welli puede tener dos solicitudes de ese cliente.
+  Casi todos son de DENTIX (21) y Odontofamily (18).
+- **Cómo se encuentra:** el `application_id` de las filas de error del webhook (en `logs.request`) se busca como
+  `lender_session_id` en `preapprovals-prod`; esa fila trae `applicant_id` (el `users.id`), `merchant_id` y
+  `allied_branch_hash`. La tabla no tiene índice por ese campo: hay que recorrerla (unos 2,7 GB, sólo lectura).
+- **Arreglo:** el de fondo es del código: que el webhook de Welli, si no encuentra la fila, busque el id en lo que
+  guardó pre-approvals y cree o ate la transacción a la solicitud del cliente. Antes hay que saber por qué camino el
+  cliente terminó en Welli sin elegirla.
+- **Estado:** abierto. Sin conversar con el equipo todavía.
