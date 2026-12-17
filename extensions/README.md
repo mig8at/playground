@@ -6,7 +6,7 @@ la usaba.
 
 | carpeta | qué es | depende de |
 |---|---|---|
-| [`probeta/`](probeta/README.md) | **Probeta v0**: pruebas a mano del onboarding en cualquier ambiente, con las centrales dictadas en Mimic | sólo de Mimic (`mimic.creditop.com`, o `localhost:8131` en local) |
+| [`probeta/`](probeta/README.md) | **Probeta v0**: pruebas a mano del onboarding en cualquier ambiente, con las centrales dictadas en Mimic | sólo de Mimic (`mimic.creditop.com`, también en local) |
 | `jarvis/` | **Jarvis**: Claude maneja tu Chrome desde la conversación ([`jarvis/CLAUDE.md`](../jarvis/CLAUDE.md)) | el servidor de Jarvis (`make jarvis`, :5203) |
 
 - `jarvis/extension` sigue existiendo como **enlace** a `extensions/jarvis`, para que la Jarvis ya instalada siga cargando

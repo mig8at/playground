@@ -1552,11 +1552,11 @@
     // `lambdaDictado`: el backend de ese ambiente remoto le pregunta a Mimic (su espacio) y el panel le DICTA el caso
     // entero al abrir un celular (`dictateCompanyCase`). Es la lista de `COMPANY_LAMBDA` (pkg/risk-lambda.ts) sin local,
     // que dicta por estados: si se suma un ambiente allá, se suma acá. Con él, el ingreso y la ocupación del caso son los
-    // de Agildata en Burós. Desde el 2026-12-17 dev y staging también van a Mimic.
+    // de Agildata en Burós. dev y staging todavía no: sus backends siguen en la lambda vieja (medido el 2026-12-17).
     const CAPS = {
       local:   { flotaLocal: true,  lambdaDictado: false },
-      dev:     { flotaLocal: false, lambdaDictado: true  },
-      staging: { flotaLocal: false, lambdaDictado: true  },
+      dev:     { flotaLocal: false, lambdaDictado: false },
+      staging: { flotaLocal: false, lambdaDictado: false },
       qa:      { flotaLocal: false, lambdaDictado: true  },
     };
     const cap = (k) => (CAPS[target] || CAPS.staging)[k];

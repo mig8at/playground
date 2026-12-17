@@ -14,17 +14,17 @@
 //
 // Historia, para entender comentarios viejos: hasta el 2026-12-15 local usaba un mock del harness (:8105) y los
 // ambientes remotos lambdas de Mockoon de risk-services-mockery-lambda (qa uno con dictado; dev y staging, uno sin admin
-// API: dictarles no cambiaba nada, F-149). El 2026-12-15 qa y local pasaron a Mimic; el 2026-12-17, dev y staging, y el
-// mock local se borró (Miguel: todas las herramientas usan sólo Mimic). `RISK_LAMBDA_URL` todavía gana, para apuntar
-// a otro Mimic a mano.
+// API: dictarles no cambiaba nada, F-149). El 2026-12-15 qa y local pasaron a Mimic, y el 2026-12-17 el mock local se
+// borró (Miguel: todas las herramientas usan sólo Mimic). ⚠ dev y staging NO están acá a propósito: medido el
+// 2026-12-17, sus backends (secretos dev/legacy-backend y dev/legacy-backend-stg) todavía apuntan a la lambda vieja, así
+// que dictarle a Mimic/dev no les llegaría. Se suman cuando su backend pase a Mimic. `RISK_LAMBDA_URL` todavía gana,
+// para apuntar a otro Mimic a mano.
 import { MIMIC_DEPLOYED, mimicUrl } from './mimic.ts';
 export { MIMIC_DEPLOYED };
 export const MIMIC_URL = mimicUrl();
 export const COMPANY_LAMBDA: Record<string, string> = {
     local: `${MIMIC_URL}/local`,
-    dev: `${MIMIC_URL}/dev`,
     qa: `${MIMIC_URL}/qa`,
-    staging: `${MIMIC_URL}/staging`,
 };
 export const MIMIC_LOCAL = COMPANY_LAMBDA.local;
 

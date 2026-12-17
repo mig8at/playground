@@ -383,8 +383,9 @@ una corrida, «Sin cupo» o un `LNDV001` en la firma. Al adoptar uno huérfano a
 
 ## Qué es real en cada target
 
-**La regla del harness: los proveedores externos los contesta Mimic en todos los ambientes que no son prod** (en
-dev y staging también, desde el 2026-12-17); lo propio (servicios de Creditop) es real fuera de local. Si en dev un
+**La regla del harness: los proveedores externos los contesta Mimic en todos los ambientes que no son prod.** ⚠ Hoy
+se cumple en local y qa; dev y staging siguen en la lambda vieja de centrales (sus secretos, medido el 2026-12-17) y el
+harness no les dicta hasta que pasen. Lo propio (servicios de Creditop) es real fuera de local. Si en dev un
 servicio PROPIO sale por un mock, dev deja de ser representativo y la prueba no vale.
 
 | | `local` | `dev` | `staging` | `qa` |
@@ -392,7 +393,7 @@ servicio PROPIO sale por un mock, dev deja de ser representativo y la prueba no 
 | pre-aprobaciones | **MS real** en la Mac (`:8086`, perfil `lenders-mimic`: las entidades le preguntan a Mimic). El mock `:8095` se borró el 2026-12-17 | **MS real** `pre-approvals-service…:8082` | MS real | MS real |
 | └ cupo de CreditopX y Finandina en el MS | — | **el backend de qa** (`LENDING_PRODUCTS_CREDITOP_X_API_URL` → `legacy-backend-qa`, desde 2026-11-26; antes `legacy-backend`, de develop). El MS es UNO para los tres ambientes: dev y staging también consultan el motor de qa | el de qa | el de qa |
 | └ Credifamilia en el MS | **Mimic** (`credifamilia`, ruta `status`) | **Mimic** (desde 2026-12-17; antes el lambda `credifamilia-mockery-lamba`, y antes del 2026-10-15 el sandbox `pruebas.credifamilia.com.mx`, que rechazaba a todos). Se dicta con `LAMBDA=1 CF_FIANZA=…` | Mimic | Mimic |
-| centrales · entidades · ábaco · Deceval · Netco | **Mimic** (`/local`) | Mimic (`/dev`) | Mimic (`/staging`) | Mimic (`/qa`) |
+| centrales · entidades · ábaco · Deceval · Netco | **Mimic** (`/local`) | lambda vieja (sin dictado) | lambda vieja (sin dictado) | Mimic (`/qa`) |
 | payvalida · forms | mocks | reales | reales | reales |
 | mdm | Candado | reales | reales | reales |
 | backend (rama que sirve) | local (sail/Docker) | `legacy-backend` → **develop** | `legacy-backend-stg` → **staging** | `legacy-backend-qa` → **qa** |
