@@ -21,7 +21,10 @@ ramas: legacy-application:meddipay-webhook-replaced-order
 - [ ] Probar en dev con el PR mergeado a `develop`: un aviso con una orden reemplazada. Depende de: Miguel — el OK para
   escribir en la base compartida.
 - [x] Hablar con Joel (grupo #meddipay del chat): revisó el #450 y lo aprobó.
-- [ ] Tabla de órdenes para Prami y Meddipay, con Joel, en un PR aparte. Depende de: Joel — el diseño juntos.
+- [ ] Arreglo de fondo para Meddipay y Prami, con Joel (plan en «El arreglo de fondo»). Se sabe que terminó cuando los
+  dos webhooks viven en legacy-backend y leen de la tabla de órdenes. Depende de: Joel — si el gateway puede mandar la
+  misma ruta a legacy-backend o cada entidad tiene que cambiar su URL.
+- [ ] Welli (F-257) en una tarea aparte, con producto: qué hacer con los créditos que nacen en el listado y nadie eligió.
 - [ ] Preguntarle a Meddipay: cuántas veces reintenta el aviso, si una orden vieja sigue viva cuando el cliente pide otra y si hay API para consultar una orden. Depende de: Joel o Miguel — mandar la pregunta.
 - [ ] Fase 2, aparte: Welli (F-257), cuando producto diga si Creditop debe registrar esos créditos.
 
@@ -76,10 +79,34 @@ texto ya codificado al cast `collection`). La orden se lee de la columna cruda y
 - S6 · aviso `Rechazado` con una orden anterior: 200, la solicitud y su orden vigente sin cambios.
 - S7 · aviso con una orden anterior y sin cédula: error, la solicitud sin cambios.
 
+## El arreglo de fondo (acordado con Joel el 2026-12-17)
+
+La raíz es la misma en las tres entidades que avisan por webhook: la orden nace en pre-approvals-service cuando arma el
+listado (Prami: un `identifier` nuevo en cada `evaluate`; Meddipay: el `order_id` de su respuesta; Welli: `run_risk`),
+y Creditop sólo la guarda si el cliente elige la entidad, en una fila por solicitud. En Prami casi todo lo perdido son
+órdenes del listado que nadie eligió: de 309 clientes con avisos perdidos, sólo 11 tuvieron alguna vez una
+transacción de Prami, y ninguna quedó en 3.
+
+1. **Tabla de órdenes en legacy-backend**: `lender_id`, `order_id` único, `user_request_id`, si el cliente la eligió y
+   el último estado. Sin cédula: sale de la solicitud. La llena backend donde ya tiene la orden en la mano:
+   `PreApprovedLenderService` en el listado y `UserRequestService` al elegir. No sirve el MS como registro: sus
+   `lender-attempts` sólo guardan aprobaciones de CreditopX, sin `order_id`, y Dynamo tiene filas desde el 2026-11-24.
+2. **Los webhooks de Meddipay y Prami en `Modules/LenderWebhooksV1`** de legacy-backend (el de Brilla, que nació del de
+   Meddipay sin sus defectos), leyendo de la tabla. Las reglas:
+   - con la solicitud abierta, aplica;
+   - con la solicitud cerrada, deja log;
+   - un rechazo o un no completado de una orden no elegida sólo se guarda;
+   - una aprobación de una orden no elegida alerta;
+   - la cédula del aviso se compara con la de la solicitud.
+
+   El contrato de error del #123 de Joel (CORE-525, en conflicto desde el 2026-09-05) se lleva ahí, en vez de rebasarlo.
+3. **Pasar el tráfico** a backend y retirar los controladores de legacy-application, que se va a depreciar.
+4. **Llenar la tabla con las órdenes viejas** (el historial `MEDDIPAY_%`) y conciliar con operaciones los casos abiertos.
+
 ## Lo que NO entra
 
 - Prami: usa el mismo reemplazo de orden, pero desde octubre sólo perdió rechazos y procesos sin terminar (F-256).
-- Welli: otra causa y otra decisión (F-257).
+- Welli: otra causa y otra decisión (F-257). Joel lo sacó también del arreglo de fondo: va aparte, con producto.
 - Arreglar a mano las solicitudes abiertas: es con Meddipay y operaciones.
 
 ## Cómo se comprueba
