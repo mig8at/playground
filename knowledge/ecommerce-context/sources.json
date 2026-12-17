@@ -2,7 +2,7 @@
   "version": 1,
   "title": "Ecommerce: entrada, contexto y monto",
   "summary": "Rehidratación del pedido sin cookie de contexto, tres vínculos con la solicitud y prioridad del canal sobre la sesión.",
-  "reviewedAt": "2026-12-16T01:32:52+00:00",
+  "reviewedAt": "2026-12-17T22:54:01+00:00",
   "sources": [
     {
       "repo": "legacy-application",
@@ -87,8 +87,8 @@
     {
       "repo": "legacy-backend",
       "path": "Modules/Onboarding/App/Services/lenders/LenderListingService.php",
-      "commit": "bdc5767b6b052a9d0bccecf2a1198678f2d5729c",
-      "blob": "41115635f4e737444111e100bf8224fb4a6761b4",
+      "commit": "b5de0e097625aa10616136a98869c09395b0a565",
+      "blob": "93ff6f7c88d67b7dda9fa7bfa0df20f8f14f4caa",
       "sections": [
         "el-canal-de-tienda-tiene-precedencia-y-gobierna-el-monto"
       ]

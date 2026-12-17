@@ -28,18 +28,34 @@ corrida falla, sin caer a `STANDARD`.
 
 ## Los cuatro grafos
 
-Todos empiezan en AgilData; con datos van a Experian, sin datos o con error a Mareigua, y Mareigua
-igual.
+Todos empiezan en AgilData; con datos van a la compuerta laboral, sin datos o con error a Mareigua, y Mareigua
+igual (con datos a la compuerta; sin datos o con error a TusDatos).
 
-- `STANDARD`: la especificación que los tests fijan como la de producción es Mareigua sin datos →
-  TusDatos → formulario laboral → Experian Acierta. La migración 000002 sembró otro orden (laboral
-  antes de TusDatos); una base recién migrada puede tener ése.
-- `CREDITOP_X`: el mismo recorrido, terminando en Acierta+Quanto.
-- `PULLMAN` y `DFS` (el mismo grafo): sin nodo laboral; toda rama, también AgilData o Mareigua con
-  datos, termina en Acierta+Quanto.
+Desde la migración 000009 (la que manda sobre 000004, 000007 y 000008) todos los caminos de los cuatro tipos cruzan
+la compuerta laboral (nodo `datos_laborales`, formulario de empleo), también el de AgilData o Mareigua con datos. La
+compuerta no pide el formulario por su cuenta: le pregunta al legacy (`ResolveEmploymentRequirement`), que contesta
+que no hace falta cuando el proveedor trajo un ingreso vigente o la persona ya lo llenó. Si hace falta, la corrida
+se suspende hasta que la persona lo llena. Los grafos ya no compran Acierta+Quanto en ningún tipo: el producto
+final es Experian Acierta.
 
-En los cuatro, TusDatos sigue por las tres aristas. Si TusDatos lanza un error, el nodo queda
-`UNAVAILABLE` y la corrida continúa por la arista de éxito.
+- `STANDARD` (comercio sin mandato): AgilData y Mareigua con datos → compuerta laboral → Experian Acierta; Mareigua
+  sin datos → TusDatos → compuerta → Acierta. La compuerta va **antes** de Experian, porque el motor de risk-service
+  necesita los hechos laborales para autorizar la consulta. La migración 000009 siembra este grafo por tipo; el orden
+  que sembró la 000002 (laboral antes de TusDatos) ya no es el vigente.
+- `CREDITOP_X`: las mismas ramas y el mismo producto (Acierta), con Experian antes de la compuerta, y ningún camino
+  termina sin cruzarla (antes de la 000009, AgilData con datos terminaba en un Acierta terminal sin preguntar el
+  ingreso).
+- `PULLMAN` y `DFS` (el mismo grafo): ahora también tienen la compuerta laboral; ya no terminan en Acierta+Quanto.
+
+En los tipos con mandato, una falla técnica de Experian termina el recorrido antes de la compuerta (esa corrida falla,
+no termina).
+
+En los cuatro, TusDatos sigue por las tres aristas. Si TusDatos lanza un error, el nodo queda `UNAVAILABLE` y la
+corrida continúa por la arista de éxito.
+
+Antes de mostrar el formulario laboral, la corrida confirma a la persona (`ConfirmApplicant`, con el alias del primer
+proveedor que estableció su identidad): v1 rechaza guardar ese formulario (`ONB002`) mientras el usuario sigue en
+borrador. Si la confirmación falla, la corrida sigue y pide el formulario igual.
 
 ## Antes de cada central, el dato vigente
 
@@ -137,10 +153,12 @@ Qué entidad hace evaluar la consulta aunque las reglas fallen, y qué se compra
   integración completa (`HasActiveIntegratedEntitiesService` de `LenderV1` con `justFullyIntegratedLenders = true`:
   credencial de integración de la sucursal o del comercio en `lender_allied_credentials`; `LNV11000` cuenta, `LNV11001`
   pasa a la siguiente entidad y cualquier otro código lanza excepción) hace evaluar la consulta
-  (`datacredito_evaluated_by_preapproval_gated_lender_despite_failed_rules`). Cada vez que `validateDatacreditoQuery`
-  consulta (con `frequency` nulo o cuando el contador coincide), compra `Experian::creditScore($userRequest, $lender_id)`,
-  haya o no entidad con ese gate: ya no compra Acierta+Quanto; el `experian_method` que deja en `logs` dice
-  `creditScore`.
+  (`datacredito_evaluated_by_preapproval_gated_lender_despite_failed_rules`), salvo las que además tienen
+  `lenders.preapproval_gate_only_with_bureau = true` (hoy Prami): `hasActiveIntegratedPreapprovalGatedLender` las excluye
+  (`where('preapproval_gate_only_with_bureau', false)`) porque se pueden consultar sin reporte y no obligan a comprarlo.
+  Cada vez que `validateDatacreditoQuery` consulta (con `frequency` nulo o cuando el contador coincide), compra
+  `Experian::creditScore($userRequest, $lender_id)`, haya o no entidad con ese gate: ya no compra Acierta+Quanto; el
+  `experian_method` que deja en `logs` dice `creditScore`.
 - **`legacy-application`:** sigue fijo **Prami (12)** (`hasActiveIntegratedPrami`): si está activa como entidad, en la
   sucursal y en el comercio, y tiene credencial de integración de la sucursal o del comercio, evalúa aunque las reglas
   fallen (`datacredito_evaluated_by_prami_despite_failed_rules`). Con esa Prami compra Acierta+Quanto (también cuando las

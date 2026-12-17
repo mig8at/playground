@@ -2,7 +2,7 @@
   "version": 1,
   "title": "Listado de entidades",
   "summary": "Puertas del listado en ambos monolitos, resolución del monto en lenders-v2, reescritura del perfilamiento guardado, requisitos de Welli Risk, las entidades excluidas del preaprobado y del listado v1, y la oferta especial de Bancolombia en Sonría.",
-  "reviewedAt": "2026-12-17T15:43:07+00:00",
+  "reviewedAt": "2026-12-17T22:54:01+00:00",
   "sources": [
     {
       "repo": "legacy-backend",
@@ -36,8 +36,8 @@
     {
       "repo": "legacy-backend",
       "path": "Modules/Onboarding/App/Services/lenders/LenderListingService.php",
-      "commit": "bdc5767b6b052a9d0bccecf2a1198678f2d5729c",
-      "blob": "41115635f4e737444111e100bf8224fb4a6761b4",
+      "commit": "b5de0e097625aa10616136a98869c09395b0a565",
+      "blob": "93ff6f7c88d67b7dda9fa7bfa0df20f8f14f4caa",
       "sections": [
         "el-monto-del-listado-v2-se-resuelve-antes-del-calculo",
         "welli-risk-depende-de-la-sucursal-de-la-consulta-compartida-y-de-la-comision-del-aliado",

@@ -124,13 +124,18 @@ Pasan tres cosas, en este orden.
 
 **Antes de preguntar, el backend puede vetar la consulta.** El listado marca cada entidad con `can_check_preapproval`
 (`LenderListingService`). Sólo puede quedar en `false` una entidad con `requires_preapproval_gate` (hoy Prami): nace en
-`false` y sólo `RiskCentralValidationService` la sube a `true`, si su regla de Datacrédito en la sucursal está apagada
-(`status = 0`) o si está activa, las reglas duras no la dejaron en «Probabilidad muy baja» o «0% de probabilidad» y ve
-pasadas sus tres validaciones con el Experian guardado: score, cuentas negativas y antigüedad en el sector. Una
-validación sin dato cuenta como no pasada. Si falta la regla, o el servicio no corre (comercio sin fila activa en
-`datacredito_frequencies`, cliente sin score), queda en `false`; `preapproval_gate_reason` vale `missing_configuration`
-cuando falta la regla o la frecuencia activa del comercio. El asistente no consulta las vetadas: les pone
-`policy_blocked` (`preapproval-gate.service.ts` compara `=== false`; un campo ausente se consulta).
+`false` y sólo la sube a `true` una de dos rutas. La primera es `RiskCentralValidationService`, si su regla de Datacrédito
+en la sucursal está apagada (`status = 0`) o si está activa, las reglas duras no la dejaron en «Probabilidad muy baja» o
+«0% de probabilidad» y ve pasadas sus tres validaciones con el Experian guardado: score, cuentas negativas y antigüedad
+en el sector. Una validación sin dato cuenta como no pasada. La segunda es
+`LenderListingService::openPreapprovalGateWithoutBureau`, que corre después de las reglas duras y sólo aplica a las
+entidades con `lenders.preapproval_gate_only_with_bureau` (Prami): si el cliente no tiene reporte de Datacrédito
+(`$user->datacredito` vacío) y la entidad no quedó en una de esas dos bandas de reglas duras, la sube a `true`, porque no
+hay reporte contra qué evaluarla; con reporte no toca el flag y manda lo que resolvió `RiskCentralValidationService`.
+Si falta la regla, o el servicio no corre (comercio sin fila activa en `datacredito_frequencies`, cliente sin score) y la
+entidad no cae en la segunda ruta, queda en `false`; `preapproval_gate_reason` vale `missing_configuration` cuando falta
+la regla o la frecuencia activa del comercio. El asistente no consulta las vetadas: les pone `policy_blocked`
+(`preapproval-gate.service.ts` compara `=== false`; un campo ausente se consulta).
 
 **La respuesta decide el estado** (`statusToState`, en `fetch-lender-preapproval.ts`):
 

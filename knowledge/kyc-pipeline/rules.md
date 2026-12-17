@@ -86,10 +86,16 @@ por `(pipeline_type, country_code)` activo; la tabla `kyc_pipeline_type_by_partn
 algunos comercios (`PULLMAN`, `DFS`). Sin grafo para ese par, la corrida falla: no cae a `STANDARD`.
 
 El grafo `STANDARD` que los tests del servicio fijan como el de producción: AgilData; con datos →
-Experian; sin datos o con error → Mareigua; con datos → Experian; sin datos o con error → TusDatos →
-compuerta laboral → Experian. Un error técnico sigue la misma arista que «sin datos». La migración
-000002 sembró otro orden, con la compuerta laboral antes de TusDatos, así que una base recién migrada
-(local, por ejemplo) puede tener ése. Lo vigente es la fila de cada base, no la migración.
+compuerta laboral; sin datos o con error → Mareigua; con datos → compuerta laboral; sin datos o con
+error → TusDatos → compuerta laboral → Experian. Todos los caminos cruzan la compuerta laboral y esta va
+antes de Experian: el motor de risk-service necesita los hechos laborales para autorizar esa consulta en
+un comercio sin mandato. Que un proveedor haya respondido no implica que haya traído ingreso vigente; la
+compuerta le pregunta al backend y pasa sola cuando el ingreso ya está. Un error técnico sigue la misma
+arista que «sin datos». La migración 000009 siembra este grafo por tipo; la 000002 había sembrado otro
+orden (por `partner_type`) y la fila de producción se había apartado de él. Lo vigente sigue siendo la
+fila de cada base, no la migración. Un guard de tests (`TestGraphSpecsMatchTheMigration`) compara lo que
+siembran las migraciones con el grafo que ejecutan las pruebas, y otro verifica que ningún camino termine
+sin cruzar la compuerta laboral.
 
 La compuerta laboral no mira sólo si la persona declaró empleo e ingreso: le pregunta al backend
 `POST /api/v2/onboarding/employment-requirement/{ur}` (`ResolveEmploymentRequirementService`), que
@@ -101,11 +107,22 @@ una lectura que escribe: cada llamada deriva de nuevo los campos del buró. Si l
 bandera falla, la trata como encendida; cualquier otro error responde `OBV25003` (500) y la corrida
 falla en la compuerta.
 
-Si el formulario hace falta, la corrida publica `PENDING_USER_DATA` con el formulario laboral y razón
-`MISSING_DATA` y queda suspendida, sin terminar. La señal del wizard sólo la hace volver a preguntar
-al backend; si el backend sigue sin el dato, sigue esperando dentro del mismo plazo. El plazo es de
-2 horas (`defaultUserDataTimeout`, ajustable con `pipeline.user_data_timeout`); vencido, la corrida
-termina `EXPIRED`.
+Si el formulario hace falta, antes de publicarlo el workflow confirma a la persona con la actividad
+`ConfirmApplicant` (`confirmBeforeEmploymentForm`, detrás de `GetVersion`): v1 guarda el formulario
+laboral y rechaza con `ONB002` mientras `users.full_name` siga como `TEMPORAL USER`, y sin esta
+confirmación nadie lo habría escrito hasta el final. Nombra como fuente al primer buró de identidad que
+respondió por la persona en esa corrida. Sólo corre para el formulario laboral, no para el personal, y
+si falla la corrida sigue y pide el formulario igual.
+
+Luego la corrida publica `PENDING_USER_DATA` con el formulario laboral y razón `MISSING_DATA` y queda
+suspendida, sin terminar. La señal del wizard sólo la hace volver a preguntar al backend; si el backend
+sigue sin el dato, sigue esperando dentro del mismo plazo. El plazo es de 2 horas
+(`defaultUserDataTimeout`, ajustable con `pipeline.user_data_timeout`); vencido, la corrida termina
+`EXPIRED`.
+
+Si el último resultado es un fallo y el siguiente nodo es una compuerta terminal (sin aristas salientes),
+`nextAfter` / `gateCannotRescue` cortan la caminata antes de la compuerta y la corrida falla sin pedir el
+formulario.
 
 Al resolver el recorrido llama `POST /api/v2/onboarding/kyc-completion/{ur}`, que aplica lo que v1
 hacía dentro del guardado de datos personales: la firma de términos (si la persona ya no es temporal)
@@ -143,6 +160,13 @@ sigue como temporal; si sigue siendo `TEMPORAL USER`, la corrida queda `PENDING_
 falla) hace fallar el workflow en vez de seguir a entidades sin buró. Las actividades, incluida la
 adquisición de cada nodo de proveedor contra risk-service, tienen 30 s y 2 intentos, con backoff de 1 a
 20 s (`defaultActivityContext`); las de métricas, 5 s y un solo intento.
+
+Lo mismo vale cuando ese fallo va seguido de una compuerta terminal (un nodo de formulario sin aristas
+salientes): `nextAfter` / `gateCannotRescue` cortan la caminata en el nodo que falló, antes de la
+compuerta. La compuerta no registra resultado, así que el fallo seguiría siendo el último y la corrida
+fallaría igual, después de pedirle a la persona un formulario que no arregla nada. Sólo aplica a una
+compuerta terminal: una que lleva a otros nodos (la del grafo `STANDARD`, antes de Experian) sigue
+siendo recuperable, porque los nodos que vienen después registran su propio resultado.
 
 `kyc-processing` consulta el estado cada 2 s durante los primeros 10 s, cada 5 s hasta los 40 s y luego
 cada 10 s, durante 2 minutos como máximo. Un error de red pasajero no corta la espera.

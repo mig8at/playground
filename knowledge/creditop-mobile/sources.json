@@ -2,7 +2,7 @@
   "version": 1,
   "title": "Creditop Mobile: la app del cliente final",
   "summary": "Qué hace la app Flutter del consumidor (rama main-pro) y qué valida el backend de cada paso: OTP por Cognito o legacy y el registro MOBA, comercios y preaprobación por lotes, canales de compra por sedes y el código de self-manager (que ignora el canal y vence en UTC), Mis créditos y el cupo rotativo, Salud Financiera gratuita o premium por el beneficio de entitlement, identidad ADO sólo para premium; el regalo de premium por reglas versionadas, la identidad que identity-service no aprueba al volver, el registro de push sin backend, y la campaña de cero interés y la versión mínima por flags de Remote Config.",
-  "reviewedAt": "2026-12-16T22:13:21+00:00",
+  "reviewedAt": "2026-12-17T22:54:01+00:00",
   "sources": [
     {
       "repo": "creditop-mobile",
@@ -368,8 +368,8 @@
     {
       "repo": "creditop-mobile",
       "path": "app/lib/config/router/app_router.dart",
-      "commit": "96b9d1a6ae8eb574376dded57cb51162f42e25e9",
-      "blob": "2b215294b14afb3b292fdc94a133aaff10a4c7a6",
+      "commit": "440eb34d0004d55b4ae1e74c32097dea884cbf96",
+      "blob": "d8ddee1f257fa74048dc14052edc7cae8e31f6b8",
       "sections": [
         "comprar-en-un-comercio-canal-y-codigo"
       ]
@@ -413,8 +413,8 @@
     {
       "repo": "creditop-mobile",
       "path": "app/lib/config/feature_flags/feature_flags.gen.dart",
-      "commit": "96b9d1a6ae8eb574376dded57cb51162f42e25e9",
-      "blob": "e5fd5302b61a572fb17e7972e4f7564cf9fdce43",
+      "commit": "440eb34d0004d55b4ae1e74c32097dea884cbf96",
+      "blob": "37313bf924170ce6327f43d2544d2d7081ef9ddb",
       "sections": [
         "campana-de-cero-interes-y-flags-remotos"
       ]
@@ -422,8 +422,8 @@
     {
       "repo": "creditop-mobile",
       "path": "app/lib/config/dependency_injection.dart",
-      "commit": "96b9d1a6ae8eb574376dded57cb51162f42e25e9",
-      "blob": "08b376e346705a382da976d53bb36631b5c96915",
+      "commit": "440eb34d0004d55b4ae1e74c32097dea884cbf96",
+      "blob": "cc414a06192e5d3bebd787eead54288e8b8f8f06",
       "sections": [
         "campana-de-cero-interes-y-flags-remotos"
       ]

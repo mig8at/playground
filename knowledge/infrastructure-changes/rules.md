@@ -127,7 +127,10 @@ y `change-fee-number`) no pasan identidad. En ambos ambientes, `routes_customers
 `overwrite:header.x-creditop-client-ip`), y las públicas (`authorizer_name = null`, como `sessions/not-me`,
 `sessions/current`, `public/…` y `password-recovery…`) pasan `overwrite:header.x-creditop-client-ip`
 (`$context.identity.sourceIp`) y limpian esas cabeceras con `remove:header.x-user-id` y
-`remove:header.x-cognito-identity-id` (`"''"`).
+`remove:header.x-cognito-identity-id` (`"''"`). Una misma ruta de `sessions/current` puede tener variantes de
+distinto tipo según el método: en `development`, `DELETE /api/v1/identity/sessions/current` es protegida, lleva
+`customer-authorizer` y pasa `x-user-id` y `x-cognito-identity-id` tomadas del contexto del authorizer, sin limpiar
+cabeceras ni pasar la IP del cliente.
 
 La identidad que se pasa depende del servicio. Las rutas de form-service con `customer-authorizer`
 (`/customers/form-service/v1/app-forms/{placement}` y `…/responses`, en prod) pasan sólo

@@ -327,8 +327,10 @@ Hay ocho más:
   de compra (ver «Comprar en un comercio»); apagado, sólo venta asistida y tienda física;
 - `ff_embedded_origination` (de sesión, **apagado** por defecto): habilita los pasos de una solicitud
   dentro de la app (`/requests/:requestId`). Apagado, sus rutas vuelven al inicio; fuera de mock usa
-  el backend real, y en producción sigue apagado aunque la consola lo prenda (seguro en
-  `origination_decision.dart`);
+  el backend real. En producción lo decide el flag, sin seguro por entorno: se prende por persona con
+  una condición sobre `user_id` en la consola, y un valor por defecto remoto encendido lo abre a todos
+  (`embeddedOriginationEnabled`). Antes de prenderlo para alguien hay que confirmar que el backend de
+  producción tenga las rutas de originación;
 - `ff_flow_origination` (en vivo, **encendido** por defecto): kill switch de la originación embebida
   (`flowId: 'origination'`). Apagado, los pasos no se ofrecen en la app ni aparece la tarjeta del
   inicio, y la solicitud sigue en la web sin cambios en el backend;

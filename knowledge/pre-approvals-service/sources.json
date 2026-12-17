@@ -2,7 +2,7 @@
   "version": 1,
   "title": "Servicio de preaprobaciones: una puerta para todas las entidades",
   "summary": "Qué hace pre-approvals-service y qué hace el asistente con su respuesta: el servicio no decide ni guarda la preaprobación (cada consulta vuelve a la entidad), guarda historia en DynamoDB y credenciales en memoria; el asistente veta, resuelve, oculta y ordena cada tarjeta según la respuesta.",
-  "reviewedAt": "2026-12-17T15:43:07+00:00",
+  "reviewedAt": "2026-12-17T22:54:01+00:00",
   "sources": [
     {
       "repo": "pre-approvals-service",
@@ -54,8 +54,8 @@
     {
       "repo": "pre-approvals-service",
       "path": "internal/infra/services/applicant_service.go",
-      "commit": "c70a470b2b07c4c10cb3dafdb1a62ea7c44f79c5",
-      "blob": "f444206e16bb64eb213c8b3de5f8b2ff23c8b437",
+      "commit": "eb9d373f58086475a7bca36686f66a19bb701156",
+      "blob": "549d7dc8964fe8c48aa91b2226e652d29dc7f884",
       "sections": [
         "el-flujo-de-cada-entidad-credenciales-autenticacion-llamada-y-adaptacion"
       ]
@@ -163,8 +163,8 @@
     {
       "repo": "legacy-backend",
       "path": "Modules/Onboarding/App/Services/lenders/RiskCentralValidationService.php",
-      "commit": "f633899b97c6a9193ea2b85f308d67e5373f5ad7",
-      "blob": "f8d7bc6382e7a9e6c56e4eb07b60b627fdf37a7e",
+      "commit": "b5de0e097625aa10616136a98869c09395b0a565",
+      "blob": "d0339201d91bda3ce5df62cb4cbb7878ccc251e4",
       "sections": [
         "lo-que-hace-el-asistente-con-cada-respuesta-el-estado-de-la-tarjeta"
       ]
@@ -172,8 +172,8 @@
     {
       "repo": "legacy-backend",
       "path": "Modules/Onboarding/App/Services/lenders/LenderListingService.php",
-      "commit": "bdc5767b6b052a9d0bccecf2a1198678f2d5729c",
-      "blob": "41115635f4e737444111e100bf8224fb4a6761b4",
+      "commit": "b5de0e097625aa10616136a98869c09395b0a565",
+      "blob": "93ff6f7c88d67b7dda9fa7bfa0df20f8f14f4caa",
       "sections": [
         "lo-que-hace-el-asistente-con-cada-respuesta-el-estado-de-la-tarjeta"
       ]

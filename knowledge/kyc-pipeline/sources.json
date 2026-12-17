@@ -2,7 +2,7 @@
   "version": 1,
   "title": "Pipeline de KYC por comercio",
   "summary": "Cómo kyc_pipeline_allieds elige por comercio entre la cascada dentro de legacy-backend y el pipeline de customer-profiling-service sobre Temporal, y qué cambia en OTP, datos personales y kyc-processing.",
-  "reviewedAt": "2026-12-10T22:04:28+00:00",
+  "reviewedAt": "2026-12-17T22:54:01+00:00",
   "sources": [
     {
       "repo": "legacy-backend",
@@ -130,8 +130,8 @@
     {
       "repo": "customer-profiling-service",
       "path": "internal/core/workflows/legacykycpipeline/workflow.go",
-      "commit": "b60e0d474962bc0e933240402e86c17ca4408d5a",
-      "blob": "2feaac8da476f0531d2c9d61636550afc6d0263d",
+      "commit": "b55a322d344444215cd3a3c120444dc6cedbb8da",
+      "blob": "c55d9149c19fa38269a7e2901872517bb500d6af",
       "sections": [
         "el-servicio-recorre-un-grafo-por-tipo-y-pais",
         "antes-de-validar-algo-de-identidad-o-centrales",
@@ -206,8 +206,8 @@
     {
       "repo": "customer-profiling-service",
       "path": "internal/core/workflows/legacykycpipeline/workflow_test.go",
-      "commit": "b60e0d474962bc0e933240402e86c17ca4408d5a",
-      "blob": "d68f7a78115ef6b0023eeda73d3b24715020915b",
+      "commit": "b55a322d344444215cd3a3c120444dc6cedbb8da",
+      "blob": "7a689fb4015e3b34a1d9e3d0244028601d265a1a",
       "sections": [
         "el-servicio-recorre-un-grafo-por-tipo-y-pais"
       ]
@@ -215,8 +215,8 @@
     {
       "repo": "customer-profiling-service",
       "path": "internal/core/workflows/legacykycpipeline/graph_specs_test.go",
-      "commit": "09c0703ffe6e662bac6d4fc58fa715c1f808a914",
-      "blob": "4dcc47f39d115915ae6aab4a4079047bd24a682c",
+      "commit": "b55a322d344444215cd3a3c120444dc6cedbb8da",
+      "blob": "3a1b1759f04a5d5d64aace315dfd370656d9ebc9",
       "sections": [
         "el-servicio-recorre-un-grafo-por-tipo-y-pais"
       ]
@@ -260,8 +260,8 @@
     {
       "repo": "customer-profiling-service",
       "path": "internal/core/workflows/legacykycpipeline/walk.go",
-      "commit": "b60e0d474962bc0e933240402e86c17ca4408d5a",
-      "blob": "d86de8f25132adac14299d3b3eec7291a11df8d1",
+      "commit": "b55a322d344444215cd3a3c120444dc6cedbb8da",
+      "blob": "0040b372a320deeb81f6cdf4b00322845cd3c616",
       "sections": [
         "el-servicio-recorre-un-grafo-por-tipo-y-pais"
       ]

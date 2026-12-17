@@ -2,7 +2,7 @@
   "version": 1,
   "title": "KYC nuevo: qué camino toma una solicitud y cuándo se consulta Experian",
   "summary": "Cómo el pipeline de KYC elige grafo (STANDARD, CREDITOP_X, PULLMAN, DFS) por sucursal, cuándo salta una central por dato vigente y en qué orden decide el disparador de Experian, con su bypass, su frecuencia y la variante que compra.",
-  "reviewedAt": "2026-12-16T01:19:34+00:00",
+  "reviewedAt": "2026-12-17T22:54:01+00:00",
   "sources": [
     {
       "repo": "legacy-backend",
@@ -34,8 +34,8 @@
     {
       "repo": "customer-profiling-service",
       "path": "internal/core/workflows/legacykycpipeline/workflow.go",
-      "commit": "b60e0d474962bc0e933240402e86c17ca4408d5a",
-      "blob": "2feaac8da476f0531d2c9d61636550afc6d0263d",
+      "commit": "b55a322d344444215cd3a3c120444dc6cedbb8da",
+      "blob": "c55d9149c19fa38269a7e2901872517bb500d6af",
       "sections": [
         "el-tipo-de-grafo-lo-deduce-el-backend-por-sucursal",
         "pullman-y-dfs-un-override-en-el-servicio",
@@ -64,8 +64,8 @@
     {
       "repo": "customer-profiling-service",
       "path": "internal/core/workflows/legacykycpipeline/activities.go",
-      "commit": "b60e0d474962bc0e933240402e86c17ca4408d5a",
-      "blob": "a8bb9489acddf12d8bfbb555188e23d693683a64",
+      "commit": "b55a322d344444215cd3a3c120444dc6cedbb8da",
+      "blob": "fafa7524e99419331ad00af80a75a2de8a657d61",
       "sections": [
         "pullman-y-dfs-un-override-en-el-servicio"
       ]
@@ -100,8 +100,8 @@
     {
       "repo": "customer-profiling-service",
       "path": "internal/core/workflows/legacykycpipeline/workflow_test.go",
-      "commit": "b60e0d474962bc0e933240402e86c17ca4408d5a",
-      "blob": "d68f7a78115ef6b0023eeda73d3b24715020915b",
+      "commit": "b55a322d344444215cd3a3c120444dc6cedbb8da",
+      "blob": "7a689fb4015e3b34a1d9e3d0244028601d265a1a",
       "sections": [
         "los-cuatro-grafos"
       ]
@@ -109,8 +109,8 @@
     {
       "repo": "customer-profiling-service",
       "path": "internal/core/workflows/legacykycpipeline/graph_specs_test.go",
-      "commit": "09c0703ffe6e662bac6d4fc58fa715c1f808a914",
-      "blob": "4dcc47f39d115915ae6aab4a4079047bd24a682c",
+      "commit": "b55a322d344444215cd3a3c120444dc6cedbb8da",
+      "blob": "3a1b1759f04a5d5d64aace315dfd370656d9ebc9",
       "sections": [
         "los-cuatro-grafos"
       ]
@@ -118,8 +118,8 @@
     {
       "repo": "customer-profiling-service",
       "path": "internal/core/workflows/legacykycpipeline/walk.go",
-      "commit": "b60e0d474962bc0e933240402e86c17ca4408d5a",
-      "blob": "d86de8f25132adac14299d3b3eec7291a11df8d1",
+      "commit": "b55a322d344444215cd3a3c120444dc6cedbb8da",
+      "blob": "0040b372a320deeb81f6cdf4b00322845cd3c616",
       "sections": [
         "los-cuatro-grafos",
         "antes-de-cada-central-el-dato-vigente",
@@ -249,8 +249,8 @@
     {
       "repo": "legacy-backend",
       "path": "Modules/Risk/App/Http/Controllers/DatacreditoQueryByAlliedController.php",
-      "commit": "bdc5767b6b052a9d0bccecf2a1198678f2d5729c",
-      "blob": "b39defbcdb97054505abe168b3db019f82fdeac6",
+      "commit": "b5de0e097625aa10616136a98869c09395b0a565",
+      "blob": "ce87bbf5f8f06377ae720855bcfdc458ceb88d0b",
       "sections": [
         "el-disparador-viejo-en-los-dos-monolitos"
       ]
