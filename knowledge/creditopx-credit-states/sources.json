@@ -2,7 +2,7 @@
   "version": 1,
   "title": "Estados de un crédito CreditopX: vivos, Insolvencia y estados especiales",
   "summary": "Catálogo de estados de un crédito CreditopX de consumo (vivos, suspendidos, Insolvencia, recuperaciones, cancelado y producto recuperado): quién los escribe y con qué permiso, qué bloquean y qué efecto tienen en pagos, causación, cobranza, bloqueo de equipos, cupo y lo que ven cliente y admin en legacy-application y legacy-backend.",
-  "reviewedAt": "2026-12-16T20:38:13+00:00",
+  "reviewedAt": "2026-12-17T15:09:44+00:00",
   "sources": [
     {
       "repo": "legacy-application",
@@ -152,8 +152,8 @@
     {
       "repo": "legacy-application",
       "path": "app/Http/Controllers/Admin/CreditopXRequestHistoryController.php",
-      "commit": "e82925c346577f89ca932d89206268fd581c92a8",
-      "blob": "88a9031178b340ff7b11282f0897dcd5fbd1b9e5",
+      "commit": "67d90b65c61be83a80055edb92a530350fd6853b",
+      "blob": "1a63c4cbff74dc0039075a9244b9040de6104d52",
       "sections": [
         "cancelar-y-producto-recuperado",
         "lo-que-ve-el-admin",
@@ -163,8 +163,8 @@
     {
       "repo": "legacy-application",
       "path": "routes/admin.php",
-      "commit": "e82925c346577f89ca932d89206268fd581c92a8",
-      "blob": "7ba22ecf558aa69f303dbba5b0e612f846a6800e",
+      "commit": "67d90b65c61be83a80055edb92a530350fd6853b",
+      "blob": "d5f04149eec5f3c1d81dad7538ab242ff158c99e",
       "sections": [
         "cancelar-y-producto-recuperado",
         "marcar-un-estado-especial",
@@ -581,8 +581,8 @@
     {
       "repo": "legacy-application",
       "path": "resources/js/pages/admin/requestsCreditopX/request-detail/RequestDetail.vue",
-      "commit": "e82925c346577f89ca932d89206268fd581c92a8",
-      "blob": "d6b1eebf047295a4744b279d3ec05b5eb3fb807f",
+      "commit": "67d90b65c61be83a80055edb92a530350fd6853b",
+      "blob": "efae57e7a5a8951f0a5c7859a1e9e1c88de0c54f",
       "sections": [
         "lo-que-ve-el-admin"
       ]

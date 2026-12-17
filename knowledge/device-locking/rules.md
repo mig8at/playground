@@ -129,7 +129,23 @@ manual escribe en `device_locks` sobre el producto más reciente con ese IMEI, r
 viva si existe; esa fila cuenta después para los comandos programados como cualquier otra. La
 consulta de estado no escribe.
 
+El bloqueo manual respeta las prórrogas de bloqueo (DeviceLockingV1): si el crédito tiene una
+prórroga vigente, el backend no bloquea y responde 409 con `message` = `LOCK_GRACE_ACTIVE` y los
+datos de la prórroga en `errors.grace`; si no puede leerla, tampoco bloquea y responde 503 con
+`message` = `LOCK_GRACE_UNVERIFIED`, para que se reintente.
+
 En `legacy-application`, `CreditopXRequestHistoryController::deviceManagement` y `devicePinUnlock`
 (`routes/admin.php`) están detrás del grupo `admin`, es decir, del login del admin, sin un `can:`
 como los de sus rutas vecinas. Reenvían el `imei` y la `trustonic_tenant_key` que llegan en el
-request, con las cabeceras del usuario logueado, y auditan el intento en `device_lock_audits`.
+request, con las cabeceras del usuario logueado (`admin:manual`, id y correo), y auditan el intento
+con `DeviceLockAuditor::record` en `device_lock_audits`, también cuando el backend lo rechaza.
+
+Si el backend contesta uno de esos dos códigos, `deviceManagement` no relanza la excepción: devuelve
+JSON propio. Con el 409 `LOCK_GRACE_ACTIVE` responde 409 con `code` y sólo las fechas de la prórroga
+(`grace.lockFrom`, `grace.grace.expiresAt`, `grace.grace.lockFrom`); el crédito, la mora, el motivo y
+quién la dio no salen, porque el IMEI y la tenant llegan en la petición sin comprobar que el crédito
+sea de los comercios del usuario. Con el 503 `LOCK_GRACE_UNVERIFIED` responde 503 con sólo `code`.
+Cualquier otro 409 u otro error se relanza como antes.
+
+Las rutas de gestión de prórrogas (`DeviceLockGraceController`) sí exigen
+`can:manage device lock graces`; son distintas de las de bloqueo manual.

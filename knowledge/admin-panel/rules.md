@@ -82,6 +82,23 @@ OTP del cliente) y simular y aplicar una condonación (`condone creditop x credi
 refinanciación (`refinance creditop x credit`), los mismos permisos que en un crédito de consumo. La
 refinanciación deja el cupo bloqueado para compras hasta que se salde.
 
+Las prórrogas de bloqueo (DeviceLockingV1) son días de mora extra antes de bloquear el equipo de un crédito,
+por acuerdo de pago. Todas las rutas exigen `manage device lock graces` (la usa el Superadmin comercio) y
+`DeviceLockGraceScope` aplica el alcance por comercio. Por crédito: `solicitudes-originadas/{userRequest}/prorroga-bloqueo`
+(`DeviceLockGraceController@show`, `upsert` con PUT, `revoke` con DELETE). En bloque, desde la página «Prórrogas
+de bloqueo» (`device-locking/prorrogas`, ítem del menú de Créditos de consumo, oculto para el país 60):
+prórrogas activas, previsualización y aplicación de lotes, historial y reversión de un lote, y tope por comercio
+(`device-locking/prorrogas/topes/{alliedId}`).
+
+Al bloquear manualmente (`deviceManagement`), si el backend responde 409 con `message` `LOCK_GRACE_ACTIVE`
+porque hay una prórroga vigente, el controlador devuelve 409 con `code` `LOCK_GRACE_ACTIVE` y sólo las fechas
+de la prórroga (`grace.lockFrom`, `grace.grace.expiresAt`, `grace.grace.lockFrom`): no manda el crédito, la
+mora, el motivo ni quién la dio, porque el IMEI llega en la petición sin comprobar el alcance del usuario. El
+front lo muestra y ofrece «Quitar prórroga y bloquear»; no es un error del servicio. Con 503 y
+`LOCK_GRACE_UNVERIFIED` (el backend no pudo leer la prórroga y no bloqueó a propósito) devuelve 503 con ese
+`code`, y se puede reintentar. Cualquier otro 409 o 503 sigue como error. El intento se audita igual
+(`DeviceLockAuditor::record`).
+
 ## El historial de un crédito CreditopX lleva dos estados
 
 En `creditop_x_requests_history`, `creditop_x_requests_status_id` es el estado del crédito, del catálogo

@@ -2,7 +2,7 @@
   "version": 1,
   "title": "Cómo entra y se aplica un pago CreditopX",
   "summary": "La cascada del pago mínimo, qué se hace con el sobrante (pago total, abono o retenido), la idempotencia por transacción y cómo llega el pago por Wompi (intención, webhook, vista previa pública y su token, consulta de estado), la cuota inicial, el pago que el comercio registra en su caja (quién ve «Registrar pago») y la caja de Pullman, en los dos monolitos.",
-  "reviewedAt": "2026-12-16T20:38:13+00:00",
+  "reviewedAt": "2026-12-17T15:09:44+00:00",
   "sources": [
     {
       "repo": "legacy-backend",
@@ -443,8 +443,8 @@
     {
       "repo": "legacy-application",
       "path": "resources/js/pages/admin/requestsCreditopX/request-detail/RequestDetail.vue",
-      "commit": "e82925c346577f89ca932d89206268fd581c92a8",
-      "blob": "d6b1eebf047295a4744b279d3ec05b5eb3fb807f",
+      "commit": "67d90b65c61be83a80055edb92a530350fd6853b",
+      "blob": "efae57e7a5a8951f0a5c7859a1e9e1c88de0c54f",
       "sections": [
         "el-comercio-registra-el-pago-en-su-caja"
       ]
@@ -497,8 +497,8 @@
     {
       "repo": "legacy-application",
       "path": "routes/admin.php",
-      "commit": "e82925c346577f89ca932d89206268fd581c92a8",
-      "blob": "7ba22ecf558aa69f303dbba5b0e612f846a6800e",
+      "commit": "67d90b65c61be83a80055edb92a530350fd6853b",
+      "blob": "d5f04149eec5f3c1d81dad7538ab242ff158c99e",
       "sections": [
         "el-comercio-registra-el-pago-en-su-caja"
       ]
