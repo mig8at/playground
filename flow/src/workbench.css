@@ -461,7 +461,9 @@ button.region-head:focus-visible { outline: none; box-shadow: inset 0 0 0 2px va
 .rsz::before { content: ""; position: absolute; inset: 0; background: transparent; transition: background var(--motion-fast) }
 .rsz::after { content: ""; position: absolute; inset: 0 -4px; z-index: 1 }
 .rsz[aria-orientation="horizontal"]::after, .rsz.rsz-b::after, .rsz.rsz-y::after, .rsz.rsz-edge-top::after { inset: -4px 0 }
-.rsz:hover::before, .rsz:focus-visible::before, .rsz.on::before, body.resizing .rsz.on::before { background: var(--ring) }
+/* Sin línea al pasar ni al arrastrar (Miguel, 2026-12-17: «sólo genera ruido»): el cursor ya dice que se redimensiona.
+   Queda sólo con el teclado (Tab), para no perder dónde está el foco. */
+.rsz:focus-visible::before { background: var(--ring) }
 body.resizing { cursor: col-resize; user-select: none }
 
 /* ═══════════════════════════════════════════════════════════════════════════════════════════════

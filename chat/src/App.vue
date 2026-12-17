@@ -58,6 +58,8 @@ function setAgentOpen(v) { if (!v && narrow.value) { narrowRight.value = false; 
    cuenta y tus agentes son miembros aparte: acá salís vos y salen tus agentes que estén adentro (server/groups.go). Si
    no queda nadie más, el grupo se borra; si quedan otros, sigue para ellos. Lo dice antes de hacerlo. */
 const groupDeleteError = ref('')
+// El bloque «Del equipo» del costado (canon y cuadrilla): oculto hasta que traiga algo útil.
+const showTeamBlock = false
 async function deleteGroup(g) {
   const members = membersOf(g.person).map(String)
   const mine = members.filter((m) => chat.isMe({ email: m.split('/')[0] }))
@@ -1316,8 +1318,10 @@ watch(rightOpen, (v) => { if (!v) narrowRight.value = false })
       </div>
       </section>
 
-      <!-- Los agentes del equipo: los de cada persona conectada (`playground agents`), los tuyos primero. -->
-      <section class="view wb-bloque bloque-agentes" :class="{ open: isViewOpen('agents') }">
+      <!-- Los agentes del equipo: los de cada persona conectada (`playground agents`), los tuyos primero.
+           OCULTO desde el 2026-12-17 (Miguel): hoy sólo trae canon y cuadrilla, que no aportan; vuelve cuando haya algo
+           que valga la pena (`showTeamBlock`). -->
+      <section v-if="showTeamBlock" class="view wb-bloque bloque-agentes" :class="{ open: isViewOpen('agents') }">
       <div class="region-head">
         <button type="button" class="view-tog" :aria-expanded="isViewOpen('agents')" @click="toggleView('agents')">
           <span class="ui-icon chev" data-icon="chevron" aria-hidden="true"></span><span>Del equipo</span>
