@@ -48,9 +48,8 @@ ramas: legacy-application:meddipay-webhook-replaced-order, legacy-backend:partne
 - [ ] Términos de Meddipay bajo el celular: que Vivi diga qué hay que cambiar (texto, enlace o PDF). Los documentos
       de esa pantalla salen de `allied_documents` y `terms_and_conditions` por comercio; no hay ninguno de Meddipay.
       Termina con el cambio definido y aplicado. Depende de: Vivi — qué actualizar.
-- [ ] OnVacation: mergear [#2433](pr:legacy-backend#2433) a `qa` (el mensaje de la gestión dice por qué no deja
-      gestionar y con qué usuario entrar) y que salga en el siguiente paso a producción. Termina cuando está en `main`.
-      Depende de: un revisor — aprobarlo.
+- [ ] OnVacation: el mensaje nuevo de la gestión ([#2433](pr:legacy-backend#2433)) está en `qa` desde el 2026-12-17
+      y desplegado ahí; falta que salga en el siguiente paso a producción. Termina cuando está en `main`.
 - [ ] PR a legacy-backend (contra qa) para que un rechazo de las rutas de ecommerce con token deje rastro. Hoy
       `EnsureEcommerceToken` devuelve 401 (sin token o inválido) y 403 (sin la ability) sin loguear nada, y la gateway
       sólo guarda el código, sin decir de qué comercio. Loguear el motivo y, si se puede, la sucursal del token, sin el
