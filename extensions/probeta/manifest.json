@@ -3,24 +3,50 @@
   "name": "Probeta · Creditop",
   "version": "0.0.1",
   "description": "Probeta: pruebas a mano del onboarding en cualquier ambiente de Creditop. Arma una persona nueva, le dicta las centrales en Mimic y rellena el wizard. No usa la base de datos ni herramientas locales.",
-  "permissions": ["sidePanel", "storage", "tabs", "scripting"],
+  "permissions": [
+    "sidePanel",
+    "storage",
+    "tabs",
+    "scripting"
+  ],
   "host_permissions": [
     "https://*.creditop.com/*",
     "http://localhost/*",
-    "http://127.0.0.1/*"
+    "http://127.0.0.1/*",
+    "http://otp-service.inertia-develop:8083/*"
   ],
-  "background": { "service_worker": "background.js" },
-  "side_panel": { "default_path": "sidepanel.html" },
+  "background": {
+    "service_worker": "background.js"
+  },
+  "side_panel": {
+    "default_path": "sidepanel.html"
+  },
   "action": {
     "default_title": "Probeta",
-    "default_icon": { "16": "icons/probeta-16.png", "32": "icons/probeta-32.png", "48": "icons/probeta-48.png" }
+    "default_icon": {
+      "16": "icons/probeta-16.png",
+      "32": "icons/probeta-32.png",
+      "48": "icons/probeta-48.png"
+    }
   },
   "content_scripts": [
     {
-      "matches": ["https://*.creditop.com/*", "http://localhost/*", "http://127.0.0.1/*"],
-      "js": ["lib/environment.js", "content.js"],
+      "matches": [
+        "https://*.creditop.com/*",
+        "http://localhost/*",
+        "http://127.0.0.1/*"
+      ],
+      "js": [
+        "lib/environment.js",
+        "content.js"
+      ],
       "run_at": "document_idle"
     }
   ],
-  "icons": { "16": "icons/probeta-16.png", "32": "icons/probeta-32.png", "48": "icons/probeta-48.png", "128": "icons/probeta-128.png" }
+  "icons": {
+    "16": "icons/probeta-16.png",
+    "32": "icons/probeta-32.png",
+    "48": "icons/probeta-48.png",
+    "128": "icons/probeta-128.png"
+  }
 }

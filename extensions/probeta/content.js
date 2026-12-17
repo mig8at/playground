@@ -55,7 +55,8 @@
   };
 
   /* El código: si Mimic lo simula en este ambiente acepta cualquiera, y se escribe uno del largo del campo (4 en el
-   * ingreso, 6 en la firma). Si no lo simula, no se escribe: un código inventado sólo trae «El código no es correcto». */
+   * ingreso, 6 en la firma). Si no lo simula, se lee el de verdad del servicio de OTP; sin VPN no se escribe nada: un
+   * código inventado sólo trae «El código no es correcto». */
   const otpFields = () => {
     if (/\/codigo\/?$/.test(location.pathname)) return null;
     const inputs = [...document.querySelectorAll('input:not([type=hidden])')].filter(visible);
@@ -67,10 +68,17 @@
   const fillOtp = async (p) => {
     const fields = otpFields();
     if (!fields) return 'none';
-    const viaMimic = await chrome.runtime.sendMessage({ type: 'otpViaMimic', env: ProbetaEnv.detect(location.href).env }).catch(() => false);
-    if (!viaMimic) return 'manual';
+    const env = ProbetaEnv.detect(location.href).env;
     const n = fields.length > 1 ? fields.length : Number(fields[0].getAttribute('maxlength') || 0) || 4;
-    const code = (String(p.phone || '') + '123456').replace(/\D/g, '').slice(-n);
+    let code;
+    if (await chrome.runtime.sendMessage({ type: 'otpViaMimic', env }).catch(() => false)) {
+      code = (String(p.phone || '') + '123456').replace(/\D/g, '').slice(-n);
+    } else {
+      // El de verdad, del servicio de OTP (con la VPN). Sólo si tiene el largo del campo: el del ingreso no va en la firma.
+      const r = await chrome.runtime.sendMessage({ type: 'otpCode', env, phone: String(p.phone || '') }).catch(() => null);
+      if (!r?.code || r.code.length !== n) return 'manual';
+      code = r.code;
+    }
     if (fields.length > 1) fields.forEach((b, i) => setValue(b, code[i])); else setValue(fields[0], code);
     return 'filled';
   };
@@ -106,6 +114,10 @@
   };
   // De qué es el trío: el rótulo que lo encabeza (sube por los ancestros del combo del día hasta encontrarlo).
   const trioKind = (combo) => {
+    // Primero el título de la pantalla: la de expedición muestra la cédula, y su reverso dice «lugar de nacimiento».
+    const top = norm(document.body.innerText.slice(0, 300));
+    if (/expedici|expedid/.test(top)) return 'issued';
+    if (/nacimiento/.test(top)) return 'birth';
     let p = combo.parentElement;
     for (; p && p !== document.documentElement; p = p.parentElement) {
       // Si el mismo bloque nombra las dos (la expedición muestra la cédula con su nacimiento), manda la que va primero:

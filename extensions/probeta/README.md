@@ -52,9 +52,14 @@ expedición con la casilla de titular, hasta el listado de entidades; con el sco
   que React lo vea, abre los combos de Radix para cada trío de fecha (de cuál es cada uno lo dice el rótulo que va
   primero: la expedición muestra la cédula con el nacimiento) y marca la casilla de titular. Nunca aprieta «Continuar».
   Auto rellena cada pantalla una vez, cuando sus campos dejan de cambiar 700 ms; una fecha que quedó vacía se reintenta.
-- **El código del celular** sólo se escribe si Mimic lo simula en ese ambiente (le pidieron generar uno en los últimos
-  dos minutos; lo pregunta `background.js`). En qa y dev hoy lo manda el servicio de verdad y llega a #qa-messages: el
-  panel lo avisa y lo pone la persona.
+- **El código del celular**: si Mimic lo simula en ese ambiente (le pidieron generar uno en los últimos dos minutos),
+  cualquiera vale. Si no —qa, dev y staging hoy—, `background.js` lee el de verdad del servicio de OTP de la empresa
+  (`POST /api/otp/latest` y `/api/otp/decrypt` en `otp-service.inertia-develop:8083`, el mismo que publica en
+  #qa-messages; el harness lo usa igual en `harness/pkg/otp-service.ts`). Es interno: pide la VPN de dev. Sin VPN no se
+  escribe nada y el panel dice «Sin VPN: el código está en #qa-messages». Sólo se piden los celulares de las personas de
+  Probeta; nunca en producción ni local. Probado en qa con Rogans (`86b07b16`) hasta el listado, sin tocar el código.
+- **Las fechas**: cuál trío es cuál lo dice primero el título de la pantalla (la de expedición muestra la cédula, y su
+  reverso dice «lugar de nacimiento»); si el título no nombra ninguna, el rótulo que encabeza el trío.
 - **La pestaña Mimic** trae cada 4 s los pedidos de ese espacio por la cédula.
 - La persona nace con 35 años (la de Mimic), el 15 de marzo.
 
