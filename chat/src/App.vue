@@ -183,7 +183,17 @@ const RING_GAP = 6 // entre dos agentes
 const PRESENCE_GAP = 20 // el del punto verde: su radio (5) y su halo (2), aire y el extremo redondeado, a cada lado
 const PRESENCE_DEG = 135 // dónde está el punto, en grados desde arriba y en el sentido del reloj
 function ringOf(p, online = false) {
-  const list = chat.agentsOf(p?.email)
+  return ringSegments(chat.agentsOf(p?.email).map((a) => ({ name: a.name, color: agentColor(a.name, p?.email) })), online)
+}
+/* EL BORDE DE UN GRUPO: una parte por cada agente que es miembro (`correo/agente`), con el color que ese agente tiene en
+   el borde de su dueño. Así se ve de un vistazo qué agentes andan en cada grupo. */
+function groupRingOf(person) {
+  return ringSegments(membersOf(person).filter((m) => String(m).includes('/')).map((m) => {
+    const [email, agent] = String(m).split('/')
+    return { name: m, color: agentColor(agent, email) }
+  }))
+}
+function ringSegments(list, online = false) {
   const n = list.length
   if (!n) return []
   const hole = online ? PRESENCE_GAP : 0
@@ -191,8 +201,13 @@ function ringOf(p, online = false) {
   const seg = (RING_C - hole - gaps * RING_GAP) / n
   // Sin punto, la primera parte arranca arriba; con punto, justo después del hueco.
   const rot = online ? PRESENCE_DEG + (hole / 2 / RING_C) * 360 - 90 : -90
-  return list.map((a, i) => ({ name: a.name, color: agentColor(a.name, p?.email), dash: `${seg} ${RING_C - seg}`,
+  return list.map((a, i) => ({ name: a.name, color: a.color, dash: `${seg} ${RING_C - seg}`,
     offset: -i * (seg + RING_GAP), rot: `rotate(${rot} 21 21)` }))
+}
+/* EL AVATAR DE UNA PERSONA SIN FOTO: sus iniciales sobre un color que sale de su correo, como los grupos. */
+function personStyle(p) {
+  const key = String(p?.email || p?.name || '').toLowerCase()
+  return key ? { background: AGENT_COLORS[baseColor(key)], color: AGENT_INK } : null
 }
 /* EL AVATAR DE UN GRUPO: sus primeras letras sobre un color que sale del nombre (siempre el mismo para el mismo grupo).
    Con varias palabras, la inicial de las dos primeras que dicen algo («pagos-en-caja» → PC); con una, sus dos primeras
@@ -1200,7 +1215,7 @@ watch(rightOpen, (v) => { if (!v) narrowRight.value = false })
         <ul class="conversations">
           <li>
             <button type="button" class="conversation" :class="{ on: !chat.activeKey && !serverOpen }" @click="openMyChat">
-              <span class="avatar" :title="agentNames({ email: chat.meKey }) ? `Tus agentes: ${agentNames({ email: chat.meKey })}` : null"><img v-if="myPhoto" class="avatar-photo" :src="myPhoto" alt="" referrerpolicy="no-referrer"><template v-else>{{ initials(chat.me || chat.state?.session) }}</template><svg v-if="ringOf({ email: chat.meKey }).length" class="agent-ring" viewBox="0 0 42 42" aria-hidden="true"><circle v-for="s in ringOf({ email: chat.meKey })" :key="s.name" cx="21" cy="21" r="19.5" :stroke="s.color" :stroke-dasharray="s.dash" :stroke-dashoffset="s.offset" :transform="s.rot"/></svg></span>
+              <span class="avatar" :style="myPhoto ? null : personStyle({ email: chat.meKey })" :title="agentNames({ email: chat.meKey }) ? `Tus agentes: ${agentNames({ email: chat.meKey })}` : null"><img v-if="myPhoto" class="avatar-photo" :src="myPhoto" alt="" referrerpolicy="no-referrer"><template v-else>{{ initials(chat.me || chat.state?.session) }}</template><svg v-if="ringOf({ email: chat.meKey }).length" class="agent-ring" viewBox="0 0 42 42" aria-hidden="true"><circle v-for="s in ringOf({ email: chat.meKey })" :key="s.name" cx="21" cy="21" r="19.5" :stroke="s.color" :stroke-dasharray="s.dash" :stroke-dashoffset="s.offset" :transform="s.rot"/></svg></span>
               <span class="conversation-main">
                 <span class="conversation-top"><b class="name">Mi chat</b></span>
                 <span class="conversation-bottom"><span class="snippet">{{ !myLast ? 'vos y tus agentes' : `${myLast.agent || 'Vos'}: ${myLast.m.text}` }}</span><span v-if="chat.selfUnread" class="unread">{{ chat.selfUnread }}</span></span>
@@ -1218,7 +1233,7 @@ watch(rightOpen, (v) => { if (!v) narrowRight.value = false })
         <ul v-if="chat.list.length || onlineWithoutChat.length" class="conversations">
           <li v-for="c in chat.list" :key="c.person.email" class="conv-item">
             <button type="button" class="conversation" :class="{ on: c.person.email === chat.activeKey }" @click="serverOpen = ''; chat.open(c.person)">
-              <span class="avatar" :title="agentNames(c.person) ? `Sus agentes: ${agentNames(c.person)}` : null"><img v-if="photoOf(c.person)" class="avatar-photo" :src="photoOf(c.person)" alt="" referrerpolicy="no-referrer"><template v-else>{{ initials(c.person) }}</template><i v-if="c.online" class="presence"></i><svg v-if="ringOf(c.person).length" class="agent-ring" viewBox="0 0 42 42" aria-hidden="true"><circle v-for="s in ringOf(c.person, c.online)" :key="s.name" cx="21" cy="21" r="19.5" :stroke="s.color" :stroke-dasharray="s.dash" :stroke-dashoffset="s.offset" :transform="s.rot"/></svg></span>
+              <span class="avatar" :style="photoOf(c.person) ? null : personStyle(c.person)" :title="agentNames(c.person) ? `Sus agentes: ${agentNames(c.person)}` : null"><img v-if="photoOf(c.person)" class="avatar-photo" :src="photoOf(c.person)" alt="" referrerpolicy="no-referrer"><template v-else>{{ initials(c.person) }}</template><i v-if="c.online" class="presence"></i><svg v-if="ringOf(c.person).length" class="agent-ring" viewBox="0 0 42 42" aria-hidden="true"><circle v-for="s in ringOf(c.person, c.online)" :key="s.name" cx="21" cy="21" r="19.5" :stroke="s.color" :stroke-dasharray="s.dash" :stroke-dashoffset="s.offset" :transform="s.rot"/></svg></span>
               <span class="conversation-main">
                 <span class="conversation-top">
                   <b class="name">{{ c.person.name || c.person.email }}</b>
@@ -1235,7 +1250,7 @@ watch(rightOpen, (v) => { if (!v) narrowRight.value = false })
           </li>
           <li v-for="p in onlineWithoutChat" :key="p.email">
             <button type="button" class="conversation" @click="serverOpen = ''; chat.open(p)">
-              <span class="avatar" aria-hidden="true"><img v-if="photoOf(p)" class="avatar-photo" :src="photoOf(p)" alt="" referrerpolicy="no-referrer"><template v-else>{{ initials(p) }}</template><i class="presence"></i></span>
+              <span class="avatar" :style="photoOf(p) ? null : personStyle(p)" aria-hidden="true"><img v-if="photoOf(p)" class="avatar-photo" :src="photoOf(p)" alt="" referrerpolicy="no-referrer"><template v-else>{{ initials(p) }}</template><i class="presence"></i></span>
               <span class="conversation-main">
                 <span class="conversation-top"><b class="name">{{ p.name || p.email }}</b></span>
                 <span class="conversation-bottom"><span class="snippet">{{ handle(p) }} · escribile</span></span>
@@ -1275,7 +1290,7 @@ watch(rightOpen, (v) => { if (!v) narrowRight.value = false })
         <ul v-if="chat.groupList.length" class="conversations">
           <li v-for="g in chat.groupList" :key="g.person.email" class="conv-item">
             <button type="button" class="conversation" :class="{ on: g.person.email === chat.activeKey }" @click="serverOpen = ''; chat.open(g.person)">
-              <span class="avatar group-avatar" :style="groupMark(g.person.name).style" aria-hidden="true">{{ groupMark(g.person.name).text }}</span>
+              <span class="avatar group-avatar" :style="groupMark(g.person.name).style" aria-hidden="true">{{ groupMark(g.person.name).text }}<svg v-if="groupRingOf(g.person).length" class="agent-ring" viewBox="0 0 42 42"><circle v-for="s in groupRingOf(g.person)" :key="s.name" cx="21" cy="21" r="19.5" :stroke="s.color" :stroke-dasharray="s.dash" :stroke-dashoffset="s.offset" :transform="s.rot"/></svg></span>
               <span class="conversation-main">
                 <span class="conversation-top">
                   <b class="name">{{ g.person.name }}</b>
@@ -1384,7 +1399,7 @@ watch(rightOpen, (v) => { if (!v) narrowRight.value = false })
                     aria-label="Volver a las conversaciones" @click="narrowList = true">
               <span class="ui-icon" data-icon="back" aria-hidden="true"></span>
             </button>
-            <span class="avatar small" :class="{ agent: activeIsAgent, mine: activeIsAgent && activeOwnerIsMe, tool: activeIsCanon, 'group-avatar': chat.active.person.group }" :style="chat.active.person.group ? groupMark(chat.active.person.name).style : null" aria-hidden="true">
+            <span class="avatar small" :class="{ agent: activeIsAgent, mine: activeIsAgent && activeOwnerIsMe, tool: activeIsCanon, 'group-avatar': chat.active.person.group }" :style="chat.active.person.group ? groupMark(chat.active.person.name).style : !activeIsAgent && !activeIsCanon && !photoOf(chat.active.person) ? personStyle(chat.active.person) : null" aria-hidden="true">
               <img v-if="!activeIsAgent && photoOf(chat.active.person)" class="avatar-photo" :src="photoOf(chat.active.person)" alt="" referrerpolicy="no-referrer">
               <template v-else>{{ chat.active.person.group ? groupMark(chat.active.person.name).text : activeIsAgent ? (activeTitle || '?')[0].toUpperCase() : initials(chat.active.person) }}</template><i v-if="activeOnline" class="presence"></i>
             </span>
@@ -1414,7 +1429,7 @@ watch(rightOpen, (v) => { if (!v) narrowRight.value = false })
         </template>
         <template v-else>
           <span class="head-who"><button v-if="narrow" type="button" class="region-action narrow-back" title="Volver a las conversaciones"
-                    aria-label="Volver a las conversaciones" @click="narrowList = true"><span class="ui-icon" data-icon="back" aria-hidden="true"></span></button><span class="avatar small" aria-hidden="true"><img v-if="myPhoto" class="avatar-photo" :src="myPhoto" alt="" referrerpolicy="no-referrer"><template v-else>{{ initials(chat.me || chat.state?.session) }}</template></span><span class="head-title">Mi chat</span><span v-if="myHandle" class="count head-sub">{{ myHandle }}</span><button v-if="agentFilter" type="button" class="agent-filter" :style="{ borderColor: agentColor(agentFilter, chat.meKey) }" :title="'Volver a todo Mi chat'" @click="agentFilter = ''">sólo {{ agentFilter }} <span class="ui-icon" data-icon="close" aria-hidden="true"></span></button></span>
+                    aria-label="Volver a las conversaciones" @click="narrowList = true"><span class="ui-icon" data-icon="back" aria-hidden="true"></span></button><span class="avatar small" :style="myPhoto ? null : personStyle({ email: chat.meKey })" aria-hidden="true"><img v-if="myPhoto" class="avatar-photo" :src="myPhoto" alt="" referrerpolicy="no-referrer"><template v-else>{{ initials(chat.me || chat.state?.session) }}</template></span><span class="head-title">Mi chat</span><span v-if="myHandle" class="count head-sub">{{ myHandle }}</span><button v-if="agentFilter" type="button" class="agent-filter" :style="{ borderColor: agentColor(agentFilter, chat.meKey) }" :title="'Volver a todo Mi chat'" @click="agentFilter = ''">sólo {{ agentFilter }} <span class="ui-icon" data-icon="close" aria-hidden="true"></span></button></span>
           <div class="region-actions">
             <button type="button" class="region-action" title="Vaciar «Mi chat»"
                     aria-label="Vaciar «Mi chat»" :disabled="!myThread.length" @click="clearMyChat">
@@ -1546,7 +1561,7 @@ watch(rightOpen, (v) => { if (!v) narrowRight.value = false })
               <!-- Quién habla: su muñequito al empezar cada tanda (la persona, o uno de sus agentes); en las siguientes
                    queda el lugar vacío para que las burbujas se alineen. -->
               <span v-if="!activeIsAgent && item.ui.who" class="msg-avatar avatar small" :class="{ agent: item.ui.who.agent, mine: item.ui.who.mine, ghost: item.cont }"
-                    :style="item.ui.who.agent && !item.cont ? { background: agentColor(item.ui.who.agent, item.ui.who.mine ? chat.meKey : item.ui.who.owner?.email), color: AGENT_INK } : null"
+                    :style="item.cont ? null : item.ui.who.agent ? { background: agentColor(item.ui.who.agent, item.ui.who.mine ? chat.meKey : item.ui.who.owner?.email), color: AGENT_INK } : photoOf(item.ui.who.person) ? null : personStyle(item.ui.who.person)"
                     :title="item.ui.who.label" aria-hidden="true">
                 <template v-if="!item.cont">
                   <template v-if="item.ui.who.agent">{{ item.ui.who.agent[0].toUpperCase() }}</template>
