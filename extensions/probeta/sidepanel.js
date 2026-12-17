@@ -99,16 +99,20 @@ function centralsPanel() {
   const order = ['agildata', 'mareigua', 'tusdatos', 'experian'];
   const cells = order.map((id) => {
     const mode = c.modes[id] || 'ok';
-    const label = mode === 'ok' ? 'responde' : CENTRAL_MODES[id].modes[mode].label;
+    const changed = mode === 'ok' && changedIn(id).length;
+    const label = mode !== 'ok' ? CENTRAL_MODES[id].modes[mode].label : changed ? 'dictado' : 'de fábrica';
     const open = state.openCentral === id;
-    return `<button class="central ${mode}${open ? ' open' : ''}" data-act="central" data-central="${id}" aria-expanded="${open}"
+    return `<button class="central ${mode}${changed ? ' changed' : ''}${open ? ' open' : ''}" data-act="central" data-central="${id}" aria-expanded="${open}"
       title="${open ? 'Ocultar' : 'Ver y cambiar lo que contesta'}">
       <div class="name">${CENTRAL_MODES[id].label}</div><div class="mode">${label}</div></button>`;
   }).join('');
   const d = p.dictation;
-  const dictated = d
-    ? `<div class="dictated"><span class="dot ok"></span>Dictado en Mimic a las ${hhmm(d.at)} · vence en ${Math.max(0, Math.round((d.expiresAt - Date.now()) / 3600000))} h</div>`
-    : `<div class="dictated pending"><span class="dot warn"></span>Sin dictar todavía: se dicta al tocar «Nueva solicitud».</div>`;
+  const factory = !Object.keys(c.values).length && !Object.keys(c.modes).length;
+  const dictated = factory
+    ? `<div class="dictated factory"><span class="dot"></span>De fábrica: Mimic contesta su happy path, sin dictado.</div>`
+    : d
+      ? `<div class="dictated"><span class="dot ok"></span>Dictado en Mimic a las ${hhmm(d.at)} · vence en ${Math.max(0, Math.round((d.expiresAt - Date.now()) / 3600000))} h</div>`
+      : `<div class="dictated pending"><span class="dot warn"></span>Hay cambios sin dictar: se dictan al tocar «Nueva solicitud».</div>`;
   return `<section class="panel">
     <header><h2>Centrales</h2><span class="aside">en Mimic · espacio <span class="mono">${esc(state.tab.env)}</span></span></header>
     <div class="body">
@@ -117,6 +121,9 @@ function centralsPanel() {
       ${dictated}
     </div></section>`;
 }
+
+// Los campos de una central que la persona cambió (los que se dictan).
+const changedIn = (id) => ProbetaMimic.CENTRAL_FIELDS[id].fields.filter((f) => f.field in state.person.centrals.values);
 
 // Lo que se le puede cambiar a la central abierta: qué contesta y, si responde, sus valores.
 function centralEditor(id) {
@@ -128,20 +135,27 @@ function centralEditor(id) {
     return `<button class="${m === mode ? 'on ' + m : ''}" data-act="mode" data-central="${id}" data-mode="${m}">${label}</button>`;
   }).join('');
   const input = (f) => {
+    const changed = f.field in c.values;
     const v = c.values[f.field];
     if (f.type === 'select') {
-      return `<select data-field="${f.field}">${f.options.map((o) => `<option ${o === v ? 'selected' : ''}>${o}</option>`).join('')}</select>`;
+      const cur = changed ? v : f.factory;
+      return `<select data-field="${f.field}" class="${changed ? 'changed' : ''}">${f.options.map((o) => `<option ${o === cur ? 'selected' : ''}>${o}</option>`).join('')}</select>`;
     }
-    const shown = f.type === 'money' ? Number(v).toLocaleString('es-CO') : v;
-    return `<input data-field="${f.field}" data-type="${f.type}" value="${esc(shown)}" inputmode="numeric">`;
+    const fmt = (n) => (f.type === 'money' ? Number(n).toLocaleString('es-CO') : n);
+    const placeholder = f.factoryLabel || fmt(f.factory);
+    return `<input data-field="${f.field}" data-type="${f.type}" class="${changed ? 'changed' : ''}" value="${changed ? esc(fmt(v)) : ''}"
+      placeholder="${esc(placeholder)}" inputmode="numeric">`;
   };
+  const tag = (f) => (f.field in c.values ? '<span class="tag dictation">cambiado</span>' : '<span class="tag">fábrica</span>');
   const fields = mode === 'ok' && spec.fields.length
-    ? `<div class="editor-fields">${spec.fields.map((f) => `<div class="field${f.wide ? ' wide' : ''}"><label>${f.label}</label>${f.type === 'money' ? '<div class="money">$ ' + input(f) + '</div>' : input(f)}</div>`).join('')}</div>`
+    ? `<div class="editor-fields">${spec.fields.map((f) => `<div class="field${f.wide ? ' wide' : ''}"><label>${f.label} ${tag(f)}</label>${f.type === 'money' ? '<div class="money">$ ' + input(f) + '</div>' : input(f)}</div>`).join('')}</div>`
     : mode !== 'ok' ? `<p class="hint">Con «${CENTRAL_MODES[id].modes[mode].label}» no hay valores que cambiar.</p>` : '';
+  const touched = changedIn(id).length || mode !== 'ok';
+  const reset = touched ? `<button class="link" data-act="factory" data-central="${id}">↺ Volver a fábrica</button>` : '';
   return `<div class="central-editor ${id}">
     <div class="editor-head"><span>Qué contesta</span><div class="seg small">${modes}</div></div>
     ${fields}
-    <p class="hint">${spec.note}</p>
+    <div class="editor-foot"><p class="hint">${spec.note}</p>${reset}</div>
   </div>`;
 }
 
@@ -253,6 +267,13 @@ $app.addEventListener('click', (e) => {
     state.openCentral = state.openCentral === el.dataset.central ? null : el.dataset.central;
     return render();
   }
+  if (act === 'factory') {
+    const id = el.dataset.central;
+    for (const f of ProbetaMimic.CENTRAL_FIELDS[id].fields) delete state.person.centrals.values[f.field];
+    delete state.person.centrals.modes[id];
+    state.person.dictation = null;
+    return render();
+  }
   if (act === 'mode') {
     const { central, mode } = el.dataset;
     if (mode === 'ok') delete state.person.centrals.modes[central];
@@ -268,15 +289,19 @@ $app.addEventListener('click', (e) => {
 $app.addEventListener('change', (e) => {
   const el = e.target.closest('[data-field]');
   if (!el) return;
+  const field = el.dataset.field;
   const raw = el.value.trim();
-  const value = el.tagName === 'SELECT' ? raw : Number(raw.replace(/\D/g, '')) || 0;
-  state.person.centrals.values[el.dataset.field] = value;
+  const factory = Object.values(ProbetaMimic.CENTRAL_FIELDS).flatMap((c) => c.fields).find((f) => f.field === field)?.factory;
+  const value = el.tagName === 'SELECT' ? raw : raw === '' ? null : Number(raw.replace(/\D/g, ''));
+  if (value === null || value === factory) delete state.person.centrals.values[field];
+  else state.person.centrals.values[field] = value;
   state.person.dictation = null;
   render();
 });
 
 // ── arranque ───────────────────────────────────────────────────────
 
+if (PREVIEW) window.__state = state; // para las pruebas de la vista previa
 if (PREVIEW) {
   Object.assign(state, ProbetaPreview[PREVIEW]());
   render();

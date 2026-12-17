@@ -221,3 +221,13 @@ details.adjust[open] summary::before { content: '▾ '; }
 .editor-fields input:focus, .editor-fields select:focus { outline: 2px solid var(--primary-soft); border-color: var(--primary); }
 .editor-fields .money { display: flex; align-items: center; gap: 4px; font-family: var(--mono); }
 .central-editor .hint { margin: 8px 0 0; font-size: 11.5px; }
+
+/* Lo de fábrica (el happy path de Mimic) se ve apagado; lo cambiado, en violeta: es lo que se dicta. */
+.dictated.factory { background: var(--soft); color: var(--muted); }
+.central.changed .mode { color: var(--primary); font-weight: 600; }
+.editor-fields input::placeholder { color: var(--muted); opacity: .9; }
+.editor-fields input.changed, .editor-fields select.changed { border-color: var(--primary); color: var(--primary); font-weight: 600; }
+.editor-fields label { display: flex; align-items: center; justify-content: space-between; gap: 4px; }
+.editor-fields label .tag { font-size: 10px; padding: 0 5px; }
+.editor-foot { display: flex; align-items: flex-end; justify-content: space-between; gap: 8px; }
+.link { border: none; background: none; color: var(--primary); font-size: 11.5px; font-weight: 600; padding: 8px 0 0; white-space: nowrap; }

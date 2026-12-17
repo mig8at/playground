@@ -8,8 +8,8 @@
   const person = (over = {}) => ({
     document: '2997418305', phone: '3194027716', email: 'probeta+2997418305@creditop.com',
     firstName: 'JUAN CARLOS', lastName: 'PEREZ GOMEZ', amount: 2000000, issuedAt: '2010-08-20',
-    centrals: { profile: 'approves', values: { ...ProbetaMimic.PROFILES.approves.values }, modes: {} },
-    createdAt: min(6), dictation: { at: min(5), expiresAt: min(5) + 24 * 3600000 }, ...over,
+    centrals: { values: {}, modes: {} },
+    createdAt: min(6), dictation: null, ...over,
   });
   const tab = (path, env = 'qa') => ProbetaEnv.detect(`https://originaciones-${env}.dev.creditop.com${path}`);
   const recent = [
@@ -46,14 +46,19 @@
       tab: tab('/self-service/13874eb6/solicitar?amount=2000000'), mimic: 'ok', view: 'journey', openCentral: 'agildata',
       person: person({ dictation: null }), visits: { solicitar: min(0.2) }, recent: recent.slice(1), requests: [],
     }),
+    'central-dictated': () => ({
+      tab: tab('/self-service/13874eb6/506112/lenders'), mimic: 'ok', view: 'journey', openCentral: 'experian',
+      person: person({ centrals: { values: { score: 540, arrears: 1 }, modes: {} }, dictation: { at: min(3), expiresAt: min(3) + 24 * 3600000 } }),
+      visits: { solicitar: min(4), otp: min(3.6), 'personal-info': min(3), lenders: min(0.5) }, recent, requests,
+    }),
     'central-mareigua': () => ({
       tab: tab('/self-service/13874eb6/solicitar?amount=2000000'), mimic: 'ok', view: 'journey', openCentral: 'mareigua',
-      person: person({ dictation: null, centrals: { values: { ...ProbetaMimic.PROFILES.approves.values }, modes: { mareigua: 'empty' } } }),
+      person: person({ centrals: { values: {}, modes: { mareigua: 'empty' } } }),
       visits: { solicitar: min(0.2) }, recent: recent.slice(1), requests: [],
     }),
     centrals: () => ({
       tab: tab('/self-service/13874eb6/solicitar?amount=2000000', 'staging'), mimic: 'ok', view: 'mimic', openCentral: 'experian',
-      person: person({ centrals: { profile: 'lowScore', values: { ...ProbetaMimic.PROFILES.lowScore.values }, modes: { agildata: 'empty', mareigua: 'down' } }, dictation: null }),
+      person: person({ centrals: { values: { score: 420, inquiries: 6 }, modes: { agildata: 'empty', mareigua: 'down' } } }),
       visits: {}, recent: recent.slice(1), requests: [],
     }),
     mimic: () => ({

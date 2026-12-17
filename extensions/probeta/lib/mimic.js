@@ -8,14 +8,6 @@
  * Lo dictado es común a todos los ambientes y vence solo (24 h por defecto).
  */
 (function (root) {
-  // Los perfiles de las centrales. Los valores son los campos de `/api/profiles` de Mimic.
-  const PROFILES = {
-    approves: { label: 'Aprueba', values: { income: 3500000, months: 24, occupation: 'Empleado', score: 780, inquiries: 1, cards: 1, arrears: 0, negatives: 0 } },
-    lowScore: { label: 'Score bajo', values: { income: 3500000, months: 24, occupation: 'Empleado', score: 420, inquiries: 6, cards: 0, arrears: 2, negatives: 1 } },
-    independent: { label: 'Independiente', values: { income: 2800000, months: 12, occupation: 'Independiente', score: 700, inquiries: 1, cards: 1, arrears: 0, negatives: 0 } },
-    lowIncome: { label: 'Ingreso bajo', values: { income: 1300000, months: 6, occupation: 'Empleado', score: 650, inquiries: 2, cards: 0, arrears: 0, negatives: 0 } },
-  };
-
   // Lo que contesta cada central fuera de su happy path. `null` = el happy path (con el perfil, si hay).
   const CENTRAL_MODES = {
     agildata: {
@@ -42,11 +34,11 @@
   // tienen campos contestan la persona de arriba y sólo cambian por su modo (responde · sin aportes · falla).
   const CENTRAL_FIELDS = {
     agildata: {
-      note: 'Historia laboral: de acá sale el ingreso y la ocupación.',
+      note: 'Historia laboral: de acá sale el ingreso y la ocupación. Al cambiar cualquiera, Mimic arma una historia nueva con un solo ingreso, repetido mes a mes.',
       fields: [
-        { field: 'income', label: 'Ingreso mensual (IBC)', type: 'money', wide: true },
-        { field: 'months', label: 'Meses de aportes', type: 'number' },
-        { field: 'occupation', label: 'Ocupación', type: 'select', options: ['Empleado', 'Independiente'] },
+        { field: 'income', label: 'Ingreso mensual (IBC)', type: 'money', wide: true, factory: 3451000, factoryLabel: '11 aportes entre 1.246.667 y 3.880.081' },
+        { field: 'months', label: 'Meses de aportes', type: 'number', factory: 11 },
+        { field: 'occupation', label: 'Ocupación', type: 'select', options: ['Empleado', 'Independiente'], factory: 'Empleado' },
       ],
     },
     mareigua: { note: 'Contesta la persona de arriba. El backend sólo la consulta si Ágil Data no trae aportes.', fields: [] },
@@ -54,11 +46,11 @@
     experian: {
       note: 'Historia de crédito. Quanto estima el ingreso con el de Ágil Data.',
       fields: [
-        { field: 'score', label: 'Score', type: 'number' },
-        { field: 'inquiries', label: 'Consultas (6 meses)', type: 'number' },
-        { field: 'cards', label: 'Tarjetas activas', type: 'number' },
-        { field: 'arrears', label: 'Créditos en mora', type: 'number' },
-        { field: 'negatives', label: 'Negativos (12 meses)', type: 'number' },
+        { field: 'score', label: 'Score', type: 'number', factory: 826 },
+        { field: 'inquiries', label: 'Consultas (6 m)', type: 'number', factory: 5 },
+        { field: 'cards', label: 'Tarjetas', type: 'number', factory: null, factoryLabel: 'las del reporte' },
+        { field: 'arrears', label: 'Créditos en mora', type: 'number', factory: 0 },
+        { field: 'negatives', label: 'Negativos (12 m)', type: 'number', factory: 0 },
       ],
     },
   };
@@ -78,10 +70,28 @@
 
   const health = (base) => call(base, 'GET', '/health');
 
-  // Dicta todo lo de una persona de una vez: el perfil y, por central, el modo que no sea el happy path.
+  const factoryOf = (field) => Object.values(CENTRAL_FIELDS).flatMap((c) => c.fields).find((f) => f.field === field)?.factory;
+
+  // Lo que se le manda al perfil: sólo lo cambiado. La plantilla de Ágil Data sólo usa el perfil si trae `income`, así
+  // que cambiar meses u ocupación manda también los otros dos (con su valor de fábrica si no se tocaron).
+  function profileOf(person) {
+    const changed = { ...person.centrals.values };
+    if (['income', 'months', 'occupation'].some((f) => f in changed)) {
+      for (const f of ['income', 'months', 'occupation']) if (!(f in changed)) changed[f] = factoryOf(f);
+    }
+    return changed;
+  }
+
+  // Sin nada cambiado no hay dictado: Mimic contesta de fábrica. Con algo, se dicta sólo eso, y el modo de cada central
+  // que no sea «responde».
   async function dictatePerson(base, person) {
     const doc = encodeURIComponent(person.document);
-    await call(base, 'PUT', `/api/profiles/${doc}`, { name: `${person.firstName} ${person.lastName}`, ...person.centrals.values, ttl: '24h' });
+    const profile = profileOf(person);
+    if (Object.keys(profile).length) {
+      await call(base, 'PUT', `/api/profiles/${doc}`, { name: `${person.firstName} ${person.lastName}`, ...profile, ttl: '24h' });
+    } else {
+      await call(base, 'DELETE', `/api/profiles/${doc}`).catch(() => {});
+    }
     for (const [provider, mode] of Object.entries(person.centrals.modes || {})) {
       const spec = CENTRAL_MODES[provider]?.modes[mode];
       if (spec) await call(base, 'PUT', `/api/dictations/${provider}/${doc}`, { status: spec.status, body: spec.body, ttl: '24h' });
@@ -96,5 +106,5 @@
     return rows.filter((r) => r.document === document);
   }
 
-  root.ProbetaMimic = { PROFILES, CENTRAL_MODES, CENTRAL_FIELDS, health, dictatePerson, requestsFor };
+  root.ProbetaMimic = { CENTRAL_MODES, CENTRAL_FIELDS, profileOf, health, dictatePerson, requestsFor };
 })(typeof globalThis !== 'undefined' ? globalThis : window);

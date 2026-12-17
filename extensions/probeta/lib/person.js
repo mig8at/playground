@@ -24,7 +24,8 @@
       lastName: DEFAULT_NAME.last,
       amount,
       issuedAt: '2010-08-20',
-      centrals: { profile: 'approves', values: { ...root.ProbetaMimic.PROFILES.approves.values }, modes: {} },
+      // `values` guarda sólo lo cambiado: vacío es «de fábrica», lo que Mimic contesta sin dictado.
+      centrals: { values: {}, modes: {} },
       createdAt: Date.now(),
       dictation: null,
     };
