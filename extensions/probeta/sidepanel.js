@@ -45,12 +45,13 @@ function render() {
 
 function renderEnv() {
   const t = state.tab;
-  if (!t || t.kind === 'other') return ($env.innerHTML = '<span class="chip"><span class="dot"></span>sin wizard</span>');
+  if (!t || t.kind === 'other') return ($env.innerHTML = '<span class="chip"><span class="dot"></span>sin wizard</span>' + ProbetaTheme.button());
   const mimicDot = { ok: 'ok', down: 'bad', checking: 'warn', none: '' }[state.mimic];
   const mimicTitle = { ok: 'Mimic contesta', down: 'Mimic no contesta', checking: 'mirando Mimic…', none: 'sin Mimic' }[state.mimic];
   $env.innerHTML = `
     <span class="chip env-${t.env}" title="${esc(t.host)}">${esc(LABELS[t.env])}</span>
-    ${t.env !== 'prod' ? `<span class="chip" title="${mimicTitle}"><span class="dot ${mimicDot}"></span>Mimic</span>` : ''}`;
+    ${t.env !== 'prod' ? `<span class="chip" title="${mimicTitle}"><span class="dot ${mimicDot}"></span>Mimic</span>` : ''}
+    ${ProbetaTheme.button()}`;
 }
 
 function emptyState() {
@@ -211,6 +212,10 @@ function footer() {
 const stepLabel = (k) => STEPS.find((s) => s.key === k)?.label;
 
 // ── acciones ───────────────────────────────────────────────────────
+
+$env.addEventListener('click', (e) => {
+  if (e.target.closest('[data-act="theme"]')) { ProbetaTheme.toggle(); renderEnv(); }
+});
 
 $app.addEventListener('click', (e) => {
   const el = e.target.closest('[data-act]');

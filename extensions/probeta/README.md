@@ -24,6 +24,12 @@ las centrales dictadas en **Mimic**. Es la versión nueva de la Probeta de `harn
 **Apagado en v0**, para después: todo lo que leía o escribía la base (la pestaña Base, documentos, voucher,
 categorías, aprobar la identidad como el admin). Después de onboarding siguen preaprobados y CreditopX.
 
+## Colores y tema
+
+Usa los colores de Mimic (`mimic-service/ui/theme.css`): el violeta Creditop y el verde de la marca, en claro y en
+oscuro. El botón de sol y luna, arriba a la derecha, cambia el tema y lo recuerda (`probeta.theme`); sin elegir, sigue al
+sistema (`theme.js`, que corre antes de pintar).
+
 ## Estado
 
 Prototipo visual. Las vistas se miran sin Chrome ni Mimic con datos de ejemplo: abrí

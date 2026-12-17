@@ -1,39 +1,49 @@
 /* Probeta v0. Hoja propia: la extensión no depende de ningún archivo de my-tools.
  * La paleta es la del tema de Creditop (Darkmatter), en claro y oscuro según el sistema. */
 
+/* Los colores son los de Mimic (mimic-service/ui/theme.css): el violeta Creditop #4c39ff y el verde de la marca, sobre
+ * fondos neutros; en oscuro el fondo es negro y el violeta sube a #877aff. El tema lo elige el botón de sol y luna
+ * (`.dark` en el <html>); sin elegir, sigue al sistema (theme.js). */
 :root {
-  --canvas: oklch(0.955 0.004 264);
-  --card: oklch(1 0 0);
-  --fg: oklch(0.21 0.032 265);
-  --muted: oklch(0.55 0.023 264);
-  --soft: oklch(0.967 0.003 264);
-  --border: oklch(0.915 0.006 264);
-  --primary: oklch(0.672 0.137 48.5);
-  --primary-fg: oklch(1 0 0);
-  --primary-soft: oklch(0.672 0.137 48.5 / 0.12);
-  --teal: oklch(0.536 0.04 196);
-  --ok: oklch(0.6 0.13 150);
-  --ok-soft: oklch(0.6 0.13 150 / 0.13);
-  --warn: oklch(0.72 0.14 75);
-  --warn-soft: oklch(0.72 0.14 75 / 0.15);
-  --bad: oklch(0.637 0.208 25.3);
-  --bad-soft: oklch(0.637 0.208 25.3 / 0.12);
+  --canvas: #f4f4f7;
+  --card: #ffffff;
+  --fg: #1c1a3d;
+  --muted: #66647f;
+  --soft: #f4f4f7;
+  --border: #e6e5ee;
+  --primary: #4c39ff;
+  --primary-fg: #ffffff;
+  --primary-soft: rgb(76 57 255 / 0.10);
+  --teal: #03754a;
+  --ok: #03754a;
+  --ok-soft: rgb(5 194 123 / 0.12);
+  --warn: #b7791f;
+  --warn-soft: rgb(234 179 8 / 0.14);
+  --bad: oklch(0.577 0.245 27.325);
+  --bad-soft: oklch(0.577 0.245 27.325 / 0.10);
   --radius: 10px;
   --mono: ui-monospace, SFMono-Regular, Menlo, monospace;
-  color-scheme: light dark;
+  color-scheme: light;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --canvas: oklch(0.145 0.003 308);
-    --card: oklch(0.195 0 0);
-    --fg: oklch(0.86 0 0);
-    --muted: oklch(0.63 0 0);
-    --soft: oklch(0.235 0 0);
-    --border: oklch(0.28 0 0);
-    --primary: oklch(0.72 0.134 50);
-    --primary-fg: oklch(0.18 0.004 308);
-  }
+:root.dark {
+  --canvas: #111113;
+  --card: #19191c;
+  --fg: #ededf2;
+  --muted: #9d9da8;
+  --soft: #1f1f23;
+  --border: #2a2a2f;
+  --primary: #877aff;
+  --primary-fg: #0b0b0d;
+  --primary-soft: rgb(135 122 255 / 0.16);
+  --teal: #05d587;
+  --ok: #05d587;
+  --ok-soft: rgb(5 213 135 / 0.12);
+  --warn: #e3b341;
+  --warn-soft: rgb(227 179 65 / 0.13);
+  --bad: oklch(0.6368 0.2078 25.3313);
+  --bad-soft: oklch(0.6368 0.2078 25.3313 / 0.14);
+  color-scheme: dark;
 }
 
 * { box-sizing: border-box; }
@@ -94,7 +104,7 @@ input, select { font: inherit; color: inherit; }
 .central.ok { border-color: color-mix(in oklch, var(--ok) 40%, transparent); }
 .central.ok .mode { color: var(--ok); }
 .central.empty { border-color: color-mix(in oklch, var(--warn) 55%, transparent); background: var(--warn-soft); }
-.central.empty .mode { color: oklch(0.5 0.12 70); }
+.central.empty .mode { color: var(--warn); }
 .central.down { border-color: color-mix(in oklch, var(--bad) 45%, transparent); background: var(--bad-soft); }
 .central.down .mode { color: var(--bad); }
 .values { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-top: 10px; }
@@ -181,10 +191,15 @@ details.adjust[open] summary::before { content: '▾ '; }
 .btn.fill .fill-main:disabled { opacity: .45; cursor: default; }
 .btn.fill .switch { border: none; border-left: 1px solid var(--border); background: none; display: flex; align-items: center; gap: 5px; padding: 0 9px; align-self: stretch; font-size: 11px; font-weight: 600; color: var(--muted); }
 .switch .track { width: 26px; height: 15px; border-radius: 99px; background: var(--border); position: relative; transition: background .15s; }
-.switch .knob { position: absolute; top: 2px; left: 2px; width: 11px; height: 11px; border-radius: 50%; background: var(--card); box-shadow: 0 1px 2px oklch(0 0 0 / .25); transition: left .15s; }
+.switch .knob { position: absolute; top: 2px; left: 2px; width: 11px; height: 11px; border-radius: 50%; background: #fff; box-shadow: 0 1px 2px oklch(0 0 0 / .25); transition: left .15s; }
 .btn.fill.auto { border-color: color-mix(in oklch, var(--ok) 50%, transparent); background: var(--ok-soft); }
 .btn.fill.auto .fill-main:disabled { opacity: 1; color: var(--ok); cursor: default; }
 .btn.fill.auto .switch { color: var(--ok); border-left-color: color-mix(in oklch, var(--ok) 35%, transparent); }
 .btn.fill.auto .switch .track { background: var(--ok); }
 .btn.fill.auto .switch .knob { left: 13px; }
 .auto-note { grid-column: 1 / -1; font-size: 11.5px; color: var(--muted); padding: 0 2px; }
+
+/* el botón de sol y luna, en la barra de arriba */
+.theme-btn { border: 1px solid var(--border); background: var(--card); border-radius: 99px; width: 28px; height: 24px; display: inline-grid; place-items: center; color: var(--muted); padding: 0; }
+.theme-btn:hover { color: var(--fg); }
+.theme-btn svg { width: 14px; height: 14px; }
