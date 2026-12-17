@@ -119,7 +119,7 @@ async function loadProfiles() {
   } catch { /* la API no contesta: quedan las cuentas de las sesiones */ }
 }
 loadProfiles()
-setInterval(loadProfiles, 15_000)
+setInterval(() => { if (!document.hidden) loadProfiles() }, 15_000) // oculta (también detrás de otra app de Cockpit), no pregunta
 const accountInfo = computed(() => {
   const m = {}
   const add = (key, name, email, connected) => {
@@ -597,7 +597,8 @@ async function loadLevels(app) {
   } catch { /* la API no contesta: queda la última */ }
 }
 loadLevels()
-setInterval(() => loadLevels(), 30_000)
+setInterval(() => { if (!document.hidden) loadLevels() }, 30_000)
+document.addEventListener('visibilitychange', () => { if (!document.hidden) { loadProfiles(); loadLevels() } })
 watch(() => view.value.kind === 'project' && view.value.app, (app) => { if (app) loadLevels(app) })
 const openTask = ref('') // la tarea con su detalle abierto
 // levelSummary: «CLI: 1 · A mano con Claude: 1», de lo más alto a lo más bajo.

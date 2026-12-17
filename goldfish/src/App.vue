@@ -53,6 +53,8 @@ const loadError = ref('')
 let listTimer = 0
 async function loadRuns() {
   clearTimeout(listTimer)
+  // Oculta (también detrás de otra app de Cockpit) no relee: vuelve a mirar al volver a la vista.
+  if (document.hidden && runs.value.length) { listTimer = setTimeout(loadRuns, 30000); return }
   loading.value = !runs.value.length
   try {
     runs.value = (await getJSON('/api/runs')).runs || []
@@ -156,6 +158,7 @@ function toggleSidebar() { sidebarOpen.value = !shown.value.sidebar; saveSize('g
 
 const themeToggle = ref(null)
 let themeBinding = null
+const onShown = () => { if (!document.hidden) loadRuns() } // al volver a la vista, lo de ahora
 onMounted(() => {
   window.addEventListener('resize', onWindowResize)
   window.addEventListener('hashchange', onHashChange)
@@ -166,10 +169,12 @@ onMounted(() => {
   })
   loadRuns()
   loadRun()
+  document.addEventListener('visibilitychange', onShown)
 })
 onBeforeUnmount(() => {
   window.removeEventListener('resize', onWindowResize)
   window.removeEventListener('hashchange', onHashChange)
+  document.removeEventListener('visibilitychange', onShown)
   clearTimeout(pollTimer)
   clearTimeout(listTimer)
   themeBinding?.destroy?.()

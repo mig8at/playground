@@ -10,6 +10,7 @@
 const inCockpit = typeof window !== 'undefined' && window.parent !== window
   && new URLSearchParams(window.location.search).has('cockpit')
 export const isDesktop = inCockpit
+import { cockpitStartsHidden } from './workbench.js'
 
 const toCockpit = (message) => window.parent.postMessage({ cockpit: true, ...message }, '*')
 
@@ -22,17 +23,13 @@ export function report(text) {
 // Antes de montar la app.
 export function setupDesktop() {
   if (!inCockpit) return Promise.resolve()
-  let visible = false // hasta que Cockpit diga que está a la vista: cargado de fondo, no marca leído
-  Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => (visible ? 'visible' : 'hidden') })
-  Object.defineProperty(document, 'hidden', { configurable: true, get: () => !visible })
+  // Hasta que Cockpit diga que está a la vista: cargado de fondo, no marca leído. El mensaje `visible` lo atiende la
+  // base (workbench.js), para todas las apps.
+  cockpitStartsHidden()
   window.addEventListener('message', (e) => {
     const d = e.data
     if (e.source !== window.parent || !d || d.cockpit !== true) return
     if (d.type === 'route' && typeof d.hash === 'string' && d.hash.startsWith('#/')) window.location.hash = d.hash
-    if (d.type === 'visible' && visible !== !!d.visible) {
-      visible = !!d.visible
-      document.dispatchEvent(new Event('visibilitychange'))
-    }
   })
   report('arrancó en Cockpit')
   return Promise.resolve()

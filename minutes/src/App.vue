@@ -327,7 +327,7 @@ onMounted(async () => {
   readRoute()
   // Mientras se graba o se trabaja, cada 2 s; si no, cada 10 s (otra terminal pudo arrancar una).
   let n = 0
-  poll = setInterval(() => { n++; if (recording.value || busy.value || n % 5 === 0) load() }, 2000)
+  poll = setInterval(() => { n++; if (recording.value || busy.value || (n % 5 === 0 && !document.hidden)) load() }, 2000)
   tick = setInterval(() => { now.value = Date.now() }, 1000)
 })
 onBeforeUnmount(() => {

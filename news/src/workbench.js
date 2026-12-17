@@ -350,6 +350,34 @@ function paletteFromCockpit(e) {
   if (validPalette(d.palette) && d.palette !== chosenPalette()) setPalette(d.palette, { fromCockpit: true });
 }
 
+/* ── A LA VISTA O ESCONDIDA, DENTRO DE COCKPIT (2026-12-17) ─────────────────────────────────────────────────────────
+   Cockpit esconde la app de atrás con `hidden` en su iframe, y adentro `document.hidden` seguía en falso: los
+   `visibilitychange` y los sondeos que miran `document.hidden` no se enteraban, y una app de atrás seguía consultando
+   como si la miraras (Muelle: 506 `git` cada 30 s). Cockpit le manda `visible` al cambiar de app, al cargarla y al
+   esconder su ventana; acá se corrigen `document.hidden` y `visibilityState` y se avisa con `visibilitychange`, como ya
+   hacía el chat. Hasta el primer mensaje vale lo del navegador; fuera de Cockpit no cambia nada. */
+let cockpitVisible = null;
+function overrideVisibility() {
+  Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => (cockpitVisible ? 'visible' : 'hidden') });
+  Object.defineProperty(document, 'hidden', { configurable: true, get: () => !cockpitVisible });
+}
+function visibilityFromCockpit(e) {
+  const d = e.data;
+  if (e.source !== window.parent || !d || d.cockpit !== true || d.type !== 'visible') return;
+  const visible = !!d.visible;
+  const before = cockpitVisible === null ? document.visibilityState === 'visible' : cockpitVisible;
+  if (cockpitVisible === null) overrideVisibility();
+  cockpitVisible = visible;
+  if (before !== visible) document.dispatchEvent(new Event('visibilitychange'));
+}
+if (inFrame && typeof addEventListener === 'function') addEventListener('message', visibilityFromCockpit);
+// Para la app que no tiene que creerse a la vista hasta que Cockpit lo diga (el chat: marcaría leído lo que no ves).
+export function cockpitStartsHidden() {
+  if (!inFrame || cockpitVisible !== null) return;
+  cockpitVisible = false;
+  overrideVisibility();
+}
+
 // El botón del pie: el icono de contraste, fijo, y la etiqueta dice lo que hace el clic.
 /* EL PANEL «CLAUDE» DE COCKPIT, EN EL PIE: dentro de Cockpit, al lado del botón de tema, un asterisco abre y cierra el
    panel donde se ve lo que hace Claude. Lo agrega esta base, así aparece en el pie de TODAS las herramientas sin que
