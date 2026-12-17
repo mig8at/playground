@@ -24,6 +24,9 @@ const state = {
   recent: [],         // la caché del ambiente
   openCentral: null,  // la central abierta para editar, o ninguna
   lenders: [],        // las entidades del listado en pantalla: { name, status }
+  lendersAt: 0,       // cuándo apareció el listado, para no marcar antes de que Mimic alcance a registrar
+  reached: new Set(), // proveedor:ruta que le llegaron a Mimic con la cédula de la persona
+  polledAt: 0,
   // Relleno automático: prendido, cada pantalla del wizard que termina de cargar se rellena sola, en todo el flujo.
   // Se recuerda entre aperturas del panel.
   autoFill: localStorage.getItem('probeta.autoFill') === '1',
@@ -204,7 +207,13 @@ function lendersView() {
     const spec = ProbetaLenders.lenderOf(l.name);
     const mode = chosen[l.name] || 'ok';
     let control;
-    if (spec.kind === 'mimic') {
+    // No obedece: el listado ya está y Mimic se consultó después, pero el pedido de su ruta no le llegó con esta cédula
+    // (el servicio no lo manda, o lo manda con otra cédula). El dictado no le cambia nada.
+    const deaf = spec.kind === 'mimic' && state.lendersAt && state.polledAt > state.lendersAt + 3000
+      && !state.reached.has(spec.key);
+    if (deaf) {
+      control = `<span class="deaf" title="El pedido de esta entidad no le llegó a Mimic con esta cédula: el dictado no la cambia">no le llega</span>`;
+    } else if (spec.kind === 'mimic') {
       control = `<div class="seg small">${spec.modes.map((m) => `<button class="${mode === m.id ? 'on' : ''} ${m.id !== 'ok' && mode === m.id ? 'bad' : ''}"
         data-act="lender" data-lender="${esc(l.name)}" data-mode="${m.id}">${m.label}</button>`).join('')}</div>`;
     } else if (spec.kind === 'centrals') {
@@ -360,6 +369,7 @@ async function boot() {
     if (msg?.type === 'lenders' && sender.tab?.id === tabId) {
       const had = state.lenders.length;
       state.lenders = msg.list || [];
+      if (!had && state.lenders.length) state.lendersAt = Date.now();
       if (!had && state.lenders.length) state.view = 'lenders';
       if (!state.lenders.length && state.view === 'lenders') state.view = 'journey';
       render();
@@ -460,7 +470,9 @@ async function pollMimic() {
     const rows = await ProbetaMimic.requestsFor(m.base, state.person.document, m.space);
     const changed = rows.length !== state.requests.length;
     state.requests = rows.slice(-30).reverse();
-    if (changed) render();
+    state.reached = new Set(rows.map((r) => `${r.provider}:${r.route}`));
+    state.polledAt = Date.now();
+    if (changed || state.view === 'lenders') render();
   } catch { /* Mimic no contestó: el punto de arriba lo dice */ }
 }
 
