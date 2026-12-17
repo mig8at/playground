@@ -3,4 +3,5 @@
 # Cascada, perfil de «Centrales», valores y «Nueva solicitud»; y leer cómo está. Habla con el panel del harness (:5195).
 # `bin/probeta` solo dice cómo se usa.
 root=$(cd "$(dirname "$0")/.." && pwd -P) || exit 1
+. "$root/bin/lib/usage.sh" # anota la llamada en el historial de uso (bin/cockpit usage)
 exec node "$root/harness/bin/probeta-cli.ts" "$@"

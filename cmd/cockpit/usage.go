@@ -16,11 +16,12 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
-	"regexp"
 	"sort"
 	"strconv"
 	"strings"
 	"time"
+
+	"creditop/my-tools/lib/usage"
 )
 
 type usageEvent struct {
@@ -34,11 +35,14 @@ type usageEvent struct {
 	Session string `json:"session"`
 	OK      *bool  `json:"ok"`
 	On      *bool  `json:"on"`
+	// los de los CLI de bin/ y la terminal de Code (cmd/usage-run)
+	Key  string `json:"key"`
+	Who  string `json:"who"`
+	Exit int    `json:"exit"`
+	Dir  string `json:"dir"`
 }
 
-func usageDir() string {
-	return filepath.Join(os.Getenv("HOME"), "Library", "Application Support", "creditop-my-tools", "usage")
-}
+func usageDir() string { return usage.Dir() }
 
 // readUsage: los sucesos desde `since`, de los archivos por día (UTC) que pueden tenerlos.
 func readUsage(dir string, since time.Time) []usageEvent {
@@ -68,59 +72,16 @@ func readUsage(dir string, since time.Time) []usageEvent {
 	return out
 }
 
-var (
-	reEnvAssign = regexp.MustCompile(`^[A-Z_][A-Z0-9_]*=`)
-	reSubcmd    = regexp.MustCompile(`^[a-z][a-z0-9-]*$`)
-)
-
-// withSub: los programas cuyo segundo palabra dice qué se hizo (`git commit`, `go test`).
-var withSub = map[string]bool{"git": true, "go": true, "npm": true, "npx": true, "pnpm": true, "gh": true, "docker": true,
-	"playground": true, "cargo": true, "launchctl": true, "brew": true}
-
-// skipProgs: lo que va antes del comando de verdad en una cadena (`cd x && make y`).
-var skipProgs = map[string]bool{"cd": true, "export": true, "set": true, "source": true, ".": true, "sleep": true}
-
-// commandKey: de qué se trató una llamada, para agruparla: `make <target>`, `bin/<cli> <sub>`, `git <sub>`… o el nombre
-// de la herramienta (Read, Edit, Grep…) si no es Bash.
+// commandKey: de qué se trató una llamada de Claude, para agruparla: lo que corrió por Bash con la misma regla que los
+// CLI y la terminal (`make <target>`, `bin/<cli> <sub>`, `git <sub>`…; lib/usage), o el nombre de la herramienta (Read,
+// Edit, Grep…).
 func commandKey(tool, text string) string {
 	if tool != "Bash" {
 		return tool
 	}
 	cmd, _, _ := strings.Cut(text, "  — ")
-	for _, seg := range regexp.MustCompile(`&&|\|\||;|\|`).Split(cmd, -1) {
-		words := strings.Fields(strings.TrimSpace(seg))
-		for len(words) > 0 && reEnvAssign.MatchString(words[0]) {
-			words = words[1:]
-		}
-		if len(words) == 0 || strings.HasPrefix(words[0], "(") {
-			continue
-		}
-		prog := words[0]
-		if skipProgs[prog] {
-			continue
-		}
-		args := words[1:]
-		if prog == "make" {
-			for _, a := range args {
-				if strings.HasPrefix(a, "-") || strings.Contains(a, "=") {
-					continue
-				}
-				return "make " + a
-			}
-			return "make"
-		}
-		if i := strings.LastIndex(prog, "bin/"); i >= 0 && !strings.HasPrefix(prog, "/usr/") && !strings.HasPrefix(prog, "/bin/") {
-			prog = prog[i:]
-			if len(args) > 0 && reSubcmd.MatchString(args[0]) {
-				return prog + " " + args[0]
-			}
-			return prog
-		}
-		prog = filepath.Base(prog)
-		if withSub[prog] && len(args) > 0 && reSubcmd.MatchString(args[0]) {
-			return prog + " " + args[0]
-		}
-		return prog
+	if k := usage.CommandKey(cmd); k != "" {
+		return k
 	}
 	return "Bash"
 }
@@ -232,6 +193,28 @@ func rowsOf(m map[string]*stat, scale int64) []usageRow {
 	return out
 }
 
+// byCount: las filas por cuántas veces (los CLI y la terminal: importa qué se usa, no cuánto tarda).
+func byCount(rows []usageRow) []usageRow {
+	sort.SliceStable(rows, func(i, j int) bool { return rows[i].Count > rows[j].Count })
+	return rows
+}
+
+// wrappedCLIs: los CLI de bin/ que anotan su uso (los que cargan bin/lib/usage.sh): contra ésos se dice cuál no se usó.
+func wrappedCLIs() []string {
+	dir := filepath.Join(os.Getenv("MY_TOOLS_ROOT"), "bin")
+	entries, _ := os.ReadDir(dir)
+	var out []string
+	for _, e := range entries {
+		if e.IsDir() {
+			continue
+		}
+		if b, err := os.ReadFile(filepath.Join(dir, e.Name())); err == nil && strings.Contains(string(b), "bin/lib/usage.sh") {
+			out = append(out, "bin/"+e.Name())
+		}
+	}
+	return out
+}
+
 func usageCmd(args []string) int {
 	days, asJSON, top := 30, false, 15
 	for i := 0; i < len(args); i++ {
@@ -284,6 +267,8 @@ func usageCmd(args []string) int {
 		}
 		return m[k]
 	}
+	clis, terminal, dirs := map[string]*stat{}, map[string]*stat{}, map[string]int{}
+	whoCount := map[string]map[string]int{}
 	for _, ev := range events {
 		recorded[time.UnixMilli(ev.At).Format("2006-01-02")] = true
 		failed := ev.OK != nil && !*ev.OK
@@ -297,6 +282,15 @@ func usageCmd(args []string) int {
 			}
 		case "boot":
 			get(boots, ev.App).add(ev.Ms, ev.At, false)
+		case "cli":
+			get(clis, ev.Key).add(ev.Ms, ev.At, ev.Exit != 0)
+			if whoCount[ev.Key] == nil {
+				whoCount[ev.Key] = map[string]int{}
+			}
+			whoCount[ev.Key][ev.Who]++
+		case "term":
+			get(terminal, ev.Key).add(ev.Ms, ev.At, ev.Exit != 0)
+			dirs[ev.Dir]++
 		case "down":
 			lifeOf(ev.App).Down++
 		case "revive":
@@ -317,11 +311,29 @@ func usageCmd(args []string) int {
 	if len(commandRows) > top {
 		commandRows = commandRows[:top]
 	}
+	cliRows, termRows := byCount(rowsOf(clis, 1)), byCount(rowsOf(terminal, 1))
+	var cliUnused []string
+	for _, c := range wrappedCLIs() {
+		used := false
+		for k := range clis {
+			if k == c || strings.HasPrefix(k, c+" ") {
+				used = true
+				break
+			}
+		}
+		if !used {
+			cliUnused = append(cliUnused, c)
+		}
+	}
+	if len(termRows) > top {
+		termRows = termRows[:top]
+	}
 
 	if asJSON {
 		_ = json.NewEncoder(os.Stdout).Encode(map[string]any{"days": days, "since": since.Format(time.RFC3339), "recorded_days": len(recorded),
 			"viewed": viewRows, "claude_by_app": claudeRows, "slowest_commands": commandRows, "boots": bootRows,
-			"app_health": life, "unused": unused, "dir": usageDir()})
+			"app_health": life, "unused": unused, "cli": cliRows, "cli_by_who": whoCount, "cli_unused": cliUnused,
+			"terminal": termRows, "terminal_dirs": dirs, "dir": usageDir()})
 		return 0
 	}
 	if len(events) == 0 {
@@ -357,6 +369,45 @@ func usageCmd(args []string) int {
 		for _, r := range commandRows {
 			fmt.Printf("  %-34s %4d veces   total %-12s mediana %-9s p90 %-9s%s\n", clipKey(r.Key, 34), r.Count, human(r.TotalMs), human(r.P50Ms), human(r.P90Ms), fails(r.Fails))
 		}
+	}
+	if len(cliRows) > 0 || len(cliUnused) > 0 {
+		fmt.Println("\nLOS CLI DE bin/ (por veces; quién los llama: vos, Claude o solos)")
+		shown := cliRows
+		if len(shown) > top*2 {
+			shown = shown[:top*2]
+		}
+		for _, r := range shown {
+			w := whoCount[r.Key]
+			var by []string
+			for _, p := range []struct{ k, label string }{{"miguel", "vos"}, {"claude", "Claude"}, {"auto", "solos"}} {
+				if w[p.k] > 0 {
+					by = append(by, fmt.Sprintf("%s %d", p.label, w[p.k]))
+				}
+			}
+			fmt.Printf("  %-30s %4d veces   %-26s mediana %-9s%s\n", clipKey(r.Key, 30), r.Count, strings.Join(by, " · "), human(r.P50Ms), fails(r.Fails))
+		}
+		if len(cliRows) > len(shown) {
+			fmt.Printf("  … y %d más (--top, --json)\n", len(cliRows)-len(shown))
+		}
+		if len(cliUnused) > 0 {
+			fmt.Printf("  sin usar: %s\n", strings.Join(cliUnused, ", "))
+		}
+	}
+	if len(termRows) > 0 {
+		fmt.Println("\nTU TERMINAL (la de Code: lo que escribís, por veces)")
+		for _, r := range termRows {
+			fmt.Printf("  %-30s %4d veces   total %-12s mediana %-9s%s\n", clipKey(r.Key, 30), r.Count, human(r.TotalMs), human(r.P50Ms), fails(r.Fails))
+		}
+		var where []string
+		for d, n := range dirs {
+			where = append(where, fmt.Sprintf("%s %d", d, n))
+		}
+		sort.Slice(where, func(i, j int) bool {
+			ni, _ := strconv.Atoi(where[i][strings.LastIndex(where[i], " ")+1:])
+			nj, _ := strconv.Atoi(where[j][strings.LastIndex(where[j], " ")+1:])
+			return ni > nj
+		})
+		fmt.Printf("  dónde: %s\n", strings.Join(where, " · "))
 	}
 	if len(bootRows) > 0 || len(life) > 0 {
 		fmt.Println("\nLAS APPS POR DENTRO (lo que levantó Cockpit)")

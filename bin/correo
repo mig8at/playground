@@ -8,6 +8,7 @@
 #   bin/correo search --q 'from:support@vtexhelp.zendesk.com newer_than:7d'
 #   … --json para un agente · bin/correo help
 root=$(cd "$(dirname "$0")/.." && pwd -P) || exit 1
+. "$root/bin/lib/usage.sh" # anota la llamada en el historial de uso (bin/cockpit usage)
 bin="${XDG_CACHE_HOME:-$HOME/.cache}/my-tools/correo"
 # El binario no es sólo correo/server: importa los conectores (gmail, drive) y lib/launchagent. Un cambio ahí
 # también lo deja viejo, así que se miran las carpetas enteras, como hace bin/pg con connectors/.

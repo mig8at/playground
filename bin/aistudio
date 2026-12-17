@@ -7,6 +7,7 @@
 #   bin/aistudio usage [--days 7] [--provider kimi] [--json]   (cuánto se le preguntó por día a cada modelo por la web y cuándo cortó; `uso` sigue andando)
 #   bin/aistudio image --prompt '…' --out imagen.png [--aspect 1:1] [--json]
 root=$(cd "$(dirname "$0")/.." && pwd -P) || exit 1
+. "$root/bin/lib/usage.sh" # anota la llamada en el historial de uso (bin/cockpit usage)
 case "$1" in
   # La ayuda no abre Chrome ni le pregunta nada a Gemini: es el encabezado de este archivo.
   help|-h|--help) sed -n '2,8p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;

@@ -6,6 +6,7 @@
 #   bin/models path point                (las rutas que abre una herramienta, una por línea)
 #   bin/models rm hub:autor/modelo       bin/models replace --tool sentinel --old A --new B --files hub:B,env:b
 root=$(cd "$(dirname "$0")/.." && pwd -P) || exit 1
+. "$root/bin/lib/usage.sh" # anota la llamada en el historial de uso (bin/cockpit usage)
 bin="${XDG_CACHE_HOME:-$HOME/.cache}/my-tools/models-bin"
 . "$root/bin/lib/gobuild.sh" # recompila sólo si cambió su código (go list -deps)
 gobuild models "$bin" ./cmd/models cmd/models || exit 1

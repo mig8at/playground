@@ -49,9 +49,35 @@ type terms struct {
 	mu   sync.Mutex
 	next int
 	all  map[string]*session
+	// shellDir: los archivos de zsh de la consola (repos/shell), que cargan los tuyos y suman el anotador de comandos
+	// del historial de uso. Vacío: la shell arranca tal cual.
+	shellDir string
 }
 
 func newTerms() *terms { return &terms{all: map[string]*session{}} }
+
+// usageEnv: con zsh, que lea sus archivos de repos/shell (ZDOTDIR) para anotar cada comando en el historial de uso
+// (`bin/cockpit usage`; Miguel, 2026-12-17). Esos archivos cargan primero los tuyos, con tu ZDOTDIR, y al terminar de
+// arrancar lo devuelven: una zsh abierta adentro ya es la de siempre. Otra shell arranca sin anotador.
+func (t *terms) usageEnv(shell string) []string {
+	if t.shellDir == "" || filepath.Base(shell) != "zsh" {
+		return nil
+	}
+	if _, err := os.Stat(filepath.Join(t.shellDir, ".zshrc")); err != nil {
+		return nil
+	}
+	home, _ := os.UserHomeDir()
+	user := os.Getenv("ZDOTDIR")
+	if user == "" {
+		user = home
+	}
+	cache := os.Getenv("XDG_CACHE_HOME")
+	if cache == "" {
+		cache = filepath.Join(home, ".cache")
+	}
+	return []string{"ZDOTDIR=" + t.shellDir, "MY_TOOLS_USER_ZDOTDIR=" + user,
+		"MY_TOOLS_USAGE_RUN=" + filepath.Join(cache, "my-tools", "usage-run")}
+}
 
 func (t *terms) list() []*session {
 	t.mu.Lock()
@@ -77,10 +103,19 @@ func (t *terms) start(cwd string, cols, rows int) (*session, error) {
 	}
 	cmd := exec.Command(shell, "-l")
 	cmd.Dir = cwd
-	cmd.Env = append(os.Environ(), "TERM=xterm-256color", "COLORTERM=truecolor", "TERM_PROGRAM=my-tools-repos")
+	// Sin lo de Claude Code: si a Code lo levantó una sesión de Claude, lo que Miguel escribe acá no es de esa sesión
+	// (un `bin/chat watch` la suscribiría a ella, y el historial de uso lo contaría como Claude).
+	var env []string
+	for _, kv := range os.Environ() {
+		if !strings.HasPrefix(kv, "CLAUDE_CODE_") && !strings.HasPrefix(kv, "CLAUDECODE=") {
+			env = append(env, kv)
+		}
+	}
+	cmd.Env = append(env, "TERM=xterm-256color", "COLORTERM=truecolor", "TERM_PROGRAM=my-tools-repos")
 	if os.Getenv("LANG") == "" {
 		cmd.Env = append(cmd.Env, "LANG=es_CO.UTF-8")
 	}
+	cmd.Env = append(cmd.Env, t.usageEnv(shell)...)
 	if cols <= 0 || rows <= 0 {
 		cols, rows = 120, 30
 	}

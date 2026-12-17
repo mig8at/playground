@@ -11,6 +11,7 @@
 #   bin/repos update --all                (el botón de recargar: trae los 35 y avanza los limpios que nadie tocó hace poco)
 #   … --json para un agente · bin/repos help
 root=$(cd "$(dirname "$0")/.." && pwd -P) || exit 1
+. "$root/bin/lib/usage.sh" # anota la llamada en el historial de uso (bin/cockpit usage)
 bin="${XDG_CACHE_HOME:-$HOME/.cache}/my-tools/repos"
 . "$root/bin/lib/gobuild.sh" # recompila sólo si cambió su código (go list -deps)
 gobuild repos "$bin" ./repos/server repos/server || exit 1

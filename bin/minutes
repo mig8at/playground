@@ -5,6 +5,7 @@
 #
 #   bin/minutes start [--title '…']   ·   bin/minutes live   ·   bin/minutes stop   ·   bin/minutes list
 root=$(cd "$(dirname "$0")/.." && pwd -P) || exit 1
+. "$root/bin/lib/usage.sh" # anota la llamada en el historial de uso (bin/cockpit usage)
 bin="${XDG_CACHE_HOME:-$HOME/.cache}/my-tools/minutes-bin"
 . "$root/bin/lib/gobuild.sh" # recompila sólo si cambió su código (go list -deps)
 gobuild minutes "$bin" ./minutes minutes/ || exit 1

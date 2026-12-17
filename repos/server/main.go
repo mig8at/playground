@@ -74,6 +74,7 @@ func main() {
 		prs:     newPRStore(filepath.Join(home, ".cache", "my-tools", "repos-prs.json")),
 		tickets: &tickets{tasksDir: filepath.Join(mytools, "tablero", "tasks"), jira: newJiraStore()}}, home: mytools, terms: newTerms(),
 		notes: &notes{dir: filepath.Join(mytools, "repos", ".data", "notes")}}
+	s.terms.shellDir = filepath.Join(mytools, "repos", "shell")
 
 	ln, err := net.Listen("tcp", *serve)
 	if err != nil {

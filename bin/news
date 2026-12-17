@@ -3,6 +3,7 @@
 # levanta el servidor ni gasta el modelo. Lo compila la primera vez y cada vez que cambia su código, a
 # ~/.cache/my-tools/news (como bin/pg): `go run` costaría un segundo por llamada.
 root=$(cd "$(dirname "$0")/.." && pwd -P) || exit 1
+. "$root/bin/lib/usage.sh" # anota la llamada en el historial de uso (bin/cockpit usage)
 bin="${XDG_CACHE_HOME:-$HOME/.cache}/my-tools/news"
 . "$root/bin/lib/gobuild.sh" # recompila sólo si cambió su código (go list -deps)
 gobuild news "$bin" ./news/cli news/cli || exit 1

@@ -2,6 +2,7 @@
 # jarvis — el CLI de la sesión en vivo de Jarvis (jarvis/cli). Lo compila la primera vez y cada vez
 # que cambia su código, a ~/.cache/my-tools/jarvis, igual que bin/pg. Habla con la API de `make jarvis`.
 root=$(cd "$(dirname "$0")/.." && pwd -P) || exit 1
+. "$root/bin/lib/usage.sh" # anota la llamada en el historial de uso (bin/cockpit usage)
 bin="${XDG_CACHE_HOME:-$HOME/.cache}/my-tools/jarvis"
 . "$root/bin/lib/gobuild.sh" # recompila sólo si cambió su código (go list -deps: cli, docs, irreversible y lo embebido)
 gobuild jarvis "$bin" ./jarvis/cli jarvis/cli || exit 1

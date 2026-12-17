@@ -181,7 +181,13 @@ cambia los archivos debajo: antes de mover uno, mirá cuándo se tocó (`git ref
   `server/notes.go` (`GET|POST /api/notes`, `GET|PUT|DELETE /api/notes/{name}`, `POST /api/notes/{name}/rename`; PUT
   también pide `X-Repos`), `src/NoteEditor.vue`. Lo que falta, cuando Miguel lo pida: mandar la selección a la consola.
 - **La consola** (abajo): una shell de verdad por pestaña (tu `$SHELL -l` en una PTY, xterm.js en la interfaz), que
-  arranca en my-tools.
+  arranca en my-tools. **Anota lo que escribís** en el historial de uso (`bin/cockpit usage`, desde el 2026-12-17): con
+  zsh, el servidor la arranca con `ZDOTDIR=repos/shell`, cuyos archivos cargan primero los tuyos (con tu ZDOTDIR, y el
+  historial en tu `.zsh_history`: el `/etc/zshrc` de macOS lo fijaba en la carpeta de Code) y suman un precmd que, de
+  fondo, le pasa a `usage-run --term` qué programa fue, cuánto tardó, cómo terminó y en qué carpeta. La línea entera no
+  se guarda (puede traer una clave). Al terminar de arrancar ZDOTDIR vuelve a ser el tuyo: una zsh abierta adentro es
+  la de siempre. Tampoco hereda nada de Claude Code (`CLAUDE_CODE_*`): si a Code lo levantó una sesión, lo que escribís
+  no es de ella. Otra shell que no sea zsh arranca sin anotador. Código: `usageEnv` en `server/term.go`.
 - **La guía paso a paso, guardada para después** (Miguel, 2026-12-10: «sacala un momento, dejala como sugerencia para
   luego»): el editor mostraba el estado del repo y, si no se podía poner al día, el paso a paso para resolverlo, con el
   comando de cada paso para pegar en la consola sin Enter (Miguel sabe poco de git y quiere entender qué se hace). El

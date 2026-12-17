@@ -10,6 +10,7 @@
 #   bin/sentinel schema                    (lo que producción tiene y dev ya no: columnas renombradas o borradas)
 #   … --json para un agente
 root=$(cd "$(dirname "$0")/.." && pwd -P) || exit 1
+. "$root/bin/lib/usage.sh" # anota la llamada en el historial de uso (bin/cockpit usage)
 bin="${XDG_CACHE_HOME:-$HOME/.cache}/my-tools/sentinel"
 # El binario no es sólo sentinel/server: importa los conectores (sql, logs, events) y lib/launchagent. Un cambio ahí
 # también lo deja viejo, así que se miran las carpetas enteras, como hace bin/pg con connectors/.

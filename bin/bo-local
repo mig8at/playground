@@ -30,6 +30,7 @@ case "${1:-help}" in
   *) echo "bo-local: no conozco «$1» · bin/bo-local help" >&2; exit 2 ;;
 esac
 root=$(cd "$(dirname "$0")/.." && pwd -P) || exit 1
+. "$root/bin/lib/usage.sh" # anota la llamada en el historial de uso (bin/cockpit usage)
 GH=${CREDITOP_GITHUB:-$HOME/Desktop/CREDITOP/github}
 FM=$GH/frontend-monorepo-bo-local
 LB=$GH/legacy-backend-bo-local

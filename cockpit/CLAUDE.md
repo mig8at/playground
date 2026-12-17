@@ -148,13 +148,30 @@ abierto o cerrado. Se decidió así a propósito: primero juntar datos; una pant
     la cierran. Lo de menos de 2 s (pasar por una app de camino a otra) no se anota.
   - `tool`: cada herramienta que usó Claude (el hook `cockpit` ya mandaba su inicio y su fin): cuánto tardó, si falló, a
     qué app lleva y un resumen de 160 caracteres (el comando, el archivo).
+  - `cli`: **cada CLI de `bin/`** (lo anota `cmd/usage-run`, abajo): cuál y su subcomando (`bin/pg sql`), quién lo
+    llamó (`miguel` desde una terminal, `claude` con su sesión, `auto` lo demás: un servicio de fondo, un hook),
+    cuánto tardó y su código de salida.
+  - `term`: **cada comando que escribís en la terminal de Code**: el programa (`git status`, `make tablero`), cuánto
+    tardó, cómo terminó y en qué carpeta (`my-tools`, `legacy-backend`). Ver [`repos/CLAUDE.md`](../repos/CLAUDE.md).
   - `boot`: cuánto tardó en contestar una app que levantó Cockpit. `down`, `revive`, `restart`, `server`, `link`,
     `start`: se cayó, el vigilante la relanzó, se reinició a pedido, su servidor se prendió o apagó, se abrió por un
     aviso, arrancó Cockpit.
 - **Qué contesta** `bin/cockpit usage`: lo que mirás por app (tiempo, días, veces) y **las apps que no abriste ni usó
   Claude** en el período; lo que usa Claude por app; **lo que más tarda** (lo que corre Claude agrupado por `make
-  <target>`, `bin/<cli> <sub>`, `git <sub>`…, por tiempo total, con mediana y p90); y las apps por dentro (cuánto tardan
-  en arrancar, caídas y reinicios).
+  <target>`, `bin/<cli> <sub>`, `git <sub>`…, por tiempo total, con mediana y p90); **los CLI de `bin/`** por veces,
+  con quién los llama, y **los que nadie usó** en el período; **tu terminal** (qué escribís y dónde); y las apps por
+  dentro (cuánto tardan en arrancar, caídas y reinicios).
+- **Cómo anota un CLI de `bin/`**: cada envoltorio carga `bin/lib/usage.sh` apenas fija `root`, que lo vuelve a lanzar
+  UNA vez adentro de `usage-run` (`cmd/usage-run`, compilado con `gobuild` a `~/.cache/my-tools/usage-run`). usage-run
+  corre el envoltorio de nuevo con `MY_TOOLS_USAGE_INNER=1` (esta vez sigue de largo), le pasa TERM y HUP (parar una
+  tarea de fondo para al CLI, no lo deja huérfano), anota y sale con el mismo código. Ningún envoltorio cambió su `exec`
+  ni lo que imprime; cuesta ~20 ms por llamada. De los argumentos sólo queda el subcomando. Un CLI nuevo de `bin/` suma
+  la misma línea después de `root=` (no la llevan `sign`, `studio` ni `rename-root*`, que son de mantenimiento).
+  `MY_TOOLS_USAGE=off` lo apaga: lo usa Cockpit en lo que pregunta solo cada minuto, que no es uso. `bin/bo` le pasa
+  `MY_TOOLS_USAGE_INNER=1` a `bin/pg` para contarse una sola vez.
+- ⚠ **Cockpit saca `CLAUDE_CODE_*` de su entorno al arrancar** (medido el 2026-12-17): `make cockpit` lo abre con
+  `open` desde la shell de una sesión de Claude, y heredaba su id; todo lo que levantaba pasaba por esa sesión (el
+  historial contaba a Miguel como Claude, y un `bin/chat watch` escrito en la terminal de Code suscribía a la sesión).
 - **Con radar se complementan**: radar (`make radar-usage`) cuenta lo que Claude llamó en las transcripciones, desde
   siempre, pero no ve lo que abre Miguel ni cuánto tarda nada; esto ve las dos cosas, desde el 2026-12-17.
 - **Límites**: sólo lo que pasa por Cockpit. Una app abierta en el navegador, o un comando que Miguel corre en su

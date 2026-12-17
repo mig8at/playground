@@ -3,6 +3,7 @@
 # compila la primera vez y cada vez que cambia su código, a ~/.cache/my-tools/chat, igual que bin/pg. Habla con el
 # servidor de `make chat` (:5185).
 root=$(cd "$(dirname "$0")/.." && pwd -P) || exit 1
+. "$root/bin/lib/usage.sh" # anota la llamada en el historial de uso (bin/cockpit usage)
 bin="${XDG_CACHE_HOME:-$HOME/.cache}/my-tools/chat"
 . "$root/bin/lib/gobuild.sh" # recompila sólo si cambió su código (go list -deps)
 gobuild chat "$bin" ./chat/cmd/chat chat/cmd/chat || exit 1

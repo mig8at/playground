@@ -2,4 +2,6 @@
 # bo — atajo de `bin/pg backoffice`: el backoffice de Creditop por consola (connectors/backoffice), con la sesión de
 # Miguel guardada en connectors/.auth/sessions por `bo connect`. `bin/bo` sin argumentos dice cómo; no arranca nada.
 root=$(cd "$(dirname "$0")/.." && pwd -P) || exit 1
-exec "$root/bin/pg" backoffice "$@"
+. "$root/bin/lib/usage.sh" # anota la llamada en el historial de uso (bin/cockpit usage)
+# ya quedó anotado como bin/bo: bin/pg no lo anota otra vez
+MY_TOOLS_USAGE_INNER=1 exec "$root/bin/pg" backoffice "$@"

@@ -617,7 +617,7 @@ fn run_pg(args: &[&str]) -> Result<String, String> {
     let out = Command::new(root.join("bin").join("pg"))
         .args(args)
         .current_dir(&root)
-        .env("PATH", user_path())
+        .env("PATH", user_path()).env("MY_TOOLS_USAGE", "off")
         .output()
         .map_err(|e| format!("bin/pg: {e}"))?;
     let stdout = String::from_utf8_lossy(&out.stdout).into_owned();
@@ -649,6 +649,7 @@ async fn session_state() -> Result<serde_json::Value, String> {
             .args(["session", "status", "--json"])
             .current_dir(&root)
             .env("PATH", user_path())
+            .env("MY_TOOLS_USAGE", "off") // lo que Cockpit pregunta solo no es uso (bin/lib/usage.sh)
             .output()
             .map_err(|e| format!("bin/cockpit: {e}"))?;
         serde_json::from_slice(&out.stdout).map_err(|e| format!("bin/cockpit session status: {e}"))
@@ -937,7 +938,7 @@ fn run_cockpit_cli(args: &[&str]) {
     let log = dirs_log("cockpit-session.log");
     let out = OpenOptions::new().create(true).append(true).open(&log).ok();
     let mut cmd = Command::new(root.join("bin").join("cockpit"));
-    cmd.args(args).current_dir(&root).env("PATH", user_path()).stdin(Stdio::null());
+    cmd.args(args).current_dir(&root).env("PATH", user_path()).env("MY_TOOLS_USAGE", "off").stdin(Stdio::null());
     if let Some(f) = out {
         if let Ok(f2) = f.try_clone() {
             cmd.stdout(f).stderr(f2);
@@ -962,7 +963,7 @@ fn run_cockpit_json(args: &[&str]) -> Result<serde_json::Value, String> {
     let out = Command::new(root.join("bin").join("cockpit"))
         .args(args)
         .current_dir(&root)
-        .env("PATH", user_path())
+        .env("PATH", user_path()).env("MY_TOOLS_USAGE", "off")
         .output()
         .map_err(|e| format!("bin/cockpit: {e}"))?;
     if !out.status.success() {
@@ -1066,6 +1067,15 @@ fn open_in_shell(app: &tauri::AppHandle, id: &str, route: &str) {
 }
 
 fn main() {
+    // Si a Cockpit lo abrió una sesión de Claude (`make cockpit` corre `open` desde su shell), hereda su entorno, y con
+    // él el id de esa sesión: todo lo que levanta (las apps, la terminal de Code) pasaría por esa sesión (el historial
+    // de uso lo contaba como Claude, y un `bin/chat watch` escrito en la terminal la suscribía a ella). Medido el
+    // 2026-12-17. Se saca antes de levantar nada.
+    for (key, _) in std::env::vars_os() {
+        if key.to_str().is_some_and(|k| k.starts_with("CLAUDE_CODE_") || k == "CLAUDECODE") {
+            std::env::remove_var(&key);
+        }
+    }
     let running = Running { children: Arc::default(), path: Arc::new(user_path()), watched: Arc::default(), sidecar_down: Arc::default(), launches: Arc::default() };
     // El chat, ya: aunque no lo abras, junta el historial y avisa. Si se cae, se vuelve a levantar.
     let chat = &APPS[0];

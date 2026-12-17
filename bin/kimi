@@ -5,6 +5,7 @@
 # ⚠ Kimi es de Moonshot, una empresa china: lo que se manda queda en sus servidores. Nada interno ni de clientes
 #   (datos de clientes, credenciales, código o contexto de Creditop), igual que DeepSeek.
 root=$(cd "$(dirname "$0")/.." && pwd -P) || exit 1
+. "$root/bin/lib/usage.sh" # anota la llamada en el historial de uso (bin/cockpit usage)
 case "$1" in
   # La ayuda no abre Chrome ni le pregunta nada al modelo: es el encabezado de este archivo.
   help|-h|--help) awk 'NR>1 && /^#/ {sub(/^# ?/, ""); print; next} NR>1 {exit}' "$0"; exit 0 ;;

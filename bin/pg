@@ -4,6 +4,7 @@
 # varias veces por corrida. Compila a un temporal y lo renombra, para que dos llamadas a la vez no pisen
 # un binario a medias.
 root=$(cd "$(dirname "$0")/.." && pwd -P) || exit 1
+. "$root/bin/lib/usage.sh" # anota la llamada en el historial de uso (bin/cockpit usage)
 bin="${XDG_CACHE_HOME:-$HOME/.cache}/my-tools/pg"
 . "$root/bin/lib/gobuild.sh" # recompila sólo si cambió su código (go list -deps)
 gobuild pg "$bin" ./cmd/pg cmd/pg || exit 1
