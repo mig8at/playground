@@ -9,7 +9,7 @@ knowledge: [ecommerce-store-api, ecommerce-context, lender-integrations, user-re
 jira: []
 jira_title: ""
 chat: [duncan, '#meddipay']
-ramas: legacy-application:meddipay-webhook-replaced-order
+ramas: legacy-application:meddipay-webhook-replaced-order, legacy-backend:partner-request-access-message
 ---
 
 ## Pendientes
