@@ -54,24 +54,26 @@ const agentW = ref(readSize('chat.agente-w', 380))
 // En angosto, cerrarlo sólo vuelve al chat: no se guarda, para que en la pantalla ancha siga donde estaba.
 function setAgentOpen(v) { if (!v && narrow.value) { narrowRight.value = false; return } agentOpen.value = v; saveSize('chat.agente-open', v ? 1 : 0) }
 // «Mi chat»: tu bandeja en el editor y tu perfil a la derecha.
-/* Eliminar un grupo: si lo creaste vos, se borra para todos (cuadrilla, donde viven los grupos, deja borrarlo a quien
-   lo creó). Si lo creó otro, salís; y si quedás sin nadie, se borra solo. Lo dice antes de hacerlo. */
+/* Eliminar un grupo: en el servidor del equipo nadie lo borra para todos, ni quien lo creó. Cada miembro sale por su
+   cuenta y tus agentes son miembros aparte: acá salís vos y salen tus agentes que estén adentro (server/groups.go). Si
+   no queda nadie más, el grupo se borra; si quedan otros, sigue para ellos. Lo dice antes de hacerlo. */
 const groupDeleteError = ref('')
 async function deleteGroup(g) {
-  const others = (g.person.members || []).filter((m) => !chat.isMe({ email: String(m).split("/")[0] })).length
-  const mine = chat.isMe({ email: g.person.owner || '' })
-  const msg = mine || !others
-    ? (others
-      ? `Si el servidor del equipo ya permite borrarlo, se borra también para ${others === 1 ? 'el otro miembro' : `los otros ${others}`}; si no, salís vos y sigue para ell${others === 1 ? 'e' : 'os'}. No se puede deshacer.`
-      : `Sos el único miembro: se borra para siempre.`)
-    : `Lo creó ${g.person.owner}: sigue existiendo para ${others === 1 ? 'el otro miembro' : `los otros ${others}`}.`
-  if (!(await confirmDialog({ title: mine || !others ? `¿Eliminar ${g.person.name}?` : `¿Salir de ${g.person.name}?`, description: msg, confirm: mine || !others ? "Eliminar" : "Salir", destructive: true }))) return
+  const members = membersOf(g.person).map(String)
+  const mine = members.filter((m) => chat.isMe({ email: m.split('/')[0] }))
+  const myAgents = mine.filter((m) => m.includes('/')).map((m) => m.split('/')[1])
+  const others = members.length - mine.length
+  const who = mine.length === myAgents.length
+    ? `Salen tus agentes (${myAgents.join(', ')})`
+    : myAgents.length ? `Salís vos y tus agentes (${myAgents.join(', ')})` : 'Salís vos'
+  const description = others
+    ? `${who}. Sigue para ${others === 1 ? 'el otro miembro' : `los otros ${others}`}: un grupo desaparece cuando sale el último, y nadie lo puede borrar para todos, tampoco quien lo creó.`
+    : `${who} y no queda nadie más: el grupo se borra para siempre. No se puede deshacer.`
+  if (!(await confirmDialog({ title: others ? `¿Salir de ${g.person.name}?` : `¿Eliminar ${g.person.name}?`, description, confirm: others ? 'Salir' : 'Eliminar', destructive: true }))) return
   groupDeleteError.value = ''
   try {
     if (chat.activeKey === g.person.email) chat.activeKey = ''
-    const r = await chat.leaveGroup(g.person.email)
-    // Si era tuyo y quedó gente, es que todavía no se puede borrar para todos: saliste vos.
-    if (r?.others) groupDeleteError.value = `Saliste de ${g.person.name}, pero sigue para los demás: borrarlo para todos todavía no está disponible en el servidor del equipo.`
+    await chat.leaveGroup(g.person.email)
   } catch (e) { groupDeleteError.value = `No se pudo: ${e.message}` }
 }
 async function deleteConversation(c) {

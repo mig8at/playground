@@ -130,36 +130,19 @@ func CreateGroup(ctx context.Context, name string, members []string) (Group, err
 	return body.Group, err
 }
 
-// LeaveGroup te saca de `#id`. El home no tiene «borrar grupo»: un grupo que queda vacío se borra solo, así que si
-// eras el único, el grupo deja de existir; si no, sigue para los demás. Devuelve el grupo como quedó (nil si se borró).
-func LeaveGroup(ctx context.Context, id string) (*Group, error) {
+// LeaveGroup te saca de `#id`, o saca a uno de tus agentes (`agent`; vacío sos vos). El home no tiene «borrar grupo»:
+// un grupo que queda sin ningún miembro —personas y agentes— se borra solo; si no, sigue para los demás. Devuelve el
+// grupo como quedó (nil si se borró).
+func LeaveGroup(ctx context.Context, id, agent string) (*Group, error) {
 	var body struct {
 		Group *Group `json:"group"`
 	}
-	err := homeCall(ctx, "/api/chat/groups/"+url.PathEscape(strings.TrimPrefix(id, "#"))+"/leave", map[string]any{}, &body)
+	payload := map[string]any{}
+	if agent != "" {
+		payload["agent"] = agent
+	}
+	err := homeCall(ctx, "/api/chat/groups/"+url.PathEscape(strings.TrimPrefix(id, "#"))+"/leave", payload, &body)
 	return body.Group, err
-}
-
-// DeleteGroup borra `#id` para todos. El home no lo ofrece, pero los grupos viven en cuadrilla y cuadrilla sí: sólo
-// para quien lo creó (a otro le contesta 403). Va directo a cuadrilla con la sesión del CLI; el home lee los grupos de
-// cuadrilla cada vez, así que deja de existir también en el chat.
-func DeleteGroup(ctx context.Context, id string) error {
-	out, err := run(ctx, nil, "cuadrilla", "/api/groups/"+url.PathEscape(strings.TrimPrefix(id, "#")), "-X", "DELETE", "--json")
-	var body struct {
-		Deleted string `json:"borrado"`
-		Error   string `json:"error"`
-	}
-	_ = json.Unmarshal(out, &body)
-	if body.Error != "" {
-		return errors.New(body.Error)
-	}
-	if err != nil {
-		return err
-	}
-	if body.Deleted == "" {
-		return errors.New("cuadrilla no confirmó el borrado")
-	}
-	return nil
 }
 
 // Status es el estado del proceso de `playground listen`.
