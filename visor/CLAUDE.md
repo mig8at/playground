@@ -44,6 +44,8 @@ Las piezas sueltas, para cuando hace falta una sola cosa (ninguna necesita el vi
   Alta. Si ninguna pantalla tiene todas las palabras, `visor-search` da las que **abren cada carril** del
   proyecto nombrado.
 - **`visor-assets` baja la resolución ORIGINAL**, la que se subió a Figma, no la exportación de la pantalla.
+- **La caché guarda las 2 versiones más recientes de cada archivo** (`visor/server/prune.go`, al arrancar y una vez por
+  día): las viejas no se pedían más y el 2026-12-17 sumaban ~730 MB de 1,1 GB. Lo que se borra se rearma desde Figma.
 - El mapa del flujo queda en disco por versión: un comando cuesta un pedido chico a Figma para saber si el
   diseñador guardó algo. `visor-search` lee los ocho flujos de a 4 a la vez: ~1,3 s con la caché tibia (medido el
   2026-12-12; de a uno eran ~4 s); la primera vez, de a uno, fueron ~40 s, y en paralelo no se midió.

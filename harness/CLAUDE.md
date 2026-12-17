@@ -21,7 +21,7 @@ La historia —cómo se midió cada cosa, qué se probó y se descartó— y el 
 | `pkg/` | La **librería compartida**: `trace.ts` (aserciones) · `db.ts` · `inject.ts` · `cognito.ts` · `http.ts` · `phones.ts` · `merchants.ts` · `otp-bypass.ts` · `qr.ts`+`qr-steps.ts` · `checkout-b64.ts` · `windows.ts` · … | Al agregar capacidad, va acá — no duplicada en dos runners |
 | `mock-*/` | **los mocks locales que Mimic no cubre** (la tabla de puertos, abajo) + 2 páginas estáticas (`mock-bank/`, `mock-store/`, sin launcher: las sirve el spec). `mock-wompi` y `mock-codes` no tienen `bin/`: se levantan con su `make harness-wompi\|codes` | Cuando el proveedor externo estorba y Mimic no lo tiene |
 | `channel/` | **16 suites de caracterización** (`*.spec.ts`): congelan el comportamiento ACTUAL | Antes de cambiar algo, para tener red |
-| `.runs/` · `.auth/` | Forense de la última corrida (volcados, screenshots) | Cuando algo falló y hay que reconstruir |
+| `.runs/` · `.auth/` | Forense de la última corrida (volcados, screenshots). Las trazas del caminador (`caminar-*/traza.zip`, 50–200 MB cada una) se podan solas: las 30 más nuevas y ninguna de más de 14 días (`pruneTraces` en `dev/walk-wizard.ts`) | Cuando algo falló y hay que reconstruir |
 
 **La cadena del camino visual:** panel (:5195) → `bin/advisor <comercio>` → `dev/guided.spec.ts`
 (Playwright) → wizard real (:5174) → backend del target.

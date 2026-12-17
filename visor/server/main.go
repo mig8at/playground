@@ -52,6 +52,12 @@ func main() {
 	}
 	srv.self = "http://" + *serve // la medición de fidelidad le pide el HTML a esta misma API
 	log.Printf("visor: API en http://%s (caché en %s)", *serve, *cache)
+	go func() { // las versiones viejas de cada archivo, al arrancar y una vez por día
+		for {
+			pruneCache(*cache)
+			time.Sleep(24 * time.Hour)
+		}
+	}()
 	log.Fatal(http.ListenAndServe(*serve, srv.routes()))
 }
 

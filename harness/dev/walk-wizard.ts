@@ -120,7 +120,22 @@ const { answersFromSchema } = await import('../pkg/dynamic-form-answers.ts');
 const { openBrowser, openContext, openCustomerTab, evidenceNotice, closeContext, advance, chooseEntity, errorBanner, waitForChange, screenPrint } =
     await import('../pkg/wizard-browser.ts');
 const { validationErrors: screenErrors } = await import('../pkg/autofill-qr.ts');
-const { mkdirSync, readFileSync, statSync } = await import('node:fs');
+const { mkdirSync, readFileSync, statSync, readdirSync, rmSync } = await import('node:fs');
+
+/* Las trazas de los casos que fallan (`.runs/caminar-*/traza.zip`) pesan 50–200 MB cada una y nadie las borraba: el
+   2026-12-17 eran 29 y 2 GB, de dos días de corridas. Al guardar una, quedan las 30 más nuevas y ninguna de más de 14
+   días; de las demás se borra sólo el zip: la captura y el resto de la evidencia quedan. */
+function pruneTraces(keep = 30, maxDays = 14) {
+    const oldest = Date.now() - maxDays * 86_400_000;
+    let traces: { path: string; mtime: number }[] = [];
+    try {
+        traces = readdirSync('.runs').filter((d) => d.startsWith('caminar-')).flatMap((d) => {
+            try { return [{ path: `.runs/${d}/traza.zip`, mtime: statSync(`.runs/${d}/traza.zip`).mtimeMs }]; } catch { return []; }
+        });
+    } catch { return; }
+    traces.sort((a, b) => b.mtime - a.mtime);
+    for (const [i, t] of traces.entries()) if (i >= keep || t.mtime < oldest) try { rmSync(t.path); } catch { /* ya no está */ }
+}
 const { cognitoStorageState, COGNITO_STATE_PATH, sessionHealth, howToRenewSession, renewSession, refreshSession } = await import('../pkg/cognito.ts');
 const { branchToken, ecommerceContract, merchantSigningSecret, checkoutQuery } = await import('../pkg/ecommerce.ts');
 const { registerBypass, restoreBypass } = await import('../pkg/otp-bypass.ts');
@@ -1126,6 +1141,7 @@ async function runBrowser(c: Case, i: number, browser: any): Promise<Result> {
             try { mkdirSync(evidenceDir, { recursive: true }); } catch { /* ya existe */ }
             await page.screenshot({ path: `${evidenceDir}/ultima.png`, fullPage: true }).catch(() => {});
             await closeContext(ctx, `${evidenceDir}/traza.zip`);
+            pruneTraces();
             log(`evidencia: ${evidenceDir}/ (traza.zip se abre con \`npx playwright show-trace\`)`);
         } else if (evidence.consola.length || evidence.red.length) {
             // ⚠ UN CASO QUE CIERRA BIEN TAMBIÉN PUEDE HABER DEJADO ERRORES, y hasta acá se tiraban a la
@@ -1147,6 +1163,7 @@ async function runBrowser(c: Case, i: number, browser: any): Promise<Result> {
                 try { mkdirSync(evidenceDir, { recursive: true }); } catch { /* ya existe */ }
                 await page.screenshot({ path: `${evidenceDir}/ultima.png`, fullPage: true }).catch(() => {});
                 await closeContext(ctx, `${evidenceDir}/traza.zip`);
+                pruneTraces();
                 log(`   evidencia: ${evidenceDir}/`);
             }
         } else {
