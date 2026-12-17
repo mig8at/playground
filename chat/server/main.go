@@ -397,6 +397,7 @@ func handler() http.Handler {
 	cuadrillaHandlers(mux)
 	serverHandlers(mux)
 	historyHandlers(mux)
+	watchHandlers(mux)
 	desktopLogHandlers(mux)
 	teamServiceHandlers(mux)
 	return mux
@@ -439,6 +440,7 @@ func main() {
 		fmt.Fprintln(os.Stderr, "chat: sin historial en disco:", err)
 	} else {
 		chatHistory = h
+		watches.load(dir) // qué sigue cada sesión de Claude (watches.go)
 		go h.run(5 * time.Second)
 		go followListen()
 		go syncCatchUp() // la voz de las conversaciones sincronizadas: completa su último día (voice_sync.go)

@@ -129,6 +129,7 @@ func (h *history) add(messages []cli.Message) ([]cli.Message, error) {
 	// En vivo: lo nuevo, a las ventanas abiertas (realtime.go), y los avisos que correspondan (notify.go). Pasa por acá
 	// todo lo que entra, venga del listen en vivo, de la consulta de respaldo o de lo que manda este servidor.
 	events.publish("messages", fresh)
+	watches.notify() // las esperas de Claude (watches.go)
 	go notifyFresh(fresh)
 	go syncFresh(fresh) // las conversaciones sincronizadas pasan a voz lo que llega (voice_sync.go)
 	return fresh, nil

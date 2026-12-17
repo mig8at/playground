@@ -409,6 +409,12 @@ func main() {
 		}
 	}
 	switch cmd {
+	case "watch":
+		runWatch(args)
+	case "unwatch":
+		runUnwatch(args)
+	case "next":
+		runNext(args)
 	case "inbox":
 		unreadOnly, rest := hasFlag(args, "--unread")
 		asJSON, rest := hasFlag(rest, "--json")
@@ -811,8 +817,14 @@ bin/chat — the team chat from the terminal (the chat server, :5185: make chat-
                                  your agents. --wait blocks until the first reply there and prints it
                                  (exit 3 if nobody answers in time)
   reply <who> <text…> [same options]   reply to the last message they sent you
- watch
-  follow <who>… [--theirs]       each new message as it arrives (for a Monitor); --theirs leaves out yours
+ watch (for Claude: stay on top of a conversation)
+  watch <who>… | --all [--mine]  this Claude session watches those conversations (only those reach it; --mine
+                                 also yours). The server remembers how far it got: nothing is lost in between
+  next [--timeout 2h]            wait for the next message of what this session watches and exit with it. Run it
+                                 in the background (run_in_background) and again after each message; it does not
+                                 expire like a Monitor (exit 3 only with --timeout, 2 if not watching)
+  watch --list · unwatch [<who>…]   who watches what · stop watching one, or everything
+  follow <who>… [--theirs]       each new message as it arrives, from now on (a Monitor expires: prefer watch + next)
 <who>: the email, its part before the @ (or its start: duncan), @duncan, or #group. In a group, mention
 with @handle (bin/chat who #group) or @todos.
 ⚠ send and reply go out under the CLI session's name, unless --as (or CHAT_AS=<agent>) says which agent.`
