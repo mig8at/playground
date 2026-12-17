@@ -29,12 +29,18 @@
     'no-wizard': () => ({ tab: ProbetaEnv.detect('https://www.google.com/'), mimic: 'none' }),
     start: () => ({
       tab: tab('/self-service/13874eb6/solicitar?amount=2000000'), mimic: 'ok', view: 'journey',
-      person: person({ dictation: null }), visits: { solicitar: min(0.2) }, recent: recent.slice(1), requests: [],
+      autoFill: false, person: person({ dictation: null }), visits: { solicitar: min(0.2) }, recent: recent.slice(1), requests: [],
     }),
     'in-progress': () => ({
       tab: tab('/self-service/13874eb6/506112/first-payment-date'), mimic: 'ok', view: 'journey',
       person: person(), recent, requests,
       visits: { solicitar: min(6), otp: min(5.6), 'personal-info': min(5), lenders: min(3.8), confirmation: min(2.5), 'identity-validation': min(2.1), 'first-payment-date': min(0.4) },
+    }),
+    'auto-fill': () => ({
+      tab: tab('/self-service/13874eb6/506112/personal-info'), mimic: 'ok', view: 'journey', autoFill: true,
+      lastAutoFill: { screen: 'Datos personales', fields: 6, at: min(0.1) },
+      person: person(), recent, requests: requests.slice(0, 4),
+      visits: { solicitar: min(1.4), otp: min(0.9), 'personal-info': min(0.1) },
     }),
     centrals: () => ({
       tab: tab('/self-service/13874eb6/solicitar?amount=2000000', 'staging'), mimic: 'ok', view: 'mimic', adjusting: true,

@@ -21,6 +21,10 @@ const state = {
   requests: [],       // lo que el backend le pidió a Mimic por esta cédula
   recent: [],         // la caché del ambiente
   adjusting: false,
+  // Relleno automático: prendido, cada pantalla del wizard que termina de cargar se rellena sola, en todo el flujo.
+  // Se recuerda entre aperturas del panel.
+  autoFill: localStorage.getItem('probeta.autoFill') === '1',
+  lastAutoFill: null, // { screen, fields, at } del último relleno automático
 };
 
 const $app = document.getElementById('app');
@@ -124,7 +128,14 @@ function actions() {
   const fillable = t.step && t.step !== 'loan-approved';
   return `<div class="actions">
     <button class="btn primary" data-act="new-request">＋ Nueva solicitud</button>
-    <button class="btn" data-act="fill" ${fillable ? '' : 'disabled'}>✎ Rellenar</button>
+    <div class="btn fill ${state.autoFill ? 'auto' : ''}">
+      <button class="fill-main" data-act="fill" ${fillable && !state.autoFill ? '' : 'disabled'}>✎ Rellenar</button>
+      <button class="switch" role="switch" aria-checked="${state.autoFill}" data-act="auto"
+        title="${state.autoFill ? 'Apagar el relleno automático' : 'Rellenar solo cada pantalla que cargue, durante todo el flujo'}">
+        <span class="track"><span class="knob"></span></span><span class="switch-label">Auto</span>
+      </button>
+    </div>
+    ${state.autoFill && state.lastAutoFill ? `<div class="auto-note">✓ ${esc(state.lastAutoFill.screen)} · ${state.lastAutoFill.fields} campos a las ${hhmm(state.lastAutoFill.at)}</div>` : ''}
     ${stepButton()}
   </div>`;
 }
@@ -206,6 +217,11 @@ $app.addEventListener('click', (e) => {
   if (!el) return;
   const act = el.dataset.act;
   if (act === 'view') { state.view = el.dataset.view; localStorage.setItem('probeta.view', state.view); return render(); }
+  if (act === 'auto') {
+    state.autoFill = !state.autoFill;
+    localStorage.setItem('probeta.autoFill', state.autoFill ? '1' : '0');
+    return render();
+  }
   if (act === 'profile') {
     const k = el.dataset.profile;
     state.person.centrals.profile = k;

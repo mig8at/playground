@@ -16,7 +16,7 @@ las centrales dictadas en **Mimic**. Es la versión nueva de la Probeta de `harn
 | Persona | cédula de pruebas (`2997` + 6 dígitos) que no repite las de la caché, celular, correo, monto y expedición. Mimic contesta con JUAN CARLOS PEREZ GOMEZ |
 | Centrales | un perfil (Aprueba, Score bajo, Independiente, Ingreso bajo) que va a `PUT /api/profiles/{cédula}`, y por central lo que contesta: responde · sin aportes · falla (un dictado en `/api/dictations/{proveedor}/{cédula}`) |
 | Nueva solicitud | persona nueva, dicta en Mimic y lleva la pestaña a `/<flujo>/<sucursal>/solicitar?amount=…` |
-| Rellenar | escribe la persona en la pantalla; el OTP lo acepta Mimic con cualquier código |
+| Rellenar | escribe la persona en la pantalla; el OTP lo acepta Mimic con cualquier código. Con el interruptor **Auto** (dentro del botón, a la derecha) prendido, cada pantalla del wizard que termina de cargar y tiene algo que rellenar se rellena sola, sin tocar el botón, durante todo el flujo; abajo dice qué pantalla rellenó, cuántos campos y a qué hora. El interruptor se recuerda entre aperturas del panel. Nunca aprieta «Continuar»: avanzar lo hace la persona |
 | Recorrido | las pantallas por las que pasó la pestaña, con su hora (sale de la URL) |
 | Mimic | lo que el backend le preguntó a Mimic por esa cédula y quién contestó (perfil, dictado, happy path) |
 | Caché | las personas recientes del ambiente, para retomarlas |
@@ -27,7 +27,7 @@ categorías, aprobar la identidad como el admin). Después de onboarding siguen 
 ## Estado
 
 Prototipo visual. Las vistas se miran sin Chrome ni Mimic con datos de ejemplo: abrí
-`sidepanel.html?preview=<estado>` (`no-wizard`, `start`, `in-progress`, `centrals`, `mimic`, `cache`, `prod`;
+`sidepanel.html?preview=<estado>` (`no-wizard`, `start`, `in-progress`, `auto-fill`, `centrals`, `mimic`, `cache`, `prod`;
 `preview.js`). La conexión con la pestaña y con Mimic se hace cuando las vistas estén aprobadas.
 
 ## Cargarla
