@@ -13,7 +13,9 @@
     "https://*.creditop.com/*",
     "http://localhost/*",
     "http://127.0.0.1/*",
-    "http://otp-service.inertia-develop:8083/*"
+    "http://otp-service.inertia-develop:8083/*",
+    "http://legacy-backend.inertia-develop/*",
+    "http://legacy-backend-qa.inertia-develop/*"
   ],
   "background": {
     "service_worker": "background.js"

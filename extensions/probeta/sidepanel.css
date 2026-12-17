@@ -269,3 +269,5 @@ details.adjust[open] summary::before { content: '▾ '; }
 .lender .seg.small button { padding: 2px 7px; font-size: 11px; white-space: nowrap; }
 .lender .lname { flex: 1; }
 .lender .deaf { color: var(--warn); font-size: 11.5px; font-weight: 600; white-space: nowrap; }
+.step-actions { display: flex; gap: 8px; grid-column: 1 / -1; }
+.step-actions .btn { flex: 1; padding: 8px 10px; font-size: 12.5px; }

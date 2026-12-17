@@ -176,9 +176,17 @@ function actions() {
   </div>`;
 }
 
-// El botón del paso: sólo en las pantallas que en una prueba no se resuelven como la persona.
+// El botón del paso: sólo en las pantallas que en una prueba no se resuelven como la persona. Hoy, la foto del documento:
+// la revisa un proveedor real y la persona de prueba no tiene cómo pasarla. Se aprueba (o rechaza) como el backoffice.
+const onIdentityPhoto = (t) => t.step === 'identity-validation' && t.request && !/identity-validation-status|additional-identity/.test(t.path || '');
 function stepButton() {
-  return '';
+  const t = state.tab;
+  if (!onIdentityPhoto(t)) return '';
+  const busy = state.identityBusy;
+  return `<div class="step-actions">
+    <button class="btn" data-act="identity" data-action="approve" ${busy ? 'disabled' : ''}>✓ Aprobar identidad</button>
+    <button class="btn" data-act="identity" data-action="reject" ${busy ? 'disabled' : ''}>✕ Rechazar</button>
+  </div>`;
 }
 
 function lowerPanel() {
@@ -317,7 +325,7 @@ $app.addEventListener('click', (e) => {
     return render();
   }
   if (PREVIEW) return; // en la vista previa, lo demás no hace nada
-  const run = { copy, 'new-request': newRequest, fill, requery, resume: () => resume(el.dataset.document) }[act];
+  const run = { copy, 'new-request': newRequest, fill, requery, identity: () => identity(el.dataset.action), resume: () => resume(el.dataset.document) }[act];
   if (run) Promise.resolve(run()).catch((err) => { state.error = err.message; render(); });
 });
 
@@ -417,6 +425,11 @@ async function onTab(t) {
   await persist();
   render();
   pollMimic();
+  // Con Auto, la foto del documento se aprueba sola, una vez por solicitud.
+  if (state.autoFill && onIdentityPhoto(t2) && !identityDone.has(t2.request) && !state.identityBusy) {
+    identityDone.add(t2.request);
+    identity('approve').catch((err) => { state.error = err.message; render(); });
+  }
 }
 
 // El recorrido: qué pantalla y a qué hora, por pestaña y solicitud (en la sesión del navegador).
@@ -525,6 +538,29 @@ async function newRequest() {
 async function ensureContent(id) {
   const alive = await chrome.tabs.sendMessage(id, { type: 'ping' }).catch(() => false);
   if (!alive) await chrome.scripting.executeScript({ target: { tabId: id }, files: ['lib/environment.js', 'content.js'] }).catch(() => {});
+}
+
+// La identidad, como el backoffice: el backend avisa al front por socket; si la pantalla no se movió, se la lleva al
+// estado de la validación, que es adonde va el front al terminarla y dice adónde sigue.
+const identityDone = new Set();
+async function identity(action) {
+  const t = state.tab;
+  state.identityBusy = true;
+  render();
+  try {
+    const r = await chrome.runtime.sendMessage({ type: 'identity', env: t.env, request: t.request, action });
+    if (r?.error) throw new Error(r.error);
+    identityDone.add(t.request);
+    state.lastAutoFill = { screen: action === 'reject' ? 'Identidad rechazada' : 'Identidad aprobada', at: Date.now() };
+    await new Promise((ok) => setTimeout(ok, 3000));
+    const now = detect((await chrome.tabs.get(tabId)).url || '');
+    if (onIdentityPhoto(now) && now.request === t.request) {
+      await chrome.tabs.update(tabId, { url: `${t.origin}/${t.flow}/${t.branch}/${t.request}/identity-validation-status?provider=aws` });
+    }
+  } finally {
+    state.identityBusy = false;
+    render();
+  }
 }
 
 // Las entidades que se dictan: las del listado que pasan por Mimic, más las elegidas en otra solicitud.

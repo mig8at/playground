@@ -17,7 +17,7 @@
     { key: 'financial-info', label: 'Empleo e ingresos', optional: true, match: /financial-info|employment/ },
     { key: 'lenders', label: 'Entidades' },
     { key: 'confirmation', label: 'Confirmación' },
-    { key: 'identity-validation', label: 'Identidad (ADO)', optional: true, match: /identity-validation/ },
+    { key: 'identity-validation', label: 'Identidad', optional: true, match: /identity-validation/ },
     { key: 'first-payment-date', label: 'Fecha de pago' },
     { key: 'payment-schedule', label: 'Plan de pagos' },
     { key: 'additional-info', label: 'Formulario extra', optional: true },
@@ -54,6 +54,7 @@
       kind: flow ? 'wizard' : 'creditop',
       env, host, flow, branch, request, step,
       origin: url.origin,
+      path: url.pathname,
       amount: Number(url.searchParams.get('amount')) || null,
     };
   }

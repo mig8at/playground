@@ -45,7 +45,33 @@ async function otpCode(env, phone) {
   return { error: 'no llegó' };
 }
 
+/* LA IDENTIDAD DE PRUEBA: aprueba (o rechaza) la identidad de la solicitud como el backoffice, por el endpoint de
+ * pruebas de legacy-backend (`POST /api/identity/testing/manual-validation`), que sólo existe donde el backend tiene
+ * IDENTITY_TESTING_MANUAL_VALIDATION prendida. Por la VPN, como el OTP; nunca en producción. */
+const BACKEND = {
+  local: 'http://localhost/api',
+  dev: 'http://legacy-backend.inertia-develop/api',
+  qa: 'http://legacy-backend-qa.inertia-develop/api',
+};
+
+async function identity(env, request, action) {
+  const base = BACKEND[env];
+  if (!base || !/^\d+$/.test(String(request || ''))) return { error: `En ${env || 'este ambiente'} no hay cómo` };
+  let res;
+  try {
+    res = await fetch(`${base}/identity/testing/manual-validation`, {
+      method: 'POST', headers: { 'content-type': 'application/json', accept: 'application/json' },
+      body: JSON.stringify({ user_request_id: Number(request), action }), signal: AbortSignal.timeout(20000),
+    });
+  } catch { return { error: env === 'local' ? 'El backend local no contesta' : 'Sin VPN: no llego al backend' }; }
+  const json = await res.json().catch(() => null);
+  if (res.status === 404 && !json?.message?.includes('Solicitud')) return { error: `El backend de ${env} no tiene prendida la validación de pruebas` };
+  if (!res.ok) return { error: json?.message || `El backend contestó ${res.status}` };
+  return { ok: true, status: json?.data?.status };
+}
+
 chrome.runtime.onMessage.addListener((msg, _sender, reply) => {
+  if (msg?.type === 'identity') { identity(msg.env, msg.request, msg.action).then(reply); return true; }
   if (msg?.type !== 'otpCode') return false;
   otpCode(msg.env, msg.phone).then(reply);
   return true;
