@@ -247,3 +247,24 @@ details.adjust[open] summary::before { content: '▾ '; }
 
 .auto-note.error { color: var(--bad); }
 .auto-note.warn { color: var(--warn); }
+
+/* Entidades: una fila por entidad del listado; lo que muestra la pantalla y lo que se le dicta. */
+.lenders { list-style: none; margin: 0; padding: 4px 12px 10px; }
+.lender { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 0;
+  border-bottom: 1px solid var(--border); }
+.lender:last-child { border-bottom: 0; }
+.lender .lname { display: flex; flex-direction: column; gap: 3px; font-size: 12.5px; font-weight: 600; min-width: 0; }
+.lstatus { font-size: 10.5px; font-weight: 500; color: var(--muted); }
+.lstatus.ok { color: var(--ok); }
+.lstatus.bad { color: var(--bad); }
+.lstatus.info { color: var(--primary); }
+.lender .seg.small button.on.bad { background: var(--bad-soft); color: var(--bad); border-color: color-mix(in oklch, var(--bad) 40%, transparent); }
+.lender.changed .lname { color: var(--primary); }
+.lender .muted { color: var(--muted); font-size: 11.5px; }
+.lenders-foot { padding: 0 12px 12px; }
+.lenders-foot .btn { width: 100%; }
+.btn.small { padding: 8px 12px; font-size: 12.5px; }
+.lender .link.muted { color: var(--muted); padding: 0; font-weight: 500; }
+.lender .seg.small { flex-wrap: nowrap; flex-shrink: 0; }
+.lender .seg.small button { padding: 2px 7px; font-size: 11px; white-space: nowrap; }
+.lender .lname { flex: 1; }

@@ -25,7 +25,27 @@
     { time: min(3.1), provider: 'otp', route: 'otp/validate', answered: 'default', status: 200 },
   ];
 
+  const rogans = [
+    { name: 'Rogans X', status: 'Pre aprobado' },
+    { name: 'Bancolombia - Crédito de consumo', status: 'Pre aprobado' },
+    { name: 'Addi', status: 'Probabilidad alta' },
+    { name: 'Welli', status: 'Sin cupo disponible' },
+    { name: 'Bancolombia - Compra y paga después', status: 'Sin cupo disponible' },
+    { name: 'Banco de Bogotá', status: 'Sin cupo disponible' },
+    { name: 'Rogans X 0% Interés', status: 'Sin cupo disponible' },
+  ];
+
   root.ProbetaPreview = {
+    lenders: () => ({
+      tab: tab('/self-service/86b07b16/506105/lenders'), mimic: 'ok', view: 'lenders', lenders: rogans,
+      person: person({ request: '506105', amount: 3000000 }), recent, requests,
+      visits: { solicitar: min(3), otp: min(2.6), 'personal-info': min(2), lenders: min(0.5) },
+    }),
+    'lenders-changed': () => ({
+      tab: tab('/self-service/86b07b16/506105/lenders'), mimic: 'ok', view: 'lenders', lenders: rogans,
+      person: person({ request: '506105', amount: 3000000, lenders: { 'Bancolombia - Crédito de consumo': 'rejected', Welli: 'not_eligible' }, lendersPending: true }),
+      recent, requests, visits: { solicitar: min(3), otp: min(2.6), 'personal-info': min(2), lenders: min(0.5) },
+    }),
     'no-wizard': () => ({ tab: ProbetaEnv.detect('https://www.google.com/'), mimic: 'none' }),
     start: () => ({
       tab: tab('/self-service/13874eb6/solicitar?amount=2000000'), mimic: 'ok', view: 'journey',

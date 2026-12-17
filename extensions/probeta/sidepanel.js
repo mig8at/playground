@@ -23,6 +23,7 @@ const state = {
   requests: [],       // lo que el backend le pidió a Mimic por esta cédula
   recent: [],         // la caché del ambiente
   openCentral: null,  // la central abierta para editar, o ninguna
+  lenders: [],        // las entidades del listado en pantalla: { name, status }
   // Relleno automático: prendido, cada pantalla del wizard que termina de cargar se rellena sola, en todo el flujo.
   // Se recuerda entre aperturas del panel.
   autoFill: localStorage.getItem('probeta.autoFill') === '1',
@@ -179,14 +180,43 @@ function stepButton() {
 
 function lowerPanel() {
   const tabs = [
+    ...(state.lenders?.length ? [['lenders', 'Entidades', state.lenders.length]] : []),
     ['journey', 'Recorrido'],
     ['mimic', 'Mimic', state.requests.length],
     ['cache', 'Caché', state.recent.length],
   ];
-  const body = { journey: journey, mimic: requestsView, cache: cacheView }[state.view]();
+  const body = { lenders: lendersView, journey: journey, mimic: requestsView, cache: cacheView }[state.view]();
   return `<section class="panel">
     <nav class="tabs">${tabs.map(([k, l, n]) => `<button class="${state.view === k ? 'on' : ''}" data-act="view" data-view="${k}">${l}${n ? `<span class="count">${n}</span>` : ''}</button>`).join('')}</nav>
     ${body}</section>`;
+}
+
+/* ENTIDADES: las del listado de la pantalla, con lo que muestra cada una y lo que se le dicta en Mimic. Sin dictado
+ * aprueba; lo cambiado se pinta y se dicta al «Volver a consultar», que recarga el listado para que el backend pregunte
+ * de nuevo. Las CreditopX se mueven desde Centrales; las que no pasan por Mimic no tienen control. */
+function lendersView() {
+  const chosen = state.person?.lenders || {};
+  const badge = (st) => {
+    const cls = /pre ?aprobad|aprobad/i.test(st) ? 'ok' : /sin cupo|rechaz|no disponible/i.test(st) ? 'bad' : 'info';
+    return st ? `<span class="lstatus ${cls}">${esc(st)}</span>` : '';
+  };
+  const rows = state.lenders.map((l) => {
+    const spec = ProbetaLenders.lenderOf(l.name);
+    const mode = chosen[l.name] || 'ok';
+    let control;
+    if (spec.kind === 'mimic') {
+      control = `<div class="seg small">${spec.modes.map((m) => `<button class="${mode === m.id ? 'on' : ''} ${m.id !== 'ok' && mode === m.id ? 'bad' : ''}"
+        data-act="lender" data-lender="${esc(l.name)}" data-mode="${m.id}">${m.label}</button>`).join('')}</div>`;
+    } else if (spec.kind === 'centrals') {
+      control = `<button class="link muted" data-act="central" data-central="experian" title="La decide el motor de cupo con las centrales">centrales</button>`;
+    } else {
+      control = `<span class="muted" title="No pasa por Mimic">—</span>`;
+    }
+    return `<li class="lender ${mode !== 'ok' ? 'changed' : ''}"><div class="lname">${esc(l.name)}${badge(l.status)}</div>${control}</li>`;
+  }).join('');
+  const pending = state.person?.lendersPending;
+  const foot = pending ? `<div class="lenders-foot"><button class="btn small" data-act="requery">↻ Volver a consultar</button></div>` : '';
+  return `<ul class="lenders">${rows}</ul>${foot}`;
 }
 
 function journey() {
@@ -258,6 +288,14 @@ $app.addEventListener('click', (e) => {
     for (const f of ProbetaMimic.CENTRAL_FIELDS[id].fields) delete state.person.centrals.values[f.field];
     delete state.person.centrals.modes[id];
     state.person.dictation = null;
+    persist();
+    return render();
+  }
+  if (act === 'lender') {
+    const p = state.person;
+    p.lenders = { ...(p.lenders || {}) };
+    if (el.dataset.mode === 'ok') delete p.lenders[el.dataset.lender]; else p.lenders[el.dataset.lender] = el.dataset.mode;
+    p.lendersPending = true;
     persist();
     return render();
   }
