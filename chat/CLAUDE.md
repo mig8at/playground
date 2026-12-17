@@ -26,6 +26,10 @@ La app (`chat/src`, Vue) y su servidor (`chat/server`, Go, :5185) sobre el CLI `
   (abajo). Es una identidad de Miguel que nace la primera vez que habla y queda guardada (`playground agents` lista los
   de todos); en un grupo tiene que ser miembro (`playground groups add #g @miguel/<agente>`).
 - Contestar marca leído; lo leído lo comparten la app y `bin/chat`.
+- **Un cambio en la interfaz (`chat/src`) se ve solo**: basta compilar (`npx vite build` en `chat/`, o `make chat-install`).
+  La página abierta, también la de Cockpit, pregunta cada 15 s por el `index.html` y se recarga cuando cambió el script
+  compilado: escondida, enseguida; a la vista, tras 20 s sin teclado ni mouse; nunca en una llamada ni dictando
+  (`chat/src/autoUpdate.js`). No hace falta reiniciar el servidor: eso es sólo para un cambio en `chat/server`.
 
 ### El llavero: claves para el equipo
 

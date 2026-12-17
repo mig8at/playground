@@ -22,6 +22,7 @@ import { askKeysMessage, envMessage, parseKeyText } from './keyring.js'
 import { keyring, loadKeyring, setAutoShare } from './keyringStore.js'
 import { renderMarkdown } from './markdown.js'
 import { setBadge } from './desktop.js'
+import { watchForNewBuild } from './autoUpdate.js'
 import { activeQuery, candidates, handleOf, mentionsMe, segments } from './mentions.js'
 import NotifySettings from './NotifySettings.vue'
 import { assignVoice, voiceAssign } from './voiceAssign.js'
@@ -827,6 +828,8 @@ function onComposerInput() { autosize(); updateMention() }
 const dictationReady = ref(false)
 const dictationState = ref({ phase: 'idle', seconds: 0, error: '' })
 fetch('/api/dictate').then((r) => r.json()).then((d) => { dictationReady.value = !!d.ready }).catch(() => {})
+// Una versión nueva de la interfaz se carga sola, sin cortar una llamada ni un dictado (autoUpdate.js).
+watchForNewBuild({ busy: () => callOpen.value || dictationState.value.phase !== 'idle' })
 const showDictation = (empty) => dictationReady.value && (empty || dictationState.value.phase !== 'idle')
 let dictationErrorTimer = 0
 function onDictationState(s) {
