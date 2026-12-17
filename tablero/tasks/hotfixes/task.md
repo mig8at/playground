@@ -41,6 +41,13 @@ ramas: legacy-application:meddipay-webhook-replaced-order
 - [ ] Meddipay, caso 356: decidir con operaciones y Meddipay qué pasa con 631017 y 601698, que siguen en 3 con el
       crédito aprobado en Meddipay, y con 662148, posible crédito doble con 662283. Termina con la decisión de cada una.
       Depende de: operaciones — confirmar con Meddipay.
+- [ ] OnVacation (Elite Vacances, comercio 313): confirmar con quien reportó qué asesor vendió en SDV Wayira el
+      2026-12-15. La solicitud 662961 la hizo un usuario del comercio Asyco (272) y la pantalla «gestionar» lo
+      rechaza. Termina con el asesor identificado y la decisión: mover o crear su usuario en Elite, o cambiar la regla.
+      Depende de: Oscar o Vivi — quién reportó y con qué usuario.
+- [ ] Términos de Meddipay bajo el celular: que Vivi diga qué hay que cambiar (texto, enlace o PDF). Los documentos
+      de esa pantalla salen de `allied_documents` y `terms_and_conditions` por comercio; no hay ninguno de Meddipay.
+      Termina con el cambio definido y aplicado. Depende de: Vivi — qué actualizar.
 - [ ] PR a legacy-backend (contra qa) para que un rechazo de las rutas de ecommerce con token deje rastro. Hoy
       `EnsureEcommerceToken` devuelve 401 (sin token o inválido) y 403 (sin la ability) sin loguear nada, y la gateway
       sólo guarda el código, sin decir de qué comercio. Loguear el motivo y, si se puede, la sucursal del token, sin el
@@ -110,6 +117,27 @@ SELECT ur.user_request_status_id, ur.request_number, ur.disbursed_at, lt.order_i
 ```
 
 Tiene que dar 11, `74043067`, una fecha, `3D368051-D3A2-461B-AACC-F92BD257E629`, 45 y `processed = 1`.
+
+## Frente: OnVacation, efectivo y tarjeta fallan al elegirlas (2026-12-17)
+
+**Qué se reportó.** En el comercio Elite Vacances (on-vacation, 313) el listado muestra tres entidades: Elite
+Vacances (179, crédito propio), Tarjeta (182) y Efectivo (183). Al elegir efectivo o tarjeta, falla.
+
+**Lo que dice el código.** Las tres tienen `path_id = 3`: la gestión es manual. Al elegirlas, el front no sigue el
+flujo normal: manda a la pantalla «gestionar» de la solicitud (`available-lenders.tsx`, `LENDER_VERB.MANAGE` →
+`ROUTE_PATHS.manageRequest`). Esa pantalla pide la solicitud a `UserRequestManagementService::show` del módulo Partner
+de legacy-backend, que responde 403 «No tienes acceso a esta solicitud» si el comercio del usuario no es el de la
+solicitud, o si el asesor no es quien la creó y no tiene permiso para ver todas.
+
+**Lo que pasó.** La única selección reciente con falla es la 662961 (SDV Wayira, Tarjeta, 2026-12-15). Su asesor
+pertenece al comercio Asyco (272), no a Elite Vacances: la pantalla «gestionar» le respondió 403. Con asesores del
+propio comercio la pantalla funciona: en julio se marcaron a mano 182, 183 y 179, y la selección del 3 de diciembre
+(651303) pasó sin error. Los 403 de `/api/loans/customer/requests/…` y los 404 de `ecommerce-request/by-user-request`
+salen en todas las solicitudes, también en las que funcionan: son ruido, no la causa.
+
+**Lo abierto.** Por qué un usuario de Asyco puede crear solicitudes en un punto de venta de Elite. Si es la misma
+persona con dos comercios, el arreglo es de datos: un usuario en Elite. Si es algo que se quiere permitir, hay que
+cambiar la regla de `show` para que mire el punto de venta del asesor.
 
 ## Lo que se evaluó y NO se eligió
 
