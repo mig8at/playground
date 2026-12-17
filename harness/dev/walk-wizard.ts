@@ -122,9 +122,9 @@ const { openBrowser, openContext, openCustomerTab, evidenceNotice, closeContext,
 const { validationErrors: screenErrors } = await import('../pkg/autofill-qr.ts');
 const { mkdirSync, readFileSync, statSync, readdirSync, rmSync } = await import('node:fs');
 
-/* Las trazas de los casos que fallan (`.runs/caminar-*/traza.zip`) pesan 50–200 MB cada una y nadie las borraba: el
-   2026-12-17 eran 29 y 2 GB, de dos días de corridas. Al guardar una, quedan las 30 más nuevas y ninguna de más de 14
-   días; de las demás se borra sólo el zip: la captura y el resto de la evidencia quedan. */
+// Las trazas de los casos que fallan (`.runs/caminar-…/traza.zip`) pesan 50–200 MB cada una y nadie las borraba: el
+// 2026-12-17 eran 29 y 2 GB, de dos días de corridas. Al guardar una, quedan las 30 más nuevas y ninguna de más de 14
+// días; de las demás se borra sólo el zip: la captura y el resto de la evidencia quedan.
 function pruneTraces(keep = 30, maxDays = 14) {
     const oldest = Date.now() - maxDays * 86_400_000;
     let traces: { path: string; mtime: number }[] = [];
