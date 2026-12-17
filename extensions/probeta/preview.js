@@ -1,0 +1,56 @@
+/*
+ * Datos de ejemplo para mirar las vistas sin Chrome ni Mimic: sidepanel.html?preview=<estado>.
+ * Son inventados (cédulas del prefijo de pruebas); ninguno es de una persona.
+ */
+(function (root) {
+  const now = Date.now();
+  const min = (m) => now - m * 60000;
+  const person = (over = {}) => ({
+    document: '2997418305', phone: '3194027716', email: 'probeta+2997418305@creditop.com',
+    firstName: 'JUAN CARLOS', lastName: 'PEREZ GOMEZ', amount: 2000000, issuedAt: '2010-08-20',
+    centrals: { profile: 'approves', values: { ...ProbetaMimic.PROFILES.approves.values }, modes: {} },
+    createdAt: min(6), dictation: { at: min(5), expiresAt: min(5) + 24 * 3600000 }, ...over,
+  });
+  const tab = (path, env = 'qa') => ProbetaEnv.detect(`https://originaciones-${env}.dev.creditop.com${path}`);
+  const recent = [
+    { document: '2997418305', phone: '3194027716', request: '506112', step: 'first-payment-date', createdAt: min(6) },
+    { document: '2997093361', phone: '3197730458', request: '506098', step: 'loan-approved', createdAt: min(48) },
+    { document: '2997650027', phone: '3191148820', request: null, step: 'otp', createdAt: min(95) },
+  ];
+  const requests = [
+    { time: min(4.2), provider: 'agildata', route: 'historicoDetalladoEmpleo', answered: 'default + profile', status: 200 },
+    { time: min(4.1), provider: 'tusdatos', route: 'identity/validations', answered: 'default', status: 200 },
+    { time: min(4.0), provider: 'experian', route: 'hdcplus', answered: 'default + profile', status: 200 },
+    { time: min(4.0), provider: 'experian', route: 'acierta-quanto', answered: 'default + profile', status: 200 },
+    { time: min(3.1), provider: 'otp', route: 'otp/validate', answered: 'default', status: 200 },
+  ];
+
+  root.ProbetaPreview = {
+    'no-wizard': () => ({ tab: ProbetaEnv.detect('https://www.google.com/'), mimic: 'none' }),
+    start: () => ({
+      tab: tab('/self-service/13874eb6/solicitar?amount=2000000'), mimic: 'ok', view: 'journey',
+      person: person({ dictation: null }), visits: { solicitar: min(0.2) }, recent: recent.slice(1), requests: [],
+    }),
+    'in-progress': () => ({
+      tab: tab('/self-service/13874eb6/506112/first-payment-date'), mimic: 'ok', view: 'journey',
+      person: person(), recent, requests,
+      visits: { solicitar: min(6), otp: min(5.6), 'personal-info': min(5), lenders: min(3.8), confirmation: min(2.5), 'identity-validation': min(2.1), 'first-payment-date': min(0.4) },
+    }),
+    centrals: () => ({
+      tab: tab('/self-service/13874eb6/solicitar?amount=2000000', 'staging'), mimic: 'ok', view: 'mimic', adjusting: true,
+      person: person({ centrals: { profile: 'lowScore', values: { ...ProbetaMimic.PROFILES.lowScore.values }, modes: { agildata: 'empty', mareigua: 'down' } }, dictation: null }),
+      visits: {}, recent: recent.slice(1), requests: [],
+    }),
+    mimic: () => ({
+      tab: tab('/self-service/13874eb6/506112/identity-validation'), mimic: 'ok', view: 'mimic',
+      person: person(), recent, requests,
+      visits: { solicitar: min(6), otp: min(5.6), 'personal-info': min(5), lenders: min(3.8), confirmation: min(2.5), 'identity-validation': min(0.3) },
+    }),
+    cache: () => ({
+      tab: tab('/merchant/10c7f0ec/506112/lenders', 'dev'), mimic: 'down', view: 'cache',
+      person: person(), recent, requests,
+      visits: { solicitar: min(6), otp: min(5.6), 'personal-info': min(5), lenders: min(0.5) },
+    }),
+    prod: () => ({ tab: ProbetaEnv.detect('https://originaciones.creditop.com/self-service/13874eb6/solicitar'), mimic: 'none' }),
+  };
+})(typeof globalThis !== 'undefined' ? globalThis : window);

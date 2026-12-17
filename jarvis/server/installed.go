@@ -106,7 +106,9 @@ func hasJarvis(profileDir string) bool {
 			continue
 		}
 		for _, e := range p.Extensions.Settings {
-			if !strings.HasSuffix(filepath.ToSlash(filepath.Clean(e.Path)), "/jarvis/extension") {
+			// Desde el 2026-12-17 vive en extensions/jarvis; jarvis/extension queda como enlace para la ya instalada.
+			path := filepath.ToSlash(filepath.Clean(e.Path))
+			if !strings.HasSuffix(path, "/jarvis/extension") && !strings.HasSuffix(path, "/extensions/jarvis") {
 				continue
 			}
 			if e.State != nil && *e.State == 0 { // Chrome viejo: 0 es «desactivada»

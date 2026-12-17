@@ -1,0 +1,36 @@
+# Probeta v0 · extensión de Chrome
+
+Pruebas a mano del **onboarding** del wizard en **cualquier ambiente** de Creditop (local, dev, qa, staging, lab), con
+las centrales dictadas en **Mimic**. Es la versión nueva de la Probeta de `harness/extension`, y se separó de ella:
+
+- **No usa la base de datos** ni el panel del harness ni ninguna herramienta local. Habla sólo con Mimic.
+- **Reconoce el ambiente por la URL** (`lib/environment.js`): el mismo wizard con otro prefijo o subdominio es otro
+  ambiente (`originaciones-qa.dev.creditop.com` → qa; `localhost:5174` → local). En producción no dicta ni rellena.
+- **Recuerda** las personas que usó, por ambiente, en `chrome.storage.local` (la caché): cédula, celular, solicitud y
+  la pantalla donde quedó.
+
+## Qué hace (v0)
+
+| | |
+|---|---|
+| Persona | cédula de pruebas (`2997` + 6 dígitos) que no repite las de la caché, celular, correo, monto y expedición. Mimic contesta con JUAN CARLOS PEREZ GOMEZ |
+| Centrales | un perfil (Aprueba, Score bajo, Independiente, Ingreso bajo) que va a `PUT /api/profiles/{cédula}`, y por central lo que contesta: responde · sin aportes · falla (un dictado en `/api/dictations/{proveedor}/{cédula}`) |
+| Nueva solicitud | persona nueva, dicta en Mimic y lleva la pestaña a `/<flujo>/<sucursal>/solicitar?amount=…` |
+| Rellenar | escribe la persona en la pantalla; el OTP lo acepta Mimic con cualquier código |
+| Recorrido | las pantallas por las que pasó la pestaña, con su hora (sale de la URL) |
+| Mimic | lo que el backend le preguntó a Mimic por esa cédula y quién contestó (perfil, dictado, happy path) |
+| Caché | las personas recientes del ambiente, para retomarlas |
+
+**Apagado en v0**, para después: todo lo que leía o escribía la base (la pestaña Base, documentos, voucher,
+categorías, aprobar la identidad como el admin). Después de onboarding siguen preaprobados y CreditopX.
+
+## Estado
+
+Prototipo visual. Las vistas se miran sin Chrome ni Mimic con datos de ejemplo: abrí
+`sidepanel.html?preview=<estado>` (`no-wizard`, `start`, `in-progress`, `centrals`, `mimic`, `cache`, `prod`;
+`preview.js`). La conexión con la pestaña y con Mimic se hace cuando las vistas estén aprobadas.
+
+## Cargarla
+
+`chrome://extensions` → Modo de desarrollador → Cargar descomprimida → esta carpeta. Antes, quitar la Probeta vieja
+(`harness/extension`) para no tener dos con el mismo nombre.
