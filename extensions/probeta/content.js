@@ -174,14 +174,22 @@
   /* LA CUOTA INICIAL: cuando una entidad la exige (CreditopX), el listado lo dice en su tarjeta («La cuota inicial mínima
    * es $ 600.001»). Se escribe ese mínimo en el campo «Cuota inicial», que es uno para todas las tarjetas: con varias
    * entidades que la piden, el mayor de los mínimos, así alcanza para cualquiera. Si el campo ya tiene al menos eso, no
-   * se toca. */
+   * se toca. Se escribe UNA vez por solicitud: si después la persona lo baja (para elegir una entidad sin cuota inicial,
+   * como Bancolombia), se respeta. */
   const pesos = (t) => Number(String(t || '').replace(/[^\d]/g, '')) || 0;
   const downPaymentMin = () => Math.max(0, ...[...document.body.innerText.matchAll(/cuota inicial m[ií]nima es\s*\$\s*([\d.,]+)/gi)].map((m) => pesos(m[1])));
   const downPaymentField = () => find('', /cuota inicial/i);
-  const downPaymentPending = () => { const min = downPaymentMin(), el = min && downPaymentField(); return !!el && pesos(el.value) < min; };
+  const downPaymentKey = () => location.pathname.replace(/\/lenders.*$/, '');
+  let downPaymentWritten = '';
+  const downPaymentPending = () => {
+    if (downPaymentWritten === downPaymentKey()) return false;
+    const min = downPaymentMin(), el = min && downPaymentField();
+    return !!el && pesos(el.value) < min;
+  };
   const fillDownPayment = () => {
     if (!downPaymentPending()) return false;
     setValue(downPaymentField(), String(downPaymentMin()));
+    downPaymentWritten = downPaymentKey();
     return true;
   };
 

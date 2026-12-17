@@ -550,6 +550,12 @@ async function identity(action) {
   render();
   try {
     const r = await chrome.runtime.sendMessage({ type: 'identity', env: t.env, request: t.request, action });
+    // Con ADO no hay aprobación manual: la identidad se elige en la página de ADO (en Mimic, «Aprobar» o «Rechazar»).
+    if (r?.error && /ADO/.test(r.error)) {
+      identityDone.add(t.request);
+      state.lastAutoFill = { screen: 'Identidad por ADO: elegí el resultado en su página', at: Date.now() };
+      return;
+    }
     if (r?.error) throw new Error(r.error);
     identityDone.add(t.request);
     state.lastAutoFill = { screen: action === 'reject' ? 'Identidad rechazada' : 'Identidad aprobada', at: Date.now() };
