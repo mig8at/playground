@@ -6691,7 +6691,10 @@ dos. **No se sabe cuántos diagnósticos viejos eran esto.**
   Meddipay por una compra.
 - **¿Le pasa a otra entidad? (medido el 2026-12-17, prod, sólo lectura):** el reemplazo de la orden sólo lo hacen
   Meddipay y Prami, que son los dos únicos que usan el trait. Las demás que buscan su aviso por orden (Approbe, Banco de
-  Bogotá, Sistecrédito, Welli…) crean una fila nueva en cada registro, así que la orden vieja se sigue encontrando.
+  Bogotá, Sistecrédito…) crean una fila nueva en cada registro, así que la orden vieja se sigue encontrando. Welli crea
+  fila sólo si su id es nuevo: si ya existe una con ese `order_id`, la actualiza sin cambiarle el `user_request_id`
+  (`app/Actions/Lenders/Welli.php:195-219` en legacy-application e82925c3, igual en legacy-backend), así que la fila queda
+  en la solicitud anterior. Que Welli repita el id para la misma cédula lo dijo Joel el 2026-12-17: no se ve en el código.
   Prami perdió 401 avisos desde el 2026-10-06, pero todos son `Rechazado` o `No_Completado`: ninguna aprobación. Welli
   falla mucho más (unas 360.000 filas desde octubre, de 568 créditos), pero por otra cosa: 183 de esos créditos avisaron
   antes de que el registro los guardara y después se encontraron (181 terminaron en 11). Los otros 385 (323 dicen
