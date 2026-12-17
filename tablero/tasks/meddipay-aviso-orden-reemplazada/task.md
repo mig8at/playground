@@ -11,9 +11,10 @@ chat: ['#meddipay', joel]
 
 ## Pendientes
 
-- [ ] Resolver cómo llega el tráfico a legacy-backend: si el gateway puede mandar la misma ruta del webhook o cada
-  entidad tiene que cambiar su URL. Termina con la respuesta y, si hay que cambiar la URL, con a quién se le pide.
-  Depende de: Joel — cómo está el gateway.
+- [ ] Pedirles a Meddipay y a Prami que cambien la URL del webhook a la del API Gateway, como Brilla
+  (`/legacy-api/v1/lender-webhooks/…`), cuando los webhooks estén en legacy-backend. La ruta vieja de legacy-application
+  sigue viva hasta que confirmen. Termina cuando los avisos de las dos llegan por el gateway. Depende de: Joel o
+  Miguel — pedirles el cambio.
 - [ ] Diseñar con Joel la tabla de órdenes: columnas, índices y en qué punto exacto de `PreApprovedLenderService` y de
   `UserRequestService` se escribe. Termina con el diseño escrito en «Cómo se ataca» y Joel de acuerdo.
 - [ ] Preguntarle a Meddipay cuántas veces reintenta el aviso, si una orden vieja sigue viva cuando el cliente pide
@@ -59,7 +60,11 @@ transacción de Prami, y ninguna quedó en 3.
    - la cédula del aviso se compara con la de la solicitud.
 
    El contrato de error del #123 de Joel (CORE-525, en conflicto desde el 2026-09-05) se lleva ahí, en vez de rebasarlo.
-3. **Pasar el tráfico** a legacy-backend y retirar los controladores de legacy-application.
+3. **Pasar el tráfico** a legacy-backend y retirar los controladores de legacy-application. Hoy Meddipay y Prami llaman
+   directo a `api.creditop.com` (legacy-application), sin pasar por el gateway. Brilla entra por el API Gateway sin
+   autorizador y se autentica en la aplicación con un token Sanctum. Los tokens de Meddipay y Prami viven en la misma
+   base (`personal_access_tokens`, de `App\Models\User`), así que legacy-backend los valida igual. Cada entidad cambia
+   su URL a la del gateway, y la vieja sigue viva hasta que confirme (acordado con Joel el 2026-12-17).
 4. **Llenar la tabla con las órdenes viejas** (el historial `MEDDIPAY_%`) y conciliar con operaciones los casos abiertos.
 
 Es una tarea con un PR por repo: legacy-backend (los pasos 1, 2 y 4) y legacy-application (el paso 3).
@@ -78,6 +83,8 @@ Es una tarea con un PR por repo: legacy-backend (los pasos 1, 2 y 4) y legacy-ap
 
 ## Lo que NO entra
 
+- Bancolombia: su webhook también llega a legacy-application (231 llamadas en 30 días), aunque legacy-backend ya
+  tiene su controlador. Entra en la lista de lo que hay que mover antes de apagar legacy-application, no en esta tarea.
 - Welli (F-257): otra causa y otra decisión. Joel lo sacó del arreglo de fondo; va aparte, con producto.
 - Las solicitudes que ya quedaron mal: son del frente de Meddipay en #149.
 
