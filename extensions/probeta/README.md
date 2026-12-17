@@ -85,8 +85,8 @@ de asesor y local.
 
 ## Para el equipo: se descarga desde Mimic
 
-Probeta se mantiene acá. Mimic sirve una copia para que el equipo la baje sin este repo: el detalle de Mimic, sin nada
-elegido, la presenta con el botón «Descargar Probeta» (`/assets/downloads/probeta.zip`). Para publicar una versión
+Probeta se mantiene acá. Mimic sirve una copia para que el equipo la baje sin este repo: el ícono de Probeta, a la izquierda
+de la barra de abajo de Mimic, la descarga (`/assets/downloads/probeta.zip`). Para publicar una versión
 nueva: `extensions/probeta/package.sh` arma el .zip en `mimic-service/ui/downloads/probeta.zip`, y va en un PR de
 mimic-service (el .zip queda dentro del binario, como el resto de la interfaz).
 
