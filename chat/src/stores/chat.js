@@ -624,12 +624,13 @@ export const useChatStore = defineStore('chat', () => {
   // `re`: el id del home del mensaje que se contesta (sólo en conversaciones con personas).
   // `extra`: marcas del mensaje.
   // `files`: los archivos que se adjuntan (File del navegador). Se suben uno por uno antes del mensaje; con adjuntos el
-  // texto puede ir vacío. Sólo a personas: a un agente no se le mandan archivos.
+  // texto puede ir vacío. A personas y a grupos: a un agente no se le mandan archivos.
   async function send(text, re = '', conversation = null, extra = {}, files = []) {
     const c = conversation || active.value
     const body = String(text || '').trim()
-    // A un grupo o a un agente no van adjuntos (el home todavía no los reparte).
-    const attach = c?.person.agent || c?.person.group ? [] : files
+    /* A un agente no van adjuntos. A un grupo sí (desde el 2026-11-10 el home los guarda aparte y los baja cada miembro
+       hasta que vencen, en vez de borrarlos al primer bajado). */
+    const attach = c?.person.agent ? [] : files
     if (!c || (!body && !attach.length)) return
     const message = { id: `out|${Date.now()}|${Math.random().toString(36).slice(2, 8)}`, dir: 'out', text: body,
                       time: new Date().toISOString(), status: 'sending', ...(re && !c.person.agent ? { re } : {}), ...extra,

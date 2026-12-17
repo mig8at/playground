@@ -29,7 +29,6 @@ import { assignVoice, voiceAssign } from './voiceAssign.js'
 import { characters as callCharacters } from './characters/index.js'
 import { defaultVoice, MAX_WORDS_OPTIONS, setMaxWords, setRate, setVoice, speech, stop as stopSpeech, toggleSpeak, tooLong } from './speech.js'
 import RegionMenu from './RegionMenu.vue'
-import EmojiButton from './EmojiButton.vue'
 import DictationButton from './DictationButton.vue'
 import CallView from './CallView.vue'
 import { cast as callCastOf } from './characters/index.js'
@@ -670,7 +669,8 @@ async function submit() {
 }
 
 /* ── LOS ADJUNTOS: se eligen con el botón del compositor (o se arrastran encima) y salen con el mensaje, hasta 25 MB
-   cada uno. Sólo a personas: a un agente, canon o cuadrilla no se les mandan archivos. */
+   cada uno. A personas y a grupos (en un grupo los baja cada miembro hasta que vence); a un agente, canon o cuadrilla
+   no se les mandan archivos. */
 const MAX_ATTACHMENT = 25 * 1024 * 1024
 // Crear un grupo desde el sidebar: el nombre y los miembros separados por coma o espacio.
 const newGroupOpen = ref(false)
@@ -692,7 +692,7 @@ async function submitNewGroup() {
 const attachments = ref([])
 const attachError = ref('')
 const fileInput = ref(null)
-const canAttach = computed(() => !!chat.active && !chat.active.person.agent && !chat.active.person.group && !chat.active.person.tool)
+const canAttach = computed(() => !!chat.active && !chat.active.person.agent && !chat.active.person.tool)
 function addFiles(list) {
   attachError.value = ''
   for (const f of list) {
@@ -821,8 +821,6 @@ function updateMention() {
   mention.value = q ? { ...q, index: mention.value?.query === q.query ? mention.value.index : 0 } : null
 }
 function onComposerInput() { autosize(); updateMention() }
-// Un emoji del selector (EmojiButton): entra donde estaba el cursor, o reemplaza lo seleccionado, y el foco vuelve a la
-// caja para seguir escribiendo. Vacío (Esc): sólo vuelve el foco.
 /* DICTAR (DictationButton): el micrófono ocupa el lugar de «mandar» cuando no hay nada para mandar, sólo si el
    servidor dice que Whisper está listo (GET /api/dictate); mientras graba o transcribe se queda aunque haya texto. */
 const dictationReady = ref(false)
@@ -844,20 +842,21 @@ const dictationNote = computed(() => {
   if (s.phase === 'working') return 'Transcribiendo en tu máquina…'
   return ''
 })
-// Un texto dictado entra como un emoji, con un espacio antes si lo anterior no termina en uno.
+// Un texto dictado entra donde estaba el cursor, con un espacio antes si lo anterior no termina en uno.
 function insertDictation(text) {
   const el = composer.value
   const start = el?.selectionStart ?? draft.value.length
-  insertEmoji(start > 0 && !/\s$/.test(draft.value.slice(0, start)) ? ` ${text}` : text)
+  insertText(start > 0 && !/\s$/.test(draft.value.slice(0, start)) ? ` ${text}` : text)
 }
-async function insertEmoji(emoji) {
+// Entra donde estaba el cursor (o reemplaza lo seleccionado) y el foco vuelve a la caja para seguir escribiendo.
+async function insertText(text) {
   const el = composer.value
   if (!el) return
   const start = el.selectionStart ?? draft.value.length
   const end = el.selectionEnd ?? start
-  if (emoji) draft.value = draft.value.slice(0, start) + emoji + draft.value.slice(end)
+  if (text) draft.value = draft.value.slice(0, start) + text + draft.value.slice(end)
   await nextTick()
-  const caret = start + (emoji ? emoji.length : 0)
+  const caret = start + (text ? text.length : 0)
   el.focus(); el.setSelectionRange(caret, caret); autosize()
 }
 async function pickMention(option) {
@@ -1502,7 +1501,6 @@ watch(rightOpen, (v) => { if (!v) narrowRight.value = false })
             <label class="sr-only" for="composer-text">Escribite algo</label>
             <textarea id="composer-text" ref="composer" v-model="draft" class="input composer-text" rows="1"
                       maxlength="2000" placeholder="Escribite algo: lo ven vos y tus agentes" @keydown="onKeydown" @input="autosize"></textarea>
-            <EmojiButton class="composer-emoji" @pick="insertEmoji" />
           </div>
           <DictationButton v-if="showDictation(!draft.trim())" @text="insertDictation" @state="onDictationState" />
           <button v-else type="submit" class="btn btn-icon btn-send" :disabled="!draft.trim()" title="Mandar"
@@ -1759,7 +1757,6 @@ watch(rightOpen, (v) => { if (!v) narrowRight.value = false })
                       @click="updateMention" @blur="mention = null" role="combobox" :aria-expanded="mentionOptions.length > 0"
                       aria-autocomplete="list" :aria-controls="mentionOptions.length ? 'mention-menu' : undefined"
                       :aria-activedescendant="mentionOptions.length ? `mention-${mention.index}` : undefined"></textarea>
-            <EmojiButton class="composer-emoji" @pick="insertEmoji" />
             </div>
             <DictationButton v-if="showDictation(!canSubmit)" @text="insertDictation" @state="onDictationState" />
             <button v-else type="submit" class="btn btn-icon btn-send" :disabled="!canSubmit" :title="sendLabel" :aria-label="sendLabel"><span class="ui-icon" data-icon="send" aria-hidden="true"></span></button>
@@ -2491,10 +2488,8 @@ button.file-tile { cursor: zoom-in }
 .live-notice { display: inline-flex; align-items: center; gap: 6px; color: var(--primary-ink, var(--primary)) }
 .live-notice .ui-icon { width: 13px; height: 13px }
 .composer-row { display: flex; align-items: flex-end; gap: var(--space-2) }
-/* La caja con el 😊 adentro, a la derecha (como WhatsApp): la caja deja lugar para el botón. */
 .composer-field { position: relative; flex: 1; min-width: 0; display: flex }
-.composer-field .composer-text { flex: 1; padding-right: 42px }
-.composer-emoji { position: absolute; right: 6px; bottom: 4px }
+.composer-field .composer-text { flex: 1 }
 .dictation-note { margin: 0; font-size: var(--text-sm); color: var(--fg-2) }
 .dictation-note.error { color: var(--status-bad) }
 .composer-text { height: auto; min-height: var(--control-md); max-height: 160px; padding-block: 7px; resize: none; line-height: 1.4;
