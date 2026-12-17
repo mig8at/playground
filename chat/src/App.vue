@@ -1308,7 +1308,7 @@ watch(rightOpen, (v) => { if (!v) narrowRight.value = false })
               </span>
             </button>
             <button type="button" class="conv-del" aria-label="Eliminar o salir del grupo"
-                    :title="chat.isMe({ email: g.person.owner || '' }) ? 'Eliminar grupo (para todos)' : 'Salir del grupo'"
+                    title="Salir del grupo, con tus agentes (si no queda nadie, se borra)"
                     @click.stop="deleteGroup(g)"><span class="ui-icon" data-icon="trash" aria-hidden="true"></span></button>
           </li>
         </ul>
@@ -1899,11 +1899,11 @@ watch(rightOpen, (v) => { if (!v) narrowRight.value = false })
               </span>
             </button>
             <!-- su voz de ElevenLabs (la de la videollamada); vacío: la de su personaje, o ninguna -->
-            <select class="input my-agent-voice" :value="agentVoice(a.name)" :title="`La voz de ${a.name}`" :aria-label="`La voz de ${a.name}`"
+            <span class="select my-agent-voice"><select class="input input-sm" :value="agentVoice(a.name)" :title="`La voz de ${a.name}`" :aria-label="`La voz de ${a.name}`"
                     @change="setAgentVoice(a.name, $event.target.value)">
-              <option value="">La de su personaje</option>
+              <option value="">Del personaje</option>
               <option v-for="v in speech.voices" :key="v.name" :value="v.name">{{ v.name }}{{ v.gender ? ` · ${v.gender === 'female' ? 'mujer' : v.gender === 'male' ? 'hombre' : v.gender}` : '' }}</option>
-            </select>
+            </select></span>
             <button type="button" class="region-action my-agent-del" :title="`Borrar a ${a.name}`" :aria-label="`Borrar a ${a.name}`" @click="removeAgent(a.name)">
               <span class="ui-icon" data-icon="trash" aria-hidden="true"></span>
             </button>
@@ -2131,7 +2131,8 @@ code { font-family: var(--font-mono); font-size: .92em }
 .conv-item { position: relative }
 .tab-ring { width: 18px; height: 18px }
 .tab-ring circle { fill: none; stroke-width: 5; stroke-linecap: round }
-.my-agent-voice { width: 104px; flex: 0 0 auto; font-size: var(--text-sm); padding: 3px 6px; }
+.my-agent-voice { width: 128px; flex: 0 0 auto }
+.my-agent-voice > select { width: 100%; font-size: var(--text-sm) }
 .my-agents { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 2px }
 .my-agent { display: flex; align-items: center; gap: var(--space-1); border-radius: var(--radius-md) }
 .my-agent.on { background: color-mix(in oklab, var(--foreground) 8%, transparent) }
@@ -2139,8 +2140,10 @@ code { font-family: var(--font-mono); font-size: .92em }
   border: 0; background: none; font: inherit; color: inherit; text-align: left; cursor: pointer; border-radius: inherit }
 .my-agent-main:hover { background: color-mix(in oklab, var(--foreground) 5%, transparent) }
 .my-agent-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px }
-.my-agent-top { display: flex; align-items: baseline; justify-content: space-between; gap: var(--space-2) }
+/* «habló hace…» al lado del nombre si entra; si no, abajo (sin partirse ni pisar la voz). */
+.my-agent-top { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; column-gap: var(--space-2) }
 .my-agent-top small, .my-agent-desc { color: var(--fg-2); font-size: var(--text-xs) }
+.my-agent-top small { white-space: nowrap }
 .my-agent-desc { overflow-wrap: anywhere }
 .my-agent-groups { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 2px }
 .my-agent-group { font-size: var(--text-xs); padding: 0 6px; border-radius: 999px; background: color-mix(in oklab, var(--foreground) 9%, transparent) }
@@ -2286,8 +2289,10 @@ code { font-family: var(--font-mono); font-size: .92em }
 .avatar-photo { width: 100%; height: 100%; border-radius: inherit; object-fit: cover; display: block }
 .me-photo { width: 16px; height: 16px; border-radius: 50%; object-fit: cover; vertical-align: -3px }
 
-/* Los dos bloques del costado: las conversaciones se llevan el alto que sobra; los agentes, lo suyo y no más de la
-   mitad. Cada uno scrollea su cuerpo. */
+/* Los bloques del costado: «Del equipo» y «Servers» toman lo suyo (no más de la mitad); conversaciones y grupos se
+   reparten el resto. Con todos en partes iguales, las conversaciones mostraban tres filas y «Del equipo» medio bloque
+   vacío. Cada uno scrollea su cuerpo. */
+.en-bloques > .bloque-agentes.open, .en-bloques > .bloque-servers.open { flex: 0 1 auto; max-height: 50% }
 
 .mode-toggle { border: 0; background: none; font: inherit; color: inherit; cursor: pointer; display: inline-flex; align-items: center; gap: 6px }
 .agent-state { font-weight: 400; color: var(--fg-2); margin-left: 4px }

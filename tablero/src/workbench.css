@@ -891,6 +891,9 @@ textarea.input { height: auto; min-height: 80px; padding: var(--space-2) var(--g
 .ui-dialog {
   box-sizing: border-box; width: min(420px, calc(100vw - 2 * var(--space-4))); max-height: calc(100vh - 2 * var(--space-4));
   margin: auto; padding: var(--space-6); display: grid; gap: var(--space-2);
+  /* El alto, el del contenido: WebKit (Cockpit) estiraba el `<dialog>` modal hasta el máximo y repartía el título, el
+     texto y los botones a lo alto (medido el 2026-12-17; Chromium no). `align-content` lo frena aunque algo lo agrande. */
+  height: fit-content; align-content: start;
   border: 1px solid var(--border); border-radius: var(--radius-float); background: var(--popover); color: var(--popover-foreground);
   box-shadow: 0 20px 50px #000a; font-size: var(--text-base);
 }
