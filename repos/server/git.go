@@ -85,6 +85,29 @@ type Repo struct {
 	// Fetched es cuándo se trajo origin por última vez (la fecha de FETCH_HEAD): «atrasada» sólo vale contra eso.
 	Fetched string `json:"fetched,omitempty"`
 	Error   string `json:"error,omitempty"`
+
+	remotes map[string]string // las ramas de origin del clon (nombre → commit), leídas una vez por escaneo: `originRefs`
+}
+
+// originRefs: las ramas de origin que tiene el clon (nombre → commit), en UNA llamada y una vez por escaneo. Antes se
+// preguntaba por cada base candidata con un `rev-parse --verify` (en el estado y en las ramas): 330 de los 506 `git` de
+// un escaneo de los 35 repos, que Muelle repite cada 30 s. Con esto, 210 y la mitad del tiempo (medido el 2026-12-17).
+func (r *Repo) originRefs(ctx context.Context) map[string]string {
+	if r.remotes != nil {
+		return r.remotes
+	}
+	r.remotes = map[string]string{}
+	out, err := gitOut(ctx, r.Path, "for-each-ref", "--format=%(objectname) %(refname)", "refs/remotes/origin")
+	if err != nil {
+		return r.remotes
+	}
+	for _, line := range strings.Split(strings.TrimSpace(out), "\n") {
+		sha, ref, ok := strings.Cut(line, " ")
+		if name, isOrigin := strings.CutPrefix(ref, "refs/remotes/origin/"); ok && isOrigin {
+			r.remotes[name] = sha
+		}
+	}
+	return r.remotes
 }
 
 // Scan es lo que devuelve /api/repos.
@@ -240,7 +263,7 @@ func status(ctx context.Context, r *Repo) {
 	}
 	for _, b := range []string{"qa", "develop", "main", "master"} {
 		ref := "refs/remotes/origin/" + b
-		if _, err := gitOut(ctx, r.Path, "rev-parse", "--verify", "-q", ref); err != nil {
+		if _, ok := r.originRefs(ctx)[b]; !ok {
 			continue
 		}
 		r.Base = "origin/" + b

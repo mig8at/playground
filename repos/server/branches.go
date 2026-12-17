@@ -69,7 +69,7 @@ func branches(ctx context.Context, r *Repo, me identity, prBase map[string]strin
 		if contains(bases, b) {
 			continue
 		}
-		if _, err := gitOut(ctx, r.Path, "rev-parse", "-q", "--verify", "refs/remotes/origin/"+b); err == nil {
+		if _, ok := r.originRefs(ctx)[b]; ok {
 			bases = append(bases, b)
 			if contains(configured, b) {
 				r.Bases = append(r.Bases, b)
@@ -168,7 +168,7 @@ func branches(ctx context.Context, r *Repo, me identity, prBase map[string]strin
 		rw.Branch.Ahead, rw.Branch.Behind = rw.ab[b][0], rw.ab[b][1]
 		mine := false
 		if rw.Ahead > 0 {
-			rw.Branch.Pending, mine = pending(ctx, r.Path, rw.sha, "refs/remotes/origin/"+b, me)
+			rw.Branch.Pending, mine = pending(ctx, r.Path, rw.sha, "refs/remotes/origin/"+b, r.originRefs(ctx)[b], me)
 		}
 		/* Sólo las TUYAS y SIN MERGEAR (Miguel, 2026-12-10: «sólo ramas de mi persona… que no se hayan mergeado a la
 		 * rama padre»). Terminada: todo lo suyo ya está en la base, se cuenta. De otro: no se muestra ni se cuenta. La
@@ -180,7 +180,9 @@ func branches(ctx context.Context, r *Repo, me identity, prBase map[string]strin
 		if !mine {
 			continue
 		}
-		if n, err := gitOut(ctx, r.Path, "rev-list", "--count", "refs/remotes/origin/"+rw.Name+".."+rw.sha); err == nil {
+		if _, pushed := r.originRefs(ctx)[rw.Name]; !pushed {
+			rw.Branch.Unpublished = true // nunca se subió: sin el `rev-list` que fallaba para decirlo
+		} else if n, err := gitOut(ctx, r.Path, "rev-list", "--count", "refs/remotes/origin/"+rw.Name+".."+rw.sha); err == nil {
 			rw.Branch.Unpushed, _ = strconv.Atoi(n)
 		} else {
 			rw.Branch.Unpublished = true
@@ -236,12 +238,15 @@ var pendingCache sync.Map
  *     («* título») cuando junta varios. Medido el 2026-12-10: fix/CORE-845-delegated-origination-no-fga-on-card entró
  *     por el PR #1562 con cambios y `git cherry` lo daba por pendiente.
  * Un squash con un título distinto a todos los commits de la rama no se reconoce. */
-func pending(ctx context.Context, dir, sha, base string, me identity) (int, bool) {
-	baseSHA, err := gitOut(ctx, dir, "rev-parse", base)
-	if err != nil {
-		return 0, false
+// baseSHA: el commit de la base, si ya se conoce (`originRefs`); vacío, se pregunta.
+func pending(ctx context.Context, dir, sha, base, baseSHA string, me identity) (int, bool) {
+	if baseSHA == "" {
+		out, err := gitOut(ctx, dir, "rev-parse", base)
+		if err != nil {
+			return 0, false
+		}
+		baseSHA = strings.TrimSpace(out)
 	}
-	baseSHA = strings.TrimSpace(baseSHA)
 	key := dir + "\x00" + sha + "\x00" + baseSHA
 	if w, ok := pendingCache.Load(key); ok {
 		return w.(work).pending, w.(work).mine
