@@ -68,7 +68,7 @@ func TestNoteNames(t *testing.T) {
 
 // La API: escribir pide X-Repos (también PUT) y un PUT con versión vieja da 409 con la de ahora.
 func TestNotesAPI(t *testing.T) {
-	s := &server{notes: &notes{dir: t.TempDir()}, terms: newTerms()}
+	s := &server{notes: &notes{dir: t.TempDir()}}
 	h := s.routes()
 	do := func(method, path, body string, header bool) *httptest.ResponseRecorder {
 		req := httptest.NewRequest(method, "http://localhost"+path, strings.NewReader(body))

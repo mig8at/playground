@@ -33,15 +33,13 @@ import (
 	"sync"
 	"syscall"
 	"time"
-
-	"github.com/coder/websocket"
 )
 
 type server struct {
-	scanner *scanner
-	home    string // donde arranca la consola: my-tools
-	terms   *terms
-	notes   *notes // repos/.data/notes: las notas del editor (notes.go)
+	scanner  *scanner
+	home     string      // donde arranca la consola: my-tools
+	consoles *termClient // las consolas, en el anfitrión aparte (termhost.go)
+	notes    *notes      // repos/.data/notes: las notas del editor (notes.go)
 
 	mu   sync.Mutex
 	last *Scan
@@ -49,10 +47,15 @@ type server struct {
 
 func main() {
 	// La consola (cli.go): `repos list|show|changes|…`. Va antes de los flags del servidor y no arranca nada.
+	if len(os.Args) > 1 && os.Args[1] == "term-host" {
+		termHostMain(os.Args[2:]) // el anfitrión de las consolas (termhost.go)
+		return
+	}
 	cliMain()
 	serve := flag.String("serve", "127.0.0.1:5281", "host:puerto de la API")
 	root := flag.String("root", "", "la carpeta de los repos (por defecto ~/Desktop/CREDITOP/github)")
 	ignored := flag.String("ignored", "", "la carpeta que NO se lista (por defecto ~/Desktop/CREDITOP/main-clones)")
+	termSock := flag.String("term-sock", defaultTermSock(), "el socket del anfitrión de las consolas (una copia de prueba usa otro)")
 	flag.Parse()
 
 	home, _ := os.UserHomeDir()
@@ -72,9 +75,9 @@ func main() {
 
 	s := &server{scanner: &scanner{root: *root, extra: []string{mytools}, ignored: *ignored, bases: filepath.Join(mytools, "repos", "bases.json"),
 		prs:     newPRStore(filepath.Join(home, ".cache", "my-tools", "repos-prs.json")),
-		tickets: &tickets{tasksDir: filepath.Join(mytools, "tablero", "tasks"), jira: newJiraStore()}}, home: mytools, terms: newTerms(),
-		notes: &notes{dir: filepath.Join(mytools, "repos", ".data", "notes")}}
-	s.terms.shellDir = filepath.Join(mytools, "repos", "shell")
+		tickets: &tickets{tasksDir: filepath.Join(mytools, "tablero", "tasks"), jira: newJiraStore()}}, home: mytools,
+		consoles: newTermClient(*termSock, filepath.Join(mytools, "repos", "shell"), filepath.Join(mytools, "repos")),
+		notes:    &notes{dir: filepath.Join(mytools, "repos", ".data", "notes")}}
 
 	ln, err := net.Listen("tcp", *serve)
 	if err != nil {
@@ -85,7 +88,7 @@ func main() {
 		sig := make(chan os.Signal, 1)
 		signal.Notify(sig, syscall.SIGINT, syscall.SIGTERM)
 		<-sig
-		s.terms.closeAll()
+		// Las consolas NO se cierran: viven en el anfitrión y la interfaz se reengancha cuando este servidor vuelve.
 		ctx, cancel := context.WithTimeout(context.Background(), 2*time.Second)
 		defer cancel()
 		_ = srv.Shutdown(ctx)
@@ -263,9 +266,10 @@ func (s *server) getGuide(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *server) getTerms(w http.ResponseWriter, r *http.Request) {
-	out := []map[string]any{}
-	for _, t := range s.terms.list() {
-		out = append(out, t.view())
+	out, err := s.consoles.list(r.Context())
+	if err != nil {
+		writeJSON(w, http.StatusBadGateway, map[string]string{"error": err.Error()})
+		return
 	}
 	writeJSON(w, http.StatusOK, map[string]any{"home": s.home, "terms": out})
 }
@@ -276,16 +280,21 @@ func (s *server) postTerm(w http.ResponseWriter, r *http.Request) {
 		Cols, Rows int
 	}
 	_ = json.NewDecoder(r.Body).Decode(&body)
-	t, err := s.terms.start(cleanCwd(body.Cwd, s.home), body.Cols, body.Rows)
+	t, err := s.consoles.create(r.Context(), cleanCwd(body.Cwd, s.home), body.Cols, body.Rows)
 	if err != nil {
 		writeJSON(w, http.StatusInternalServerError, map[string]string{"error": err.Error()})
 		return
 	}
-	writeJSON(w, http.StatusOK, t.view())
+	writeJSON(w, http.StatusOK, t)
 }
 
 func (s *server) deleteTerm(w http.ResponseWriter, r *http.Request) {
-	if !s.terms.close(r.PathValue("id")) {
+	ok, err := s.consoles.close(r.Context(), r.PathValue("id"))
+	if err != nil {
+		writeJSON(w, http.StatusBadGateway, map[string]string{"error": err.Error()})
+		return
+	}
+	if !ok {
 		http.NotFound(w, r)
 		return
 	}
@@ -293,19 +302,7 @@ func (s *server) deleteTerm(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *server) attachTerm(w http.ResponseWriter, r *http.Request) {
-	t := s.terms.get(r.PathValue("id"))
-	if t == nil {
-		http.NotFound(w, r)
-		return
-	}
-	// Sin OriginPatterns, Accept rechaza un Origin que no sea el mismo host: una página de afuera no se engancha.
-	conn, err := websocket.Accept(w, r, nil)
-	if err != nil {
-		return
-	}
-	conn.SetReadLimit(1 << 20)
-	defer conn.CloseNow()
-	t.attach(r.Context(), conn)
+	s.consoles.proxy(w, r, r.PathValue("id"))
 }
 
 // postBase: el selector de base de la fila. Cambia el repo a esa base y la pone al día (switchBase), sólo si es una de

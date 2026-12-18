@@ -237,6 +237,7 @@ binario que el servidor; `bin/repos` lo compila a `~/.cache/my-tools/repos`). An
 | `close <repo> <rama> [--apply]` | cierra tu PR abierto de esa rama y deja la rama; sin `--apply` sólo dice cuál. Es el círculo tachado |
 | `delete <repo> <rama> [--apply]` | una rama tuya, esté o no en main: dice qué borraría (la local, la de GitHub, su PR) y si tiene algo que main no; `--apply` la borra con respaldo. Es la caneca de la barra derecha |
 | `notes [list]` · `notes show <nombre>` · `notes write <nombre> [--file f]` · `notes mv <nombre> <nuevo>` · `notes rm <nombre>` | las notas del editor (`repos/.data/notes`): `write` crea o pisa con `--file` o lo que llegue por stdin (sin versión: un agente que escribe pisa; la pestaña abierta lo toma si no tenías cambios, o pregunta); `rm` la manda a `.trash/` |
+| `terms` · `terms stop [--apply]` | el anfitrión de las consolas: su pid, desde cuándo, y cada shell (dónde arrancó, si está viva y si una ventana la mira). `stop --apply` lo apaga y cierra TODAS las consolas de Code (para que tome un cambio de `term.go` o `termhost.go`); sin `--apply` dice cuántas cerraría. `REPOS_TERM_SOCK` apunta a otro socket |
 | `prune [<repo>…] [--apply]` | tus ramas cuyo contenido ya está en main: la local, la de GitHub y su PR abierto. Sin `--apply` sólo lista; con `--apply` las borra (antes, `fetch`) |
 
 `<repo>` es el nombre de la carpeta o su ruta. `--json` en todos (también el error: `{"error","fix"}`). Sale 0 bien ·
@@ -305,12 +306,23 @@ Lo mismo `bin/repos update` desde el 2026-12-12 (`--all` y uno solo); la tabla d
   (`https://github.com/creditop-sas/<repo>.git`): el `~/.gitconfig` reescribe `https://github.com/Creditop-SAS/` a SSH, y
   el rodeo con `insteadOf` terminaba otra vez en SSH (medido con `GIT_TRACE`: 9 de 35 repos fallaban). Con tope de 3
   min y corte si baja de 1 KB/s.
-- **La shell vive en el servidor, no en la pestaña**: recargar la interfaz (o que Cockpit recargue la app) reengancha
-  la misma shell con lo último que escribió (512 KB). Cerrar la pestaña le manda SIGHUP a su grupo; apagar el
-  servidor cierra la PTY y el kernel hace lo mismo (medido: no quedan shells colgadas al reiniciar). Una shell se mira
-  desde una ventana a la vez: la segunda desplaza a la primera, que la recupera con un clic en la consola (no sola: dos
-  ventanas reconectando solas se la pelearían). Pasó al abrir Code en Cockpit con la pestaña del navegador de una
-  sesión todavía abierta.
+- **La shell no vive en la pestaña ni en el servidor: vive en el anfitrión de consolas** (`server/termhost.go`; Miguel,
+  2026-12-18: cada reinicio de Code —reinstalar Cockpit, `bin/cockpit restart repos`, el guardián cuando falta
+  memoria— le cerraba las consolas con lo que tuvieran corriendo). Es este mismo binario corriendo como
+  `repos term-host`, en su propia sesión (no cae con el grupo de `make repos`), copiado a
+  `~/.cache/my-tools/repos-term-host` y escuchando un socket de unix sólo para tu usuario
+  (`~/.cache/my-tools/repos-term.sock`, 0600; su log, `repos-term.log`). El servidor es un intermediario: lista, crea y
+  cierra por ese socket y pasa el websocket de cada pestaña tal cual, con su cierre (el 1008 de «la tomó otra ventana»
+  llega igual). Lo levanta el servidor la primera vez que se abre una consola, no al listar; se apaga solo tras 30 min
+  sin ninguna. Recargar la interfaz o reiniciar el servidor reengancha la misma shell con lo último que escribió
+  (512 KB). Cerrar la pestaña le manda SIGHUP a su grupo, y apagar el anfitrión, a todas. Una shell se mira desde una
+  ventana a la vez: la segunda desplaza a la primera, que la recupera con un clic en la consola (no sola: dos ventanas
+  reconectando solas se la pelearían). Pasó al abrir Code en Cockpit con la pestaña del navegador de una sesión todavía
+  abierta. El guardián de Cockpit no lo apaga: sólo toca servidores sueltos que escuchan un puerto TCP.
+  - ⚠ **Un cambio en `term.go` o `termhost.go` no le llega al anfitrión que ya corre**: corre el binario de cuando
+    arrancó. Lo toma al apagarlo con `bin/repos terms stop --apply`, que cierra TODAS las consolas de Code (sin
+    `--apply` dice cuántas). Si se cambia lo que se hablan servidor y anfitrión, se sube `termProto` y el servidor
+    avisa en su log que el anfitrión es de otra versión.
 - **Es una shell con tus permisos servida por HTTP**, así que la API exige Host localhost (DNS rebinding), el websocket
   rechaza otro Origin y lo que crea o cierra una shell pide la cabecera `X-Repos: 1`, que una página ajena no puede
   mandar sin preflight. Medido: sin la cabecera 403, con otro Host 403, websocket desde otro origen 403.
@@ -325,6 +337,7 @@ Lo mismo `bin/repos update` desde el 2026-12-12 (`--all` y uno solo); la tabla d
 | qué se lista; el estado (`sync`), traer y poner al día | `server/git.go` · lo del botón de recargar: `server/update_test.go` |
 | la guía de cada estado, con los comandos | `server/guide.go` · su prueba: `go test ./repos/server` (arma cada estado con git de verdad en una carpeta temporal) |
 | las shells (PTY, buffer, reenganche) | `server/term.go` |
+| el anfitrión de consolas (que sobrevivan al servidor) y `bin/repos terms` | `server/termhost.go` · `server/cli_terms.go` · su prueba: `server/termhost_test.go` (abre una consola, reinicia el servidor y se reengancha) |
 | la API y sus guardas | `server/main.go` |
 | la consola (`bin/repos`) | `server/cli.go` · su prueba: `server/cli_test.go` |
 | limpiar lo que ya está en main (`bin/repos prune`) | `server/prune.go` · su prueba: `server/prune_test.go` |
@@ -338,9 +351,9 @@ Lo mismo `bin/repos update` desde el 2026-12-12 (`--all` y uno solo); la tabla d
 | la barra, el árbol de cambios, el diff y la consola | `src/App.vue` · `src/RepoRow.vue` · `src/BranchTree.vue` · `src/ChangesTree.vue` · `src/DiffView.vue` · `src/Terminal.vue` (la guía guardada: `src/GuideView.vue`) |
 | la tarea de cada rama: Jira y el tablero (la etiqueta) y la pestaña del issue | `server/tickets.go` · su prueba: `server/tickets_test.go` · `src/TicketView.vue` |
 
-- ⚠ Reiniciar el servidor (`bin/cockpit restart repos`) cierra todas las shells: viven en el proceso. Para probar un
-  cambio del servidor sin cerrarle las consolas a Miguel, una copia aparte: `go build -o <scratch>/repos-test ./server`,
-  `-serve 127.0.0.1:5291` y vite con un config que apunte el proxy ahí (en :5290). Para lo que ESCRIBE en un repo
+- Reiniciar el servidor (`bin/cockpit restart repos`) ya no cierra las consolas (viven en el anfitrión), pero corta la
+  interfaz unos segundos. Para probar un cambio del servidor, una copia aparte: `go build -o <scratch>/repos-test
+  ./server`, `-serve 127.0.0.1:5291 -term-sock <scratch>/t.sock` (⚠ sin `-term-sock` usa las consolas de Miguel) y vite con un config que apunte el proxy ahí (en :5290). Para lo que ESCRIBE en un repo
   (cambiar de base, poner al día), con `-root` apuntando a repos de mentira clonados de un origin local.
 - ⚠ **No uses `fixed` (ni otro nombre de utilidad de Tailwind) como clase propia**: `.fixed` es `position: fixed` y
   sacaba el chip de la base de la fila (pasó el 2026-12-10).
