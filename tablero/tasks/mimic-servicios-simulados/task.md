@@ -116,11 +116,11 @@ harness, no mimic (medido en el `.env` local de legacy-backend el 2026-12-15).
 
 ### Lo que cruza los escalones
 
-- [ ] Publicar la tienda de pruebas de Mimic (sección «Páginas» → Ecommerce, `{mimic}/ecommerce`, rama
-  `feat/ecommerce-store` de mimic-service, commit 404f655, sin publicar; Pullman-pruebas es la tienda por defecto): la tienda de cada sucursal se dicta por hash (nombre, token, productos), «Pagar con Creditop» va
-  al wizard del ambiente y Mimic recibe el aviso del backend y la vuelta del comprador. Probada en la Mac contra qa
-  (Salitre, pedido 8412). Termina con el PR mergeado y desplegado, y una compra en qa cuyo aviso llega a Mimic. Depende
-  de: Miguel — publicar el PR; el token de una sucursal queda a la vista de quien abra la página.
+- [ ] Comprobar la tienda Mimic con una compra real en qa (`https://mimic.creditop.com/qa/ecommerce/{hash}`; Pullman
+  `e86f76fb` por defecto): que el aviso del backend llegue a Mimic y la vuelta muestre el pedido. Ya publicada: PR
+  Creditop-SAS/mimic-service#11, mergeado y desplegado el 2026-12-18 (`24b9f99`); en vivo `/ecommerce`, la página, la
+  tienda por defecto y la vuelta. Hasta ahora el aviso sólo se simuló (8414). Depende de: nada; el token de una
+  sucursal queda a la vista de quien abra la página.
 
 - [x] (2026-12-15) Un comando elige el mimic de local: `make harness-mimic USE=local|deployed` (harness, `.env` de
   legacy-backend y perfil del pre-approvals local, a la vez). Quedó en `local`; tras desplegar la rama, `USE=deployed`.
