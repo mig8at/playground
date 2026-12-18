@@ -146,20 +146,28 @@ front, que lo resuelve con `handleAlta` contra `merchant-api` (`/v1/merchants`, 
 para lo que pide el país como identificador tributario y la lista de KAM). Crear el comercio y crear puntos de venta
 (uno a uno con `crearSede` o en lote con `atenderLote` contra `/v1/merchants/{m}/branches/bulk`, sembrando luego cada
 sede creada vía `POST /merchants/{m}/branches/{b}/seed` en legacy-backend) son lo único que `merchant-api` escribe de
-un comercio; configurarlo sigue entrando por las rutas de legacy-backend de arriba. Si viene un logo, el front lo sube
-después con `POST /merchants/{id}/images/logo`, y un fallo ahí no deshace el alta: la ficha queda con la sección de
-marca para reintentarlo. Al terminar, el front lleva a la ficha, donde la salud dice qué falta configurar.
+un comercio; configurarlo sigue entrando por las rutas de legacy-backend de arriba.
+
+El logo es obligatorio en el formulario: cuenta en `faltan` si no hay uno elegido y, una vez tocado el campo o
+intentado guardar, muestra «El comercio necesita un logo.». Con el comercio ya creado, el front sube el logo con
+`POST /merchants/{id}/images/logo`. Un fallo ahí no deshace el alta: avisa con una notificación de error y la ficha
+queda con la sección de marca para reintentarlo.
+
+Si quien crea tiene el permiso `merchant:provision_test_advisor`, el front pide también un asesor de prueba con
+`POST /merchants/{id}/test-advisor` por el mismo proveedor «merchants». Un fallo ahí tampoco deshace el alta: avisa
+con una notificación y el asesor se crea después desde Usuarios. Al terminar, el front lleva a la ficha pasando el
+resultado en `state.testAdvisor` (o sin state si no se creó), y ahí la salud dice qué falta configurar.
 
 El alta no deja al comercio listo para originar. Lo que queda por hacer va por las otras pestañas: prender entidades
 (`POST /merchants/{m}/lenders`, donde `activationMode` y los costos son opcionales —si van los costos, van completos:
 costo administrativo, fijo e IVA—; el resultado puede además encender automáticamente el flag «Cuota inicial» del
-comercio si la entidad o alguna otra del comercio la pide, `initialFeeFlag.turnedOn`), sus reglas por sucursal, la tenant y el
-bloqueo de equipos en Extras (`PUT /merchants/{m}/extras`) y los flags. ⚠ Un comercio nuevo nace **sin filas en
-`allied_flags`**, y sin fila un flag vale `false` aunque el código del formulario diga que por defecto se pide: el
-comercio no pide la fecha de expedición ni la información laboral hasta que se prenden en la pestaña Flags (trampa
-F-252 en `knowledge/traps/traps.md`). Esa pestaña avisa antes de guardar si un cambio lo ve el comprador, propaga el
-motivo de rechazo 422 si está bloqueado apagar `flowFlags.initial_fee`, y frena «Forzar a Refactor» a nivel de
-comercio cuando una sucursal vende por ecommerce, porque ese flujo todavía no existe en el front nuevo.
+comercio si la entidad o alguna otra del comercio la pide, `initialFeeFlag.turnedOn`), sus reglas por sucursal, la
+tenant y el bloqueo de equipos en Extras (`PUT /merchants/{m}/extras`) y los flags. ⚠ Un comercio nuevo nace **sin
+filas en `allied_flags`**, y sin fila un flag vale `false` aunque el código del formulario diga que por defecto se
+pide: el comercio no pide la fecha de expedición ni la información laboral hasta que se prenden en la pestaña Flags
+(trampa F-252 en `knowledge/traps/traps.md`). Esa pestaña avisa antes de guardar si un cambio lo ve el comprador,
+propaga el motivo de rechazo 422 si está bloqueado apagar `flowFlags.initial_fee`, y frena «Forzar a Refactor» a nivel
+de comercio cuando una sucursal vende por ecommerce, porque ese flujo todavía no existe en el front nuevo.
 
 ## El asesor de prueba y los usuarios del comercio
 
