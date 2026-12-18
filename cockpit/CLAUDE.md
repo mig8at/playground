@@ -204,6 +204,12 @@ localhost). En `apps.json` es `"internal": true`: no se levanta, no tiene interr
   el gráfico de la Mac, dice qué gastaba más en ese momento (sin mouse: en todo el período). Probarlo contra el archivo
   de verdad: `cd cockpit/src-tauri && cargo test live_minutes -- --ignored --nocapture`. Y cada 5 min va un resumen al
   historial de uso (`t: res`, la Mac y las 10 que más gastaron), que lee `bin/cockpit top --history`.
+- **Las tarjetas de anillos** (2026-12-17; Miguel eligió los anillos entre tres estilos probados con sus datos: medidor
+  de gasolina, anillos y barras finas): arriba de «Qué gasta», una tarjeta por cada herramienta de my-tools que está
+  corriendo (las apps de Cockpit, Cockpit mismo y lo de una carpeta de my-tools) y Docker, con cuántos contenedores
+  tiene. Afuera el procesador (lleno = un núcleo entero) y adentro la memoria (lleno = toda la Mac); ámbar desde el 60 %
+  y rojo desde el 85 %, como las barras de «La Mac». Lo demás (macOS, las apps de la Mac, los repos) queda en la tabla
+  de abajo, que sigue teniendo todo. `RingCard.vue`.
 - **«Lleva rato gastando»**: 10 o más de los últimos 30 minutos por encima de medio núcleo.
 - **«Sin uso hace rato»** (Miguel, 2026-12-17: cada herramienta levanta lo suyo y nadie lo apaga; ese día había un
   vite de legacy-application quemando CPU hacía diez días, mocks del harness huérfanos hacía 17 y el pipeline de KYC

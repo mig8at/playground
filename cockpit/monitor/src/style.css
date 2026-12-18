@@ -30,6 +30,26 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: var(--backgr
 .spark .area { fill: color-mix(in oklab, var(--primary) 14%, transparent); stroke: none }
 .spark-wrap { padding: 0 var(--space-3) var(--space-2) }
 .spark.interactive { cursor: crosshair }
+
+/* Las tarjetas de anillos (RingCard.vue): afuera el procesador, adentro la memoria. */
+.ring-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: var(--space-2); padding: 0 var(--space-3) var(--space-2) }
+.ring-card { display: flex; align-items: center; gap: var(--space-3); min-width: 0; padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--border); border-radius: calc(var(--radius) + 2px); background: var(--card); color: inherit;
+  font: inherit; text-align: left; cursor: pointer }
+.ring-card:hover { background: var(--hover) }
+.ring-card.on { border-color: var(--primary) }
+.ring-card:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px }
+.ring-card svg { width: 56px; height: 56px; flex: none }
+.ring-track { fill: none; stroke: var(--muted); stroke-width: 7 }
+.ring-fill { fill: none; stroke: var(--primary); stroke-width: 7; stroke-linecap: round }
+.ring-fill.warn { stroke: var(--status-warn) }
+.ring-fill.bad { stroke: var(--status-bad) }
+.ring-body { display: grid; gap: 1px; min-width: 0; flex: 1 }
+.ring-head { display: flex; align-items: baseline; justify-content: space-between; gap: var(--space-2); min-width: 0 }
+.ring-name { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
+.ring-tag { font-size: var(--text-xs); color: var(--fg-3); white-space: nowrap }
+.ring-kv { display: flex; justify-content: space-between; gap: var(--space-2); font-size: var(--text-sm); color: var(--fg-3) }
+.ring-kv b { color: var(--foreground); font-weight: 600 }
 .spark .mark { stroke: var(--fg-3); stroke-width: 1; vector-effect: non-scaling-stroke }
 /* El momento que se mira en el gráfico de la Mac (o, sin mouse, lo que más gastó en el período). */
 .moment { display: grid; gap: 2px; padding: 0 var(--space-3) var(--space-2) }

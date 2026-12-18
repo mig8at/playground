@@ -5,6 +5,7 @@
  * Sólo se mira: no apaga nada. */
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import Spark from './Spark.vue'
+import RingCard from './RingCard.vue'
 import { vResize, readSize, saveSize, fitRegions, cssSize, bindThemeToggle, readPref, savePref } from './workbench.js'
 
 const now = ref(null)
@@ -108,6 +109,16 @@ const groups = computed(() => {
   list.sort((a, b) => (sortBy.value === 'mem' ? b.mem_mb - a.mem_mb : b.cpu - a.cpu || b.mem_mb - a.mem_mb))
   return showAll.value ? list : list.filter((g) => g.cpu >= 0.5 || g.mem_mb >= 150)
 })
+// LAS TARJETAS: cada herramienta de my-tools que está corriendo (las apps de Cockpit, Cockpit mismo y lo de una carpeta
+// de my-tools) y Docker; lo demás (macOS, las apps de la Mac, los repos) queda en la tabla. Las que gastan más, primero.
+const toolCards = computed(() => (now.value?.groups || [])
+  .filter((g) => g.kind === 'app' || g.kind === 'tool' || g.kind === 'docker' || g.name === 'Cockpit')
+  .map((g) => ({
+    ...g,
+    label: g.kind === 'tool' ? g.name.replace(/^my-tools · /, '') : g.name,
+    tag: g.kind === 'tool' ? 'my-tools' : g.kind === 'docker' ? (g.containers?.length ? `${g.containers.length} contenedores` : '') : '',
+  }))
+  .sort((a, b) => b.cpu - a.cpu || b.mem_mb - a.mem_mb))
 const hiddenCount = computed(() => (now.value?.groups?.length || 0) - groups.value.length)
 const maxCpu = computed(() => Math.max(100, ...groups.value.map((g) => g.cpu)))
 const seriesOf = (name, i) => slotSeries((m) => m.groups?.[name]?.[i] ?? 0)
@@ -255,6 +266,15 @@ onBeforeUnmount(() => {
         </div>
       </div>
       <div class="region-body">
+        <template v-if="toolCards.length">
+          <div class="section-title">Las herramientas de my-tools y Docker</div>
+          <div class="ring-cards">
+            <RingCard v-for="g in toolCards" :key="g.name" :name="g.label" :tag="g.tag" :cpu="g.cpu" :mem-mb="g.mem_mb"
+                      :mem-total-mb="(now?.mem_total_gb || 1) * 1024" :cpu-text="pct(g.cpu)" :mem-text="mem(g.mem_mb)"
+                      :on="g.name === picked" @click="pick(g.name)" />
+          </div>
+          <div class="section-title">Todo lo que gasta</div>
+        </template>
         <table v-if="groups.length" class="groups">
           <thead>
             <tr>
