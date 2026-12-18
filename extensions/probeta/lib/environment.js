@@ -11,10 +11,15 @@
 
   // Las pantallas del onboarding, en el orden en que las ve la persona. `optional` sólo se muestra si se pasó por ahí.
   const STEPS = [
+    // La compra de la tienda: la URL se ve sólo si la landing falla (cuando anda, redirige en el servidor).
+    { key: 'checkout', label: 'Compra en la tienda', optional: true },
     { key: 'solicitar', label: 'Monto' },
+    // El auto-onboarding de la tienda (`/auto/{sucursal}/inicio`): la persona ya viene del pedido.
+    { key: 'inicio', label: 'Inicio', optional: true },
     { key: 'otp', label: 'Celular y código' },
     { key: 'personal-info', label: 'Datos personales' },
     { key: 'financial-info', label: 'Empleo e ingresos', optional: true, match: /financial-info|employment/ },
+    { key: 'validando', label: 'Validando', optional: true },
     { key: 'lenders', label: 'Entidades' },
     { key: 'confirmation', label: 'Confirmación' },
     { key: 'identity-validation', label: 'Identidad', optional: true, match: /identity-validation/ },
@@ -45,17 +50,22 @@
       else env = 'prod';
     }
 
-    const flow = (url.pathname.match(/^\/(self-service|merchant|ecommerce)\//) || [])[1] || null;
+    // `ecommerce` es la compra de una tienda; `auto`, su auto-onboarding (que vuelve a `ecommerce` desde el listado).
+    const flow = (url.pathname.match(/^\/(self-service|merchant|ecommerce|auto)\//) || [])[1] || null;
     const segs = url.pathname.split('/').filter(Boolean);
     const branch = flow ? segs[1] || null : null;
     const request = segs.find((s) => /^\d{5,}$/.test(s) && !/^3\d{9}$/.test(s)) || null;
-    const step = stepOf(url.pathname);
+    // `/solicitar` es el monto y después el celular (`?step=phoneNumber`); en la tienda, el monto ya viene del pedido.
+    let step = stepOf(url.pathname);
+    if (step === 'solicitar' && (flow === 'ecommerce' || url.searchParams.get('step') === 'phoneNumber')) step = 'otp';
     return {
       kind: flow ? 'wizard' : 'creditop',
       env, host, flow, branch, request, step,
       origin: url.origin,
       path: url.pathname,
       amount: Number(url.searchParams.get('amount')) || null,
+      // El pedido de la tienda que abrió esta solicitud (`?erId=`), mientras no hay número de solicitud.
+      order: url.searchParams.get('erId') || null,
     };
   }
 
@@ -75,7 +85,11 @@
     return { base: base.replace(/\/$/, ''), space: env };
   }
 
+  // El canal, como se nombra en el panel. La tienda es `ecommerce` y `auto`.
+  const CHANNELS = { 'self-service': 'autogestión', merchant: 'asesor', ecommerce: 'tienda', auto: 'tienda' };
+  const isStore = (flow) => flow === 'ecommerce' || flow === 'auto';
+
   const LABELS = { qa: 'qa', dev: 'dev', staging: 'staging', lab: 'lab', local: 'local', prod: 'producción' };
 
-  root.ProbetaEnv = { detect, mimicFor, STEPS, LABELS };
+  root.ProbetaEnv = { detect, mimicFor, STEPS, LABELS, CHANNELS, isStore };
 })(typeof globalThis !== 'undefined' ? globalThis : window);

@@ -75,7 +75,7 @@ harness, no mimic (medido en el `.env` local de legacy-backend el 2026-12-15).
   CrediPullman y Finandina en local, sólo Credifamilia llama afuera (Netco para la firma, Deceval para el pagaré); el
   pdf-mapper y form-service son internos. CreditopX cierra sin ningún externo después del listado. Wompi aparece sólo
   con cuota inicial.
-- [ ] Firma con Netco y pagaré con Deceval: en local ya contestan desde mimic (rama `feat/formalization-netco-deceval`
+- [x] (2026-12-16) Firma con Netco y pagaré con Deceval: en local ya contestan desde mimic (rama `feat/formalization-netco-deceval`
   de mimic-service, commit d0c0c8b, sin publicar) y Credifamilia cierra en 11 por los dos motores. Falta publicar el PR
   de mimic, desplegarlo y, en qa, apuntar `NETCO_BASE_URL` y `DECEVAL_SOAP_HOST` a mimic. Termina con Credifamilia
   cerrando en qa contra mimic. Depende de: Miguel — el cambio del secreto de qa.
@@ -108,7 +108,7 @@ harness, no mimic (medido en el `.env` local de legacy-backend el 2026-12-15).
   vacío: `Abaco.php:33` arma `//init`). Motai Renting validó ingresos y cerró en 11; los rechazos se dictan por cédula.
 - [ ] En qa, Ábaco a mimic: `ABACO_HOST={mimic}/qa/abaco` y el prefijo, o el setting `abaco_config` con `use_mock` y
   `mock_host` (la base es compartida: vale para dev, qa y staging). Depende de: Miguel.
-- [ ] Al publicar la rama de mimic: actualizar `harness/CLAUDE.md` (las formalizaciones, Bancolombia y Ábaco ya van a
+- [x] (2026-12-17, visto el 2026-12-18 en `harness/CLAUDE.md` §«Mimic» y §Credifamilia) Al publicar la rama de mimic: actualizar `harness/CLAUDE.md` (las formalizaciones, Bancolombia y Ábaco ya van a
   mimic en local; los mocks :8102, :8104, :8106 y :8107 quedan de respaldo).
 - [ ] Formalización y radicación por entidad (Credifamilia SOAP ya está en mimic; Finandina, Bancolombia y las demás
   según la tabla). Termina con cada entidad del escalón 2 llegando a su desenlace en qa sin tocar el sandbox real.

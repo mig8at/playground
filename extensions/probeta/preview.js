@@ -91,6 +91,12 @@
       person: person(), recent, requests,
       visits: { solicitar: min(6), otp: min(5.6), 'personal-info': min(5), lenders: min(0.5) },
     }),
+    // La compra de una tienda (Salitre Mágico en qa): la persona viene del pedido.
+    store: () => ({
+      tab: tab('/ecommerce/4bd014d9/solicitar?erId=8410'), mimic: 'ok', view: 'journey',
+      person: person({ document: '1032456789', phone: '3131010101', firstName: 'SYNTH', lastName: 'ECOM', email: 'synth-ecom@creditop.com', amount: 600000, fromStore: true }),
+      visits: { otp: min(0.2) }, recent, requests: [],
+    }),
     prod: () => ({ tab: ProbetaEnv.detect('https://originaciones.creditop.com/self-service/13874eb6/solicitar'), mimic: 'none' }),
   };
 })(typeof globalThis !== 'undefined' ? globalThis : window);

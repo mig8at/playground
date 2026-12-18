@@ -6,7 +6,7 @@
  *
  * Con `?preview=<estado>` pinta con los datos de preview.js y no toca Chrome ni Mimic: así se miran las vistas.
  */
-const { detect, mimicFor, STEPS, LABELS } = ProbetaEnv;
+const { detect, mimicFor, STEPS, LABELS, CHANNELS, isStore } = ProbetaEnv;
 const { CENTRAL_MODES } = ProbetaMimic;
 
 const SETTINGS = { mimic: 'https://mimic.creditop.com' };
@@ -84,6 +84,7 @@ function personPanel() {
   const f = (label, value, wide) => `<div class="field${wide ? ' wide' : ''}"><label>${label}</label><div class="value">${esc(value)}</div></div>`;
   return `<section class="panel ${locked ? 'locked' : ''}">
     <header><h2>Persona</h2><span class="aside">
+      ${p.fromStore ? '<span class="tag" title="La cédula y el celular vienen del pedido de la tienda">del pedido</span>' : ''}
       <button class="icon-btn" data-act="copy" title="Copiar los datos">⧉</button>
     </span></header>
     <div class="body"><div class="fields">
@@ -162,7 +163,7 @@ function actions() {
   const t = state.tab;
   const fillable = t.step && t.step !== 'loan-approved';
   return `<div class="actions">
-    <button class="btn primary" data-act="new-request">＋ Nueva solicitud</button>
+    <button class="btn primary" data-act="new-request" ${isStore(t.flow) ? 'title="Otra compra en esta tienda, con una persona nueva"' : ''}>＋ ${isStore(t.flow) ? 'Nueva compra' : 'Nueva solicitud'}</button>
     <div class="btn fill ${state.autoFill ? 'auto' : ''}">
       <button class="fill-main" data-act="fill" ${fillable && !state.autoFill ? '' : 'disabled'}>✎ Rellenar</button>
       <button class="switch" role="switch" aria-checked="${state.autoFill}" data-act="auto"
@@ -239,14 +240,17 @@ function lendersView() {
 function journey() {
   const t = state.tab;
   const at = STEPS.findIndex((s) => s.key === t.step);
-  const items = STEPS.filter((s, i) => !s.optional || state.visits[s.key] || i === at).map((s) => {
+  // En la tienda no hay pantalla de monto: lo trae el pedido.
+  const items = STEPS.filter((s, i) => (!s.optional || state.visits[s.key] || i === at) && !(isStore(t.flow) && s.key === 'solicitar')).map((s) => {
     const i = STEPS.indexOf(s);
     const cls = i < at ? 'done' : i === at ? 'now' : 'todo';
     const when = state.visits[s.key] ? `<time>${hhmm(state.visits[s.key])}</time>` : '<span></span>';
     return `<li class="${cls}"><span class="bead"></span><span>${s.label}</span>${when}</li>`;
   }).join('');
-  const head = t.request
-    ? `<div class="hint" style="padding:10px 12px 0"><span class="mono">${esc(t.request)}</span> · ${t.flow === 'merchant' ? 'asesor' : 'autogestión'}</div>`
+  // En la tienda, antes de la solicitud ya hay un pedido (`?erId=`).
+  const id = t.request ? `<span class="mono">${esc(t.request)}</span>` : t.order ? `pedido <span class="mono">${esc(t.order)}</span>` : '';
+  const head = id || isStore(t.flow)
+    ? `<div class="hint" style="padding:10px 12px 0">${id ? id + ' · ' : ''}${CHANNELS[t.flow] || 'autogestión'}</div>`
     : '';
   return head + `<ol class="timeline">${items}</ol>`;
 }
@@ -373,6 +377,12 @@ async function boot() {
   chrome.tabs.onActivated.addListener(({ tabId: id }) => chrome.tabs.get(id).then((t) => onTab(t)));
   chrome.tabs.onUpdated.addListener((id, info, t) => { if (t.active && (info.url || info.status === 'complete')) onTab(t); });
   chrome.windows?.onFocusChanged?.addListener(() => activeTab().then(onTab));
+  // La compra de la tienda la guarda el service worker antes de que la pestaña llegue al wizard: si es de esta pestaña,
+  // el panel toma a su persona.
+  chrome.storage.onChanged.addListener((changes, area) => {
+    const lc = area === 'local' && changes['probeta.lastCheckout']?.newValue;
+    if (lc && !lc.adopted && lc.tabId === tabId) chrome.tabs.get(tabId).then(onTab).catch(() => {});
+  });
   chrome.runtime.onMessage.addListener((msg, sender) => {
     if (msg?.type === 'lenders' && sender.tab?.id === tabId) {
       const had = state.lenders.length;
@@ -409,6 +419,8 @@ async function onTab(t) {
     remember(state.person);
     checkMimic();
   }
+  // En la tienda la persona la trae el pedido: la cédula y el celular que el wizard bloquea son los suyos.
+  if (await adoptCheckout()) state.visits = {};
   // La solicitud que aparece en la URL es de la persona en uso, si todavía no tenía; si es de otra reciente, se pasa a ésa.
   const t2 = state.tab;
   if (t2.request && state.person.request !== t2.request) {
@@ -443,6 +455,36 @@ async function visit(t) {
   if (!got.steps[t.step]) got.steps[t.step] = Date.now();
   await chrome.storage.session.set({ [key]: got });
   state.visits = got.steps;
+}
+
+/* LA PERSONA DEL PEDIDO: la última compra de la tienda que vio el service worker (lib/store.js), si es de este ambiente,
+ * de hace menos de 10 minutos y nadie la tomó. Si su cédula es la de la persona en uso (una compra que armó Probeta), no
+ * cambia nada; si es otra, pasa a ser la persona: la de la caché con esa cédula, o una nueva con los datos del pedido. */
+async function adoptCheckout() {
+  const t = state.tab;
+  if (!isStore(t.flow)) return false;
+  const lc = (await chrome.storage.local.get('probeta.lastCheckout'))['probeta.lastCheckout'];
+  if (!lc || lc.adopted || lc.env !== t.env || !lc.billing?.document || Date.now() - lc.at > 10 * 60000) return false;
+  await chrome.storage.local.set({ 'probeta.lastCheckout': { ...lc, adopted: true } });
+  if (lc.billing.document === state.person?.document) return false;
+  const b = lc.billing;
+  const known = recent(t.env).find((r) => r.document === b.document);
+  const base = ProbetaPerson.newPerson([], lc.total || 2000000);
+  const person = known || Object.assign(base, {
+    document: b.document,
+    phone: b.phone || base.phone,
+    email: b.email || base.email,
+    firstName: b.firstName || base.firstName,
+    lastName: b.lastName || base.lastName,
+    birthDate: b.birthDate || base.birthDate,
+    issuedAt: b.issuedAt || base.issuedAt,
+    fromStore: true,
+  });
+  if (lc.total) person.amount = lc.total;
+  person.orderKey = lc.orderKey;
+  state.person = person;
+  remember(person);
+  return true;
 }
 
 const recent = (env) => (cache.byEnv[env] ||= []);
@@ -513,7 +555,13 @@ function freshPerson() {
 async function newRequest() {
   const t = state.tab;
   if (!t.branch) throw new Error('Abrí el wizard de una sucursal para saber dónde empezar.');
-  if (state.person.request || (state.person.step && state.person.step !== 'solicitar')) {
+  // En la tienda, la compra nueva lleva el token de la sucursal, que sale de una compra que ya pasó por esta pestaña.
+  const saved = isStore(t.flow)
+    ? ((await chrome.storage.local.get('probeta.checkouts'))['probeta.checkouts'] || {})[`${t.env}:${t.branch}`]
+    : null;
+  if (isStore(t.flow) && !saved) throw new Error('Abrí una vez una compra de esta tienda: Probeta guarda su token y arma las siguientes.');
+  // La persona de un pedido ajeno no se reusa: la compra nueva es de una persona de Probeta.
+  if (state.person.request || (state.person.step && state.person.step !== 'solicitar') || state.person.fromStore) {
     state.person = freshPerson();
     remember(state.person);
   }
@@ -529,7 +577,9 @@ async function newRequest() {
   await persist();
   await chrome.storage.session.remove(`probeta.visits.${tabId}`);
   state.visits = {};
-  const url = `${t.origin}/${t.flow || 'self-service'}/${t.branch}/solicitar?amount=${state.person.amount}`;
+  const url = saved
+    ? ProbetaStore.buildCheckout(t.origin, t.branch, saved.contract, state.person)
+    : `${t.origin}/${t.flow || 'self-service'}/${t.branch}/solicitar?amount=${state.person.amount}`;
   await chrome.tabs.update(tabId, { url });
   render();
 }

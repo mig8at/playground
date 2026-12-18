@@ -1,8 +1,24 @@
 // Tocar el ícono abre el panel lateral.
 chrome.sidePanel.setPanelBehavior({ openPanelOnActionClick: true }).catch(() => {});
 
-importScripts('lib/environment.js');
+importScripts('lib/environment.js', 'lib/store.js');
 const SETTINGS = { mimic: 'https://mimic.creditop.com' };
+
+/* LA COMPRA DE LA TIENDA: `/ecommerce/{sucursal}/checkout?o=…` redirige en el servidor, así que la pestaña nunca la
+ * muestra. Se la ve antes de navegar y se guarda: el contrato de la sucursal (para armar la próxima compra) en
+ * `probeta.checkouts`, por ambiente y sucursal, y el pedido con su persona en `probeta.lastCheckout`, que el panel toma
+ * (lib/store.js). Nunca en producción. */
+chrome.webNavigation?.onBeforeNavigate.addListener(async ({ url, frameId, tabId }) => {
+  if (frameId !== 0) return;
+  const c = ProbetaStore.parseCheckout(url);
+  if (!c) return;
+  const env = ProbetaEnv.detect(url).env;
+  if (!env || env === 'prod') return;
+  const got = await chrome.storage.local.get('probeta.checkouts');
+  const all = got['probeta.checkouts'] || {};
+  if (c.contract) all[`${env}:${c.branch}`] = { origin: c.origin, contract: c.contract, at: c.at };
+  await chrome.storage.local.set({ 'probeta.checkouts': all, 'probeta.lastCheckout': { ...c, contract: undefined, env, tabId } });
+});
 
 /* ¿El código del celular lo simula Mimic en este ambiente? Sí, si el backend le pidió a Mimic generar uno en los últimos
  * dos minutos: entonces cualquier código vale. Si no (qa y dev hoy usan el servicio de verdad), la página no escribe un
