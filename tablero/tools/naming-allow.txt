@@ -254,3 +254,4 @@ preapprove nullify nullified
 cencosud
 # programas que lib/usage reconoce por su subcomando (nombres propios de herramientas)
 npx brew kubectl
+esac

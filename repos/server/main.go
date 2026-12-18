@@ -109,6 +109,8 @@ func (s *server) routes() http.Handler {
 	mux.HandleFunc("POST /api/pr/close", s.postClosePR)
 	mux.HandleFunc("GET /api/file", s.getFile)
 	mux.HandleFunc("GET /api/jira", s.getJira)
+	mux.HandleFunc("GET /api/fs", s.getOpenFile)
+	mux.HandleFunc("PUT /api/fs", s.putOpenFile)
 	mux.HandleFunc("GET /api/notes", s.getNotes)
 	mux.HandleFunc("POST /api/notes", s.postNote)
 	mux.HandleFunc("GET /api/notes/{name}", s.getNote)

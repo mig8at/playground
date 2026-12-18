@@ -267,6 +267,20 @@ button.repo-toggle:hover { color: var(--foreground) }
 .note-rename { flex: 1; min-width: 0; display: flex }
 .note-rename .input { flex: 1; min-width: 0 }
 .note-state { flex: none; font-size: var(--text-xs); color: var(--fg-3); white-space: nowrap }
+/* Un archivo de la Mac en el editor (FileEditor.vue): CodeMirror ocupa el resto, con la carpeta tenue al lado del
+   nombre. Los colores del código son tokens: cambian con el tema claro u oscuro. */
+.file-dir { min-width: 0; flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--text-xs); color: var(--fg-3) }
+.file-code { flex: 1; min-height: 0; display: flex; flex-direction: column }
+.file-code.hidden { display: none }
+.file-code .cm-editor { flex: 1; min-height: 0 }
+:root {
+  --syn-keyword: #9333ea; --syn-string: #15803d; --syn-comment: #6b7280; --syn-number: #c2410c;
+  --syn-type: #0e7490; --syn-function: #1d4ed8; --syn-property: #a16207; --syn-tag: #be123c;
+}
+.dark {
+  --syn-keyword: #c792ea; --syn-string: #a5d6a7; --syn-comment: #7f8896; --syn-number: #f9a66c;
+  --syn-type: #7dd3fc; --syn-function: #82aaff; --syn-property: #e6c07b; --syn-tag: #f07178;
+}
 .note-text { flex: 1; min-height: 0; width: 100%; box-sizing: border-box; resize: none; border: 0; outline: none; margin: 0;
   padding: var(--space-3) var(--space-4); background: var(--background); color: var(--foreground); line-height: 1.55; tab-size: 4 }
 .note-text::placeholder { color: var(--fg-3) }

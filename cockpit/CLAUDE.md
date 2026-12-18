@@ -108,6 +108,28 @@ probar.
 - Lo que corre es el **código del working tree**: un cambio en el Vue de una app se ve al guardar (Vite); un
   cambio en su servidor Go pide reiniciar esa app. Sólo el chat y la carcasa piden reinstalar (abajo).
 
+## Cockpit abre el texto y el código de la Mac (2026-12-18)
+
+Miguel: «que Code sea la predeterminada para abrir archivos de texto, código…». Un doble clic en el Finder abre el
+archivo en Code, en una pestaña del editor con colores (cómo lo edita: [`repos/CLAUDE.md`](../repos/CLAUDE.md)).
+
+- **Cockpit declara los tipos** en su Info.plist (`bundle.fileAssociations` de `src-tauri/tauri.conf.json`): por tipo
+  de contenido (texto plano, código fuente, scripts, JSON, YAML, XML, Markdown, CSV, CSS, JS, Python, PHP, Ruby) y por
+  extensión los que macOS no conoce (`.go`, `.vue`, `.rs`, `.sql`, `.ts`, `.toml`, `.env`…). Con rango `Alternate`: por
+  declararlos no le quita nada a otra app, sólo sale en «Abrir con».
+- **`bin/cockpit editor on`** lo deja como la app de esos tipos (`cmd/cockpit/editor.go`, que compila y corre
+  `scripts/default-editor.swift` con LaunchServices) y guarda antes qué app abría cada uno en
+  `~/Library/Application Support/creditop-my-tools/editor-backup.json`. **`off`** los devuelve a esa app (a TextEdit si
+  no había ninguna) y **`status`** dice cuál abre cada tipo. HTML y `.log` se declaran pero `on` no los toma: una
+  página se mira en el navegador y un log suele pasar de los 5 MB que abre Code. ⚠ macOS puede pedir confirmación en
+  una ventana suya para algunos tipos: la contesta Miguel; hasta entonces `status` los muestra con la app de antes.
+  Después de reinstalar Cockpit no hace falta volver a correrlo: macOS recuerda la app por su id.
+- **El camino del doble clic**: macOS le da los archivos a Cockpit (`RunEvent::Opened`, también si estaba cerrado);
+  Rust los pone en una cola (`OPENED`, `take_opened_files`) y la carcasa los toma al arrancar o cuando llegan
+  (`window.cockpitTakeOpened`), uno por uno con una pausa, y lleva a Code a `#/open?path=<ruta>`. Se anota en el
+  historial de uso como un `link` a Code. Medido el 2026-12-18 con `open -a /Applications/Cockpit.app` y dos archivos
+  (uno con espacios en el nombre): los dos en su pestaña, con colores.
+
 ## Manejarlo desde una sesión
 
 `bin/cockpit` habla con el puerto de control de Cockpit. Sin Cockpit abierto lo dice y sale 1: no bloquea nada.

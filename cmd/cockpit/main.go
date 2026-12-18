@@ -66,6 +66,9 @@ bin/cockpit — manejar Cockpit por consola (y que se vea en su panel «Claude»
   bin/cockpit guard [--limit 20] [--json] | on | off   lo que apagó solo el guardián (contenedores quietos con dueño,
                                     servidores sueltos sin conexiones, apps que no mirás con la Mac corta de memoria);
                                     off lo pone en pausa, on lo vuelve a prender
+  bin/cockpit editor [status|on|off] [--json]   Cockpit (Code) como la app que abre el texto y el código en macOS:
+                                    status, qué app abre hoy cada tipo; on, la pone (y guarda cuál había); off, devuelve
+                                    cada tipo a la app que tenía
   bin/cockpit apps                  los ids de las apps
 
   LOS AVISOS (lib/notice; sirven con Cockpit cerrado)
@@ -83,7 +86,7 @@ Cada herramienta que usa Claude llega sola al panel (hook «cockpit»); say es p
 	// Un comando que no existe se dice antes de buscar a Cockpit: con Cockpit cerrado contestaba «no está abierto»,
 	// que manda a abrir la app por un error de tipeo.
 	switch args[0] {
-	case "status", "apps", "open", "ensure", "restart", "server", "say", "logs", "doctor", "session", "notices", "notify", "mute", "pause", "usage", "top", "guard":
+	case "status", "apps", "open", "ensure", "restart", "server", "say", "logs", "doctor", "session", "notices", "notify", "mute", "pause", "usage", "top", "guard", "editor":
 	default:
 		fmt.Fprintf(os.Stderr, "cockpit: no conozco %q (bin/cockpit help)\n", args[0])
 		return 2
@@ -99,6 +102,10 @@ Cada herramienta que usa Claude llega sola al panel (hook «cockpit»); say es p
 	// top lee el monitor (127.0.0.1:5290, lo sirve Cockpit) o, cerrado, el historial.
 	if args[0] == "top" {
 		return topCmd(args[1:])
+	}
+	// editor: Cockpit como la app que abre el texto y el código en macOS (editor.go). No pasa por Cockpit.
+	if args[0] == "editor" {
+		return editorCmd(args[1:])
 	}
 	// guard lee el registro del guardián (guard.go), también con Cockpit cerrado.
 	if args[0] == "guard" {

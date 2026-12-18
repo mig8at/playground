@@ -1213,7 +1213,15 @@ invoke('apps').then((list) => {
   if (first) select(first)
   // El chat se carga siempre, aunque mires otra app: su numerito tiene que estar.
   if (apps.some((a) => a.id === 'chat')) load('chat')
+  window.cockpitTakeOpened()
 })
+
+// Los archivos que macOS le dio a Cockpit (un doble clic en el Finder): Code al frente, cada uno en su pestaña.
+window.cockpitTakeOpened = async () => {
+  const routes = await invoke('take_opened_files').catch(() => [])
+  // De a uno y con una pausa: dos rutas seguidas se pisarían en el hash de Code antes de que lo lea.
+  for (const r of routes) { await window.cockpitOpen('repos', r); await new Promise((ok) => setTimeout(ok, 400)) }
+}
 
 /* LA SESIÓN DEL PLAYGROUND: casi todo lo de fondo la necesita (el modelo de segundo plano, Knowledge, canon, el chat).
    Vencida (o sin sesión): un modal en el centro con un botón que corre `playground login` (abre el navegador; Miguel

@@ -1081,6 +1081,44 @@ fn open_link(app: &tauri::AppHandle, url: &tauri::Url) {
     open_in_shell(app, id, &route);
 }
 
+/* LOS ARCHIVOS QUE ABRE macOS (Miguel, 2026-12-18: «que Code sea la predeterminada para abrir archivos de texto,
+   código…»). Cockpit declara en su Info.plist que edita texto y código (`fileAssociations` de tauri.conf.json) y
+   `bin/cockpit editor on` lo deja como la app de esos tipos. Un doble clic en el Finder llega como `RunEvent::Opened`
+   con `file://…`: cada ruta va a una cola y la carcasa la toma (`take_opened_files`) para llevar a Code a
+   `#/open?path=<ruta>`. La cola es porque con Cockpit cerrado el evento llega antes de que la carcasa cargue. */
+static OPENED: Mutex<Vec<String>> = Mutex::new(Vec::new());
+
+// La ruta de Code para un archivo: todo lo que no es letra, número, `/ . _ -` va con `%XX` (pasa el filtro del eval).
+fn open_route(path: &std::path::Path) -> String {
+    let mut out = String::from("#/open?path=");
+    for b in path.to_string_lossy().bytes() {
+        if b.is_ascii_alphanumeric() || b"/._-".contains(&b) {
+            out.push(b as char);
+        } else {
+            out.push_str(&format!("%{b:02X}"));
+        }
+    }
+    out
+}
+
+fn opened_files(app: &tauri::AppHandle, urls: &[tauri::Url]) {
+    let routes: Vec<String> = urls.iter().filter(|u| u.scheme() == "file").filter_map(|u| u.to_file_path().ok()).map(|p| open_route(&p)).collect();
+    if routes.is_empty() {
+        return;
+    }
+    usage::app_event("link", "repos", serde_json::json!({ "files": routes.len() }));
+    OPENED.lock().unwrap().extend(routes);
+    show_main(app);
+    if let Some(w) = app.get_webview_window("main") {
+        let _ = w.eval("window.cockpitTakeOpened && window.cockpitTakeOpened()");
+    }
+}
+
+#[tauri::command]
+fn take_opened_files() -> Vec<String> {
+    std::mem::take(&mut *OPENED.lock().unwrap())
+}
+
 // La carcasa a esa app y ruta (`#…` o `/…`). La ruta va filtrada: entra a un `eval`.
 fn open_in_shell(app: &tauri::AppHandle, id: &str, route: &str) {
     let route: String = route
@@ -1136,7 +1174,7 @@ fn main() {
         .manage(running)
         .manage(Current::default())
         .manage(Stopped::default())
-        .invoke_handler(tauri::generate_handler![apps, ensure_app, set_current, set_stopped, apps_state, restart_app, set_app_server, model_state, set_model, session_state, session_login, notices_state, notices_read, notices_save, notices_test])
+        .invoke_handler(tauri::generate_handler![apps, ensure_app, set_current, set_stopped, apps_state, restart_app, set_app_server, model_state, set_model, session_state, session_login, notices_state, notices_read, notices_save, notices_test, take_opened_files])
         .setup(|app| {
             usage::started();
             usage::watch_idle();
@@ -1233,6 +1271,8 @@ fn main() {
 
     app.run(move |handle, event| match event {
         RunEvent::Reopen { .. } => show_main(handle),
+        #[cfg(target_os = "macos")]
+        RunEvent::Opened { urls } => opened_files(handle, &urls),
         RunEvent::Exit => {
             usage::close();
             remove_control();

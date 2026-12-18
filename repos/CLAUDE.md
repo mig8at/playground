@@ -180,6 +180,22 @@ cambia los archivos debajo: antes de mover uno, mirá cuándo se tocó (`git ref
   tenés cambios, toma lo de afuera sola (al volver a ella, a la ventana, cada 10 s), y si tenés, pregunta cuál queda.
   `server/notes.go` (`GET|POST /api/notes`, `GET|PUT|DELETE /api/notes/{name}`, `POST /api/notes/{name}/rename`; PUT
   también pide `X-Repos`), `src/NoteEditor.vue`. Lo que falta, cuando Miguel lo pida: mandar la selección a la consola.
+- **Los archivos de la Mac: Code es la app que abre el texto y el código** (Miguel, 2026-12-18: «que Code sea la
+  predeterminada para abrir archivos de texto, código…», con resaltado). Un doble clic en el Finder llega a Cockpit
+  (`RunEvent::Opened`), que trae Code a `#/open?path=<ruta>`; el archivo se abre en una pestaña del editor, después de
+  las notas, y Code saca el hash (abrir el mismo otra vez vuelve a llegar). El editor es **CodeMirror 6**
+  (`src/FileEditor.vue`, que se baja la primera vez que se abre un archivo: ~140 KB comprimido): colores por lenguaje
+  según la extensión (JS/TS, Vue, Go, PHP, Python, Rust, SQL, JSON, YAML, Markdown, HTML, CSS, XML, shell, TOML,
+  Dockerfile, `.env`; cada lenguaje se carga cuando hace falta), números de línea, buscar y reemplazar (⌘F), deshacer y
+  plegado. **No es un IDE**: no autocompleta código ni salta a la definición. Los colores son tokens `--syn-*` de
+  `src/style.css`, uno para claro y otro para oscuro. **Se guarda con ⌘S y solo al cambiar de pestaña, al salir de la
+  ventana o al cerrar la pestaña**; no al dejar de escribir, como las notas, porque guardar código a medio escribir
+  dispara los recargadores. Mismo cuidado que las notas: la versión es la hora de modificación y guardar con una vieja
+  da 409 y pregunta cuál queda. `server/files.go` (`GET /api/fs?path=`, `PUT /api/fs` con `X-Repos`): sólo archivos
+  de tu carpeta de usuario (también después de seguir enlaces), de texto (sin bytes nulos, UTF-8) y hasta 5 MB; se
+  escribe a un temporal y se renombra, con los permisos de antes, y un enlace se guarda en el archivo al que apunta.
+  Su prueba: `server/files_test.go`. Qué tipos abre y cómo volver atrás: `bin/cockpit editor`
+  ([`cockpit/CLAUDE.md`](../cockpit/CLAUDE.md)).
 - **La consola** (abajo): una shell de verdad por pestaña (tu `$SHELL -l` en una PTY, xterm.js en la interfaz), que
   arranca en my-tools. **Anota lo que escribís** en el historial de uso (`bin/cockpit usage`, desde el 2026-12-17): con
   zsh, el servidor la arranca con `ZDOTDIR=repos/shell`, cuyos archivos cargan primero los tuyos (con tu ZDOTDIR, y el
@@ -309,6 +325,7 @@ Lo mismo `bin/repos update` desde el 2026-12-12 (`--all` y uno solo); la tabla d
 | limpiar lo que ya está en main (`bin/repos prune`) | `server/prune.go` · su prueba: `server/prune_test.go` |
 | de qué base salió cada rama y cuáles siguen pendientes | `server/branches.go` · su prueba: `server/branches_test.go` |
 | las bases de cada repo y el cambio de base | `bases.json` · `server/base.go` · su prueba: `server/base_test.go` |
+| los archivos de la Mac en el editor (CodeMirror) | `server/files.go` · su prueba: `server/files_test.go` · `src/FileEditor.vue` · los colores: `--syn-*` en `src/style.css` |
 | las notas del editor (y por consola) | `server/notes.go` · `server/cli_notes.go` · su prueba: `server/notes_test.go` · `src/NoteEditor.vue` |
 | tus PRs (abiertos y cuenta), el orden y el estado de cada repo | `server/prs.go` · su prueba: `server/prs_test.go` |
 | los cambios de una rama y el diff de un archivo | `server/changes.go` · su prueba: `server/changes_test.go` |

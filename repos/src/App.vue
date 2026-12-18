@@ -57,7 +57,7 @@
     <main class="editor" aria-label="Editor">
       <!-- Con notas abiertas, el editor tiene pestañas: la primera es el diff de siempre y después cada nota (Miguel,
            2026-12-14). Sin notas abiertas no hay banda de pestañas: el editor queda como era. -->
-      <div v-if="openNotes.length" class="tabs editor-tabs" role="tablist" aria-label="Lo abierto en el editor">
+      <div v-if="openNotes.length || openFiles.length" class="tabs editor-tabs" role="tablist" aria-label="Lo abierto en el editor">
         <div class="tab" :class="{ on: editorTab === 'diff' }" role="presentation">
           <button type="button" class="tab-label" role="tab" :aria-selected="editorTab === 'diff'" :title="openFile || 'Los cambios del repo elegido'" @click="setEditorTab('diff')">
             <span class="ui-icon" data-icon="compare" aria-hidden="true"></span><span>{{ openFile ? openFile.split('/').pop() : 'Cambios' }}</span>
@@ -69,6 +69,13 @@
           </button>
           <span v-if="noteDirty[n]" class="note-dot" title="Sin guardar" aria-label="sin guardar">●</span>
           <button type="button" class="tab-close" :title="`Cerrar ${n} (lo sin guardar se guarda)`" :aria-label="`Cerrar ${n}`" @click="closeNote(n)"><span class="ui-icon" data-icon="close" aria-hidden="true"></span></button>
+        </div>
+        <div v-for="f in openFiles" :key="f" class="tab" :class="{ on: editorTab === fileTab(f) }" role="presentation">
+          <button type="button" class="tab-label" role="tab" :aria-selected="editorTab === fileTab(f)" :title="f" @click="setEditorTab(fileTab(f))">
+            <span class="ui-icon" data-icon="code" aria-hidden="true"></span><span>{{ f.split('/').pop() }}</span>
+          </button>
+          <span v-if="fileDirty[f]" class="note-dot" title="Sin guardar" aria-label="sin guardar">●</span>
+          <button type="button" class="tab-close" :title="`Cerrar ${f.split('/').pop()} (lo sin guardar se guarda)`" :aria-label="`Cerrar ${f.split('/').pop()}`" @click="closeFile(f)"><span class="ui-icon" data-icon="close" aria-hidden="true"></span></button>
         </div>
       </div>
       <div v-show="editorTab === 'diff'" class="editor-pane">
@@ -83,6 +90,8 @@
       </div>
       <NoteEditor v-for="n in openNotes" v-show="editorTab === n" :key="n" :name="n" :active="editorTab === n"
                   @dirty="(d) => setNoteDirty(n, d)" @saved="loadNotes" @renamed="(to) => renamedNote(n, to)" @removed="removedNote(n)" />
+      <FileEditor v-for="f in openFiles" v-show="editorTab === fileTab(f)" :key="f" :path="f" :active="editorTab === fileTab(f)"
+                  @dirty="(d) => { fileDirty = { ...fileDirty, [f]: d } }" />
     </main>
 
     <aside v-show="auxShown" class="auxiliarybar" aria-label="Cambios">
@@ -178,7 +187,7 @@
 </template>
 
 <script setup>
-import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch, defineAsyncComponent } from 'vue'
 import RepoRow from './RepoRow.vue'
 import BranchTree from './BranchTree.vue'
 import ChangesTree from './ChangesTree.vue'
@@ -186,6 +195,8 @@ import TicketView from './TicketView.vue'
 import DiffView from './DiffView.vue'
 import Terminal from './Terminal.vue'
 import NoteEditor from './NoteEditor.vue'
+// CodeMirror pesa: se baja la primera vez que se abre un archivo.
+const FileEditor = defineAsyncComponent(() => import('./FileEditor.vue'))
 import { vResize, readSize, saveSize, readPref, savePref, cssSize, bindThemeToggle } from './workbench.js'
 
 const scan = ref(null)
@@ -588,7 +599,7 @@ async function loadNotes() {
     const names = new Set(notes.value.map((n) => n.name))
     const keep = openNotes.value.filter((n) => names.has(n) || noteDirty.value[n])
     if (keep.length !== openNotes.value.length) { openNotes.value = keep; saveOpenNotes() }
-    if (editorTab.value !== 'diff' && !keep.includes(editorTab.value)) setEditorTab('diff')
+    if (editorTab.value !== 'diff' && !editorTab.value.startsWith('file:') && !keep.includes(editorTab.value)) setEditorTab('diff')
   } catch { /* la API todavía no levantó: la barra lo dice */ }
 }
 function openNote(name) {
@@ -631,6 +642,39 @@ async function createNote() {
     noteNote.value = `No se pudo crear: ${e.message}`
   }
 }
+
+/* ── LOS ARCHIVOS DE LA MAC (FileEditor.vue; el servidor, server/files.go) ──────────────────────────────────────────
+   Code es la app predeterminada de macOS para el texto y el código (Miguel, 2026-12-18): un doble clic en el Finder
+   llega a Cockpit, que trae Code a #/open?path=<ruta>. Cada archivo es una pestaña del editor, después de las notas. */
+const savedFiles = readPref('repos.open-files', [])
+const openFiles = ref(Array.isArray(savedFiles) ? savedFiles : [])
+const fileDirty = ref({})
+const fileTab = (p) => `file:${p}`
+function saveOpenFiles() { savePref('repos.open-files', openFiles.value) }
+function openFileTab(p) {
+  if (!openFiles.value.includes(p)) { openFiles.value = [...openFiles.value, p]; saveOpenFiles() }
+  setEditorTab(fileTab(p))
+}
+function closeFile(p) {
+  const i = openFiles.value.indexOf(p)
+  openFiles.value = openFiles.value.filter((f) => f !== p)
+  saveOpenFiles()
+  const { [p]: _, ...rest } = fileDirty.value
+  fileDirty.value = rest
+  if (editorTab.value === fileTab(p)) {
+    const next = openFiles.value[Math.min(i, openFiles.value.length - 1)]
+    setEditorTab(next ? fileTab(next) : openNotes.value[openNotes.value.length - 1] || 'diff')
+  }
+}
+// #/open?path=<ruta>: abre el archivo y saca el hash, para que abrir el mismo otra vez vuelva a llegar.
+function openFromHash() {
+  const m = location.hash.match(/^#\/open\?(.*)$/)
+  if (!m) return
+  const p = new URLSearchParams(m[1]).get('path')
+  history.replaceState(null, '', location.pathname + location.search)
+  if (p && p.startsWith('/')) openFileTab(p)
+}
+if (editorTab.value.startsWith('file:') && !openFiles.value.includes(editorTab.value.slice(5))) editorTab.value = 'diff'
 
 /* ── LAS MEDIDAS ────────────────────────────────────────────────────────────────────────────── */
 const viewportW = ref(window.innerWidth)
@@ -675,6 +719,8 @@ const tick = () => { if (document.visibilityState === 'visible' && !fetching.val
 onMounted(() => {
   themeBinding = bindThemeToggle(themeToggle.value)
   window.addEventListener('resize', onResize)
+  window.addEventListener('hashchange', openFromHash)
+  openFromHash()
   document.addEventListener('visibilitychange', tick)
   load()
   loadTerms()
@@ -684,6 +730,7 @@ onMounted(() => {
 onBeforeUnmount(() => {
   clearInterval(timer)
   window.removeEventListener('resize', onResize)
+  window.removeEventListener('hashchange', openFromHash)
   document.removeEventListener('visibilitychange', tick)
   themeBinding?.destroy?.()
 })

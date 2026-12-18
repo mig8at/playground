@@ -31,6 +31,74 @@
     },
     "externalBin": [
       "binaries/chat-server"
+    ],
+    "fileAssociations": [
+      {
+        "name": "Texto y código",
+        "role": "Editor",
+        "rank": "Alternate",
+        "ext": [
+          "txt"
+        ],
+        "contentTypes": [
+          "public.plain-text",
+          "public.source-code",
+          "public.script",
+          "public.shell-script",
+          "public.json",
+          "public.yaml",
+          "public.xml",
+          "net.daringfireball.markdown",
+          "public.comma-separated-values-text",
+          "public.css",
+          "public.html",
+          "com.netscape.javascript-source",
+          "public.python-script",
+          "public.php-script",
+          "public.ruby-script",
+          "public.log"
+        ]
+      },
+      {
+        "name": "Código (por extensión)",
+        "role": "Editor",
+        "rank": "Alternate",
+        "ext": [
+          "go",
+          "vue",
+          "rs",
+          "sql",
+          "ts",
+          "tsx",
+          "mts",
+          "cts",
+          "mjs",
+          "cjs",
+          "jsx",
+          "toml",
+          "env",
+          "ini",
+          "conf",
+          "cfg",
+          "lock",
+          "mod",
+          "sum",
+          "gitignore",
+          "editorconfig",
+          "dockerfile",
+          "tf",
+          "hcl",
+          "graphql",
+          "proto",
+          "kt",
+          "swift",
+          "java",
+          "blade",
+          "twig",
+          "jsonl",
+          "jsonc"
+        ]
+      }
     ]
   },
   "plugins": {
