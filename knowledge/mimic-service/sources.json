@@ -1,0 +1,261 @@
+{
+  "version": 1,
+  "title": "Mimic: los proveedores externos simulados, y cómo probar la cascada con ellos",
+  "summary": "Qué es Mimic (los proveedores externos simulados fuera de producción), cómo se le dicta por cédula y por perfil, cómo elige legacy-backend entre Mimic, su fixture, el conmutador de centrales y el proveedor real, qué dictar para recorrer cada rama de la cascada (Ágil Data, Mareigua, TusDatos, Experian) y qué dato de cada central mueve las reglas duras y los criterios del motor de perfiles.",
+  "reviewedAt": "2026-12-18T19:05:35+00:00",
+  "sources": [
+    {
+      "repo": "mimic-service",
+      "path": "README.md",
+      "commit": "6ca0cacf6dd56324daa7fe6da863c68cbd4ab816",
+      "blob": "64fd8ce95c8459fc2f3e44030e3f33a4b0e0d3bf",
+      "sections": [
+        "que-es-mimic-y-que-contesta",
+        "la-persona-por-defecto",
+        "dictar-la-respuesta-entera-o-el-perfil",
+        "como-elige-legacy-backend-entre-mimic-el-fixture-y-el-proveedor-real"
+      ]
+    },
+    {
+      "repo": "mimic-service",
+      "path": "internal/dictations/dictations.go",
+      "commit": "f09355d59328b85b09379b8e114e22c32b93588b",
+      "blob": "218d070afa47cd3c762773500da9be2ebcbbe4ff",
+      "sections": [
+        "que-es-mimic-y-que-contesta",
+        "dictar-la-respuesta-entera-o-el-perfil"
+      ]
+    },
+    {
+      "repo": "mimic-service",
+      "path": "internal/handlers/api.go",
+      "commit": "24b9f99e3d59404f8c03612ac85be904ec3ccf32",
+      "blob": "26a513d27086bb7963777d422b07dcf8930e7359",
+      "sections": [
+        "que-es-mimic-y-que-contesta",
+        "dictar-la-respuesta-entera-o-el-perfil"
+      ]
+    },
+    {
+      "repo": "mimic-service",
+      "path": "providers/agildata.json",
+      "commit": "6fdd3b53ebbe15d32413eaeef6fdff11ec1249ab",
+      "blob": "fa1526177e2eaf2c9f1ea43971a459f3cbbeee87",
+      "sections": [
+        "que-es-mimic-y-que-contesta",
+        "como-elige-legacy-backend-entre-mimic-el-fixture-y-el-proveedor-real"
+      ]
+    },
+    {
+      "repo": "mimic-service",
+      "path": "providers/experian.json",
+      "commit": "6fdd3b53ebbe15d32413eaeef6fdff11ec1249ab",
+      "blob": "4f778b714bc7f62ebcd2e9e8895a0247da9e642b",
+      "sections": [
+        "que-es-mimic-y-que-contesta",
+        "como-elige-legacy-backend-entre-mimic-el-fixture-y-el-proveedor-real"
+      ]
+    },
+    {
+      "repo": "mimic-service",
+      "path": "providers/mareigua.json",
+      "commit": "6fdd3b53ebbe15d32413eaeef6fdff11ec1249ab",
+      "blob": "e0979c455a56064268fe5548e39701fdc11fa2ea",
+      "sections": [
+        "que-es-mimic-y-que-contesta",
+        "como-elige-legacy-backend-entre-mimic-el-fixture-y-el-proveedor-real"
+      ]
+    },
+    {
+      "repo": "mimic-service",
+      "path": "providers/tusdatos.json",
+      "commit": "ad71778df3a6ed7e0d92c3bf75d7121abff3604c",
+      "blob": "0d288099f002026c8ba980ecb441383528c8154a",
+      "sections": [
+        "que-es-mimic-y-que-contesta",
+        "la-persona-por-defecto",
+        "como-elige-legacy-backend-entre-mimic-el-fixture-y-el-proveedor-real"
+      ]
+    },
+    {
+      "repo": "mimic-service",
+      "path": "providers/agildata/employment-history.json",
+      "commit": "e3cd76cfb7763b5e9ec4521b3c4357f04f60f2c5",
+      "blob": "81859e2fff5e4365ed84349e2dab7107d6046423",
+      "sections": [
+        "la-persona-por-defecto",
+        "dictar-la-respuesta-entera-o-el-perfil",
+        "del-dato-de-la-central-a-la-decision"
+      ]
+    },
+    {
+      "repo": "mimic-service",
+      "path": "providers/experian/hdcplus.json",
+      "commit": "e3cd76cfb7763b5e9ec4521b3c4357f04f60f2c5",
+      "blob": "b87b12dafafe6d5ad162c12774c976e21f996734",
+      "sections": [
+        "la-persona-por-defecto",
+        "dictar-la-respuesta-entera-o-el-perfil",
+        "del-dato-de-la-central-a-la-decision"
+      ]
+    },
+    {
+      "repo": "legacy-backend",
+      "path": "app/Actions/RiskCentrals/Agildata.php",
+      "commit": "9ced0d61a127706b2272ab2919cf502f4241074c",
+      "blob": "2f0e484dd5944eaa20a36ab92f83209f1b17f500",
+      "sections": [
+        "como-elige-legacy-backend-entre-mimic-el-fixture-y-el-proveedor-real"
+      ]
+    },
+    {
+      "repo": "legacy-backend",
+      "path": "app/Actions/RiskCentrals/Mareigua.php",
+      "commit": "9ced0d61a127706b2272ab2919cf502f4241074c",
+      "blob": "ed9f02e01a9c6383c8848b8594d9169b8075b32c",
+      "sections": [
+        "como-elige-legacy-backend-entre-mimic-el-fixture-y-el-proveedor-real"
+      ]
+    },
+    {
+      "repo": "legacy-backend",
+      "path": "app/Actions/RiskCentrals/Tusdatos.php",
+      "commit": "9ced0d61a127706b2272ab2919cf502f4241074c",
+      "blob": "53bd54bb7424c3b1d324d115d7bb157396ad1922",
+      "sections": [
+        "como-elige-legacy-backend-entre-mimic-el-fixture-y-el-proveedor-real"
+      ]
+    },
+    {
+      "repo": "legacy-backend",
+      "path": "app/Actions/RiskCentrals/Experian.php",
+      "commit": "9ced0d61a127706b2272ab2919cf502f4241074c",
+      "blob": "eba1d24f0831bcc010313cdf316e292897520074",
+      "sections": [
+        "como-elige-legacy-backend-entre-mimic-el-fixture-y-el-proveedor-real",
+        "del-dato-de-la-central-a-la-decision"
+      ]
+    },
+    {
+      "repo": "legacy-backend",
+      "path": "app/Services/RiskCentrals/RiskCentralOverrides.php",
+      "commit": "9ced0d61a127706b2272ab2919cf502f4241074c",
+      "blob": "fb4efa0e203e5ec0fbd07add2bc300ac9afab15f",
+      "sections": [
+        "como-elige-legacy-backend-entre-mimic-el-fixture-y-el-proveedor-real",
+        "la-cascada-vieja-con-mimic-que-dictar-para-recorrer-cada-rama"
+      ]
+    },
+    {
+      "repo": "legacy-backend",
+      "path": "Modules/Backoffice/App/Http/Controllers/RiskCentralOverridesController.php",
+      "commit": "3acae21780b061db8b88885d1b0f8819a3560be7",
+      "blob": "47ae701a4ac6a5a662516c8caa8d9c04ad99900a",
+      "sections": [
+        "como-elige-legacy-backend-entre-mimic-el-fixture-y-el-proveedor-real"
+      ]
+    },
+    {
+      "repo": "legacy-backend",
+      "path": "config/services.php",
+      "commit": "53bb9615ddd356572516e4c0aa1496446eb61fc0",
+      "blob": "8d5906ac1734a4ec365c667665a65aedb9c6a243",
+      "sections": [
+        "como-elige-legacy-backend-entre-mimic-el-fixture-y-el-proveedor-real"
+      ]
+    },
+    {
+      "repo": "legacy-backend",
+      "path": "Modules/RiskV2/App/Http/Clients/AgildataClient.php",
+      "commit": "fc4fec65dce0eadacc3dcec9a9112ff0ffc7e752",
+      "blob": "bdcef67076670672bdcc8b0fb37fc0103dea8a75",
+      "sections": [
+        "como-elige-legacy-backend-entre-mimic-el-fixture-y-el-proveedor-real"
+      ]
+    },
+    {
+      "repo": "legacy-backend",
+      "path": "Modules/RiskV2/App/Services/RefreshIdentityBurosService.php",
+      "commit": "038e9ed1f8de22666e145a614f24cc0fbce5337e",
+      "blob": "8845c3610f14e606d141e85ee10a2049425336cb",
+      "sections": [
+        "como-elige-legacy-backend-entre-mimic-el-fixture-y-el-proveedor-real"
+      ]
+    },
+    {
+      "repo": "legacy-backend",
+      "path": "Modules/Identity/App/Services/TusDatosService.php",
+      "commit": "018f2b7342c5756f6f1349702905e94b3e9c442c",
+      "blob": "18663abab54c0fa55276ae88fb00c0431be099c8",
+      "sections": [
+        "como-elige-legacy-backend-entre-mimic-el-fixture-y-el-proveedor-real"
+      ]
+    },
+    {
+      "repo": "customer-profiling-service",
+      "path": "internal/core/workflows/legacykycpipeline/activities.go",
+      "commit": "15bf3dab1111508fc6467a534c4fa3d5ec29688b",
+      "blob": "fafa7524e99419331ad00af80a75a2de8a657d61",
+      "sections": [
+        "como-elige-legacy-backend-entre-mimic-el-fixture-y-el-proveedor-real"
+      ]
+    },
+    {
+      "repo": "legacy-backend",
+      "path": "Modules/Onboarding/App/Services/OnboardingService.php",
+      "commit": "018f2b7342c5756f6f1349702905e94b3e9c442c",
+      "blob": "bbae05838ba57006293afcbb377fe5484c40e004",
+      "sections": [
+        "la-cascada-vieja-con-mimic-que-dictar-para-recorrer-cada-rama"
+      ]
+    },
+    {
+      "repo": "legacy-backend",
+      "path": "Modules/Identity/App/Services/AgildataService.php",
+      "commit": "17ec1cc9510234e8b5d898fc0a786ced598b4fd0",
+      "blob": "42160e7f6daf136c5e15e115a701b6ddc8c75e13",
+      "sections": [
+        "la-persona-por-defecto",
+        "la-cascada-vieja-con-mimic-que-dictar-para-recorrer-cada-rama",
+        "del-dato-de-la-central-a-la-decision"
+      ]
+    },
+    {
+      "repo": "legacy-backend",
+      "path": "Modules/Identity/App/Services/MareiguaService.php",
+      "commit": "a2b7be878dd2283ae765e9a0177d291eb4171387",
+      "blob": "b1cf1acb5dc736ca109138f448c85e0d09013af7",
+      "sections": [
+        "la-cascada-vieja-con-mimic-que-dictar-para-recorrer-cada-rama",
+        "del-dato-de-la-central-a-la-decision"
+      ]
+    },
+    {
+      "repo": "legacy-backend",
+      "path": "Modules/Loans/App/Services/LenderUserCategoryService.php",
+      "commit": "26d0dbcaffcdfdc422aa7ff42902013230a665b5",
+      "blob": "b9c16e84973164e62057e9c997b6c31a7b83a8a1",
+      "sections": [
+        "del-dato-de-la-central-a-la-decision"
+      ]
+    },
+    {
+      "repo": "legacy-backend",
+      "path": "Modules/Loans/App/Services/Income/MonthlyIncomeResolver.php",
+      "commit": "84bca2464b35bd7468c6e296840c3dd2c4095e66",
+      "blob": "e1c01e7b6ea42628c795626419954d9e320ab92d",
+      "sections": [
+        "del-dato-de-la-central-a-la-decision"
+      ]
+    },
+    {
+      "repo": "legacy-backend",
+      "path": "app/Models/User.php",
+      "commit": "dd1aaadf22081e5e8ac096a1e2c0bdf369d4e8bb",
+      "blob": "e081215fbbfca86e7e35dade8ac765a938e7d528",
+      "sections": [
+        "del-dato-de-la-central-a-la-decision"
+      ]
+    }
+  ]
+}

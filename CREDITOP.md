@@ -48,7 +48,7 @@ en el código de `main` (los dos monolitos) y se suma a knowledge.
   - la categoría (o perfil) es la fila de reglas del motor que gana primero ([lender-profile-rules#gana-la-primera-regla-que-se-cumple](knowledge/lender-profile-rules/rules.md)).
 - **Tasa M.V. (o N.M.) y E.A.:** mensual y efectiva anual. El plan del riel 4 pasa de una a otra con `(1+TEA)^(1/12) − 1`: [credifamilia-financing#el-plan-de-pagos-tasas-fechas-y-cuotas](knowledge/credifamilia-financing/rules.md).
 - **FGA, seguro de garantía y fianza o aval:** son tres garantías distintas (ver «La plata», más abajo).
-- **Mock, fixture y real:** fuera de producción contesta un lambda de mocks. Si falla, el backend sigue en silencio con un fixture (otra persona), así que el flujo «termina bien» con datos que nadie pidió: F-139 en [traps](knowledge/traps/traps.md).
+- **Mock, fixture y real:** fuera de producción contesta **Mimic** (`mimic.creditop.com`), al que se le dicta por cédula. Si el mock contesta un error, el backend sigue en silencio con un fixture (otra persona), así que el flujo «termina bien» con datos que nadie pidió: para simular una central caída va el conmutador de centrales, no un error dictado. [mimic-service#como-elige-legacy-backend-entre-mimic-el-fixture-y-el-proveedor-real](knowledge/mimic-service/rules.md) y F-139 en [traps](knowledge/traps/traps.md).
 
 ### Los estados que más se ven
 
@@ -74,6 +74,7 @@ Cuáles cierran y cuáles se pueden retomar: [user-request-lifecycle#que-estados
   - con qué cuenta: [lender-credential-sources#credencial-de-central-la-entidad-primero-solo-en-legacy-backend](knowledge/lender-credential-sources/rules.md).
 - **ADO:** documento y selfie, después de elegir una entidad que origina en casa: [identity-validation#ado-documento-y-selfie-y-la-re-validacion-solo-con-selfie](knowledge/identity-validation/rules.md).
 - **Deceval:** el pagaré desmaterializado: [deceval-promissory-note](knowledge/deceval-promissory-note/rules.md).
+- **Probarlas fuera de producción (QA):** qué contesta Mimic, la persona por defecto, qué dictar para recorrer cada rama de la cascada y qué perilla mueve qué criterio del motor: [mimic-service](knowledge/mimic-service/rules.md) (`#la-cascada-vieja-con-mimic-que-dictar-para-recorrer-cada-rama`, `#del-dato-de-la-central-a-la-decision`).
 
 ## El recorrido de una solicitud, paso a paso
 
@@ -104,6 +105,7 @@ Cuáles cierran y cuáles se pueden retomar: [user-request-lifecycle#que-estados
 - [kyc-path-and-experian-trigger](knowledge/kyc-path-and-experian-trigger/rules.md): el grafo por sucursal, el dato vigente y **cuándo se consulta Experian** (`#el-disparador-etapa-por-etapa`, `#frecuencia-uno-de-cada-n`).
 - [identity-name-validation](knowledge/identity-name-validation/rules.md): Ágil Data, Mareigua y TusDatos comparando nombres.
 - [abaco-requirements](knowledge/abaco-requirements/rules.md): ingresos gig (Rappi, Didi) y el salto de buró.
+- [mimic-service#del-dato-de-la-central-a-la-decision](knowledge/mimic-service/rules.md): Ágil Data reescribe las respuestas 29, 87 y 160 (las que leen las reglas duras y el disparador de Experian), y qué dato de Experian mueve cada criterio de un perfil.
 - [lender-credential-sources](knowledge/lender-credential-sources/rules.md): con qué cuenta se consulta cada central.
   - `#credencial-de-central-la-entidad-primero-solo-en-legacy-backend`: Experian y Mareigua usan la cuenta de una entidad de la sucursal. Cada producto de Experian es una central con sus credenciales: con cuenta sólo de Acierta, Acierta+Quanto sale con la de Creditop.
 - **De dónde sale el ingreso:**
