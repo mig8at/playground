@@ -142,7 +142,8 @@ export async function wireRiskCentrals(target: string): Promise<string | null> {
 /** Lo que el harness deja listo en la base LOCAL antes de correr. Lo llaman los tres runners. */
 export async function wireLocal(target: string): Promise<string[]> {
     const said: string[] = [];
-    for (const step of [wireMockDocProjects, wireRiskCentrals]) {
+    const { wakeContainers } = await import('./wake-containers.ts');
+    for (const step of [wakeContainers, wireMockDocProjects, wireRiskCentrals]) {
         const r = await step(target).catch((e: any) => `⚠ no pude preparar la base local (${step.name}): ${e?.message ?? e}`);
         if (r) said.push(r);
     }

@@ -370,6 +370,11 @@ una corrida, «Sin cupo» o un `LNDV001` en la firma. Al adoptar uno huérfano a
   se pierde. Los del panel no lo llevan: el panel ya los cuida. **El pipeline de KYC local** (`make harness-pipeline`)
   igual: su `start` deja un vigía que corre `stop` tras 3 h sin que ningún servicio escriba en su registro
   (`PIPELINE_IDLE_MIN`, `0` = nunca).
+- **El guardián de Cockpit detiene lo que lleva horas quieto, y el harness lo vuelve a prender** (2026-12-17): los
+  contenedores de `cockpit/guard.json` con `wake: "harness"` (`harness-loki`, `preapprovals-dynamodb`) los prende
+  `wireLocal` con `docker start` al correr en local (`pkg/wake-containers.ts`, y lo dice en la cabecera), y el
+  caminador levanta el wizard (:5174) si no escucha (`ensureWizard`, como el panel). Un contenedor nuevo que el harness
+  necesita en local va ahí, con `wake: "harness"`. Las reglas: [`cockpit/CLAUDE.md`](../cockpit/CLAUDE.md) §«El guardián».
 - **Mock, auto o real: quién contesta** (2026-11-24). Un mock con un microservicio PROPIO que también corre en la Mac
   (`real` en `pkg/mock-registry.ts`; hoy el del pdf-mapper, con el pdf-mapper-service del PDF Mapper Studio en :8080)
   tiene tres modos: `mock` (siempre el demo), `auto` (el real si tiene lo pedido, el demo si no; el de siempre) y

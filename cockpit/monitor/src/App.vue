@@ -22,7 +22,15 @@ async function loadNow() {
 }
 async function loadHistory() {
   try { minutes.value = (await api(`/api/history?hours=${range.value}`)).minutes || [] } catch {}
+  loadGuard()
 }
+// Lo que apagó solo el guardián de Cockpit (guard.rs): el resultado, para mirarlo; no hay nada que decidir.
+const guard = ref({ enabled: true, actions: [] })
+async function loadGuard() {
+  try { guard.value = await api('/api/guard') } catch {}
+}
+const GUARD_KIND = { 'container-stop': 'contenedor detenido', 'server-stop': 'servidor apagado', 'app-stop': 'app de Cockpit apagada', 'panes-release': 'páginas soltadas' }
+const guardActions = computed(() => (guard.value.actions || []).slice(0, 8))
 
 // ---- el período de los gráficos: 1 h, 6 h o 24 h (Miguel, 2026-12-17: «ayer en la tarde la Mac iba lenta, ¿qué la
 // cargaba?»). Cada gráfico tiene unos 60–96 tramos: 1 min, 5 min o 15 min, el promedio de los minutos de cada uno.
@@ -241,7 +249,7 @@ onBeforeUnmount(() => {
           </div>
 
           <div class="section-title">Sin uso hace rato<span v-if="idle.length" class="num" style="text-transform: none; letter-spacing: 0"> · {{ mem(idleMem) }}</span></div>
-          <div v-for="i in idle" :key="i.kind + i.name" class="hot-row idle-row" :title="i.kind === 'container' ? 'Contenedor sin tráfico de red: nadie le está hablando' : 'Proceso suelto: nadie lo cuida (ni Cockpit ni un servicio de fondo) y no se apaga solo'" @click="pickIdle(i)">
+          <div v-for="i in idle" :key="i.kind + i.name" class="hot-row idle-row" :title="i.kind === 'container' ? 'Contenedor sin tráfico de red: nadie le está hablando' : 'Proceso suelto: nadie lo cuida (ni Cockpit ni un servicio de fondo)'" @click="pickIdle(i)">
             <span class="name">{{ i.name }}<span class="idle-sub">{{ i.kind === 'container' ? `sin tráfico hace ${i.at_least ? 'al menos ' : ''}${ago(i.for_ms)}${i.group ? ' · ' + i.group : ''}` : `corre hace ${ago(i.for_ms)} · ${i.detail}` }}</span></span>
             <span class="muted small num">{{ mem(i.mem_mb) }}</span>
           </div>
@@ -253,6 +261,14 @@ onBeforeUnmount(() => {
             <span class="hot small num" :title="`${g.hot_minutes} de los últimos 30 minutos por encima del 50 % de un núcleo`">{{ g.hot_minutes }} min</span>
           </div>
           <p v-if="!hot.length" class="note" style="padding: 0 var(--space-3)">Nada: ninguna herramienta pasó 10 de los últimos 30 minutos por encima de medio núcleo.</p>
+
+          <div class="section-title">Lo que se apagó solo</div>
+          <div v-for="a in guardActions" :key="a.at + a.target" class="hot-row idle-row" :title="a.why + (a.error ? ` · no se pudo: ${a.error}` : '')">
+            <span class="name">{{ a.target }}<span class="idle-sub">hace {{ ago(Date.now() - a.at) }} · {{ GUARD_KIND[a.kind] || a.kind }}{{ a.ok ? '' : ' (no se pudo)' }} · {{ a.why }}</span></span>
+            <span v-if="a.mem_mb" class="muted small num">{{ mem(a.mem_mb) }}</span>
+          </div>
+          <p v-if="!guard.enabled" class="note" style="padding: 0 var(--space-3)">El guardián está en pausa: no apaga nada.</p>
+          <p v-else-if="!guardActions.length" class="note" style="padding: 0 var(--space-3)">Nada todavía. Lo que lleva horas quieto y tiene quién lo vuelva a levantar se apaga solo, y queda acá.</p>
         </template>
         <p v-else class="note" style="padding: var(--space-3)">{{ error || 'Midiendo…' }}</p>
       </div>

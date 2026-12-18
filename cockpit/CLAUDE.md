@@ -231,8 +231,36 @@ localhost). En `apps.json` es `"internal": true`: no se levanta, no tiene interr
     la misma no se vuelve a nombrar hasta una semana después, y lo que se apagó o volvió a usarse se olvida (lo avisado
     queda en `monitor/notified.json`, al lado de `activity.json`). Tocarlo abre el Monitor. Se calla en Avisos, como
     cualquier herramienta.
-  - Para decidir: `bin/cockpit top --idle`, y cada cosa se apaga con lo suyo (`docker stop`, el `stop` de su
-    herramienta, por pid exacto); nunca `pkill` con patrón.
+  - Lo que tiene quién lo vuelva a levantar lo apaga solo el guardián (abajo); el resto sólo se señala. A mano: `bin/cockpit
+    top --idle`, y cada cosa se apaga con lo suyo (`docker stop`, el `stop` de su herramienta, por pid exacto); nunca
+    `pkill` con patrón.
+- **El guardián: la Mac se mantiene sola** (2026-12-17, Miguel: «más que sea algo que yo controle, es algo que Claude
+  debe manejar por debajo, capaz de mantener el rendimiento de la computadora»). Vive en el monitor
+  (`src-tauri/src/guard.rs`) y actúa una vez por minuto, por reglas, sin preguntarle nada a nadie:
+  1. **Un contenedor 3 h sin tráfico se DETIENE** (`docker stop`, nunca `rm`: sus datos quedan) **si está en
+     [`guard.json`](guard.json)**, que dice quién lo vuelve a levantar. Lo que no está ahí no se toca: ministack guarda
+     en memoria (los secretos y documentos de las pruebas) y lo perdería. Hoy: `harness-loki` y `preapprovals-dynamodb`
+     (los prende el arranque local del harness, `harness/pkg/wake-containers.ts` desde `wireLocal`),
+     `merchant-api-local-postgres-1` (`bin/bo-local`) y `messaging-dynamodb-admin` (el compose de messaging-service).
+     Antes de sumar uno, que su dueño lo prenda solo.
+  2. **Un servidor suelto 3 h sin conexiones se apaga** (TERM a su pid, nunca por patrón): escucha un puerto (`lsof`),
+     es de un repo o de my-tools (o un node, go, python… de desarrollo) y no tiene terminal ni cuelga de Cockpit, de un
+     servicio de fondo de launchd ni de una sesión de Claude Code (esas cuidan sus tareas de fondo). Una pestaña abierta
+     en un servidor de Vite mantiene su conexión: no cuenta como quieto. El wizard local lo vuelve a levantar el
+     caminador del harness si no escucha; el de una app de Cockpit, Cockpit al abrirla.
+  3. **Con la Mac corta de memoria** (macOS en presión de memoria, `kern.memorystatus_vm_pressure_level` ≥ 2, dos
+     minutos seguidos): la carcasa suelta ya las apps que no se miran hace 10 min (evento `cockpit-release`), se apagan
+     los servidores que levantó Cockpit para apps que no se miran hace 2 h (al abrirlas vuelven; no es el interruptor
+     del engranaje, que queda como estaba) y las reglas 1 y 2 bajan a 30 min y 1 h. A lo sumo cada 10 min.
+  - Nunca borra datos. Lo que hizo queda en `monitor/guard.jsonl` (al lado de `minutes.jsonl`) y se ve en el Monitor,
+    «Lo que se apagó solo», y por consola: **`bin/cockpit guard [--json]`** (sirve con Cockpit cerrado). `bin/cockpit
+    guard off` lo pone en pausa (el archivo `monitor/guard-off`) y `on` lo vuelve a prender.
+  - Las horas de quietud de un servidor se cuentan desde que Cockpit arrancó (las de un contenedor sobreviven a un
+    reinicio, en `activity.json`).
+  - Probarlo: `cd cockpit/src-tauri && cargo test live_guard -- --ignored --nocapture` dice qué servidores sueltos
+    podría apagar hoy y si tienen conexiones (no apaga nada); `cargo test live_tick -- --ignored --nocapture` crea un
+    contenedor y un servidor propios y comprueba que los detiene (medido el 2026-12-17: los dos, y el contenedor quedó
+    `exited`, no borrado).
 - ⚠ **Lo que no puede atribuir**: las páginas de un WKWebView (las de Cockpit mismo) corren en procesos de WebKit que
   lanza macOS, no Cockpit; caen en «macOS». La CPU de un contenedor es adentro de la máquina virtual: lo que le cuesta a
   la Mac es la fila Docker.

@@ -1,0 +1,9 @@
+{
+  "about": "El guardián de Cockpit (cockpit/src-tauri/src/guard.rs): los contenedores que puede DETENER (docker stop, nunca rm: sus datos quedan) tras horas sin tráfico, porque su dueño los vuelve a levantar solo cuando los necesita. Lo que no está acá no se toca. Antes de sumar uno: que guarde en un volumen o en su propio disco (no en memoria, como ministack, que perdería los secretos y documentos de las pruebas) y que su dueño lo levante solo. `wake: harness` = el arranque local del harness (pkg/wake-containers.ts, desde wireLocal) lo prende si está detenido.",
+  "containers": [
+    { "name": "harness-loki", "owner": "el harness, al correr en local", "wake": "harness" },
+    { "name": "preapprovals-dynamodb", "owner": "el harness, al correr en local (el pre-approvals-service local lo usa)", "wake": "harness" },
+    { "name": "merchant-api-local-postgres-1", "owner": "bin/bo-local, al levantar el backoffice local" },
+    { "name": "messaging-dynamodb-admin", "owner": "el docker compose up de messaging-service" }
+  ]
+}

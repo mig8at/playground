@@ -63,6 +63,9 @@ bin/cockpit — manejar Cockpit por consola (y que se vea en su panel «Claude»
                                     (la app Monitor), y lo que lleva rato sin uso; --group Docker, sus programas y
                                     contenedores; --idle, sólo lo sin uso; --notify, avisa en la campana lo de 3 días o más (lo corre Cockpit cada hora); --history [--hours 6], los resúmenes de cada
                                     5 min (también con Cockpit cerrado)
+  bin/cockpit guard [--limit 20] [--json] | on | off   lo que apagó solo el guardián (contenedores quietos con dueño,
+                                    servidores sueltos sin conexiones, apps que no mirás con la Mac corta de memoria);
+                                    off lo pone en pausa, on lo vuelve a prender
   bin/cockpit apps                  los ids de las apps
 
   LOS AVISOS (lib/notice; sirven con Cockpit cerrado)
@@ -80,7 +83,7 @@ Cada herramienta que usa Claude llega sola al panel (hook «cockpit»); say es p
 	// Un comando que no existe se dice antes de buscar a Cockpit: con Cockpit cerrado contestaba «no está abierto»,
 	// que manda a abrir la app por un error de tipeo.
 	switch args[0] {
-	case "status", "apps", "open", "ensure", "restart", "server", "say", "logs", "doctor", "session", "notices", "notify", "mute", "pause", "usage", "top":
+	case "status", "apps", "open", "ensure", "restart", "server", "say", "logs", "doctor", "session", "notices", "notify", "mute", "pause", "usage", "top", "guard":
 	default:
 		fmt.Fprintf(os.Stderr, "cockpit: no conozco %q (bin/cockpit help)\n", args[0])
 		return 2
@@ -96,6 +99,10 @@ Cada herramienta que usa Claude llega sola al panel (hook «cockpit»); say es p
 	// top lee el monitor (127.0.0.1:5290, lo sirve Cockpit) o, cerrado, el historial.
 	if args[0] == "top" {
 		return topCmd(args[1:])
+	}
+	// guard lee el registro del guardián (guard.go), también con Cockpit cerrado.
+	if args[0] == "guard" {
+		return guardCmd(args[1:])
 	}
 	// doctor tampoco pasa por Cockpit: dice también si está cerrado.
 	if args[0] == "doctor" {

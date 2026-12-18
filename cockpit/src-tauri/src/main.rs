@@ -34,6 +34,7 @@ use tauri::webview::NewWindowResponse;
 use tauri::{Emitter, Manager, RunEvent, State, WebviewUrl, WebviewWindowBuilder, WindowEvent};
 use tauri_plugin_opener::OpenerExt;
 
+mod guard; // el guardián: mantiene la Mac rindiendo sola, por reglas (guard.rs)
 mod monitor; // el monitor: qué gasta CPU y memoria en la Mac, por herramienta (monitor.rs)
 mod usage; // el historial de uso: qué se mira, qué usa Claude y cuánto tarda (usage.rs)
 
@@ -747,6 +748,7 @@ fn set_stopped(stopped: bool, session: Option<String>, app: tauri::AppHandle) {
 #[tauri::command]
 fn set_current(id: String, current: State<'_, Current>) {
     usage::set_current(&id);
+    guard::viewed(&id);
     *current.0.lock().unwrap() = id;
 }
 
@@ -1151,6 +1153,26 @@ fn main() {
             }
             thread::spawn(session_watch);
             thread::spawn(idle_watch);
+            // Lo que el guardián puede pedirle a Cockpit cuando la Mac está corta de memoria (guard.rs, regla 3).
+            {
+                let (h1, h2) = (app.handle().clone(), app.handle().clone());
+                let r1 = app.state::<Running>().inner().clone();
+                let r2 = r1.clone();
+                guard::set_hooks(guard::Hooks {
+                    stop_app: Box::new(move |id| {
+                        r1.unwatch(id);
+                        let stopped = r1.kill(id);
+                        let _ = h1.emit("cockpit-app", serde_json::json!({ "id": id, "state": "off" }));
+                        stopped
+                    }),
+                    launched: Box::new(move || {
+                        r2.children.lock().unwrap().keys().filter(|id| APPS.iter().any(|a| a.id == **id && !matches!(a.start, Start::Sidecar | Start::Internal))).map(|id| id.to_string()).collect()
+                    }),
+                    release_panes: Box::new(move |minutes| {
+                        let _ = h2.emit("cockpit-release", serde_json::json!({ "minutes": minutes }));
+                    }),
+                });
+            }
             {
                 let running = app.state::<Running>().inner().clone();
                 thread::spawn(move || apply_servers(running));

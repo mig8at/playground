@@ -162,6 +162,9 @@ struct State {
     watched_at: Option<Instant>,
     last_record: u64,
     last_compact: u64,
+    // los sueltos de la última muestra (para la prueba en vivo del guardián)
+    #[allow(dead_code)]
+    loose: Vec<crate::guard::Loose>,
 }
 
 #[derive(Clone)]
@@ -172,6 +175,8 @@ pub struct Monitor {
     // pid → app, de lo que levantó Cockpit (lo pide en cada muestra)
     cockpit_children: Arc<dyn Fn() -> HashMap<u32, String> + Send + Sync>,
     path: String,
+    // el guardián (guard.rs): actúa una vez por minuto con lo que se midió
+    guard: crate::guard::Shared,
 }
 
 struct Proc {
@@ -181,6 +186,8 @@ struct Proc {
     age_ms: u64,
     exe: String,
     args: String,
+    // tiene una terminal: alguien lo corrió a mano y lo puede estar mirando (el guardián no lo toca)
+    tty: bool,
 }
 
 /// `[[dd-]hh:]mm:ss.cc` → centésimas.
@@ -209,13 +216,13 @@ fn processes(path: &str) -> HashMap<u32, Proc> {
     // Dos llamadas: `comm` es el ejecutable con su ruta entera (con espacios: «Google Chrome.app»), `command` la línea;
     // en una sola no se pueden separar.
     let mut out = HashMap::new();
-    for line in run(path, "/bin/ps", &["-axo", "pid=,ppid=,rss=,time=,etime=,comm="]).lines() {
+    for line in run(path, "/bin/ps", &["-axo", "pid=,ppid=,rss=,time=,etime=,tty=,comm="]).lines() {
         let mut it = line.split_whitespace();
-        let (Some(pid), Some(ppid), Some(rss), Some(time), Some(etime)) = (it.next(), it.next(), it.next(), it.next(), it.next()) else { continue };
+        let (Some(pid), Some(ppid), Some(rss), Some(time), Some(etime), Some(tty)) = (it.next(), it.next(), it.next(), it.next(), it.next(), it.next()) else { continue };
         let Ok(pid) = pid.parse::<u32>() else { continue };
         let exe = it.collect::<Vec<_>>().join(" ");
         let age_ms = parse_time(etime) * 10;
-        out.insert(pid, Proc { ppid: ppid.parse().unwrap_or(0), rss_kb: rss.parse().unwrap_or(0), cs: parse_time(time), age_ms, exe, args: String::new() });
+        out.insert(pid, Proc { ppid: ppid.parse().unwrap_or(0), rss_kb: rss.parse().unwrap_or(0), cs: parse_time(time), age_ms, exe, args: String::new(), tty: tty != "??" });
     }
     for line in run(path, "/bin/ps", &["-axo", "pid=,command="]).lines() {
         let line = line.trim_start();
@@ -237,7 +244,7 @@ fn first_component(s: &str) -> &str {
 
 impl Monitor {
     pub fn new(apps: Vec<(String, String, String)>, path: String, cockpit_children: Arc<dyn Fn() -> HashMap<u32, String> + Send + Sync>) -> Self {
-        Monitor { state: Arc::default(), apps: Arc::new(apps), cockpit_children, path }
+        Monitor { state: Arc::default(), apps: Arc::new(apps), cockpit_children, path, guard: Arc::new(Mutex::new(crate::guard::Guard::load())) }
     }
 
     /// A qué grupo va una línea de comando, si se reconoce por sí sola.
@@ -344,7 +351,20 @@ impl Monitor {
             }
             false
         };
+        // lo que cuelga de una sesión de Claude Code (sus tareas de fondo): la sesión lo cuida y lo apaga
+        let under_claude = |mut pid: u32| -> bool {
+            for _ in 0..16 {
+                match procs.get(&pid) {
+                    Some(p) if p.exe.rsplit('/').next() == Some("claude") => return true,
+                    Some(p) if p.ppid > 1 => pid = p.ppid,
+                    _ => return false,
+                }
+            }
+            false
+        };
         let mut total_cpu = 0.0;
+        // para el guardián: los procesos sueltos (sin terminal, sin quién los cuide) de un repo, de my-tools o de desarrollo
+        let mut loose: Vec<crate::guard::Loose> = Vec::new();
         for (&pid, p) in &procs {
             let cpu = match (st.prev.get(&pid), wall_cs > 0.0) {
                 (Some(&before), true) if p.cs >= before => (p.cs - before) as f64 / wall_cs * 100.0,
@@ -352,6 +372,9 @@ impl Monitor {
             };
             total_cpu += cpu;
             let (name, kind) = group_of(self, pid, &procs, &children, &mut memo, 0);
+            if !p.tty && name != "Claude Code" && (matches!(kind, "repo" | "tool" | "app") || (kind == "other" && dev_runtime(&p.exe))) && !managed(pid) && !under_claude(pid) {
+                loose.push(crate::guard::Loose { pid, group: name.clone(), label: label(&p.exe, &p.args), age_ms: p.age_ms, mem_mb: p.rss_kb as f64 / 1024.0 });
+            }
             let g = groups.entry(name.clone()).or_insert_with(|| Group { name: name.clone(), kind, ..Default::default() });
             g.cpu += cpu;
             g.mem_mb += p.rss_kb as f64 / 1024.0;
@@ -378,6 +401,7 @@ impl Monitor {
                 g.items.push(it);
             }
         }
+        st.loose = loose.clone();
         st.prev = procs.iter().map(|(&pid, p)| (pid, p.cs)).collect();
         st.prev_at = Some(now);
         if wall_cs == 0.0 {
@@ -474,6 +498,14 @@ impl Monitor {
                 save_minutes(&st.minutes);
             }
             st.minute_started = at;
+            // el guardián, una vez por minuto y en otro hilo: corre lsof y puede detener contenedores (tarda)
+            let quiet: Vec<crate::guard::Quiet> = st.docker.iter().map(|c| crate::guard::Quiet { name: c.name.clone(), idle_ms: c.idle_ms, mem_mb: c.mem_mb }).collect();
+            let (guard, path) = (self.guard.clone(), self.path.clone());
+            thread::spawn(move || {
+                if let Ok(mut g) = guard.try_lock() {
+                    g.tick(&path, &loose, &quiet);
+                }
+            });
             if at - st.last_record >= 5 * 60_000 {
                 st.last_record = at;
                 record_last_minutes(&st.minutes, 5);
@@ -607,6 +639,11 @@ impl Monitor {
                     let list: Vec<&Minute> = st.minutes.iter().filter(|m| m.at >= from).collect();
                     json(serde_json::to_string(&serde_json::json!({ "minutes": list, "hours": hours })).unwrap_or_default())
                 }
+                "/api/guard" => {
+                    // lo que hizo el guardián, lo último primero, y si está prendido
+                    let list = self.guard.lock().map(|g| g.recent()).unwrap_or_default();
+                    json(serde_json::to_string(&serde_json::json!({ "enabled": crate::guard::enabled(), "actions": list })).unwrap_or_default())
+                }
                 _ => static_file(&dist, &url),
             };
             let _ = req.respond(resp);
@@ -633,6 +670,12 @@ fn net_bytes(id: &str) -> Option<u64> {
     let v: serde_json::Value = serde_json::from_str(body).ok()?;
     let nets = v.get("networks")?.as_object()?;
     Some(nets.values().map(|n| n["rx_bytes"].as_u64().unwrap_or(0) + n["tx_bytes"].as_u64().unwrap_or(0)).sum())
+}
+
+/// Un ejecutable de desarrollo (un servidor que alguien levantó para probar), aunque no se sepa de qué carpeta es.
+fn dev_runtime(exe: &str) -> bool {
+    let base = exe.rsplit('/').next().unwrap_or(exe);
+    exe.contains("/go-build") || matches!(base, "node" | "python" | "python3" | "php" | "ruby" | "bun" | "deno")
 }
 
 fn minutes_file() -> PathBuf {
@@ -811,6 +854,31 @@ fn record_last_minutes(minutes: &VecDeque<Minute>, n: usize) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    // A mano: `cargo test live_guard -- --ignored --nocapture` dice qué servidores sueltos podría apagar el guardián
+    // (los que escuchan un puerto) y si hoy tienen conexiones. No apaga nada. Lo que levantó Cockpit no cuenta.
+    #[test]
+    #[ignore]
+    fn live_guard() {
+        let path = std::env::var("PATH").unwrap_or_default();
+        let procs = processes(&path);
+        let cockpit: HashSet<u32> = procs.iter().filter(|(_, p)| p.exe.contains("Cockpit.app/")).map(|(pid, _)| *pid).collect();
+        let children: HashMap<u32, String> = procs.iter().filter(|(_, p)| cockpit.contains(&p.ppid)).map(|(pid, _)| (*pid, "cockpit".to_string())).collect();
+        let m = Monitor::new(Vec::new(), path.clone(), Arc::new(move || children.clone()));
+        m.sample();
+        let loose = m.state.lock().unwrap().loose.clone();
+        let out = Command::new("lsof").args(["-nP", "-iTCP", "-FpT"]).output().map(|o| String::from_utf8_lossy(&o.stdout).into_owned()).unwrap_or_default();
+        let (mut listen, mut used, mut pid) = (HashSet::new(), HashSet::new(), 0u32);
+        for l in out.lines() {
+            if let Some(p) = l.strip_prefix('p') { pid = p.parse().unwrap_or(0) }
+            if l == "TST=LISTEN" { listen.insert(pid); }
+            if l == "TST=ESTABLISHED" { used.insert(pid); }
+        }
+        println!("sueltos: {} · escuchan un puerto:", loose.len());
+        for l in loose.iter().filter(|l| listen.contains(&l.pid)) {
+            println!("  {:>6} {:<26} {:<28} hace {:>5} min · {:>5.0} MB · {}", l.pid, l.group, l.label, l.age_ms / 60_000, l.mem_mb, if used.contains(&l.pid) { "CON conexiones" } else { "sin conexiones" });
+        }
+    }
 
     // A mano: `cargo test live_sample -- --ignored --nocapture` agrupa la Mac de verdad y lo imprime.
     #[test]

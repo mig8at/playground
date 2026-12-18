@@ -1621,6 +1621,16 @@ if (TARGET !== 'local') {
 const notice = docGenNotice(TARGET);
 if (notice) console.log(`  ${notice}\n`);
 for (const l of await wireLocal(TARGET)) console.log(`  ${l}\n`);
+// El wizard local puede estar apagado: el guardián de Cockpit apaga un servidor suelto tras horas sin conexiones
+// (cockpit/src-tauri/src/guard.rs). Si no escucha, se levanta acá, con el mismo arranque del panel.
+if (TARGET === 'local') {
+    const { listener, ensureWizard } = await import('../pkg/wizard-health.ts');
+    if (!listener()) {
+        console.log('  el wizard local (:5174) no estaba corriendo: lo levanto (bin/advisor pullman preboot)…\n');
+        const r = await ensureWizard({});
+        console.log(`  wizard: ${r.estado} · ${r.detalle}\n`);
+    }
+}
 
 // ⚠ LA SESIÓN SE MIRA ANTES DE ARRANCAR, y esto es lo que el 2026-09-17 costó dos minutos a los
 // golpes: el archivo estaba, así que la corrida cargó las cookies y salió a caminar; recién en la

@@ -450,6 +450,16 @@ function releaseIdle() {
   }
 }
 setInterval(releaseIdle, 60_000)
+// El guardián de Rust (guard.rs), con la Mac corta de memoria: suelta ya las que no se miran hace N minutos.
+tauri.event.listen('cockpit-release', (e) => {
+  const limit = (e.payload?.minutes || 10) * 60_000, now = Date.now()
+  for (const id of Object.keys(frames)) {
+    if (id === current || badgeApps.has(id) || now - (shownAt[id] || now) < limit) continue
+    lastSrc[id] = frames[id].src
+    unloadApp(id)
+    delete shownAt[id]
+  }
+})
 
 // Mostrar una app; la primera vez, además, se carga (`load`).
 function select(id) {
