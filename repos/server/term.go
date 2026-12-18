@@ -2,7 +2,7 @@ package main
 
 // La consola: cada pestaña es una shell de verdad (tu $SHELL, de login) en una PTY, como la terminal de VS Code.
 //
-// La shell vive en el ANFITRIÓN de consolas (termhost.go), no en la pestaña ni en el servidor de la API: si la interfaz
+// La shell vive en el ANFITRIÓN de consolas (term_host.go), no en la pestaña ni en el servidor de la API: si la interfaz
 // se recarga, o el servidor se reinicia, al volver se reengancha a la misma shell y ve lo último que escribió (las
 // últimas 512 KB). Se apaga sólo al cerrar la pestaña, al salir de ella (`exit`) o al apagarse el anfitrión: al
 // cerrarse la PTY el kernel le manda SIGHUP.

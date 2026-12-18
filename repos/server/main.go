@@ -38,7 +38,7 @@ import (
 type server struct {
 	scanner  *scanner
 	home     string      // donde arranca la consola: my-tools
-	consoles *termClient // las consolas, en el anfitrión aparte (termhost.go)
+	consoles *termClient // las consolas, en el anfitrión aparte (term_host.go)
 	notes    *notes      // repos/.data/notes: las notas del editor (notes.go)
 
 	mu   sync.Mutex
@@ -48,7 +48,7 @@ type server struct {
 func main() {
 	// La consola (cli.go): `repos list|show|changes|…`. Va antes de los flags del servidor y no arranca nada.
 	if len(os.Args) > 1 && os.Args[1] == "term-host" {
-		termHostMain(os.Args[2:]) // el anfitrión de las consolas (termhost.go)
+		termHostMain(os.Args[2:]) // el anfitrión de las consolas (term_host.go)
 		return
 	}
 	cliMain()

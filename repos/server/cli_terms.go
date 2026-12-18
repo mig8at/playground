@@ -1,7 +1,7 @@
 package main
 
-// `repos terms`: el anfitrión de las consolas (termhost.go) por consola. Para ver si está, qué shells tiene, y apagarlo
-// (que tome un cambio de term.go o termhost.go): `terms stop --apply` cierra TODAS las consolas de Code.
+// `repos terms`: el anfitrión de las consolas (term_host.go) por consola. Para ver si está, qué shells tiene, y apagarlo
+// (que tome un cambio de term.go o term_host.go): `terms stop --apply` cierra TODAS las consolas de Code.
 
 import (
 	"context"

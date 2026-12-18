@@ -62,7 +62,7 @@ Notes (the editor tabs; files in repos/.data/notes, outside git):
 Consoles (they live in their own process, the console host, so restarting Code does not close them):
   repos terms                           the console host (pid, since when) and its shells
   repos terms stop [--apply]            stop it and close EVERY console in Code (so it picks up a change in
-                                        term.go or termhost.go); without --apply it only says what it would close
+                                        term.go or term_host.go); without --apply it only says what it would close
 
 <repo> is the folder name (legacy-backend) or its path. --json on every command.
 Work state: local = something not on GitHub yet (uncommitted, unpushed, a branch without PR) · pr = open PRs with
