@@ -4,14 +4,21 @@
      de línea, buscar y reemplazar (⌘F), deshacer y plegado. NO autocompleta ni salta a la definición: no es un IDE.
      Se guarda con ⌘S, y solo al cambiar de pestaña, al salir de la ventana o al cerrar la pestaña: lo sin guardar no se
      pierde. Si el archivo cambió afuera (otra app, una sesión de Claude): sin cambios tuyos, toma lo nuevo; con
-     cambios tuyos, no pisa nada y pregunta cuál queda. El servidor: server/files.go. -->
+     cambios tuyos, no pisa nada y pregunta cuál queda. El servidor: server/files.go.
+     Es también el DIFF del árbol de la derecha (Miguel, 2026-12-18: «que cambiar un archivo sea la misma visual, sólo que
+     editable, y que si edita sea sólo un indicador en la pestaña, como en VS Code»): con `original` muestra lo que
+     cambió contra ese texto (la vista unificada de CodeMirror: lo que sale en rojo, lo que entra en verde, lo que no
+     cambió plegado) y la cabecera la pone quien lo usa (slot «head»). Con `content` es de sólo lectura (otra rama). -->
 <template>
   <div class="note">
-    <div class="region-head note-head">
-      <span class="note-name mono" :title="path">{{ name }}</span>
-      <span class="file-dir mono" :title="path">{{ dir }}</span>
-      <span class="note-state" :class="{ 'bad-text': !!error }" :title="error">{{ stateText }}</span>
-    </div>
+    <slot name="head">
+      <div class="region-head note-head">
+        <span class="note-name mono" :title="path">{{ name }}</span>
+        <span class="file-dir mono" :title="path">{{ dir }}</span>
+        <span class="note-state" :class="{ 'bad-text': !!error }" :title="error">{{ stateText }}</span>
+      </div>
+    </slot>
+    <div v-if="$slots.head && error && loaded" class="diff-note bad-text">{{ error }}</div>
     <div v-if="conflict" class="aux-confirm warn" role="alert">
       <span class="aux-confirm-text">{{ name }} cambió afuera mientras lo editabas ({{ clock(conflict.modified) }}). ¿Cuál queda?</span>
       <span class="aux-confirm-actions">
@@ -20,7 +27,7 @@
       </span>
     </div>
     <div v-if="!loaded && error" class="region-body editor-empty"><span class="bad-text">{{ error }}</span></div>
-    <div ref="host" class="file-code" :class="{ hidden: !loaded }"></div>
+    <div ref="host" class="file-code" :class="{ hidden: !loaded, 'as-diff': original !== null }"></div>
   </div>
 </template>
 
@@ -31,10 +38,17 @@ import { Compartment, EditorState, Transaction } from '@codemirror/state'
 import { basicSetup } from 'codemirror'
 import { indentWithTab } from '@codemirror/commands'
 import { syntaxHighlighting } from '@codemirror/language'
+import { unifiedMergeView } from '@codemirror/merge'
 import { languageFor, synHighlighter } from './syntax.js'
 
-const props = defineProps({ path: { type: String, required: true }, active: { type: Boolean, default: false } })
-const emit = defineEmits(['dirty'])
+const props = defineProps({
+  path: { type: String, required: true },
+  active: { type: Boolean, default: false },
+  original: { type: String, default: null }, // con él, el diff contra ese texto
+  content: { type: String, default: null }, // con él, sólo lectura: no se lee ni se guarda en disco
+})
+const emit = defineEmits(['dirty', 'saved'])
+const readonly = computed(() => props.content !== null)
 
 const host = ref(null)
 const saved = ref('') // lo último que está en disco
@@ -47,6 +61,18 @@ const error = ref('')
 const conflict = ref(null)
 let view = null
 const language = new Compartment()
+const diff = new Compartment()
+const access = new Compartment()
+
+// El diff: lo que no cambió, plegado como en un PR (4 líneas alrededor de cada cambio); sin botones de aceptar o
+// rechazar, que son de una mezcla.
+const diffExt = () => props.original === null ? [] : unifiedMergeView({
+  original: props.original, mergeControls: false, gutter: true, syntaxHighlightDeletions: true,
+  collapseUnchanged: { margin: 4, minSize: 6 },
+})
+const accessExt = () => [EditorState.readOnly.of(readonly.value), EditorView.editable.of(!readonly.value)]
+watch(() => props.original, () => view?.dispatch({ effects: diff.reconfigure(diffExt()) }))
+watch(() => props.content, (c) => { if (readonly.value && c !== null) setText(c) })
 
 const name = computed(() => props.path.split('/').pop())
 const dir = computed(() => props.path.slice(0, -name.value.length - 1).replace(/^\/Users\/[^/]+/, '~'))
@@ -92,6 +118,17 @@ const look = EditorView.theme({
   '.cm-button': { backgroundImage: 'none', backgroundColor: 'var(--muted)', color: 'var(--foreground)', border: '1px solid var(--border)', borderRadius: 'var(--radius-sm)' },
   '.cm-tooltip': { backgroundColor: 'var(--popover)', color: 'var(--popover-foreground)', border: '1px solid var(--border)' },
   '.cm-tooltip-autocomplete > ul > li[aria-selected]': { backgroundColor: 'var(--accent)', color: 'var(--accent-foreground)' },
+  // El diff, con los mismos colores del de texto fijo (.diff-table en style.css). Con «.cm-scroller» delante, para ganarle
+  // al tema base de @codemirror/merge, que trae sus propios verdes y rojos.
+  '& .cm-scroller .cm-changedLine': { backgroundColor: 'color-mix(in oklab, var(--status-ok) 14%, transparent)' },
+  '& .cm-scroller .cm-changedText': { background: 'color-mix(in oklab, var(--status-ok) 32%, transparent)' },
+  '& .cm-scroller .cm-deletedChunk': { backgroundColor: 'color-mix(in oklab, var(--status-bad) 14%, transparent)' },
+  '& .cm-scroller .cm-deletedChunk .cm-deletedText, & .cm-scroller .cm-deletedLine del':
+    { background: 'color-mix(in oklab, var(--status-bad) 32%, transparent)', textDecoration: 'none' },
+  '& .cm-scroller .cm-changedLineGutter': { background: 'var(--status-ok)' },
+  '& .cm-scroller .cm-deletedLineGutter': { background: 'var(--status-bad)' },
+  '& .cm-scroller .cm-collapsedLines': {
+    background: 'color-mix(in oklab, var(--info, var(--primary)) 10%, transparent)', color: 'var(--fg-3)' },
 })
 
 function makeView(text) {
@@ -103,6 +140,9 @@ function makeView(text) {
         basicSetup,
         keymap.of([indentWithTab, { key: 'Mod-s', preventDefault: true, run: () => { save(); return true } }]),
         language.of([]),
+        diff.of(diffExt()),
+        EditorState.phrases.of({ '$ unchanged lines': '$ líneas sin cambios' }),
+        access.of(accessExt()),
         syntaxHighlighting(synHighlighter),
         look,
         EditorView.updateListener.of((u) => { if (u.docChanged) current.value = u.state.doc.toString() }),
@@ -121,6 +161,10 @@ function setText(text) {
 }
 
 async function load(force = false) {
+  if (readonly.value) {
+    if (!loaded.value) { setText(props.content); loaded.value = true }
+    return
+  }
   try {
     const r = await fetch(`/api/fs?path=${encodeURIComponent(props.path)}`)
     const d = await r.json()
@@ -140,6 +184,7 @@ async function load(force = false) {
 }
 
 async function save(opts = {}) {
+  if (readonly.value) return
   if (!loaded.value || (!dirty.value && !opts.force)) return
   if (saving.value) return
   saving.value = true
@@ -158,6 +203,7 @@ async function save(opts = {}) {
     modified.value = d.modified
     conflict.value = null
     error.value = ''
+    emit('saved')
   } catch (e) {
     error.value = `No se pudo guardar: ${e.message}`
   } finally {

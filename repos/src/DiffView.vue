@@ -1,17 +1,9 @@
-<!-- El editor: qué cambió en un archivo, como en un PR (las líneas que salen en rojo, las que entran en verde, con los
+<!-- El diff de texto fijo: qué cambió en un archivo, como en un PR (las líneas que salen en rojo, las que entran en verde, con los
      números de antes y de ahora), o el archivo entero si no cambió. Con los colores del lenguaje, como el editor de
      archivos (syntax.js; Miguel, 2026-12-18): el lado nuevo (lo que queda y lo que entra) y el viejo (lo que sale) se
      pintan por separado, cada uno como un texto seguido, y cada línea toma sus piezas. -->
 <template>
-  <div class="region-head diff-head">
-    <span class="diff-path mono" :title="view.file">{{ view.file }}</span>
-    <span v-if="view.change" class="diff-status" :class="view.change.status">{{ STATUS_TEXT[view.change.status] }}</span>
-    <span v-if="view.change && !view.binary" class="diff-stat mono"><span class="plus">+{{ view.change.add }}</span> <span class="minus">−{{ view.change.del }}</span></span>
-    <span v-else-if="!view.change" class="muted">sin cambios</span>
-    <!-- Editar: sólo si lo que se ve es lo que está en la carpeta (la rama en la que está el repo); el archivo se abre en
-         una pestaña del editor (Miguel, 2026-12-18). -->
-    <button v-if="editable" type="button" class="region-action" title="Editarlo: se abre en una pestaña del editor (⌘S guarda)" aria-label="Editar este archivo" @click="emit('edit')"><span class="ui-icon" data-icon="edit" aria-hidden="true"></span></button>
-  </div>
+  <DiffHead :view="view" />
   <div class="region-body diff-body mono">
     <div v-if="view.binary" class="diff-note muted">Es un archivo binario: no se muestra.</div>
     <div v-else-if="view.change?.old" class="diff-note muted">Renombrado: antes era {{ view.change.old }}</div>
@@ -30,10 +22,9 @@
 
 <script setup>
 import { computed, ref, watch } from 'vue'
+import DiffHead from './DiffHead.vue'
 
-const props = defineProps({ view: { type: Object, required: true }, editable: Boolean })
-const emit = defineEmits(['edit'])
-const STATUS_TEXT = { added: 'nuevo', modified: 'cambiado', deleted: 'borrado', renamed: 'renombrado' }
+const props = defineProps({ view: { type: Object, required: true } })
 
 const lines = computed(() => {
   const v = props.view

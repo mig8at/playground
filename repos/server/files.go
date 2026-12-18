@@ -188,5 +188,7 @@ func (s *server) putOpenFile(w http.ResponseWriter, r *http.Request) {
 		fileError(w, err, &f)
 		return
 	}
+	// Lo guardado cambia los +N −N del árbol de la derecha: que el próximo pedido no use los cambios en caché.
+	changesCache.Range(func(k, _ any) bool { changesCache.Delete(k); return true })
 	writeJSON(w, http.StatusOK, f)
 }

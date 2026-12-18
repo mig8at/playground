@@ -239,8 +239,13 @@ type FileView struct {
 	Change    *FileChange `json:"change,omitempty"`
 	Diff      string      `json:"diff,omitempty"`
 	Content   string      `json:"content,omitempty"`
+	Original  *string     `json:"original,omitempty"`
 	Binary    bool        `json:"binary,omitempty"`
 	Truncated bool        `json:"truncated,omitempty"`
+
+	// Original: el archivo entero como era en la base, para que el editor muestre el diff en el mismo lugar donde se
+	// edita (src/FileEditor.vue con la vista unificada de CodeMirror); con él va Content, el de ahora. Sólo en un
+	// archivo de texto que cambió y que cabe; "" si es nuevo. Sin él, la interfaz pinta Diff.
 }
 
 const maxView = 2 << 20
@@ -310,7 +315,39 @@ func fileView(ctx context.Context, repo, branch, base, file string) (FileView, e
 		diff, v.Truncated = diff[:maxView], true
 	}
 	v.Diff = diff
+	if !v.Truncated {
+		sides(ctx, repo, c, &v)
+	}
 	return v, nil
+}
+
+// sides: el antes y el después enteros de un archivo que cambió. El antes sale de donde se separó de la base (con su
+// nombre viejo si se renombró); el después, del working tree si se mira lo sin commitear, o de la rama. Si alguno es
+// muy grande o binario no se manda ninguno, y la interfaz se queda con el diff.
+func sides(ctx context.Context, repo string, c Changes, v *FileView) {
+	before, after := "", ""
+	if v.Change.Status != "added" && !v.Change.Untracked {
+		old := v.File
+		if v.Change.Old != "" {
+			old = v.Change.Old
+		}
+		before, _ = gitRaw(ctx, repo, "show", c.from+":"+old)
+	}
+	if v.Change.Status != "deleted" {
+		if c.to == "" {
+			b, err := os.ReadFile(filepath.Join(repo, v.File))
+			if err != nil {
+				return
+			}
+			after = string(b)
+		} else {
+			after, _ = gitRaw(ctx, repo, "show", c.to+":"+v.File)
+		}
+	}
+	if len(before) > maxView || len(after) > maxView || strings.IndexByte(before, 0) >= 0 || strings.IndexByte(after, 0) >= 0 {
+		return
+	}
+	v.Original, v.Content = &before, after
 }
 
 // gitRaw: la salida de git tal cual (sin recortar espacios), aunque salga con error.

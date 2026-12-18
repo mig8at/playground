@@ -273,6 +273,8 @@ button.repo-toggle:hover { color: var(--foreground) }
 .file-code { flex: 1; min-height: 0; display: flex; flex-direction: column }
 .file-code.hidden { display: none }
 .file-code .cm-editor { flex: 1; min-height: 0 }
+/* El diff que se edita, con la misma letra que el de texto fijo (.diff-body). */
+.file-code.as-diff .cm-editor { font-size: 12px }
 :root {
   --syn-keyword: #9333ea; --syn-string: #15803d; --syn-comment: #6b7280; --syn-number: #c2410c;
   --syn-type: #0e7490; --syn-function: #1d4ed8; --syn-property: #a16207; --syn-tag: #be123c;

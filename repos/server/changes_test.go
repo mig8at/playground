@@ -50,6 +50,13 @@ func TestChanges(t *testing.T) {
 	if err != nil || !strings.Contains(v.Diff, "+dos") {
 		t.Fatalf("diff de a.txt: %v %q", err, v.Diff)
 	}
+	// el antes y el después enteros, para que el diff se vea y se edite en el mismo editor
+	if v.Original == nil || strings.Contains(*v.Original, "dos") || !strings.Contains(v.Content, "dos") {
+		t.Fatalf("a.txt: antes %v, después %q", v.Original, v.Content)
+	}
+	if v, _ := fileView(ctx, l.mine, "feat/x", "main", "b.txt"); v.Original == nil || *v.Original == "" || v.Content != "" {
+		t.Fatalf("un borrado: antes entero, después vacío: %+v", v)
+	}
 	if _, err := fileView(ctx, l.mine, "feat/x", "main", "../../etc/passwd"); err == nil {
 		t.Fatal("un archivo fuera de la rama no se sirve")
 	}
@@ -69,6 +76,9 @@ func TestChanges(t *testing.T) {
 	v, _ = fileView(ctx, l.mine, "feat/x", "main", "loose.txt")
 	if !strings.Contains(v.Diff, "+y") {
 		t.Fatalf("diff del archivo sin seguir: %q", v.Diff)
+	}
+	if v.Original == nil || *v.Original != "" || v.Content != "x\ny\n" {
+		t.Fatalf("el sin seguir: antes vacío y después del working tree: %+v", v)
 	}
 
 	// parado en la base: sólo lo sin commitear

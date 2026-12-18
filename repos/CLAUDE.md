@@ -153,10 +153,18 @@ cambia los archivos debajo: antes de mover uno, mirá cuándo se tocó (`git ref
   extensión y pinta con el analizador de CodeMirror, sin editor; el lado nuevo (lo que queda y lo que entra) y el viejo
   (lo que sale) se pintan cada uno como un texto seguido. Un trozo de diff puede empezar dentro de un comentario o un
   string y esa parte sale mal pintada: el archivo entero no se pide. Más de 400 KB se ve sin colores.
-  **El lápiz de la cabecera lo abre para editar** (Miguel, 2026-12-18) en una pestaña del editor de archivos (el de
-  abajo, con ⌘S), y al volver al diff se relee con lo guardado. Sólo sale si lo que se mira es la rama en la que está
-  el repo: el archivo que se edita es el de la carpeta, y en otra rama no es ése. Tampoco en uno borrado o binario
-  (`canEditFile` en `src/App.vue`).
+  **El diff es también el editor** (Miguel, 2026-12-18: «que cambiar un archivo sea la misma visual, sólo que
+  editable, y que si edita sea sólo un indicador en la pestaña, como en VS Code»; hubo antes un lápiz que lo abría en
+  otra pestaña, y salió el mismo día). Es el editor de los archivos de la Mac (`src/FileEditor.vue`) con la vista
+  unificada de `@codemirror/merge`: lo que sale en rojo, lo que entra en verde y lo que no cambió plegado («N líneas sin
+  cambios», un clic lo abre), con la cabecera de siempre (`src/DiffHead.vue`). Para eso `/api/file` manda también el
+  archivo entero antes (`original`, desde donde la rama se separó de la base) y después (`content`). En la rama en la
+  que está el repo se escribe: lo sin guardar es un punto en la pestaña, y se guarda con ⌘S o solo al cambiar de
+  archivo o de pestaña; mientras tanto el diff se recalcula con lo que escribís, y guardar relee los +N −N del árbol.
+  En otra rama sólo se lee: lo que se escribe es el archivo de la carpeta, y el de otra rama no está ahí. El diff de
+  texto fijo (`src/DiffView.vue`) queda para lo que el editor no muestra: un binario, uno de más de 2 MB o un
+  renombrado sin cambios. A diferencia del de texto fijo, hay una sola columna de números (los de ahora): las líneas
+  que salen no llevan número.
 - **Un solo botón, el de recargar, pone al día TODOS los repos** (Miguel, 2026-12-11: había dos, «Traer de GitHub»
   —que traía sin mover ninguna rama— y «Volver a leer», y ninguno ponía al día los repos; quedó sólo el de recargar).
   Trae los 35 de GitHub, avanza los que sólo están atrasados (`merge --ff-only`) y trae tus PRs abiertos; **no mueve un
@@ -348,6 +356,7 @@ Lo mismo `bin/repos update` desde el 2026-12-12 (`--all` y uno solo); la tabla d
 | de qué base salió cada rama y cuáles siguen pendientes | `server/branches.go` · su prueba: `server/branches_test.go` |
 | las bases de cada repo y el cambio de base | `bases.json` · `server/base.go` · su prueba: `server/base_test.go` |
 | los archivos de la Mac en el editor (CodeMirror) | `server/files.go` · su prueba: `server/files_test.go` · `src/FileEditor.vue` |
+| el diff que se edita (la cabecera, el antes y el después) | `src/DiffHead.vue` · `src/FileEditor.vue` (con `original` y `content`) · `sides` en `server/changes.go` |
 | los colores del código (el editor y el diff) | `src/syntax.js` (el lenguaje de cada archivo y la clase de cada pieza) · `.syn-*` y los tokens `--syn-*` en `src/style.css` |
 | las notas del editor (y por consola) | `server/notes.go` · `server/cli_notes.go` · su prueba: `server/notes_test.go` · `src/NoteEditor.vue` |
 | tus PRs (abiertos y cuenta), el orden y el estado de cada repo | `server/prs.go` · su prueba: `server/prs_test.go` |

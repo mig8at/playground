@@ -57,11 +57,12 @@
     <main class="editor" aria-label="Editor">
       <!-- Con notas abiertas, el editor tiene pestañas: la primera es el diff de siempre y después cada nota (Miguel,
            2026-12-14). Sin notas abiertas no hay banda de pestañas: el editor queda como era. -->
-      <div v-if="openNotes.length || openFiles.length" class="tabs editor-tabs" role="tablist" aria-label="Lo abierto en el editor">
+      <div v-if="openNotes.length || openFiles.length || openFile" class="tabs editor-tabs" role="tablist" aria-label="Lo abierto en el editor">
         <div class="tab" :class="{ on: editorTab === 'diff' }" role="presentation">
           <button type="button" class="tab-label" role="tab" :aria-selected="editorTab === 'diff'" :title="openFile || 'Los cambios del repo elegido'" @click="setEditorTab('diff')">
             <span class="ui-icon" data-icon="compare" aria-hidden="true"></span><span>{{ openFile ? openFile.split('/').pop() : 'Cambios' }}</span>
           </button>
+          <span v-if="diffDirty" class="note-dot" title="Sin guardar (⌘S; se guarda solo al cambiar de archivo o de pestaña)" aria-label="sin guardar">●</span>
         </div>
         <div v-for="n in openNotes" :key="n" class="tab" :class="{ on: editorTab === n }" role="presentation">
           <button type="button" class="tab-label" role="tab" :aria-selected="editorTab === n" :title="n" @click="setEditorTab(n)">
@@ -79,7 +80,15 @@
         </div>
       </div>
       <div v-show="editorTab === 'diff'" class="editor-pane">
-        <DiffView v-if="fileView && fileView.file === openFile" :view="fileView" :editable="canEditFile" @edit="editOpenFile" />
+        <!-- El diff ES el editor (Miguel, 2026-12-18): en la rama en la que está el repo se escribe y se guarda (⌘S, o solo al
+             cambiar de archivo o de pestaña) y lo sin guardar es un punto en la pestaña; en otra rama, sólo se lee.
+             DiffView queda para lo que el editor no muestra: un binario, uno recortado o un renombrado sin cambios. -->
+        <FileEditor v-if="diffInEditor" :key="diffKey" :path="diffPath" :active="editorTab === 'diff'"
+                    :original="fileView.original ?? null" :content="canEditFile ? null : (fileView.content ?? '')"
+                    @dirty="(d) => { diffDirty = d }" @saved="loadChanges(true)">
+          <template #head><DiffHead :view="fileView" /></template>
+        </FileEditor>
+        <DiffView v-else-if="fileView && fileView.file === openFile" :view="fileView" />
         <div v-else class="region-body editor-empty">
           <span v-if="fileLoading" class="muted">Leyendo {{ openFile }}…</span>
           <span v-else-if="fileError" class="bad-text">{{ fileError }}</span>
@@ -193,6 +202,7 @@ import BranchTree from './BranchTree.vue'
 import ChangesTree from './ChangesTree.vue'
 import TicketView from './TicketView.vue'
 import DiffView from './DiffView.vue'
+import DiffHead from './DiffHead.vue'
 import Terminal from './Terminal.vue'
 import NoteEditor from './NoteEditor.vue'
 // CodeMirror pesa: se baja la primera vez que se abre un archivo.
@@ -362,11 +372,17 @@ async function openFileView(file, quiet = false) {
     if (seq === fileSeq) fileLoading.value = false
   }
 }
-/* Editar desde el diff (Miguel, 2026-12-18): sólo la rama en la que está el repo, porque el archivo que se edita es el de
- * la carpeta; el de otra rama no está ahí. Un archivo borrado o binario no se edita. Al volver al diff desde el editor,
- * se relee: lo que guardaste ya sale en el diff. */
+/* El diff que se edita (Miguel, 2026-12-18): sólo en la rama en la que está el repo, porque lo que se escribe es el
+ * archivo de la carpeta; el de otra rama no está ahí. Un borrado o un binario no se edita. */
 const canEditFile = computed(() => !!(changes.value?.current && fileView.value && !fileView.value.binary && fileView.value.change?.status !== 'deleted'))
-function editOpenFile() { if (canEditFile.value) openFileTab(`${view.value.path}/${openFile.value}`) }
+const diffInEditor = computed(() => {
+  const v = fileView.value
+  return !!(v && v.file === openFile.value && !v.binary && !v.truncated && (!v.change || v.original != null))
+})
+const diffPath = computed(() => `${view.value.path}/${openFile.value}`)
+const diffKey = computed(() => `${view.value.branch}\x00${diffPath.value}\x00${canEditFile.value ? 'rw' : 'ro'}`)
+const diffDirty = ref(false)
+watch(diffKey, () => { diffDirty.value = false })
 function showBranch(path, branch) {
   if (view.value.path === path && view.value.branch === branch) return
   view.value = { path, branch }
@@ -591,7 +607,7 @@ const newNote = ref(null) // null: sin el campo de nombre; '' o texto: creando
 const newNoteInput = ref(null)
 const noteNote = ref('')
 function setEditorTab(t) { editorTab.value = t; savePref('repos.editor-tab', t) }
-// Al volver al diff desde un archivo abierto se relee: lo que guardaste en el editor ya sale (editOpenFile).
+// Al volver al diff desde un archivo abierto (del Finder) se relee: lo que guardaste allá ya sale en el diff.
 watch(() => editorTab.value, (t, old) => { if (t === 'diff' && old?.startsWith('file:') && openFile.value) loadChanges(true) })
 function saveOpenNotes() { savePref('repos.open-notes', openNotes.value) }
 function toggleNotes() { notesOpen.value = !notesOpen.value; savePref('repos.notes-open', notesOpen.value ? '1' : '') }
