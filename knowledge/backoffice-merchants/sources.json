@@ -2,7 +2,7 @@
   "version": 1,
   "title": "Comercios en el backoffice nuevo",
   "summary": "Qué hace el backoffice nuevo (apps/backoffice) con un comercio en main: el BFF y sus dos proxies, las rutas de legacy-backend con el token de staff, el alta en merchant-api y lo que queda por configurar (los flags nacen apagados), el asesor de prueba y los usuarios del comercio, las ubicaciones en merchant-api y el gateway con su authorizer.",
-  "reviewedAt": "2026-12-17T22:54:01+00:00",
+  "reviewedAt": "2026-12-18T12:59:03+00:00",
   "sources": [
     {
       "repo": "frontend-monorepo",
@@ -74,8 +74,8 @@
     {
       "repo": "merchant-api",
       "path": "internal/modules/merchant/module.go",
-      "commit": "22bc51bfdbd10c4949d008f919abe0aed0610630",
-      "blob": "e123a2870ce541119fc67798497e2e3bec2aafdd",
+      "commit": "f9c49c53e3e8253e2484d3cae0a2aeb1977a2491",
+      "blob": "e891fe108ff0696e9e7dd076ddc5a74bdd55cbdf",
       "sections": [
         "la-ubicacion-de-las-sedes-es-de-merchant-api"
       ]
