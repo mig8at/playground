@@ -117,8 +117,8 @@ harness, no mimic (medido en el `.env` local de legacy-backend el 2026-12-15).
 ### Lo que cruza los escalones
 
 - [x] Comprobar la tienda Mimic con una compra real en qa: hecho el 2026-12-18 con Salitre (`4bd014d9`, pedido 8418,
-  solicitud 506239): el aviso del backend llegó a Mimic y la vuelta mostró el pedido aprobado. Pullman-pruebas no sirve
-  en qa: su comercio (121) está desactivado y el OTP da `ALLIED_DISABLED`.
+  solicitud 506239): el aviso del backend llegó a Mimic y la vuelta mostró el pedido aprobado. Pullman-pruebas no servía
+  en qa (comercio 121 desactivado, `ALLIED_DISABLED`): se prendió el mismo día y su compra abrió la solicitud 506240.
 
 - [x] (2026-12-15) Un comando elige el mimic de local: `make harness-mimic USE=local|deployed` (harness, `.env` de
   legacy-backend y perfil del pre-approvals local, a la vez). Quedó en `local`; tras desplegar la rama, `USE=deployed`.
