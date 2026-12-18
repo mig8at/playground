@@ -2,9 +2,10 @@
    controle, es algo que Claude debe manejar por debajo, capaz de mantener el rendimiento de la computadora»). Vive en
    el monitor (monitor.rs, que ya mide todo) y cada minuto aplica tres reglas:
 
-   1. UN CONTENEDOR QUIETO se detiene (`docker stop`, nunca `rm`: sus datos quedan) si lleva 3 h sin tráfico de red y
-      está en `cockpit/guard.json`, que dice quién lo vuelve a levantar cuando hace falta. Lo que no está ahí no se
-      toca: un contenedor que guarda en memoria (ministack: los documentos y los secretos de las pruebas) perdería todo.
+   1. UN CONTENEDOR QUIETO se detiene (`docker stop`, nunca `rm`: sus datos quedan) si lleva 3 h sin contestar nada (lo
+      que manda por la red; ver ACTIVITY_BYTES en monitor.rs) y está en `cockpit/guard.json`, que dice quién lo vuelve a
+      levantar cuando hace falta. Los de un mismo `group` (el backend local) se detienen JUNTOS y sólo si todos están
+      quietos. Lo que no está ahí no se toca: ministack guarda los secretos de las pruebas en memoria y los perdería.
    2. UN SERVIDOR SUELTO se apaga (TERM a su pid exacto, nunca por patrón): un proceso de un repo o de my-tools (o un
       node, go, python… de desarrollo) que escucha un puerto, no tiene terminal, no cuelga de Cockpit, de un servicio
       de fondo ni de una sesión de Claude Code (que cuida sus tareas de fondo) y lleva 3 h sin una sola conexión (`lsof`, cada minuto). Una pestaña abierta con el servidor de desarrollo mantiene su conexión, así que no cuenta como
@@ -12,6 +13,10 @@
    3. CON LA MAC CORTA DE MEMORIA (macOS en presión de memoria dos minutos seguidos): la carcasa suelta ya las apps que
       no mirás hace 10 min (en vez de una hora), se apagan los servidores que levantó Cockpit para apps que no mirás
       hace 2 h (al abrirlas vuelven) y las reglas 1 y 2 bajan a 30 min y 1 h.
+   4. DOCKER ENTERO se cierra (`docker desktop stop`: su máquina virtual se queda con ~4,5 GB) si lleva 6 h sin que
+      ningún contenedor conteste nada (2 h con la Mac corta de memoria). Antes anota en `monitor/guard-docker.json` qué
+      estaba corriendo; cuando Docker vuelve (lo prende el harness al correr en local, o alguien al abrirlo), vuelve a
+      prender lo de esa lista que no está en `guard.json` (lo que sí está lo prende su dueño cuando lo necesita).
 
    Lo que hace queda en `monitor/guard.jsonl` (y en /api/guard, que muestra el Monitor y lee `bin/cockpit guard`).
    Nunca borra datos. Se apaga entero con el archivo `monitor/guard-off` (`bin/cockpit guard off`). */
@@ -29,6 +34,8 @@ const PRESSURE_CONTAINER_IDLE_MS: u64 = 30 * 60_000;
 const PRESSURE_SERVER_IDLE_MS: u64 = 3_600_000;
 const PRESSURE_APP_UNSEEN_MS: u64 = 2 * 3_600_000;
 const PRESSURE_PANES_MIN: u64 = 10;
+const DOCKER_IDLE_MS: u64 = 6 * 3_600_000;
+const PRESSURE_DOCKER_IDLE_MS: u64 = 2 * 3_600_000;
 const KEEP_LOG: usize = 100;
 
 /// Lo que el guardián necesita de Cockpit (main.rs lo entrega cuando ya hay ventana).
@@ -110,6 +117,23 @@ struct Registry {
 struct Owned {
     name: String,
     owner: String,
+    /// los del mismo grupo se detienen juntos, y sólo si todos están quietos
+    #[serde(default)]
+    group: Option<String>,
+    /// otro plazo que CONTAINER_IDLE_MS
+    #[serde(default)]
+    idle_hours: Option<f64>,
+    /// lo que manda no es uso (Soketi anuncia su presencia a la red sin parar): se detiene con su grupo, nunca solo, y
+    /// no frena el cierre de Docker
+    #[serde(default)]
+    chatty: bool,
+}
+
+/// Lo que estaba corriendo cuando el guardián cerró Docker: se vuelve a prender cuando Docker vuelve.
+#[derive(Serialize, Deserialize, Default)]
+struct DockerQuit {
+    at: u64,
+    restore: Vec<String>,
 }
 
 #[derive(Default)]
@@ -118,6 +142,8 @@ pub struct Guard {
     servers: HashMap<u32, (u64, u64)>,
     pressure_ticks: u32,
     pressure_acted: u64,
+    // la última vez que algún contenedor contestó algo (o que Cockpit arrancó): la regla 4 cuenta desde acá
+    docker_busy_at: u64,
     log: Vec<Action>,
 }
 
@@ -168,6 +194,19 @@ fn pressure_level(path: &str) -> u32 {
     Command::new("sysctl").args(["-n", "kern.memorystatus_vm_pressure_level"]).env("PATH", path).output().ok().and_then(|o| String::from_utf8_lossy(&o.stdout).trim().parse().ok()).unwrap_or(1)
 }
 
+fn docker_up(path: &str) -> bool {
+    Command::new("docker").args(["version", "--format", "{{.Server.Version}}"]).env("PATH", path).output().is_ok_and(|o| o.status.success())
+}
+
+/// Corre un comando y devuelve (salió bien, el error en pocas palabras).
+fn run_cmd(path: &str, prog: &str, args: &[&str]) -> (bool, String) {
+    match Command::new(prog).args(args).env("PATH", path).output() {
+        Ok(o) if o.status.success() => (true, String::new()),
+        Ok(o) => (false, String::from_utf8_lossy(&o.stderr).trim().chars().take(200).collect()),
+        Err(e) => (false, e.to_string()),
+    }
+}
+
 fn ago(ms: u64) -> String {
     let m = ms / 60_000;
     if m < 120 {
@@ -183,7 +222,7 @@ impl Guard {
         let mut list: Vec<Action> = log.lines().filter_map(|l| serde_json::from_str(l).ok()).collect();
         let skip = list.len().saturating_sub(KEEP_LOG);
         list.drain(..skip);
-        Guard { log: list, ..Default::default() }
+        Guard { log: list, docker_busy_at: crate::usage::now_ms(), ..Default::default() }
     }
 
     pub fn recent(&self) -> Vec<Action> {
@@ -214,18 +253,43 @@ impl Guard {
         let pressure = self.pressure_ticks >= 2;
         let pressure_note = if pressure { " (la Mac estaba corta de memoria)" } else { "" };
 
-        // 1 · los contenedores quietos que tienen dueño
+        // 1 · los contenedores quietos que tienen dueño (los de un grupo, juntos y sólo si todos están quietos)
         let owned = registry();
-        let container_limit = if pressure { PRESSURE_CONTAINER_IDLE_MS } else { CONTAINER_IDLE_MS };
-        for c in quiet.iter().filter(|c| c.idle_ms >= container_limit) {
+        let limit_of = |name: &str| -> u64 {
+            if pressure {
+                return PRESSURE_CONTAINER_IDLE_MS;
+            }
+            owned.get(name).and_then(|o| o.idle_hours).map(|h| (h * 3_600_000.0) as u64).unwrap_or(CONTAINER_IDLE_MS)
+        };
+        let chatty = |name: &str| owned.get(name).is_some_and(|o| o.chatty);
+        let running: HashMap<&str, &Quiet> = quiet.iter().map(|q| (q.name.as_str(), q)).collect();
+        let mut groups_done: HashSet<String> = HashSet::new();
+        for c in quiet.iter().filter(|c| c.idle_ms >= limit_of(&c.name) && !chatty(&c.name)) {
             let Some(o) = owned.get(&c.name) else { continue };
-            let out = Command::new("docker").args(["stop", &c.name]).env("PATH", path).output();
-            let (ok, error) = match out {
-                Ok(o) if o.status.success() => (true, String::new()),
-                Ok(o) => (false, String::from_utf8_lossy(&o.stderr).trim().chars().take(200).collect()),
-                Err(e) => (false, e.to_string()),
+            let members: Vec<&Quiet> = match &o.group {
+                Some(g) => {
+                    if !groups_done.insert(g.clone()) {
+                        continue;
+                    }
+                    let m: Vec<&Quiet> = owned.values().filter(|x| x.group.as_ref() == Some(g)).filter_map(|x| running.get(x.name.as_str()).copied()).collect();
+                    if m.iter().any(|x| x.idle_ms < limit_of(&x.name) && !chatty(&x.name)) {
+                        continue; // otro del grupo se usa: el grupo sigue
+                    }
+                    m
+                }
+                None => vec![c],
             };
-            self.record(Action { at: now, kind: "container-stop".into(), target: c.name.clone(), group: o.owner.clone(), why: format!("{} sin tráfico{pressure_note}; lo vuelve a levantar {}", ago(c.idle_ms), o.owner), mem_mb: c.mem_mb, ok, error });
+            let names: Vec<&str> = members.iter().map(|x| x.name.as_str()).collect();
+            let idle = members.iter().filter(|x| !chatty(&x.name)).map(|x| x.idle_ms).min().unwrap_or(c.idle_ms);
+            let mem: f64 = members.iter().map(|x| x.mem_mb).sum();
+            let mut args = vec!["stop"];
+            args.extend(&names);
+            let (ok, error) = run_cmd(path, "docker", &args);
+            let (target, together) = match &o.group {
+                Some(g) => (g.clone(), format!(" (los {} juntos: {})", names.len(), names.join(", "))),
+                None => (c.name.clone(), String::new()),
+            };
+            self.record(Action { at: now, kind: "container-stop".into(), target, group: o.owner.clone(), why: format!("{} sin contestar nada{together}{pressure_note}; lo vuelve a levantar {}", ago(idle), o.owner), mem_mb: mem, ok, error });
         }
 
         // 2 · los servidores sueltos sin conexiones
@@ -251,6 +315,9 @@ impl Guard {
             self.record(Action { at: now, kind: "server-stop".into(), target: l.label.clone(), group: l.group.clone(), why: format!("escuchaba un puerto sin ninguna conexión hace {}, y nadie lo cuida{pressure_note}", ago(quiet_ms)), mem_mb: l.mem_mb, ok, error: String::new() });
         }
 
+        // 4 · Docker entero: cerrarlo tras horas sin que nada conteste, y al volver prender lo que tenía
+        self.docker(path, quiet, &owned, now, pressure, pressure_note);
+
         // 3 · corta de memoria: soltar páginas y apagar servidores de apps que no se miran
         if pressure && now.saturating_sub(self.pressure_acted) >= 10 * 60_000 {
             self.pressure_acted = now;
@@ -268,6 +335,55 @@ impl Guard {
             }
         }
     }
+}
+
+impl Guard {
+    fn docker(&mut self, path: &str, quiet: &[Quiet], owned: &HashMap<String, Owned>, now: u64, pressure: bool, pressure_note: &str) {
+        if self.docker_busy_at == 0 {
+            self.docker_busy_at = now; // sin dato todavía: el plazo empieza ahora, nunca antes
+        }
+        if quiet.is_empty() && !docker_up(path) {
+            return; // cerrado: lo prende quien lo necesite
+        }
+        let file = dir().join("guard-docker.json");
+        // volvió después de que el guardián lo cerró: prender lo que tenía y no tiene quién lo levante
+        if let Some(q) = std::fs::read(&file).ok().and_then(|b| serde_json::from_slice::<DockerQuit>(&b).ok()) {
+            let _ = std::fs::remove_file(&file);
+            self.docker_busy_at = now;
+            let mut started = Vec::new();
+            let mut failed = Vec::new();
+            for name in q.restore.iter().filter(|n| !running_has(quiet, n)) {
+                if run_cmd(path, "docker", &["start", name]).0 { started.push(name.clone()) } else { failed.push(name.clone()) }
+            }
+            if !started.is_empty() || !failed.is_empty() {
+                let error = if failed.is_empty() { String::new() } else { format!("no arrancaron: {}", failed.join(", ")) };
+                self.record(Action { at: now, kind: "docker-restore".into(), target: started.join(", "), group: "Docker".into(), why: format!("Docker volvió ({} después de cerrarlo): prendo lo que estaba corriendo y no tiene quién lo levante", ago(now.saturating_sub(q.at))), mem_mb: 0.0, ok: failed.is_empty(), error });
+            }
+            return;
+        }
+        if let Some(min) = quiet.iter().filter(|q| !owned.get(&q.name).is_some_and(|o| o.chatty)).map(|q| q.idle_ms).min() {
+            self.docker_busy_at = self.docker_busy_at.max(now.saturating_sub(min));
+        }
+        let limit = if pressure { PRESSURE_DOCKER_IDLE_MS } else { DOCKER_IDLE_MS };
+        let idle = now.saturating_sub(self.docker_busy_at);
+        if idle < limit {
+            return;
+        }
+        self.docker_busy_at = now; // un intento por plazo, salga bien o mal
+        let restore: Vec<String> = quiet.iter().filter(|q| !owned.contains_key(&q.name)).map(|q| q.name.clone()).collect();
+        let mem: f64 = quiet.iter().map(|q| q.mem_mb).sum();
+        let _ = std::fs::create_dir_all(dir());
+        let _ = std::fs::write(&file, serde_json::to_vec(&DockerQuit { at: now, restore }).unwrap_or_default());
+        let (ok, error) = run_cmd(path, "docker", &["desktop", "stop", "--timeout", "120"]);
+        if !ok {
+            let _ = std::fs::remove_file(&file);
+        }
+        self.record(Action { at: now, kind: "docker-stop".into(), target: "Docker".into(), group: "Docker".into(), why: format!("ningún contenedor contestó nada en {}{pressure_note}; lo vuelve a prender el harness al correr en local (o abrir Docker), y al volver prende lo que tenía", ago(idle)), mem_mb: mem, ok, error });
+    }
+}
+
+fn running_has(quiet: &[Quiet], name: &str) -> bool {
+    quiet.iter().any(|q| q.name == name)
 }
 
 /// El guardián compartido con el servidor del monitor (para /api/guard).
@@ -333,6 +449,56 @@ mod tests {
         assert!(!exited.success(), "el servidor salió por la señal");
         assert_eq!(g.recent().len(), 2);
         assert!(std::fs::read_to_string(tmp.join("guard.jsonl")).unwrap().lines().count() == 2);
+        let _ = std::fs::remove_dir_all(&tmp);
+    }
+
+    /// Los grupos y la vuelta de Docker, de verdad (crea y borra tres contenedores propios; NO cierra Docker):
+    /// `cargo test live_group -- --ignored --nocapture`.
+    #[test]
+    #[ignore]
+    fn live_group() {
+        let tmp = std::env::temp_dir().join(format!("guard-group-{}", std::process::id()));
+        std::fs::create_dir_all(&tmp).unwrap();
+        std::env::set_var("COCKPIT_GUARD_DIR", &tmp);
+        let reg = tmp.join("guard.json");
+        std::fs::write(&reg, r#"{"containers":[
+            {"name":"cockpit-guard-a","owner":"esta prueba","group":"g","chatty":true},
+            {"name":"cockpit-guard-b","owner":"esta prueba","group":"g"},
+            {"name":"cockpit-guard-c","owner":"esta prueba","group":"h"},
+            {"name":"cockpit-guard-d","owner":"esta prueba","group":"h"}]}"#).unwrap();
+        std::env::set_var("COCKPIT_GUARD_REGISTRY", &reg);
+        let path = std::env::var("PATH").unwrap_or_default();
+        let names = ["cockpit-guard-a", "cockpit-guard-b", "cockpit-guard-c", "cockpit-guard-d"];
+        for n in names {
+            let _ = Command::new("docker").args(["rm", "-f", n]).output();
+            assert!(Command::new("docker").args(["run", "-d", "--name", n, "redis:7-alpine"]).status().unwrap().success());
+        }
+        let status = |n: &str| String::from_utf8_lossy(&Command::new("docker").args(["inspect", "-f", "{{.State.Status}}", n]).output().unwrap().stdout).trim().to_string();
+        let h = 3_600_000;
+        // g: el ruidoso «se usa» pero no cuenta, el otro lleva 4 h → se detienen los dos
+        // h: uno 4 h y el otro 1 h → el grupo sigue
+        let quiet = [
+            Quiet { name: "cockpit-guard-a".into(), idle_ms: 0, mem_mb: 1.0 },
+            Quiet { name: "cockpit-guard-b".into(), idle_ms: 4 * h, mem_mb: 1.0 },
+            Quiet { name: "cockpit-guard-c".into(), idle_ms: 4 * h, mem_mb: 1.0 },
+            Quiet { name: "cockpit-guard-d".into(), idle_ms: h, mem_mb: 1.0 },
+        ];
+        let mut g = Guard { docker_busy_at: crate::usage::now_ms(), ..Default::default() };
+        g.tick(&path, &[], &quiet);
+        let after: Vec<String> = names.iter().map(|n| status(n)).collect();
+        // Docker volvió con una lista de lo que tenía: prende lo detenido de la lista
+        std::fs::write(tmp.join("guard-docker.json"), r#"{"at":1,"restore":["cockpit-guard-b"]}"#).unwrap();
+        g.tick(&path, &[], &quiet[2..]);
+        let restored = status("cockpit-guard-b");
+        for n in names {
+            let _ = Command::new("docker").args(["rm", "-f", n]).output();
+        }
+        for a in g.recent() {
+            println!("{} · {} · {} · ok={}", a.kind, a.target, a.why, a.ok);
+        }
+        assert_eq!(after, ["exited", "exited", "running", "running"]);
+        assert_eq!(restored, "running");
+        assert!(!tmp.join("guard-docker.json").exists());
         let _ = std::fs::remove_dir_all(&tmp);
     }
 

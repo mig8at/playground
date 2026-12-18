@@ -33,6 +33,8 @@ var guardKind = map[string]string{
 	"server-stop":    "servidor apagado",
 	"app-stop":       "app de Cockpit apagada",
 	"panes-release":  "páginas soltadas",
+	"docker-stop":    "Docker cerrado",
+	"docker-restore": "contenedores prendidos al volver Docker",
 }
 
 func guardCmd(args []string) int {

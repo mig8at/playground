@@ -29,7 +29,7 @@ const guard = ref({ enabled: true, actions: [] })
 async function loadGuard() {
   try { guard.value = await api('/api/guard') } catch {}
 }
-const GUARD_KIND = { 'container-stop': 'contenedor detenido', 'server-stop': 'servidor apagado', 'app-stop': 'app de Cockpit apagada', 'panes-release': 'páginas soltadas' }
+const GUARD_KIND = { 'container-stop': 'contenedor detenido', 'server-stop': 'servidor apagado', 'app-stop': 'app de Cockpit apagada', 'panes-release': 'páginas soltadas', 'docker-stop': 'Docker cerrado', 'docker-restore': 'contenedores prendidos al volver Docker' }
 const guardActions = computed(() => (guard.value.actions || []).slice(0, 8))
 
 // ---- el período de los gráficos: 1 h, 6 h o 24 h (Miguel, 2026-12-17: «ayer en la tarde la Mac iba lenta, ¿qué la

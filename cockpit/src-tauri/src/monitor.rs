@@ -50,8 +50,10 @@ const HOT_CPU: f64 = 50.0;
 const IDLE_AFTER_MS: u64 = 2 * 3_600_000;
 /// Un proceso de un repo o de my-tools que corre hace tanto ya merece la pregunta «¿lo seguís usando?».
 const LONG_RUN_MS: u64 = 24 * 3_600_000;
-/// Menos que esto en 30 s no cuenta como uso (el ruido de fondo de una red).
-const ACTIVITY_BYTES: u64 = 16 * 1024;
+/// Menos que esto ENVIADO en 30 s no cuenta como uso. Se mide lo que el contenedor manda, no lo que recibe: a cada
+/// contenedor de una red de compose le llega un ruido parejo (~33 KB por minuto en los del backend, medido el
+/// 2026-12-17) aunque nadie lo use, y con eso el backend nunca salía quieto; lo que contesta no se movió en ese minuto.
+const ACTIVITY_BYTES: u64 = 2 * 1024;
 
 #[derive(Clone, Serialize, Default)]
 pub struct Item {
@@ -651,7 +653,7 @@ impl Monitor {
     }
 }
 
-/// Los bytes de red (recibidos + enviados) de un contenedor, del socket de Docker. La conexión no se cierra de este lado
+/// Los bytes de red ENVIADOS por un contenedor (lo que contestó), del socket de Docker; uno sin red, 0. La conexión no se cierra de este lado
 /// antes de leer: si Docker ve el fin de la escritura, corta la consulta con un 500.
 fn net_bytes(id: &str) -> Option<u64> {
     let home = std::env::var("HOME").ok()?;
@@ -668,8 +670,10 @@ fn net_bytes(id: &str) -> Option<u64> {
         return None;
     }
     let v: serde_json::Value = serde_json::from_str(body).ok()?;
-    let nets = v.get("networks")?.as_object()?;
-    Some(nets.values().map(|n| n["rx_bytes"].as_u64().unwrap_or(0) + n["tx_bytes"].as_u64().unwrap_or(0)).sum())
+    let Some(nets) = v.get("networks").and_then(|n| n.as_object()) else {
+        return Some(0); // sin red (su red no existe): nadie le puede hablar
+    };
+    Some(nets.values().map(|n| n["tx_bytes"].as_u64().unwrap_or(0)).sum())
 }
 
 /// Un ejecutable de desarrollo (un servidor que alguien levantó para probar), aunque no se sepa de qué carpeta es.

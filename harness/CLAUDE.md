@@ -370,11 +370,16 @@ una corrida, «Sin cupo» o un `LNDV001` en la firma. Al adoptar uno huérfano a
   se pierde. Los del panel no lo llevan: el panel ya los cuida. **El pipeline de KYC local** (`make harness-pipeline`)
   igual: su `start` deja un vigía que corre `stop` tras 3 h sin que ningún servicio escriba en su registro
   (`PIPELINE_IDLE_MIN`, `0` = nunca).
-- **El guardián de Cockpit detiene lo que lleva horas quieto, y el harness lo vuelve a prender** (2026-12-17): los
-  contenedores de `cockpit/guard.json` con `wake: "harness"` (`harness-loki`, `preapprovals-dynamodb`) los prende
-  `wireLocal` con `docker start` al correr en local (`pkg/wake-containers.ts`, y lo dice en la cabecera; uno con `ready`
-  se espera hasta que conteste: el Loki tarda ~16 s en recibir logs aunque arranca en 0,3 s), y el
-  caminador levanta el wizard (:5174) si no escucha (`ensureWizard`, como el panel). Un contenedor nuevo que el harness
+- **El guardián de Cockpit apaga lo que lleva horas sin uso, y el harness lo vuelve a prender solo** (2026-12-17). Al
+  correr en local, `wireLocal` (`pkg/wake-containers.ts`, y lo dice en la cabecera) abre Docker si está cerrado (el
+  guardián lo cierra tras 6 h sin uso), prende los contenedores de `cockpit/guard.json` con `wake: "harness"` (el
+  backend entero, `harness-loki`, `preapprovals-dynamodb`; uno con `ready` se espera hasta que conteste: el Loki tarda
+  ~16 s en recibir logs aunque arranca en 0,3 s) y levanta el **pre-approvals-service** (:8086) si no contesta: lo
+  compila del clon (la rama que tenga, y lo dice) a `.runs/bin/` y lo deja de fondo con el perfil `lenders-mimic`
+  (log en `/tmp/pre-approvals-local.log`); el guardián lo apaga tras 3 h sin conexiones. Medido: con el backend, el
+  Loki y el DynamoDB detenidos, un caso de Pullman los prendió en 17,9 s y cerró en 11 (34 s en total, contra ~12 s con
+  todo arriba); el servicio compila en ~2 s y contesta 0,7 s después. El caminador levanta además el wizard (:5174) si
+  no escucha (`ensureWizard`, como el panel). Un contenedor nuevo que el harness
   necesita en local va ahí, con `wake: "harness"`. Las reglas: [`cockpit/CLAUDE.md`](../cockpit/CLAUDE.md) §«El guardián».
 - **Mock, auto o real: quién contesta** (2026-11-24). Un mock con un microservicio PROPIO que también corre en la Mac
   (`real` en `pkg/mock-registry.ts`; hoy el del pdf-mapper, con el pdf-mapper-service del PDF Mapper Studio en :8080)
