@@ -252,3 +252,5 @@ rung
 preapprove nullify nullified
 # Cencosud: el grupo de retail de Chile y Colombia (harness/bin/cencosud-qa.sh), nombre propio
 cencosud
+# programas que lib/usage reconoce por su subcomando (nombres propios de herramientas)
+npx brew kubectl

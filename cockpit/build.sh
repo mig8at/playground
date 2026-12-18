@@ -12,6 +12,9 @@ mkdir -p "$cockpit/src-tauri/binaries"
 (cd "$root" && go build -o "cockpit/src-tauri/binaries/chat-server-$triple" ./chat/server)
 sh "$cockpit/notifier/build.sh" || echo "⚠ el avisador no compiló: los avisos salen por osascript" >&2
 (cd "$root/chat" && npm run build --silent >/dev/null)
+# El monitor: su página la sirve Cockpit desde Rust (src-tauri/src/monitor.rs), de cockpit/monitor/dist.
+[ -d "$cockpit/monitor/node_modules/fsevents" ] || (cd "$cockpit/monitor" && npm install --include=optional --silent)
+(cd "$cockpit/monitor" && npm run build --silent >/dev/null)
 [ -d "$cockpit/node_modules" ] || (cd "$cockpit" && npm install --silent)
 cd "$cockpit" && npx tauri build --bundles app
 # Firma fija (bin/sign): que recompilar Cockpit no le vuelva a pedir a macOS el permiso de Escritorio.

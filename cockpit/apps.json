@@ -258,6 +258,34 @@
       "naming": { "go": ["repos/server"], "vue": true, "paths": ["repos/server/", "repos/src/"] }
     },
     {
+      "id": "monitor",
+      "name": "Monitor",
+      "dir": "cockpit/monitor",
+      "about": "El monitor: qué gasta CPU y memoria en la Mac, agrupado por herramienta (las apps de Cockpit, los repos, Docker y sus contenedores, las apps de macOS), con la última hora minuto a minuto y lo que lleva rato gastando. Lo sirve Cockpit mismo desde Rust (cockpit.internal: sin servidor ni make; src-tauri/src/monitor.rs) y la página es Vue (cockpit/monitor, compilada a dist/).",
+      "cockpit": {
+        "url": "http://localhost:5290/",
+        "ready": [
+          "localhost:5290"
+        ],
+        "internal": true
+      },
+      "ui": {
+        "base": "panels",
+        "shared": "cockpit/monitor/src",
+        "sheets": [
+          "cockpit/monitor/src/style.css"
+        ],
+        "tree": "cockpit/monitor/src",
+        "icons": true
+      },
+      "naming": {
+        "vue": true,
+        "paths": [
+          "cockpit/monitor/src/"
+        ]
+      }
+    },
+    {
       "id": "keyring",
       "name": "Keyring",
       "dir": "keyring",

@@ -41,11 +41,15 @@ fn main() {
             .map(|v| format!("{:?}", v.as_str().unwrap_or_else(|| panic!("«{id}»: cockpit.ready lleva textos"))))
             .collect();
         let sidecar = def.get("sidecar").and_then(|v| v.as_bool()).unwrap_or(false);
-        let start = match (sidecar, def.get("make").and_then(|v| v.as_str())) {
-            (true, None) => "Start::Sidecar".to_string(),
-            (false, Some(target)) if !target.is_empty() => format!("Start::Make({target:?})"),
-            _ => panic!("cockpit/apps.json: «{id}» lleva «cockpit.make» (su target) o «cockpit.sidecar»: true, uno de los dos"),
+        // «internal»: la sirve Cockpit mismo desde Rust (el monitor), sin levantar nada
+        let internal = def.get("internal").and_then(|v| v.as_bool()).unwrap_or(false);
+        let start = match (sidecar, internal, def.get("make").and_then(|v| v.as_str())) {
+            (true, false, None) => "Start::Sidecar".to_string(),
+            (false, true, None) => "Start::Internal".to_string(),
+            (false, false, Some(target)) if !target.is_empty() => format!("Start::Make({target:?})"),
+            _ => panic!("cockpit/apps.json: «{id}» lleva «cockpit.make» (su target), «cockpit.sidecar»: true o «cockpit.internal»: true, uno de los tres"),
         };
+        let dir = app.get("dir").and_then(|v| v.as_str()).unwrap_or("");
         // main.rs toma la primera app de la barra como el chat (`APPS[0]`): que no se pueda romper sin saberlo.
         if bar == 0 && !sidecar {
             panic!("cockpit/apps.json: la primera app de la barra tiene que ser el chat (sidecar), y es «{id}»");
@@ -61,7 +65,7 @@ fn main() {
         };
         writeln!(
             out,
-            "    AppDef {{ id: {id:?}, name: {name:?}, url: {url:?}, ready: &[{}], start: {start}, agent: {agent} }},",
+            "    AppDef {{ id: {id:?}, name: {name:?}, dir: {dir:?}, url: {url:?}, ready: &[{}], start: {start}, agent: {agent} }},",
             ready.join(", ")
         )
         .unwrap();

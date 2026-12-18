@@ -59,6 +59,9 @@ bin/cockpit — manejar Cockpit por consola (y que se vea en su panel «Claude»
   bin/cockpit say <texto…>          cuenta en el panel qué vas a hacer o qué encontraste
   bin/cockpit usage [--days 30] [--top 15] [--json]   el historial de uso: qué apps mirás y cuánto, cuáles no abriste,
                                     lo que usa Claude en cada una, lo que más tarda y cómo arrancan y se caen las apps
+  bin/cockpit top [--top 12] [--group <nombre>] [--json]   qué gasta CPU y memoria en la Mac ahora, por herramienta
+                                    (la app Monitor); --group Docker, sus programas y contenedores; --history [--hours 6],
+                                    los resúmenes de cada 5 min (también con Cockpit cerrado)
   bin/cockpit apps                  los ids de las apps
 
   LOS AVISOS (lib/notice; sirven con Cockpit cerrado)
@@ -76,7 +79,7 @@ Cada herramienta que usa Claude llega sola al panel (hook «cockpit»); say es p
 	// Un comando que no existe se dice antes de buscar a Cockpit: con Cockpit cerrado contestaba «no está abierto»,
 	// que manda a abrir la app por un error de tipeo.
 	switch args[0] {
-	case "status", "apps", "open", "ensure", "restart", "server", "say", "logs", "doctor", "session", "notices", "notify", "mute", "pause", "usage":
+	case "status", "apps", "open", "ensure", "restart", "server", "say", "logs", "doctor", "session", "notices", "notify", "mute", "pause", "usage", "top":
 	default:
 		fmt.Fprintf(os.Stderr, "cockpit: no conozco %q (bin/cockpit help)\n", args[0])
 		return 2
@@ -88,6 +91,10 @@ Cada herramienta que usa Claude llega sola al panel (hook «cockpit»); say es p
 	// usage tampoco: lee el historial que anota Cockpit (usage.go), también con Cockpit cerrado.
 	if args[0] == "usage" {
 		return usageCmd(args[1:])
+	}
+	// top lee el monitor (127.0.0.1:5290, lo sirve Cockpit) o, cerrado, el historial.
+	if args[0] == "top" {
+		return topCmd(args[1:])
 	}
 	// doctor tampoco pasa por Cockpit: dice también si está cerrado.
 	if args[0] == "doctor" {

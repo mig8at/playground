@@ -72,6 +72,33 @@ func readUsage(dir string, since time.Time) []usageEvent {
 	return out
 }
 
+// readRaw: las líneas crudas desde `since` (para los sucesos con su propia forma, como `res` del monitor).
+func readRaw(since time.Time) []json.RawMessage {
+	dir := usageDir()
+	entries, _ := os.ReadDir(dir)
+	first := since.UTC().AddDate(0, 0, -1).Format("2006-01-02")
+	var out []json.RawMessage
+	for _, e := range entries {
+		name := e.Name()
+		if !strings.HasSuffix(name, ".jsonl") || strings.TrimSuffix(name, ".jsonl") < first {
+			continue
+		}
+		data, err := os.ReadFile(filepath.Join(dir, name))
+		if err != nil {
+			continue
+		}
+		for _, line := range strings.Split(string(data), "\n") {
+			var at struct {
+				At int64 `json:"at"`
+			}
+			if json.Unmarshal([]byte(line), &at) == nil && at.At >= since.UnixMilli() {
+				out = append(out, json.RawMessage(line))
+			}
+		}
+	}
+	return out
+}
+
 // commandKey: de qué se trató una llamada de Claude, para agruparla: lo que corrió por Bash con la misma regla que los
 // CLI y la terminal (`make <target>`, `bin/<cli> <sub>`, `git <sub>`…; lib/usage), o el nombre de la herramienta (Read,
 // Edit, Grep…).

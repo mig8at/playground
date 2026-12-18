@@ -37,6 +37,7 @@ la extensión de Jarvis y la carcasa). `bin/cockpit status` dice cuáles están 
 | `wa-templates` | Eco: los templates de WhatsApp de Twilio por grupo (cada cuenta con su número), en árbol por prefijo y como los ve el cliente. Prototipo | `wa-templates/` | :5264 · :5265 | `make wa-templates` |
 | `marketplace` | Vitrina: la originación al revés, simulada; la persona escribe sus datos, se la perfila, cada entidad le pone un tope y cada producto muestra con qué entidades de su comercio se puede pagar. Prototipo | `marketplace/` | :5268 · :5269 | `make marketplace` |
 | `candado` | Candado: el laboratorio del bloqueo de equipos; LB One simulado con estado, el merchant-gateways real en local contra él y el ensayo del cambio de IMEI (CORE-654) | `candado/` | :5272 · :5273 (y el gateway :5274) | `make candado` (necesita ministack en :4566) |
+| `monitor` | Monitor: qué gasta CPU y memoria en la Mac, agrupado por herramienta (las apps de Cockpit, los repos, Docker con sus contenedores, las apps de macOS), con la última hora y lo que lleva rato gastando. Sólo mira | `cockpit/monitor/` | :5290 | **Cockpit mismo, desde Rust** (`cockpit.internal`): no tiene servidor ni `make`; abajo |
 | `repos` | Code (antes Muelle): la terminal, lo que cambió cada rama y su diff, en vez de VS Code; los repos de `~/Desktop/CREDITOP/github` y my-tools con su rama, si están atrasados y un botón para ponerlos al día (sin copias ni clones de knowledge); abajo, una consola con pestañas que arranca en my-tools | `repos/` | :5280 · :5281 | `make repos` |
 
 En la barra el visor se llama **Designer**; por dentro la carpeta y sus `make` siguen siendo `visor`. Lo mismo **Code** (Muelle hasta el 2026-12-17), que
@@ -103,6 +104,8 @@ por dentro es `repos`.
     bin/cockpit say "<texto>"          cuenta en el panel «Claude» la intención o una conclusión
     bin/cockpit usage [--days 30] [--top 15] [--json]   el historial de uso (abajo): qué apps mira Miguel y cuánto,
                                        cuáles no abrió, lo que usa Claude en cada una y lo que más tarda
+    bin/cockpit top [--group Docker] [--json]   qué gasta CPU y memoria en la Mac AHORA, por herramienta (la app
+                                       Monitor); --history [--hours 6], los resúmenes de cada 5 min, con Cockpit cerrado
     bin/cockpit apps                   los ids
 
 Las rutas son las de cada app:
@@ -177,6 +180,30 @@ abierto o cerrado. Se decidió así a propósito: primero juntar datos; una pant
 - **Límites**: sólo lo que pasa por Cockpit. Una app abierta en el navegador, o un comando que Miguel corre en su
   terminal, no queda. Lo que Claude hace con Cockpit cerrado tampoco (el hook no tiene a quién mandarlo). Una app «sin
   abrir» en 30 días es una señal para preguntarle a Miguel, no un permiso para borrarla.
+
+## El monitor: qué gasta la Mac, por herramienta (2026-12-17)
+
+Miguel: «medir la CPU… una app netamente de Cockpit, Rust y Vue, sin servidor, que muestre cuáles son las herramientas
+que más gastan», y que la Mac «esté siempre rindiendo lo mejor, no sobresaturada». **Mide Cockpit desde Rust**
+(`src-tauri/src/monitor.rs`) y **sirve él mismo** la página (`cockpit/monitor`, Vue, compilada a `dist/` por
+`build.sh`) y sus datos en `127.0.0.1:5290` (`/api/now`, `/api/history`; sólo lee, y rechaza un `Host` que no sea
+localhost). En `apps.json` es `"internal": true`: no se levanta, no tiene interruptor de servidor ni Reiniciar.
+
+- **Qué mide**: cada proceso de la Mac con `ps` (memoria y la CPU como diferencia del tiempo acumulado: exacta; 100 % es
+  un núcleo) y los AGRUPA: lo que levantó Cockpit y lo que cuelga de ello → su app; una carpeta de my-tools; un repo de
+  `~/Desktop/CREDITOP/github`; Docker (su máquina virtual y su app; adentro, `docker stats` cada 30 s, por proyecto de
+  compose); Claude Code; una app de `/Applications`; lo de `/System` y `/usr` → macOS. Lo que no se reconoce hereda el
+  grupo de su padre. **No guarda argumentos** (pueden traer una clave): sólo el programa.
+- **Cuándo**: cada 5 s mientras alguien mira (`/api/now` en los últimos 30 s), cada 15 s si no. La última hora queda
+  minuto a minuto en memoria (se pierde al cerrar Cockpit) y cada 5 min va un resumen al historial de uso (`t: res`,
+  la Mac y las 10 que más gastaron), que lee `bin/cockpit top --history`.
+- **«Lleva rato gastando»**: 10 o más de los últimos 30 minutos por encima de medio núcleo.
+- ⚠ **Lo que no puede atribuir**: las páginas de un WKWebView (las de Cockpit mismo) corren en procesos de WebKit que
+  lanza macOS, no Cockpit; caen en «macOS». La CPU de un contenedor es adentro de la máquina virtual: lo que le cuesta a
+  la Mac es la fila Docker.
+- **Trabajar la interfaz**: `cd cockpit/monitor && npm run dev` (:5291, con proxy a :5290; Cockpit abierto). Un cambio
+  en el Vue se ve en Cockpit con `npm run build` y recargar; uno en Rust pide `make cockpit`.
+- **Probar la agrupación sin reinstalar**: `cd cockpit/src-tauri && cargo test live_sample -- --ignored --nocapture`.
 
 ## Verificar una interfaz: Cockpit no es el navegador de la sesión
 

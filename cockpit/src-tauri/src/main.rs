@@ -34,6 +34,7 @@ use tauri::webview::NewWindowResponse;
 use tauri::{Emitter, Manager, RunEvent, State, WebviewUrl, WebviewWindowBuilder, WindowEvent};
 use tauri_plugin_opener::OpenerExt;
 
+mod monitor; // el monitor: qué gasta CPU y memoria en la Mac, por herramienta (monitor.rs)
 mod usage; // el historial de uso: qué se mira, qué usa Claude y cuánto tarda (usage.rs)
 
 const ROOT: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../..");
@@ -43,11 +44,15 @@ enum Start {
     Sidecar,
     // `make <target>` desde la carpeta de my-tools.
     Make(&'static str),
+    // La sirve Cockpit mismo, desde Rust (el monitor, monitor.rs): no hay nada que levantar ni apagar.
+    Internal,
 }
 
 struct AppDef {
     id: &'static str,
     name: &'static str,
+    // su carpeta en my-tools: el monitor reconoce por ella los procesos de cada app
+    dir: &'static str,
     url: &'static str,
     // Lo que tiene que contestar para que la app esté lista (host:puerto).
     ready: &'static [&'static str],
@@ -149,6 +154,7 @@ fn try_spawn(app: &AppDef, path: &str) -> Result<Child, String> {
             c.arg(target);
             (c, log_file(&format!("cockpit-{}.log", app.id))?)
         }
+        Start::Internal => return Err("la sirve Cockpit mismo y no contesta: mirá su registro".into()),
     };
     cmd.current_dir(&root)
         .env("MY_TOOLS_ROOT", &root)
@@ -342,6 +348,9 @@ fn restart(app: &tauri::AppHandle, def: &'static AppDef) -> Result<String, Strin
     let running = app.state::<Running>();
     running.watch(def.id);
     let mut how = "estaba apagada";
+    if matches!(def.start, Start::Internal) {
+        return Err(format!("{} viene adentro de Cockpit: se reinicia con Cockpit", def.name));
+    }
     if matches!(def.start, Start::Sidecar) {
         // Con su LaunchAgent lo cuida launchd y Cockpit sólo lo levanta de respaldo: decir «lo cuida Cockpit» era falso.
         return Err(if chat_agent_installed() {
@@ -432,7 +441,7 @@ fn agent_installed(def: &AppDef) -> bool {
 }
 
 fn server_on(def: &AppDef) -> bool {
-    matches!(def.start, Start::Sidecar) || servers().get(def.id).copied().unwrap_or_else(|| agent_installed(def))
+    matches!(def.start, Start::Sidecar | Start::Internal) || servers().get(def.id).copied().unwrap_or_else(|| agent_installed(def))
 }
 
 fn gui_domain() -> String {
@@ -471,6 +480,9 @@ fn set_agent(def: &AppDef, on: bool) -> Result<bool, String> {
 }
 
 fn set_server(app: &tauri::AppHandle, def: &'static AppDef, on: bool) -> Result<String, String> {
+    if matches!(def.start, Start::Internal) {
+        return Err(format!("{} viene adentro de Cockpit: anda mientras Cockpit esté abierto", def.name));
+    }
     if matches!(def.start, Start::Sidecar) {
         return Err("el chat queda siempre prendido: junta el historial y avisa aunque no lo mires".into());
     }
@@ -515,7 +527,7 @@ fn set_server(app: &tauri::AppHandle, def: &'static AppDef, on: bool) -> Result<
 
 // Al arrancar, cada servidor como quedó elegido (ver `server_on`). En otro hilo: launchctl y los `make` tardan.
 fn apply_servers(running: Running) {
-    for def in APPS.iter().filter(|a| !matches!(a.start, Start::Sidecar)) {
+    for def in APPS.iter().filter(|a| !matches!(a.start, Start::Sidecar | Start::Internal)) {
         let on = server_on(def);
         match set_agent(def, on) {
             Ok(true) => continue, // lo cuida launchd
@@ -563,6 +575,7 @@ struct AppState {
     server: bool,
     agent: bool,
     sidecar: bool,
+    internal: bool,
 }
 
 // Asíncronos y con el trabajo en otro hilo: un comando síncrono corre en el de la ventana, y reiniciar espera hasta
@@ -581,6 +594,7 @@ async fn apps_state(app: tauri::AppHandle) -> Vec<AppState> {
                 server: server_on(a),
                 agent: agent_installed(a),
                 sidecar: matches!(a.start, Start::Sidecar),
+                internal: matches!(a.start, Start::Internal),
             })
             .collect()
     })
@@ -1077,6 +1091,18 @@ fn main() {
         }
     }
     let running = Running { children: Arc::default(), path: Arc::new(user_path()), watched: Arc::default(), sidecar_down: Arc::default(), launches: Arc::default() };
+    // El monitor: mide desde ya (aunque no lo abras, para su historial) y sirve su página en monitor::ADDR.
+    {
+        let children = running.children.clone();
+        let pids = Arc::new(move || {
+            children.lock().unwrap().iter().filter_map(|(id, c)| {
+                let name = APPS.iter().find(|a| a.id == *id).map(|a| a.name)?;
+                Some((c.id(), name.to_string()))
+            }).collect::<HashMap<u32, String>>()
+        });
+        let apps = APPS.iter().filter(|a| !a.dir.is_empty()).map(|a| (a.id.to_string(), a.name.to_string(), a.dir.to_string())).collect();
+        monitor::Monitor::new(apps, user_path(), pids).start();
+    }
     // El chat, ya: aunque no lo abras, junta el historial y avisa. Si se cae, se vuelve a levantar.
     let chat = &APPS[0];
     running.ensure(chat);
