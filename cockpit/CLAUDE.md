@@ -259,9 +259,14 @@ localhost). En `apps.json` es `"internal": true`: no se levanta, no tiene interr
   4. **Docker entero se cierra** (`docker desktop stop`; su máquina virtual se queda con ~4,5 GB) tras **6 h sin que
      ningún contenedor conteste nada** (2 h con la Mac corta de memoria; lo `chatty` no cuenta; el plazo arranca, como
      mínimo, cuando arrancó Cockpit). Antes anota en `monitor/guard-docker.json` qué estaba corriendo, y cuando Docker
-     vuelve prende lo de esa lista que no está en `guard.json` (`legacy-core654`, `messaging-dynamodb`…; ministack
-     vuelve solo, por su `restart: unless-stopped`, y sus documentos están en disco). Lo vuelve a abrir **el harness al
-     correr en local** (`docker desktop start`), o Miguel al abrir Docker.
+     vuelve prende lo de esa lista que no está en `guard.json` (`messaging-dynamodb`…; ministack vuelve solo, por su
+     `restart: unless-stopped`, y sus documentos están en disco). Lo vuelve a abrir **el harness al correr en local**
+     (`docker desktop start`), o Miguel al abrir Docker. **No lo cierra mientras corra un contenedor creado con `--rm`**:
+     se borra al cerrar Docker y no hay qué prender (así se perdió `legacy-core654`, un backend de otra sesión que
+     servía una carpeta ya borrada). Medido el 2026-12-17: cerrar tardó 12 s y soltó ~7,2 GB de memoria (lo de Docker
+     pasó de 7.279 MB a 11 MB); con Docker cerrado, un caso de Pullman lo abrió en 2,4 s, prendió el backend, el Loki y
+     el DynamoDB en 18,7 s y cerró en 11 (40 s la corrida entera), y el guardián prendió `messaging-dynamodb` y
+     ministack menos de un minuto después.
   - Nunca borra datos. Lo que hizo queda en `monitor/guard.jsonl` (al lado de `minutes.jsonl`) y se ve en el Monitor,
     «Lo que se apagó solo», y por consola: **`bin/cockpit guard [--json]`** (sirve con Cockpit cerrado). `bin/cockpit
     guard off` lo pone en pausa (el archivo `monitor/guard-off`) y `on` lo vuelve a prender.

@@ -16,7 +16,8 @@
    4. DOCKER ENTERO se cierra (`docker desktop stop`: su máquina virtual se queda con ~4,5 GB) si lleva 6 h sin que
       ningún contenedor conteste nada (2 h con la Mac corta de memoria). Antes anota en `monitor/guard-docker.json` qué
       estaba corriendo; cuando Docker vuelve (lo prende el harness al correr en local, o alguien al abrirlo), vuelve a
-      prender lo de esa lista que no está en `guard.json` (lo que sí está lo prende su dueño cuando lo necesita).
+      prender lo de esa lista que no está en `guard.json` (lo que sí está lo prende su dueño cuando lo necesita). No lo
+      cierra mientras corra un contenedor creado con `--rm`: se borraría y no habría qué prender.
 
    Lo que hace queda en `monitor/guard.jsonl` (y en /api/guard, que muestra el Monitor y lee `bin/cockpit guard`).
    Nunca borra datos. Se apaga entero con el archivo `monitor/guard-off` (`bin/cockpit guard off`). */
@@ -367,6 +368,15 @@ impl Guard {
         let limit = if pressure { PRESSURE_DOCKER_IDLE_MS } else { DOCKER_IDLE_MS };
         let idle = now.saturating_sub(self.docker_busy_at);
         if idle < limit {
+            return;
+        }
+        // uno creado con `--rm` se BORRA al cerrar Docker y no vuelve: medido el 2026-12-17 (legacy-core654, un backend
+        // de otra sesión). Mientras haya uno corriendo, Docker queda abierto; el Monitor lo muestra como sin uso.
+        let names: Vec<&str> = quiet.iter().map(|q| q.name.as_str()).collect();
+        let mut args = vec!["inspect", "-f", "{{.Name}} {{.HostConfig.AutoRemove}}"];
+        args.extend(&names);
+        let out = Command::new("docker").args(&args).env("PATH", path).output().map(|o| String::from_utf8_lossy(&o.stdout).into_owned()).unwrap_or_default();
+        if out.lines().any(|l| l.ends_with(" true")) {
             return;
         }
         self.docker_busy_at = now; // un intento por plazo, salga bien o mal
