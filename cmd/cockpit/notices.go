@@ -26,6 +26,7 @@ import (
 var noticeApps = []struct{ ID, Name string }{
 	{"sentinel", "Sentinel"}, {"correo", "Correo"}, {"tempo", "Tempo"}, {"chat", "Chat"}, {"knowledge", "Knowledge"},
 	{"wally", "Wally"}, {"tablero", "Tablero (la daily)"}, {"cockpit", "Cockpit (la sesión)"},
+	{"monitor", "Monitor (lo que lleva días sin uso)"},
 }
 
 func notices(args []string) int {

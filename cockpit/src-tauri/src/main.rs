@@ -1047,6 +1047,16 @@ fn session_watch() {
     }
 }
 
+// LO QUE LLEVA DÍAS SIN USO: cada hora (la primera a los 10 min, cuando el monitor ya midió), `bin/cockpit top
+// --notify`, que avisa en la campana lo que lleva 3 días o más sin uso, una vez por cosa (cmd/cockpit/idle_notice.go).
+fn idle_watch() {
+    thread::sleep(Duration::from_secs(600));
+    loop {
+        run_cockpit_cli(&["top", "--notify"]);
+        thread::sleep(Duration::from_secs(3600));
+    }
+}
+
 // Un enlace `cockpit://<app>/#/<ruta>`: la ventana al frente y la carcasa a esa app y ruta.
 fn open_link(app: &tauri::AppHandle, url: &tauri::Url) {
     // `cockpit://session/login`: lo abre el aviso de que vence la sesión del playground. Corre `playground login` (el
@@ -1140,6 +1150,7 @@ fn main() {
                 thread::spawn(move || watchdog(handle, watching));
             }
             thread::spawn(session_watch);
+            thread::spawn(idle_watch);
             {
                 let running = app.state::<Running>().inner().clone();
                 thread::spawn(move || apply_servers(running));

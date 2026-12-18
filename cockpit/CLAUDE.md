@@ -3,7 +3,8 @@
 Cockpit (`/Applications/Cockpit.app`, Tauri) es **donde Miguel mira las herramientas de my-tools**: una
 barra de aplicaciones a la izquierda, como la de VS Code, y a la derecha cada herramienta en su panel. No
 reemplaza a ninguna: cada app es la interfaz de siempre, servida por su propio servidor en localhost y
-abierta en un iframe que queda vivo al cambiar de app. Lo que sigue vale para USARLO desde una sesión y
+abierta en un iframe que queda vivo al cambiar de app, hasta que lleva una hora sin estar al frente (abajo, «Las apps
+que no mirás se sueltan»). Lo que sigue vale para USARLO desde una sesión y
 para CAMBIARLO; cómo se ve (tema, regiones) está en `tools/ui/CLAUDE.md`.
 
 ## Qué apps tiene
@@ -104,7 +105,7 @@ por dentro es `repos`.
     bin/cockpit say "<texto>"          cuenta en el panel «Claude» la intención o una conclusión
     bin/cockpit usage [--days 30] [--top 15] [--json]   el historial de uso (abajo): qué apps mira Miguel y cuánto,
                                        cuáles no abrió, lo que usa Claude en cada una y lo que más tarda
-    bin/cockpit top [--group Docker] [--idle] [--json]   qué gasta CPU y memoria en la Mac AHORA, por herramienta (la
+    bin/cockpit top [--group Docker] [--idle] [--notify] [--json]   qué gasta CPU y memoria en la Mac AHORA, por herramienta (la
                                        app Monitor), y lo que lleva rato sin uso (--idle, sólo eso); --history [--hours 6],
                                        los resúmenes de cada 5 min, con Cockpit cerrado
     bin/cockpit apps                   los ids
@@ -214,6 +215,11 @@ localhost). En `apps.json` es `"internal": true`: no se levanta, no tiene interr
     desde otro contenedor) nunca sale como quieto.
   - Desde ese día los mocks sueltos del harness y su pipeline de KYC se apagan solos tras 3 h sin uso
     ([`harness/CLAUDE.md`](../harness/CLAUDE.md) §«Mocks»): lo que el Monitor siga mostrando es de otra herramienta.
+  - **Lo que lleva 3 días o más avisa en la campana** (app `monitor`; 2026-12-17): cada hora Cockpit corre `bin/cockpit
+    top --notify` (`idle_watch` en main.rs, `cmd/cockpit/idle_notice.go`). Un aviso por cosa, juntas las nuevas en uno;
+    la misma no se vuelve a nombrar hasta una semana después, y lo que se apagó o volvió a usarse se olvida (lo avisado
+    queda en `monitor/notified.json`, al lado de `activity.json`). Tocarlo abre el Monitor. Se calla en Avisos, como
+    cualquier herramienta.
   - Para decidir: `bin/cockpit top --idle`, y cada cosa se apaga con lo suyo (`docker stop`, el `stop` de su
     herramienta, por pid exacto); nunca `pkill` con patrón.
 - ⚠ **Lo que no puede atribuir**: las páginas de un WKWebView (las de Cockpit mismo) corren en procesos de WebKit que
@@ -290,6 +296,14 @@ plist no se borra: prenderla lo vuelve a cargar, y un `make <app>-install` tambi
 próximo arranque si quedó apagada). Se guarda en `~/.config/creditop-cockpit/servers.json`; sin entrada, las de fondo
 prendidas y las demás apagadas, como antes. **El chat no se apaga.** Código: `set_server` y `apply_servers` en
 `src-tauri/src/main.rs`.
+
+**Las apps que no mirás se sueltan** (2026-12-17, Miguel: que la Mac rinda; cada iframe abierto quedaba vivo días con
+su memoria). Una app que lleva una hora sin estar al frente se descarga de la carcasa (`releaseIdle` en
+`shell/index.html`, con el mismo `unloadApp` del servidor apagado); tocarla en la barra, un aviso o `bin/cockpit open`
+la vuelven a cargar donde estaba (su último `src`; lo de adentro lo guarda cada app). Su servidor no se toca. **No se
+sueltan las que mandan su numerito a la barra** (chat, Correo, Wally, Tempo): sin la página no lo cuentan. La terminal de
+Code vive en su servidor y se reengancha al volver. La memoria de esas páginas es de los procesos de WebKit, que el
+Monitor cuenta en «macOS».
 
 **Qué apps se ven en la barra** (engranaje → «Apps», el ojo de cada fila; 2026-11-18): ocultar una la saca de la
 barra y de los atajos ⌘1, ⌘2…, nada más: sigue andando (sus avisos, su servidor de fondo) y se abre igual por un aviso o

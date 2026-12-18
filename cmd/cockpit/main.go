@@ -59,9 +59,9 @@ bin/cockpit — manejar Cockpit por consola (y que se vea en su panel «Claude»
   bin/cockpit say <texto…>          cuenta en el panel qué vas a hacer o qué encontraste
   bin/cockpit usage [--days 30] [--top 15] [--json]   el historial de uso: qué apps mirás y cuánto, cuáles no abriste,
                                     lo que usa Claude en cada una, lo que más tarda y cómo arrancan y se caen las apps
-  bin/cockpit top [--top 12] [--group <nombre>] [--json]   qué gasta CPU y memoria en la Mac ahora, por herramienta
+  bin/cockpit top [--top 12] [--group <nombre>] [--idle] [--notify] [--json]   qué gasta CPU y memoria en la Mac ahora, por herramienta
                                     (la app Monitor), y lo que lleva rato sin uso; --group Docker, sus programas y
-                                    contenedores; --idle, sólo lo sin uso; --history [--hours 6], los resúmenes de cada
+                                    contenedores; --idle, sólo lo sin uso; --notify, avisa en la campana lo de 3 días o más (lo corre Cockpit cada hora); --history [--hours 6], los resúmenes de cada
                                     5 min (también con Cockpit cerrado)
   bin/cockpit apps                  los ids de las apps
 

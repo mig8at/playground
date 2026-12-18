@@ -109,6 +109,7 @@ func topCmd(args []string) int {
 	idleOnly := fs.Bool("idle", false, "sólo lo que lleva rato sin uso")
 	hours := fs.Int("hours", 6, "con --history, cuántas horas atrás")
 	asJSON := fs.Bool("json", false, "en JSON")
+	notify := fs.Bool("notify", false, "avisa en la campana lo que lleva 3 días o más sin uso (lo llama Cockpit cada hora)")
 	if fs.Parse(args) != nil {
 		return 2
 	}
@@ -126,6 +127,9 @@ func topCmd(args []string) int {
 	if json.NewDecoder(resp.Body).Decode(&now) != nil || now.At == 0 {
 		fmt.Fprintln(os.Stderr, "cockpit top: el monitor recién arranca; probá en unos segundos")
 		return 1
+	}
+	if *notify {
+		return notifyIdle(now.Idle)
 	}
 	if *asJSON {
 		enc := json.NewEncoder(os.Stdout)

@@ -430,9 +430,32 @@ function showTip(el, text) {
 }
 function hideTip() { tip?.remove(); tip = null }
 
+/* LAS APPS QUE NO MIRÁS SE SUELTAN (Miguel, 2026-12-17: que la Mac rinda; cada iframe abierto quedaba vivo días, con
+   su memoria, aunque no la abrieras). Una app que lleva una hora sin estar al frente se descarga; tocarla en la barra la
+   vuelve a cargar en un segundo, donde estaba (el último `src`; lo de adentro, cada app lo guarda en su localStorage).
+   No se sueltan las que mandan su numerito a la barra (el chat, Correo, Wally, Tempo): sin la página no lo cuentan.
+   La terminal de Code vive en su servidor: al volver, se reengancha. */
+const RELEASE_AFTER_MS = 60 * 60_000
+const shownAt = {}      // id → la última vez que estuvo al frente
+const lastSrc = {}      // id → su `src` al soltarla, para volver al mismo lugar
+const badgeApps = new Set() // las que mandaron su numerito alguna vez
+function releaseIdle() {
+  const now = Date.now()
+  for (const id of Object.keys(frames)) {
+    if (id === current || badgeApps.has(id)) continue
+    if (now - (shownAt[id] || now) < RELEASE_AFTER_MS) continue
+    lastSrc[id] = frames[id].src
+    unloadApp(id)
+    delete shownAt[id]
+  }
+}
+setInterval(releaseIdle, 60_000)
+
 // Mostrar una app; la primera vez, además, se carga (`load`).
 function select(id) {
   if (!apps.some((a) => a.id === id)) return Promise.resolve()
+  if (current) shownAt[current] = Date.now()
+  shownAt[id] = Date.now()
   current = id
   keep('cockpit.app', id)
   invoke('set_current', { id }).catch(() => {})
@@ -525,7 +548,9 @@ async function loadOnce(id) {
   f.title = app.name
   // El micrófono, para dictar (el chat); sin esto un iframe de otro origen no puede pedirlo.
   f.allow = 'microphone'
-  f.src = app.url
+  f.src = lastSrc[id] || app.url
+  delete lastSrc[id]
+  shownAt[id] = Date.now()
   f.hidden = current !== id
   f.addEventListener('load', () => { tellTheme(f); tellPalette(f); tellVisibility(); tellClaude(); deliverRoute(id) })
   frames[id] = f
@@ -582,6 +607,7 @@ window.addEventListener('message', (e) => {
     return
   }
   if (d.type === 'badge') {
+    badgeApps.add(app.id)
     badges[app.id] = Math.max(0, Number(d.count) || 0)
     render()
     const total = Object.values(badges).reduce((n, c) => n + c, 0)
