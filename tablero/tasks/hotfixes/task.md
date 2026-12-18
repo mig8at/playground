@@ -41,8 +41,9 @@ ramas: legacy-application:meddipay-webhook-replaced-order, legacy-backend:partne
       2026-12-17 a las 11:36, desde el contenedor de legacy-application; quedó en 11 y Pullman recibió el aviso.
 - [ ] Meddipay, caso 356: correr en producción `fix-meddipay-pending.php` (artifacts de #156, comando de una línea al lado)
       para la 601698 y la 631017, primero sin `APPLY` y después con `APPLY=1`. Termina cuando las dos están en 11 con su
-      crédito de Meddipay y la fecha real de desembolso. La 662148 no va: su crédito ya está en la 662283.
-      Depende de: Oscar — correrlo; Vivi u operaciones — si se manda el voucher (`SEND_VOUCHER=1`).
+      crédito de Meddipay y la fecha real de desembolso. Hace todo lo del aviso menos avisarle al cliente (el voucher queda
+      generado, sin mandarse). La 662148 no va: su crédito ya está en la 662283.
+      Depende de: Oscar — correrlo.
 - [ ] OnVacation (Elite Vacances, comercio 313): confirmar con quien reportó qué asesor vendió en SDV Wayira el
       2026-12-15. La solicitud 662961 la hizo un usuario del comercio Asyco (272) y la pantalla «gestionar» lo
       rechaza. Termina con el asesor identificado y la decisión: mover o crear su usuario en Elite, o cambiar la regla.

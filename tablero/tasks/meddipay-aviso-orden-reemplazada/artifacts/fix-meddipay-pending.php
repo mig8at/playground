@@ -7,13 +7,19 @@
 //   php artisan tinker fix-meddipay-pending.php            sólo revisa cada caso y dice qué haría
 //   APPLY=1 php artisan tinker fix-meddipay-pending.php    aplica
 //
-// Hace con cada una lo mismo que el aviso con un «Aprobado»: transacción y solicitud, con la fecha de desembolso real
-// (la del aviso de Meddipay, no la de hoy), y la entidad desembolsadora en el perfilamiento. Ninguna viene de una
-// tienda en línea, así que no hay aviso a la tienda. El voucher va aparte (SEND_VOUCHER=1): le llega al cliente un mes
-// después. Si un caso no está como se espera, no lo toca y sigue con el siguiente.
+// Hace con cada una todo lo que hace el aviso de Meddipay con un «Aprobado» (Api/MeddipayController::webhook), menos
+// avisarle al cliente, porque son de octubre y noviembre:
+//   - la transacción queda con la orden aprobada y en «Aprobado»; la solicitud, en 11 con el monto, las cuotas y el
+//     crédito de Meddipay, y con la fecha de desembolso real (la del aviso, no la de hoy);
+//   - el voucher se genera y queda guardado, SIN mandarlo: ni WhatsApp ni correo al cliente, ni al asesor;
+//   - la entidad desembolsadora queda en el perfilamiento;
+//   - los avisos en vivo a la pantalla del cliente (TransactionUpdate, LenderConfirmed), que no le llegan a nadie
+//     porque nadie tiene abierta esa pantalla;
+//   - el registro «Final transacción de Meddipay» en logs, marcado como aplicado a mano;
+//   - el aviso a la tienda, si la solicitud viniera de una tienda en línea (ninguna de las dos viene).
+// Si un caso no está como se espera, no lo toca y sigue con el siguiente.
 
-$apply       = getenv('APPLY') === '1';        // sin APPLY=1 sólo revisa
-$sendVoucher = getenv('SEND_VOUCHER') === '1'; // con SEND_VOUCHER=1 además le manda el voucher al cliente
+$apply = getenv('APPLY') === '1'; // sin APPLY=1 sólo revisa
 
 $meddipayId = 39;
 $approvedId = 45; // lender_transaction_statuses «Aprobado» de Meddipay
@@ -91,19 +97,66 @@ foreach ($cases as $c) {
 
     echo "✓ {$id}: en {$ur->user_request_status_id}, crédito {$ur->request_number}, desembolso {$ur->disbursed_at}.\n";
 
-    try {
-        (new \App\Http\Controllers\Customer\ProfilingReviewController())->updateDisbursedLender($ur, $meddipayId);
-        echo "  entidad desembolsadora guardada en el perfilamiento.\n";
-    } catch (\Throwable $e) {
-        echo "  ⚠ perfilamiento: {$e->getMessage()}\n";
-    }
+    $tx = \App\Models\LenderTransaction::findOrFail($c['tx']);
 
-    if ($sendVoucher) {
+    // Lo mismo que el aviso después de guardar. Cada paso va aparte: si uno falla, la solicitud ya quedó bien y los
+    // demás se intentan igual.
+    $steps = [
+        'voucher generado y guardado, sin mandarlo' => function () use ($ur) {
+            return (new \App\Http\Controllers\Customer\VoucherController())->generateVoucher($ur, notify: false);
+        },
+        'entidad desembolsadora en el perfilamiento' => function () use ($ur, $meddipayId) {
+            (new \App\Http\Controllers\Customer\ProfilingReviewController())->updateDisbursedLender($ur, $meddipayId);
+        },
+        'aviso en vivo de la transacción' => function () use ($tx) {
+            \App\Events\Lenders\Meddipay\TransactionUpdate::dispatch($tx);
+        },
+        'aviso en vivo de desembolso' => function () use ($ur) {
+            event(new \App\Events\LenderConfirmed(
+                userRequestId: $ur->id,
+                title: '¡Desembolso exitoso!',
+                message: '¡Gracias por elegir Meddipay! Estamos aquí para apoyarte en cada paso y ayudarte a alcanzar tus metas. Valor desembolsado al cliente: $' . number_format((float) $ur->final_amount, 0, ',', '.') . '.',
+                buttonText: 'Entendido',
+                userRequestStatusId: $ur->user_request_status_id,
+            ));
+        },
+        'registro en logs' => function () use ($ur, $tx, $c) {
+            \App\Models\Log::create([
+                'user_id'         => $ur->user_id,
+                'user_request_id' => $ur->id,
+                'controller'      => 'App\\Http\\Controllers\\Api\\MeddipayController',
+                'method'          => 'fix-meddipay-pending',
+                'name'            => 'manual',
+                'description'     => 'Final transacción de Meddipay (aplicado a mano: orden reemplazada)',
+                'headers'         => json_encode([]),
+                'request'         => json_encode([
+                    'order_id'       => $c['approved_order'],
+                    'request_number' => $c['request_number'],
+                    'status'         => 'Aprobado',
+                    'amount'         => $c['amount'],
+                    'installments'   => $c['installments'],
+                    'approved_at'    => $c['approved_at'],
+                ]),
+                'response'        => json_encode($tx),
+            ]);
+        },
+        'tienda en línea' => function () use ($ur) {
+            $ecommerce = \App\Models\UserRequestsByEcommerceRequest::where('user_request_id', $ur->id)->first();
+            if (! $ecommerce) {
+                return 'no viene de una tienda';
+            }
+            $status = \App\Models\WoocommerceStatus::where('creditop_status_id', $ur->user_request_status_id)->firstOrFail()->woocommerce_status;
+            (new \App\Http\Controllers\Customer\WoocommerceController())->process($status, $ur->final_amount, $ecommerce->ecommerceRequest, $ur->id);
+            return 'avisada';
+        },
+    ];
+
+    foreach ($steps as $name => $step) {
         try {
-            (new \App\Http\Controllers\Customer\VoucherController())->generateVoucher($ur);
-            echo "  voucher generado y enviado.\n";
+            $out = $step();
+            echo "  {$name}" . (is_string($out) ? ": {$out}" : '') . ".\n";
         } catch (\Throwable $e) {
-            echo "  ⚠ voucher: {$e->getMessage()}\n";
+            echo "  ⚠ {$name}: {$e->getMessage()}\n";
         }
     }
 }
