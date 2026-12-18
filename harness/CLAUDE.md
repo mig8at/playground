@@ -363,6 +363,13 @@ panel que se cerraba de golpe dejaba mocks huérfanos que contestaban un pedido 
 una corrida, «Sin cupo» o un `LNDV001` en la firma. Al adoptar uno huérfano así, lo reemplaza. Lo de abajo vale cuando el panel no está corriendo (los runners por consola); qué levanta
 `bin/advisor` por su cuenta y el detalle: `HISTORY.md` §«De Mocks».
 
+- **Un mock lanzado por su `bin/mock-<x> start` se apaga solo tras 3 h sin pedidos** (2026-12-17: el Monitor de
+  Cockpit encontró tres huérfanos corriendo hacía 8 y 17 días). Lo hace `pkg/idle-exit.mjs`, que el launcher carga
+  con `node --import` antes del mock: cuenta cualquier conexión, y `MOCK_IDLE_EXIT_MIN` cambia el plazo (`0` = nunca).
+  Quien lo necesita lo vuelve a levantar con su `start`, como `bin/advisor` en cada corrida; lo que tenía en memoria
+  se pierde. Los del panel no lo llevan: el panel ya los cuida. **El pipeline de KYC local** (`make harness-pipeline`)
+  igual: su `start` deja un vigía que corre `stop` tras 3 h sin que ningún servicio escriba en su registro
+  (`PIPELINE_IDLE_MIN`, `0` = nunca).
 - **Mock, auto o real: quién contesta** (2026-11-24). Un mock con un microservicio PROPIO que también corre en la Mac
   (`real` en `pkg/mock-registry.ts`; hoy el del pdf-mapper, con el pdf-mapper-service del PDF Mapper Studio en :8080)
   tiene tres modos: `mock` (siempre el demo), `auto` (el real si tiene lo pedido, el demo si no; el de siempre) y

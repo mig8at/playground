@@ -212,6 +212,8 @@ localhost). En `apps.json` es `"internal": true`: no se levanta, no tiene interr
     el servidor de un `npm run dev` olvidado) sí. Se lista cada programa, no la edad del grupo.
   - ⚠ El tráfico dice que alguien le HABLA, no que alguien lo necesite: un servicio que se sondea solo (un health check
     desde otro contenedor) nunca sale como quieto.
+  - Desde ese día los mocks sueltos del harness y su pipeline de KYC se apagan solos tras 3 h sin uso
+    ([`harness/CLAUDE.md`](../harness/CLAUDE.md) §«Mocks»): lo que el Monitor siga mostrando es de otra herramienta.
   - Para decidir: `bin/cockpit top --idle`, y cada cosa se apaga con lo suyo (`docker stop`, el `stop` de su
     herramienta, por pid exacto); nunca `pkill` con patrón.
 - ⚠ **Lo que no puede atribuir**: las páginas de un WKWebView (las de Cockpit mismo) corren en procesos de WebKit que

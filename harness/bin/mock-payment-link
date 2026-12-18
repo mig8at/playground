@@ -23,7 +23,7 @@ start() {
     if stale; then echo "↻ código nuevo: reinicio"; stop; else echo "✓ mock-payment-link ya arriba (:$PORT) · http://localhost:$PORT/"; exit 0; fi
   fi
   rm -f "$LOG"
-  nohup env E2E_TARGET=local MOCK_PAYMENT_LINK_PORT="$PORT" node "$SRC" < /dev/null > "$LOG" 2>&1 &
+  nohup env E2E_TARGET=local MOCK_PAYMENT_LINK_PORT="$PORT" node --import "$DIR/pkg/idle-exit.mjs" "$SRC" < /dev/null > "$LOG" 2>&1 &
   for _ in $(seq 1 30); do up && { echo "✓ mock-payment-link :$PORT · tienda http://localhost:$PORT/"; exit 0; }; sleep 0.3; done
   echo "✗ no levantó"; tail -8 "$LOG" 2>/dev/null; exit 1
 }

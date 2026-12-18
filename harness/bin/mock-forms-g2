@@ -26,7 +26,7 @@ case "${1:-start}" in
   start)
     if up; then echo "✓ mock-forms-g2 ya arriba (:$PORT)"; exit 0; fi
     rm -f "$LOG"
-    nohup env MOCK_FORMS_G2_PORT="$PORT" node "$DIR/mock-forms-g2/server.mjs" < /dev/null > "$LOG" 2>&1 &
+    nohup env MOCK_FORMS_G2_PORT="$PORT" node --import "$DIR/pkg/idle-exit.mjs" "$DIR/mock-forms-g2/server.mjs" < /dev/null > "$LOG" 2>&1 &
     for _ in $(seq 1 25); do up && { echo "✓ mock-forms-g2 :$PORT"; exit 0; }; sleep 0.3; done
     echo "✗ no levantó"; tail -8 "$LOG" 2>/dev/null; exit 1;;
   stop)

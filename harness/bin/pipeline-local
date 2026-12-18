@@ -22,8 +22,13 @@
 #   · la base local: los settings sin los que el pipeline revienta y el comercio en `kyc_pipeline_allieds`
 #     (`dev/pipeline-local.ts seed`).
 #
+# SE APAGA SOLO (2026-12-17; ese día se lo encontró arriba y sin uso desde hacía horas): `start` deja un vigía
+#   (`watch`) que cada 5 min mira cuándo escribió por última vez cualquiera de los tres servicios (cada pedido deja su
+#   línea) y, tras PIPELINE_IDLE_MIN minutos sin nada (180; 0 = nunca), corre `stop` y termina. `stop` lo baja también.
+#
 # uso: bin/pipeline-local [start|stop|status|logs]
 #   env: PIPELINE_ALLIED (26, Sonría) · CPS_REPO · KGW_REPO · TEMPORAL_IMAGE (temporalio/admin-tools:latest)
+#        PIPELINE_IDLE_MIN (180)
 #   los casos: node dev/pipeline-local.ts run [1,3,…]   (make harness-pipeline-run CASES=…)
 set -euo pipefail
 DIR="$(cd "$(dirname "$0")/.." && pwd)"
@@ -123,17 +128,41 @@ start() {
   esperar 8082 "customer-profiling-service + worker" 30
 
   (cd "$DIR" && E2E_TARGET=local PIPELINE_ALLIED="$ALLIED" node dev/pipeline-local.ts seed "$ALLIED")
+  if [[ "${PIPELINE_IDLE_MIN:-180}" != 0 ]] && ! vivo "$RUN/watch.pid"; then
+    lanzar "$DIR" watch "$DIR/bin/pipeline-local" watch
+    echo "  ✓ se apaga solo tras ${PIPELINE_IDLE_MIN:-180} min sin uso (PIPELINE_IDLE_MIN=0 lo deja prendido)"
+  fi
   echo "  listo · casos: make harness-pipeline-run CASES=1,3 · UI de Temporal: http://localhost:8233"
 }
 
 stop() {
   # Por pid exacto, nunca por patrón (un `pkill -f` ya tiró Docker entero).
+  # El vigía primero (si no es él quien está apagando).
+  if vivo "$RUN/watch.pid" && [[ "$(cat "$RUN/watch.pid")" != "$$" ]]; then kill "$(cat "$RUN/watch.pid")" && echo "  ✓ bajado el vigía"; fi
+  rm -f "$RUN/watch.pid"
   for p in cps kgw cs; do
     if vivo "$RUN/$p.pid"; then kill "$(cat "$RUN/$p.pid")" && echo "  ✓ bajado $p"; fi
     rm -f "$RUN/$p.pid"
   done
   if [[ -n "$(docker ps -aq -f "name=^${TEMPORAL}$" 2>/dev/null)" ]]; then docker rm -f "$TEMPORAL" >/dev/null && echo "  ✓ bajado Temporal"; fi
   (cd "$CPS_REPO" && docker compose stop >/dev/null 2>&1) && echo "  ✓ Postgres y Redis del servicio detenidos"
+}
+
+# El vigía: apaga todo tras PIPELINE_IDLE_MIN minutos sin que ningún servicio escriba en su registro.
+watch() {
+  local limit=$(( ${PIPELINE_IDLE_MIN:-180} * 60 )) every=${PIPELINE_IDLE_CHECK_S:-300}
+  while sleep "$every"; do
+    vivo "$RUN/cps.pid" || vivo "$RUN/kgw.pid" || vivo "$RUN/cs.pid" || { echo "$(date '+%F %T') el pipeline ya no está: termino"; exit 0; }
+    local newest=0 m
+    for f in "$RUN"/cps.log "$RUN"/kgw.log "$RUN"/cs.log; do
+      [[ -f "$f" ]] && m=$(stat -f %m "$f") && (( m > newest )) && newest=$m
+    done
+    if (( $(date +%s) - newest >= limit )); then
+      echo "$(date '+%F %T') ${PIPELINE_IDLE_MIN:-180} min sin uso: lo apago"
+      stop
+      exit 0
+    fi
+  done
 }
 
 status() {
@@ -147,7 +176,8 @@ status() {
 case "${1:-start}" in
   start)  start ;;
   stop)   stop ;;
-  status) status ;;
+  status) status; vivo "$RUN/watch.pid" && echo "  · se apaga solo tras ${PIPELINE_IDLE_MIN:-180} min sin uso" || true ;;
+  watch)  watch ;;
   logs)   tail -n 40 "$RUN"/cps.log "$RUN"/kgw.log "$RUN"/cs.log 2>/dev/null; docker logs --tail 15 "$TEMPORAL" 2>&1 ;;
-  *) echo "uso: bin/pipeline-local [start|stop|status|logs]"; exit 2 ;;
+  *) echo "uso: bin/pipeline-local [start|stop|status|logs]  (watch: el vigía que lanza start)"; exit 2 ;;
 esac

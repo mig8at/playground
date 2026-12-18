@@ -35,7 +35,7 @@ case "${1:-start}" in
       for _ in $(seq 1 10); do up || break; sleep 0.2; done
     fi
     rm -f "$LOG"
-    nohup env MOCK_CUOTEALO_PORT="$PORT" node "$DIR/mock-cuotealo/server.mjs" < /dev/null > "$LOG" 2>&1 &
+    nohup env MOCK_CUOTEALO_PORT="$PORT" node --import "$DIR/pkg/idle-exit.mjs" "$DIR/mock-cuotealo/server.mjs" < /dev/null > "$LOG" 2>&1 &
     for _ in $(seq 1 25); do up && { echo "✓ mock-cuotealo :$PORT"; exit 0; }; sleep 0.3; done
     echo "✗ no levantó"; tail -8 "$LOG" 2>/dev/null; exit 1;;
   stop)
