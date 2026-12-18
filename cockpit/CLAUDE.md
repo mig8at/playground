@@ -44,6 +44,33 @@ la extensión de Jarvis y la carcasa). `bin/cockpit status` dice cuáles están 
 En la barra el visor se llama **Designer**; por dentro la carpeta y sus `make` siguen siendo `visor`. Lo mismo **Code** (Muelle hasta el 2026-12-17), que
 por dentro es `repos`.
 
+## Cuáles usa Miguel, y cómo (2026-12-18)
+
+Lo contó Miguel. Sirve para decidir qué queda prendido o a la vista, y en una limpieza qué se puede apagar, ocultar o
+mover. Lo medido está en `bin/cockpit usage`, que se compara contra esto: una app de las primeras que no se abre en
+semanas, o una de las últimas que sí se abre, merece la pregunta.
+
+- **El día a día:**
+  - **Harness**: la mesa de herramientas para probar en Creditop. Se usa a ratos: se prende para una prueba y después
+    se apaga. Las dependencias las prende solo y el guardián las apaga.
+  - **Knowledge**: cómo está construido Creditop (los servicios, qué hace cada uno, cómo se comunican). Sirve para
+    darle contexto a Claude antes de una tarea.
+  - **Tablero**: las tareas y la bitácora de cada día. Casi no gasta: escribe archivos. La interfaz se abre de vez en
+    cuando, para leer.
+  - **Jarvis**: el trabajo en el navegador, sobre todo en los paneles de VTEX y Shopify, que no son de Creditop.
+  - **Chat**: las pruebas con QA y las soluciones que se pasan con los desarrolladores. Muy usado.
+- **Por momentos:** **Designer** (el visor de Figma) es la base del trabajo de frontend, cuando lo haya. Al
+  2026-12-18 la API estaba rota.
+- **De casos puntuales, apagadas casi siempre:**
+  - **Ecommerce**: se hizo para probar el canal de tienda.
+  - **Flow**: entender visualmente cómo funciona la compañía. Casi no se abre. Un día podría pasar a knowledge, como
+    su parte visual; no hay que borrarla.
+  - **Tempo**: el prototipo de los paneles de la oficina. No es de uso diario.
+  - Las demás que no figuran acá, mientras `bin/cockpit usage` no diga lo contrario.
+
+Mimic contesta los proveedores en local desde el 2026-12-17, así que el harness levanta menos servicios propios para
+probar.
+
 ## Quién levanta cada servidor (esto decide qué hacés antes de arrancar uno)
 
 - **El chat corre de fondo** (`make chat-install`, desde el 2026-11-12): un LaunchAgent (`com.creditop.my-tools.chat`,
