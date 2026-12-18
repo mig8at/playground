@@ -372,7 +372,8 @@ una corrida, «Sin cupo» o un `LNDV001` en la firma. Al adoptar uno huérfano a
   (`PIPELINE_IDLE_MIN`, `0` = nunca).
 - **El guardián de Cockpit detiene lo que lleva horas quieto, y el harness lo vuelve a prender** (2026-12-17): los
   contenedores de `cockpit/guard.json` con `wake: "harness"` (`harness-loki`, `preapprovals-dynamodb`) los prende
-  `wireLocal` con `docker start` al correr en local (`pkg/wake-containers.ts`, y lo dice en la cabecera), y el
+  `wireLocal` con `docker start` al correr en local (`pkg/wake-containers.ts`, y lo dice en la cabecera; uno con `ready`
+  se espera hasta que conteste: el Loki tarda ~16 s en recibir logs aunque arranca en 0,3 s), y el
   caminador levanta el wizard (:5174) si no escucha (`ensureWizard`, como el panel). Un contenedor nuevo que el harness
   necesita en local va ahí, con `wake: "harness"`. Las reglas: [`cockpit/CLAUDE.md`](../cockpit/CLAUDE.md) §«El guardián».
 - **Mock, auto o real: quién contesta** (2026-11-24). Un mock con un microservicio PROPIO que también corre en la Mac
