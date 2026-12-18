@@ -18,6 +18,17 @@ func TestCommandKey(t *testing.T) {
 		"$R prueba /bin/sleep 30":                                      "",
 		"cd /x":                                                        "",
 		"/usr/bin/make -C x build":                                     "make build",
+		// 2026-12-18: lo que pesa en todo el comando, no la primera palabra
+		"for c in a b; do docker stop $c; done":                                                        "docker stop",
+		"t() { python3 -c 'import time;print(time.time())'; }; a=$(t); make harness-case TARGET=local": "make harness-case",
+		"wc -l f; cargo build 2>&1 | tail -3":                                                          "cargo build",
+		"python3 - <<'EOF'\nimport json\nfor x in y: print(x)\nEOF\nmake harness-check":                "make harness-check",
+		"python3 - <<'EOF'\nimport json, os\nopen('x').read()":                                         "python3",
+		"a=$(date +%s); sleep 3":                                                                       "date",
+		"cat \"$HOME/Library/x/settings-store.json\" | python3 -m json.tool":                           "python3",
+		"if docker ps >/dev/null; then echo ok; fi":                                                    "docker ps",
+		"git status --short && git commit -q -m 'x' -- a":                                              "git status",
+		"curl -s localhost:5290/api/guard | head -c 200":                                               "curl",
 	}
 	for in, want := range cases {
 		if got := CommandKey(in); got != want {

@@ -102,8 +102,11 @@ type Activity struct {
 	Session string `json:"session,omitempty"`
 	Tool    string `json:"tool,omitempty"`
 	Text    string `json:"text"`
-	OK      *bool  `json:"ok,omitempty"`
-	App     string `json:"app,omitempty"`
+	// Key: de qué se trató un Bash, calculado con el comando ENTERO (lib/usage.CommandKey) para el historial de uso:
+	// Text es sólo su primera línea y Cockpit la guarda cortada a 160 caracteres.
+	Key string `json:"key,omitempty"`
+	OK  *bool  `json:"ok,omitempty"`
+	App string `json:"app,omitempty"`
 	// Route: dónde, dentro de App (`#/tareas/<slug>`). App y Route, en un `start`, son a dónde «seguir a Claude» lleva
 	// a Cockpit (hook `cockpit`, `cockpitTarget`).
 	Route string `json:"route,omitempty"`

@@ -924,7 +924,7 @@ fn control_server(app: tauri::AppHandle, token: String) {
                     let target = if APPS.iter().any(|a| a.id == target) { target } else { String::new() };
                     let route: String = text("route", 300).chars().filter(|c| c.is_ascii_alphanumeric() || "#/@._%-+:?=&".contains(*c)).collect();
                     usage::tool(&kind, &text("id", 80), serde_json::json!({
-                        "tool": text("tool", 60), "text": text("text", 160), "app": target, "session": text("session", 40),
+                        "tool": text("tool", 60), "text": text("text", 160), "key": text("key", 80), "app": target, "session": text("session", 40),
                     }), input.get("ok").and_then(|v| v.as_bool()));
                     let _ = app.emit("cockpit-activity", serde_json::json!({
                         "kind": kind, "id": text("id", 80), "session": text("session", 40), "tool": text("tool", 60),

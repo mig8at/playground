@@ -107,10 +107,25 @@ func commandKey(tool, text string) string {
 		return tool
 	}
 	cmd, _, _ := strings.Cut(text, "  — ")
-	if k := usage.CommandKey(cmd); k != "" {
-		return k
+	// cortado (lo de antes del 2026-12-18: sólo la primera línea, y a 160 caracteres): la última palabra quedó a medias
+	// («pytho…») y no cuenta, y lo que pesaba pudo quedar afuera; la clave lo dice con « …»
+	cut := strings.HasSuffix(cmd, "…")
+	if cut {
+		cmd = strings.TrimSuffix(cmd, "…")
+		if i := strings.LastIndexAny(cmd, " \t;|&"); i >= 0 {
+			cmd = cmd[:i]
+		} else {
+			cmd = ""
+		}
 	}
-	return "Bash"
+	k := usage.CommandKey(cmd)
+	if k == "" {
+		k = "Bash"
+	}
+	if cut {
+		k += " …"
+	}
+	return k
 }
 
 type stat struct {
@@ -303,7 +318,11 @@ func usageCmd(args []string) int {
 		case "view":
 			get(views, ev.App).add(ev.Sec, ev.At, false)
 		case "tool":
-			get(commands, commandKey(ev.Tool, ev.Text)).add(ev.Ms, ev.At, failed)
+			key := ev.Key // calculada con el comando entero (desde el 2026-12-18); antes, sólo con lo guardado
+			if key == "" {
+				key = commandKey(ev.Tool, ev.Text)
+			}
+			get(commands, key).add(ev.Ms, ev.At, failed)
 			if ev.App != "" {
 				get(claude, ev.App).add(ev.Ms, ev.At, failed)
 			}
@@ -393,8 +412,13 @@ func usageCmd(args []string) int {
 	}
 	if len(commandRows) > 0 {
 		fmt.Printf("\nLO QUE MÁS TARDA (lo que corre Claude, por tiempo total; los %d primeros)\n", len(commandRows))
+		partial := false
 		for _, r := range commandRows {
 			fmt.Printf("  %-34s %4d veces   total %-12s mediana %-9s p90 %-9s%s\n", clipKey(r.Key, 34), r.Count, human(r.TotalMs), human(r.P50Ms), human(r.P90Ms), fails(r.Fails))
+			partial = partial || strings.HasSuffix(r.Key, " …")
+		}
+		if partial {
+			fmt.Println("  « …»: comandos de antes del 2026-12-18, de los que sólo quedó el comienzo; lo que más pesaba pudo quedar afuera")
 		}
 	}
 	if len(cliRows) > 0 || len(cliUnused) > 0 {

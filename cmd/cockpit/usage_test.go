@@ -22,6 +22,8 @@ func TestCommandKey(t *testing.T) {
 		"go test ./chat/server":                                        "go test",
 		"grep -n foo bar | head -3":                                    "grep",
 		"cd /x":                                                        "Bash",
+		"grep -n x f; pytho…":                                          "grep …",
+		"he…":                                                          "Bash …",
 	}
 	for in, want := range cases {
 		if got := commandKey("Bash", in); got != want {

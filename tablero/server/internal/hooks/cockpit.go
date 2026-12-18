@@ -24,6 +24,7 @@ import (
 	"time"
 
 	"creditop/my-tools/lib/cockpit"
+	"creditop/my-tools/lib/usage"
 )
 
 func Cockpit(env Env) int {
@@ -147,6 +148,9 @@ func cockpitActivity(payload map[string]any, root string) (cockpit.Activity, boo
 		return cockpit.Activity{}, false
 	}
 	act := cockpit.Activity{Session: str(payload, "session_id"), Tool: shortTool(tool), Text: text}
+	if tool == "Bash" {
+		act.Key = usage.CommandKey(str(in, "command"))
+	}
 	// Pre y Post se emparejan por el id de la llamada; si el evento no lo trae, por lo que se llamó.
 	act.ID = str(payload, "tool_use_id")
 	if act.ID == "" {

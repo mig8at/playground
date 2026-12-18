@@ -152,7 +152,10 @@ abierto o cerrado. Se decidió así a propósito: primero juntar datos; una pant
     alguien tocando la Mac: cambiar de app, irse a otra ventana o 5 min sin teclado ni mouse (`ioreg`, HIDIdleTime)
     la cierran. Lo de menos de 2 s (pasar por una app de camino a otra) no se anota.
   - `tool`: cada herramienta que usó Claude (el hook `cockpit` ya mandaba su inicio y su fin): cuánto tardó, si falló, a
-    qué app lleva y un resumen de 160 caracteres (el comando, el archivo).
+    qué app lleva y un resumen de 160 caracteres (el comando, el archivo). En un Bash, además, **de qué se trató**
+    (`key`: `make harness-case`, `docker stop`…), que el hook calcula con el comando ENTERO (`lib/usage.CommandKey`):
+    el resumen es sólo la primera línea, cortada. Desde el 2026-12-18; antes 297 de 406 comandos llegaban cortados y el
+    informe agrupaba por lo que quedaba («for», «t()», «$(date», «wc»).
   - `cli`: **cada CLI de `bin/`** (lo anota `cmd/usage-run`, abajo): cuál y su subcomando (`bin/pg sql`), quién lo
     llamó (`miguel` desde una terminal, `claude` con su sesión, `auto` lo demás: un servicio de fondo, un hook),
     cuánto tardó y su código de salida.
@@ -163,7 +166,10 @@ abierto o cerrado. Se decidió así a propósito: primero juntar datos; una pant
     aviso, arrancó Cockpit.
 - **Qué contesta** `bin/cockpit usage`: lo que mirás por app (tiempo, días, veces) y **las apps que no abriste ni usó
   Claude** en el período; lo que usa Claude por app; **lo que más tarda** (lo que corre Claude agrupado por `make
-  <target>`, `bin/<cli> <sub>`, `git <sub>`…, por tiempo total, con mediana y p90); **los CLI de `bin/`** por veces,
+  <target>`, `bin/<cli> <sub>`, `git <sub>`…, por tiempo total, con mediana y p90; de un comando compuesto cuenta lo
+  que pesa —primero `make` y `bin/`, después docker, go, cargo, npm…, después git, después cualquier programa y al
+  final los de texto como cat, grep o wc—, sin mirar el cuerpo de un heredoc ni lo que va entre comillas; lo de antes
+  del 2026-12-18 sale con « …»: sólo quedó su comienzo); **los CLI de `bin/`** por veces,
   con quién los llama, y **los que nadie usó** en el período; **tu terminal** (qué escribís y dónde); y las apps por
   dentro (cuánto tardan en arrancar, caídas y reinicios).
 - **Cómo anota un CLI de `bin/`**: cada envoltorio carga `bin/lib/usage.sh` apenas fija `root`, que lo vuelve a lanzar
