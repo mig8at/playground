@@ -30,8 +30,8 @@ import { EditorView, keymap } from '@codemirror/view'
 import { Compartment, EditorState, Transaction } from '@codemirror/state'
 import { basicSetup } from 'codemirror'
 import { indentWithTab } from '@codemirror/commands'
-import { HighlightStyle, StreamLanguage, syntaxHighlighting } from '@codemirror/language'
-import { tags as t } from '@lezer/highlight'
+import { syntaxHighlighting } from '@codemirror/language'
+import { languageFor, synHighlighter } from './syntax.js'
 
 const props = defineProps({ path: { type: String, required: true }, active: { type: Boolean, default: false } })
 const emit = defineEmits(['dirty'])
@@ -65,67 +65,12 @@ const stateText = computed(() => {
   return modified.value ? `guardado ${clock(modified.value)}` : ''
 })
 
-/* El lenguaje, por la extensión o el nombre. Cada uno se baja la primera vez que hace falta. */
-const legacy = (load) => async () => StreamLanguage.define(await load())
-const LANGS = {
-  js: async () => (await import('@codemirror/lang-javascript')).javascript(),
-  jsx: async () => (await import('@codemirror/lang-javascript')).javascript({ jsx: true }),
-  ts: async () => (await import('@codemirror/lang-javascript')).javascript({ typescript: true }),
-  tsx: async () => (await import('@codemirror/lang-javascript')).javascript({ typescript: true, jsx: true }),
-  json: async () => (await import('@codemirror/lang-json')).json(),
-  md: async () => (await import('@codemirror/lang-markdown')).markdown(),
-  py: async () => (await import('@codemirror/lang-python')).python(),
-  php: async () => (await import('@codemirror/lang-php')).php(),
-  go: async () => (await import('@codemirror/lang-go')).go(),
-  rs: async () => (await import('@codemirror/lang-rust')).rust(),
-  sql: async () => (await import('@codemirror/lang-sql')).sql(),
-  yaml: async () => (await import('@codemirror/lang-yaml')).yaml(),
-  html: async () => (await import('@codemirror/lang-html')).html(),
-  css: async () => (await import('@codemirror/lang-css')).css(),
-  vue: async () => (await import('@codemirror/lang-vue')).vue(),
-  xml: async () => (await import('@codemirror/lang-xml')).xml(),
-  sh: legacy(async () => (await import('@codemirror/legacy-modes/mode/shell')).shell),
-  toml: legacy(async () => (await import('@codemirror/legacy-modes/mode/toml')).toml),
-  dockerfile: legacy(async () => (await import('@codemirror/legacy-modes/mode/dockerfile')).dockerFile),
-  properties: legacy(async () => (await import('@codemirror/legacy-modes/mode/properties')).properties),
-}
-const ALIASES = {
-  mjs: 'js', cjs: 'js', mts: 'ts', cts: 'ts', jsonc: 'json', json5: 'json', jsonl: 'json', markdown: 'md',
-  yml: 'yaml', htm: 'html', scss: 'css', less: 'css', svg: 'xml', plist: 'xml', xsd: 'xml', bash: 'sh', zsh: 'sh',
-  env: 'properties', ini: 'properties', conf: 'properties', cfg: 'properties',
-}
-function langOf(file) {
-  const low = file.toLowerCase()
-  if (low === 'dockerfile' || low.startsWith('dockerfile.')) return 'dockerfile'
-  if (low.startsWith('.env') || low === '.npmrc' || low === '.editorconfig') return 'properties'
-  if (['.zshrc', '.bashrc', '.zprofile', '.bash_profile', '.profile'].includes(low)) return 'sh'
-  const ext = low.includes('.') ? low.split('.').pop() : ''
-  return ALIASES[ext] || (LANGS[ext] ? ext : '')
-}
+// El lenguaje y los colores son los mismos del diff: syntax.js.
 async function applyLanguage() {
-  const key = langOf(name.value)
-  if (!key || !view) return
-  try { view.dispatch({ effects: language.reconfigure(await LANGS[key]()) }) } catch { /* sin colores: igual se edita */ }
+  const support = await languageFor(props.path)
+  if (support && view) view.dispatch({ effects: language.reconfigure(support) })
 }
 
-/* Los colores salen de los tokens --syn-* (style.css), que cambian con el tema claro u oscuro. */
-const highlight = HighlightStyle.define([
-  { tag: [t.keyword, t.controlKeyword, t.operatorKeyword, t.definitionKeyword, t.moduleKeyword, t.modifier, t.self], color: 'var(--syn-keyword)' },
-  { tag: [t.string, t.special(t.string), t.regexp, t.character, t.escape], color: 'var(--syn-string)' },
-  { tag: [t.comment, t.lineComment, t.blockComment, t.docComment], color: 'var(--syn-comment)', fontStyle: 'italic' },
-  { tag: [t.number, t.bool, t.null, t.atom, t.unit], color: 'var(--syn-number)' },
-  { tag: [t.typeName, t.className, t.namespace, t.standard(t.typeName)], color: 'var(--syn-type)' },
-  { tag: [t.function(t.variableName), t.function(t.propertyName), t.macroName], color: 'var(--syn-function)' },
-  { tag: [t.propertyName, t.attributeName, t.labelName], color: 'var(--syn-property)' },
-  { tag: [t.tagName, t.angleBracket], color: 'var(--syn-tag)' },
-  { tag: t.heading, color: 'var(--syn-keyword)', fontWeight: '600' },
-  { tag: [t.link, t.url], color: 'var(--syn-string)', textDecoration: 'underline' },
-  { tag: t.emphasis, fontStyle: 'italic' },
-  { tag: t.strong, fontWeight: '600' },
-  { tag: t.strikethrough, textDecoration: 'line-through' },
-  { tag: [t.meta, t.processingInstruction, t.documentMeta], color: 'var(--syn-comment)' },
-  { tag: t.invalid, color: 'var(--destructive)' },
-])
 const look = EditorView.theme({
   '&': { height: '100%', backgroundColor: 'var(--background)', color: 'var(--foreground)', fontSize: 'var(--text-sm)' },
   '&.cm-focused': { outline: 'none' },
@@ -158,7 +103,7 @@ function makeView(text) {
         basicSetup,
         keymap.of([indentWithTab, { key: 'Mod-s', preventDefault: true, run: () => { save(); return true } }]),
         language.of([]),
-        syntaxHighlighting(highlight),
+        syntaxHighlighting(synHighlighter),
         look,
         EditorView.updateListener.of((u) => { if (u.docChanged) current.value = u.state.doc.toString() }),
       ],

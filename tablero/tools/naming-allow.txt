@@ -255,3 +255,5 @@ cencosud
 # programas que lib/usage reconoce por su subcomando (nombres propios de herramientas)
 npx brew kubectl
 esac
+# palabras inglesas que el diccionario no trae (CodeMirror y eventos del navegador; repos/src/FileEditor.vue)
+compartment blur

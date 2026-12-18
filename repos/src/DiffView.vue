@@ -1,5 +1,7 @@
 <!-- El editor: qué cambió en un archivo, como en un PR (las líneas que salen en rojo, las que entran en verde, con los
-     números de antes y de ahora), o el archivo entero si no cambió. -->
+     números de antes y de ahora), o el archivo entero si no cambió. Con los colores del lenguaje, como el editor de
+     archivos (syntax.js; Miguel, 2026-12-18): el lado nuevo (lo que queda y lo que entra) y el viejo (lo que sale) se
+     pintan por separado, cada uno como un texto seguido, y cada línea toma sus piezas. -->
 <template>
   <div class="region-head diff-head">
     <span class="diff-path mono" :title="view.file">{{ view.file }}</span>
@@ -14,7 +16,7 @@
       <tbody>
         <tr v-for="(l, i) in lines" :key="i" :class="l.kind">
           <td class="ln">{{ l.a }}</td><td class="ln">{{ l.b }}</td>
-          <td class="code"><span class="sign">{{ l.sign }}</span>{{ l.text }}</td>
+          <td class="code"><span class="sign">{{ l.sign }}</span><template v-if="painted(l)"><span v-for="(p, j) in painted(l)" :key="j" :class="p[1]">{{ p[0] }}</span></template><template v-else>{{ l.text }}</template></td>
         </tr>
       </tbody>
     </table>
@@ -24,7 +26,7 @@
 </template>
 
 <script setup>
-import { computed } from 'vue'
+import { computed, ref, watch } from 'vue'
 
 const props = defineProps({ view: { type: Object, required: true } })
 const STATUS_TEXT = { added: 'nuevo', modified: 'cambiado', deleted: 'borrado', renamed: 'renombrado' }
@@ -57,4 +59,28 @@ const lines = computed(() => {
   }
   return out
 })
+
+// Los colores: el lado nuevo son las líneas con número de ahora (b), el viejo las que sólo tienen el de antes (a). Se
+// pinta cada lado como un texto seguido, así un comentario o un string de varias líneas sale bien dentro de un trozo.
+const paint = ref(null)
+let seq = 0
+watch(lines, async (ls) => {
+  const my = ++seq
+  paint.value = null
+  const newer = ls.filter((l) => l.kind === 'ctx' || l.kind === 'add')
+  const older = ls.filter((l) => l.kind === 'del')
+  const path = props.view.file || ''
+  // syntax.js (y lo que arrastra de CodeMirror) se baja la primera vez que se pinta un diff.
+  const { highlightLines } = await import('./syntax.js')
+  const [n, o] = await Promise.all([
+    highlightLines(path, newer.map((l) => l.text).join('\n')),
+    highlightLines(path, older.map((l) => l.text).join('\n')),
+  ])
+  if (my !== seq || (!n && !o)) return
+  const map = new Map()
+  newer.forEach((l, i) => n && map.set(l, n[i]))
+  older.forEach((l, i) => o && map.set(l, o[i]))
+  paint.value = map
+}, { immediate: true })
+const painted = (l) => paint.value?.get(l)
 </script>

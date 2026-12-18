@@ -148,7 +148,11 @@ cambia los archivos debajo: antes de mover uno, mirá cuándo se tocó (`git ref
   Shopify de legacy-backend (9 archivos, árbol de 4179), ~0,7 s lo sin commitear.
 - **El editor: el diff del archivo que toques** (`src/DiffView.vue`, `GET /api/file`): lo que sale en rojo y lo que
   entra en verde, con los números de antes y de ahora; un archivo sin cambios se ve entero. Sólo se sirven archivos de
-  la rama (la ruta se valida contra su árbol), hasta 2 MB.
+  la rama (la ruta se valida contra su árbol), hasta 2 MB. **Con los colores del lenguaje**, los mismos del editor de
+  archivos (Miguel, 2026-12-18: «si abro del árbol no se muestra colorido»): `src/syntax.js` dice el lenguaje por la
+  extensión y pinta con el analizador de CodeMirror, sin editor; el lado nuevo (lo que queda y lo que entra) y el viejo
+  (lo que sale) se pintan cada uno como un texto seguido. Un trozo de diff puede empezar dentro de un comentario o un
+  string y esa parte sale mal pintada: el archivo entero no se pide. Más de 400 KB se ve sin colores.
 - **Un solo botón, el de recargar, pone al día TODOS los repos** (Miguel, 2026-12-11: había dos, «Traer de GitHub»
   —que traía sin mover ninguna rama— y «Volver a leer», y ninguno ponía al día los repos; quedó sólo el de recargar).
   Trae los 35 de GitHub, avanza los que sólo están atrasados (`merge --ff-only`) y trae tus PRs abiertos; **no mueve un
@@ -188,7 +192,8 @@ cambia los archivos debajo: antes de mover uno, mirá cuándo se tocó (`git ref
   según la extensión (JS/TS, Vue, Go, PHP, Python, Rust, SQL, JSON, YAML, Markdown, HTML, CSS, XML, shell, TOML,
   Dockerfile, `.env`; cada lenguaje se carga cuando hace falta), números de línea, buscar y reemplazar (⌘F), deshacer y
   plegado. **No es un IDE**: no autocompleta código ni salta a la definición. Los colores son tokens `--syn-*` de
-  `src/style.css`, uno para claro y otro para oscuro. **Se guarda con ⌘S y solo al cambiar de pestaña, al salir de la
+  `src/style.css`, uno para claro y otro para oscuro, y qué lenguaje y qué color toca cada pieza lo dice
+  `src/syntax.js`, el mismo del diff. **Se guarda con ⌘S y solo al cambiar de pestaña, al salir de la
   ventana o al cerrar la pestaña**; no al dejar de escribir, como las notas, porque guardar código a medio escribir
   dispara los recargadores. Mismo cuidado que las notas: la versión es la hora de modificación y guardar con una vieja
   da 409 y pregunta cuál queda. `server/files.go` (`GET /api/fs?path=`, `PUT /api/fs` con `X-Repos`): sólo archivos
@@ -325,7 +330,8 @@ Lo mismo `bin/repos update` desde el 2026-12-12 (`--all` y uno solo); la tabla d
 | limpiar lo que ya está en main (`bin/repos prune`) | `server/prune.go` · su prueba: `server/prune_test.go` |
 | de qué base salió cada rama y cuáles siguen pendientes | `server/branches.go` · su prueba: `server/branches_test.go` |
 | las bases de cada repo y el cambio de base | `bases.json` · `server/base.go` · su prueba: `server/base_test.go` |
-| los archivos de la Mac en el editor (CodeMirror) | `server/files.go` · su prueba: `server/files_test.go` · `src/FileEditor.vue` · los colores: `--syn-*` en `src/style.css` |
+| los archivos de la Mac en el editor (CodeMirror) | `server/files.go` · su prueba: `server/files_test.go` · `src/FileEditor.vue` |
+| los colores del código (el editor y el diff) | `src/syntax.js` (el lenguaje de cada archivo y la clase de cada pieza) · `.syn-*` y los tokens `--syn-*` en `src/style.css` |
 | las notas del editor (y por consola) | `server/notes.go` · `server/cli_notes.go` · su prueba: `server/notes_test.go` · `src/NoteEditor.vue` |
 | tus PRs (abiertos y cuenta), el orden y el estado de cada repo | `server/prs.go` · su prueba: `server/prs_test.go` |
 | los cambios de una rama y el diff de un archivo | `server/changes.go` · su prueba: `server/changes_test.go` |

@@ -281,6 +281,21 @@ button.repo-toggle:hover { color: var(--foreground) }
   --syn-keyword: #c792ea; --syn-string: #a5d6a7; --syn-comment: #7f8896; --syn-number: #f9a66c;
   --syn-type: #7dd3fc; --syn-function: #82aaff; --syn-property: #e6c07b; --syn-tag: #f07178;
 }
+.syn-keyword { color: var(--syn-keyword) }
+.syn-string, .syn-link { color: var(--syn-string) }
+.syn-comment { color: var(--syn-comment); font-style: italic }
+.syn-meta { color: var(--syn-comment) }
+.syn-number { color: var(--syn-number) }
+.syn-type { color: var(--syn-type) }
+.syn-function { color: var(--syn-function) }
+.syn-property { color: var(--syn-property) }
+.syn-tag { color: var(--syn-tag) }
+.syn-heading { color: var(--syn-keyword); font-weight: 600 }
+.syn-link { text-decoration: underline }
+.syn-em { font-style: italic }
+.syn-strong { font-weight: 600 }
+.syn-strike { text-decoration: line-through }
+.syn-invalid { color: var(--destructive) }
 .note-text { flex: 1; min-height: 0; width: 100%; box-sizing: border-box; resize: none; border: 0; outline: none; margin: 0;
   padding: var(--space-3) var(--space-4); background: var(--background); color: var(--foreground); line-height: 1.55; tab-size: 4 }
 .note-text::placeholder { color: var(--fg-3) }
