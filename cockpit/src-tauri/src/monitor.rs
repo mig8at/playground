@@ -14,18 +14,27 @@
    - La Mac entera: memoria en uso (activa + fija + comprimida), swap y carga.
    No guarda ni muestra los argumentos de un proceso (pueden traer una clave): sólo su programa y su grupo.
 
+   QUÉ LLEVA RATO SIN USO (Miguel, 2026-12-17: cada herramienta levanta lo suyo y nadie lo apaga; el vite de
+   legacy-application quemó CPU diez días): un contenedor sin tráfico de red hace 2 h o más (los bytes exactos de su red,
+   del socket de Docker, cada 30 s; lo que se mide se guarda en `monitor/activity.json` para que cerrar Cockpit no lo
+   olvide), y un proceso de un repo o de my-tools que corre hace más de un día SIN QUE NADIE LO CUIDE: lo que cuelga de
+   Cockpit o de un servicio de fondo de launchd (`com.creditop…`) no cuenta, porque tiene quién lo apague; un mock que
+   quedó huérfano, sí. Sólo lo señala: no apaga nada.
+
    Cuánto guarda: la última hora, minuto a minuto, en memoria; y cada 5 min un resumen al historial de uso (usage.rs,
    `t: res`), que lee `bin/cockpit top --history`. Mide cada 5 s si alguien está mirando (pidió /api/now hace menos de
    30 s) y cada 15 s si no. */
 
-use std::collections::{HashMap, VecDeque};
+use std::collections::{HashMap, HashSet, VecDeque};
 use std::path::{Path, PathBuf};
 use std::process::Command;
 use std::sync::{Arc, Mutex};
 use std::thread;
 use std::time::{Duration, Instant};
 
-use serde::Serialize;
+use std::io::{Read, Write};
+
+use serde::{Deserialize, Serialize};
 
 pub const ADDR: &str = "127.0.0.1:5290";
 const FAST: Duration = Duration::from_secs(5);
@@ -34,6 +43,12 @@ const WATCHED: Duration = Duration::from_secs(30);
 const MINUTES: usize = 60;
 /// Una herramienta «caliente»: tantos minutos de la última media hora por encima de HOT_CPU.
 const HOT_CPU: f64 = 50.0;
+/// Un contenedor «sin uso»: tanto tiempo sin tráfico de red.
+const IDLE_AFTER_MS: u64 = 2 * 3_600_000;
+/// Un proceso de un repo o de my-tools que corre hace tanto ya merece la pregunta «¿lo seguís usando?».
+const LONG_RUN_MS: u64 = 24 * 3_600_000;
+/// Menos que esto en 30 s no cuenta como uso (el ruido de fondo de una red).
+const ACTIVITY_BYTES: u64 = 16 * 1024;
 
 #[derive(Clone, Serialize, Default)]
 pub struct Item {
@@ -49,6 +64,35 @@ pub struct Container {
     project: String,
     cpu: f64,
     mem_mb: f64,
+    // desde cuándo no tiene tráfico de red, y desde cuándo se lo mira (si son iguales, «por lo menos»)
+    idle_ms: u64,
+    watched_ms: u64,
+}
+
+/// Lo que lleva rato sin uso: un contenedor sin tráfico, o un proceso que corre hace días.
+#[derive(Clone, Serialize)]
+pub struct Idle {
+    name: String,
+    kind: &'static str, // container · process
+    // el proyecto de compose, o el grupo
+    group: String,
+    // con procesos: cuáles (sus programas)
+    detail: String,
+    // container: sin tráfico hace; process: corre hace
+    for_ms: u64,
+    // con un contenedor: si es «por lo menos» (no hubo tráfico desde que se lo mira)
+    at_least: bool,
+    cpu: f64,
+    mem_mb: f64,
+}
+
+/// Lo que se recuerda de cada contenedor entre muestras (y entre arranques de Cockpit).
+#[derive(Clone, Serialize, Deserialize, Default)]
+struct Seen {
+    id: String,
+    bytes: u64,
+    last_active: u64,
+    since: u64,
 }
 
 #[derive(Clone, Serialize, Default)]
@@ -62,6 +106,8 @@ pub struct Group {
     items: Vec<Item>,
     // minutos de la última media hora con más de HOT_CPU de promedio
     hot_minutes: u32,
+    // cuánto hace que corre su proceso más viejo
+    age_ms: u64,
     #[serde(skip_serializing_if = "Vec::is_empty")]
     containers: Vec<Container>,
 }
@@ -79,6 +125,7 @@ pub struct Snapshot {
     interval_s: u64,
     groups: Vec<Group>,
     docker_at: u64,
+    idle: Vec<Idle>,
 }
 
 #[derive(Clone, Serialize)]
@@ -108,6 +155,7 @@ struct State {
     minute_started: u64,
     docker: Vec<Container>,
     docker_at: u64,
+    seen: Option<HashMap<String, Seen>>,
     watched_at: Option<Instant>,
     last_record: u64,
 }
@@ -126,6 +174,7 @@ struct Proc {
     ppid: u32,
     rss_kb: u64,
     cs: u64,
+    age_ms: u64,
     exe: String,
     args: String,
 }
@@ -156,12 +205,13 @@ fn processes(path: &str) -> HashMap<u32, Proc> {
     // Dos llamadas: `comm` es el ejecutable con su ruta entera (con espacios: «Google Chrome.app»), `command` la línea;
     // en una sola no se pueden separar.
     let mut out = HashMap::new();
-    for line in run(path, "/bin/ps", &["-axo", "pid=,ppid=,rss=,time=,comm="]).lines() {
+    for line in run(path, "/bin/ps", &["-axo", "pid=,ppid=,rss=,time=,etime=,comm="]).lines() {
         let mut it = line.split_whitespace();
-        let (Some(pid), Some(ppid), Some(rss), Some(time)) = (it.next(), it.next(), it.next(), it.next()) else { continue };
+        let (Some(pid), Some(ppid), Some(rss), Some(time), Some(etime)) = (it.next(), it.next(), it.next(), it.next(), it.next()) else { continue };
         let Ok(pid) = pid.parse::<u32>() else { continue };
         let exe = it.collect::<Vec<_>>().join(" ");
-        out.insert(pid, Proc { ppid: ppid.parse().unwrap_or(0), rss_kb: rss.parse().unwrap_or(0), cs: parse_time(time), exe, args: String::new() });
+        let age_ms = parse_time(etime) * 10;
+        out.insert(pid, Proc { ppid: ppid.parse().unwrap_or(0), rss_kb: rss.parse().unwrap_or(0), cs: parse_time(time), age_ms, exe, args: String::new() });
     }
     for line in run(path, "/bin/ps", &["-axo", "pid=,command="]).lines() {
         let line = line.trim_start();
@@ -190,11 +240,16 @@ impl Monitor {
     fn classify(&self, exe: &str, cmd: &str) -> Option<(String, &'static str)> {
         let text = if cmd.is_empty() { exe } else { cmd };
         if let Some(rest) = after(text, "/Desktop/CREDITOP/my-tools/") {
-            let dir = first_component(rest);
-            if let Some((_, name, _)) = self.apps.iter().find(|(_, _, d)| d == dir) {
+            // la app cuya carpeta contiene la ruta (la más larga: harness/panel antes que harness)
+            if let Some((_, name, _)) = self
+                .apps
+                .iter()
+                .filter(|(_, _, d)| rest.starts_with(&format!("{d}/")))
+                .max_by_key(|(_, _, d)| d.len())
+            {
                 return Some((name.clone(), "app"));
             }
-            return Some((format!("my-tools · {dir}"), "tool"));
+            return Some((format!("my-tools · {}", first_component(rest)), "tool"));
         }
         if let Some(rest) = after(text, "/.cache/my-tools/") {
             let name = first_component(rest);
@@ -259,6 +314,32 @@ impl Monitor {
 
         let mut groups: HashMap<String, Group> = HashMap::new();
         let mut items: HashMap<(String, String), Item> = HashMap::new();
+        // los procesos de un repo o de my-tools que corren hace más de LONG_RUN_MS: grupo → (programas, memoria, CPU, el más viejo)
+        let mut old: HashMap<String, (Vec<String>, f64, f64, u64)> = HashMap::new();
+        // quién tiene quién lo cuide: lo que levantó Cockpit y los servicios de fondo de launchd (y sus hijos)
+        let mut roots: HashSet<u32> = children.keys().copied().collect();
+        for l in run(&self.path, "/bin/launchctl", &["list"]).lines() {
+            let mut f = l.split('\t');
+            if let (Some(pid), Some(_), Some(lab)) = (f.next(), f.next(), f.next()) {
+                if lab.contains("com.creditop") {
+                    if let Ok(pid) = pid.parse::<u32>() {
+                        roots.insert(pid);
+                    }
+                }
+            }
+        }
+        let managed = |mut pid: u32| -> bool {
+            for _ in 0..16 {
+                if roots.contains(&pid) {
+                    return true;
+                }
+                match procs.get(&pid) {
+                    Some(p) if p.ppid > 1 => pid = p.ppid,
+                    _ => return false,
+                }
+            }
+            false
+        };
         let mut total_cpu = 0.0;
         for (&pid, p) in &procs {
             let cpu = match (st.prev.get(&pid), wall_cs > 0.0) {
@@ -271,6 +352,17 @@ impl Monitor {
             g.cpu += cpu;
             g.mem_mb += p.rss_kb as f64 / 1024.0;
             g.procs += 1;
+            g.age_ms = g.age_ms.max(p.age_ms);
+            if matches!(kind, "repo" | "tool" | "app") && p.age_ms >= LONG_RUN_MS && !managed(pid) {
+                let o = old.entry(name.clone()).or_default();
+                let lab = label(&p.exe, &p.args);
+                if !o.0.contains(&lab) {
+                    o.0.push(lab);
+                }
+                o.1 += p.rss_kb as f64 / 1024.0;
+                o.2 += cpu;
+                o.3 = o.3.max(p.age_ms);
+            }
             let it = items.entry((name, label(&p.exe, &p.args))).or_default();
             it.cpu += cpu;
             it.mem_mb += p.rss_kb as f64 / 1024.0;
@@ -311,6 +403,25 @@ impl Monitor {
         }
         list.sort_by(|a, b| b.cpu.total_cmp(&a.cpu).then(b.mem_mb.total_cmp(&a.mem_mb)));
 
+        // lo que lleva rato sin uso
+        let mut idle: Vec<Idle> = st
+            .docker
+            .iter()
+            .filter(|c| c.idle_ms >= IDLE_AFTER_MS)
+            .map(|c| Idle { name: c.name.clone(), kind: "container", group: c.project.clone(), detail: String::new(), for_ms: c.idle_ms, at_least: c.idle_ms >= c.watched_ms, cpu: c.cpu, mem_mb: c.mem_mb })
+            .collect();
+        idle.extend(old.into_iter().map(|(group, (labels, mem_mb, cpu, age))| Idle {
+            name: group.clone(),
+            kind: "process",
+            group,
+            detail: labels.into_iter().take(5).collect::<Vec<_>>().join(" · "),
+            for_ms: age,
+            at_least: false,
+            cpu,
+            mem_mb,
+        }));
+        idle.sort_by(|a, b| b.mem_mb.total_cmp(&a.mem_mb));
+
         let (mem_total, mem_used, swap_total, swap_used, load) = mac_totals(&self.path);
         let interval = if st.watched_at.is_some_and(|w| w.elapsed() < WATCHED) { FAST } else { SLOW };
         st.now = Snapshot {
@@ -325,6 +436,7 @@ impl Monitor {
             interval_s: interval.as_secs(),
             groups: list.clone(),
             docker_at: st.docker_at,
+            idle,
         };
 
         // el minuto en curso
@@ -361,13 +473,22 @@ impl Monitor {
     }
 
     fn docker(&self) {
-        let ps = run(&self.path, "docker", &["ps", "--format", "{{.Names}}\t{{.Label \"com.docker.compose.project\"}}"]);
+        let ps = run(&self.path, "docker", &["ps", "--no-trunc", "--format", "{{.ID}}\t{{.Names}}\t{{.Label \"com.docker.compose.project\"}}"]);
         if ps.trim().is_empty() {
             let mut st = self.state.lock().unwrap();
             st.docker.clear();
             return;
         }
-        let projects: HashMap<&str, &str> = ps.lines().filter_map(|l| l.split_once('\t')).collect();
+        let running: Vec<(&str, &str, &str)> = ps
+            .lines()
+            .filter_map(|l| {
+                let mut f = l.split('\t');
+                Some((f.next()?, f.next()?, f.next().unwrap_or("")))
+            })
+            .collect();
+        let projects: HashMap<&str, &str> = running.iter().map(|(_, n, p)| (*n, *p)).collect();
+        // los bytes de red de cada uno, exactos, del socket de Docker (docker stats los redondea: 1.2MB)
+        let bytes: HashMap<&str, u64> = running.iter().filter_map(|(id, name, _)| Some((*name, net_bytes(id)?))).collect();
         let stats = run(&self.path, "docker", &["stats", "--no-stream", "--format", "{{.Name}}\t{{.CPUPerc}}\t{{.MemUsage}}"]);
         let mut list: Vec<Container> = stats
             .lines()
@@ -379,13 +500,43 @@ impl Monitor {
                     project: projects.get(name).copied().unwrap_or("").to_string(),
                     cpu: cpu.trim_end_matches('%').parse().unwrap_or(0.0),
                     mem_mb: parse_size_mb(mem.split('/').next().unwrap_or("")),
+                    ..Default::default()
                 })
             })
             .collect();
         list.sort_by(|a, b| b.cpu.total_cmp(&a.cpu).then(b.mem_mb.total_cmp(&a.mem_mb)));
+        let now = crate::usage::now_ms();
         let mut st = self.state.lock().unwrap();
+        let mut seen = st.seen.take().unwrap_or_else(load_seen);
+        let mut next: HashMap<String, Seen> = HashMap::new();
+        for (id, name, _) in &running {
+            let Some(&b) = bytes.get(name) else {
+                if let Some(old) = seen.remove(*name) {
+                    next.insert(name.to_string(), old);
+                }
+                continue;
+            };
+            let s = match seen.remove(*name) {
+                // el mismo contenedor: hubo uso si pasaron bytes (también mientras Cockpit estuvo cerrado)
+                Some(old) if old.id == *id && b >= old.bytes => {
+                    let active = b - old.bytes >= ACTIVITY_BYTES;
+                    Seen { id: id.to_string(), bytes: b, last_active: if active { now } else { old.last_active }, since: old.since }
+                }
+                // nuevo, o se volvió a crear o a arrancar: cuenta desde ahora
+                _ => Seen { id: id.to_string(), bytes: b, last_active: now, since: now },
+            };
+            next.insert(name.to_string(), s);
+        }
+        for c in &mut list {
+            if let Some(s) = next.get(&c.name) {
+                c.idle_ms = now.saturating_sub(s.last_active);
+                c.watched_ms = now.saturating_sub(s.since);
+            }
+        }
+        save_seen(&next);
+        st.seen = Some(next);
         st.docker = list;
-        st.docker_at = crate::usage::now_ms();
+        st.docker_at = now;
     }
 
     pub fn start(&self) {
@@ -443,6 +594,48 @@ impl Monitor {
     }
 }
 
+/// Los bytes de red (recibidos + enviados) de un contenedor, del socket de Docker. La conexión no se cierra de este lado
+/// antes de leer: si Docker ve el fin de la escritura, corta la consulta con un 500.
+fn net_bytes(id: &str) -> Option<u64> {
+    let home = std::env::var("HOME").ok()?;
+    let mut sock = [format!("{home}/.docker/run/docker.sock"), "/var/run/docker.sock".to_string()]
+        .iter()
+        .find_map(|p| std::os::unix::net::UnixStream::connect(p).ok())?;
+    sock.set_read_timeout(Some(Duration::from_secs(5))).ok()?;
+    write!(sock, "GET /containers/{id}/stats?stream=false&one-shot=true HTTP/1.0\r\nHost: docker\r\n\r\n").ok()?;
+    let mut buf = Vec::new();
+    sock.read_to_end(&mut buf).ok()?;
+    let text = String::from_utf8_lossy(&buf);
+    let (head, body) = text.split_once("\r\n\r\n")?;
+    if !head.starts_with("HTTP/1.0 200") && !head.starts_with("HTTP/1.1 200") {
+        return None;
+    }
+    let v: serde_json::Value = serde_json::from_str(body).ok()?;
+    let nets = v.get("networks")?.as_object()?;
+    Some(nets.values().map(|n| n["rx_bytes"].as_u64().unwrap_or(0) + n["tx_bytes"].as_u64().unwrap_or(0)).sum())
+}
+
+fn seen_file() -> PathBuf {
+    crate::usage::dir().and_then(|d| d.parent().map(|p| p.join("monitor/activity.json"))).unwrap_or_default()
+}
+
+fn load_seen() -> HashMap<String, Seen> {
+    std::fs::read(seen_file()).ok().and_then(|b| serde_json::from_slice(&b).ok()).unwrap_or_default()
+}
+
+fn save_seen(seen: &HashMap<String, Seen>) {
+    let file = seen_file();
+    if let Some(dir) = file.parent() {
+        let _ = std::fs::create_dir_all(dir);
+    }
+    if let Ok(body) = serde_json::to_vec(seen) {
+        let tmp = file.with_extension("tmp");
+        if std::fs::write(&tmp, body).is_ok() {
+            let _ = std::fs::rename(&tmp, &file);
+        }
+    }
+}
+
 fn json(body: String) -> tiny_http::Response<std::io::Cursor<Vec<u8>>> {
     tiny_http::Response::from_string(body)
         .with_header(tiny_http::Header::from_bytes("Content-Type", "application/json").unwrap())
@@ -476,7 +669,16 @@ fn label(exe: &str, args: &str) -> String {
     let base = exe.rsplit('/').next().unwrap_or(exe);
     if matches!(base, "node" | "python" | "python3" | "bun" | "deno" | "ruby" | "php" | "Python") {
         if let Some(script) = args.split_whitespace().skip(1).find(|a| a.contains('/') && !a.starts_with('-')) {
-            return script.rsplit('/').next().unwrap_or(script).to_string();
+            let mut parts = script.rsplit('/');
+            let file = parts.next().unwrap_or(script);
+            // server.ts, index.js… no dicen nada solos: con su carpeta (mock-wompi/server.mjs)
+            let stem = file.split('.').next().unwrap_or(file);
+            if matches!(stem, "server" | "index" | "main" | "cli" | "app") {
+                if let Some(dir) = parts.next().filter(|d| !d.is_empty()) {
+                    return format!("{dir}/{file}");
+                }
+            }
+            return file.to_string();
         }
     }
     if exe.contains("/go-build") {
@@ -554,8 +756,16 @@ mod tests {
     #[test]
     #[ignore]
     fn live_sample() {
-        let m = Monitor::new(vec![("repos".into(), "Code".into(), "repos".into()), ("flow".into(), "Flow".into(), "flow".into())],
-            std::env::var("PATH").unwrap_or_default(), Arc::new(HashMap::new));
+        // las apps de verdad, como las ve Cockpit
+        let reg: serde_json::Value = serde_json::from_slice(&std::fs::read("../apps.json").unwrap()).unwrap();
+        let apps = reg["apps"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .filter(|a| a.get("cockpit").is_some())
+            .map(|a| (a["id"].as_str().unwrap_or("").to_string(), a["name"].as_str().unwrap_or("").to_string(), a["dir"].as_str().unwrap_or("").to_string()))
+            .collect();
+        let m = Monitor::new(apps, std::env::var("PATH").unwrap_or_default(), Arc::new(HashMap::new));
         m.docker();
         m.sample();
         thread::sleep(Duration::from_secs(3));
@@ -567,6 +777,12 @@ mod tests {
             println!("{:>6.1}%  {:>7.0} MB  {:>3}p  {:<28} {:<7} {}", g.cpu, g.mem_mb, g.procs, g.name, g.kind, items.join(", "));
         }
         println!("docker: {} contenedores", st.docker.len());
+        for c in &st.docker {
+            println!("  {:<34} sin tráfico {:>6} s · mirado {:>6} s", c.name, c.idle_ms / 1000, c.watched_ms / 1000);
+        }
+        for i in &st.now.idle {
+            println!("SIN USO  {:<10} {:<30} {:>4} h  {:>5.0} MB  {}", i.kind, i.name, i.for_ms / 3_600_000, i.mem_mb, i.detail);
+        }
     }
 
     #[test]
@@ -580,7 +796,7 @@ mod tests {
     #[test]
     fn groups_by_tool() {
         let m = Monitor::new(
-            vec![("flow".into(), "Flow".into(), "flow".into()), ("repos".into(), "Code".into(), "repos".into())],
+            vec![("flow".into(), "Flow".into(), "flow".into()), ("repos".into(), "Code".into(), "repos".into()), ("harness".into(), "Harness".into(), "harness/panel".into())],
             String::new(),
             Arc::new(HashMap::new),
         );
@@ -593,8 +809,11 @@ mod tests {
         assert_eq!(g("/Applications/Claude.app/Contents/Frameworks/Claude Helper.app/Contents/MacOS/Claude Helper", "").as_deref(), Some("Claude|mac"));
         assert_eq!(g("/System/Library/Frameworks/Virtualization.framework/Versions/A/XPCServices/com.apple.Virtualization.VirtualMachine.xpc/Contents/MacOS/com.apple.Virtualization.VirtualMachine", "").as_deref(), Some("Docker|docker"));
         assert_eq!(g("/bin/zsh", "/bin/zsh -l"), None);
+        assert_eq!(g("/opt/homebrew/bin/node", &format!("node {home}/my-tools/harness/panel/server.ts")).as_deref(), Some("Harness|app"));
+        assert_eq!(g("/opt/homebrew/bin/node", &format!("node {home}/my-tools/harness/mock-wompi/server.mjs")).as_deref(), Some("my-tools · harness|tool"));
         assert_eq!(g("/System/Library/CoreServices/Dock.app/Contents/MacOS/Dock", "").as_deref(), Some("macOS|system"));
         assert_eq!(label("/opt/homebrew/bin/node", "node /a/b/node_modules/.bin/vite --host"), "vite");
+        assert_eq!(label("/opt/homebrew/bin/node", "node /x/harness/mock-wompi/server.mjs"), "mock-wompi/server.mjs");
         assert_eq!(label("/var/folders/x/T/go-build123/b001/exe/server", ""), "go run");
         assert!((parse_size_mb("1.181GiB") - 1209.3).abs() < 0.5);
         assert!((parse_size_mb("395.4MiB") - 395.4).abs() < 0.01);

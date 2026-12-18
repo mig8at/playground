@@ -24,10 +24,37 @@ type topItem struct {
 }
 
 type topContainer struct {
+	Name      string  `json:"name"`
+	Project   string  `json:"project"`
+	CPU       float64 `json:"cpu"`
+	MemMB     float64 `json:"mem_mb"`
+	IdleMs    int64   `json:"idle_ms"`
+	WatchedMs int64   `json:"watched_ms"`
+}
+
+// Lo que lleva rato sin uso: un contenedor sin tráfico 2 h, o un proceso suelto (sin Cockpit ni servicio de fondo que
+// lo cuide) de más de un día. Lo decide monitor.rs.
+type topIdle struct {
 	Name    string  `json:"name"`
-	Project string  `json:"project"`
+	Kind    string  `json:"kind"`
+	Group   string  `json:"group"`
+	Detail  string  `json:"detail"`
+	ForMs   int64   `json:"for_ms"`
+	AtLeast bool    `json:"at_least"`
 	CPU     float64 `json:"cpu"`
 	MemMB   float64 `json:"mem_mb"`
+}
+
+// ago: 40 min, 3 h, 10 d
+func ago(ms int64) string {
+	m := (ms + 30_000) / 60_000
+	if m < 60 {
+		return fmt.Sprintf("%d min", m)
+	}
+	if h := (m + 30) / 60; h < 48 {
+		return fmt.Sprintf("%d h", h)
+	}
+	return fmt.Sprintf("%d d", (m+720)/1440)
 }
 
 type topGroup struct {
@@ -51,6 +78,7 @@ type topNow struct {
 	SwapUsedMB  float64    `json:"swap_used_mb"`
 	Load        [3]float64 `json:"load"`
 	Groups      []topGroup `json:"groups"`
+	Idle        []topIdle  `json:"idle"`
 }
 
 type resEvent struct {
@@ -78,6 +106,7 @@ func topCmd(args []string) int {
 	n := fs.Int("top", 12, "cuántas herramientas")
 	group := fs.String("group", "", "el detalle de una (por nombre, ej. Docker)")
 	history := fs.Bool("history", false, "los resúmenes de cada 5 min del historial de uso")
+	idleOnly := fs.Bool("idle", false, "sólo lo que lleva rato sin uso")
 	hours := fs.Int("hours", 6, "con --history, cuántas horas atrás")
 	asJSON := fs.Bool("json", false, "en JSON")
 	if fs.Parse(args) != nil {
@@ -104,6 +133,10 @@ func topCmd(args []string) int {
 		enc.Encode(now)
 		return 0
 	}
+	if *idleOnly {
+		printIdle(now.Idle)
+		return 0
+	}
 	if *group != "" {
 		for _, g := range now.Groups {
 			if strings.EqualFold(g.Name, *group) {
@@ -117,7 +150,15 @@ func topCmd(args []string) int {
 				if len(g.Containers) > 0 {
 					fmt.Println("\n  CONTENEDORES (CPU adentro de la máquina virtual)")
 					for _, c := range g.Containers {
-						fmt.Printf("  %6.1f %%  %9s  %s  · %s\n", c.CPU, mem(c.MemMB), c.Name, c.Project)
+						quiet := ""
+						if c.IdleMs >= 30*60_000 {
+							least := ""
+							if c.IdleMs >= c.WatchedMs {
+								least = "al menos "
+							}
+							quiet = "  · sin tráfico hace " + least + ago(c.IdleMs)
+						}
+						fmt.Printf("  %6.1f %%  %9s  %s  · %s%s\n", c.CPU, mem(c.MemMB), c.Name, c.Project, quiet)
 					}
 				}
 				return 0
@@ -140,7 +181,33 @@ func topCmd(args []string) int {
 		}
 		fmt.Printf("  %6.1f %%  %9s  %-28s %s%s\n", g.CPU, mem(g.MemMB), g.Name, g.Kind, hot)
 	}
+	if len(now.Idle) > 0 {
+		fmt.Println()
+		printIdle(now.Idle)
+	}
 	return 0
+}
+
+func printIdle(list []topIdle) {
+	var total float64
+	for _, i := range list {
+		total += i.MemMB
+	}
+	fmt.Printf("SIN USO HACE RATO  (%s; sólo se señala, nada se apaga solo)\n", mem(total))
+	if len(list) == 0 {
+		fmt.Println("  nada: ningún contenedor lleva 2 h sin tráfico y no hay procesos sueltos de más de un día")
+	}
+	for _, i := range list {
+		if i.Kind == "container" {
+			least := ""
+			if i.AtLeast {
+				least = "al menos "
+			}
+			fmt.Printf("  %9s  %-30s contenedor sin tráfico hace %s%s · %s\n", mem(i.MemMB), i.Name, least, ago(i.ForMs), i.Group)
+		} else {
+			fmt.Printf("  %9s  %-30s suelto, corre hace %s · %s\n", mem(i.MemMB), i.Name, ago(i.ForMs), i.Detail)
+		}
+	}
 }
 
 func topHistory(hours, n int, asJSON bool) int {

@@ -29,6 +29,13 @@ const nf0 = new Intl.NumberFormat('es-CO', { maximumFractionDigits: 0 })
 const pct = (v) => `${v >= 10 ? nf0.format(v) : nf1.format(v)} %`
 const mem = (mb) => (mb >= 1024 ? `${nf1.format(mb / 1024)} GB` : `${nf0.format(mb)} MB`)
 const clock = (ms) => (ms ? new Date(ms).toLocaleTimeString('es-CO', { hour: '2-digit', minute: '2-digit', second: '2-digit' }) : '—')
+// «hace»: 40 min, 3 h, 10 d
+const ago = (ms) => {
+  const m = Math.round(ms / 60000)
+  if (m < 60) return `${m} min`
+  const h = Math.round(m / 60)
+  return h < 48 ? `${h} h` : `${Math.round(h / 24)} d`
+}
 const KIND = { app: 'Cockpit', tool: 'my-tools', repo: 'repo', mac: 'app', docker: 'Docker', system: 'macOS', other: '' }
 const level = (fraction) => (fraction >= 0.85 ? 'bad' : fraction >= 0.6 ? 'warn' : '')
 
@@ -45,6 +52,10 @@ const mac = computed(() => {
 })
 const cpuSeries = computed(() => minutes.value.map((m) => m.cpu))
 const memSeries = computed(() => minutes.value.map((m) => m.mem_used_gb))
+// lo que lleva rato sin uso (lo decide Rust: contenedores sin tráfico 2 h, procesos sueltos de más de un día)
+const idle = computed(() => now.value?.idle || [])
+const idleMem = computed(() => idle.value.reduce((t, i) => t + i.mem_mb, 0))
+function pickIdle(i) { pick(i.kind === 'container' ? 'Docker' : i.group) }
 const hot = computed(() => (now.value?.groups || []).filter((g) => g.hot_minutes >= 10).sort((a, b) => b.hot_minutes - a.hot_minutes))
 
 // ---- lo que gasta ----
@@ -161,6 +172,13 @@ onBeforeUnmount(() => {
           <div class="spark-wrap"><Spark :values="memSeries" :max="now.mem_total_gb" /></div>
           <p v-if="minutes.length < 3" class="note" style="padding: 0 var(--space-3)">Se llena minuto a minuto desde que abrió Cockpit.</p>
 
+          <div class="section-title">Sin uso hace rato<span v-if="idle.length" class="num" style="text-transform: none; letter-spacing: 0"> · {{ mem(idleMem) }}</span></div>
+          <div v-for="i in idle" :key="i.kind + i.name" class="hot-row idle-row" :title="i.kind === 'container' ? 'Contenedor sin tráfico de red: nadie le está hablando' : 'Proceso suelto: nadie lo cuida (ni Cockpit ni un servicio de fondo) y no se apaga solo'" @click="pickIdle(i)">
+            <span class="name">{{ i.name }}<span class="idle-sub">{{ i.kind === 'container' ? `sin tráfico hace ${i.at_least ? 'al menos ' : ''}${ago(i.for_ms)}${i.group ? ' · ' + i.group : ''}` : `corre hace ${ago(i.for_ms)} · ${i.detail}` }}</span></span>
+            <span class="muted small num">{{ mem(i.mem_mb) }}</span>
+          </div>
+          <p v-if="!idle.length" class="note" style="padding: 0 var(--space-3)">Nada: ningún contenedor lleva 2 h sin tráfico y no hay procesos sueltos de más de un día.</p>
+
           <div class="section-title">Lleva rato gastando</div>
           <div v-for="g in hot" :key="g.name" class="hot-row" @click="pick(g.name)">
             <span class="name">{{ g.name }}</span>
@@ -212,7 +230,8 @@ onBeforeUnmount(() => {
       <div class="region-head"><span>{{ pickedGroup ? pickedGroup.name : 'Detalle' }}</span></div>
       <div class="region-body">
         <div v-if="pickedGroup" class="detail">
-          <div class="muted small num">{{ pct(pickedGroup.cpu) }} de procesador · {{ mem(pickedGroup.mem_mb) }} · {{ pickedGroup.procs }} procesos</div>
+          <div class="muted small">{{ pct(pickedGroup.cpu) }} de procesador · {{ mem(pickedGroup.mem_mb) }} · {{ pickedGroup.procs }} procesos<template v-if="pickedGroup.age_ms"> · el más viejo corre hace {{ ago(pickedGroup.age_ms) }}</template></div>
+          <p v-for="i in idle.filter((x) => x.kind === 'process' && x.group === pickedGroup.name)" :key="i.name" class="note warn-note">Sueltos hace {{ ago(i.for_ms) }}, sin que nadie los cuide: {{ i.detail }} ({{ mem(i.mem_mb) }}).</p>
           <p v-if="pickedGroup.hot_minutes >= 10" class="note hot">Lleva {{ pickedGroup.hot_minutes }} de los últimos 30 minutos por encima de medio núcleo.</p>
           <div>
             <div class="section-title" style="padding-left: 0">La última hora · procesador</div>
@@ -236,7 +255,7 @@ onBeforeUnmount(() => {
               <template v-for="p in projects" :key="p.name">
                 <tr class="project"><td>{{ p.name }}</td><td class="r num">{{ pct(p.cpu) }}</td><td class="r num">{{ mem(p.mem_mb) }}</td></tr>
                 <tr v-for="c in p.list" :key="c.name">
-                  <td>{{ c.name }}</td><td class="r num">{{ pct(c.cpu) }}</td><td class="r num">{{ mem(c.mem_mb) }}</td>
+                  <td>{{ c.name }}<span v-if="c.idle_ms >= 1800000" class="idle-sub" :title="c.idle_ms >= c.watched_ms ? 'Sin tráfico desde que el monitor lo mira' : ''">sin tráfico hace {{ c.idle_ms >= c.watched_ms ? 'al menos ' : '' }}{{ ago(c.idle_ms) }}</span></td><td class="r num">{{ pct(c.cpu) }}</td><td class="r num">{{ mem(c.mem_mb) }}</td>
                 </tr>
               </template>
             </table>

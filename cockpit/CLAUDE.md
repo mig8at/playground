@@ -104,8 +104,9 @@ por dentro es `repos`.
     bin/cockpit say "<texto>"          cuenta en el panel «Claude» la intención o una conclusión
     bin/cockpit usage [--days 30] [--top 15] [--json]   el historial de uso (abajo): qué apps mira Miguel y cuánto,
                                        cuáles no abrió, lo que usa Claude en cada una y lo que más tarda
-    bin/cockpit top [--group Docker] [--json]   qué gasta CPU y memoria en la Mac AHORA, por herramienta (la app
-                                       Monitor); --history [--hours 6], los resúmenes de cada 5 min, con Cockpit cerrado
+    bin/cockpit top [--group Docker] [--idle] [--json]   qué gasta CPU y memoria en la Mac AHORA, por herramienta (la
+                                       app Monitor), y lo que lleva rato sin uso (--idle, sólo eso); --history [--hours 6],
+                                       los resúmenes de cada 5 min, con Cockpit cerrado
     bin/cockpit apps                   los ids
 
 Las rutas son las de cada app:
@@ -198,6 +199,21 @@ localhost). En `apps.json` es `"internal": true`: no se levanta, no tiene interr
   minuto a minuto en memoria (se pierde al cerrar Cockpit) y cada 5 min va un resumen al historial de uso (`t: res`,
   la Mac y las 10 que más gastaron), que lee `bin/cockpit top --history`.
 - **«Lleva rato gastando»**: 10 o más de los últimos 30 minutos por encima de medio núcleo.
+- **«Sin uso hace rato»** (Miguel, 2026-12-17: cada herramienta levanta lo suyo y nadie lo apaga; ese día había un
+  vite de legacy-application quemando CPU hacía diez días, mocks del harness huérfanos hacía 17 y el pipeline de KYC
+  arriba sin usar). Dos cosas, sólo señaladas (no se apaga nada solo):
+  - **un contenedor sin tráfico de red hace 2 h o más**: los bytes EXACTOS de su red, del socket de Docker
+    (`~/.docker/run/docker.sock`, `stats?one-shot=true`; `docker stats` los redondea), cada 30 s; menos de 16 KB no
+    cuenta. Lo medido queda en `~/Library/Application Support/creditop-my-tools/monitor/activity.json`, así que cerrar
+    Cockpit no lo olvida: si los bytes cambiaron mientras estuvo cerrado, cuenta como uso. Un contenedor que el monitor
+    mira hace menos de lo que lleva quieto dice «al menos».
+  - **un proceso suelto de más de un día**: de un repo o de my-tools, y que NO cuelga de Cockpit ni de un servicio de
+    fondo de launchd (`com.creditop…`): ésos tienen quién los apague. Lo que quedó huérfano (un mock con padre launchd,
+    el servidor de un `npm run dev` olvidado) sí. Se lista cada programa, no la edad del grupo.
+  - ⚠ El tráfico dice que alguien le HABLA, no que alguien lo necesite: un servicio que se sondea solo (un health check
+    desde otro contenedor) nunca sale como quieto.
+  - Para decidir: `bin/cockpit top --idle`, y cada cosa se apaga con lo suyo (`docker stop`, el `stop` de su
+    herramienta, por pid exacto); nunca `pkill` con patrón.
 - ⚠ **Lo que no puede atribuir**: las páginas de un WKWebView (las de Cockpit mismo) corren en procesos de WebKit que
   lanza macOS, no Cockpit; caen en «macOS». La CPU de un contenedor es adentro de la máquina virtual: lo que le cuesta a
   la Mac es la fila Docker.
