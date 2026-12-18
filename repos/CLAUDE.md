@@ -221,6 +221,17 @@ cambia los archivos debajo: antes de mover uno, mirá cuándo se tocó (`git ref
   se guarda (puede traer una clave). Al terminar de arrancar ZDOTDIR vuelve a ser el tuyo: una zsh abierta adentro es
   la de siempre. Tampoco hereda nada de Claude Code (`CLAUDE_CODE_*`): si a Code lo levantó una sesión, lo que escribís
   no es de ella. Otra shell que no sea zsh arranca sin anotador. Código: `usageEnv` en `server/term.go`.
+  - **El historial es del repo, no global** (Miguel, 2026-12-18: «algo que no podía en VS Code: que el historial no sea
+    global, sino de lo que se corrió en esa ruta»; eligió por repo y no por carpeta exacta). Adentro de un repo (la
+    carpeta con `.git` más cercana hacia arriba), la flecha arriba y ⌃R muestran sólo lo que se corrió en él, desde
+    cualquiera de sus subcarpetas; un `cd` a otro repo cambia de historial y uno fuera de todo repo vuelve al tuyo de
+    siempre. Cada repo tiene su archivo en `~/.cache/my-tools/repos-history/` (la ruta desde tu carpeta con `%` en vez
+    de `/`; fuera de git, porque una línea puede traer una clave), de 10.000 líneas. Cada línea va también al
+    `~/.zsh_history` global, así que tu Terminal de siempre la sigue viendo, y se escribe al darle Enter
+    (`INC_APPEND_HISTORY`, sólo en estas consolas). Empezó vacío: el historial de antes no dice en qué carpeta se corrió
+    cada línea. Está en `repos/shell/.zshrc` (`fc -p` y `fc -P` en el hook `chpwd`); el primer cambio espera al primer
+    prompt porque zsh lee el historial después de sus archivos de inicio y, si no, cargaba el del repo dos veces. Lo
+    toman las consolas nuevas, sin reiniciar nada.
 - **La guía paso a paso, guardada para después** (Miguel, 2026-12-10: «sacala un momento, dejala como sugerencia para
   luego»): el editor mostraba el estado del repo y, si no se podía poner al día, el paso a paso para resolverlo, con el
   comando de cada paso para pegar en la consola sin Enter (Miguel sabe poco de git y quiere entender qué se hace). El
