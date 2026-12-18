@@ -8,6 +8,9 @@
     <span v-if="view.change" class="diff-status" :class="view.change.status">{{ STATUS_TEXT[view.change.status] }}</span>
     <span v-if="view.change && !view.binary" class="diff-stat mono"><span class="plus">+{{ view.change.add }}</span> <span class="minus">−{{ view.change.del }}</span></span>
     <span v-else-if="!view.change" class="muted">sin cambios</span>
+    <!-- Editar: sólo si lo que se ve es lo que está en la carpeta (la rama en la que está el repo); el archivo se abre en
+         una pestaña del editor (Miguel, 2026-12-18). -->
+    <button v-if="editable" type="button" class="region-action" title="Editarlo: se abre en una pestaña del editor (⌘S guarda)" aria-label="Editar este archivo" @click="emit('edit')"><span class="ui-icon" data-icon="edit" aria-hidden="true"></span></button>
   </div>
   <div class="region-body diff-body mono">
     <div v-if="view.binary" class="diff-note muted">Es un archivo binario: no se muestra.</div>
@@ -28,7 +31,8 @@
 <script setup>
 import { computed, ref, watch } from 'vue'
 
-const props = defineProps({ view: { type: Object, required: true } })
+const props = defineProps({ view: { type: Object, required: true }, editable: Boolean })
+const emit = defineEmits(['edit'])
 const STATUS_TEXT = { added: 'nuevo', modified: 'cambiado', deleted: 'borrado', renamed: 'renombrado' }
 
 const lines = computed(() => {

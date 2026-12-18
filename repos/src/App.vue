@@ -79,7 +79,7 @@
         </div>
       </div>
       <div v-show="editorTab === 'diff'" class="editor-pane">
-        <DiffView v-if="fileView && fileView.file === openFile" :view="fileView" />
+        <DiffView v-if="fileView && fileView.file === openFile" :view="fileView" :editable="canEditFile" @edit="editOpenFile" />
         <div v-else class="region-body editor-empty">
           <span v-if="fileLoading" class="muted">Leyendo {{ openFile }}…</span>
           <span v-else-if="fileError" class="bad-text">{{ fileError }}</span>
@@ -362,6 +362,11 @@ async function openFileView(file, quiet = false) {
     if (seq === fileSeq) fileLoading.value = false
   }
 }
+/* Editar desde el diff (Miguel, 2026-12-18): sólo la rama en la que está el repo, porque el archivo que se edita es el de
+ * la carpeta; el de otra rama no está ahí. Un archivo borrado o binario no se edita. Al volver al diff desde el editor,
+ * se relee: lo que guardaste ya sale en el diff. */
+const canEditFile = computed(() => !!(changes.value?.current && fileView.value && !fileView.value.binary && fileView.value.change?.status !== 'deleted'))
+function editOpenFile() { if (canEditFile.value) openFileTab(`${view.value.path}/${openFile.value}`) }
 function showBranch(path, branch) {
   if (view.value.path === path && view.value.branch === branch) return
   view.value = { path, branch }
@@ -586,6 +591,8 @@ const newNote = ref(null) // null: sin el campo de nombre; '' o texto: creando
 const newNoteInput = ref(null)
 const noteNote = ref('')
 function setEditorTab(t) { editorTab.value = t; savePref('repos.editor-tab', t) }
+// Al volver al diff desde un archivo abierto se relee: lo que guardaste en el editor ya sale (editOpenFile).
+watch(() => editorTab.value, (t, old) => { if (t === 'diff' && old?.startsWith('file:') && openFile.value) loadChanges(true) })
 function saveOpenNotes() { savePref('repos.open-notes', openNotes.value) }
 function toggleNotes() { notesOpen.value = !notesOpen.value; savePref('repos.notes-open', notesOpen.value ? '1' : '') }
 function setNoteDirty(n, d) { noteDirty.value = { ...noteDirty.value, [n]: d } }

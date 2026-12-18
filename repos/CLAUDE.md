@@ -153,6 +153,10 @@ cambia los archivos debajo: antes de mover uno, mirá cuándo se tocó (`git ref
   extensión y pinta con el analizador de CodeMirror, sin editor; el lado nuevo (lo que queda y lo que entra) y el viejo
   (lo que sale) se pintan cada uno como un texto seguido. Un trozo de diff puede empezar dentro de un comentario o un
   string y esa parte sale mal pintada: el archivo entero no se pide. Más de 400 KB se ve sin colores.
+  **El lápiz de la cabecera lo abre para editar** (Miguel, 2026-12-18) en una pestaña del editor de archivos (el de
+  abajo, con ⌘S), y al volver al diff se relee con lo guardado. Sólo sale si lo que se mira es la rama en la que está
+  el repo: el archivo que se edita es el de la carpeta, y en otra rama no es ése. Tampoco en uno borrado o binario
+  (`canEditFile` en `src/App.vue`).
 - **Un solo botón, el de recargar, pone al día TODOS los repos** (Miguel, 2026-12-11: había dos, «Traer de GitHub»
   —que traía sin mover ninguna rama— y «Volver a leer», y ninguno ponía al día los repos; quedó sólo el de recargar).
   Trae los 35 de GitHub, avanza los que sólo están atrasados (`merge --ff-only`) y trae tus PRs abiertos; **no mueve un
