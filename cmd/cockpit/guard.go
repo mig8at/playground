@@ -35,6 +35,7 @@ var guardKind = map[string]string{
 	"panes-release":  "páginas soltadas",
 	"docker-stop":    "Docker cerrado",
 	"docker-restore": "contenedores prendidos al volver Docker",
+	"wake-return":    "prendido al volver a la Mac",
 }
 
 func guardCmd(args []string) int {

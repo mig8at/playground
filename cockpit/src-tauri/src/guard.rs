@@ -18,6 +18,10 @@
       estaba corriendo; cuando Docker vuelve (lo prende el harness al correr en local, o alguien al abrirlo), vuelve a
       prender lo de esa lista que no está en `guard.json` (lo que sí está lo prende su dueño cuando lo necesita). No lo
       cierra mientras corra un contenedor creado con `--rm`: se borraría y no habría qué prender.
+   5. AL VOLVER A LA MAC después de 2 h o más sin tocarla, de lunes a viernes, prende lo que apagó para el harness:
+      Docker (si lo cerró él), el backend local, su Loki y el pre-approvals-service. Así la primera prueba del día no
+      espera ~40 s (Miguel, 2026-12-18). Lo hace el mismo código que usa el harness al correr
+      (`harness/pkg/wake-containers.ts`), en otro hilo; lo que Miguel cerró a mano no se abre.
 
    Lo que hace queda en `monitor/guard.jsonl` (y en /api/guard, que muestra el Monitor y lee `bin/cockpit guard`).
    Nunca borra datos. Se apaga entero con el archivo `monitor/guard-off` (`bin/cockpit guard off`). */
@@ -37,6 +41,7 @@ const PRESSURE_APP_UNSEEN_MS: u64 = 2 * 3_600_000;
 const PRESSURE_PANES_MIN: u64 = 10;
 const DOCKER_IDLE_MS: u64 = 6 * 3_600_000;
 const PRESSURE_DOCKER_IDLE_MS: u64 = 2 * 3_600_000;
+const AWAY_SECS: u64 = 2 * 3_600;
 const KEEP_LOG: usize = 100;
 
 /// Lo que el guardián necesita de Cockpit (main.rs lo entrega cuando ya hay ventana).
@@ -128,6 +133,9 @@ struct Owned {
     /// no frena el cierre de Docker
     #[serde(default)]
     chatty: bool,
+    /// quién lo prende al usarlo («harness»): la regla 5 prende esos al volver Miguel
+    #[serde(default)]
+    wake: Option<String>,
 }
 
 /// Lo que estaba corriendo cuando el guardián cerró Docker: se vuelve a prender cuando Docker vuelve.
@@ -145,6 +153,8 @@ pub struct Guard {
     pressure_acted: u64,
     // la última vez que algún contenedor contestó algo (o que Cockpit arrancó): la regla 4 cuenta desde acá
     docker_busy_at: u64,
+    // Miguel lleva AWAY_SECS sin tocar la Mac: al volver, la regla 5
+    away: bool,
     log: Vec<Action>,
 }
 
@@ -319,6 +329,18 @@ impl Guard {
         // 4 · Docker entero: cerrarlo tras horas sin que nada conteste, y al volver prender lo que tenía
         self.docker(path, quiet, &owned, now, pressure, pressure_note);
 
+        // 5 · Miguel volvió después de horas: prender lo del harness antes de que lo pida
+        if let Some(idle) = crate::usage::idle_seconds() {
+            if idle >= AWAY_SECS {
+                self.away = true;
+            } else if idle < 120 && self.away {
+                self.away = false;
+                if weekday(path) {
+                    self.wake_on_return(path, &owned, quiet, now);
+                }
+            }
+        }
+
         // 3 · corta de memoria: soltar páginas y apagar servidores de apps que no se miran
         if pressure && now.saturating_sub(self.pressure_acted) >= 10 * 60_000 {
             self.pressure_acted = now;
@@ -389,6 +411,42 @@ impl Guard {
             let _ = std::fs::remove_file(&file);
         }
         self.record(Action { at: now, kind: "docker-stop".into(), target: "Docker".into(), group: "Docker".into(), why: format!("ningún contenedor contestó nada en {}{pressure_note}; lo vuelve a prender el harness al correr en local (o abrir Docker), y al volver prende lo que tenía", ago(idle)), mem_mb: mem, ok, error });
+    }
+}
+
+/// De lunes a viernes (la hora de la Mac).
+fn weekday(path: &str) -> bool {
+    Command::new("date").arg("+%u").env("PATH", path).output().ok().and_then(|o| String::from_utf8_lossy(&o.stdout).trim().parse::<u8>().ok()).is_some_and(|d| d <= 5)
+}
+
+impl Guard {
+    /// Lo que el guardián apagó y el harness necesita, ¿está apagado? Si sí, lo prende el mismo código del harness.
+    fn wake_on_return(&mut self, path: &str, owned: &HashMap<String, Owned>, quiet: &[Quiet], now: u64) {
+        let docker_closed_by_me = dir().join("guard-docker.json").exists() && quiet.is_empty() && !docker_up(path);
+        let docker_closed = quiet.is_empty() && !docker_up(path);
+        if docker_closed && !docker_closed_by_me {
+            return; // lo cerró alguien más: no se abre por su cuenta
+        }
+        let asleep: Vec<&str> = owned.values().filter(|o| o.wake.as_deref() == Some("harness") && !running_has(quiet, &o.name)).map(|o| o.name.as_str()).collect();
+        let preapprovals = Command::new("lsof").args(["-nP", "-tiTCP:8086", "-sTCP:LISTEN"]).env("PATH", path).output().map(|o| o.stdout.is_empty()).unwrap_or(false);
+        if !docker_closed && asleep.is_empty() && !preapprovals {
+            return; // todo arriba
+        }
+        let Ok(root) = std::fs::canonicalize(crate::ROOT) else { return };
+        let script = root.join("harness/pkg/wake-containers.ts");
+        let code = format!("const m = await import({:?}); console.log((await m.wakeContainers('local')) ?? 'nada que prender');", script.to_string_lossy());
+        let t0 = std::time::Instant::now();
+        let out = Command::new("node").args(["--input-type=module", "-e", &code]).current_dir(root.join("harness")).env("PATH", path).env("MY_TOOLS_USAGE", "off").output();
+        let (ok, said, error) = match out {
+            Ok(o) => {
+                let said = String::from_utf8_lossy(&o.stdout).trim().to_string();
+                let failed = !o.status.success() || said.contains('⚠');
+                (!failed, said, if o.status.success() { String::new() } else { String::from_utf8_lossy(&o.stderr).trim().chars().take(200).collect() })
+            }
+            Err(e) => (false, String::new(), e.to_string()),
+        };
+        let what: Vec<&str> = said.lines().map(|l| l.split(" (").next().unwrap_or(l).trim()).filter(|l| !l.is_empty()).collect();
+        self.record(Action { at: now, kind: "wake-return".into(), target: if what.is_empty() { "lo del harness".into() } else { what.join(" · ") }, group: "harness".into(), why: format!("volviste a la Mac después de horas: prendo lo que apagué para que la primera prueba no espere ({:.0} s)", t0.elapsed().as_secs_f64()), mem_mb: 0.0, ok, error });
     }
 }
 
@@ -509,6 +567,25 @@ mod tests {
         assert_eq!(after, ["exited", "exited", "running", "running"]);
         assert_eq!(restored, "running");
         assert!(!tmp.join("guard-docker.json").exists());
+        let _ = std::fs::remove_dir_all(&tmp);
+    }
+
+    /// El despertar al volver, de verdad, con el registro real: detené antes lo del harness (como el guardián) y
+    /// `cargo test live_wake -- --ignored --nocapture` lo prende con el código del harness. No cierra Docker.
+    #[test]
+    #[ignore]
+    fn live_wake() {
+        let tmp = std::env::temp_dir().join(format!("guard-wake-{}", std::process::id()));
+        std::fs::create_dir_all(&tmp).unwrap();
+        std::env::set_var("COCKPIT_GUARD_DIR", &tmp); // el registro de acciones va aparte; guard.json es el de verdad
+        let path = std::env::var("PATH").unwrap_or_default();
+        let ps = Command::new("docker").args(["ps", "--format", "{{.Names}}"]).output().unwrap();
+        let quiet: Vec<Quiet> = String::from_utf8_lossy(&ps.stdout).lines().map(|n| Quiet { name: n.into(), idle_ms: 0, mem_mb: 0.0 }).collect();
+        let mut g = Guard { docker_busy_at: crate::usage::now_ms(), ..Default::default() };
+        g.wake_on_return(&path, &registry(), &quiet, crate::usage::now_ms());
+        for a in g.recent() {
+            println!("{} · {} · {} · ok={} {}", a.kind, a.target, a.why, a.ok, a.error);
+        }
         let _ = std::fs::remove_dir_all(&tmp);
     }
 

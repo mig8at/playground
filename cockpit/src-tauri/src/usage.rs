@@ -127,7 +127,7 @@ pub fn close() {
 }
 
 /// Segundos sin teclado ni mouse en la Mac (`ioreg`, HIDIdleTime en nanosegundos).
-fn idle_seconds() -> Option<u64> {
+pub fn idle_seconds() -> Option<u64> {
     let out = Command::new("/usr/sbin/ioreg").args(["-c", "IOHIDSystem", "-d", "4"]).output().ok()?;
     let text = String::from_utf8_lossy(&out.stdout);
     let line = text.lines().find(|l| l.contains("\"HIDIdleTime\""))?;

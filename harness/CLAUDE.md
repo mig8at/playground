@@ -378,7 +378,8 @@ una corrida, «Sin cupo» o un `LNDV001` en la firma. Al adoptar uno huérfano a
   compila del clon (la rama que tenga, y lo dice) a `.runs/bin/` y lo deja de fondo con el perfil `lenders-mimic`
   (log en `/tmp/pre-approvals-local.log`); el guardián lo apaga tras 3 h sin conexiones. Medido: con el backend, el
   Loki y el DynamoDB detenidos, un caso de Pullman los prendió en 17,9 s y cerró en 11 (34 s en total, contra ~12 s con
-  todo arriba); con Docker cerrado, 2,4 s más para abrirlo (40 s en total); el servicio compila en ~2 s y contesta 0,7 s después. El caminador levanta además el wizard (:5174) si
+  todo arriba); con Docker cerrado, 2,4 s más para abrirlo (40 s en total). Para que la primera prueba del día no pague
+  eso, Cockpit prende todo esto solo cuando Miguel vuelve a la Mac después de 2 h o más (de lunes a viernes); el servicio compila en ~2 s y contesta 0,7 s después. El caminador levanta además el wizard (:5174) si
   no escucha (`ensureWizard`, como el panel). Un contenedor nuevo que el harness
   necesita en local va ahí, con `wake: "harness"`. Las reglas: [`cockpit/CLAUDE.md`](../cockpit/CLAUDE.md) §«El guardián».
 - **Mock, auto o real: quién contesta** (2026-11-24). Un mock con un microservicio PROPIO que también corre en la Mac

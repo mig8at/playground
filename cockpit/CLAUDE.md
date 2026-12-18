@@ -267,6 +267,13 @@ localhost). En `apps.json` es `"internal": true`: no se levanta, no tiene interr
      pasó de 7.279 MB a 11 MB); con Docker cerrado, un caso de Pullman lo abrió en 2,4 s, prendió el backend, el Loki y
      el DynamoDB en 18,7 s y cerró en 11 (40 s la corrida entera), y el guardián prendió `messaging-dynamodb` y
      ministack menos de un minuto después.
+  5. **Al volver a la Mac, prende lo del harness antes de que lo pidas** (2026-12-18, Miguel: «despertar al empezar»):
+     después de 2 h o más sin teclado ni mouse (`ioreg`, como el historial de uso), de lunes a viernes, en el primer
+     minuto que volvés a tocarla prende Docker (sólo si lo cerró él: lo que cerraste vos queda cerrado), el backend
+     local, su Loki, el DynamoDB y el pre-approvals-service, con el mismo código del harness
+     (`harness/pkg/wake-containers.ts`, por `node`). Si todo está arriba no hace nada. Medido: con lo del harness
+     detenido, lo prendió en 18 s, y el primer caso de Pullman tardó 19 s en vez de los 34–40 s de prenderlo en la
+     corrida. Mientras prende (hasta un minuto), `/api/guard` espera.
   - Nunca borra datos. Lo que hizo queda en `monitor/guard.jsonl` (al lado de `minutes.jsonl`) y se ve en el Monitor,
     «Lo que se apagó solo», y por consola: **`bin/cockpit guard [--json]`** (sirve con Cockpit cerrado). `bin/cockpit
     guard off` lo pone en pausa (el archivo `monitor/guard-off`) y `on` lo vuelve a prender.
@@ -276,7 +283,8 @@ localhost). En `apps.json` es `"internal": true`: no se levanta, no tiene interr
     podría apagar hoy y si tienen conexiones (no apaga nada); `cargo test live_tick -- --ignored --nocapture` crea un
     contenedor y un servidor propios y comprueba que los detiene (medido el 2026-12-17: los dos, y el contenedor quedó
     `exited`, no borrado). `cargo test live_group -- --ignored --nocapture` prueba los grupos (con uno `chatty`) y la
-    vuelta de Docker con cuatro contenedores propios, sin cerrar Docker.
+    vuelta de Docker con cuatro contenedores propios, sin cerrar Docker; `cargo test live_wake -- --ignored --nocapture`
+    corre el despertar de la regla 5 con el registro real (detené antes lo del harness para verlo prender).
 - ⚠ **Lo que no puede atribuir**: las páginas de un WKWebView (las de Cockpit mismo) corren en procesos de WebKit que
   lanza macOS, no Cockpit; caen en «macOS». La CPU de un contenedor es adentro de la máquina virtual: lo que le cuesta a
   la Mac es la fila Docker.
