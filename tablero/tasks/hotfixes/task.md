@@ -44,10 +44,11 @@ ramas: legacy-application:meddipay-webhook-replaced-order, legacy-backend:partne
       crédito de Meddipay y la fecha real de desembolso. Hace todo lo del aviso menos avisarle al cliente (el voucher queda
       generado, sin mandarse). La 662148 no va: su crédito ya está en la 662283.
       Depende de: Oscar — correrlo.
-- [ ] OnVacation (Elite Vacances, comercio 313): confirmar con quien reportó qué asesor vendió en SDV Wayira el
-      2026-12-15. La solicitud 662961 la hizo un usuario del comercio Asyco (272) y la pantalla «gestionar» lo
-      rechaza. Termina con el asesor identificado y la decisión: mover o crear su usuario en Elite, o cambiar la regla.
-      Depende de: Oscar o Vivi — quién reportó y con qué usuario.
+- [ ] OnVacation (Elite Vacances, comercio 313): confirmar con quien reportó de dónde salió el aviso de que efectivo y
+      tarjeta fallan. La única falla, la 662961, fue una prueba de Creditop desde Bogotá con la cuenta de prueba de
+      Asyco y una pestaña vieja de Elite; ningún asesor real de Elite eligió Tarjeta ni Efectivo en diciembre. Termina
+      cuando se sabe si hubo un asesor real afectado o si el aviso venía de esa prueba.
+      Depende de: Miguel — preguntarle a quien lo reportó.
 - [ ] Términos de Meddipay bajo el celular: que Vivi diga qué hay que cambiar (texto, enlace o PDF). Los documentos
       de esa pantalla salen de `allied_documents` y `terms_and_conditions` por comercio; no hay ninguno de Meddipay.
       Termina con el cambio definido y aplicado. Depende de: Vivi — qué actualizar.
