@@ -8,7 +8,7 @@ created: "2026-12-15T18:45:00-05:00"
 knowledge: [pre-approvals-service]
 jira: []
 jira_title: ""
-ramas: [pre-approvals-service:refactor/lender-hosts-by-env-only, mimic-service:feat/formalization-netco-deceval]
+ramas: [pre-approvals-service:refactor/lender-hosts-by-env-only, mimic-service:feat/formalization-netco-deceval, mimic-service:feat/ecommerce-store]
 ---
 
 ## Pendientes
@@ -115,6 +115,12 @@ harness, no mimic (medido en el `.env` local de legacy-backend el 2026-12-15).
 - [ ] Decidir si el bloqueo de equipos (merchant-gateways y LB One) entra en mimic o sigue en Candado.
 
 ### Lo que cruza los escalones
+
+- [ ] Publicar la tienda de pruebas de Mimic (`{mimic}/ecommerce`, rama `feat/ecommerce-store` de mimic-service, commit
+  a25a2a3, sin publicar): la tienda de cada sucursal se dicta por hash (nombre, token, productos), «Pagar con Creditop» va
+  al wizard del ambiente y Mimic recibe el aviso del backend y la vuelta del comprador. Probada en la Mac contra qa
+  (Salitre, pedido 8412). Termina con el PR mergeado y desplegado, y una compra en qa cuyo aviso llega a Mimic. Depende
+  de: Miguel — publicar el PR; el token de una sucursal queda a la vista de quien abra la página.
 
 - [x] (2026-12-15) Un comando elige el mimic de local: `make harness-mimic USE=local|deployed` (harness, `.env` de
   legacy-backend y perfil del pre-approvals local, a la vez). Quedó en `local`; tras desplegar la rama, `USE=deployed`.
