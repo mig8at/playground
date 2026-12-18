@@ -14,13 +14,19 @@ El registro del IMEI en la originación está en `device-imei-validation`; la pl
 por defecto vale `legacy`; sólo el valor exacto `v1` activa el módulo, y cualquier otro deja el
 motor legacy. El `Kernel` agenda `app:lock-devices-past-due` a las 04:00 sólo si **no** es `v1`, y
 `DeviceLockingV1ScheduleServiceProvider` agenda `device-locking:tick` a las 04:00 sólo si **es**
-`v1`. Los dos consultan el mismo predicado, así que corre exactamente uno.
+`v1`. Los dos consultan el mismo predicado, así que de los dos barridos de bloqueo corre exactamente uno.
 
 Fuera del switch, el `Kernel` agenda siempre: `app:sync-device-locks` a las 03:00 (alinea
 `device_locks` con el estado real de la plataforma antes de decidir), `app:unlock-devices-paid` a
 las 05:00, `app:unroll-devices-paid` a las 06:00 y `device-swaps:retry` cada diez minutos sin
 solaparse (reintenta el cambio de equipo por garantía que quedó pendiente en la plataforma de
 bloqueo).
+
+También fuera del switch, `DeviceLockingV1ScheduleServiceProvider` agenda siempre
+`device-locking:close-grace-periods` a las 03:30 sin solaparse. Cierra las prórrogas de bloqueo, que leen
+los dos motores; corre después del núcleo nocturno y de la sincronización de las 03:00, y antes de los
+barridos de las 04:00, para que no actúen sobre una prórroga cuyo episodio ya terminó. Agenda además
+`device-locking:reconcile-payment-unlocks` cada diez minutos, fuera de 00:00-01:00.
 
 ## Cuándo se bloquea
 
@@ -36,6 +42,21 @@ producto seleccionado con `imei` no nulo sin un bloqueo abierto. Difieren en el 
   (`device_locking.min_days_past_due`, 1 por defecto). Corta en `device_locking.max_devices_per_run`
   despachos por comercio y corrida (500 por defecto) y lo reporta como `DLV16001`. Un comercio que
   falla no aborta la corrida.
+
+Las prórrogas de bloqueo (DeviceLockingV1) retienen un crédito en los dos motores aunque cumpla el umbral.
+En V1, `SelectAndDispatchLocksService` consulta `ResolveLockGraceService` por cada solicitud, después de
+deduplicar. Si una prórroga la retiene (`DLV20001`), no despacha, la cuenta en `deferred` y no consume
+cupo de `max_devices_per_run`. Si no puede leer la prórroga, la despacha igual. `deferred` viaja en los
+datos de `DLV16000` y `DLV16001`, y `DeviceLockingTickConsoleCommand` lo guarda en
+`device_locking_configs.last_run_deferred`. Además `LockDeviceService` repite la comprobación antes de
+escribir en `device_locks` o llamar al gateway: con prórroga devuelve `DLV12012` (resultado de negocio, sin
+fila y sin reintento); si no puede leerla lanza y el intento termina en `DLV12009`, para que la cola
+reintente en vez de bloquear a ciegas.
+
+En legacy el comando no filtra: `DeviceLockStatusJob::lock` consulta la misma prórroga con
+`LockDevicesPastDueCommand::LOCK_DAYS_PAST_DUE`, después de elegir el producto y antes de consultar la
+plataforma o crear la fila `pending`. Con prórroga retorna sin bloquear; si no puede leerla lanza
+`RuntimeException` y la cola reintenta.
 
 En los dos, el comercio necesita `allieds.trustonic_tenant_key`, leída de la base; sin ella el job
 termina con un warning (en V1, `DLV12004`). El título y el mensaje en el equipo son fijos en legacy
@@ -60,13 +81,18 @@ como `DLV12011` sin pedir otro (si esa consulta falla, bloquea igual).
 
 ## Qué pasa con la respuesta del gateway (legacy)
 
-`DeviceLockStatusJob` crea la fila `pending` en una transacción y traduce la respuesta con
-`GatewayLockOutcome`: asíncrona deja `pending` y despacha `PollDeviceLockBatchJob` a los 5 minutos;
-transitoria borra la fila y reprograma a los 10 minutos, hasta 10 veces, y después la deja
+`DeviceLockStatusJob` comprueba primero la prórroga de bloqueo con `ResolveLockGraceService`: con prórroga
+retorna sin crear fila, y si no puede leerla lanza `RuntimeException` antes de tocar la base o el gateway,
+así que la cola reintenta según `tries`/`backoff`. Después crea la fila `pending` en una transacción y
+traduce la respuesta con `GatewayLockOutcome`: asíncrona deja `pending` y despacha `PollDeviceLockBatchJob`
+a los 5 minutos; transitoria borra la fila y reprograma a los 10 minutos, hasta 10 veces, y después la deja
 `failed`; bloqueado (o ya bloqueado) la deja `locked`; el resto, `failed`. El job tiene `tries = 3`
-y `backoff = 60`. En V1, `LockDeviceJob` (3 intentos, 60 s) sólo reintenta proveedor inalcanzable
-(`DLV12008`) o error interno (`DLV12009`); un rechazo (`DLV12006`) o un equipo no enrolado
-(`DLV12007`) no se reintenta en la cola.
+y `backoff = 60`.
+
+En V1, `LockDeviceJob` (3 intentos, 60 s) sólo reintenta proveedor inalcanzable (`DLV12008`) o error interno
+(`DLV12009`); un rechazo (`DLV12006`), un equipo no enrolado (`DLV12007`) o una prórroga vigente
+(`DLV12012`, resuelta antes de escribir la fila) no se reintentan en la cola. Si `LockDeviceService` no
+puede leer la prórroga, lanza y el intento termina en `DLV12009`, que sí se reintenta.
 
 ## Desbloqueo y liberación
 

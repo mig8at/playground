@@ -2,7 +2,7 @@
   "version": 1,
   "title": "Bloqueo y desbloqueo de equipos IMEI por mora",
   "summary": "Los dos motores de bloqueo IMEI de legacy-backend (legacy y DeviceLockingV1), el umbral de mora de cada uno, las capas contra el doble bloqueo, cómo se lee la respuesta del gateway, los caminos de desbloqueo y liberación con sus interruptores en ambos monolitos, y qué protege (y qué no) a los endpoints del bloqueo manual.",
-  "reviewedAt": "2026-12-17T15:09:44+00:00",
+  "reviewedAt": "2026-12-18T16:05:37+00:00",
   "sources": [
     {
       "repo": "legacy-backend",
@@ -35,8 +35,8 @@
     {
       "repo": "legacy-backend",
       "path": "Modules/DeviceLockingV1/App/Providers/DeviceLockingV1ScheduleServiceProvider.php",
-      "commit": "dd1365e85b9cf825bc46991e0b513630c1a74da1",
-      "blob": "1bed7479d5322041b0c578e276a30105386d373e",
+      "commit": "b330d80fc1be09357e2097776566d908262a63f3",
+      "blob": "7dcb0f1e1b422d2fbdba5d6b56a8a8347f07d2b2",
       "sections": [
         "dos-motores-uno-a-la-vez",
         "desbloqueo-y-liberacion"
@@ -65,8 +65,8 @@
     {
       "repo": "legacy-backend",
       "path": "Modules/DeviceLockingV1/App/Repositories/DeviceLockingConfigRepository.php",
-      "commit": "dd1365e85b9cf825bc46991e0b513630c1a74da1",
-      "blob": "192779dc197213ba5e740c2228b7ad7f022492d9",
+      "commit": "b330d80fc1be09357e2097776566d908262a63f3",
+      "blob": "69e7d248c63321696246e142f1460b97ba57f633",
       "sections": [
         "cuando-se-bloquea"
       ]
@@ -83,8 +83,8 @@
     {
       "repo": "legacy-backend",
       "path": "Modules/DeviceLockingV1/App/Console/Commands/DeviceLockingTickConsoleCommand.php",
-      "commit": "dd1365e85b9cf825bc46991e0b513630c1a74da1",
-      "blob": "980a5ff0b9b20e616ae3a585872a5ee6b3f5bc51",
+      "commit": "b330d80fc1be09357e2097776566d908262a63f3",
+      "blob": "f586de9b0cac491f52c1ef9ffdc2a6acc779cc70",
       "sections": [
         "cuando-se-bloquea"
       ]
@@ -92,8 +92,8 @@
     {
       "repo": "legacy-backend",
       "path": "Modules/DeviceLockingV1/App/Services/SelectAndDispatchLocksService.php",
-      "commit": "dd1365e85b9cf825bc46991e0b513630c1a74da1",
-      "blob": "cb9a8f506eb871b6581c9dd7acefbbd736c2738e",
+      "commit": "b330d80fc1be09357e2097776566d908262a63f3",
+      "blob": "c246b0e38dcd77d597e1ac04dba5517323920f0f",
       "sections": [
         "cuando-se-bloquea",
         "proteccion-contra-el-doble-bloqueo"
@@ -102,8 +102,8 @@
     {
       "repo": "legacy-backend",
       "path": "Modules/DeviceLockingV1/App/Services/LockDeviceService.php",
-      "commit": "dd1365e85b9cf825bc46991e0b513630c1a74da1",
-      "blob": "902814e6bfe2f873b5228b2eba0cde4ff5b9f87f",
+      "commit": "b330d80fc1be09357e2097776566d908262a63f3",
+      "blob": "617a886f7ce2e6879e26783aeb7b1e79f2eb8a4d",
       "sections": [
         "cuando-se-bloquea",
         "proteccion-contra-el-doble-bloqueo",
@@ -113,8 +113,8 @@
     {
       "repo": "legacy-backend",
       "path": "app/Jobs/DeviceLockStatusJob.php",
-      "commit": "dd1365e85b9cf825bc46991e0b513630c1a74da1",
-      "blob": "d3626d3a18b086ab8fa6455fdf102350874f18bb",
+      "commit": "b330d80fc1be09357e2097776566d908262a63f3",
+      "blob": "889b278becbe51a718ed18203cb444ff2b6c9439",
       "sections": [
         "cuando-se-bloquea",
         "proteccion-contra-el-doble-bloqueo",
@@ -233,8 +233,8 @@
     {
       "repo": "legacy-backend",
       "path": "Modules/Partner/App/Http/Controllers/AlliedProductsController.php",
-      "commit": "dd1365e85b9cf825bc46991e0b513630c1a74da1",
-      "blob": "1316601ec1117fccd62b363aced93a10bac57e8a",
+      "commit": "b330d80fc1be09357e2097776566d908262a63f3",
+      "blob": "29bca3a01641a61e712d5c69641cdeb820ddcc49",
       "sections": [
         "bloqueo-y-desbloqueo-manual"
       ]
@@ -242,8 +242,8 @@
     {
       "repo": "legacy-backend",
       "path": "Modules/Partner/App/Services/AlliedProductService.php",
-      "commit": "bdc5767b6b052a9d0bccecf2a1198678f2d5729c",
-      "blob": "4b353b6d2c690360148e7812aab21fbecb483761",
+      "commit": "b330d80fc1be09357e2097776566d908262a63f3",
+      "blob": "91e341324c2449c5fadcbd1b6927c4ede6051c47",
       "sections": [
         "bloqueo-y-desbloqueo-manual"
       ]

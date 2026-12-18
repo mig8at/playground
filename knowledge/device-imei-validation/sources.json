@@ -2,7 +2,7 @@
   "version": 1,
   "title": "Registro de IMEI y espera del titular",
   "summary": "Paso del asesor a IMEI, registro y reintento, ruta de desembolso sin autenticación ni chequeo de estado, y polling del titular.",
-  "reviewedAt": "2026-12-16T01:19:34+00:00",
+  "reviewedAt": "2026-12-18T16:05:37+00:00",
   "sources": [
     {
       "repo": "frontend-monorepo",
@@ -63,8 +63,8 @@
     {
       "repo": "legacy-backend",
       "path": "Modules/Partner/App/Services/AlliedProductService.php",
-      "commit": "bdc5767b6b052a9d0bccecf2a1198678f2d5729c",
-      "blob": "4b353b6d2c690360148e7812aab21fbecb483761",
+      "commit": "b330d80fc1be09357e2097776566d908262a63f3",
+      "blob": "91e341324c2449c5fadcbd1b6927c4ede6051c47",
       "sections": [
         "registro-del-equipo-desde-el-asesor",
         "reintento-despues-de-un-desembolso-fallido"

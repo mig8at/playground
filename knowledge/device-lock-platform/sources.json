@@ -2,7 +2,7 @@
   "version": 1,
   "title": "Plataforma de bloqueo de equipos: de legacy-backend a Trustonic",
   "summary": "La cadena legacy-backend → merchant-gateways → LB One/Trustonic: la tenant por comercio en X-Lb-Tenant-Id y su llave en Secrets Manager, las ocho operaciones del gateway y cuándo llama legacy-backend a cada una (compra, scheduler diario, admin), los estados de registro y bloqueo, las órdenes en transición, cómo se traducen los errores, qué no tiene vuelta atrás (liberar) y en qué estados no se puede liberar y el gateway único de la cuenta de desarrollo.",
-  "reviewedAt": "2026-12-17T22:54:01+00:00",
+  "reviewedAt": "2026-12-18T16:05:37+00:00",
   "sources": [
     {
       "repo": "legacy-backend",
@@ -38,8 +38,8 @@
     {
       "repo": "legacy-backend",
       "path": "Modules/Partner/App/Services/AlliedProductService.php",
-      "commit": "bdc5767b6b052a9d0bccecf2a1198678f2d5729c",
-      "blob": "4b353b6d2c690360148e7812aab21fbecb483761",
+      "commit": "b330d80fc1be09357e2097776566d908262a63f3",
+      "blob": "91e341324c2449c5fadcbd1b6927c4ede6051c47",
       "sections": [
         "la-cadena-y-quien-llama",
         "cuando-se-llama-cada-operacion-en-la-vida-del-credito"

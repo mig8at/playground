@@ -2,7 +2,7 @@
   "version": 1,
   "title": "SmartPay: qué lo identifica en el código y qué cambia",
   "summary": "isSmartPay (ruta IMEI + id fijo) frente a isSmartpayChannel (id de config), el id que fuera de producción vale 152, 153 o 160 según el sitio, y sus tratos: sin TusDatos, acuerdo de bloqueo, desembolso IMEI, correo propio, recordatorios, República Dominicana en Gestionar, permisos y validación manual.",
-  "reviewedAt": "2026-12-17T22:54:01+00:00",
+  "reviewedAt": "2026-12-18T16:05:37+00:00",
   "sources": [
     {
       "repo": "legacy-backend",
@@ -168,8 +168,8 @@
     {
       "repo": "legacy-application",
       "path": "app/Http/Controllers/Admin/UserController.php",
-      "commit": "cb3e2f5418bfca5bdd40bbb221a02df098f2ba1a",
-      "blob": "b490bfd8c53b6af50d82fbc2649c39270f6b011e",
+      "commit": "2b1be3055ae8f75434ecb04ca6eef291bec2eb6d",
+      "blob": "fb16f74eb9a8d4a70c7758213757548776fe8ce2",
       "sections": [
         "el-id-fijo-y-por-que-no-coincide-fuera-de-produccion",
         "usuarios-de-comercio-permisos-y-validacion-manual"

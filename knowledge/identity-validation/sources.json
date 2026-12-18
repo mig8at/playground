@@ -2,7 +2,7 @@
   "version": 1,
   "title": "Validación de identidad: proveedores y cuándo corre",
   "summary": "Qué proveedor valida a la persona después de elegir una entidad que origina en casa (ADO, AWS, CrossCore, Evidente o ninguno), cómo se elige por entidad y en orden, los estados de ADO y su re-validación sólo con selfie, y en qué se diferencia de la validación de datos del tramo común.",
-  "reviewedAt": "2026-12-17T15:09:44+00:00",
+  "reviewedAt": "2026-12-18T16:05:37+00:00",
   "sources": [
     {
       "repo": "legacy-backend",
@@ -110,8 +110,8 @@
     {
       "repo": "legacy-application",
       "path": "app/Http/Controllers/Admin/UserController.php",
-      "commit": "cb3e2f5418bfca5bdd40bbb221a02df098f2ba1a",
-      "blob": "b490bfd8c53b6af50d82fbc2649c39270f6b011e",
+      "commit": "2b1be3055ae8f75434ecb04ca6eef291bec2eb6d",
+      "blob": "fb16f74eb9a8d4a70c7758213757548776fe8ce2",
       "sections": [
         "la-validacion-manual-quien-la-escribe-y-que-la-frena"
       ]

@@ -107,8 +107,10 @@ Bloquear y liberar pueden volver como lote. `PollDeviceLockBatchJob` y `PollDevi
 `device-locking`.
 
 **Desde el admin**, `Modules/Partner/routes/api.php` expone `/lock-device`, `/unlock-device`, `/unlock-pin-device` y
-`/get-device-status`, que van a las mismas funciones de `AlliedProductService`. Desbloquear con PIN sólo se pide desde
-ahí: es para el cliente cuyo teléfono no tiene datos.
+`/get-device-status`, que van a las mismas funciones de `AlliedProductService`. Antes de hablar con el gateway,
+`lockDevice` consulta la gracia de bloqueo de DeviceLockingV1 (`CheckManualLockGraceService`): con una gracia vigente
+devuelve `LOCK_GRACE_ACTIVE` y, si no puede verificarla, `LOCK_GRACE_UNVERIFIED`; en ambos casos el bloqueo no sale.
+Desbloquear con PIN sólo se pide desde ahí: es para el cliente cuyo teléfono no tiene datos.
 
 **En el cambio de equipo por garantía**, desde backoffice (`DeviceSwapsController`, rutas `…/devices` y
 `…/device-swaps` bajo `/merchants/{merchant}`): se usa `DeviceLockingApiClient::enrollDevice` (registra el IMEI nuevo

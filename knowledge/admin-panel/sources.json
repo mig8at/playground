@@ -2,7 +2,7 @@
   "version": 1,
   "title": "Admin de legacy-application: secciones, roles y escrituras",
   "summary": "Qué hace cada sección del admin por el negocio, quién entra con qué perfil, qué escribe, las bajas lógicas con -t<n>; las escrituras sin permiso, las lecturas por id sin alcance de comercio, los listados sin recorte por rol y las rutas de desarrollo publicadas; historial, facturación y recaudo, y lo que ve el comercio de un crédito CreditopX.",
-  "reviewedAt": "2026-12-17T15:09:44+00:00",
+  "reviewedAt": "2026-12-18T16:05:37+00:00",
   "sources": [
     {
       "repo": "legacy-application",
@@ -72,8 +72,8 @@
     {
       "repo": "legacy-application",
       "path": "app/Http/Controllers/Admin/UserController.php",
-      "commit": "cb3e2f5418bfca5bdd40bbb221a02df098f2ba1a",
-      "blob": "b490bfd8c53b6af50d82fbc2649c39270f6b011e",
+      "commit": "2b1be3055ae8f75434ecb04ca6eef291bec2eb6d",
+      "blob": "fb16f74eb9a8d4a70c7758213757548776fe8ce2",
       "sections": [
         "escrituras-que-no-piden-permiso",
         "gestion-usuarios-solicitudes-y-autorizaciones",
@@ -85,8 +85,8 @@
     {
       "repo": "legacy-application",
       "path": "app/Http/Controllers/Admin/UserRequestController.php",
-      "commit": "1755ab4fa3a50cac5669cdff4826131979a15def",
-      "blob": "1a390ba076f5fd7407f5eb785a97dd5efad9b629",
+      "commit": "2b1be3055ae8f75434ecb04ca6eef291bec2eb6d",
+      "blob": "97b5058e351b1ee0a5be2a4665175e8bc6c70090",
       "sections": [
         "escrituras-que-no-piden-permiso",
         "gestion-usuarios-solicitudes-y-autorizaciones"
@@ -257,8 +257,8 @@
     {
       "repo": "legacy-application",
       "path": "app/Http/Controllers/Admin/CreditopXPaymentManageController.php",
-      "commit": "1755ab4fa3a50cac5669cdff4826131979a15def",
-      "blob": "a250158cf42c6c567d181f4dc4ce0cbf999dc759",
+      "commit": "2b1be3055ae8f75434ecb04ca6eef291bec2eb6d",
+      "blob": "632e67c6f114f2392d2e2d5d1cc4d1ebe43d1b60",
       "sections": [
         "facturacion-y-recaudo-suma-por-mes-no-cuota-por-cuota"
       ]
