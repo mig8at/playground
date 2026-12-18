@@ -29,6 +29,14 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: var(--backgr
 .spark polyline { fill: none; stroke: var(--primary); stroke-width: 1.5; vector-effect: non-scaling-stroke }
 .spark .area { fill: color-mix(in oklab, var(--primary) 14%, transparent); stroke: none }
 .spark-wrap { padding: 0 var(--space-3) var(--space-2) }
+.spark.interactive { cursor: crosshair }
+.spark .mark { stroke: var(--fg-3); stroke-width: 1; vector-effect: non-scaling-stroke }
+/* El momento que se mira en el gráfico de la Mac (o, sin mouse, lo que más gastó en el período). */
+.moment { display: grid; gap: 2px; padding: 0 var(--space-3) var(--space-2) }
+.moment-head { font-size: var(--text-sm); font-weight: 600 }
+.moment-row { display: flex; justify-content: space-between; gap: var(--space-2); cursor: pointer; border-radius: var(--radius-control); padding: 1px var(--space-1); margin: 0 calc(-1 * var(--space-1)) }
+.moment-row:hover { background: var(--hover) }
+.moment-row .name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
 .hot-row { display: flex; gap: var(--space-2); align-items: baseline; padding: 4px var(--space-3); cursor: pointer }
 .hot-row:hover { background: var(--hover) }
 .hot-row .name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap }

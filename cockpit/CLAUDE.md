@@ -196,9 +196,14 @@ localhost). En `apps.json` es `"internal": true`: no se levanta, no tiene interr
   `~/Desktop/CREDITOP/github`; Docker (su máquina virtual y su app; adentro, `docker stats` cada 30 s, por proyecto de
   compose); Claude Code; una app de `/Applications`; lo de `/System` y `/usr` → macOS. Lo que no se reconoce hereda el
   grupo de su padre. **No guarda argumentos** (pueden traer una clave): sólo el programa.
-- **Cuándo**: cada 5 s mientras alguien mira (`/api/now` en los últimos 30 s), cada 15 s si no. La última hora queda
-  minuto a minuto en memoria (se pierde al cerrar Cockpit) y cada 5 min va un resumen al historial de uso (`t: res`,
-  la Mac y las 10 que más gastaron), que lee `bin/cockpit top --history`.
+- **Cuándo**: cada 5 s mientras alguien mira (`/api/now` en los últimos 30 s), cada 15 s si no. **Las últimas 24 h
+  quedan minuto a minuto** (2026-12-17, Miguel: «ayer en la tarde la Mac iba lenta, ¿qué la cargaba?»): en memoria y, cada
+  minuto, una línea en `~/Library/Application Support/creditop-my-tools/monitor/minutes.jsonl` (~1 KB), que Cockpit lee al
+  arrancar y compacta cada hora (lo de más de 24 h se va). Cerrar Cockpit deja un hueco en los gráficos, no borra el día.
+  `/api/history?hours=1|6|24`. La interfaz elige **1 h · 6 h · 24 h** (en tramos de 1, 5 y 15 min) y, con el mouse sobre
+  el gráfico de la Mac, dice qué gastaba más en ese momento (sin mouse: en todo el período). Probarlo contra el archivo
+  de verdad: `cd cockpit/src-tauri && cargo test live_minutes -- --ignored --nocapture`. Y cada 5 min va un resumen al
+  historial de uso (`t: res`, la Mac y las 10 que más gastaron), que lee `bin/cockpit top --history`.
 - **«Lleva rato gastando»**: 10 o más de los últimos 30 minutos por encima de medio núcleo.
 - **«Sin uso hace rato»** (Miguel, 2026-12-17: cada herramienta levanta lo suyo y nadie lo apaga; ese día había un
   vite de legacy-application quemando CPU hacía diez días, mocks del harness huérfanos hacía 17 y el pipeline de KYC

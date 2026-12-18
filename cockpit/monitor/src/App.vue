@@ -1,7 +1,7 @@
 <script setup>
 /* Monitor: qué gasta CPU y memoria en la Mac, agrupado por herramienta. Lo mide Cockpit desde Rust
- * (src-tauri/src/monitor.rs) y lo sirve en esta misma dirección: /api/now (ahora) y /api/history (la última hora,
- * minuto a minuto). A la izquierda la Mac entera, al centro lo que gasta, a la derecha el detalle de lo elegido.
+ * (src-tauri/src/monitor.rs) y lo sirve en esta misma dirección: /api/now (ahora) y /api/history?hours=N (hasta 24 h,
+ * minuto a minuto, que sobreviven a cerrar Cockpit). A la izquierda la Mac entera, al centro lo que gasta, a la derecha el detalle de lo elegido.
  * Sólo se mira: no apaga nada. */
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import Spark from './Spark.vue'
@@ -20,8 +20,48 @@ async function loadNow() {
   try { now.value = await api('/api/now'); error.value = '' } catch (e) { error.value = `Cockpit no contesta (${e.message})` }
 }
 async function loadHistory() {
-  try { minutes.value = (await api('/api/history')).minutes || [] } catch {}
+  try { minutes.value = (await api(`/api/history?hours=${range.value}`)).minutes || [] } catch {}
 }
+
+// ---- el período de los gráficos: 1 h, 6 h o 24 h (Miguel, 2026-12-17: «ayer en la tarde la Mac iba lenta, ¿qué la
+// cargaba?»). Cada gráfico tiene unos 60–96 tramos: 1 min, 5 min o 15 min, el promedio de los minutos de cada uno.
+const RANGES = [
+  { hours: 1, step: 1, label: 'La última hora', short: '1 h' },
+  { hours: 6, step: 5, label: 'Las últimas 6 horas', short: '6 h' },
+  { hours: 24, step: 15, label: 'Las últimas 24 horas', short: '24 h' },
+]
+const range = ref(Number(readPref('monitor.range', 1)) || 1)
+const rangeDef = computed(() => RANGES.find((r) => r.hours === range.value) || RANGES[0])
+function setRange(h) { range.value = h; savePref('monitor.range', h); hovered.value = -1; loadHistory() }
+const slots = computed(() => {
+  const { hours, step } = rangeDef.value
+  const stepMs = step * 60_000
+  const end = Math.floor(Date.now() / stepMs) * stepMs
+  const n = Math.round((hours * 60) / step)
+  const start = end - (n - 1) * stepMs
+  const list = Array.from({ length: n }, (_, i) => ({ at: start + i * stepMs, minutes: [] }))
+  for (const m of minutes.value) {
+    const i = Math.floor((m.at - start) / stepMs)
+    if (i >= 0 && i < n) list[i].minutes.push(m)
+  }
+  return list
+})
+const avg = (list, f) => (list.length ? list.reduce((t, m) => t + f(m), 0) / list.length : null)
+const slotSeries = (f) => slots.value.map((s) => avg(s.minutes, f))
+const hovered = ref(-1)
+const hourMin = (ms) => new Date(ms).toLocaleString('es-CO', { weekday: range.value > 6 ? 'short' : undefined, hour: '2-digit', minute: '2-digit' })
+// lo que más gastó: en el tramo que se mira (el mouse sobre el gráfico) o en todo el período
+const topOf = (list, n = 3) => {
+  const by = new Map()
+  for (const m of list) for (const [name, [cpu, memMb]] of Object.entries(m.groups || {})) {
+    const e = by.get(name) || { name, cpu: 0, mem_mb: 0 }
+    e.cpu += cpu; e.mem_mb += memMb; by.set(name, e)
+  }
+  const k = Math.max(1, list.length)
+  return [...by.values()].map((e) => ({ ...e, cpu: e.cpu / k, mem_mb: e.mem_mb / k })).sort((a, b) => b.cpu - a.cpu).slice(0, n)
+}
+const periodTop = computed(() => topOf(minutes.value))
+const hoveredSlot = computed(() => (hovered.value >= 0 ? slots.value[hovered.value] : null))
 
 // ---- formato ----
 const nf1 = new Intl.NumberFormat('es-CO', { maximumFractionDigits: 1 })
@@ -50,8 +90,8 @@ const mac = computed(() => {
     swapShare: n.swap_total_mb ? n.swap_used_mb / n.swap_total_mb : 0,
   }
 })
-const cpuSeries = computed(() => minutes.value.map((m) => m.cpu))
-const memSeries = computed(() => minutes.value.map((m) => m.mem_used_gb))
+const cpuSeries = computed(() => slotSeries((m) => m.cpu))
+const memSeries = computed(() => slotSeries((m) => m.mem_used_gb))
 // lo que lleva rato sin uso (lo decide Rust: contenedores sin tráfico 2 h, procesos sueltos de más de un día)
 const idle = computed(() => now.value?.idle || [])
 const idleMem = computed(() => idle.value.reduce((t, i) => t + i.mem_mb, 0))
@@ -70,7 +110,7 @@ const groups = computed(() => {
 })
 const hiddenCount = computed(() => (now.value?.groups?.length || 0) - groups.value.length)
 const maxCpu = computed(() => Math.max(100, ...groups.value.map((g) => g.cpu)))
-const seriesOf = (name, i) => minutes.value.map((m) => m.groups?.[name]?.[i] ?? 0)
+const seriesOf = (name, i) => slotSeries((m) => m.groups?.[name]?.[i] ?? 0)
 
 // ---- lo elegido ----
 const picked = ref(decodeURIComponent((location.hash.match(/^#\/g\/(.+)$/) || [])[1] || ''))
@@ -149,7 +189,12 @@ onBeforeUnmount(() => {
   <div class="workbench" :style="layoutVars">
     <aside v-show="shown.sidebar" class="sidebar" aria-label="La Mac">
       <div class="rsz rsz-edge-right" v-resize="sidebarResize"></div>
-      <div class="region-head"><span>La Mac</span></div>
+      <div class="region-head">
+        <span>La Mac</span>
+        <div class="toggle-group toggle-joined toggle-xs" role="group" aria-label="El período de los gráficos">
+          <button v-for="r in RANGES" :key="r.hours" type="button" class="toggle" :aria-pressed="range === r.hours" :title="r.label" @click="setRange(r.hours)">{{ r.short }}</button>
+        </div>
+      </div>
       <div class="region-body">
         <template v-if="now && mac">
           <div class="gauge" :title="`100 % es un núcleo entero; la Mac tiene ${now.cores}`">
@@ -166,11 +211,23 @@ onBeforeUnmount(() => {
             <div class="bar" :class="level(mac.swapShare)"><span :style="{ width: `${Math.min(100, mac.swapShare * 100)}%` }"></span></div>
           </div>
 
-          <div class="section-title">La última hora · procesador</div>
-          <div class="spark-wrap"><Spark :values="cpuSeries" :max="now.cores * 100" /></div>
-          <div class="section-title">La última hora · memoria</div>
-          <div class="spark-wrap"><Spark :values="memSeries" :max="now.mem_total_gb" /></div>
-          <p v-if="minutes.length < 3" class="note" style="padding: 0 var(--space-3)">Se llena minuto a minuto desde que abrió Cockpit.</p>
+          <div class="section-title">{{ rangeDef.label }} · procesador</div>
+          <div class="spark-wrap"><Spark :values="cpuSeries" :max="now.cores * 100" interactive :mark="hovered" @hover="hovered = $event" /></div>
+          <div class="section-title">{{ rangeDef.label }} · memoria</div>
+          <div class="spark-wrap"><Spark :values="memSeries" :max="now.mem_total_gb" interactive :mark="hovered" @hover="hovered = $event" /></div>
+          <p v-if="minutes.length < 3" class="note" style="padding: 0 var(--space-3)">Se llena minuto a minuto mientras Cockpit está abierto, y guarda las últimas 24 horas.</p>
+          <div v-else class="moment">
+            <template v-if="hoveredSlot">
+              <div class="moment-head num">{{ hourMin(hoveredSlot.at) }}<template v-if="hoveredSlot.minutes.length"> · {{ pct(avg(hoveredSlot.minutes, (m) => m.cpu) / now.cores) }} del procesador · {{ nf1.format(avg(hoveredSlot.minutes, (m) => m.mem_used_gb)) }} GB</template></div>
+              <div v-if="!hoveredSlot.minutes.length" class="muted small">Sin medición: Cockpit estaba cerrado.</div>
+              <div v-for="g in topOf(hoveredSlot.minutes)" :key="g.name" class="moment-row" @click="pick(g.name)"><span class="name">{{ g.name }}</span><span class="muted small num">{{ pct(g.cpu) }} · {{ mem(g.mem_mb) }}</span></div>
+            </template>
+            <template v-else>
+              <div class="moment-head">Lo que más gastó en el período</div>
+              <div v-for="g in periodTop" :key="g.name" class="moment-row" @click="pick(g.name)"><span class="name">{{ g.name }}</span><span class="muted small num">{{ pct(g.cpu) }} · {{ mem(g.mem_mb) }}</span></div>
+              <div class="muted small">Pasá el mouse por el gráfico para ver un momento.</div>
+            </template>
+          </div>
 
           <div class="section-title">Sin uso hace rato<span v-if="idle.length" class="num" style="text-transform: none; letter-spacing: 0"> · {{ mem(idleMem) }}</span></div>
           <div v-for="i in idle" :key="i.kind + i.name" class="hot-row idle-row" :title="i.kind === 'container' ? 'Contenedor sin tráfico de red: nadie le está hablando' : 'Proceso suelto: nadie lo cuida (ni Cockpit ni un servicio de fondo) y no se apaga solo'" @click="pickIdle(i)">
@@ -204,7 +261,7 @@ onBeforeUnmount(() => {
               <th>Herramienta</th>
               <th><button type="button" class="sort-btn" :aria-pressed="sortBy === 'cpu'" title="Ordenar por procesador" @click="setSort('cpu')">Procesador</button></th>
               <th class="r"><button type="button" class="sort-btn" :aria-pressed="sortBy === 'mem'" title="Ordenar por memoria" @click="setSort('mem')">Memoria</button></th>
-              <th>La última hora</th>
+              <th>{{ rangeDef.label }}</th>
             </tr>
           </thead>
           <tbody>
@@ -234,9 +291,9 @@ onBeforeUnmount(() => {
           <p v-for="i in idle.filter((x) => x.kind === 'process' && x.group === pickedGroup.name)" :key="i.name" class="note warn-note">Sueltos hace {{ ago(i.for_ms) }}, sin que nadie los cuide: {{ i.detail }} ({{ mem(i.mem_mb) }}).</p>
           <p v-if="pickedGroup.hot_minutes >= 10" class="note hot">Lleva {{ pickedGroup.hot_minutes }} de los últimos 30 minutos por encima de medio núcleo.</p>
           <div>
-            <div class="section-title" style="padding-left: 0">La última hora · procesador</div>
+            <div class="section-title" style="padding-left: 0">{{ rangeDef.label }} · procesador</div>
             <Spark :values="seriesOf(pickedGroup.name, 0)" :max="100" />
-            <div class="section-title" style="padding-left: 0">La última hora · memoria</div>
+            <div class="section-title" style="padding-left: 0">{{ rangeDef.label }} · memoria</div>
             <Spark :values="seriesOf(pickedGroup.name, 1)" />
           </div>
           <div>
@@ -262,7 +319,7 @@ onBeforeUnmount(() => {
             <p class="note">Los contenedores se miden cada 30 s, adentro de la máquina virtual de Docker: lo que le cuesta a la Mac es la fila de Docker.</p>
           </div>
         </div>
-        <p v-else class="note" style="padding: var(--space-3)">Elegí una herramienta para ver qué programas la componen y cómo le fue en la última hora. Docker muestra además sus contenedores por proyecto.</p>
+        <p v-else class="note" style="padding: var(--space-3)">Elegí una herramienta para ver qué programas la componen y cómo le fue en el período elegido. Docker muestra además sus contenedores por proyecto.</p>
       </div>
     </aside>
 

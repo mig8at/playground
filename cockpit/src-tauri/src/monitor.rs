@@ -21,8 +21,10 @@
    Cockpit o de un servicio de fondo de launchd (`com.creditop…`) no cuenta, porque tiene quién lo apague; un mock que
    quedó huérfano, sí. Sólo lo señala: no apaga nada.
 
-   Cuánto guarda: la última hora, minuto a minuto, en memoria; y cada 5 min un resumen al historial de uso (usage.rs,
-   `t: res`), que lee `bin/cockpit top --history`. Mide cada 5 s si alguien está mirando (pidió /api/now hace menos de
+   Cuánto guarda: las últimas 24 h, minuto a minuto (Miguel, 2026-12-17: «ayer en la tarde la Mac iba lenta, ¿qué la
+   cargaba?»). En memoria y, cada minuto, una línea en `monitor/minutes.jsonl`, que se lee al abrir Cockpit y se
+   compacta cada hora (lo de más de 24 h se va): cerrar Cockpit deja un hueco, no borra el día. Y cada 5 min un resumen
+   al historial de uso (usage.rs, `t: res`), que lee `bin/cockpit top --history`. Mide cada 5 s si alguien está mirando (pidió /api/now hace menos de
    30 s) y cada 15 s si no. */
 
 use std::collections::{HashMap, HashSet, VecDeque};
@@ -40,7 +42,8 @@ pub const ADDR: &str = "127.0.0.1:5290";
 const FAST: Duration = Duration::from_secs(5);
 const SLOW: Duration = Duration::from_secs(15);
 const WATCHED: Duration = Duration::from_secs(30);
-const MINUTES: usize = 60;
+const MINUTES: usize = 24 * 60;
+const DAY_MS: u64 = 24 * 3_600_000;
 /// Una herramienta «caliente»: tantos minutos de la última media hora por encima de HOT_CPU.
 const HOT_CPU: f64 = 50.0;
 /// Un contenedor «sin uso»: tanto tiempo sin tráfico de red.
@@ -128,7 +131,7 @@ pub struct Snapshot {
     idle: Vec<Idle>,
 }
 
-#[derive(Clone, Serialize)]
+#[derive(Clone, Serialize, Deserialize)]
 struct Minute {
     at: u64,
     cpu: f64,
@@ -158,6 +161,7 @@ struct State {
     seen: Option<HashMap<String, Seen>>,
     watched_at: Option<Instant>,
     last_record: u64,
+    last_compact: u64,
 }
 
 #[derive(Clone)]
@@ -460,9 +464,14 @@ impl Monitor {
                 mem_used_gb: acc.mem / n,
                 groups: acc.groups.into_iter().map(|(k, [c, m])| (k, [c / n, m / n])).filter(|(_, [c, m])| *c >= 0.5 || *m >= 50.0).collect(),
             };
+            append_minute(&minute);
             st.minutes.push_back(minute);
-            while st.minutes.len() > MINUTES {
+            while st.minutes.len() > MINUTES || st.minutes.front().is_some_and(|m| at.saturating_sub(m.at) > DAY_MS) {
                 st.minutes.pop_front();
+            }
+            if at - st.last_compact >= 3_600_000 {
+                st.last_compact = at;
+                save_minutes(&st.minutes);
             }
             st.minute_started = at;
             if at - st.last_record >= 5 * 60_000 {
@@ -540,6 +549,13 @@ impl Monitor {
     }
 
     pub fn start(&self) {
+        {
+            // lo de las últimas 24 h que quedó en disco (de antes de cerrar Cockpit), y el archivo queda compactado
+            let mut st = self.state.lock().unwrap();
+            st.minutes = load_minutes(crate::usage::now_ms());
+            save_minutes(&st.minutes);
+            st.last_compact = crate::usage::now_ms();
+        }
         let m = self.clone();
         thread::spawn(move || loop {
             m.sample();
@@ -584,8 +600,12 @@ impl Monitor {
                     json(body)
                 }
                 "/api/history" => {
+                    // ?hours=N (1 a 24; 24 si no se dice): lo de las últimas N horas
+                    let hours = req.url().split_once("hours=").and_then(|(_, v)| v.split('&').next()?.parse::<u64>().ok()).unwrap_or(24).clamp(1, 24);
+                    let from = crate::usage::now_ms().saturating_sub(hours * 3_600_000);
                     let st = self.state.lock().unwrap();
-                    json(serde_json::to_string(&serde_json::json!({ "minutes": st.minutes })).unwrap_or_default())
+                    let list: Vec<&Minute> = st.minutes.iter().filter(|m| m.at >= from).collect();
+                    json(serde_json::to_string(&serde_json::json!({ "minutes": list, "hours": hours })).unwrap_or_default())
                 }
                 _ => static_file(&dist, &url),
             };
@@ -613,6 +633,46 @@ fn net_bytes(id: &str) -> Option<u64> {
     let v: serde_json::Value = serde_json::from_str(body).ok()?;
     let nets = v.get("networks")?.as_object()?;
     Some(nets.values().map(|n| n["rx_bytes"].as_u64().unwrap_or(0) + n["tx_bytes"].as_u64().unwrap_or(0)).sum())
+}
+
+fn minutes_file() -> PathBuf {
+    crate::usage::dir().and_then(|d| d.parent().map(|p| p.join("monitor/minutes.jsonl"))).unwrap_or_default()
+}
+
+fn append_minute(m: &Minute) {
+    let file = minutes_file();
+    if let Some(dir) = file.parent() {
+        let _ = std::fs::create_dir_all(dir);
+    }
+    if let (Ok(mut line), Ok(mut f)) = (serde_json::to_string(m), std::fs::OpenOptions::new().create(true).append(true).open(&file)) {
+        line.push('\n');
+        let _ = std::io::Write::write_all(&mut f, line.as_bytes());
+    }
+}
+
+/// Las líneas de las últimas 24 h, en orden; una línea rota (un corte a mitad de escritura) se salta.
+fn parse_minutes(body: &str, now: u64) -> VecDeque<Minute> {
+    let mut list: Vec<Minute> = body.lines().filter_map(|l| serde_json::from_str::<Minute>(l).ok()).filter(|m| now.saturating_sub(m.at) <= DAY_MS).collect();
+    list.sort_by_key(|m| m.at);
+    list.dedup_by_key(|m| m.at);
+    let skip = list.len().saturating_sub(MINUTES);
+    list.into_iter().skip(skip).collect()
+}
+
+fn load_minutes(now: u64) -> VecDeque<Minute> {
+    parse_minutes(&std::fs::read_to_string(minutes_file()).unwrap_or_default(), now)
+}
+
+fn save_minutes(list: &VecDeque<Minute>) {
+    let file = minutes_file();
+    if let Some(dir) = file.parent() {
+        let _ = std::fs::create_dir_all(dir);
+    }
+    let body: String = list.iter().filter_map(|m| serde_json::to_string(m).ok()).map(|l| l + "\n").collect();
+    let tmp = file.with_extension("tmp");
+    if std::fs::write(&tmp, body).is_ok() {
+        let _ = std::fs::rename(&tmp, &file);
+    }
 }
 
 fn seen_file() -> PathBuf {
@@ -783,6 +843,24 @@ mod tests {
         for i in &st.now.idle {
             println!("SIN USO  {:<10} {:<30} {:>4} h  {:>5.0} MB  {}", i.kind, i.name, i.for_ms / 3_600_000, i.mem_mb, i.detail);
         }
+    }
+
+    // Lee el minutes.jsonl de verdad, como al abrir Cockpit: `cargo test live_minutes -- --ignored --nocapture`.
+    #[test]
+    #[ignore]
+    fn live_minutes() {
+        let list = load_minutes(crate::usage::now_ms());
+        println!("minutos guardados: {} (de {} a {})", list.len(), list.front().map_or(0, |m| m.at), list.back().map_or(0, |m| m.at));
+        assert!(!list.is_empty());
+    }
+
+    #[test]
+    fn keeps_the_last_day() {
+        let now = 100 * DAY_MS;
+        let line = |at: u64| format!("{{\"at\":{at},\"cpu\":1.0,\"mem_used_gb\":2.0,\"groups\":{{}}}}\n");
+        let body = [line(now - 2 * DAY_MS), line(now - 60_000), "{rota\n".to_string(), line(now - 120_000), line(now - 60_000)].concat();
+        let got: Vec<u64> = parse_minutes(&body, now).iter().map(|m| m.at).collect();
+        assert_eq!(got, vec![now - 120_000, now - 60_000]);
     }
 
     #[test]
