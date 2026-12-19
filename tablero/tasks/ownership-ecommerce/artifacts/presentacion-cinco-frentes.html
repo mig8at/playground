@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"><title>E-commerce: cinco frentes para 2027</title>
+<!-- Copia de la presentación de la tarea 158, sin las letras ni el logo de Creditop. La viva: https://claude.ai/artifact/TXZDjEDwm4BNvb7AS62VHy -->
+<style>* { margin: 0 } body { font: 32px/1.2 sans-serif; background:#ddd }
+body > section { width: 1920px; height: 1080px; overflow: hidden; box-sizing: border-box; position: relative; margin: 0 auto 40px }
+aside { display:none }
+h1 { font-size: 96px; font-weight: 600 } h2 { font-size: 64px; font-weight: 600 } h3 { font-size: 44px; font-weight: 600 }
+p, li, h1, h2, h3 { overflow-wrap: break-word; text-wrap: pretty }
+.wordmark { font-size: 48px; font-weight: 800; color: #fff }
+/* E-commerce: los cinco frentes — sobre el sistema de diseño de Creditop */
+:root {
+  --morado: #4c39ff;
+  --morado-soft: #edebff;
+  --ink: #252256;
+  --text: #004051;
+  --text-2: #1e6474;
+  --lima: #aff248;
+  --verde: #23e090;
+  --bg: #f5f5f5;
+  --bg-2: #fcfcfc;
+  --line: #e2e2ea;
+}
+
+section {
+  padding: 128px;
+  box-sizing: border-box;
+  font-family: 'Satoshi', Arial, sans-serif;
+  color: var(--text);
+  background: var(--bg);
+  display: flex;
+  flex-direction: column;
+}
+section.alt { background: var(--bg-2); }
+section.footed { padding: 128px 128px 160px; }
+
+.eyebrow { font-size: 24px; font-weight: 700; color: var(--morado); letter-spacing: 0.02em; margin: 0 0 16px; }
+h1 { font-size: 96px; font-weight: 700; line-height: 1.05; letter-spacing: -0.01em; margin: 0; }
+h2 { font-size: 64px; font-weight: 700; line-height: 1.1; letter-spacing: -0.01em; color: var(--ink); margin: 0 0 48px; }
+h3 { font-size: 28px; font-weight: 700; line-height: 1.3; color: var(--ink); margin: 0; }
+p { font-size: 28px; line-height: 1.4; margin: 0; color: var(--text); }
+
+.source { position: absolute; left: 128px; bottom: 64px; width: 1664px; margin: 0; font-size: 24px; line-height: 1.3; color: var(--text-2); }
+
+/* Portada */
+section.cover { background: var(--ink); justify-content: space-between; }
+.cover .logo { width: 464px; height: 60px; object-fit: contain; object-position: left center; }
+.cover h1 { color: var(--bg-2); width: 1300px; }
+.cover .sub { font-size: 32px; color: #c8c2ff; margin-top: 32px; }
+.cover .bars { display: flex; flex-direction: column; gap: 12px; }
+.cover .bar { width: 120px; height: 14px; border-radius: 7px; background: var(--verde); }
+
+/* Diapositiva de enunciado */
+section.statement { background: var(--morado); justify-content: center; }
+.statement .eyebrow { color: var(--lima); }
+.statement .big { font-size: 96px; font-weight: 700; line-height: 1.1; letter-spacing: -0.01em; color: var(--bg-2); margin: 0; width: 1500px; }
+.statement .ctx { display: flex; gap: 96px; margin-top: 80px; }
+.statement .ctx div { width: 440px; }
+.statement .num { font-size: 64px; font-weight: 700; color: var(--lima); margin: 0 0 8px; }
+.statement .ctx .lbl { font-size: 28px; color: #e6e3ff; }
+
+/* Embudo */
+.funnel { display: flex; flex-direction: column; gap: 20px; }
+.frow { display: grid; grid-template-columns: 460px 640px 150px 340px; column-gap: 24px; align-items: center; }
+.frow .lbl { font-size: 28px; color: var(--ink); font-weight: 500; }
+.track { height: 56px; background: #e8e8ee; border-radius: 12px; position: relative; }
+.fill { height: 56px; border-radius: 12px; background: var(--morado); }
+.frow .val { font-size: 32px; font-weight: 700; color: var(--ink); text-align: right; }
+.frow .loss { font-size: 28px; font-weight: 700; color: var(--morado); }
+
+/* Los cinco frentes */
+.flist { display: flex; flex-direction: column; }
+.fitem { display: grid; grid-template-columns: 96px 900px 620px; column-gap: 24px; align-items: center; padding: 26px 0; border-top: 2px solid var(--line); }
+.fitem:last-child { border-bottom: 2px solid var(--line); }
+.fitem .n { font-size: 48px; font-weight: 900; color: var(--morado); }
+.fitem .name { font-size: 36px; font-weight: 700; color: var(--ink); line-height: 1.2; }
+.fitem .metric { font-size: 26px; color: var(--text-2); line-height: 1.35; }
+.fitem .metric b { color: var(--text); }
+
+/* Diapositiva de un frente */
+.fr-head h2 { margin-bottom: 40px; }
+.fr-body { display: grid; grid-template-columns: 780px 836px; column-gap: 48px; }
+.pain .stat { font-size: 120px; font-weight: 700; line-height: 1; color: var(--morado); letter-spacing: -0.01em; margin: 8px 0 20px; }
+.pain p.desc { font-size: 32px; line-height: 1.4; }
+.k { font-size: 24px; font-weight: 700; color: var(--text-2); margin: 0 0 8px; }
+.todo ul { margin: 0; padding-left: 32px; }
+.todo li { font-size: 32px; line-height: 1.35; margin-bottom: 20px; color: var(--text); }
+.fr-foot { display: grid; grid-template-columns: 600px 1016px; column-gap: 48px; margin-top: 48px; }
+.box { background: var(--bg-2); border: 2px solid var(--line); border-radius: 16px; padding: 28px 32px; box-sizing: border-box; }
+.box.metricbox { background: var(--morado-soft); border-color: #c8c2ff; }
+.box .k { margin-bottom: 8px; }
+.box .v { font-size: 32px; font-weight: 700; color: var(--ink); line-height: 1.3; }
+.box p.o { font-size: 28px; line-height: 1.4; }
+
+/* Apuestas y fronteras / lo que sigue */
+.two { display: grid; grid-template-columns: 808px 808px; column-gap: 48px; }
+.card { background: var(--bg-2); border: 2px solid var(--line); border-radius: 16px; padding: 36px 40px; box-sizing: border-box; }
+.card h3 { margin-bottom: 20px; }
+.item { margin-bottom: 22px; }
+.item:last-child { margin-bottom: 0; }
+.item p { font-size: 26px; line-height: 1.35; }
+.item p.t { font-weight: 700; color: var(--ink); }
+.steps { display: grid; grid-template-columns: 808px 808px; column-gap: 48px; row-gap: 72px; margin-top: 24px; }
+.step { display: grid; grid-template-columns: 80px 704px; column-gap: 24px; }
+.step .n { font-size: 64px; font-weight: 900; color: var(--morado); line-height: 1.1; }
+.step p.t { font-size: 40px; font-weight: 700; color: var(--ink); line-height: 1.25; margin-bottom: 12px; }
+.step p.d { font-size: 30px; color: var(--text-2); line-height: 1.35; }
+</style></head><body>
+<section id="cover" class="cover">
+<p class="logo wordmark">Creditop</p>
+<div>
+<h1>E-commerce: cinco frentes para 2027</h1>
+<p class="sub">Ownership de la vertical E-commerce · Miguel Ochoa · Diciembre de 2026</p>
+</div>
+<div class="bars" data-alt="decorative"><div class="bar"></div><div class="bar"></div></div>
+<aside>Me tocó la vertical de e-commerce. En vez de partirla por procesos, la partí por lo que hoy le duele a Creditop: cinco frentes, cada uno con un número que dice si mejoró.</aside>
+</section>
+
+<section id="hoy" class="statement">
+<p class="eyebrow">Dónde estamos</p>
+<p class="big">De cada 100 pedidos de <span style="white-space:nowrap">e-commerce</span>, 96 abren una solicitud y solo 3 terminan en desembolso.</p>
+<div class="ctx">
+<div><p class="num">28.921</p><p class="lbl">pedidos en 90 días, en 10 comercios</p></div>
+<div><p class="num">5,3&nbsp;%</p><p class="lbl">de los desembolsos de Creditop salen de e-commerce</p></div>
+<div><p class="num">$1.000.000</p><p class="lbl">de ticket promedio, frente a $3.000.000 del total</p></div>
+</div>
+<aside>Medido en producción, los 90 días hasta el 18 de diciembre. El problema no es que lleguen pocos: casi todos abren solicitud. Es que se pierden en el camino.</aside>
+</section>
+
+<section id="embudo" class="alt footed">
+<p class="eyebrow">Dónde se pierde</p>
+<h2>En Refurbi, el comprador se pierde en tres puntos</h2>
+<div class="funnel">
+<div class="frow"><p class="lbl">Llegan al listado de entidades</p><div class="track"><div class="fill" style="width:640px"></div></div><p class="val">2.483</p><p class="loss"></p></div>
+<div class="frow"><p class="lbl">Eligen la entidad</p><div class="track"><div class="fill" style="width:183px"></div></div><p class="val">709</p><p class="loss">Se pierde el 71&nbsp;%</p></div>
+<div class="frow"><p class="lbl">Empiezan la validación de identidad</p><div class="track"><div class="fill" style="width:152px"></div></div><p class="val">588</p><p class="loss"></p></div>
+<div class="frow"><p class="lbl">Terminan la validación</p><div class="track"><div class="fill" style="width:69px"></div></div><p class="val">269</p><p class="loss">Se pierde el 54&nbsp;%</p></div>
+<div class="frow"><p class="lbl">Llegan a la cuota inicial</p><div class="track"><div class="fill" style="width:55px"></div></div><p class="val">213</p><p class="loss"></p></div>
+<div class="frow"><p class="lbl">Pagan la cuota inicial</p><div class="track"><div class="fill" style="width:13px"></div></div><p class="val">50</p><p class="loss">Se pierde el 77&nbsp;%</p></div>
+</div>
+<p class="source">PostHog de producción, 30 días, tienda e-commerce de Refurbi. PostHog ve menos sesiones que la base: valen las proporciones, no los totales.</p>
+<aside>Refurbi es el comercio más grande del canal. En Pullman el corte grande también es el listado. El 77&nbsp;% de la cuota inicial es de 213 a 50 que la pagan; 48 quedan aprobados.</aside>
+</section>
+
+<section id="frentes">
+<p class="eyebrow">Los frentes</p>
+<h2>Cinco frentes, cada uno con su número</h2>
+<div class="flist">
+<div class="fitem"><p class="n">1</p><p class="name">Que el comprador no se pierda en el camino</p><p class="metric">El número: <b>% de pedidos que termina en desembolso</b></p></div>
+<div class="fitem"><p class="n">2</p><p class="name">Que siempre haya una alternativa</p><p class="metric">El número: <b>% de compradores sin ninguna oferta</b></p></div>
+<div class="fitem"><p class="n">3</p><p class="name">Que conectar un comercio sea fácil</p><p class="metric">El número: <b>días de un comercio nuevo hasta su primera venta</b></p></div>
+<div class="fitem"><p class="n">4</p><p class="name">Que la tienda sepa qué pasó, y nosotros antes que ella</p><p class="metric">El número: <b>pedidos sin desenlace en la tienda</b></p></div>
+<div class="fitem"><p class="n">5</p><p class="name">Que el canal sea rentable</p><p class="metric">El número: <b>margen por venta</b></p></div>
+</div>
+<aside>En una línea: convertir más, que siempre haya una alternativa, conectar fácil, cerrar el ciclo con la tienda y que sea rentable. Cada frente sale de algo que hoy duele, con una cifra medida.</aside>
+</section>
+
+<section id="f1" class="alt">
+<div class="fr-head"><p class="eyebrow">Frente 1 de 5</p><h2>Que el comprador no se pierda en el camino</h2></div>
+<div class="fr-body">
+<div class="pain"><p class="k">El dolor hoy</p><p class="stat">3 de 100</p><p class="desc">pedidos terminan en desembolso. En Refurbi se pierde el 71&nbsp;% en el listado, el 54&nbsp;% en la validación de identidad y el 77&nbsp;% en la cuota inicial.</p></div>
+<div class="todo"><p class="k">Qué hacemos</p><ul><li>Arreglar el listado: 4 de cada 10 ven la oferta y no la toman</li><li>Revisar con Cartera por qué no se paga la cuota inicial</li><li>Encontrar por qué la mitad no termina la validación de identidad</li></ul></div>
+</div>
+<div class="fr-foot">
+<div class="box metricbox"><p class="k">El número</p><p class="v">% de pedidos que termina en desembolso</p></div>
+<div class="box"><p class="k">Cómo lo hacen otros</p><p class="o">Affirm mide como número principal la conversión de punta a punta y decide en tiempo real qué opciones mostrar. Addi pide solo cédula y WhatsApp.</p></div>
+</div>
+<aside>La hipótesis del listado, sin probar todavía: quien no toma la oferta es quien tendría que pagar la diferencia entre el precio y su cupo como cuota inicial. Las cifras de Affirm y Addi son de las propias empresas.</aside>
+</section>
+
+<section id="f2">
+<div class="fr-head"><p class="eyebrow">Frente 2 de 5</p><h2>Que siempre haya una alternativa</h2></div>
+<div class="fr-body">
+<div class="pain"><p class="k">El dolor hoy</p><p class="stat">4.317</p><p class="desc">compras de Corbeta en 90 días sin preaprobado de Bancolombia, su única entidad. En Refurbi, 3 de cada 10 se quedan sin cupo con la única que tienen.</p></div>
+<div class="todo"><p class="k">Qué hacemos</p><ul><li>Sumar una segunda entidad donde hoy hay una sola, con Lenders y los comercios</li><li>Una cascada: si una entidad dice que no, se pregunta a la siguiente</li><li>Una salida para quien no le alcanza el cupo: hoy paga la diferencia, el 45&nbsp;% del monto en promedio</li></ul></div>
+</div>
+<div class="fr-foot">
+<div class="box metricbox"><p class="k">El número</p><p class="v">% de compradores que se queda sin ninguna oferta</p></div>
+<div class="box"><p class="k">Cómo lo hacen otros</p><p class="o">ChargeAfter pasa una sola solicitud por entidades prime, near-prime y subprime, para que un rechazo no termine la compra.</p></div>
+</div>
+<aside>A otros 1.488 compradores de Corbeta Bancolombia solo les ofrece consumo, que no aplica a compras de menos de 1 millón. Sin otra entidad, la compra se cancela.</aside>
+</section>
+
+<section id="f3" class="alt">
+<div class="fr-head"><p class="eyebrow">Frente 3 de 5</p><h2>Que conectar un comercio sea fácil</h2></div>
+<div class="fr-body">
+<div class="pain"><p class="k">El dolor hoy</p><p class="stat">3 puertas</p><p class="desc">distintas para 10 comercios: el pedido en la URL, el enlace de pago y la de Corbeta. Cada uno se conectó a mano, sin una guía.</p></div>
+<div class="todo"><p class="k">Qué hacemos</p><ul><li>Un playbook de integración, con IA, para que una tienda se conecte sola</li><li>Las apps de VTEX, Shopify y WooCommerce</li><li>La tienda de pruebas de Mimic, para que el comercio pruebe sin entidades reales</li></ul></div>
+</div>
+<div class="fr-foot">
+<div class="box metricbox"><p class="k">El número</p><p class="v">Días de un comercio nuevo hasta su primera venta</p></div>
+<div class="box"><p class="k">Cómo lo hacen otros</p><p class="o">Addi y Affirm se instalan como una app desde el admin de la tienda. Aplazo entra por la pasarela Conekta y llega a muchos comercios de una vez.</p></div>
+</div>
+<aside>El playbook con IA es idea de Joel. La tienda de Mimic ya simula las dos formas de entrar y cerró compras de prueba en qa.</aside>
+</section>
+
+<section id="f4">
+<div class="fr-head"><p class="eyebrow">Frente 4 de 5</p><h2>Que la tienda sepa qué pasó, y nosotros antes que ella</h2></div>
+<div class="fr-body">
+<div class="pain"><p class="k">El dolor hoy</p><p class="stat">0 avisos</p><p class="desc">a la tienda cuando el comprador se va por Addi o Sistecrédito: el pedido queda abierto hasta que el comercio lo marca a mano.</p></div>
+<div class="todo"><p class="k">Qué hacemos</p><ul><li>Un solo canal de resultado para todas las entidades, hasta la tienda</li><li>Seguir cada pedido colgado, cancelado o sin aviso, con Soporte</li><li>Reproducir en qa con Mimic lo que pasa en producción</li></ul></div>
+</div>
+<div class="fr-foot">
+<div class="box metricbox"><p class="k">El número</p><p class="v">Pedidos sin desenlace en la tienda</p></div>
+<div class="box"><p class="k">Cómo lo hacen otros</p><p class="o">Klarna le da a la tienda un solo lugar para ver y mover el pedido, con un aviso cada vez que cambia su estado.</p></div>
+</div>
+<aside>Hoy cada entidad que avisa lo hace a su manera (Meddipay, Prami, Welli, Bancolombia, Brilla, y CreditopX). Las fallas nos las cuenta el comercio. Falta medir cuántos pedidos quedan sin desenlace: es el primer dato de este frente.</aside>
+</section>
+
+<section id="f5" class="alt">
+<div class="fr-head"><p class="eyebrow">Frente 5 de 5</p><h2>Que el canal sea rentable</h2></div>
+<div class="fr-body">
+<div class="pain"><p class="k">El dolor hoy</p><p class="stat">5,3&nbsp;%</p><p class="desc">de los desembolsos de Creditop salen de e-commerce, con un ticket promedio de $1.000.000. No sabemos cuánto deja ni cuánto cuesta cada venta.</p></div>
+<div class="todo"><p class="k">Qué hacemos</p><ul><li>Medir ingresos y costos por venta: comisiones, centrales y plataforma</li><li>Confirmar con negocio la tasa de cada comercio y entidad del canal</li><li>Evaluar que el comercio pague por venta</li></ul></div>
+</div>
+<div class="fr-foot">
+<div class="box metricbox"><p class="k">El número</p><p class="v">Margen por venta</p></div>
+<div class="box"><p class="k">Cómo lo hacen otros</p><p class="o">Kueski Pay cobra solo una comisión por transacción, sin costos fijos. El sector cobra al comercio entre 2&nbsp;% y 8&nbsp;% por venta.</p></div>
+</div>
+<aside>Que el comercio pague por venta es idea de Joel. El rango de 2&nbsp;% a 8&nbsp;% es un estimado del sector, no una tarifa publicada.</aside>
+</section>
+
+<section id="apuestas">
+<p class="eyebrow">Alrededor de los frentes</p>
+<h2>Apuestas y fronteras</h2>
+<div class="two">
+<div class="card">
+<h3>Apuestas por decidir</h3>
+<div class="item"><p class="t">Una tienda completa para comercios pequeños</p><p>Catálogo, logística e inventario, para quien no tiene tienda en línea. Idea de Joel.</p></div>
+<div class="item"><p class="t">El cupo antes del checkout</p><p>Que el comprador vea cuánto le aprueban en la página del producto, como Affirm y Zip.</p></div>
+</div>
+<div class="card">
+<h3>Fronteras</h3>
+<div class="item"><p class="t">Originaciones · Abel</p><p>Lo que pasa dentro de la solicitud y la oferta.</p></div>
+<div class="item"><p class="t">Cartera · Hans</p><p>El cobro y las pasarelas, incluida la cuota inicial.</p></div>
+<div class="item"><p class="t">App · Kevin</p><p>Las compras en línea que salen desde la app. Sin acordar.</p></div>
+<div class="item"><p class="t">Soporte · Joel</p><p>El monitoreo de la plataforma y los canales de ayuda.</p></div>
+</div>
+</div>
+<aside>Una apuesta es una prueba grande que se decide, no un frente que ya se asume. La frontera con App está sin acordar: las compras desde la app aparecen en las dos tarjetas.</aside>
+</section>
+
+<section id="sigue" class="alt">
+<p class="eyebrow">Lo que sigue</p>
+<h2>Para cerrar los cinco frentes</h2>
+<div class="steps">
+<div class="step"><p class="n">1</p><div><p class="t">Una meta 2027 para cada número</p><p class="d">Pedidos, conversión o monto desembolsado, acordado con el equipo.</p></div></div>
+<div class="step"><p class="n">2</p><div><p class="t">Cuánto deja cada venta</p><p class="d">La tasa de cada comercio y entidad, confirmada con negocio.</p></div></div>
+<div class="step"><p class="n">3</p><div><p class="t">Los pedidos sin desenlace</p><p class="d">Cuántos quedan abiertos en la tienda, por entidad, en producción.</p></div></div>
+<div class="step"><p class="n">4</p><div><p class="t">La cuota inicial y los tickets</p><p class="d">Con Hans, por qué no se paga; con Joel, los tickets que llegan de e-commerce.</p></div></div>
+</div>
+<aside>Lo que necesito del equipo: la meta de 2027, las tasas del canal con negocio, y un rato con Hans y con Joel.</aside>
+</section>
+
+</body></html>

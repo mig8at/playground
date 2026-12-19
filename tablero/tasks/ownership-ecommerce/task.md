@@ -57,6 +57,13 @@ jira_title: ""
 - [ ] Confirmar con negocio qué ingreso deja e-commerce: la tasa de cada pareja comercio–entidad del canal y si el plan
       premium se cobra acá. Termina con el bullet 5 («Que el canal sea rentable») con su dolor medido, no supuesto.
       Depende de: Daniel o negocio — las tasas.
+- [ ] Decidir si la seguridad entra como sexto frente o queda dentro del 1. Termina con la lista final de frentes.
+      Depende de: Miguel y Daniel — si seis frentes siguen siendo pocos.
+- [ ] Comprobar si un pedido que entra por la URL, sin firma, se puede cambiar (monto o productos) y si la tienda
+      compara lo aprobado contra su pedido antes de despachar. Termina con sí o no por cada plataforma, corrido en qa
+      con Mimic.
+- [ ] Preguntar a Riesgo o a Cartera quién marca un crédito como fraude y por qué el estado nunca se ha usado. Termina
+      con de dónde se puede contar el fraude de verdad.
 - [ ] Acordar la meta del canal para 2027 (pedidos, conversión o monto desembolsado). Termina con una cifra por bullet
       que tenga meta.
 - [ ] Aclarar con Kevin la frontera con la vertical App, que también lista «E-commerce» en su tarjeta del árbol.
@@ -102,6 +109,37 @@ en sí, y agrupa tareas que ya existen.
 **Ideas de Joel que quedan como apuesta a decidir, no como bullet:** una tienda completa para comercios pequeños
 (catálogo, logística, inventario, filtros por gustos del cliente). Hoy eso es de la tienda del comercio, y la
 recomendación por gustos se parece más al Marketplace de la vertical App.
+
+### Un sexto frente por confirmar: que comprar a crédito en línea sea seguro
+
+Miguel lo propone: en la tienda no hay un asesor que vea a la persona, así que es donde más fácil se suplanta a
+alguien (compra un televisor a nombre de otro, se aprueba solo y se lo entregan). Lo medido en producción (pila,
+bloque de seguridad):
+
+- **Quién se juega la plata**: en los créditos de las entidades externas (Bancolombia, Addi, Meddipay…) la entidad
+  valida a la persona y asume el riesgo. En CreditopX (Refurbicredit, CrediPullman) el capital lo pone el comercio, y
+  la única barrera es la validación de identidad con ADO (documento y selfie). Ahí es donde el fraude le pega a un
+  comercio que confió en Creditop.
+- **No se sabe cuánto fraude hay**: el estado «Fraude» de un crédito CreditopX existe, pero nunca se ha usado en
+  producción. Lo más cercano es contar los que nunca pagaron nada y llevan 60 días o más en mora: 1,0 % en e-commerce
+  (4 de 408) frente a 12,8 % en los otros canales. Es una señal de impago, no de fraude, y en e-commerce pesan la
+  cuota inicial y el bloqueo de los teléfonos de Refurbi.
+- **El pedido sin firma**: de 29.066 pedidos en 90 días, los 8.089 que entran por el enlace de pago llegan firmados
+  por la tienda (98 %). Los otros 20.977 entran por la URL, sin firma. Falta comprobar si con eso alguien puede
+  cambiar el pedido o el monto, y si la tienda compara lo aprobado contra su pedido antes de despachar.
+
+Tensión que hay que cuidar: la identidad es también donde se pierde el 54 % de los compradores de Refurbi (frente 1).
+Más barreras bajan el fraude y la conversión a la vez; el número de este frente tiene que mirarse junto al del 1.
+Candidato a número: **créditos de e-commerce que terminan en fraude o en impago desde la primera cuota**.
+
+### Mimic dentro del ownership
+
+Mimic (#155) no es un frente: es la herramienta con la que se trabajan varios. Simula las entidades, las centrales y
+la tienda, así que deja probar de punta a punta sin los servicios reales de cada entidad, que era lo que complicaba
+las pruebas. Le sirve al 3 (la tienda de pruebas para que un comercio se conecte solo), al 4 (reproducir en qa lo que
+le pasa a un pedido en producción y probar el canal único de resultado), al 1 (ensayar los cortes del embudo sin
+gastar personas reales) y al 6 (ensayar casos de fraude, como una identidad que no coincide, sin tocar a nadie). Es
+también lo que puede mostrar a un comercio nuevo cómo se ve comprar a crédito antes de integrarse.
 
 ## Cómo lo atacan otras empresas
 
