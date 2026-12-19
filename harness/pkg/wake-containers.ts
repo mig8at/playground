@@ -112,7 +112,11 @@ function preapprovalsRepo(): string {
 /** 3 · el pre-approvals-service de la Mac. */
 async function wakePreapprovals(): Promise<string | null> {
     if (await answers(PREAPPROVALS_HEALTH)) return null;
-    const listening = execFileSync('lsof', ['-nP', `-tiTCP:${PREAPPROVALS_PORT}`, '-sTCP:LISTEN'], { encoding: 'utf8' }).trim();
+    // lsof sale con 1 cuando nada escucha: eso es el caso normal (hay que levantarlo), no un error
+    let listening = '';
+    try {
+        listening = execFileSync('lsof', ['-nP', `-tiTCP:${PREAPPROVALS_PORT}`, '-sTCP:LISTEN'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim();
+    } catch { /* nada escucha */ }
     if (listening) return `⚠ algo escucha en :${PREAPPROVALS_PORT} (pid ${listening}) pero no contesta /health: no lo toco`;
     const repo = preapprovalsRepo();
     if (!repo || !existsSync(join(repo, 'cmd', 'http-server'))) return `⚠ no está el clon del pre-approvals-service (${repo || 'tools/repos.json'}): la preaprobación va a fallar`;
