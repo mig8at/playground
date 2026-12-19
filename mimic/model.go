@@ -27,6 +27,10 @@ const fovY = 30.0
 // fill es cuánto del cuadro ocupa el producto (en su lado más largo), para que quede aire alrededor.
 const fill = 0.82
 
+// renderSize: el render de Sculta no suaviza las orillas (salen en escalera). Se renderiza al tamaño más grande que
+// acepta (2048 por lado) y se achica a 800 promediando el área de cada píxel, que deja los bordes limpios.
+const renderSize = 2048
+
 type vec [3]float64
 
 func (a vec) add(b vec) vec     { return vec{a[0] + b[0], a[1] + b[1], a[2] + b[2]} }
@@ -145,7 +149,8 @@ func bounds(sculta, model string) (vec, vec, error) {
 	return lo, hi, nil
 }
 
-// renderModel renderiza un modelo a un PNG de size×size con la cámara del catálogo y devuelve sus bytes.
+// renderModel renderiza un modelo con la cámara del catálogo a un PNG grande (renderSize), para achicarlo a size×size
+// (prepare lo hace promediando), y devuelve sus bytes.
 func renderModel(model string, size int) ([]byte, error) {
 	sculta, err := scultaPath()
 	if err != nil {
@@ -160,7 +165,7 @@ func renderModel(model string, size int) ([]byte, error) {
 		return nil, err
 	}
 	defer os.RemoveAll(dir)
-	cam, _ := json.Marshal(frame(lo, hi, size))
+	cam, _ := json.Marshal(frame(lo, hi, max(size, renderSize)))
 	camFile, png := filepath.Join(dir, "camera.json"), filepath.Join(dir, "render.png")
 	if err := os.WriteFile(camFile, cam, 0o600); err != nil {
 		return nil, err

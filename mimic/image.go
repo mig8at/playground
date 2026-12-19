@@ -264,7 +264,7 @@ func encode(img *image.RGBA, format string) ([]byte, error) {
 	flat := image.NewRGBA(img.Rect)
 	draw.Draw(flat, flat.Rect, image.White, image.Point{}, draw.Src)
 	draw.Draw(flat, flat.Rect, img, image.Point{}, draw.Over)
-	for q := 88; q >= 50; q -= 8 {
+	for q := 92; q >= 52; q -= 8 {
 		buf.Reset()
 		if err := jpeg.Encode(&buf, flat, &jpeg.Options{Quality: q}); err != nil {
 			return nil, err

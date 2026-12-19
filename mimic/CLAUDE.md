@@ -112,7 +112,8 @@ Cuando no hay una foto del comercio, o para una tienda de pruebas genérica, el 
 [Sculta](https://github.com/wrong-nebula/sculta), un motor 3D sin interfaz (lo instaló Miguel en la Mac con su script;
 un agente no instala programas de internet). `bin/mimic` lo renderiza siempre con la misma cámara —desde adelante a la
 derecha y un poco arriba, angosta— **encuadrada sola** según la caja del producto, así todo el catálogo sale con la
-misma luz, el mismo ángulo y aire alrededor, a 800×800.
+misma luz, el mismo ángulo y aire alrededor, a 800×800. Sculta no suaviza las orillas: se renderiza a 2048×2048 (su
+máximo) y se achica a 800 promediando, para que los bordes no salgan en escalera.
 
 | para | comando |
 |---|---|
