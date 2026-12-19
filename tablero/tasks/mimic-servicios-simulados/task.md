@@ -242,6 +242,13 @@ queda anotado acá, con la evidencia, y se decide después.
   `approved` y el pedido nuevo quedó sin tocar. Commits: legacy-backend `f06f2ee31`, mimic-service `86564ea`. No toca
   producción: el endpoint existe sólo con `MIMIC_ENABLED`. Pendiente aparte (decisión de Miguel): mandar solicitud y
   pedido como parámetros en el enlace de Addi y Sistecrédito, que sí sería un cambio de producción.
+- [x] **La página de la entidad simula su aviso y la vuelta a la tienda (2026-12-19, en local).** Decisión de Miguel: a
+  Addi y Sistecrédito no se les manda nada en el enlace (verificado: el backend pasa el `url_utm` tal cual, en
+  legacy-backend `qa` y legacy-application `main`) y en producción eso no cambia hasta que producto acuerde un aviso con
+  ellas. En Mimic, sólo fuera de producción, la página lo simula: «Aprobar» o «Negar» es la entidad avisándole a
+  Creditop, que se lo pasa a la tienda (por dentro, la gestión manual del comercio), y **«Volver a la tienda»** lleva a
+  la vista de ese pedido en la tienda (v1 o v2). Probado con el pedido `mxur2yi6`: la vuelta mostró «Tu pedido terminó en
+  Creditop · Autorizada». Commit mimic-service `1f52772`.
 - [ ] El lunes: publicar juntas la rama de Mimic y la de legacy-backend (los botones de Redirección y de estas
   entidades dependen del endpoint de pruebas, que hoy no está en qa), con Goldfish antes y con permiso de Miguel.
 - [ ] **legacy-backend y legacy-application · el género del cliente no se puede simular.** Los dos le preguntan a
