@@ -155,6 +155,24 @@ func routeURL(p page, anchor string) string {
 }
 
 // remove borra lo dictado a una página: vuelve al default.
+// status pide cómo está lo dictado a una página (GET de su ruta): sin dictado, {"dictated": false}.
+func (c *client) status(p page, anchor string) (map[string]any, error) {
+	q := url.Values{"document": {anchor}}
+	out, err := c.do("GET", "/api/providers/"+p.Provider+"/routes/"+p.Route+"/dictations?"+q.Encode(), "", nil)
+	var ae *apiError
+	if errors.As(err, &ae) && ae.Status == 404 {
+		return map[string]any{"dictated": false}, nil
+	}
+	if err != nil {
+		return nil, err
+	}
+	var st map[string]any
+	if err := json.Unmarshal(out, &st); err != nil {
+		return nil, fmt.Errorf("no entiendo el estado: %w", err)
+	}
+	return st, nil
+}
+
 func (c *client) remove(p page, anchor string) error {
 	_, err := c.do("DELETE", routeURL(p, anchor), "", nil)
 	return err

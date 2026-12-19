@@ -29,7 +29,10 @@ const usage = `mimic — las páginas de Mimic desde la consola (la guía: mimic
   mimic extend store <hash> | extend lender <id> [--ttl 30d]
       alarga lo dictado: vence a --ttl desde ahora (30 días si no se dice, y ése es el tope). Todo vence: lo vencido
       se vuelve a dictar.
-  mimic show store <hash> | show lender <id>   lo dictado (o que sale el default) y la URL de la página
+  mimic status store <hash> | status lender <id>
+      cómo está, en una línea: cuánto le queda y cuántos productos, colores, fotos y opiniones tiene, y su URL.
+      Cambiar algo (un producto, el nombre, una foto) es volver a dictar el JSON entero con «page».
+  mimic show store <hash> | show lender <id>   lo dictado (el token, tapado) y la URL de la página
   mimic url store <hash> [--v2] | url lender <id> --branch <hash>
   mimic rm store <hash> | rm lender <id>       borra lo dictado: vuelve al default
   mimic example store|lender                   el ejemplo de la especificación, listo para copiar, y sus campos
@@ -131,6 +134,8 @@ func run(cmd string, o opts) error {
 		return cmdPage(c, o)
 	case "show":
 		return cmdShow(c, o)
+	case "status":
+		return cmdStatus(c, o)
 	case "url":
 		p, anchor, err := pageArg(o)
 		if err != nil {
@@ -528,8 +533,61 @@ func cmdShow(c *client, o opts) error {
 	if body == nil {
 		fmt.Printf("%s %s: sin dictado, sale el default\n", p.Name, anchor)
 	} else {
+		if t, ok := body["token"].(string); ok && t != "" {
+			body["token"] = "•••" // la credencial de la sucursal no se muestra
+		}
 		pretty, _ := json.MarshalIndent(body, "", "  ")
 		fmt.Printf("%s %s: dictada, %s\n%s\n", p.Name, anchor, until, pretty)
+	}
+	if urlErr == nil {
+		fmt.Println(u)
+	}
+	return nil
+}
+
+// cmdStatus: `mimic status store <hash>` dice cómo está lo dictado, con el GET de la ruta (no trae lo dictado).
+func cmdStatus(c *client, o opts) error {
+	p, anchor, err := pageArg(o)
+	if err != nil {
+		return err
+	}
+	st, err := c.status(p, anchor)
+	if err != nil {
+		return err
+	}
+	u, urlErr := pageURL(o, p, anchor)
+	if o.json {
+		if urlErr == nil {
+			st["url"] = u
+		}
+		return emit(o, st, "")
+	}
+	if st["dictated"] != true {
+		fmt.Printf("%s %s: sin dictado, sale el default\n", p.Name, anchor)
+	} else {
+		sum, _ := st["summary"].(map[string]any)
+		line := fmt.Sprintf("%s %s", p.Name, anchor)
+		if n, _ := sum["name"].(string); n != "" {
+			line += " · " + n
+		}
+		line += fmt.Sprintf(" · le quedan %v (se alarga hasta %v)", st["remaining"], st["max_ttl"])
+		var parts []string
+		for _, k := range []struct{ key, one, many string }{
+			{"products", "producto", "productos"}, {"colors", "color", "colores"},
+			{"images", "foto", "fotos"}, {"reviews", "opinión", "opiniones"},
+		} {
+			if n, ok := sum[k.key].(float64); ok {
+				word := k.many
+				if n == 1 {
+					word = k.one
+				}
+				parts = append(parts, fmt.Sprintf("%d %s", int(n), word))
+			}
+		}
+		if len(parts) > 0 {
+			line += " · " + strings.Join(parts, ", ")
+		}
+		fmt.Println(line)
 	}
 	if urlErr == nil {
 		fmt.Println(u)

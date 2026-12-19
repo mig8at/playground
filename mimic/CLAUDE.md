@@ -124,10 +124,15 @@ El CLI de esta carpeta (`mimic/main.go`; `bin/mimic` lo compila solo cuando camb
 | ver qué campos tiene una página y un cuerpo para copiar | `bin/mimic example store\|lender` |
 | dictar la tienda de una sucursal | `bin/mimic page store <hash> tienda.json [--ttl 7d]` |
 | dictar la página de una entidad | `bin/mimic page lender <id> entidad.json` |
-| ver lo dictado y la URL | `bin/mimic show store <hash>` · `show lender <id> --branch <hash>` |
+| cómo está, en una línea (cuánto le queda, cuántos productos, colores y fotos) | `bin/mimic status store <hash>` · `status lender <id>` |
+| ver lo dictado (el token, tapado) y la URL | `bin/mimic show store <hash>` · `show lender <id> --branch <hash>` |
 | la URL de la página | `bin/mimic url store <hash> [--v2] [--space local]` · `url lender <id> --branch <hash>` |
 | alargar lo dictado (30 días desde ahora, el tope) | `bin/mimic extend store <hash>` · `extend lender <id> [--ttl 7d]` |
 | volver al default | `bin/mimic rm store <hash>` · `rm lender <id>` |
+
+**Cambiar algo de una página es volver a dictarla entera** con `page` y el mismo JSON corregido: un producto, el
+nombre, una foto. No hay cambios por partes a propósito, así lo dictado es siempre un JSON completo. Guardá el JSON de
+cada tienda (sin el token: ése sale de la base) para poder volver a dictarla.
 
 - **`image`** lee PNG, JPG y GIF, y con `sips` también WebP, HEIC, AVIF y TIFF (lo que suelen servir las tiendas). Un
   SVG no entra: buscá el PNG o sacale una captura. Avisa si la original era más chica que el tamaño (se ve borrosa).
