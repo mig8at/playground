@@ -603,9 +603,10 @@ async function identity(action) {
   render();
   try {
     const r = await chrome.runtime.sendMessage({ type: 'identity', env: t.env, request: t.request, action });
-    // Con ADO no hay aprobación manual: la identidad se elige en la página de ADO (en Mimic, «Aprobar» o «Rechazar»).
-    // Probeta deja el pedido de aprobar en la caché y aprieta «Continuar»: en la página de ADO de Mimic, content.js
-    // escribe la cédula (si la pide) y toca el botón. Sólo con Mimic: un ADO de verdad pide las fotos.
+    // Un backend que todavía no deja el veredicto de ADO contesta que ADO no se aprueba a mano: la identidad se elige
+    // en la página de ADO (en Mimic, «Aprobar» o «Rechazar»). Probeta deja el pedido en la caché y aprieta «Continuar»:
+    // en la página de ADO de Mimic, content.js escribe la cédula (si la pide) y toca el botón. Sólo con Mimic: un ADO
+    // de verdad pide las fotos.
     if (r?.error && /ADO/.test(r.error)) {
       identityDone.add(t.request);
       await chrome.storage.local.set({ 'probeta.ado': { action, env: t.env, request: t.request, document: state.person.document, at: Date.now() } });
@@ -616,6 +617,13 @@ async function identity(action) {
     }
     if (r?.error) throw new Error(r.error);
     identityDone.add(t.request);
+    // Con ADO el backend ya dejó el veredicto: la pantalla de estado de esa validación lo lee y sigue sola, como al
+    // volver de ADO. Se arma con el origen de la pestaña, no con la URL del backend, que puede apuntar a otro front.
+    if (r.provider === 'ado' && r.adoId) {
+      state.lastAutoFill = { screen: action === 'reject' ? 'Identidad por ADO rechazada' : 'Identidad por ADO aprobada', at: Date.now() };
+      await chrome.tabs.update(tabId, { url: `${t.origin}/${t.flow}/${t.branch}/${t.request}/identity-validation-status?provider=ado&risk_central_user_id=${encodeURIComponent(r.adoId)}` });
+      return;
+    }
     state.lastAutoFill = { screen: action === 'reject' ? 'Identidad rechazada' : 'Identidad aprobada', at: Date.now() };
     await new Promise((ok) => setTimeout(ok, 3000));
     const now = detect((await chrome.tabs.get(tabId)).url || '');

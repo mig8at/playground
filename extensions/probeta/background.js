@@ -83,7 +83,9 @@ async function identity(env, request, action) {
   const json = await res.json().catch(() => null);
   if (res.status === 404 && !json?.message?.includes('Solicitud')) return { error: `El backend de ${env} no tiene prendida la validación de pruebas` };
   if (!res.ok) return { error: json?.message || `El backend contestó ${res.status}` };
-  return { ok: true, status: json?.data?.status };
+  // Con una entidad que valida con ADO el backend deja el veredicto de ADO y dice qué validación abrir en la pantalla de
+  // estado (`provider: ado`, `riskCentralUserId`).
+  return { ok: true, status: json?.data?.status, provider: json?.data?.provider, adoId: json?.data?.riskCentralUserId };
 }
 
 chrome.runtime.onMessage.addListener((msg, _sender, reply) => {
