@@ -311,10 +311,10 @@ una por la VPN. Nada de esto entra en los PRs de esta tarea:
 - [ ] **legacy-backend y wizard · pedidos repetidos por pantalla.** En 7 compras: `onboarding/user/{id}` 15 veces
   (643 ms c/u), `ecommerce-request/detail` 19 y `by-user-request` 17. Cada pantalla vuelve a pedir lo mismo. Depende
   de: Miguel.
-- [ ] **Local · el backend de la Mac pierde ~100 ms por pedido mandando trazas a un Tempo que no existe**
-  (`GRAFANA_TEMPO_ENABLED=true` con `host.docker.internal:4318` caído: reintenta y duerme). Apagarlo en el `.env`
-  local bajó una ruta real de 400 a 304 ms. Es lo local, se puede cambiar sin decidir nada en otro repo. Depende de:
-  Miguel — que lo apruebe.
+- [x] **Local · el backend de la Mac perdía ~100 ms por pedido mandando trazas a un Tempo que no existe**
+  (`host.docker.internal:4318` caído: reintenta y duerme). Apagado en el `.env` local de legacy-backend
+  (`GRAFANA_TEMPO_ENABLED=false`, con el visto bueno de Miguel): dos rutas reales bajaron de 425 a 317 ms. Los logs a
+  Loki siguen. Para volver a ver trazas en local hace falta levantar un Tempo y prenderlo de nuevo.
 - [ ] **harness · el caminador manda el aviso de la tienda a webhook.site**, un servicio público, con un token que ya no
   existe (404): la compra nunca queda avisada y los datos sintéticos salen de la Mac. Apuntarlo a Mimic local
   (`E2E_WEBHOOK_URL`) lo dejó avisado en las 5 compras del barrido.
