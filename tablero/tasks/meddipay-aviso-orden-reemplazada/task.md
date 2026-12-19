@@ -1,93 +1,79 @@
 ---
 id: 156
-title: "Meddipay y Prami: registro de órdenes y webhooks en backend"
+title: "Meddipay y Prami: reusar la orden viva en vez de crear otra"
 stage: evaluation
 created: "2026-12-17T10:00:00-05:00"
 knowledge: [lender-integrations, user-request-lifecycle]
 jira: []
-jira_title: "Meddipay y Prami: registrar cada orden y recibir sus avisos en el backend nuevo"
+jira_title: "Preaprobados: reusar la orden viva de la misma solicitud en vez de crear otra"
 chat: ['#meddipay', joel]
 ---
 
 ## Pendientes
 
-- [ ] Pedirles a Meddipay y a Prami que cambien la URL del webhook a la del API Gateway, como Brilla
-  (`/legacy-api/v1/lender-webhooks/…`), cuando los webhooks estén en legacy-backend. La ruta vieja de legacy-application
-  sigue viva hasta que confirmen. Termina cuando los avisos de las dos llegan por el gateway. Depende de: Joel o
-  Miguel — pedirles el cambio.
-- [ ] Diseñar con Joel la tabla de órdenes: columnas, índices y en qué punto exacto de `PreApprovedLenderService` y de
-  `UserRequestService` se escribe. Termina con el diseño escrito en «Cómo se ataca» y Joel de acuerdo.
-- [ ] Preguntarle a Meddipay cuántas veces reintenta el aviso, si una orden vieja sigue viva cuando el cliente pide
-  otra y si tiene una API para consultar una orden. Termina con sus respuestas. Depende de: Joel o Miguel — mandar la
-  pregunta.
-- [ ] Mirar en Dynamo (`preapprovals-prod`) si guarda el `transaction_data` de Prami y Meddipay, para el backfill.
-  Termina con un ejemplo de cada una o con la confirmación de que no está.
+- [ ] Avisarle a Joel el cambio de plan: la tabla de órdenes sale y el arreglo es reusar la orden en
+  pre-approvals-service (decisión de Miguel, 2026-12-19). La tabla se había acordado con él el 2026-12-17. Depende de:
+  Miguel — avisarle.
+- [ ] Decidir si pasar los avisos de Meddipay y Prami a legacy-backend (`Modules/LenderWebhooksV1`, como Brilla) sigue
+  en esta tarea o va aparte. No depende del reuso. Depende de: Miguel.
+- [ ] Preguntarle a Meddipay y a Prami cuánto vive una orden, para calibrar su plazo (por defecto 30 minutos). Termina
+  con sus respuestas y el plazo de cada una puesto. Depende de: Joel o Miguel — mandar la pregunta.
 - [ ] Abrir la tarea de Welli (F-257) con producto: qué se hace con los créditos que nacen en el listado y nadie eligió.
 
 ## Objetivo
 
-Que ningún aviso de Meddipay o de Prami se pierda porque Creditop no guardó la orden, y que el webhook decida igual
-para las dos. El arreglo rápido del caso 356 (el aviso busca la orden pisada en el historial) ya está en `develop` y en
-camino a producción: es un frente de #149 «Tareas cortas». Esta tarea es el arreglo de fondo, acordado con Joel en el
-grupo #meddipay del chat el 2026-12-17.
+Que ningún aviso de Meddipay o de Prami se pierda porque Creditop reemplazó la orden. El arreglo rápido del caso 356
+(el aviso busca la orden pisada en el historial) ya está en `develop` y en camino a producción: es un frente de #149
+«Tareas cortas». Esta tarea es el arreglo de fondo: no crear la orden de más. Se acordó con Joel en el grupo #meddipay
+del chat el 2026-12-17 como una tabla de órdenes y Miguel lo cambió el 2026-12-19 por el reuso (ver «Cómo se ataca»).
 
 ## Dónde se toca
 
-- **legacy-backend**: la migración de la tabla; quién la llena (`Modules/Onboarding/App/Services/lenders/PreApprovedLenderService.php`
-  en el listado, `Modules/Onboarding/App/Services/UserRequestService.php` al elegir); los webhooks en
-  `Modules/LenderWebhooksV1`, el módulo del webhook de Brilla, que nació del de Meddipay sin sus defectos.
-- **legacy-application**: retirar `MeddipayController` y `PramiController` cuando el tráfico pase a backend. Esta
-  aplicación se va a depreciar.
-- El register de cada entidad (`app/Actions/Lenders/Meddipay.php` y `Prami.php`, en los dos monolitos) y el trait
-  `SyncsLenderOrderId` (CORE-553), que pisa la orden.
+- **pre-approvals-service**: `CheckPreApprovalUseCase.Execute`
+  (`internal/core/usecases/preapproval/check_preapproval.go`), que ya lee la última consulta de la misma combinación
+  (cliente, comercio, producto, sucursal) y hoy la usa sólo para heredar datos; y la configuración de cada entidad
+  (`lending_products.<entidad>` en `config/config.example.yaml`), donde va el plazo.
+- El arreglo rápido del caso 356 (`develop` de legacy-application, #450): sigue cubriendo el aviso tardío de una orden
+  vieja.
 
 ## Cómo se ataca
 
-La raíz es la misma en las tres entidades que avisan por webhook: la orden nace en pre-approvals-service cuando arma el
-listado (Prami: un `identifier` nuevo en cada `evaluate`; Meddipay: el `order_id` de su respuesta; Welli: `run_risk`),
-y Creditop sólo la guarda si el cliente elige la entidad, en una fila por solicitud. En Prami, casi todo lo perdido son
-órdenes del listado que nadie eligió: de 309 clientes con avisos perdidos, sólo 11 tuvieron alguna vez una
-transacción de Prami, y ninguna quedó en 3.
+Decisión de Miguel (2026-12-19): **no crear otra orden mientras la de la misma solicitud siga viva**, en vez de guardar
+todas las órdenes. Ataca el duplicado en el origen y no le agrega pasos a la originación.
 
-1. **Tabla de órdenes en legacy-backend**: `lender_id`, `order_id` único, `user_request_id`, si el cliente la eligió y
-   el último estado. Sin cédula: sale de la solicitud. La llena backend donde ya tiene la orden en la mano: en el
-   listado y al elegir.
-2. **Los webhooks de Meddipay y Prami en `Modules/LenderWebhooksV1`**, leyendo de la tabla. Las reglas:
-   - con la solicitud abierta, aplica;
-   - con la solicitud cerrada, deja log;
-   - un rechazo o un «no completado» de una orden no elegida sólo se guarda;
-   - una aprobación de una orden no elegida alerta;
-   - la cédula del aviso se compara con la de la solicitud.
+La orden nace en pre-approvals-service cuando arma el listado (Meddipay: el `order_id` de su respuesta; Prami: un
+`identifier` nuevo en cada `evaluate`; Welli: `run_risk`). Cada vez que el listado se vuelve a evaluar —el cliente
+vuelve atrás, recarga o entra de nuevo— el servicio vuelve a llamar y nace otra. **Medido en local el 2026-12-19**: la
+solicitud 469087 creó dos órdenes en Meddipay (`CreateOrder` a las 12:55:35 al listar y a las 12:56:24 al recargar).
 
-   El contrato de error del #123 de Joel (CORE-525, en conflicto desde el 2026-09-05) se lleva ahí, en vez de rebasarlo.
-3. **Pasar el tráfico** a legacy-backend y retirar los controladores de legacy-application. Hoy Meddipay y Prami llaman
-   directo a `api.creditop.com` (legacy-application), sin pasar por el gateway. Brilla entra por el API Gateway sin
-   autorizador y se autentica en la aplicación con un token Sanctum. Los tokens de Meddipay y Prami viven en la misma
-   base (`personal_access_tokens`, de `App\Models\User`), así que legacy-backend los valida igual. Cada entidad cambia
-   su URL a la del gateway, y la vieja sigue viva hasta que confirme (acordado con Joel el 2026-12-17).
-4. **Llenar la tabla con las órdenes viejas** (el historial `MEDDIPAY_%`) y conciliar con operaciones los casos abiertos.
+1. **Un plazo por entidad**, `order_reuse_window` en `lending_products.<entidad>`: 30 minutos por defecto para todas,
+   cambiable por entidad (de minutos a días) y por variable de entorno; `0` es no reusar nunca.
+2. **Reusar la consulta anterior sin llamar a la entidad** cuando se cumple todo:
+   - es la misma solicitud (`user_request_id`) y el mismo monto;
+   - la consulta anterior dejó una orden (`transaction_id`): las que no crean orden siguen consultando siempre, así un
+     rechazo no se repite cuando cambian los datos;
+   - la orden tiene menos que el plazo, **contado desde que nació**: reusarla no lo corre.
+3. Lo demás queda como está: con otra solicitud, otro monto o la orden vencida, va consulta nueva.
 
-Es una tarea con un PR por repo: legacy-backend (los pasos 1, 2 y 4) y legacy-application (el paso 3).
+Lo que cubre cada cosa:
+- Dentro del plazo la orden es la misma, así que el register no la pisa (CORE-553) y el aviso la encuentra.
+- Un aviso tardío de una orden que se reemplazó después del plazo lo cubre el arreglo rápido del caso 356 (busca la
+  orden en el historial), ya en `develop` de legacy-application.
+- Los avisos de órdenes del listado que nadie eligió se siguen perdiendo, y no le importan a nadie: de 309 clientes de
+  Prami con avisos perdidos, sólo 11 tuvieron alguna vez una transacción de Prami. La excepción es una aprobación de
+  una orden que nadie eligió (Welli, F-257), que va aparte con producto.
 
-## Opción por evaluar: reusar la orden de la misma solicitud (Miguel, 2026-12-19)
+⚠ La consulta anterior vive en Dynamo: si Dynamo falla, se vuelve a llamar, como hoy. En local Dynamo da timeout y no
+guarda, así que el reuso no se ve sin un Dynamo local.
 
-En vez de (o además de) guardar todas las órdenes, no crear otra si la misma solicitud ya tiene una viva con esa
-entidad: el cliente que vuelve atrás, recarga el listado o elige de nuevo sigue con la orden de antes. Ataca el
-duplicado en el origen.
-- **Medido en local el 2026-12-19**: la solicitud 469087 creó dos órdenes en Meddipay (`CreateOrder` a las 12:55:35 al
-  listar y a las 12:56:24 al recargar la pantalla de entidades).
-- **Dónde caería**: en pre-approvals-service. `CheckPreApprovalUseCase.Execute`
-  (`internal/core/usecases/preapproval/check_preapproval.go`) ya lee la última fila de la combinación y trae su
-  `TransactionID` y su `UserRequestID`, pero a propósito no corta la llamada («No lender is cached: every request
-  re-consults the lender»). Reusar sería devolver esa fila sin llamar cuando sea de la misma solicitud, del mismo monto
-  y reciente.
-- **Depende de** la pregunta abierta a Meddipay: si una orden vieja sigue viva y por cuánto. Si el monto cambió, va
-  orden nueva.
-- Ojo: la fila vive en Dynamo, así que si Dynamo falla se vuelve a llamar, como hoy. En local Dynamo da timeout y no
-  guarda.
+Un PR, a `develop` de pre-approvals-service.
 
 ## Lo que se evaluó y NO se eligió
 
+- **Una tabla de órdenes en legacy-backend, llenada en el listado y al elegir, con las órdenes viejas cargadas** (el
+  plan acordado con Joel el 2026-12-17): Miguel la sacó el 2026-12-19. Casi todo lo que guardaba eran órdenes del
+  listado que nadie eligió; le sumaba una escritura al listado y otra al elegir, para elegir entre órdenes, sin aportar
+  a la compra. El reuso evita la orden de más en vez de registrarla.
 - **Que el MS sea el registro de órdenes**: sus `lender-attempts` sólo guardan aprobaciones de CreditopX, sin
   `order_id`, y Dynamo tiene filas desde el 2026-11-24.
 - **Que el webhook le pregunte al MS cuando no encuentra la orden**: depende de que el MS conteste en ese momento y de
@@ -107,11 +93,10 @@ duplicado en el origen.
 
 ## Cómo se comprueba
 
-Por definir con el diseño. Como mínimo, contra legacy-backend local:
-- un aviso de una orden elegida con la solicitud abierta, que debe aplicarse;
-- el mismo con la solicitud cerrada, que debe dejar log;
-- uno de una orden que nadie eligió, que debe responder 200 y no cambiar ninguna solicitud;
-- una aprobación de una orden no elegida, que debe alertar.
+- Pruebas del caso de uso en pre-approvals-service: con la misma solicitud, el mismo monto y la orden dentro del plazo,
+  no se llama a la entidad y vuelve la misma orden; con otro monto, otra solicitud, la orden vencida, el plazo en `0`
+  o sin orden anterior, se llama.
+- En local con Dynamo y Mimic: listar Meddipay, recargar la pantalla de entidades y ver un solo `CreateOrder` en Mimic.
 
 ## Referencias
 
@@ -125,27 +110,27 @@ Por definir con el diseño. Como mínimo, contra legacy-backend local:
 
 ## En una línea
 
-Guardar cada orden que Meddipay y Prami crean para un cliente y recibir sus avisos en el backend nuevo, para que
-ninguna aprobación se pierda.
+Mientras la orden de una entidad siga viva, volver a consultar la misma solicitud la reusa en vez de crear otra.
 
 ## Por qué
 
-Meddipay y Prami crean una orden cada vez que Creditop les pregunta por un cliente, pero Creditop guarda sólo una por
-solicitud, y sólo si el cliente elige esa entidad. Cuando el aviso llega con otra orden, no se encuentra. Así se
-perdieron aprobaciones de Meddipay ya desembolsadas, y llegan cientos de avisos de Prami que nadie puede atender.
+Meddipay, Prami y Welli crean una orden cada vez que Creditop les pregunta por un cliente, y Creditop les pregunta de
+nuevo cada vez que el cliente vuelve al listado de entidades o lo recarga. Las órdenes de más confunden los avisos:
+cuando llega el de una orden que ya se reemplazó, Creditop no la encuentra. Así se perdieron aprobaciones de Meddipay
+ya desembolsadas.
 
 ## Qué cambia
 
-Creditop guarda todas las órdenes de esas dos entidades y sus avisos pasan al backend nuevo, que decide siempre igual:
-aplica si la solicitud sigue abierta, deja registro si ya cerró y alerta si llega una aprobación de una orden que el
-cliente no eligió.
+Cada entidad tiene un plazo, por defecto 30 minutos y ajustable por entidad. Dentro de ese plazo, si la misma solicitud
+vuelve a consultar por el mismo monto, se reusa la orden que ya existe en vez de pedir otra.
 
 ## Alcance
 
-Meddipay y Prami. Welli va aparte.
+Las entidades que crean una orden al consultarlas (Meddipay, Prami, Welli). Las que no crean orden siguen consultando
+siempre.
 
 ## Criterios de aceptación
 
-- Una aprobación de una orden anterior de la misma solicitud la deja autorizada y avisa al comercio.
-- Un aviso de una orden que el cliente no eligió no cambia ninguna solicitud; si es una aprobación, alerta.
-- Un aviso repetido no se aplica dos veces.
+- Recargar el listado dentro del plazo no crea otra orden: queda la misma.
+- Con otro monto, otra solicitud o la orden vencida, se pide una orden nueva.
+- El plazo de cada entidad se cambia sin tocar código, y en `0` no se reusa nunca.
