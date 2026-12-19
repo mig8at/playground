@@ -69,6 +69,23 @@ transacción de Prami, y ninguna quedó en 3.
 
 Es una tarea con un PR por repo: legacy-backend (los pasos 1, 2 y 4) y legacy-application (el paso 3).
 
+## Opción por evaluar: reusar la orden de la misma solicitud (Miguel, 2026-12-19)
+
+En vez de (o además de) guardar todas las órdenes, no crear otra si la misma solicitud ya tiene una viva con esa
+entidad: el cliente que vuelve atrás, recarga el listado o elige de nuevo sigue con la orden de antes. Ataca el
+duplicado en el origen.
+- **Medido en local el 2026-12-19**: la solicitud 469087 creó dos órdenes en Meddipay (`CreateOrder` a las 12:55:35 al
+  listar y a las 12:56:24 al recargar la pantalla de entidades).
+- **Dónde caería**: en pre-approvals-service. `CheckPreApprovalUseCase.Execute`
+  (`internal/core/usecases/preapproval/check_preapproval.go`) ya lee la última fila de la combinación y trae su
+  `TransactionID` y su `UserRequestID`, pero a propósito no corta la llamada («No lender is cached: every request
+  re-consults the lender»). Reusar sería devolver esa fila sin llamar cuando sea de la misma solicitud, del mismo monto
+  y reciente.
+- **Depende de** la pregunta abierta a Meddipay: si una orden vieja sigue viva y por cuánto. Si el monto cambió, va
+  orden nueva.
+- Ojo: la fila vive en Dynamo, así que si Dynamo falla se vuelve a llamar, como hoy. En local Dynamo da timeout y no
+  guarda.
+
 ## Lo que se evaluó y NO se eligió
 
 - **Que el MS sea el registro de órdenes**: sus `lender-attempts` sólo guardan aprobaciones de CreditopX, sin
