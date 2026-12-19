@@ -263,8 +263,10 @@ queda anotado acá, con la evidencia, y se decide después.
   cómo el cliente elige una entidad, vuelve y elige otra. El pedido guarda ahora cada elección en orden (`choices`,
   con las vueltas); la columna «Entidades» lo muestra en capas —la última al frente y cada anterior debajo, asomando su
   punta izquierda con la inicial— y al pasar el mouse por una punta sale entera (pedido de Miguel: compacto, nada de una
-  fila «1, 2, 3»). En el teléfono va bajo el estado, con Aprobar y Rechazar, y la punta se toca. Commits `378ce5f`,
-  `4eef38a` y `d4a06f2`. Sólo nombres, sin logos
+  fila «1, 2, 3»). En el teléfono la punta se toca y Aprobar y Rechazar van debajo. La del frente dice con su borde cómo
+  quedó (amarillo pendiente, verde aprobado, rojo negado) y la etapa al pasarle el mouse; por eso la tabla ya no tiene
+  columna de estado (Miguel: «sin sobrecargar la tabla»). Commits `378ce5f`, `4eef38a`, `d4a06f2`, `f9bd450`, `f86ba32`
+  y `c0b89aa`. Sólo nombres, sin logos
   (Miguel). De paso: `redirectName` perdía el `title` dictado cuando no había `name` (`fmt.Sprint(nil)` da `"<nil>"`),
   por eso Sistecrédito salía «Entidad 9». Probado en local, claro y oscuro, con un pedido de prueba («recorrido»).
   Commit mimic-service `d03f227`.
