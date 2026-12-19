@@ -101,7 +101,7 @@ func (c *client) upload(data []byte, format string) (uploaded, error) {
 	return u, nil
 }
 
-// dictate dicta el cuerpo de una página. ttl vacío: no vence (es su configuración).
+// dictate dicta el cuerpo de una página. ttl vacío: el de Mimic para una página (una semana); como mucho 30 días.
 func (c *client) dictate(p page, anchor string, body map[string]any, ttl string) error {
 	env := map[string]any{
 		"request":  map[string]any{"params": map[string]string{p.Anchor: anchor}},
@@ -125,7 +125,6 @@ func (c *client) dictated(p page, anchor string) (map[string]any, string, error)
 	var list []struct {
 		Route     string `json:"route"`
 		ExpiresAt string `json:"expires_at"`
-		Permanent bool   `json:"permanent"`
 		Response  struct {
 			Body string `json:"body"`
 		} `json:"response"`
@@ -141,8 +140,8 @@ func (c *client) dictated(p page, anchor string) (map[string]any, string, error)
 		if err := json.Unmarshal([]byte(d.Response.Body), &body); err != nil {
 			return nil, "", fmt.Errorf("lo dictado no es un objeto JSON: %w", err)
 		}
-		until := "no vence"
-		if !d.Permanent && d.ExpiresAt != "" {
+		until := ""
+		if d.ExpiresAt != "" {
 			until = "vence " + d.ExpiresAt
 		}
 		return body, until, nil
@@ -150,11 +149,32 @@ func (c *client) dictated(p page, anchor string) (map[string]any, string, error)
 	return nil, "", nil
 }
 
+// routeURL es la URL con que se dicta a una página, con su ancla: la misma para borrar y para alargar.
+func routeURL(p page, anchor string) string {
+	return fmt.Sprintf("/api/providers/%s/routes/%s/dictations?%s", p.Provider, p.Route, url.Values{"document": {anchor}}.Encode())
+}
+
 // remove borra lo dictado a una página: vuelve al default.
 func (c *client) remove(p page, anchor string) error {
-	q := url.Values{p.Anchor: {anchor}}
-	_, err := c.do("DELETE", fmt.Sprintf("/api/providers/%s/routes/%s/dictations?%s", p.Provider, p.Route, q.Encode()), "", nil)
+	_, err := c.do("DELETE", routeURL(p, anchor), "", nil)
 	return err
+}
+
+// extended es lo que contesta Mimic al alargar: cuándo vence ahora y si el ttl pasaba el tope.
+type extended struct {
+	ExpiresAt string `json:"expires_at"`
+	Capped    bool   `json:"capped"`
+}
+
+// extend alarga lo dictado a una página: vence a ttl desde ahora, como mucho a los 30 días.
+func (c *client) extend(p page, anchor, ttl string) (extended, error) {
+	raw, _ := json.Marshal(map[string]string{"ttl": ttl})
+	out, err := c.do("PATCH", routeURL(p, anchor), "application/json", raw)
+	var e extended
+	if err == nil {
+		err = json.Unmarshal(out, &e)
+	}
+	return e, err
 }
 
 // spec devuelve, de la especificación, el ejemplo del cuerpo y el esquema de sus campos.

@@ -23,7 +23,10 @@ const usage = `mimic — las páginas de Mimic desde la consola (la guía: mimic
   mimic page store <hash> <body.json>    dicta la tienda de una sucursal
   mimic page lender <id> <body.json>     dicta la página de una entidad en Redirección
       En el JSON, «logo» y la «image» de cada producto pueden ser un archivo (relativo al JSON) o una URL: se
-      recortan, se suben y se dictan con su ruta. --ttl 1d|7d|30d para que venza (sin él, no vence).
+      recortan, se suben y se dictan con su ruta. --ttl 1d|7d|30d: cuánto vive (sin él, una semana; 30 días como mucho).
+  mimic extend store <hash> | extend lender <id> [--ttl 30d]
+      alarga lo dictado: vence a --ttl desde ahora (30 días si no se dice, y ése es el tope). Todo vence: lo vencido
+      se vuelve a dictar.
   mimic show store <hash> | show lender <id>   lo dictado (o que sale el default) y la URL de la página
   mimic url store <hash> [--v2] | url lender <id> --branch <hash>
   mimic rm store <hash> | rm lender <id>       borra lo dictado: vuelve al default
@@ -37,7 +40,7 @@ const usage = `mimic — las páginas de Mimic desde la consola (la guía: mimic
   --mimic <url>   a qué Mimic (o MIMIC_URL; por defecto https://mimic.creditop.com, con la VPN;
                   http://localhost:8114 el de la Mac)
   --space <s>     el ambiente de la URL de la página: qa (por defecto), local, dev, staging
-  --json          la salida en JSON (image, upload, page, show, url)
+  --json          la salida en JSON (image, upload, page, show, url, extend)
 `
 
 type opts struct {
@@ -141,6 +144,24 @@ func run(cmd string, o opts) error {
 		}
 		fmt.Printf("borrado: %s %s vuelve al default\n", p.Name, anchor)
 		return nil
+	case "extend":
+		p, anchor, err := pageArg(o)
+		if err != nil {
+			return err
+		}
+		ttl := o.ttl
+		if ttl == "" {
+			ttl = "30d"
+		}
+		e, err := c.extend(p, anchor, ttl)
+		if err != nil {
+			return err
+		}
+		msg := fmt.Sprintf("alargado: %s %s vence %s", p.Name, anchor, e.ExpiresAt)
+		if e.Capped {
+			msg += " (se recortó al tope de 30 días)"
+		}
+		return emit(o, map[string]any{"page": p.Name, "anchor": anchor, "expires_at": e.ExpiresAt, "capped": e.Capped}, msg)
 	case "example":
 		return cmdExample(c, o)
 	case "model":

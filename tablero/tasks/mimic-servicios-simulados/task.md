@@ -186,9 +186,13 @@ queda anotado acá, con la evidencia, y se decide después.
 
 - [x] (2026-12-19) Las páginas de Mimic con el estilo de shadcn/ui: tokens, componentes y tema compartidos en la UI
   (commit 47651be, sin publicar). Vistas en claro y oscuro en la Mac.
-- [ ] Avisos de las entidades en Mimic: una página que recuerda la orden y manda el aviso real (Welli, Meddipay y
-  Prami primero; después Sistecrédito Pay y Bancolombia). Propuesta e inventario en la pila (2026-12-19). Depende de:
-  Miguel — que diga si se arma.
+- [x] (2026-12-19) Lo dictado a una página vence siempre: una semana por defecto, 30 días como mucho, sin `never`; se
+  alarga con un `PATCH` a la ruta de dictado (desde ahora, no sumado) y con `bin/mimic extend`. Un respaldo con páginas
+  que no vencían las carga con 30 días (commit 6da077a, sin publicar). Probado en el Mimic de la Mac.
+- [ ] Avisos de las entidades en «Mis pedidos» de la tienda: cada pedido con su línea de tiempo (Pedido → En Creditop
+  → Eligió entidad → Desenlace → Comercio), los botones de la entidad, en vivo por SSE y guardado por tienda en S3.
+  Maqueta aprobada en lo visual (capturas en artifacts, 2026-12-19). Depende de: Miguel — que diga que se arme la
+  lógica.
 - [ ] **legacy-backend y legacy-application · el género del cliente no se puede simular.** Los dos le preguntan a
   `https://api.genderapi.io`, con la dirección fija en el código (`GenderService`, `PersonalInfoController`), y el género
   pesa en el onboarding (la lista de géneros que dispara Experian en la sucursal, las reglas de género del monto). Para

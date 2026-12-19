@@ -48,8 +48,12 @@ también: usalos antes de escribir curls a mano.
 | la caja de Corbeta (canal QR) | `{url}/{espacio}/corbeta/caja` | no se dicta | — |
 
 - **Sin dictado**, la tienda es Pullman (`e86f76fb`) y Redirección es Addi (6).
-- **Lo dictado a una página no vence** si no se dice `ttl` (`1d`, `7d`, `30d` como mucho): es su configuración, no
-  una prueba. Al terminar una prueba que no tiene que quedar, se borra con el `DELETE` de arriba.
+- **Lo dictado a una página vence siempre** (decisión de Miguel, 2026-12-19): una semana si no se dice `ttl`, y como
+  mucho **30 días** (`1d`, `7d`, `30d`; más se recorta). No hay `never`: una página olvidada vuelve sola a la de por
+  defecto. Para que dure más se **alarga antes de que venza**, con `bin/mimic extend store <hash>` (o un `PATCH` a la
+  ruta de dictado con `{"ttl": "30d"}`): vence a 30 días desde ese momento, no sumado, así no se juntan meses. Lo vencido
+  se vuelve a dictar. Al terminar una prueba que no tiene que quedar, se borra con el `DELETE` de arriba.
+  ⚠ Hasta que se publique la rama de Mimic con esta regla, el desplegado sigue dejando sin vencer lo dictado sin `ttl`.
 - **Redirección** necesita dos cosas fuera de Mimic: que el enlace de la entidad en la sucursal
   (`lenders_by_allied_branches.url_utm`) apunte a la página, y `MIMIC_ENABLED` en el backend. En local se cambia la
   base; en qa escribe en la base compartida: se le pregunta a Miguel.
@@ -110,6 +114,7 @@ El CLI de esta carpeta (`mimic/main.go`; `bin/mimic` lo compila solo cuando camb
 | dictar la página de una entidad | `bin/mimic page lender <id> entidad.json` |
 | ver lo dictado y la URL | `bin/mimic show store <hash>` · `show lender <id> --branch <hash>` |
 | la URL de la página | `bin/mimic url store <hash> [--v2] [--space local]` · `url lender <id> --branch <hash>` |
+| alargar lo dictado (30 días desde ahora, el tope) | `bin/mimic extend store <hash>` · `extend lender <id> [--ttl 7d]` |
 | volver al default | `bin/mimic rm store <hash>` · `rm lender <id>` |
 
 - **`image`** lee PNG, JPG y GIF, y con `sips` también WebP, HEIC, AVIF y TIFF (lo que suelen servir las tiendas). Un
