@@ -75,7 +75,7 @@ Un PR, a `develop` de pre-approvals-service.
 ## Dónde va (2026-12-19)
 
 - **Armado en local, sin publicar**: rama `feat/preapproval-reuse-live-order` de pre-approvals-service, desde `develop`
-  (85f77e9, 2026-12-18), commit 6e62a68. La regla vive en `PreApproval.ReusableFor`
+  (85f77e9, 2026-12-18), commits 6e62a68 y 87c280c. La regla vive en `PreApproval.ReusableFor`
   (`internal/core/domain/order_reuse.go`), la consulta en `CheckPreApprovalUseCase.Execute` y el plazo en
   `LendingProductFactory.OrderReuseWindow` (`order_reuse_window`: global, por entidad y por variable de entorno; acepta
   `5m`, `48h` o `2d`; un valor que no se entiende cae a los 30 minutos con un aviso en el log). `go test ./...` pasa
@@ -87,7 +87,21 @@ Un PR, a `develop` de pre-approvals-service.
   cliente y comercio, no por solicitud, y con rechazos guardados horas. Pero el código viejo tenía, sobre Meddipay,
   `//TODO: This lender needs a new order id on every request`. **Hay que preguntarle a Oscar qué quería decir** antes
   de publicar: si Meddipay no acepta usar dos veces la misma orden, su plazo va en `0`.
-- **No probado de punta a punta**: en local Dynamo da timeout y no guarda, así que sin un Dynamo local el reuso no se ve.
+- **Probado de punta a punta en local el 2026-12-19** (solicitud 469090, Pullman `e9409aff`, 2.000.000, autogestión),
+  con el Dynamo local del repo (`docker start preapprovals-dynamodb`, puerto 9000; el «timeout» de antes era ese
+  contenedor apagado) y Meddipay en Mimic local, contando los `CreateOrder` que recibió Mimic:
+  - el primer listado creó una orden (14:48:16); dos recargas dentro del plazo, **ninguna**: el log dice
+    «reusing the live lender order» con la edad de la orden;
+  - con `LENDING_PRODUCTS_MEDDIPAY_ORDER_REUSE_WINDOW=0`, la recarga creó otra (14:50:32);
+  - con `40s`: dos recargas a los 22 y 35 segundos reusaron la misma orden (la edad sigue subiendo, o sea que reusar no
+    corre el plazo) y la de después de vencido creó otra (14:52:08).
+- **La corrida encontró un defecto que las pruebas unitarias no veían**: la fila de Dynamo nunca guardaba
+  `requested_amount`, así que al leerla el monto venía vacío y el reuso no se daba nunca (y el monto anterior que se le
+  pasa a la entidad también venía vacío). Arreglado en 87c280c, con su prueba de ida y vuelta. Las filas viejas siguen
+  sin monto y no se reusan.
+- ⚠ **Con 30 minutos para todas, también se reusan CreditopX y Bancolombia Consumo** (se vio en la corrida). La caché
+  vieja excluía a CreditopX a propósito porque su cupo es en vivo. Dentro de la misma solicitud y el mismo monto parece
+  inofensivo, pero es una decisión: si no, su plazo va en `0`.
 
 ## Lo que se evaluó y NO se eligió
 
