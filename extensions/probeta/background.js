@@ -63,7 +63,7 @@ async function otpCode(env, phone) {
 
 /* LA IDENTIDAD DE PRUEBA: aprueba (o rechaza) la identidad de la solicitud como el backoffice, por el endpoint de
  * pruebas de legacy-backend (`POST /api/identity/testing/manual-validation`), que sólo existe donde el backend tiene
- * IDENTITY_TESTING_MANUAL_VALIDATION prendida. Por la VPN, como el OTP; nunca en producción. */
+ * MIMIC_ENABLED prendida (antes IDENTITY_TESTING_MANUAL_VALIDATION, que sigue valiendo). Por la VPN, como el OTP; nunca en producción. */
 const BACKEND = {
   local: 'http://localhost/api',
   dev: 'http://legacy-backend.inertia-develop/api',
