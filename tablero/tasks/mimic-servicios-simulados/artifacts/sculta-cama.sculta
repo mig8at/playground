@@ -1,0 +1,9 @@
+# Una cama doble (1,6 × 2,0 m), Z arriba, en metros. La cabecera atrás (-y), los pies adelante (+y).
+legs = [cyl(0.035, 0.14, at=(x*0.78, y*0.98, 0), z0=0) for (x,y) in [(-1,-1),(1,-1),(-1,1),(1,1)]] | mat("legs", color=(0.18,0.14,0.11), roughness=0.5)
+frame = box(1.72, 2.08, 0.22, z0=0.14) | bevel(all, 0.02, segs=2) | mat("wood", color=(0.55,0.38,0.24), roughness=0.6)
+headboard = box(1.82, 0.10, 0.95, at=(0, -1.09, 0), z0=0.14) | bevel(all, 0.04, segs=4) | mat("fabric", color=(0.36,0.42,0.48), roughness=0.9)
+mattress = box(1.6, 1.98, 0.26, at=(0, 0.02, 0), z0=0.36) | bevel(all, 0.07, segs=5) | mat("mattress", color=(0.94,0.94,0.91), roughness=0.85)
+# la cobija cubre los dos tercios de los pies y cae por los costados
+duvet = box(1.70, 1.34, 0.22, at=(0, 0.38, 0), z0=0.44) | bevel(all, 0.06, segs=5) | mat("duvet", color=(0.80,0.55,0.38), roughness=0.9)
+fold = box(1.70, 0.16, 0.05, at=(0, -0.22, 0), z0=0.64) | bevel(all, 0.025, segs=4) | mat("fold", color=(0.96,0.95,0.92), roughness=0.9)
+pillows = [box(0.62, 0.38, 0.15, at=(x*0.37, -0.72, 0), z0=0.6, rot=(-12,0,0)) | bevel(all, 0.065, segs=5) for x in [-1, 1]] | mat("pillow", color=(0.98,0.98,0.96), roughness=0.9)
