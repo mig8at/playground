@@ -184,6 +184,11 @@ queda anotado acá, con la evidencia, y se decide después.
 - [ ] **Datos de la base local · SmartPay no sale en CeluRD**: los cuatro perfiles de la 153 dan
   `profile_not_in_engine`; la persona pasa la política dura (local 468990).
 
+- [x] (2026-12-19) Las páginas de Mimic con el estilo de shadcn/ui: tokens, componentes y tema compartidos en la UI
+  (commit 47651be, sin publicar). Vistas en claro y oscuro en la Mac.
+- [ ] Avisos de las entidades en Mimic: una página que recuerda la orden y manda el aviso real (Welli, Meddipay y
+  Prami primero; después Sistecrédito Pay y Bancolombia). Propuesta e inventario en la pila (2026-12-19). Depende de:
+  Miguel — que diga si se arma.
 - [ ] **legacy-backend y legacy-application · el género del cliente no se puede simular.** Los dos le preguntan a
   `https://api.genderapi.io`, con la dirección fija en el código (`GenderService`, `PersonalInfoController`), y el género
   pesa en el onboarding (la lista de géneros que dispara Experian en la sucursal, las reglas de género del monto). Para
