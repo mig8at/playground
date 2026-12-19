@@ -18,6 +18,43 @@ Los escalones van en el orden en que el cliente pasa por la solicitud. Cada uno 
 recién después se lleva a qa, de a un servicio, con la aprobación de Miguel para cada cambio compartido. Un escalón no
 empieza en qa hasta que el anterior pasa en qa.
 
+### El lunes (2026-12-22): publicar, desplegar y probar en qa
+
+Todo lo del viernes 19 quedó commiteado en local, sin subir, en tres ramas (medido contra su base ese día). Cada PR
+pasa antes por Goldfish (`make goldfish-check … BASE=<base>`), lleva una descripción sin herramientas internas y se
+publica sólo con el permiso de Miguel. Mimic y legacy-backend van juntos: los botones de Redirección y de Meddipay,
+Welli y Prami usan el endpoint de pruebas del backend, que todavía no está en qa.
+
+- [ ] **Publicar el PR de mimic-service**: rama `feat/lender-pages-and-orders` → `main`, 52 commits (punta `1cc602a`).
+  Trae las páginas con el estilo de shadcn/ui y el cambio de tema (sólo el ícono), la tienda con su ficha, los colores
+  en la tarjeta y las fotos en PNG sin fondo sobre la base del tema, «Mis pedidos» en vivo con el recorrido por las
+  entidades, la página de Redirección (que elige entre entidades), Brilla y Corbeta, el vencimiento de lo dictado a una
+  página con su alargue, y el `GET` del estado de una página. Termina con el PR mergeado. Depende de: Miguel — permiso.
+- [ ] **Publicar el PR de legacy-backend**: rama `feat/mimic-testing-endpoints` → `qa`, 7 commits (punta `f06f2ee31`):
+  el endpoint de pruebas que anota el resultado de una entidad (por pedido o por cédula, con `LenderConfirmed`), sólo con
+  `MIMIC_ENABLED`, y la validación de pruebas con ADO. Termina con el PR mergeado en `qa`. Depende de: Miguel — permiso.
+- [ ] **Publicar el PR de pre-approvals-service** (tarea 156): rama `feat/preapproval-reuse-live-order` → `develop`, 2
+  commits (punta `87c280c`). Antes, lo que la 156 pide: preguntarle a Oscar por el `TODO` de Meddipay y avisarle a Joel
+  el cambio de plan. Depende de: Miguel.
+- [ ] **Comprobar el despliegue de Mimic**: `https://mimic.creditop.com/api/openapi.json` con el `GET` en la ruta de
+  dictado de `ecommerce/store`, y `bin/mimic status store <hash>` contestando contra el desplegado. Lo dictado tiene que
+  sobrevivir el despliegue, como con el #15.
+- [ ] **Prender en qa lo que necesita el endpoint de pruebas**: `MIMIC_ENABLED` en el secreto de legacy-backend de qa.
+  Depende de: Miguel — aprobar el cambio del secreto compartido.
+- [ ] **Apuntar en qa el enlace de Addi a la página de Redirección de Mimic**, sólo en una sucursal de prueba (el
+  `url_utm` de su credencial, base compartida de dev, qa y staging). Sistecrédito está apagada en qa (`status=0`). Al
+  enlace no se le agrega nada (decisión de Miguel). Depende de: Miguel — aprobar el cambio en la base compartida.
+- [ ] **Volver a dictar las tiendas de qa con fotos PNG**, si Miguel quiere: hoy sólo la de Pullman local (`e9409aff`)
+  las tiene. Lo dictado al Mimic desplegado vale para todos los ambientes. Depende de: Miguel — tocar las tiendas de qa.
+- [ ] **Probar en qa de punta a punta**: una compra por la tienda de Mimic que elija Addi, se apruebe en Redirección y le
+  llegue el aviso a la tienda. Otra con Meddipay o Prami cerrada con el botón de «Mis pedidos», mirando que el modal del
+  wizard cierre solo por el socket con `LenderConfirmed` (en local no se pudo ver: el backend lo manda al log). Termina
+  con las solicitudes en un bloque.
+
+Avisos que quedaron debiendo, sin fecha: a Santi, el #127 de pre-approvals (Bancolombia manda la cédula real fuera del
+sandbox; lo hace Miguel). A Oscar, que su migración de Prami se aplicó a mano en qa el 2026-12-18. A Santiago, que Nequi
+va a Mimic en qa. A infra, el permiso `s3:DeleteObject` de Mimic sobre su balde.
+
 ### Escalón 1 · Onboarding (centrales y validación de identidad)
 
 - [x] (2026-12-15, lo cuenta Miguel) Dejar en qa el onboarding contra mimic: Ágil Data, Mareigua, TusDatos, Experian,
@@ -270,8 +307,6 @@ queda anotado acá, con la evidencia, y se decide después.
   (Miguel). De paso: `redirectName` perdía el `title` dictado cuando no había `name` (`fmt.Sprint(nil)` da `"<nil>"`),
   por eso Sistecrédito salía «Entidad 9». Probado en local, claro y oscuro, con un pedido de prueba («recorrido»).
   Commit mimic-service `d03f227`.
-- [ ] El lunes: publicar juntas la rama de Mimic y la de legacy-backend (los botones de Redirección y de estas
-  entidades dependen del endpoint de pruebas, que hoy no está en qa), con Goldfish antes y con permiso de Miguel.
 - [ ] **legacy-backend y legacy-application · el género del cliente no se puede simular.** Los dos le preguntan a
   `https://api.genderapi.io`, con la dirección fija en el código (`GenderService`, `PersonalInfoController`), y el género
   pesa en el onboarding (la lista de géneros que dispara Experian en la sucursal, las reglas de género del monto). Para
