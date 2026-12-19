@@ -265,6 +265,13 @@
 
   chrome.runtime.onMessage.addListener((msg, _s, reply) => {
     if (msg?.type === 'ping') { reply(true); return false; }
+    // «Continuar» de la pantalla de instrucciones de la identidad: lleva a la página de ADO.
+    if (msg?.type === 'continue') {
+      const btn = [...document.querySelectorAll('button')].find((b) => visible(b) && !b.disabled && /^\s*continuar\s*$/i.test(b.textContent));
+      btn?.click();
+      reply(!!btn);
+      return false;
+    }
     if (msg?.type === 'lenders') { lastLenders = ''; reply(readLenders()); return false; }
     if (msg?.type === 'fill') {
       fillAll(msg.person || {}).then(reply).catch((e) => reply({ done: [], error: e.message }));
@@ -337,6 +344,47 @@
       send({ type: 'autoFilled', screen: 'documento leído', fields: 0, url: location.href });
     }
   }, 800);
+
+  /* LA PÁGINA DE ADO DE MIMIC (`/{espacio}/ado/validar-persona` o `/verificar-persona`): si el panel dejó un pedido de
+   * aprobar o rechazar (`probeta.ado`, de hace menos de 10 minutos y del mismo ambiente), escribe la cédula si la pide
+   * y toca el botón, una vez. La página dicta el resultado en Mimic y vuelve al wizard. */
+  const adoPage = location.hostname === 'mimic.creditop.com' && /^\/([a-z]+)\/ado\/(validar|verificar)-persona/.exec(location.pathname);
+  if (adoPage) {
+    (async () => {
+      const key = 'probeta.ado';
+      const p = (await chrome.storage.local.get(key))[key];
+      if (!p || p.env !== adoPage[1] || Date.now() - p.at > 10 * 60000) return;
+      const form = document.querySelector('form');
+      const doc = form?.elements.document;
+      if (!form || !doc) return;
+      if (!doc.readOnly && !doc.value) setValue(doc, p.document || '');
+      if (!doc.value) return;
+      const btn = form.querySelector(p.action === 'reject' ? 'button[data-scenario="face_not_match"]' : 'button.go');
+      if (!btn) return;
+      await chrome.storage.local.remove(key);
+      form.requestSubmit(btn);
+      send({ type: 'autoFilled', screen: p.action === 'reject' ? 'Identidad rechazada en ADO' : 'Identidad aprobada en ADO', fields: 0, url: location.href });
+    })();
+  }
+
+  /* LA TIENDA DE MIMIC (`/{espacio}/ecommerce…`): al pagar, la persona de la compra queda como la del pedido
+   * (`probeta.lastCheckout`, como la que lee el service worker de una URL de checkout), así Probeta la toma aunque la
+   * compra vaya por enlace de pago (`?ref=`), que no trae el pedido en la URL. Se lee antes de que la tienda pase a otra
+   * persona: en la fase de captura del clic. */
+  const storePage = location.hostname === 'mimic.creditop.com' && /^\/([a-z]+)\/ecommerce(?:-v\d+)?\/([A-Za-z0-9]{4,64})/.exec(location.pathname);
+  if (storePage) {
+    document.addEventListener('click', (ev) => {
+      if (!ev.target.closest?.('[data-pay]')) return;
+      let b;
+      try { b = JSON.parse(localStorage.getItem('mimic.store.buyer') || 'null'); } catch { b = null; }
+      if (!b?.doc) return;
+      const total = Number((document.getElementById('payLabel')?.textContent || '').replace(/\D/g, '')) || null;
+      chrome.storage.local.set({ 'probeta.lastCheckout': {
+        env: storePage[1], branch: storePage[2], at: Date.now(), total,
+        billing: { document: b.doc, phone: b.phone, email: b.email, firstName: b.first, lastName: b.last, birthDate: b.birth, issuedAt: b.exp },
+      } }).catch(() => {});
+    }, true);
+  }
 
   /* EL LISTADO DE ENTIDADES: cada tarjeta lleva el logo con el id de la entidad (`<img alt="64 logo">`). De la tarjeta
    * salen el nombre (su primera línea) y lo que muestra (Pre aprobado, Sin cupo disponible, Probabilidad alta…). Se le

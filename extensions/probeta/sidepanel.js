@@ -81,8 +81,10 @@ function personPanel() {
   const p = state.person;
   const t = state.tab;
   const locked = !!t.request;
+  // En la tienda la persona es la del pedido: Probeta la muestra, pero no se cambia ni se dicta desde acá.
+  const store = isStore(t.flow);
   const f = (label, value, wide) => `<div class="field${wide ? ' wide' : ''}"><label>${label}</label><div class="value">${esc(value)}</div></div>`;
-  return `<section class="panel ${locked ? 'locked' : ''}">
+  return `<section class="panel ${locked ? 'locked' : ''}${store ? ' off' : ''}">
     <header><h2>Persona</h2><span class="aside">
       ${p.fromStore ? '<span class="tag" title="La cédula y el celular vienen del pedido de la tienda">del pedido</span>' : ''}
       <button class="icon-btn" data-act="copy" title="Copiar los datos">⧉</button>
@@ -101,13 +103,14 @@ function centralsPanel() {
   const p = state.person;
   const c = p.centrals;
   const order = ['agildata', 'mareigua', 'tusdatos', 'experian'];
+  const store = isStore(state.tab.flow);
   const cells = order.map((id) => {
     const mode = c.modes[id] || 'ok';
     const changed = mode === 'ok' && changedIn(id).length;
     const label = mode !== 'ok' ? CENTRAL_MODES[id].modes[mode].label : changed ? '●' : '';
     const open = state.openCentral === id;
     return `<button class="central ${mode}${changed ? ' changed' : ''}${open ? ' open' : ''}" data-act="central" data-central="${id}" aria-expanded="${open}"
-      title="${open ? 'Ocultar' : 'Cambiar'}">
+      ${store ? 'disabled' : `title="${open ? 'Ocultar' : 'Cambiar'}"`}>
       <div class="name">${CENTRAL_MODES[id].label}</div>${label ? `<div class="mode">${label}</div>` : ''}</button>`;
   }).join('');
   const d = p.dictation;
@@ -115,11 +118,11 @@ function centralsPanel() {
   const dictated = factory ? ''
     : d ? `<div class="dictated"><span class="dot ok"></span>Dictado · ${hhmm(d.at)}</div>`
       : `<div class="dictated pending"><span class="dot warn"></span>Sin dictar</div>`;
-  return `<section class="panel">
+  return `<section class="panel${store ? ' off' : ''}">
     <header><h2>Centrales</h2></header>
     <div class="body">
       <div class="cascade">${cells}</div>
-      ${state.openCentral ? centralEditor(state.openCentral) : ''}
+      ${state.openCentral && !store ? centralEditor(state.openCentral) : ''}
       ${dictated}
     </div></section>`;
 }
@@ -601,9 +604,14 @@ async function identity(action) {
   try {
     const r = await chrome.runtime.sendMessage({ type: 'identity', env: t.env, request: t.request, action });
     // Con ADO no hay aprobación manual: la identidad se elige en la página de ADO (en Mimic, «Aprobar» o «Rechazar»).
+    // Probeta deja el pedido de aprobar en la caché y aprieta «Continuar»: en la página de ADO de Mimic, content.js
+    // escribe la cédula (si la pide) y toca el botón. Sólo con Mimic: un ADO de verdad pide las fotos.
     if (r?.error && /ADO/.test(r.error)) {
       identityDone.add(t.request);
-      state.lastAutoFill = { screen: 'Identidad por ADO: elegí el resultado en su página', at: Date.now() };
+      await chrome.storage.local.set({ 'probeta.ado': { action, env: t.env, request: t.request, document: state.person.document, at: Date.now() } });
+      const went = await chrome.tabs.sendMessage(tabId, { type: 'continue' }).catch(() => false);
+      state.lastAutoFill = { screen: went ? `Identidad por ADO: ${action === 'reject' ? 'rechazando' : 'aprobando'} en su página`
+        : `Identidad por ADO: tocá «Continuar» y Probeta ${action === 'reject' ? 'la rechaza' : 'la aprueba'} en su página`, at: Date.now() };
       return;
     }
     if (r?.error) throw new Error(r.error);
