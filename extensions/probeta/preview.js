@@ -97,6 +97,13 @@
       person: person({ document: '1032456789', phone: '3131010101', firstName: 'SYNTH', lastName: 'ECOM', email: 'synth-ecom@creditop.com', amount: 600000, fromStore: true }),
       visits: { otp: min(0.2) }, recent, requests: [],
     }),
+    // La tienda ya elegida la entidad: vuelven Rellenar y Auto.
+    'store-after-lenders': () => ({
+      tab: tab('/ecommerce/d113d495/506374/confirmation'), mimic: 'ok', autoFill: true,
+      person: person({ document: '2997495714', phone: '3196385879', amount: 1500000, request: '506374', fromStore: true }),
+      recent, requests: [],
+      visits: { otp: min(3), 'personal-info': min(2.5), lenders: min(1), confirmation: min(0.2) },
+    }),
     prod: () => ({ tab: ProbetaEnv.detect('https://originaciones.creditop.com/self-service/13874eb6/solicitar'), mimic: 'none' }),
   };
 })(typeof globalThis !== 'undefined' ? globalThis : window);

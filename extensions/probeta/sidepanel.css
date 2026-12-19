@@ -120,6 +120,7 @@ details.adjust[open] summary::before { content: '▾ '; }
 .actions { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin: 0 0 8px; }
 .btn { border: 1px solid var(--border); background: var(--card); border-radius: 8px; padding: 8px 10px; font-weight: 600; display: flex; align-items: center; justify-content: center; gap: 6px; }
 .btn.primary { background: var(--primary); border-color: var(--primary); color: var(--primary-fg); }
+.actions .btn.solo { grid-column: 1 / -1; }
 .btn.step { grid-column: 1 / -1; background: var(--soft); border-style: dashed; }
 .btn small { font-weight: 400; color: inherit; opacity: .8; }
 .btn:disabled { opacity: .45; cursor: default; }

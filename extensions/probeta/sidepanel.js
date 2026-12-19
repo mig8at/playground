@@ -6,7 +6,7 @@
  *
  * Con `?preview=<estado>` pinta con los datos de preview.js y no toca Chrome ni Mimic: así se miran las vistas.
  */
-const { detect, mimicFor, STEPS, LABELS, CHANNELS, isStore } = ProbetaEnv;
+const { detect, mimicFor, STEPS, LABELS, CHANNELS, isStore, storeOnboarding } = ProbetaEnv;
 const { CENTRAL_MODES } = ProbetaMimic;
 
 const SETTINGS = { mimic: 'https://mimic.creditop.com' };
@@ -163,14 +163,14 @@ function actions() {
   const t = state.tab;
   const fillable = t.step && t.step !== 'loan-approved';
   return `<div class="actions">
-    <button class="btn primary" data-act="new-request" ${isStore(t.flow) ? 'title="Otra compra en esta tienda, con una persona nueva"' : ''}>＋ ${isStore(t.flow) ? 'Nueva compra' : 'Nueva solicitud'}</button>
-    <div class="btn fill ${state.autoFill ? 'auto' : ''}">
+    <button class="btn primary${storeOnboarding(t) ? ' solo' : ''}" data-act="new-request" ${isStore(t.flow) ? 'title="Otra compra en esta tienda, con una persona nueva"' : ''}>＋ ${isStore(t.flow) ? 'Nueva compra' : 'Nueva solicitud'}</button>
+    ${storeOnboarding(t) ? '' : `<div class="btn fill ${state.autoFill ? 'auto' : ''}">
       <button class="fill-main" data-act="fill" ${fillable && !state.autoFill ? '' : 'disabled'}>✎ Rellenar</button>
       <button class="switch" role="switch" aria-checked="${state.autoFill}" data-act="auto"
         title="${state.autoFill ? 'Apagar el relleno automático' : 'Rellenar solo cada pantalla que cargue, durante todo el flujo'}">
         <span class="track"><span class="knob"></span></span><span class="switch-label">Auto</span>
       </button>
-    </div>
+    </div>`}
     ${state.error ? `<div class="auto-note ${state.error === MANUAL_OTP ? 'warn' : 'error'}">${esc(state.error)}</div>` : ''}
     ${state.lastAutoFill ? `<div class="auto-note">✓ ${esc(state.lastAutoFill.screen)}</div>` : ''}
     ${stepButton()}

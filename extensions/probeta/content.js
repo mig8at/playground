@@ -293,6 +293,8 @@
     let got;
     try { got = await chrome.storage.local.get(['probeta.autoFill', 'probeta.active']); } catch { clearInterval(timer); return; }
     if (!got['probeta.autoFill'] || !got['probeta.active']) return;
+    // En la tienda, hasta elegir la entidad los datos vienen del pedido y el front los pone solo.
+    if (ProbetaEnv.storeOnboarding(ProbetaEnv.detect(location.href))) return;
     busy = true;
     try {
       const { done, manualOtp } = await fillAll(got['probeta.active']);

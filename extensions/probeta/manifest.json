@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Probeta · Creditop",
-  "version": "0.1.3",
+  "version": "0.1.4",
   "description": "Probeta: pruebas a mano del onboarding en cualquier ambiente de Creditop. Arma una persona nueva, le dicta las centrales en Mimic y rellena el wizard. Reconoce también la compra por la tienda (ecommerce). No usa la base de datos ni herramientas locales.",
   "permissions": [
     "sidePanel",

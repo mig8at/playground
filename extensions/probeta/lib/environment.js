@@ -88,8 +88,13 @@
   // El canal, como se nombra en el panel. La tienda es `ecommerce` y `auto`.
   const CHANNELS = { 'self-service': 'autogestión', merchant: 'asesor', ecommerce: 'tienda', auto: 'tienda' };
   const isStore = (flow) => flow === 'ecommerce' || flow === 'auto';
+  // El onboarding de la tienda, hasta el listado incluido: los datos ya vienen del pedido y el front los pone solo, así
+  // que Probeta no rellena (ni ofrece Rellenar y Auto) hasta que se elige la entidad. Una pantalla que no reconoce
+  // cuenta como onboarding.
+  const LENDERS_AT = STEPS.findIndex((s) => s.key === 'lenders');
+  const storeOnboarding = (t) => isStore(t?.flow) && !(STEPS.findIndex((s) => s.key === t.step) > LENDERS_AT);
 
   const LABELS = { qa: 'qa', dev: 'dev', staging: 'staging', lab: 'lab', local: 'local', prod: 'producción' };
 
-  root.ProbetaEnv = { detect, mimicFor, STEPS, LABELS, CHANNELS, isStore };
+  root.ProbetaEnv = { detect, mimicFor, STEPS, LABELS, CHANNELS, isStore, storeOnboarding };
 })(typeof globalThis !== 'undefined' ? globalThis : window);
