@@ -193,9 +193,14 @@ queda anotado acá, con la evidencia, y se decide después.
   mueve los pasos con lo que pasa por él (la cédula, dos horas; el número del pedido, siempre). Es una tabla en vivo
   (por SSE), sin comandos en pantalla (decisión de Miguel, 2026-12-19: lo de la API va en el OpenAPI), con botones para
   Redirección y la venta exprés de Brilla; se guarda en `orders.json` del respaldo. Captura: `mis-pedidos-tabla.jpg`.
-- [ ] Botones de desenlace para las entidades que avisan por webhook (Meddipay, Welli, Prami): el aviso va a
-  legacy-application con su propio token y necesita la transacción de la entidad creada. Depende de: decidir si Mimic
-  le habla a legacy-application (su URL por espacio y un token dictado, como Brilla).
+- [x] Botones de desenlace para Meddipay, Welli y Prami (decisión de Miguel, 2026-12-19: Mimic le habla a
+  legacy-backend, no a legacy-application). Usan el endpoint de pruebas de la rama local de legacy-backend
+  (`feat/identity-testing-ado-approval`, commit e0ca9bfc9: ahora busca también por la cédula del comprador) y el de
+  Mimic (da6cefd). Medido en local: la solicitud 468970 (Meddipay, sucursal ddc769bd) pasó de 3 a 11 con «Aprobar»,
+  volvió a 3 con «Deshacer», y la cédula eligió la 468965 donde sin ella habría tomado la 468978. No pasa por el webhook
+  real de legacy-application: prueba el recorrido y la tienda, no ese código.
+- [ ] El lunes: publicar juntas la rama de Mimic y la de legacy-backend (los botones de Redirección y de estas
+  entidades dependen del endpoint de pruebas, que hoy no está en qa), con Goldfish antes y con permiso de Miguel.
 - [ ] **legacy-backend y legacy-application · el género del cliente no se puede simular.** Los dos le preguntan a
   `https://api.genderapi.io`, con la dirección fija en el código (`GenderService`, `PersonalInfoController`), y el género
   pesa en el onboarding (la lista de géneros que dispara Experian en la sucursal, las reglas de género del monto). Para
