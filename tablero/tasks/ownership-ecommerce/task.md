@@ -17,8 +17,14 @@ jira_title: ""
       Soporte») y suena a «bolitas». Otras candidatas: *pain points*, *focus areas*, *buckets*, *bets*, *pillars*.
       Termina cuando Daniel (o alguien que lo oyó) la confirma y dice con qué forma la quiere presentar.
       Depende de: Daniel — la palabra y el formato.
-- [ ] Medir en qué pantalla se cae el comprador de e-commerce (de los pedidos de los últimos 90 días). Termina con el
-      bullet «E-commerce como flujo de originación» apoyado en las dos o tres pantallas donde más se pierde, con su cifra.
+- [x] ~~Medir en qué pantalla se cae el comprador de e-commerce~~ — 2026-12-18, por el estado en que quedó cada
+      solicitud de los últimos 90 días (pila): dos pozos distintos, el formulario de perfil en Refurbi y Pullman y la
+      cancelación inmediata en las tiendas de Corbeta.
+- [ ] Confirmar que las cancelaciones inmediatas de Corbeta (Alkosto, Alkomprar, K-TRONIX, Kalley) son clientes que
+      Bancolombia no preaprobó, como dice el mecanismo de la trampa F-54, y no otra falla. Termina con una solicitud
+      de muestra mirada en prod (su dictamen y sus logs) que lo confirme o lo desmienta.
+- [ ] Ver en PostHog en qué parte del formulario de perfil abandonan los de Refurbi y Pullman (qué campo o qué
+      paso). Termina con el punto exacto donde más se van, con su cifra.
 - [ ] Pedirle a Joel los tickets de soporte que llegan de e-commerce (de compradores y de comercios). Termina con los
       problemas más repetidos anotados en la pila, cada uno asignado a un bullet o marcado como bullet nuevo.
       Depende de: Joel — los tickets.
@@ -68,7 +74,7 @@ primera propuesta (cinco áreas) con lo que Joel imagina para e-commerce, y cada
 | Bullet | El dolor de hoy | Qué incluye | Tareas que lo tocan |
 |---|---|---|---|
 | **Integración y playbook** | No hay playbook de integración: cada tienda se conecta a mano | La API directa (enlace de pago, estado, cancelación, aviso a la tienda), los conectores de VTEX, Shopify y WooCommerce, el alta de comercios y un playbook (con IA, idea de Joel) para que una tienda se conecte sola | #6 · #106 · #112 · #102 VTEX · #103 Shopify · #108 sucursal de prueba y token |
-| **E-commerce como flujo de originación** | De cada 100 pedidos, 96 abren solicitud y 3 terminan en desembolso; el comprador se devuelve o recarga la pantalla y el flujo se rompe | Que se sienta seguro y rápido, simplificar el flujo, arreglar cada caso donde se rompe y volver a la tienda cuando no hay opción | #99 auto ecommerce · #104 volver a la tienda · #131 compras desde la app |
+| **E-commerce como flujo de originación** | De cada 100 pedidos, 96 abren solicitud y 3 terminan en desembolso. Hay dos pozos: en Refurbi y Pullman, 6 de cada 10 solicitudes se quedan en el formulario de perfil; en las tiendas de Corbeta, 3 de cada 4 se cancelan en menos de 2 minutos con un código genérico, sin mensaje propio | Que se sienta seguro y rápido, simplificar el flujo, arreglar cada caso donde se rompe y volver a la tienda cuando no hay opción | #99 auto ecommerce · #104 volver a la tienda · #131 compras desde la app |
 | **Ingresos y costos** | No está claro cuánto deja el canal ni cuánto cuesta cada venta | Comisión por transacción, costos de plataforma y consultas a centrales, y la idea de Joel de que el comercio pague por facturación | — |
 | **Calidad y monitoreo** | Las fallas se conocen por el comercio, no antes | Pruebas de punta a punta y seguimiento de cada pedido: colgados, cancelados y el aviso a la tienda. Se cruza con el monitoreo de Soporte | #95 pruebas en conjunto |
 
