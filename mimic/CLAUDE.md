@@ -44,6 +44,8 @@ también: usalos antes de escribir curls a mano.
 | la tienda (v1, pedido en base64) | `{url}/{espacio}/ecommerce/{hash}` | `ecommerce` · ruta `store` | el hash de la sucursal |
 | la tienda (v2, enlace de pago) | `{url}/{espacio}/ecommerce-v2/{hash}` | la misma: `ecommerce` · `store` | ídem |
 | Redirección (entidades tipo 0) | `{url}/{espacio}/redirect-lender/entidad?branch={hash}&lender={id}` | `redirect-lender` · ruta `lender` | el id de la entidad en Creditop |
+| la venta exprés de Brilla | `{url}/{espacio}/brilla/express/{idRequest}` (la `expressSaleUrl` que da el cupo) | `brilla` · ruta `webhook`: el token del aviso | el slug de la entidad (`brilla`) |
+| la caja de Corbeta (canal QR) | `{url}/{espacio}/corbeta/caja` | no se dicta | — |
 
 - **Sin dictado**, la tienda es Pullman (`e86f76fb`) y Redirección es Addi (6).
 - **Lo dictado a una página no vence** si no se dice `ttl` (`1d`, `7d`, `30d` como mucho): es su configuración, no
@@ -51,6 +53,21 @@ también: usalos antes de escribir curls a mano.
 - **Redirección** necesita dos cosas fuera de Mimic: que el enlace de la entidad en la sucursal
   (`lenders_by_allied_branches.url_utm`) apunte a la página, y `MIMIC_ENABLED` en el backend. En local se cambia la
   base; en qa escribe en la base compartida: se le pregunta a Miguel.
+
+### Brilla y Corbeta: lo que pasa después de aprobado
+
+- **Brilla** (venta exprés): el cupo abre la venta y manda al cliente a la página de Mimic, donde completa, rechaza o
+  anula la compra. Mimic le manda al backend el aviso de Brilla y muestra el OTP que el asesor escribe en Creditop; la
+  validación del OTP formaliza (11). Necesita **el token del aviso dictado**: se emite en el backend del ambiente
+  (`artisan lender-webhooks:issue-brilla-token brilla`, sale una sola vez) y se dicta en `brilla` · `webhook` sin
+  mostrarlo en el chat. Para usarlo en un ambiente, además: la credencial comercio-entidad con
+  `api_url` `{url}/{espacio}/brilla/api` y `BRILLA_ALLOWED_HOSTS` del backend con `creditop.com` (exige https: en la Mac
+  sólo sirve el Mimic desplegado).
+- **Corbeta** (el código de compra de Alkosto, K-TRONIX y Alkomprar): `CORBETA_HOST={url}/{espacio}/corbeta` en los dos
+  monolitos. El backend genera la orden y su PIN; en la caja se factura, y desde ahí el código deja de mostrarse y la
+  conciliación la ve facturada. Las órdenes viven 2 horas.
+
+El detalle de los dos, con lo medido, en el README de mimic-service.
 
 ### Los campos, en corto (el detalle, en la especificación)
 

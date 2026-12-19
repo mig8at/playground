@@ -53,7 +53,7 @@ distintos, Credifamilia salía bloqueada en el listado; con los dos en el mismo,
 | mock | puerto | por qué sigue |
 |---|---|---|
 | `mock-bancolombia` | :8104 | Mimic tiene Bancolombia, pero el canal QR (`walk-qr`) y la spec del gateway usan el plano de control de este mock |
-| `mock-corbeta` | :8103 | la API Fondos de Corbeta (el PIN del canal QR) no está en Mimic |
+| `mock-corbeta` | :8103 | la API Fondos de Corbeta (el PIN del canal QR): Mimic ya la tiene, con su caja, en una rama sin publicar (2026-12-19); hasta desplegarla sigue este |
 | `mock-wompi` | :8112 (`make harness-wompi`) | la cuota inicial: Wompi no está en Mimic |
 | `mock-payvalida` | :8097 | Payvalida no está en Mimic |
 | `mock-cuotealo` | :8110 | el simulador de BCP no está en Mimic |
