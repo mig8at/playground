@@ -249,6 +249,16 @@ queda anotado acá, con la evidencia, y se decide después.
   Creditop, que se lo pasa a la tienda (por dentro, la gestión manual del comercio), y **«Volver a la tienda»** lleva a
   la vista de ese pedido en la tienda (v1 o v2). Probado con el pedido `mxur2yi6`: la vuelta mostró «Tu pedido terminó en
   Creditop · Autorizada». Commit mimic-service `1f52772`.
+- [x] **La misma compra con Sistecrédito (2026-12-19, en local).** Sistecrédito (9) es tipo 0 como Addi, en local y en
+  prod (en qa está apagada: `status=0`). En Pullman tiene prendida la autogestión (`user_self_management`), así que el
+  wizard no muestra el enlace: se lo manda al cliente por WhatsApp («Se ha enviado un mensaje de WhatsApp con un link
+  para continuar el proceso»), y es el mismo `url_utm`. Solicitud 469089, pedido `mxurqk5f`: en el mismo navegador la
+  página reconoció el pedido; sin la cookie —el caso real del WhatsApp abierto en el teléfono— preguntó de qué pedido es
+  y propuso primero el que eligió Sistecrédito; «Aprobar» dejó la solicitud en 11 y la tienda recibió `approved`.
+  Dos arreglos que salieron de la prueba (mimic-service `14afe7f`): el servidor de Mimic ya no adivina «el pedido más
+  nuevo» cuando la página llega sin cookie (había marcado «Eligió Addi» en un pedido que no la eligió; la entidad
+  queda en el pedido cuando la página consulta la solicitud con él), y la entidad toma el nombre que da Creditop (salía
+  «Entidad 9»). Para probarlo se apuntó el enlace de la sucursal 389 a Mimic y se devolvió a `NULL`.
 - [ ] El lunes: publicar juntas la rama de Mimic y la de legacy-backend (los botones de Redirección y de estas
   entidades dependen del endpoint de pruebas, que hoy no está en qa), con Goldfish antes y con permiso de Miguel.
 - [ ] **legacy-backend y legacy-application · el género del cliente no se puede simular.** Los dos le preguntan a
