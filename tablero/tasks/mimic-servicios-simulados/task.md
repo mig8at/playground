@@ -259,6 +259,13 @@ queda anotado acá, con la evidencia, y se decide después.
   nuevo» cuando la página llega sin cookie (había marcado «Eligió Addi» en un pedido que no la eligió; la entidad
   queda en el pedido cuando la página consulta la solicitud con él), y la entidad toma el nombre que da Creditop (salía
   «Entidad 9»). Para probarlo se apuntó el enlace de la sucursal 389 a Mimic y se devolvió a `NULL`.
+- [x] **«Mis pedidos» muestra el recorrido del cliente por las entidades (2026-12-19, en local).** Idea de Miguel: ver
+  cómo el cliente elige una entidad, vuelve y elige otra. El pedido guarda ahora cada elección en orden (`choices`,
+  con las vueltas); la columna «Entidades» lo muestra apilado —la última al frente, las anteriores asomando detrás— y al
+  pasar el mouse se despliega «1 Addi › 2 Sistecrédito › 3 Addi», con la señalada en foco. Sólo nombres, sin logos
+  (Miguel). De paso: `redirectName` perdía el `title` dictado cuando no había `name` (`fmt.Sprint(nil)` da `"<nil>"`),
+  por eso Sistecrédito salía «Entidad 9». Probado en local, claro y oscuro, con un pedido de prueba («recorrido»).
+  Commit mimic-service `d03f227`.
 - [ ] El lunes: publicar juntas la rama de Mimic y la de legacy-backend (los botones de Redirección y de estas
   entidades dependen del endpoint de pruebas, que hoy no está en qa), con Goldfish antes y con permiso de Miguel.
 - [ ] **legacy-backend y legacy-application · el género del cliente no se puede simular.** Los dos le preguntan a
