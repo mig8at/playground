@@ -24,8 +24,9 @@ import (
 	"time"
 )
 
-// kinds: los tamaños que acepta Mimic, uno por campo. El logo va en PNG (puede tener transparencia) y la foto en JPG
-// (pesa menos).
+// kinds: los tamaños que acepta Mimic, uno por campo. El logo va en PNG. La foto va en JPG, que pesa menos, salvo
+// que tenga transparencia: entonces va en PNG, para que la tienda la ponga sobre la base de su tema (clara u oscura)
+// en vez de sobre un recuadro blanco.
 var kinds = map[string]kindSpec{
 	"logo":    {Size: 256, Format: "png", Fit: "contain"},
 	"product": {Size: 800, Format: "jpg", Fit: "cover"},
@@ -90,11 +91,15 @@ func prepare(kind string, data []byte, fit string) (prepared, error) {
 	} else {
 		dst = contain(src, spec.Size)
 	}
-	out, err := encode(dst, spec.Format)
+	format := spec.Format
+	if hasAlpha(dst) {
+		format = "png"
+	}
+	out, err := encode(dst, format)
 	if err != nil {
 		return prepared{}, err
 	}
-	return prepared{Kind: kind, Data: out, Format: spec.Format, Width: spec.Size, Height: spec.Size,
+	return prepared{Kind: kind, Data: out, Format: format, Width: spec.Size, Height: spec.Size,
 		SrcWidth: b.Dx(), SrcHeight: b.Dy(), Fit: fit}, nil
 }
 
@@ -143,6 +148,16 @@ func viaSips(data []byte) ([]byte, error) {
 }
 
 // toRGBA pasa la imagen a RGBA (premultiplicado: el promedio de píxeles con transparencia sale bien).
+// hasAlpha dice si algún píxel deja ver lo de atrás.
+func hasAlpha(img *image.RGBA) bool {
+	for i := 3; i < len(img.Pix); i += 4 {
+		if img.Pix[i] != 0xFF {
+			return true
+		}
+	}
+	return false
+}
+
 func toRGBA(src image.Image) *image.RGBA {
 	b := src.Bounds()
 	dst := image.NewRGBA(image.Rect(0, 0, b.Dx(), b.Dy()))

@@ -17,8 +17,8 @@ import (
 const usage = `mimic — las páginas de Mimic desde la consola (la guía: mimic/CLAUDE.md)
 
   mimic image logo|product <archivo|url> [salida] [--fit cover|contain] [--upload]
-      la lleva al tamaño de su campo: logo 256×256 (PNG, entero), product 800×800 (JPG, llena el cuadrado).
-      Sin salida, la escribe al lado con -logo.png / -product.jpg; con --upload además la sube y escribe su ruta.
+      la lleva al tamaño de su campo: logo 256×256 (PNG, entero), product 800×800 (llena el cuadrado; JPG, o PNG
+      si tiene transparencia). Sin salida, la escribe al lado con -logo.png / -product.jpg (o .png); con --upload además la sube y escribe su ruta.
   mimic upload <archivo>                 sube una imagen que ya tiene su tamaño
   mimic page store <hash> <body.json>    dicta la tienda de una sucursal
   mimic page lender <id> <body.json>     dicta la página de una entidad en Redirección
@@ -34,8 +34,9 @@ const usage = `mimic — las páginas de Mimic desde la consola (la guía: mimic
   mimic rm store <hash> | rm lender <id>       borra lo dictado: vuelve al default
   mimic example store|lender                   el ejemplo de la especificación, listo para copiar, y sus campos
 
-  mimic model <archivo.sculta|sku> [salida.jpg] [--color #hex] [--angle three-quarter|front|side|back] [--upload]
-      la foto de un producto modelado con Sculta: 800×800, con la cámara del catálogo encuadrada sola.
+  mimic model <archivo.sculta|sku> [salida.png] [--color #hex] [--angle three-quarter|front|side|back] [--upload]
+      la foto de un producto modelado con Sculta: 800×800, con la cámara del catálogo encuadrada sola, en PNG
+      sin fondo y con una sombra suave (la tienda la pone sobre la base de su tema).
       Un sku sin .sculta es uno del catálogo (mimic/catalog/<sku>.sculta). --color pinta las piezas que el
       modelo nombra en su línea «# paint:».
   mimic catalog [--out carpeta] [--upload]     las fotos de todo el catálogo (con --upload, sus rutas)

@@ -210,7 +210,11 @@ func renderModel(model string, size int, l look) ([]byte, error) {
 	if msg, err := exec.Command(sculta, "render", "--scene", "--no-strict", "--camera", camFile, "-o", png, model).CombinedOutput(); err != nil {
 		return nil, fmt.Errorf("Sculta no renderizó %s: %s", model, strings.TrimSpace(string(msg)))
 	}
-	return os.ReadFile(png)
+	data, err := os.ReadFile(png)
+	if err != nil {
+		return nil, err
+	}
+	return cutout(data)
 }
 
 func angleNames() string {
@@ -332,7 +336,7 @@ func cmdModel(c *client, o opts) error {
 	if !strings.HasSuffix(model, ".sculta") {
 		model = filepath.Join(catalogDir(), model+".sculta")
 	}
-	out := strings.TrimSuffix(filepath.Base(model), ".sculta") + ".jpg"
+	out := strings.TrimSuffix(filepath.Base(model), ".sculta") + ".png"
 	if len(o.args) == 2 {
 		out = o.args[1]
 	}
@@ -359,7 +363,7 @@ func cmdCatalog(c *client, o opts) error {
 	var failed []string
 	for _, m := range models {
 		name := strings.TrimSuffix(filepath.Base(m), ".sculta")
-		res, err := modelPhoto(c, m, filepath.Join(dir, name+".jpg"), o.upload, look{Angle: o.angle})
+		res, err := modelPhoto(c, m, filepath.Join(dir, name+".png"), o.upload, look{Angle: o.angle})
 		if err != nil {
 			fmt.Fprintln(os.Stderr, "mimic:", err)
 			failed = append(failed, name)
@@ -382,7 +386,7 @@ func cmdCatalog(c *client, o opts) error {
 	return nil
 }
 
-// modelPhoto renderiza, lleva a 800×800 en JPG (la foto de producto), la escribe en out y, si se pide, la sube.
+// modelPhoto renderiza, lleva a 800×800 en PNG sin fondo (la foto de producto), la escribe en out y, si se pide, la sube.
 func modelPhoto(c *client, model, out string, upload bool, l look) (map[string]any, error) {
 	size := kinds["product"].Size
 	png, err := renderModel(model, size, l)

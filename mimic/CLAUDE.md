@@ -106,8 +106,8 @@ El detalle de los dos, con lo medido, en el README de mimic-service.
   `background`, `foreground`, `card`, `muted`, `border`, cada uno con su `-foreground` donde aplica, en `light` y `dark`.
   Hexadecimal, `rgb()`, `hsl()` u `oklch()`. Si el oscuro no dice la marca, usa la del claro. El morado de Creditop no
   cambia.
-- **Las imágenes tienen tamaño fijo**: el logo **256×256** (PNG) y la foto de un producto **800×800** (JPG), hasta un
-  mega. Otro tamaño se rechaza. Van como la ruta que devuelve la subida, o como data URL adentro del dictado; con
+- **Las imágenes tienen tamaño fijo**: el logo **256×256** (PNG) y la foto de un producto **800×800** (JPG, o PNG si tiene
+  transparencia), hasta un mega. Otro tamaño se rechaza. Van como la ruta que devuelve la subida, o como data URL adentro del dictado; con
   `bin/mimic page`, como archivo o URL, y el CLI las recorta y las sube.
 - Redirección acepta `title`, `logo` y `theme`.
 - Los precios van en pesos, enteros: `890000` son 890 mil pesos.
@@ -133,8 +133,10 @@ El CLI de esta carpeta (`mimic/main.go`; `bin/mimic` lo compila solo cuando camb
   SVG no entra: buscá el PNG o sacale una captura. Avisa si la original era más chica que el tamaño (se ve borrosa).
   - `logo` sale de 256×256 en PNG y **entero** (`contain`): centrado y rellenado con el color de su esquina, para que
     un logo ancho no pierda las letras.
-  - `product` sale de 800×800 en JPG y **llena el cuadrado** (`cover`): recorta lo que sobra a los costados. Para un
-    producto alto sobre fondo blanco (una lámpara, una nevera), `--fit contain` lo deja entero.
+  - `product` sale de 800×800 y **llena el cuadrado** (`cover`): recorta lo que sobra a los costados. Para un
+    producto alto sobre fondo blanco (una lámpara, una nevera), `--fit contain` lo deja entero. Sale en JPG, salvo
+    que la foto tenga transparencia: entonces sale en **PNG**, que la tienda pone sobre la base de su tema. Pasarla a
+    PNG no le saca el fondo a una foto que lo trae pegado (la de casi cualquier tienda): eso pide recortarla antes.
 - **`page`** lee el cuerpo de un JSON. Ahí `logo` y la `image` de cada producto pueden ser **un archivo** (relativo al
   JSON) **o una URL**: el CLI los recorta a su campo, los sube y dicta con su ruta. Lo que ya es `/api/images/…` queda.
   Un campo mal escrito vuelve con el 400 de Mimic, que lo nombra. `--json` da la salida para un programa.
@@ -151,7 +153,7 @@ máximo) y se achica a 800 promediando, para que los bordes no salgan en escaler
 
 | para | comando |
 |---|---|
-| la foto de un modelo | `bin/mimic model <sku o archivo.sculta> [salida.jpg] [--color #hex] [--angle …] [--upload]` |
+| la foto de un modelo | `bin/mimic model <sku o archivo.sculta> [salida.png] [--color #hex] [--angle …] [--upload]` |
 | las fotos de todo el catálogo | `bin/mimic catalog [--out carpeta] [--upload] [--json]` |
 | una tienda entera con fotos modeladas, por color y ángulo | `bin/mimic page store <hash> tienda.json` con `model` en cada producto |
 
@@ -183,8 +185,13 @@ Los modelos están en [`catalog/`](catalog/), uno por producto, con su sku de no
   redondeadas (un celular) se arma con `extrude2d` de su contorno (ver `phone.sculta`).
 - **`cyl` y `cone` van centrados en su altura** (un `box` con `z0=` se apoya en el piso; ellos no): se suben con
   `move(0, 0, h/2)` o la pieza queda hundida o flotando (ver `blender.sculta`).
-- Mirá cada render antes de darlo por bueno: `bin/mimic model <sku> /tmp/x.jpg` y abrilo. `go test ./mimic` renderiza
+- Mirá cada render antes de darlo por bueno: `bin/mimic model <sku> /tmp/x.png` y abrilo. `go test ./mimic` renderiza
   todo el catálogo.
+- **La foto sale sin fondo**, en PNG y con una sombra suave debajo (`cutout.go`): Sculta pinta detrás un degradé
+  vertical (cada fila de un solo color) y no sabe dejarlo transparente, así que se saca lo que en su fila es de ese
+  color, sobre el render grande, y al achicarlo las orillas quedan suaves. Así el producto se ve sobre la base de la
+  tienda en claro y en oscuro, sin un recuadro blanco. Recortar suma ~0,3 s por foto: una tienda de 72 fotos se dicta
+  en ~30 s. Las fotos dictadas antes siguen en JPG con su fondo; se pasan a PNG volviendo a dictar la tienda.
 
 Se ve como un catálogo ilustrado (sombreado suave, sin reflejos ni texturas), no como una foto: para la tienda de un
 comercio real, mejor sus fotos (la receta de abajo).
