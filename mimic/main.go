@@ -29,6 +29,11 @@ const usage = `mimic — las páginas de Mimic desde la consola (la guía: mimic
   mimic rm store <hash> | rm lender <id>       borra lo dictado: vuelve al default
   mimic example store|lender                   el ejemplo de la especificación, listo para copiar, y sus campos
 
+  mimic model <archivo.sculta|sku> [salida.jpg] [--upload]
+      la foto de un producto modelado con Sculta: 800×800, con la cámara del catálogo encuadrada sola.
+      Un sku sin .sculta es uno del catálogo (mimic/catalog/<sku>.sculta).
+  mimic catalog [--out carpeta] [--upload]     las fotos de todo el catálogo (con --upload, sus rutas)
+
   --mimic <url>   a qué Mimic (o MIMIC_URL; por defecto https://mimic.creditop.com, con la VPN;
                   http://localhost:8114 el de la Mac)
   --space <s>     el ambiente de la URL de la página: qa (por defecto), local, dev, staging
@@ -42,6 +47,7 @@ type opts struct {
 	fit    string
 	ttl    string
 	branch string
+	out    string
 	upload bool
 	v2     bool
 	json   bool
@@ -52,7 +58,7 @@ func parse(argv []string) (opts, error) {
 	if o.mimic == "" {
 		o.mimic = "https://mimic.creditop.com"
 	}
-	str := map[string]*string{"--mimic": &o.mimic, "--space": &o.space, "--fit": &o.fit, "--ttl": &o.ttl, "--branch": &o.branch}
+	str := map[string]*string{"--mimic": &o.mimic, "--space": &o.space, "--fit": &o.fit, "--ttl": &o.ttl, "--branch": &o.branch, "--out": &o.out}
 	boolean := map[string]*bool{"--upload": &o.upload, "--v2": &o.v2, "--json": &o.json}
 	for i := 0; i < len(argv); i++ {
 		a := argv[i]
@@ -137,6 +143,10 @@ func run(cmd string, o opts) error {
 		return nil
 	case "example":
 		return cmdExample(c, o)
+	case "model":
+		return cmdModel(c, o)
+	case "catalog":
+		return cmdCatalog(c, o)
 	}
 	return usageError{fmt.Sprintf("no conozco el comando «%s»", cmd)}
 }

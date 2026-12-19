@@ -106,6 +106,42 @@ El CLI de esta carpeta (`mimic/main.go`; `bin/mimic` lo compila solo cuando camb
   Un campo mal escrito vuelve con el 400 de Mimic, que lo nombra. `--json` da la salida para un programa.
 - `bin/mimic-image` es el nombre viejo de `bin/mimic image`.
 
+## Las fotos modeladas: el catálogo genérico
+
+Cuando no hay una foto del comercio, o para una tienda de pruebas genérica, el producto se **modela** con
+[Sculta](https://github.com/wrong-nebula/sculta), un motor 3D sin interfaz (lo instaló Miguel en la Mac con su script;
+un agente no instala programas de internet). `bin/mimic` lo renderiza siempre con la misma cámara —desde adelante a la
+derecha y un poco arriba, angosta— **encuadrada sola** según la caja del producto, así todo el catálogo sale con la
+misma luz, el mismo ángulo y aire alrededor, a 800×800.
+
+| para | comando |
+|---|---|
+| la foto de un modelo | `bin/mimic model <sku o archivo.sculta> [salida.jpg] [--upload]` |
+| las fotos de todo el catálogo | `bin/mimic catalog [--out carpeta] [--upload] [--json]` |
+
+Los modelos están en [`catalog/`](catalog/), uno por producto, con su sku de nombre: `bed` (cama), `mattress`
+(colchón), `sofa`, `fridge` (nevera), `washer` (lavadora), `tv`, `phone` (dos celulares, frente y espalda), `laptop`,
+`motorcycle` y `bicycle`. Para usarlos en una tienda: `bin/mimic catalog --upload --json` da la ruta de cada uno, y va
+en la `image` del producto.
+
+**Para modelar uno nuevo** (`catalog/<sku>.sculta`; `sculta spec` es la referencia del lenguaje):
+
+- Metros, Z arriba, el piso en `z=0` y **el frente del producto hacia +y** (los vehículos, de costado: el frente hacia
+  +x). La cámara ya mira desde ahí: no se pone cámara en el modelo.
+- Cada parte es una línea con nombre: una primitiva (`box`, `cyl`, `torus`, `tube`, `extrude2d`…), sus operaciones con
+  `|` (`bevel(all, ancho, segs=4)` para cantos suaves, `rot`, `move`) y su `mat("nombre", color=(r,g,b), metallic=…,
+  roughness=…)`. La tela va mate (`roughness` 0,9), el metal con `metallic` 0,6–0,9.
+- `rot` gira alrededor del origen: una pieza que va girada se arma en el origen, se gira y **después** se mueve
+  (`… | rot(0,0,-30) | move(x,y,0)`), si no termina en otro lado.
+- `bevel(vertical, …)` redondea los cantos verticales, no las esquinas de una cara: un rectángulo de esquinas
+  redondeadas (un celular) se arma con `extrude2d` de su contorno (ver `phone.sculta`).
+- Mirá cada render antes de darlo por bueno: `bin/mimic model <sku> /tmp/x.jpg` y abrilo. `go test ./mimic` renderiza
+  todo el catálogo.
+
+Se ve como un catálogo ilustrado (sombreado suave, sin reflejos ni texturas), no como una foto: para la tienda de un
+comercio real, mejor sus fotos (la receta de abajo).
+
+
 ## Receta: armar la tienda de un comercio
 
 Para que la tienda de pruebas se parezca a la del comercio de verdad. Lo hace el modelo, de punta a punta:

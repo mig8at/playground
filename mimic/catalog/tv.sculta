@@ -1,0 +1,5 @@
+# Televisor de 55 pulgadas con su base. Metros, Z arriba, la pantalla hacia +y.
+panel = box(1.24, 0.045, 0.72, z0=0.1) | bevel(vertical, 0.01, segs=2) | mat("bezel", color=(0.08,0.08,0.09), roughness=0.4)
+screen = box(1.2, 0.006, 0.68, at=(0, 0.024, 0), z0=0.12) | mat("screen", color=(0.05,0.06,0.09), roughness=0.08, metallic=0.3)
+neck = box(0.12, 0.05, 0.12, at=(0, -0.01, 0), z0=0.0) | mat("stand", color=(0.15,0.15,0.16), metallic=0.6, roughness=0.35)
+foot = box(0.42, 0.24, 0.015, at=(0, 0, 0), z0=0) | bevel(vertical, 0.04, segs=3) | mat("stand", color=(0.15,0.15,0.16), metallic=0.6, roughness=0.35)

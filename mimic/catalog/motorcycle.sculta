@@ -1,0 +1,12 @@
+# Moto de calle (2 m). Metros, Z arriba, de costado: el frente hacia +x y el lado izquierdo hacia +y.
+wheels = [torus(0.29, 0.065, rot=(90,0,0), at=(x, 0, 0.355)) for x in [-0.68, 0.7]] | mat("tyre", color=(0.08,0.08,0.09), roughness=0.8)
+rims = [cyl(0.2, 0.05, axis=y, at=(x, 0, 0.355)) for x in [-0.68, 0.7]] | mat("rim", color=(0.55,0.57,0.6), metallic=0.8, roughness=0.3)
+engine = box(0.42, 0.26, 0.32, at=(0.02, 0, 0), z0=0.32) | bevel(all, 0.04, segs=3) | mat("engine", color=(0.22,0.23,0.25), metallic=0.6, roughness=0.4)
+tank = box(0.52, 0.3, 0.2, at=(0.18, 0, 0), z0=0.72) | bevel(all, 0.09, segs=5) | mat("paint", color=(0.78,0.12,0.12), metallic=0.3, roughness=0.3)
+seat = box(0.6, 0.26, 0.08, at=(-0.34, 0, 0), z0=0.8) | bevel(all, 0.035, segs=4) | mat("seat", color=(0.07,0.07,0.08), roughness=0.7)
+tail = box(0.36, 0.2, 0.12, at=(-0.62, 0, 0), z0=0.74, rot=(0,-12,0)) | bevel(all, 0.05, segs=4) | mat("paint", color=(0.78,0.12,0.12), metallic=0.3, roughness=0.3)
+fork = [tube([(0.7, y, 0.355), (0.5, y, 1.02)], r=0.022) for y in [-0.09, 0.09]] | mat("chrome", color=(0.75,0.77,0.8), metallic=0.9, roughness=0.2)
+bar = tube([(0.46, -0.34, 1.08), (0.5, 0, 1.04), (0.46, 0.34, 1.08)], r=0.016) | mat("bar", color=(0.1,0.1,0.11), metallic=0.5, roughness=0.4)
+lamp = sphere(0.075, at=(0.62, 0, 0.98)) | mat("lamp", color=(0.95,0.95,0.85), emissive=(0.5,0.5,0.4))
+swing = tube([(-0.68, 0, 0.355), (-0.08, 0, 0.42)], r=0.03) | mat("frame", color=(0.15,0.15,0.16), metallic=0.6, roughness=0.4)
+pipe = tube([(0.12, 0.15, 0.38), (-0.3, 0.18, 0.4), (-0.78, 0.18, 0.5)], r=0.04) | mat("exhaust", color=(0.7,0.72,0.75), metallic=0.9, roughness=0.25)

@@ -1,0 +1,8 @@
+# Sofá de tres puestos (2,1 m). Metros, Z arriba, el frente hacia +y.
+legs = [cyl(0.025, 0.12, at=(x*0.98, y*0.36, 0), z0=0) for (x,y) in [(-1,-1),(1,-1),(-1,1),(1,1)]] | mat("legs", color=(0.20,0.15,0.11), roughness=0.5)
+base = box(2.1, 0.86, 0.22, z0=0.12) | bevel(all, 0.03, segs=3) | mat("fabric", color=(0.34,0.46,0.42), roughness=0.95)
+back = box(2.1, 0.2, 0.52, at=(0, -0.33, 0), z0=0.3) | bevel(all, 0.06, segs=4) | mat("fabric", color=(0.34,0.46,0.42), roughness=0.95)
+arms = [box(0.18, 0.86, 0.36, at=(x*0.96, 0, 0), z0=0.3) | bevel(all, 0.07, segs=5) for x in [-1, 1]] | mat("fabric", color=(0.34,0.46,0.42), roughness=0.95)
+seats = [box(0.6, 0.6, 0.16, at=(x*0.62, 0.1, 0), z0=0.33) | bevel(all, 0.06, segs=5) for x in [-1, 0, 1]] | mat("cushions", color=(0.40,0.53,0.48), roughness=0.95)
+backs = [box(0.6, 0.18, 0.4, at=(x*0.62, -0.16, 0), z0=0.48, rot=(-10,0,0)) | bevel(all, 0.07, segs=5) for x in [-1, 0, 1]] | mat("cushions", color=(0.40,0.53,0.48), roughness=0.95)
+pillow = box(0.42, 0.14, 0.38, at=(-0.62, 0.0, 0), z0=0.5, rot=(-14,0,20)) | bevel(all, 0.08, segs=5) | mat("pillow", color=(0.89,0.72,0.38), roughness=0.9)

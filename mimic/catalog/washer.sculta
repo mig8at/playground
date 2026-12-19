@@ -1,0 +1,7 @@
+# Lavadora de carga frontal (0,85 m). Metros, Z arriba, el frente hacia +y.
+body = box(0.6, 0.6, 0.85, z0=0) | bevel(all, 0.025, segs=3) | mat("enamel", color=(0.96,0.96,0.97), roughness=0.4)
+panel = box(0.6, 0.02, 0.12, at=(0, 0.305, 0), z0=0.71) | bevel(all, 0.008, segs=2) | mat("panel", color=(0.86,0.87,0.89), roughness=0.4)
+knob = cyl(0.04, 0.03, axis=y, at=(0.16, 0.325, 0.77)) | bevel(all, 0.008, segs=2) | mat("knob", color=(0.55,0.57,0.6), metallic=0.7, roughness=0.3)
+screen = box(0.16, 0.01, 0.05, at=(-0.12, 0.318, 0), z0=0.745) | mat("screen", color=(0.06,0.08,0.1), emissive=(0.05,0.4,0.3))
+ring = torus(0.2, 0.03, rot=(90,0,0), at=(0, 0.31, 0.4)) | mat("ring", color=(0.72,0.74,0.77), metallic=0.7, roughness=0.3)
+glass = cyl(0.19, 0.02, axis=y, at=(0, 0.305, 0.4)) | mat("glass", color=(0.18,0.24,0.32), roughness=0.1, metallic=0.2)

@@ -1,0 +1,7 @@
+# Nevera de dos puertas, congelador arriba (1,75 m). Metros, Z arriba, el frente hacia +y.
+body = box(0.7, 0.66, 1.74, z0=0.04) | bevel(all, 0.025, segs=3) | mat("steel", color=(0.80,0.82,0.84), metallic=0.6, roughness=0.35)
+feet = box(0.64, 0.6, 0.04, z0=0) | mat("feet", color=(0.15,0.15,0.16), roughness=0.6)
+freezer = box(0.7, 0.04, 0.5, at=(0, 0.35, 0), z0=1.27) | bevel(all, 0.015, segs=2) | mat("door", color=(0.84,0.86,0.88), metallic=0.6, roughness=0.3)
+door = box(0.7, 0.04, 1.2, at=(0, 0.35, 0), z0=0.05) | bevel(all, 0.015, segs=2) | mat("door", color=(0.84,0.86,0.88), metallic=0.6, roughness=0.3)
+handles = [box(0.03, 0.035, 0.32, at=(0.28, 0.39, 0), z0=z) | bevel(all, 0.012, segs=2) for z in [1.35, 0.75]] | mat("handle", color=(0.25,0.26,0.28), metallic=0.8, roughness=0.3)
+display = box(0.1, 0.006, 0.05, at=(-0.2, 0.373, 0), z0=1.1) | mat("display", color=(0.08,0.10,0.14), emissive=(0.1,0.35,0.6))

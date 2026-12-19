@@ -1,0 +1,6 @@
+# Portátil abierto (14 pulgadas). Metros, Z arriba, la pantalla hacia +y.
+base = box(0.32, 0.22, 0.016, z0=0) | bevel(all, 0.004, segs=2) | mat("aluminium", color=(0.78,0.79,0.81), metallic=0.6, roughness=0.35)
+keys = box(0.27, 0.1, 0.002, at=(0, -0.035, 0), z0=0.016) | mat("keys", color=(0.16,0.16,0.18), roughness=0.6)
+pad = box(0.1, 0.06, 0.001, at=(0, 0.065, 0), z0=0.016) | mat("pad", color=(0.70,0.71,0.73), metallic=0.5, roughness=0.3)
+lid = box(0.32, 0.008, 0.21, at=(0, -0.1371, 0.1174), rot=(15,0,0)) | bevel(all, 0.003, segs=2) | mat("aluminium", color=(0.78,0.79,0.81), metallic=0.6, roughness=0.35)
+screen = box(0.3, 0.002, 0.185, at=(0, -0.1324, 0.1186), rot=(15,0,0)) | mat("screen", color=(0.10,0.16,0.28), roughness=0.15, emissive=(0.08,0.18,0.36))

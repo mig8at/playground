@@ -1,0 +1,9 @@
+# Dos celulares de pie (16 cm): uno de frente y otro de espaldas con sus cámaras, los dos mirando a la cámara.
+# Metros, Z arriba. El cuerpo es un rectángulo de esquinas redondeadas extruido en el grosor; cada celular se arma en el
+# origen (pantalla hacia +y), se gira sobre sí mismo y después se mueve.
+def rrect(w, h, r, z0, z1) = extrude2d([(w/2 - r + r*cos(i*pi/12), h - r + r*sin(i*pi/12)) for i in range(7)] + [(-w/2 + r + r*cos(pi/2 + i*pi/12), h - r + r*sin(pi/2 + i*pi/12)) for i in range(7)] + [(-w/2 + r + r*cos(pi + i*pi/12), r + r*sin(pi + i*pi/12)) for i in range(7)] + [(w/2 - r + r*cos(3*pi/2 + i*pi/12), r + r*sin(3*pi/2 + i*pi/12)) for i in range(7)], z0, z1) | rot(90, 0, 0)
+front = rrect(0.076, 0.16, 0.011, 0, 0.009) | mat("body", color=(0.20,0.22,0.27), metallic=0.5, roughness=0.3) | rot(0, 0, -30) | move(-0.022, 0.04, 0)
+screen = rrect(0.07, 0.154, 0.009, -0.0006, 0) | move(0, 0, 0.003) | mat("screen", color=(0.08,0.12,0.22), roughness=0.08, emissive=(0.10,0.18,0.36)) | rot(0, 0, -30) | move(-0.022, 0.04, 0)
+back = rrect(0.076, 0.16, 0.011, 0, 0.009) | mat("body2", color=(0.62,0.66,0.74), metallic=0.5, roughness=0.3) | rot(0, 0, 150) | move(0.026, -0.045, 0)
+module = box(0.034, 0.003, 0.034, at=(0.016, -0.0095, 0), z0=0.116) | bevel(vertical, 0.006, segs=3) | mat("module", color=(0.52,0.56,0.64), metallic=0.5, roughness=0.3) | rot(0, 0, 150) | move(0.026, -0.045, 0)
+lenses = [cyl(0.0065, 0.003, axis=y, at=(0.016 + dx, -0.0115, z)) for (dx, z) in [(0.008, 0.141), (0.008, 0.125), (-0.008, 0.133)]] | mat("lens", color=(0.04,0.04,0.06), roughness=0.05, metallic=0.4) | rot(0, 0, 150) | move(0.026, -0.045, 0)
