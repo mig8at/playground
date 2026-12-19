@@ -7,6 +7,7 @@ knowledge: [lender-integrations, user-request-lifecycle]
 jira: []
 jira_title: "Preaprobados: reusar la orden viva de la misma solicitud en vez de crear otra"
 chat: ['#meddipay', joel]
+ramas: feat/preapproval-reuse-live-order
 ---
 
 ## Pendientes
@@ -16,6 +17,9 @@ chat: ['#meddipay', joel]
   Miguel — avisarle.
 - [ ] Decidir si pasar los avisos de Meddipay y Prami a legacy-backend (`Modules/LenderWebhooksV1`, como Brilla) sigue
   en esta tarea o va aparte. No depende del reuso. Depende de: Miguel.
+- [ ] Preguntarle a Oscar qué quería decir el `TODO` de la caché vieja sobre Meddipay («needs a new order id on every
+  request») antes de publicar el reuso. Termina con su respuesta y, si hace falta, el plazo de Meddipay en `0`.
+  Depende de: Miguel — preguntarle.
 - [ ] Preguntarle a Meddipay y a Prami cuánto vive una orden, para calibrar su plazo (por defecto 30 minutos). Termina
   con sus respuestas y el plazo de cada una puesto. Depende de: Joel o Miguel — mandar la pregunta.
 - [ ] Abrir la tarea de Welli (F-257) con producto: qué se hace con los créditos que nacen en el listado y nadie eligió.
@@ -67,6 +71,23 @@ Lo que cubre cada cosa:
 guarda, así que el reuso no se ve sin un Dynamo local.
 
 Un PR, a `develop` de pre-approvals-service.
+
+## Dónde va (2026-12-19)
+
+- **Armado en local, sin publicar**: rama `feat/preapproval-reuse-live-order` de pre-approvals-service, desde `develop`
+  (85f77e9, 2026-12-18), commit 6e62a68. La regla vive en `PreApproval.ReusableFor`
+  (`internal/core/domain/order_reuse.go`), la consulta en `CheckPreApprovalUseCase.Execute` y el plazo en
+  `LendingProductFactory.OrderReuseWindow` (`order_reuse_window`: global, por entidad y por variable de entorno; acepta
+  `5m`, `48h` o `2d`; un valor que no se entiende cae a los 30 minutos con un aviso en el log). `go test ./...` pasa
+  entero, con las pruebas nuevas de la regla, del plazo y del caso de uso (dentro del plazo no se llama a la entidad;
+  vencida o con `0`, sí).
+- **Sólo reusa una aprobación**, no un rechazo, y exige el mismo canal de venta: la ruta `/me/check` no manda canal,
+  así que ahí no se reusa nunca.
+- ⚠ **El equipo ya tuvo una caché y Oscar la sacó** (`c340c04`, 2026-07-10, «drop all caching»). Era otra cosa: por
+  cliente y comercio, no por solicitud, y con rechazos guardados horas. Pero el código viejo tenía, sobre Meddipay,
+  `//TODO: This lender needs a new order id on every request`. **Hay que preguntarle a Oscar qué quería decir** antes
+  de publicar: si Meddipay no acepta usar dos veces la misma orden, su plazo va en `0`.
+- **No probado de punta a punta**: en local Dynamo da timeout y no guarda, así que sin un Dynamo local el reuso no se ve.
 
 ## Lo que se evaluó y NO se eligió
 
