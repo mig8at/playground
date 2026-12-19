@@ -20,9 +20,11 @@ jira_title: ""
 - [x] ~~Medir en qué pantalla se cae el comprador de e-commerce~~ — 2026-12-18, por el estado en que quedó cada
       solicitud de los últimos 90 días (pila): dos pozos distintos, el formulario de perfil en Refurbi y Pullman y la
       cancelación inmediata en las tiendas de Corbeta.
-- [ ] Confirmar que las cancelaciones inmediatas de Corbeta (Alkosto, Alkomprar, K-TRONIX, Kalley) son clientes que
-      Bancolombia no preaprobó, como dice el mecanismo de la trampa F-54, y no otra falla. Termina con una solicitud
-      de muestra mirada en prod (su dictamen y sus logs) que lo confirme o lo desmienta.
+- [x] ~~Confirmar por qué se cancelan las solicitudes de Corbeta~~ — 2026-12-18 (pila): 4.317 sin preaprobado de
+      Bancolombia; 3.829 con sólo consumo, que se cancelan por compra de menos de 1 millón, fuera de horario o porque
+      el comprador no vuelve del consumo de Bancolombia.
+- [ ] Explicar las 1.607 solicitudes de Corbeta canceladas sin respuesta de preaprobado registrada. Termina con una de
+      muestra mirada en prod (dictamen y logs) y su causa anotada en la pila.
 - [ ] Ver en PostHog en qué parte del formulario de perfil abandonan los de Refurbi y Pullman (qué campo o qué
       paso). Termina con el punto exacto donde más se van, con su cifra.
 - [ ] Pedirle a Joel los tickets de soporte que llegan de e-commerce (de compradores y de comercios). Termina con los
@@ -74,7 +76,7 @@ primera propuesta (cinco áreas) con lo que Joel imagina para e-commerce, y cada
 | Bullet | El dolor de hoy | Qué incluye | Tareas que lo tocan |
 |---|---|---|---|
 | **Integración y playbook** | No hay playbook de integración: cada tienda se conecta a mano | La API directa (enlace de pago, estado, cancelación, aviso a la tienda), los conectores de VTEX, Shopify y WooCommerce, el alta de comercios y un playbook (con IA, idea de Joel) para que una tienda se conecte sola | #6 · #106 · #112 · #102 VTEX · #103 Shopify · #108 sucursal de prueba y token |
-| **E-commerce como flujo de originación** | De cada 100 pedidos, 96 abren solicitud y 3 terminan en desembolso. Hay dos pozos: en Refurbi y Pullman, 6 de cada 10 solicitudes se quedan en el formulario de perfil; en las tiendas de Corbeta, 3 de cada 4 se cancelan en menos de 2 minutos con un código genérico, sin mensaje propio | Que se sienta seguro y rápido, simplificar el flujo, arreglar cada caso donde se rompe y volver a la tienda cuando no hay opción | #99 auto ecommerce · #104 volver a la tienda · #131 compras desde la app |
+| **E-commerce como flujo de originación** | De cada 100 pedidos, 96 abren solicitud y 3 terminan en desembolso. Hay dos pozos: en Refurbi y Pullman, 6 de cada 10 solicitudes se quedan en el formulario de perfil; en las tiendas de Corbeta, la única entidad es Bancolombia y a 4 de cada 10 no les preaprueba (4.317 en 90 días); a otras 1.488 sólo les ofrece consumo, que no aplica a compras de menos de 1 millón. Sin otra entidad, la compra se pierde | Que se sienta seguro y rápido, simplificar el flujo, arreglar cada caso donde se rompe y volver a la tienda cuando no hay opción | #99 auto ecommerce · #104 volver a la tienda · #131 compras desde la app |
 | **Ingresos y costos** | No está claro cuánto deja el canal ni cuánto cuesta cada venta | Comisión por transacción, costos de plataforma y consultas a centrales, y la idea de Joel de que el comercio pague por facturación | — |
 | **Calidad y monitoreo** | Las fallas se conocen por el comercio, no antes | Pruebas de punta a punta y seguimiento de cada pedido: colgados, cancelados y el aviso a la tienda. Se cruza con el monitoreo de Soporte | #95 pruebas en conjunto |
 
