@@ -8,7 +8,7 @@ created: "2026-12-15T18:45:00-05:00"
 knowledge: [pre-approvals-service, mimic-service]
 jira: []
 jira_title: ""
-ramas: [pre-approvals-service:refactor/lender-hosts-by-env-only, mimic-service:feat/formalization-netco-deceval, mimic-service:feat/ecommerce-store]
+ramas: [pre-approvals-service:refactor/lender-hosts-by-env-only, mimic-service:feat/formalization-netco-deceval, mimic-service:feat/ecommerce-store, legacy-backend:feat/identity-testing-ado-approval]
 ---
 
 ## Pendientes
