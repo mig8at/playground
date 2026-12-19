@@ -1,0 +1,16 @@
+#!/bin/sh
+# mimic — las páginas de Mimic desde la consola (mimic/main.go): recortar y subir imágenes al tamaño de su campo, dictar
+# la tienda de un comercio o la página de una entidad desde un JSON, ver lo dictado y su URL, borrarlo y ver el ejemplo
+# de la especificación. Lo compila la primera vez y cada vez que cambia su código, a ~/.cache/my-tools/mimic-bin.
+#
+#   bin/mimic image product https://tienda.com/sofa.webp --upload   → /api/images/<id>.jpg
+#   bin/mimic page store e86f76fb tienda.json                       → dicta y da la URL de la página
+#   bin/mimic example store · bin/mimic show store <hash> · bin/mimic help
+#
+# La guía: mimic/CLAUDE.md.
+root=$(cd "$(dirname "$0")/.." && pwd -P) || exit 1
+. "$root/bin/lib/usage.sh" # anota la llamada en el historial de uso (bin/cockpit usage)
+bin="${XDG_CACHE_HOME:-$HOME/.cache}/my-tools/mimic-bin"
+. "$root/bin/lib/gobuild.sh" # recompila sólo si cambió su código (go list -deps)
+gobuild mimic "$bin" ./mimic mimic/ || exit 1
+exec "$bin" "$@"

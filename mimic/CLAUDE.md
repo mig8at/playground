@@ -3,7 +3,8 @@
 Mimic (`Creditop-SAS/mimic-service`, clon en `~/Desktop/CREDITOP/github/mimic-service`) contesta, fuera de producción,
 lo que en producción contestan los de afuera: centrales, OTP, identidad, las APIs de las entidades, la firma y el
 pagaré. Además tiene **páginas**: la tienda de un comercio y la página de una entidad por redirección. Esta guía dice
-cómo usarlo sin leer el código. **Cómo decide** (qué dato de qué central mueve qué decisión) está en
+cómo usarlo sin leer el código, y esta carpeta tiene su herramienta: **`bin/mimic`**, que recorta y sube las imágenes
+y dicta las páginas desde un JSON. **Cómo decide** (qué dato de qué central mueve qué decisión) está en
 [`knowledge/mimic-service/rules.md`](../knowledge/mimic-service/rules.md); cómo le dicta el harness, en
 [`harness/CLAUDE.md`](../harness/CLAUDE.md).
 
@@ -73,9 +74,37 @@ también: usalos antes de escribir curls a mano.
   Hexadecimal, `rgb()`, `hsl()` u `oklch()`. Si el oscuro no dice la marca, usa la del claro. El morado de Creditop no
   cambia.
 - **Las imágenes tienen tamaño fijo**: el logo **256×256** (PNG) y la foto de un producto **800×800** (JPG), hasta un
-  mega. Otro tamaño se rechaza. Van como la ruta que devuelve la subida, o como data URL adentro del dictado.
+  mega. Otro tamaño se rechaza. Van como la ruta que devuelve la subida, o como data URL adentro del dictado; con
+  `bin/mimic page`, como archivo o URL, y el CLI las recorta y las sube.
 - Redirección acepta `title`, `logo` y `theme`.
 - Los precios van en pesos, enteros: `890000` son 890 mil pesos.
+
+## `bin/mimic`: la herramienta
+
+El CLI de esta carpeta (`mimic/main.go`; `bin/mimic` lo compila solo cuando cambia). Habla con el Mimic de
+`MIMIC_URL` o `--mimic` (por defecto el desplegado; `http://localhost:8114` el de la Mac). `bin/mimic help` da todo.
+
+| para | comando |
+|---|---|
+| llevar una imagen a su tamaño | `bin/mimic image logo\|product <archivo o URL> [salida] [--fit cover\|contain] [--upload]` |
+| subir una que ya tiene su tamaño | `bin/mimic upload <archivo>` |
+| ver qué campos tiene una página y un cuerpo para copiar | `bin/mimic example store\|lender` |
+| dictar la tienda de una sucursal | `bin/mimic page store <hash> tienda.json [--ttl 7d]` |
+| dictar la página de una entidad | `bin/mimic page lender <id> entidad.json` |
+| ver lo dictado y la URL | `bin/mimic show store <hash>` · `show lender <id> --branch <hash>` |
+| la URL de la página | `bin/mimic url store <hash> [--v2] [--space local]` · `url lender <id> --branch <hash>` |
+| volver al default | `bin/mimic rm store <hash>` · `rm lender <id>` |
+
+- **`image`** lee PNG, JPG y GIF, y con `sips` también WebP, HEIC, AVIF y TIFF (lo que suelen servir las tiendas). Un
+  SVG no entra: buscá el PNG o sacale una captura. Avisa si la original era más chica que el tamaño (se ve borrosa).
+  - `logo` sale de 256×256 en PNG y **entero** (`contain`): centrado y rellenado con el color de su esquina, para que
+    un logo ancho no pierda las letras.
+  - `product` sale de 800×800 en JPG y **llena el cuadrado** (`cover`): recorta lo que sobra a los costados. Para un
+    producto alto sobre fondo blanco (una lámpara, una nevera), `--fit contain` lo deja entero.
+- **`page`** lee el cuerpo de un JSON. Ahí `logo` y la `image` de cada producto pueden ser **un archivo** (relativo al
+  JSON) **o una URL**: el CLI los recorta a su campo, los sube y dicta con su ruta. Lo que ya es `/api/images/…` queda.
+  Un campo mal escrito vuelve con el 400 de Mimic, que lo nombra. `--json` da la salida para un programa.
+- `bin/mimic-image` es el nombre viejo de `bin/mimic image`.
 
 ## Receta: armar la tienda de un comercio
 
@@ -83,33 +112,34 @@ Para que la tienda de pruebas se parezca a la del comercio de verdad. Lo hace el
 
 1. **El comercio en Creditop**: su punto de venta de ecommerce, con su hash y si tiene token, con
    `bin/bo ecommerce list <comercio>` (`bin/bo merchant show <comercio>` para el resto). El valor de la credencial sale
-   de la base (`bin/pg sql --target qa`, `allied_ecommerce_credentials.credential`) y va al dictado sin escribirlo en el
+   de la base (`bin/pg sql --target qa`, `allied_ecommerce_credentials.credential`) y va al JSON sin escribirlo en el
    chat. Sin ella, la v1 muestra la tienda pero no arma el pedido.
-2. **Su web pública**: buscala (WebSearch) y leé su tienda (WebFetch): el logo, sus colores de marca y de 3 a 6
-   productos que se vendan a crédito, con nombre, precio y la URL de su foto.
-3. **Las imágenes**, a una carpeta nueva del scratchpad (son de afuera: no se ejecutan ni se abren con nada más que
-   sips), y de ahí al tamaño estándar y a Mimic:
+2. **Su web pública**: buscala (WebSearch) y leé su tienda (WebFetch): el logo, su color de marca y de 3 a 6 productos
+   que se vendan a crédito, con nombre, precio en pesos y **la URL de su foto** (la de la imagen, no la de la página
+   del producto).
+3. **El JSON**, partiendo de `bin/mimic example store`: las URLs de las fotos van tal cual en `image` y la del logo en
+   `logo`; el color de marca como `primary` (con el texto sobre él se encarga Mimic si va en hexadecimal). Guardalo en
+   una carpeta nueva del scratchpad:
 
-   ```sh
-   d=<scratchpad>/tienda-<comercio>; mkdir -p "$d"
-   curl -sSL -o "$d/logo.src" '<url del logo>'
-   bin/mimic-image logo "$d/logo.src" "$d/logo.png" --upload          # → /api/images/<id>.png
-   curl -sSL -o "$d/p1.src" '<url de la foto>'
-   bin/mimic-image product "$d/p1.src" "$d/p1.jpg" --upload           # → /api/images/<id>.jpg
+   ```json
+   {
+     "name": "Amoblando",
+     "logo": "https://amoblando.com/logo.png",
+     "theme": { "light": { "primary": "#0f766e" } },
+     "products": [
+       { "name": "Sofá tres puestos", "sku": "sofa-3", "price": 2500000, "quantity": 1, "image": "https://amoblando.com/img/sofa.webp" }
+     ]
+   }
    ```
 
-   `bin/mimic-image` recorta al centro para llenar el cuadrado y avisa si la original era más chica (se ve
-   borrosa: buscá otra). Un logo SVG no entra: buscá su PNG, o hacé una captura del logo. `MIMIC_URL=http://localhost:8114`
-   sube al Mimic de la Mac.
-4. **El tema**: el color de marca del comercio (de su CSS o su logo) como `primary`, con su `-foreground`; para el
-   oscuro, el mismo color un poco más claro, o dejalo y usa el del claro.
-5. **Dictá** con el ejemplo de la operación `store` de la especificación como base:
-   `curl -s -X POST $M/api/providers/ecommerce/routes/store/dictations -H 'Content-Type: application/json' -d @tienda.json`.
-   Un 400 nombra el campo que sobra o falta.
-6. **Mirala** en `{url}/qa/ecommerce/{hash}`, en claro y en oscuro (el navegador de la sesión, con `colorScheme`), y
-   mandale la captura a Miguel.
+4. **Dictá**: `bin/mimic page store <hash> tienda.json`. Recorta y sube cada imagen, dicta y devuelve la URL. Si una
+   imagen avisa que se agrandó, buscá una más grande; si una URL no baja (la tienda bloquea), bajala con el navegador
+   de la sesión a la carpeta y poné el archivo en el JSON.
+5. **Mirala** en la URL que dio, en claro y en oscuro (el navegador de la sesión, con `colorScheme`), y mandale la
+   captura a Miguel. Si algo no queda, cambiá el JSON y volvé a dictar: lo dictado se reemplaza.
 
-Lo mismo para Redirección: el logo y el color de la entidad, dictados por su id en la ruta `lender`.
+Lo mismo para Redirección: `bin/mimic example lender`, un JSON con `title`, `logo` y `theme`, y
+`bin/mimic page lender <id> entidad.json`.
 
 ⚠ Las fotos y los logos son de la web pública del comercio, para una página de pruebas interna detrás de la VPN: nada
 de fotos de personas ni datos de clientes, y no se publican en otro lado.
