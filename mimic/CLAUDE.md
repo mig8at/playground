@@ -15,8 +15,8 @@ y dicta las páginas desde un JSON. **Cómo decide** (qué dato de qué central 
 | el desplegado | `https://mimic.creditop.com` (pide la VPN) | lo que usan local y qa. **Lo dictado es común a todos los ambientes** |
 | uno en la Mac | `http://localhost:8114`: `cd ~/Desktop/CREDITOP/github/mimic-service && go run ./cmd/http-server -addr :8114 -dir .` | para probar un cambio de Mimic antes de publicarlo. Sin `BACKUP_BUCKET`, lo dictado y las imágenes viven en memoria |
 
-- **La UI** es la raíz (`/`): el catálogo a la izquierda, lo dictado y los pedidos en vivo, y en «Páginas» la tienda y
-  Redirección con su editor.
+- **La UI** es la raíz (`/`): el catálogo a la izquierda, lo dictado y los pedidos en vivo. Las «Páginas» (la tienda v1
+  y v2, Redirección) muestran sus rutas como cualquier servicio, y la página misma en el detalle de la derecha.
 - **La API se describe sola**: `{url}/api/openapi.json`. Cada ruta tiene su operación de dictado con los campos que
   acepta y un ejemplo que se puede copiar; lo que la especificación no nombra se rechaza con un 400 que nombra el campo.
   **Antes de dictar algo nuevo, leé su operación ahí**: es la vara, no esta guía.
