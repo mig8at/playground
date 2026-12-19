@@ -34,8 +34,8 @@ jira_title: ""
       medida en prod. Para eso hace falta dónde queda el cupo de Refurbicredit de cada solicitud. Apoyo ya medido
       (2026-12-19, pila): Refurbicredit tiene 0 % de cuota inicial y las que la pagan dan en promedio el 45 % del monto.
 - [ ] Medir cuántos pedidos de e-commerce quedan sin desenlace en la tienda, por entidad (sobre todo Addi y
-      Sistecrédito). Termina con la cifra de 90 días en prod, anotada en la pila; con eso se decide si «El resultado
-      vuelve a la tienda» queda como bullet.
+      Sistecrédito). Termina con la cifra de 90 días en prod, anotada en la pila; es el número del
+      bullet 4 («Que la tienda sepa qué pasó»).
 - [ ] Ver 5 replays de compradores de Refurbi que ven la oferta y no eligen, con la sesión de PostHog de Miguel.
       Termina con lo que hacen antes de irse, anotado en la pila.
       Depende de: Miguel — iniciar sesión en PostHog en el navegador.
@@ -47,15 +47,15 @@ jira_title: ""
 - [ ] Pedirle a Joel los tickets de soporte que llegan de e-commerce (de compradores y de comercios). Termina con los
       problemas más repetidos anotados en la pila, cada uno asignado a un bullet o marcado como bullet nuevo.
       Depende de: Joel — los tickets.
-- [ ] Repartir con Joel el monitoreo: su bullet «Monitoreo de la plataforma» (Soporte) y el de «Calidad y monitoreo»
-      de e-commerce se cruzan. Termina con cada uno sabiendo quién mira los pedidos de e-commerce y quién avisa.
+- [ ] Repartir con Joel el monitoreo: su bullet «Monitoreo de la plataforma» (Soporte) y el 4 de e-commerce
+      («Que la tienda sepa qué pasó, y nosotros antes que ella») se cruzan. Termina con cada uno sabiendo quién mira los pedidos de e-commerce y quién avisa.
       Depende de: Joel — el reparto.
 - [ ] Llevarle a Daniel la idea de Joel de una tienda completa para comercios pequeños (catálogo, logística,
       inventario, filtros por gustos) como apuesta a decidir, no como responsabilidad ya asumida. Termina con un sí o
       un no, y si es sí, con su propio bullet.
       Depende de: Daniel — la decisión.
 - [ ] Confirmar con negocio qué ingreso deja e-commerce: la tasa de cada pareja comercio–entidad del canal y si el plan
-      premium se cobra acá. Termina con el bullet «Ingresos y costos» con su dolor medido, no supuesto.
+      premium se cobra acá. Termina con el bullet 5 («Que el canal sea rentable») con su dolor medido, no supuesto.
       Depende de: Daniel o negocio — las tasas.
 - [ ] Acordar la meta del canal para 2027 (pedidos, conversión o monto desembolsado). Termina con una cifra por bullet
       que tenga meta.
@@ -87,16 +87,17 @@ los de Corbeta) y lo que se dice en la Weekly.
 
 ## Los bullets (por ahora)
 
-Se arman como los arma Joel: cada bullet sale de **algo que hoy le duele a Creditop**, no del proceso en sí. Cruzan la
-primera propuesta (cinco áreas) con lo que Joel imagina para e-commerce, y cada uno agrupa tareas que ya existen:
+Cinco, en una línea: **convertir más, que siempre haya una alternativa, conectar fácil, cerrar el ciclo con la tienda y
+que sea rentable**. Se arman como los arma Joel: cada bullet sale de **algo que hoy le duele a Creditop**, no del proceso
+en sí, y agrupa tareas que ya existen.
 
-| Bullet | El dolor de hoy | Qué incluye | Tareas que lo tocan |
-|---|---|---|---|
-| **Integración y playbook** | No hay playbook de integración: cada tienda se conecta a mano | La API directa (enlace de pago, estado, cancelación, aviso a la tienda), los conectores de VTEX, Shopify y WooCommerce, el alta de comercios y un playbook (con IA, idea de Joel) para que una tienda se conecte sola | #6 · #106 · #112 · #102 VTEX · #103 Shopify · #108 sucursal de prueba y token · #155 la tienda de Mimic, para que el comercio pruebe su integración |
-| **E-commerce como flujo de originación** | De cada 100 pedidos, 96 abren solicitud y 3 terminan en desembolso. En Refurbi (30 días, PostHog) se pierden en tres cortes: el 71 % en el listado (3 de cada 10 no tienen cupo con la única entidad; 4 de cada 10 tienen oferta y no la toman), el 54 % en la validación de identidad y el 77 % en la cuota inicial; en Pullman, el corte grande también es el listado; en las tiendas de Corbeta, la única entidad es Bancolombia y a 4 de cada 10 no les preaprueba (4.317 en 90 días); a otras 1.488 sólo les ofrece consumo, que no aplica a compras de menos de 1 millón. Sin otra entidad, la compra se pierde | Que se sienta seguro y rápido, simplificar el flujo, arreglar cada caso donde se rompe y volver a la tienda cuando no hay opción | #99 auto ecommerce · #104 volver a la tienda · #131 compras desde la app |
-| **Ingresos y costos** | No está claro cuánto deja el canal ni cuánto cuesta cada venta | Comisión por transacción, costos de plataforma y consultas a centrales, y la idea de Joel de que el comercio pague por facturación | — |
-| **Calidad y monitoreo** | Las fallas se conocen por el comercio, no antes | Pruebas de punta a punta y seguimiento de cada pedido: colgados, cancelados y el aviso a la tienda. Se cruza con el monitoreo de Soporte. Mimic deja reproducir en qa los cortes medidos en prod, dictando la respuesta de cada entidad | #95 pruebas en conjunto · #155 Mimic |
-| **El resultado vuelve a la tienda** *(candidato)* | El comercio no siempre sabe cómo terminó la compra: CreditopX y las entidades con aviso propio (Meddipay, Prami, Welli, Bancolombia, Brilla) avisan, cada una a su manera; Addi y Sistecrédito no, y el pedido queda abierto hasta que el comercio lo marca a mano. Sin medir cuántos pedidos quedan así | Un solo canal de resultado para todas las entidades (idea de Miguel en #155), y que llegue a la tienda por su plataforma | #155 Mimic |
+| Bullet | El dolor de hoy | Qué se hace | El número que dice si mejoró | Tareas que lo tocan |
+|---|---|---|---|---|
+| **1. Que el comprador no se pierda en el camino** | De cada 100 pedidos, 96 abren solicitud y 3 terminan en desembolso. En Refurbi (30 días, PostHog) se pierde el 71 % en el listado (4 de cada 10 ven la oferta y no la toman), el 54 % en la validación de identidad y el 77 % en la cuota inicial; en Pullman, el corte grande también es el listado | Arreglar cada corte, empezando por el listado; que se sienta seguro y rápido | % de pedidos que termina en desembolso | #99 auto ecommerce · #104 volver a la tienda · #131 compras desde la app |
+| **2. Que siempre haya una alternativa** | Corbeta sólo tiene a Bancolombia y Refurbi sólo a Refurbicredit. Bancolombia no preaprueba a 4.317 en 90 días y a otras 1.488 sólo les ofrece consumo, que no aplica a compras de menos de 1 millón; en Refurbi, 3 de cada 10 no tienen cupo, y cuando el cupo no alcanza la diferencia sale como cuota inicial (45 % del monto en promedio) | Una segunda entidad o una cascada (si una dice que no, se pregunta a la siguiente), y una salida para quien no le alcanza el cupo. Se decide con Lenders y los comercios | % de compradores que se queda sin ninguna oferta | — |
+| **3. Que conectar un comercio sea fácil** | No hay playbook de integración: cada tienda se conecta a mano | La API directa (enlace de pago, estado, cancelación), las apps de VTEX, Shopify y WooCommerce, el alta de comercios, un playbook (con IA, idea de Joel) y la tienda de pruebas de Mimic para que el comercio pruebe solo | días de un comercio nuevo hasta su primera venta | #6 · #106 · #112 · #102 VTEX · #103 Shopify · #108 sucursal de prueba y token · #155 Mimic |
+| **4. Que la tienda sepa qué pasó, y nosotros antes que ella** | Addi y Sistecrédito no le avisan a la tienda cómo terminó la compra y el pedido queda abierto hasta que el comercio lo marca a mano; las demás avisan cada una a su manera. Las fallas las cuenta el comercio. Sin medir cuántos pedidos quedan sin desenlace | Un solo canal de resultado para todas las entidades (idea de Miguel en #155) que llegue a la tienda por su plataforma; seguimiento de cada pedido (colgados, cancelados, sin aviso), repartido con el monitoreo de Soporte; Mimic para reproducir en qa lo que pasa en prod | pedidos sin desenlace en la tienda | #95 pruebas en conjunto · #155 Mimic |
+| **5. Que el canal sea rentable** | No está claro cuánto deja ni cuánto cuesta cada venta. E-commerce es el 5,3 % de los desembolsos de Creditop, con un ticket promedio de 1 millón (3 millones en el total) | Medir ingresos y costos por venta (comisiones, centrales, plataforma) y evaluar que el comercio pague por venta (idea de Joel) | margen por venta | — |
 
 **Ideas de Joel que quedan como apuesta a decidir, no como bullet:** una tienda completa para comercios pequeños
 (catálogo, logística, inventario, filtros por gustos del cliente). Hoy eso es de la tienda del comercio, y la
@@ -109,12 +110,12 @@ estudios independientes: sirve como idea, no como cifra.
 
 | Táctica | Quién | Para qué bullet |
 |---|---|---|
-| **Una app o plugin por plataforma**, instalada desde el admin de la tienda, más una API para tiendas propias | Affirm (VTEX, WooCommerce, Adobe, BigCommerce…) y Addi en Colombia (VTEX, Shopify, WooCommerce, Magento, Tienda Nube…) | Integración y playbook |
-| **Entrar por la plataforma o la pasarela**, no comercio por comercio: Shop Pay Installments es Affirm dentro de Shopify Payments; Affirm también entra por Adyen y Stripe | Affirm con Shopify | Integración y playbook |
-| **Cascada de entidades** (*waterfall*): una sola solicitud pasa por entidades prime, luego near-prime y luego subprime, para que un rechazo no termine la compra. Dicen llegar hasta 85 % de aprobación | ChargeAfter, el más parecido a Creditop | E-commerce como flujo de originación |
-| **Precalificación antes del checkout**: el cliente ve en la página del producto cuánto le aprueban, y la compra llega con la decisión tomada | Affirm, Zip, Shop Pay Installments | E-commerce como flujo de originación |
-| **No apilar botones**: dos opciones de financiación en el checkout como máximo; más confunden | recomendación del sector | E-commerce como flujo de originación |
-| **El comercio paga por venta (MDR)**, sin cuota mensual: entre 2 % y 15 % según plazo y tasa 0, con tendencia a bajar por competencia | Affirm, Klarna, Addi (sin mensualidad) | Ingresos y costos |
+| **Una app o plugin por plataforma**, instalada desde el admin de la tienda, más una API para tiendas propias | Affirm (VTEX, WooCommerce, Adobe, BigCommerce…) y Addi en Colombia (VTEX, Shopify, WooCommerce, Magento, Tienda Nube…) | 3. Conectar fácil |
+| **Entrar por la plataforma o la pasarela**, no comercio por comercio: Shop Pay Installments es Affirm dentro de Shopify Payments; Affirm también entra por Adyen y Stripe | Affirm con Shopify | 3. Conectar fácil |
+| **Cascada de entidades** (*waterfall*): una sola solicitud pasa por entidades prime, luego near-prime y luego subprime, para que un rechazo no termine la compra. Dicen llegar hasta 85 % de aprobación | ChargeAfter, el más parecido a Creditop | 2. Siempre una alternativa |
+| **Precalificación antes del checkout**: el cliente ve en la página del producto cuánto le aprueban, y la compra llega con la decisión tomada | Affirm, Zip, Shop Pay Installments | 1. Que no se pierda |
+| **No apilar botones**: dos opciones de financiación en el checkout como máximo; más confunden | recomendación del sector | 1. Que no se pierda |
+| **El comercio paga por venta (MDR)**, sin cuota mensual: entre 2 % y 15 % según plazo y tasa 0, con tendencia a bajar por competencia | Affirm, Klarna, Addi (sin mensualidad) | 5. Rentable |
 
 Dos datos del sector que explican el dolor del segundo bullet: un rechazo en el checkout suele terminar en compra
 abandonada, no en pago con tarjeta, y repetir datos o esperar la aprobación son las causas más citadas de abandono. Lo
