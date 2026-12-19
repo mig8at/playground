@@ -149,6 +149,9 @@ func TestPageResolvesImages(t *testing.T) {
 			}
 			g.uploads = append(g.uploads, r.Header.Get("Content-Type")+" "+strconv.Itoa(cfg.Width)+"x"+strconv.Itoa(cfg.Height))
 			json.NewEncoder(w).Encode(map[string]any{"id": id + ext, "path": "/api/images/" + id + ext})
+		case r.Method == "GET" && r.URL.Path == "/api/dictations":
+			// lo dictado antes: la tienda ya tiene su token, y el JSON nuevo no lo trae
+			w.Write([]byte(`[{"route":"store","response":{"body":"{\"name\":\"Viejo\",\"token\":\"tk-viejo\"}"}}]`))
 		case r.Method == "POST" && r.URL.Path == "/api/providers/ecommerce/routes/store/dictations":
 			var env struct {
 				Request struct {
@@ -186,11 +189,38 @@ func TestPageResolvesImages(t *testing.T) {
 	if g.params["hash"] != "c390eed9" {
 		t.Errorf("el ancla va como hash: %v", g.params)
 	}
+	if g.body["token"] != "tk-viejo" {
+		t.Errorf("el token ya dictado se conserva: %v", g.body["token"])
+	}
 	products := g.body["products"].([]any)
 	if !strings.HasPrefix(g.body["logo"].(string), "/api/images/") ||
 		!strings.HasPrefix(products[0].(map[string]any)["image"].(string), "/api/images/") ||
 		products[1].(map[string]any)["image"] != "/api/images/"+strings.Repeat("b", 32)+".jpg" {
 		t.Errorf("el dictado nombra las imágenes por su ruta: %v", g.body)
+	}
+}
+
+// Una tienda sin token, ni en el JSON ni en lo dictado, se frena antes de subir nada.
+func TestPageStoreWithoutTokenStops(t *testing.T) {
+	var posted bool
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.Method == "GET" && r.URL.Path == "/api/dictations" {
+			w.Write([]byte(`[]`))
+			return
+		}
+		posted = true
+		http.NotFound(w, r)
+	}))
+	defer srv.Close()
+	file := filepath.Join(t.TempDir(), "tienda.json")
+	os.WriteFile(file, []byte(`{"name":"A","logo":"logo.png","products":[{"name":"B","price":1}]}`), 0o644)
+	o, _ := parse([]string{"store", "c390eed9", file, "--mimic", srv.URL})
+	err := cmdPage(newClient(srv.URL), o)
+	if err == nil || !strings.Contains(err.Error(), "no tiene token") {
+		t.Fatalf("sin token: %v", err)
+	}
+	if posted {
+		t.Error("sin token igual subió o dictó")
 	}
 }
 
