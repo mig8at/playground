@@ -189,10 +189,13 @@ queda anotado acá, con la evidencia, y se decide después.
 - [x] (2026-12-19) Lo dictado a una página vence siempre: una semana por defecto, 30 días como mucho, sin `never`; se
   alarga con un `PATCH` a la ruta de dictado (desde ahora, no sumado) y con `bin/mimic extend`. Un respaldo con páginas
   que no vencían las carga con 30 días (commit 6da077a, sin publicar). Probado en el Mimic de la Mac.
-- [ ] Avisos de las entidades en «Mis pedidos» de la tienda: cada pedido con su línea de tiempo (Pedido → En Creditop
-  → Eligió entidad → Desenlace → Comercio), los botones de la entidad, en vivo por SSE y guardado por tienda en S3.
-  Maqueta aprobada en lo visual (capturas en artifacts, 2026-12-19). Depende de: Miguel — que diga que se arme la
-  lógica.
+- [x] «Mis pedidos» de la tienda (commit adee934 de la rama de Mimic, sin publicar): Mimic guarda cada pedido y le
+  mueve los pasos con lo que pasa por él (la cédula, dos horas; el número del pedido, siempre). Es una tabla en vivo
+  (por SSE), sin comandos en pantalla (decisión de Miguel, 2026-12-19: lo de la API va en el OpenAPI), con botones para
+  Redirección y la venta exprés de Brilla; se guarda en `orders.json` del respaldo. Captura: `mis-pedidos-tabla.jpg`.
+- [ ] Botones de desenlace para las entidades que avisan por webhook (Meddipay, Welli, Prami): el aviso va a
+  legacy-application con su propio token y necesita la transacción de la entidad creada. Depende de: decidir si Mimic
+  le habla a legacy-application (su URL por espacio y un token dictado, como Brilla).
 - [ ] **legacy-backend y legacy-application · el género del cliente no se puede simular.** Los dos le preguntan a
   `https://api.genderapi.io`, con la dirección fija en el código (`GenderService`, `PersonalInfoController`), y el género
   pesa en el onboarding (la lista de géneros que dispara Experian en la sucursal, las reglas de género del monto). Para
