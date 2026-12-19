@@ -157,7 +157,7 @@ máximo) y se achica a 800 promediando, para que los bordes no salgan en escaler
 
 Los modelos están en [`catalog/`](catalog/), uno por producto, con su sku de nombre: `bed` (cama), `mattress`
 (colchón), `sofa`, `fridge` (nevera), `washer` (lavadora), `tv`, `phone` (dos celulares, frente y espalda), `laptop`,
-`motorcycle` y `bicycle`.
+`motorcycle`, `bicycle` y `blender` (licuadora: lo más barato, 289 mil pesos en el ejemplo, para probar el monto mínimo de una entidad).
 
 - **El color**: la línea `# paint: material, …` de cada modelo dice qué piezas cambian con `--color`. El primer
   material toma el color tal cual y los demás guardan la proporción que tenían con él (el frente de un celular sigue
@@ -166,8 +166,8 @@ Los modelos están en [`catalog/`](catalog/), uno por producto, con su sku de no
 - **En una tienda, lo más corto es `model`**: un producto con `"model": "sofa"` (un sku del catálogo, o un `.sculta`
   relativo al JSON) se fotografía solo al dictarlo: tres fotos (`three-quarter`, `front`, `side`; otros con
   `"angles"`) por cada color de `colors` que no traiga fotos, pintadas de su `hex`, o en `images` si no hay colores.
-  `model` y `angles` son del CLI: no llegan a Mimic. Cada foto tarda ~0,2 s: una tienda de 10 productos con colores
-  (63 fotos) se dicta en ~10 s. El ejemplo, con todo el catálogo, colores y opiniones:
+  `model` y `angles` son del CLI: no llegan a Mimic. Cada foto tarda ~0,2 s: una tienda de 11 productos con colores
+  (72 fotos) se dicta en ~10 s. El ejemplo, con todo el catálogo, colores y opiniones:
   [`examples/home-store.json`](examples/home-store.json) (le falta el `token` de la sucursal para pagar).
 
 **Para modelar uno nuevo** (`catalog/<sku>.sculta`; `sculta spec` es la referencia del lenguaje):
@@ -181,6 +181,8 @@ Los modelos están en [`catalog/`](catalog/), uno por producto, con su sku de no
   (`… | rot(0,0,-30) | move(x,y,0)`), si no termina en otro lado.
 - `bevel(vertical, …)` redondea los cantos verticales, no las esquinas de una cara: un rectángulo de esquinas
   redondeadas (un celular) se arma con `extrude2d` de su contorno (ver `phone.sculta`).
+- **`cyl` y `cone` van centrados en su altura** (un `box` con `z0=` se apoya en el piso; ellos no): se suben con
+  `move(0, 0, h/2)` o la pieza queda hundida o flotando (ver `blender.sculta`).
 - Mirá cada render antes de darlo por bueno: `bin/mimic model <sku> /tmp/x.jpg` y abrilo. `go test ./mimic` renderiza
   todo el catálogo.
 

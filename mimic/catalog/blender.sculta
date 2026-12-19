@@ -1,0 +1,10 @@
+# Licuadora de mesa (0,44 m). Metros, Z arriba, el frente hacia +y. cyl y cone van centrados en su altura: se suben a mano.
+# paint: base, lid (las piezas que cambian con el color: mimic model --color)
+base = cone(0.095, 0.08, 0.15, segs=48) | bevel(all, 0.012, segs=3) | move(0, 0, 0.075) | mat("base", color=(0.78,0.16,0.14), roughness=0.35)
+feet = cyl(0.09, 0.012, segs=48) | move(0, 0, 0.006) | mat("feet", color=(0.12,0.12,0.13), roughness=0.7)
+dial = cyl(0.028, 0.02, axis=y, segs=32) | bevel(all, 0.005, segs=2) | move(0, 0.085, 0.075) | mat("dial", color=(0.85,0.86,0.88), metallic=0.7, roughness=0.25)
+collar = cyl(0.075, 0.03, segs=48) | move(0, 0, 0.165) | mat("collar", color=(0.14,0.14,0.15), roughness=0.5)
+jar = cone(0.06, 0.082, 0.22, segs=48) | move(0, 0, 0.29) | mat("glass", color=(0.80,0.88,0.92), metallic=0.1, roughness=0.05)
+lid = cyl(0.086, 0.025, segs=48) | bevel(all, 0.006, segs=2) | move(0, 0, 0.4125) | mat("lid", color=(0.70,0.15,0.13), roughness=0.35)
+cap = cyl(0.025, 0.02, segs=32) | move(0, 0, 0.435) | mat("collar", color=(0.14,0.14,0.15), roughness=0.5)
+handle = box(0.024, 0.05, 0.17, at=(0.095, 0, 0), z0=0.2) | bevel(all, 0.01, segs=3) | mat("collar", color=(0.14,0.14,0.15), roughness=0.5)
