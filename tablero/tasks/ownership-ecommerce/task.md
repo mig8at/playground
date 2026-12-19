@@ -57,8 +57,8 @@ jira_title: ""
 - [ ] Confirmar con negocio qué ingreso deja e-commerce: la tasa de cada pareja comercio–entidad del canal y si el plan
       premium se cobra acá. Termina con el bullet 5 («Que el canal sea rentable») con su dolor medido, no supuesto.
       Depende de: Daniel o negocio — las tasas.
-- [ ] Decidir si la seguridad entra como sexto frente o queda dentro del 1. Termina con la lista final de frentes.
-      Depende de: Miguel y Daniel — si seis frentes siguen siendo pocos.
+- [x] Decidir si la seguridad entra como sexto frente: sí (Miguel, 2026-12-19). Se presenta por los sistemas de
+      seguridad que se van a poner, no por los huecos; sus prioridades están en #159.
 - [x] Comprobar si un pedido que entra por la URL se puede cambiar: sí, el monto se cambia y el backend lo acepta
       (corrido en local).
 - [x] Pasar el trabajo del hueco del monto a su propio lugar: el proyecto #159 «Ecommerce» (sus pendientes: avisar al
@@ -95,8 +95,8 @@ los de Corbeta) y lo que se dice en la Weekly.
 
 ## Los bullets (por ahora)
 
-Cinco, en una línea: **convertir más, que siempre haya una alternativa, conectar fácil, cerrar el ciclo con la tienda y
-que sea rentable**. Se arman como los arma Joel: cada bullet sale de **algo que hoy le duele a Creditop**, no del proceso
+Seis, en una línea: **convertir más, que siempre haya una alternativa, conectar fácil, cerrar el ciclo con la tienda,
+que sea rentable y que sea seguro**. Se arman como los arma Joel: cada bullet sale de **algo que hoy le duele a Creditop**, no del proceso
 en sí, y agrupa tareas que ya existen.
 
 | Bullet | El dolor de hoy | Qué se hace | El número que dice si mejoró | Tareas que lo tocan |
@@ -106,12 +106,22 @@ en sí, y agrupa tareas que ya existen.
 | **3. Que conectar un comercio sea fácil** | No hay playbook de integración: cada tienda se conecta a mano | La API directa (enlace de pago, estado, cancelación), las apps de VTEX, Shopify y WooCommerce, el alta de comercios, un playbook (con IA, idea de Joel) y la tienda de pruebas de Mimic para que el comercio pruebe solo | días de un comercio nuevo hasta su primera venta | #6 · #106 · #112 · #102 VTEX · #103 Shopify · #108 sucursal de prueba y token · #155 Mimic |
 | **4. Que la tienda sepa qué pasó, y nosotros antes que ella** | Addi y Sistecrédito no le avisan a la tienda cómo terminó la compra y el pedido queda abierto hasta que el comercio lo marca a mano; las demás avisan cada una a su manera. Las fallas las cuenta el comercio. Sin medir cuántos pedidos quedan sin desenlace | Un solo canal de resultado para todas las entidades (idea de Miguel en #155) que llegue a la tienda por su plataforma; seguimiento de cada pedido (colgados, cancelados, sin aviso), repartido con el monitoreo de Soporte; Mimic para reproducir en qa lo que pasa en prod | pedidos sin desenlace en la tienda | #95 pruebas en conjunto · #155 Mimic |
 | **5. Que el canal sea rentable** | No está claro cuánto deja ni cuánto cuesta cada venta. E-commerce es el 5,3 % de los desembolsos de Creditop, con un ticket promedio de 1 millón (3 millones en el total) | Medir ingresos y costos por venta (comisiones, centrales, plataforma) y evaluar que el comercio pague por venta (idea de Joel) | margen por venta | — |
+| **6. Que comprar a crédito en línea sea seguro** | En la tienda no hay un asesor que vea a la persona; en CreditopX el comercio pone la plata y la única barrera es la validación de identidad. El fraude no se mide | Revisar la seguridad del canal y poner sistemas conocidos: llaves en un gestor de secretos, pedidos firmados, avisos verificables, identidad reforzada, reglas de riesgo y medición del fraude | créditos que terminan en fraude o en impago desde la primera cuota | #159 Ecommerce |
 
 **Ideas de Joel que quedan como apuesta a decidir, no como bullet:** una tienda completa para comercios pequeños
 (catálogo, logística, inventario, filtros por gustos del cliente). Hoy eso es de la tienda del comercio, y la
 recomendación por gustos se parece más al Marketplace de la vertical App.
 
-### Un sexto frente por confirmar: que comprar a crédito en línea sea seguro
+### El sexto frente: que comprar a crédito en línea sea seguro
+
+**Cómo se presenta** (decisión de Miguel, 2026-12-19): sin nombrar los huecos, que el negocio ya conoce y salieron de
+priorizar la experiencia de compra, sino como el trabajo de revisar la seguridad del canal y poner sistemas conocidos:
+llaves en un gestor de secretos, pedidos firmados de punta a punta, avisos a la tienda verificables, identidad
+reforzada (biometría con detección de vida y un segundo factor para montos altos), reglas de riesgo del pedido y
+medición del fraude. El número: créditos de e-commerce que terminan en fraude o en impago desde la primera cuota. Las
+prioridades y sus pruebas, en #159.
+
+Lo que sigue es el detalle interno, no para la presentación.
 
 Miguel lo propone: en la tienda no hay un asesor que vea a la persona, así que es donde más fácil se suplanta a
 alguien (compra un televisor a nombre de otro, se aprueba solo y se lo entregan). Lo medido en producción (pila,

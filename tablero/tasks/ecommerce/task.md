@@ -12,33 +12,35 @@ jira_title: ""
 
 ## Pendientes
 
-**Frente: el monto de un pedido que entra por la URL se puede cambiar.**
+**Frente: la seguridad del canal.** Va como prioridades para la presentación del ownership (el lunes 22 o el viernes 26
+de diciembre), no como alerta: el negocio ya conoce estos huecos, que salieron de priorizar la experiencia de compra
+(decisión de Miguel, 2026-12-19, ver la pila). En la presentación se habla de los sistemas de seguridad que se van a
+poner, no de los huecos uno por uno.
 
-- [x] Comprobar si el comprador puede cambiar el monto de un pedido que entra por la URL: sí, el backend acepta el
-      cambio y pisa el total (corrido en local el 2026-12-19, ver la pila).
-- [ ] Avisarle al equipo del hueco antes de tocar nada más. Termina con el aviso mandado y quién lo toma.
-      Depende de: Miguel — revisar el texto del aviso.
-- [ ] Preguntar a Refurbi, Pullman y Salitre si comparan el monto aprobado (`approvedAmount`) contra su pedido antes de
-      despachar. Termina con sí o no por comercio.
-- [ ] Probar la puerta de Corbeta (Alkosto, Alkomprar, K-TRONIX, Kalley), que tiene su propio controlador y no se
-      probó. Termina con sí o no, corrido en local.
-- [ ] Llevar un pedido cambiado hasta la aprobación en local y ver el aviso que sale a la tienda, con su monto.
-      Termina con el cuerpo del aviso guardado en la pila.
-- [ ] Proponer el arreglo y acordarlo con el equipo (ver «Cómo se ataca»). Termina con la propuesta elegida y su
-      tarea con Jira.
-- [x] Comprobar en local si en la puerta de Corbeta el comprador puede desviar el aviso: sí, y con un token
-      inventado. El aviso con la credencial fija para Mulesoft llegó a un receptor local (ver la pila).
-- [ ] **Urgente.** Avisarle hoy al equipo del aviso de Corbeta: cualquiera que tenga el hash de una sucursal de
-      Corbeta (va en la URL) puede recibir la credencial. Termina con alguien del equipo a cargo.
-      Depende de: Miguel — revisar el texto del aviso.
-- [ ] Cambiar la credencial con Corbeta y sacarla del código a un secreto. Termina con la credencial vieja dada de
-      baja y la nueva fuera del código. Depende de: el equipo y Corbeta — quién la emite.
-- [ ] Que la puerta de Corbeta valide el token de la tienda, como la otra puerta. Termina con un pedido con token
-      inventado rechazado, corrido con la prueba de los artifacts.
+- [x] Comprobar si el comprador puede cambiar el monto de un pedido que entra por la URL: sí (local, ver la pila).
+- [x] Comprobar si en la puerta de Corbeta se puede desviar el aviso: sí, también con un token inventado (local, ver la
+      pila).
+- [ ] Presentar las prioridades de abajo en la reunión del ownership. Termina con el orden acordado y un responsable
+      por prioridad.
+- [ ] **Prioridad 1 · Credenciales y llaves.** Cambiar la credencial del aviso a Corbeta, sacarla del código a un
+      gestor de secretos y que la puerta de Corbeta valide el token de la tienda. Termina con la credencial vieja de
+      baja y un pedido con token inventado rechazado (`artifacts/probe-corbeta-notice.sh`).
+      Depende de: el equipo y Corbeta — quién emite la credencial.
+- [ ] **Prioridad 2 · Pedidos que no se pueden alterar.** Que una clave de pedido no cambie de monto, y que las tiendas
+      que entran por la URL pasen al enlace de pago o firmen el pedido. Antes, llevar en local un pedido cambiado hasta
+      la aprobación y guardar el aviso que sale. Termina con la prueba del monto fallando
+      (`../ownership-ecommerce/artifacts/probe-order-total-tamper.ts`).
+- [ ] **Prioridad 3 · Avisos verificables.** Firmar el aviso a las tiendas, que su dirección sea un dato de la sucursal
+      y no de la URL, y que cada tienda compare el monto antes de despachar (preguntar a Refurbi, Pullman y Salitre si
+      ya lo hacen). Termina con avisos firmados y la respuesta de cada comercio.
+- [ ] **Prioridad 4 · Identidad y señales de fraude.** Preguntar a ADO qué detecta de inyección de video, evaluar un
+      segundo factor que no sea SMS para montos altos y proponer reglas de riesgo del pedido. Termina con lo que cubre
+      ADO y una propuesta de reglas.
+- [ ] **Prioridad 5 · Medir el fraude.** Que alguien marque los créditos con fraude y que el pedido guarde su historia
+      (cada cambio de total). Termina con un número de fraude del canal y una alerta cuando un pedido cambia.
 - [ ] Revisar qué estado le avisa `notifyStoreForUserRequest` a la tienda cuando la solicitud está en un estado sin
       equivalencia: en la prueba, una solicitud recién creada salió como `COMPLETED` (el valor por defecto). Termina
       con dónde se llama y si en producción puede pasar.
-- [ ] Elegir de «Ideas para mejorar la seguridad» las tres primeras y abrirles tarea. Termina con las tres elegidas.
 
 ## Objetivo
 
