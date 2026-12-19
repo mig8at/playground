@@ -25,8 +25,16 @@ jira_title: ""
       el comprador no vuelve del consumo de Bancolombia.
 - [ ] Explicar las 1.607 solicitudes de Corbeta canceladas sin respuesta de preaprobado registrada. Termina con una de
       muestra mirada en prod (dictamen y logs) y su causa anotada en la pila.
-- [ ] Ver en PostHog en qué parte del formulario de perfil abandonan los de Refurbi y Pullman (qué campo o qué
-      paso). Termina con el punto exacto donde más se van, con su cifra.
+- [x] ~~Ver en PostHog dónde abandonan los de Refurbi y Pullman~~ — 2026-12-18 (pila): no es el formulario. En
+      Refurbi se pierde el 71 % en el listado, el 54 % en la validación de identidad y el 77 % en la cuota inicial.
+- [ ] Entender por qué 7 de cada 10 se van del listado de Refurbi y Pullman, si ven una sola oferta preaprobada: ver
+      replays de PostHog de los que no eligen y qué tocan en los clics muertos. Termina con las dos o tres razones
+      más vistas, anotadas en la pila.
+- [ ] Revisar con Hans (Cartera) por qué 3 de cada 4 que llegan a la cuota inicial no la pagan. Termina con la causa
+      principal (medio de pago, monto o pantalla) y de quién es el arreglo.
+      Depende de: Hans — la cuota inicial es de Cartera.
+- [ ] Ver por qué la mitad no termina la validación de identidad. Termina con la causa más común (rechazo,
+      abandono o error) medida en prod.
 - [ ] Pedirle a Joel los tickets de soporte que llegan de e-commerce (de compradores y de comercios). Termina con los
       problemas más repetidos anotados en la pila, cada uno asignado a un bullet o marcado como bullet nuevo.
       Depende de: Joel — los tickets.
@@ -76,7 +84,7 @@ primera propuesta (cinco áreas) con lo que Joel imagina para e-commerce, y cada
 | Bullet | El dolor de hoy | Qué incluye | Tareas que lo tocan |
 |---|---|---|---|
 | **Integración y playbook** | No hay playbook de integración: cada tienda se conecta a mano | La API directa (enlace de pago, estado, cancelación, aviso a la tienda), los conectores de VTEX, Shopify y WooCommerce, el alta de comercios y un playbook (con IA, idea de Joel) para que una tienda se conecte sola | #6 · #106 · #112 · #102 VTEX · #103 Shopify · #108 sucursal de prueba y token |
-| **E-commerce como flujo de originación** | De cada 100 pedidos, 96 abren solicitud y 3 terminan en desembolso. Hay dos pozos: en Refurbi y Pullman, 6 de cada 10 solicitudes se quedan en el formulario de perfil; en las tiendas de Corbeta, la única entidad es Bancolombia y a 4 de cada 10 no les preaprueba (4.317 en 90 días); a otras 1.488 sólo les ofrece consumo, que no aplica a compras de menos de 1 millón. Sin otra entidad, la compra se pierde | Que se sienta seguro y rápido, simplificar el flujo, arreglar cada caso donde se rompe y volver a la tienda cuando no hay opción | #99 auto ecommerce · #104 volver a la tienda · #131 compras desde la app |
+| **E-commerce como flujo de originación** | De cada 100 pedidos, 96 abren solicitud y 3 terminan en desembolso. En Refurbi (30 días, PostHog) se pierden en tres cortes: el 71 % en el listado (ven una sola oferta preaprobada y no la eligen), el 54 % en la validación de identidad y el 77 % en la cuota inicial; en Pullman, el corte grande también es el listado; en las tiendas de Corbeta, la única entidad es Bancolombia y a 4 de cada 10 no les preaprueba (4.317 en 90 días); a otras 1.488 sólo les ofrece consumo, que no aplica a compras de menos de 1 millón. Sin otra entidad, la compra se pierde | Que se sienta seguro y rápido, simplificar el flujo, arreglar cada caso donde se rompe y volver a la tienda cuando no hay opción | #99 auto ecommerce · #104 volver a la tienda · #131 compras desde la app |
 | **Ingresos y costos** | No está claro cuánto deja el canal ni cuánto cuesta cada venta | Comisión por transacción, costos de plataforma y consultas a centrales, y la idea de Joel de que el comercio pague por facturación | — |
 | **Calidad y monitoreo** | Las fallas se conocen por el comercio, no antes | Pruebas de punta a punta y seguimiento de cada pedido: colgados, cancelados y el aviso a la tienda. Se cruza con el monitoreo de Soporte | #95 pruebas en conjunto |
 
