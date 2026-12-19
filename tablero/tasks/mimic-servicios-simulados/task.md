@@ -124,8 +124,18 @@ harness, no mimic (medido en el `.env` local de legacy-backend el 2026-12-15).
   legacy-backend y perfil del pre-approvals local, a la vez). Quedó en `local`; tras desplegar la rama, `USE=deployed`.
 - [x] (2026-12-15) mimic publica `PRAMI_HOST`, `WELLI_HOST` y `SISTECREDITO_HOST` para legacy-backend (rama, commit
   175069c): Welli con los PATCH de cambio de clínica y de monto, Sistecrédito con el punto de venta del backend.
-- [ ] Corbeta (la API Fondos del canal QR) sigue en el mock viejo (:8103), y el caminador del QR le dicta al mock viejo
-  de Bancolombia (:8104): pasarlos a mimic más adelante.
+- [x] (2026-12-19) Corbeta (la API Fondos del canal QR) en mimic, con su caja (`/{espacio}/corbeta/caja`): rama de
+  mimic-service, commit fe64da1, sin publicar. En la Mac, el código de legacy-backend generó la orden y el PIN y mostró
+  el código hasta facturarlo en la caja.
+- [ ] Usar Corbeta de mimic: `CORBETA_HOST={url}/{espacio}/corbeta` en local (los dos monolitos) y, tras desplegar, en
+  qa. El caminador del QR le sigue dictando al mock viejo de Bancolombia (:8104). Depende de: Miguel — publicar la rama
+  y el cambio del secreto de qa.
+- [x] (2026-12-19) Brilla, la venta exprés entera en mimic: la página del cliente, el aviso del resultado al backend y la
+  validación del OTP, con un id de venta que no se repite (commit 6e7ccb3, sin publicar). En la Mac, contra el backend
+  local: completar, OTP y 11; anular; rechazar.
+- [ ] Usar Brilla de mimic en qa, tras desplegar: el `api_url` de la credencial comercio-entidad de Brilla apuntado a
+  mimic, `BRILLA_ALLOWED_HOSTS` con `creditop.com`, y el token del aviso emitido en qa y dictado en mimic. Depende de:
+  Miguel — la credencial está en la base compartida y el resto en el secreto de qa.
 
 - [ ] Proponer al equipo un servicio único de mocks que reemplace las lambdas por entidad. El prototipo está en
   `Creditop-SAS/mimic-service` (`main`, subido el 2026-12-14; su README tiene el diseño), sin Mockoon: rutas `/{ambiente}/{proveedor}/{ruta
@@ -174,6 +184,13 @@ queda anotado acá, con la evidencia, y se decide después.
 - [ ] **Datos de la base local · SmartPay no sale en CeluRD**: los cuatro perfiles de la 153 dan
   `profile_not_in_engine`; la persona pasa la política dura (local 468990).
 
+- [ ] **legacy-backend y legacy-application · el género del cliente no se puede simular.** Los dos le preguntan a
+  `https://api.genderapi.io`, con la dirección fija en el código (`GenderService`, `PersonalInfoController`), y el género
+  pesa en el onboarding (la lista de géneros que dispara Experian en la sucursal, las reglas de género del monto). Para
+  llevarlo a mimic hace falta una variable de host. Depende de: Miguel.
+- [ ] **Cuotéalo (BCP) no entra en mimic sólo con mimic**: la ida se cifra con la llave pública de BCP que va en la
+  credencial de cada comercio (base compartida) y la vuelta con una de Creditop; el backend ya tiene su propio
+  simulador detrás de `CUOTEALO_MOCKS_ENABLED`. Se decide si vale después.
 - [ ] **Configuración compartida · dev y staging siguen en la lambda vieja de centrales** (medido el 2026-12-17 en
   `dev/legacy-backend` y `dev/legacy-backend-stg`); sólo qa usa Mimic. Depende de: Miguel — aprobar cada cambio de
   secreto.
