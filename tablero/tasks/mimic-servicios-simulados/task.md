@@ -8,7 +8,7 @@ created: "2026-12-15T18:45:00-05:00"
 knowledge: [pre-approvals-service, mimic-service]
 jira: []
 jira_title: ""
-ramas: [pre-approvals-service:refactor/lender-hosts-by-env-only, mimic-service:feat/formalization-netco-deceval, mimic-service:feat/ecommerce-store, legacy-backend:feat/identity-testing-ado-approval, mimic-service:feat/identity-aws-company-marks]
+ramas: [pre-approvals-service:refactor/lender-hosts-by-env-only, mimic-service:feat/formalization-netco-deceval, mimic-service:feat/ecommerce-store, legacy-backend:feat/mimic-testing-endpoints, mimic-service:feat/lender-pages-and-orders]
 ---
 
 ## Pendientes
@@ -195,7 +195,7 @@ queda anotado acá, con la evidencia, y se decide después.
   Redirección y la venta exprés de Brilla; se guarda en `orders.json` del respaldo. Captura: `mis-pedidos-tabla.jpg`.
 - [x] Botones de desenlace para Meddipay, Welli y Prami (decisión de Miguel, 2026-12-19: Mimic le habla a
   legacy-backend, no a legacy-application). Usan el endpoint de pruebas de la rama local de legacy-backend
-  (`feat/identity-testing-ado-approval`, commit e0ca9bfc9: ahora busca también por la cédula del comprador) y el de
+  (`feat/mimic-testing-endpoints`, commit e0ca9bfc9: ahora busca también por la cédula del comprador) y el de
   Mimic (da6cefd). Medido en local: la solicitud 468970 (Meddipay, sucursal ddc769bd) pasó de 3 a 11 con «Aprobar»,
   volvió a 3 con «Deshacer», y la cédula eligió la 468965 donde sin ella habría tomado la 468978. No pasa por el webhook
   real de legacy-application: prueba el recorrido y la tienda, no ese código.
