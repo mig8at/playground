@@ -59,9 +59,12 @@ jira_title: ""
       Depende de: Daniel o negocio — las tasas.
 - [ ] Decidir si la seguridad entra como sexto frente o queda dentro del 1. Termina con la lista final de frentes.
       Depende de: Miguel y Daniel — si seis frentes siguen siendo pocos.
-- [ ] Comprobar si un pedido que entra por la URL, sin firma, se puede cambiar (monto o productos) y si la tienda
-      compara lo aprobado contra su pedido antes de despachar. Termina con sí o no por cada plataforma, corrido en qa
-      con Mimic.
+- [x] Comprobar si un pedido que entra por la URL se puede cambiar: sí, el monto se cambia y el backend lo acepta
+      (corrido en local).
+- [ ] Preguntar a Refurbi, Pullman y Salitre si comparan el `approvedAmount` contra su pedido antes de despachar.
+      Termina con sí o no por comercio. Depende de: Miguel — avisar al equipo antes de preguntar a los comercios.
+- [ ] Proponer el arreglo: que el backend no acepte un total distinto para una clave de pedido que ya existe, y que
+      las tiendas pasen al enlace de pago o firmen el pedido. Termina con la propuesta revisada por el equipo.
 - [ ] Preguntar a Riesgo o a Cartera quién marca un crédito como fraude y por qué el estado nunca se ha usado. Termina
       con de dónde se puede contar el fraude de verdad.
 - [ ] Acordar la meta del canal para 2027 (pedidos, conversión o monto desembolsado). Termina con una cifra por bullet
@@ -124,9 +127,15 @@ bloque de seguridad):
   producción. Lo más cercano es contar los que nunca pagaron nada y llevan 60 días o más en mora: 1,0 % en e-commerce
   (4 de 408) frente a 12,8 % en los otros canales. Es una señal de impago, no de fraude, y en e-commerce pesan la
   cuota inicial y el bloqueo de los teléfonos de Refurbi.
-- **El pedido sin firma**: de 29.066 pedidos en 90 días, los 8.089 que entran por el enlace de pago llegan firmados
-  por la tienda (98 %). Los otros 20.977 entran por la URL, sin firma. Falta comprobar si con eso alguien puede
-  cambiar el pedido o el monto, y si la tienda compara lo aprobado contra su pedido antes de despachar.
+- **El monto del pedido se puede cambiar desde la URL** (comprobado corriendo en local, 2026-12-19): los 8.089
+  pedidos que entran por el enlace de pago los crea la tienda desde su servidor y no se pueden tocar. Los otros
+  20.977 (Refurbi por la URL, Pullman, Salitre y Corbeta, que tiene su propia puerta y no se probó) traen el pedido
+  dentro de la URL, con el token de la tienda a la vista. Un pedido de 2.000.000 se volvió a mandar con el total en
+  200.000, el mismo token y la misma clave de pedido: el backend lo aceptó y pisó el total en la misma fila. La firma
+  del comercio no lo impide: sólo sirve para saltarse el OTP, y una versión sin firma la borra y sigue. Al terminar,
+  a la tienda le llega su clave de pedido con el monto del crédito (200.000) en `approvedAmount`; si su código no lo
+  compara contra su pedido, despacha el de 2.000.000. A WooCommerce (Amoblar, Colchones Ensueño) sólo le llega el
+  estado, así que no tiene con qué comparar. No se probó qué hace el código de cada tienda.
 
 Tensión que hay que cuidar: la identidad es también donde se pierde el 54 % de los compradores de Refurbi (frente 1).
 Más barreras bajan el fraude y la conversión a la vez; el número de este frente tiene que mirarse junto al del 1.
