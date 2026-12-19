@@ -75,6 +75,10 @@ El detalle de los dos, con lo medido, en el README de mimic-service.
 
 ### Los campos, en corto (el detalle, en la especificación)
 
+**Obligatorio en una tienda**: `name`, al menos un producto y un token: `token` (la v1) o `link_token` (la v2), al
+menos uno, el de la versión que se va a probar. Sin eso Mimic no la deja dictar (400 que nombra lo que falta). La
+página de Redirección sólo pide su nombre.
+
 ```json
 {
   "name": "Amoblando",
@@ -132,7 +136,8 @@ El CLI de esta carpeta (`mimic/main.go`; `bin/mimic` lo compila solo cuando camb
 
 **Cambiar algo de una página es volver a dictarla entera** con `page` y el mismo JSON corregido: un producto, el
 nombre, una foto. No hay cambios por partes a propósito, así lo dictado es siempre un JSON completo. Guardá el JSON de
-cada tienda (sin el token: ése sale de la base) para poder volver a dictarla.
+cada tienda sin el token (es la credencial de la sucursal): el token se pone la primera vez y `page` conserva el que ya
+tiene lo dictado cuando el JSON no lo trae. Sin token ni dictado previo, `page` frena antes de subir las fotos.
 
 - **`image`** lee PNG, JPG y GIF, y con `sips` también WebP, HEIC, AVIF y TIFF (lo que suelen servir las tiendas). Un
   SVG no entra: buscá el PNG o sacale una captura. Avisa si la original era más chica que el tamaño (se ve borrosa).
@@ -175,7 +180,8 @@ Los modelos están en [`catalog/`](catalog/), uno por producto, con su sku de no
   `"angles"`) por cada color de `colors` que no traiga fotos, pintadas de su `hex`, o en `images` si no hay colores.
   `model` y `angles` son del CLI: no llegan a Mimic. Cada foto tarda ~0,2 s: una tienda de 11 productos con colores
   (72 fotos) se dicta en ~10 s. El ejemplo, con todo el catálogo, colores y opiniones:
-  [`examples/home-store.json`](examples/home-store.json) (le falta el `token` de la sucursal para pagar).
+  [`examples/home-store.json`](examples/home-store.json) (sin el `token` de la sucursal: se agrega para dictarla, o
+  se dicta sobre una tienda que ya lo tiene).
 
 **Para modelar uno nuevo** (`catalog/<sku>.sculta`; `sculta spec` es la referencia del lenguaje):
 
@@ -209,7 +215,7 @@ Para que la tienda de pruebas se parezca a la del comercio de verdad. Lo hace el
 1. **El comercio en Creditop**: su punto de venta de ecommerce, con su hash y si tiene token, con
    `bin/bo ecommerce list <comercio>` (`bin/bo merchant show <comercio>` para el resto). El valor de la credencial sale
    de la base (`bin/pg sql --target qa`, `allied_ecommerce_credentials.credential`) y va al JSON sin escribirlo en el
-   chat. Sin ella, la v1 muestra la tienda pero no arma el pedido.
+   chat. Sin ella (ni el `link_token` de la v2) Mimic no deja dictar la tienda.
 2. **Su web pública**: buscala (WebSearch) y leé su tienda (WebFetch): el logo, su color de marca y de 3 a 6 productos
    que se vendan a crédito, con nombre, precio en pesos y **la URL de su foto** (la de la imagen, no la de la página
    del producto).

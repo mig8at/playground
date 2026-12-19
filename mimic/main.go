@@ -325,6 +325,11 @@ func cmdPage(c *client, o opts) error {
 			body = b
 		}
 	}
+	if p.Name == "store" {
+		if err := keepTokens(c, p, anchor, body); err != nil {
+			return err
+		}
+	}
 	images, err := resolveImages(c, body, filepath.Dir(file), o.fit)
 	if err != nil {
 		return err
@@ -345,6 +350,30 @@ func cmdPage(c *client, o opts) error {
 		text += "\n(la URL: mimic url lender " + anchor + " --branch <hash>)"
 	}
 	return emit(o, res, text)
+}
+
+// keepTokens: una tienda lleva el token de la v1 («token») o el de la v2 («link_token»), y Mimic no deja dictarla sin
+// ninguno. El JSON de una tienda se guarda sin ellos (son credenciales de la sucursal), así que si no los trae se
+// conservan los que ya tiene lo dictado. Sin ninguno, se frena antes de fotografiar y subir las imágenes.
+func keepTokens(c *client, p page, anchor string, body map[string]any) error {
+	has := func(k string) bool { v, _ := body[k].(string); return v != "" }
+	if has("token") || has("link_token") {
+		return nil
+	}
+	current, _, err := c.dictated(p, anchor)
+	if err != nil {
+		return err
+	}
+	for _, k := range []string{"token", "link_token"} {
+		if v, _ := current[k].(string); v != "" {
+			body[k] = v
+		}
+	}
+	if has("token") || has("link_token") {
+		return nil
+	}
+	return fmt.Errorf("la tienda %s no tiene token: va «token» (la credencial de ecommerce de la sucursal, para la v1) o "+
+		"«link_token» (el token de ecommerce, para la v2) en el JSON. Una vez dictado, se conserva al volver a dictarla", anchor)
 }
 
 // resolveImages recorre «logo» y la «image» de cada producto: lo que no es ya una ruta de Mimic ni un data URL es un
