@@ -116,11 +116,31 @@ estudios independientes: sirve como idea, no como cifra.
 | **Precalificación antes del checkout**: el cliente ve en la página del producto cuánto le aprueban, y la compra llega con la decisión tomada | Affirm, Zip, Shop Pay Installments | 1. Que no se pierda |
 | **No apilar botones**: dos opciones de financiación en el checkout como máximo; más confunden | recomendación del sector | 1. Que no se pierda |
 | **El comercio paga por venta (MDR)**, sin cuota mensual: entre 2 % y 15 % según plazo y tasa 0, con tendencia a bajar por competencia | Affirm, Klarna, Addi (sin mensualidad) | 5. Rentable |
+| **Medir la conversión de punta a punta** como el número que manda: de quien entra al checkout, cuántos terminan la compra. Affirm lo atribuye a decidir en tiempo real qué opciones mostrar (*Adaptive Checkout*: +26 % de conversión del carrito y +22 % de aprobación al lanzarlo) y a modelos que la suben ~10 % al año | Affirm | 1. Que no se pierda |
+| **Pedir lo mínimo al comprador**: en Addi, cédula y WhatsApp; en Kueski Pay, elegir el número de quincenas, con aprobación al instante | Addi, Kueski Pay | 1. Que no se pierda |
+| **Un solo lugar donde la tienda ve y mueve el pedido**: autorizar, capturar, extender o liberar, y un aviso cuando cambia el estado | Klarna (Order Management API) | 4. Que la tienda sepa |
+| **Cobrar sólo por transacción, sin costos fijos**, y vender la conversión y el ticket (Kueski dice +30 % de ticket; Addi, +35 a 45 %, sin fuente independiente) | Kueski Pay, Addi | 5. Rentable |
 
 Dos datos del sector que explican el dolor del segundo bullet: un rechazo en el checkout suele terminar en compra
 abandonada, no en pago con tarjeta, y repetir datos o esperar la aprobación son las causas más citadas de abandono. Lo
 que se puede llevar a Creditop: la cascada ya existe (el listado de varias entidades); faltan la precalificación antes
 del checkout y medir en qué pantalla se cae el comprador.
+
+## Cómo se llama esto a nivel de negocio
+
+No hay un término único: cada empresa le pone su nombre. Lo que Daniel pidió calza con **pilares estratégicos**
+(*strategic pillars*) o **áreas de foco** (*focus areas*): de 3 a 5 frentes que duran más que un trimestre, se ubican
+entre la misión y los OKR, y cada uno tiene sus OKR y su número. Atlassian los define como las partes del negocio donde
+se concentran las prioridades y la inversión. Amazon le da a cada frente un **dueño de un solo hilo** (*single-threaded
+leader*), dedicado sólo a eso, con su equipo y sus principios propios (*tenets*). Lo que se aprende de las guías:
+
+- **Pocos**: entre 3 y 5; más, y se pierde el foco.
+- **Duran**: no cambian cada trimestre; lo que cambia son las metas y las iniciativas debajo de cada uno.
+- **Cada uno con su número**: si no se puede medir, es una tarea, no un frente.
+- **Las apuestas** (*bets*) son distintas: 2 o 3 cosas grandes que se prueban dentro de un frente. La tienda para
+  comercios pequeños de Joel es una apuesta, no un frente.
+
+Para la presentación: cinco frentes, cada uno con su dolor medido, lo que se hace y su número, y las apuestas aparte.
 
 ## Por qué es una vertical separable
 
@@ -153,6 +173,16 @@ Se conecta con Originaciones en la solicitud y con Cartera en el pago, pero pued
   (https://docs.affirm.com/developers/docs/promotional-messaging-and-prequalification); el abandono tras un rechazo
   (https://shopappy.com/payments/bnpl/bnpl-conversion); las comisiones por venta
   (https://techcrunch.com/2021/02/26/as-bnpl-startups-raise-a-look-at-klarna-affirm-and-afterpay-earnings) y
-  (https://research.contrary.com/report/the-state-of-bnpl).
+  (https://research.contrary.com/report/the-state-of-bnpl). Lo agregado el 2026-12-19: la conversión de punta a punta
+  y Adaptive Checkout de Affirm (https://www.sec.gov/Archives/edgar/data/1820953/000162828025050159/affirmfq126designedshare.htm,
+  https://www.businesswire.com/news/home/20210922005303/en/Affirm-Launches-Adaptive-Checkout-Bringing-Greater-Choice-and-Flexibility-to-Merchants-and-Consumers);
+  Addi en Colombia (https://andres-dev.com/addi-colombia-credito-digital-sin-tarjetas/,
+  https://comunidad.addi.com/preguntas-frecuentes/11-que-plataformas-de-e-commerce-maneja-addi); Kueski Pay en México
+  (https://marketing4ecommerce.mx/kueski-pay-ecommerce-mexico/); el manejo de órdenes de Klarna
+  (https://docs.klarna.com/api/ordermanagement).
+- Cómo se llama esto a nivel de negocio: pilares estratégicos (https://www.tability.io/odt/articles/strategic-pillars),
+  áreas de foco de Atlassian (https://www.atlassian.com/team-playbook/plays/focus-areas), el dueño de un solo hilo de
+  Amazon (https://pedrodelgallego.github.io/blog/amazon/single-threaded-model) y las apuestas
+  (https://miro.com/blog/product-strategy-living-document/).
 - El modelo de ingresos de Creditop: `knowledge/business-context.md` §«Cómo gana Creditop» y
   `knowledge/meetings/weekly-ct.md` (lo dicho en la Weekly sobre VTEX, Shopify y el modelo product-led).
