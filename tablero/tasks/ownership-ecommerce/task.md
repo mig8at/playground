@@ -61,10 +61,8 @@ jira_title: ""
       Depende de: Miguel y Daniel — si seis frentes siguen siendo pocos.
 - [x] Comprobar si un pedido que entra por la URL se puede cambiar: sí, el monto se cambia y el backend lo acepta
       (corrido en local).
-- [ ] Preguntar a Refurbi, Pullman y Salitre si comparan el `approvedAmount` contra su pedido antes de despachar.
-      Termina con sí o no por comercio. Depende de: Miguel — avisar al equipo antes de preguntar a los comercios.
-- [ ] Proponer el arreglo: que el backend no acepte un total distinto para una clave de pedido que ya existe, y que
-      las tiendas pasen al enlace de pago o firmen el pedido. Termina con la propuesta revisada por el equipo.
+- [x] Pasar el trabajo del hueco del monto a su propio lugar: el proyecto #159 «Ecommerce» (sus pendientes: avisar al
+      equipo, preguntar a los comercios, probar Corbeta y acordar el arreglo).
 - [ ] Preguntar a Riesgo o a Cartera quién marca un crédito como fraude y por qué el estado nunca se ha usado. Termina
       con de dónde se puede contar el fraude de verdad.
 - [ ] Acordar la meta del canal para 2027 (pedidos, conversión o monto desembolsado). Termina con una cifra por bullet
