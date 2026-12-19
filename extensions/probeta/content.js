@@ -25,10 +25,15 @@
     for (let i = 0; p && i < 4; i++, p = p.parentElement) { const l = p.querySelector('label'); if (l && !l.contains(el)) return l.textContent || ''; }
     return el.getAttribute('aria-label') || el.getAttribute('placeholder') || '';
   };
+  /* Un campo que pide que no lo rellenen (las marcas que respetan los gestores de contraseñas) no se toca: el buscador
+   * de cédula de la consola de Mimic, por ejemplo, que Auto llenaba con la cédula de la persona en cada recarga y dejaba
+   * la consola filtrada. */
+  const OPTED_OUT = '[data-1p-ignore], [data-lpignore="true"], [data-form-type="other"]';
+  const fillable = (f) => visible(f) && !f.matches(OPTED_OUT);
   const find = (testId, label) => {
     const byId = testId && document.querySelector(`[data-testid="${testId}"]`);
-    if (byId && visible(byId)) return byId;
-    return [...document.querySelectorAll('input:not([type=hidden]), textarea')].find((f) => visible(f) && label.test(labelOf(f))) || null;
+    if (byId && fillable(byId)) return byId;
+    return [...document.querySelectorAll('input:not([type=hidden]), textarea')].find((f) => fillable(f) && label.test(labelOf(f))) || null;
   };
   // React no ve un `value =` suelto: se usa el setter nativo y se dispara `input`.
   const setValue = (el, value) => {
