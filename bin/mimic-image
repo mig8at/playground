@@ -1,0 +1,71 @@
+#!/bin/sh
+# mimic-image — deja una imagen del tamaño que piden las páginas de Mimic y, si se pide, la sube. Las páginas aceptan
+# sólo dos tamaños: el logo de 256×256 (PNG) y la foto de un producto de 800×800 (JPG); otro tamaño Mimic lo rechaza.
+# Recorta al centro para llenar el cuadrado (como una foto de perfil) y escala con sips, que viene con macOS.
+#
+#   bin/mimic-image logo foto.jpg                  → foto-logo.png de 256×256
+#   bin/mimic-image product sofa.webp sofa.jpg     → sofa.jpg de 800×800
+#   bin/mimic-image product sofa.jpg --upload      → además la sube y escribe su ruta (/api/images/…)
+#
+# --upload sube a MIMIC_URL (https://mimic.creditop.com por defecto, con la VPN; http://localhost:8114 en local).
+# La entrada es un archivo de la Mac: una imagen de internet se baja antes (curl -o), a una carpeta del scratchpad.
+root=$(cd "$(dirname "$0")/.." && pwd -P) || exit 1
+. "$root/bin/lib/usage.sh" # anota la llamada en el historial de uso (bin/cockpit usage)
+
+usage() { sed -n '2,10p' "$0" | sed 's/^# \{0,1\}//' >&2; exit 2; }
+kind=$1; src=$2
+[ -n "$kind" ] && [ -n "$src" ] || usage
+shift 2
+out=""; upload=0
+for a in "$@"; do
+	case $a in
+	--upload) upload=1 ;;
+	-*) echo "mimic-image: no conozco «$a»" >&2; usage ;;
+	*) out=$a ;;
+	esac
+done
+case $kind in
+logo) size=256; format=png; ext=png ;;
+product) size=800; format=jpeg; ext=jpg ;;
+*) echo "mimic-image: el tipo es «logo» (256×256) o «product» (800×800), no «$kind»" >&2; exit 2 ;;
+esac
+[ -f "$src" ] || { echo "mimic-image: no existe $src" >&2; exit 2; }
+[ -n "$out" ] || out="${src%.*}-$kind.$ext"
+
+dims() { sips -g pixelWidth -g pixelHeight "$1" 2>/dev/null | awk '/pixelWidth/{w=$2} /pixelHeight/{h=$2} END{print w, h}'; }
+set -- $(dims "$src")
+w=$1; h=$2
+[ -n "$w" ] && [ -n "$h" ] || { echo "mimic-image: sips no pudo leer $src como imagen" >&2; exit 1; }
+if [ "$w" -lt "$size" ] || [ "$h" -lt "$size" ]; then
+	echo "mimic-image: ⚠ la original es de ${w}×${h}, más chica que ${size}×${size}: se agranda y puede verse borrosa" >&2
+fi
+
+tmp=$(mktemp -d) || exit 1
+trap 'rm -rf "$tmp"' EXIT
+# Primero el lado más corto llega al tamaño (así el cuadrado queda lleno) y después se recorta al centro.
+cp "$src" "$tmp/in" || exit 1
+if [ "$w" -lt "$h" ]; then side=--resampleWidth; else side=--resampleHeight; fi
+sips "$side" "$size" "$tmp/in" --out "$tmp/scaled" >/dev/null 2>&1 &&
+	sips -c "$size" "$size" "$tmp/scaled" --out "$tmp/cropped" >/dev/null 2>&1 &&
+	sips -s format "$format" -s formatOptions 85 "$tmp/cropped" --out "$out" >/dev/null 2>&1 ||
+	{ echo "mimic-image: sips no pudo recortar $src" >&2; exit 1; }
+
+set -- $(dims "$out")
+if [ "$1" != "$size" ] || [ "$2" != "$size" ]; then
+	echo "mimic-image: quedó de $1×$2 y no de ${size}×${size}" >&2
+	exit 1
+fi
+bytes=$(wc -c <"$out" | tr -d ' ')
+if [ "$bytes" -gt 1048576 ]; then
+	echo "mimic-image: pesa $bytes bytes, más de un mega: Mimic la rechaza" >&2
+	exit 1
+fi
+echo "$out (${size}×${size}, $bytes bytes)" >&2
+
+[ "$upload" = 1 ] || { echo "$out"; exit 0; }
+url=${MIMIC_URL:-https://mimic.creditop.com}
+res=$(curl -sS -m 30 -X POST "${url%/}/api/images" -H "Content-Type: image/$format" --data-binary "@$out") ||
+	{ echo "mimic-image: no se pudo subir a $url (¿la VPN?)" >&2; exit 1; }
+path=$(printf '%s' "$res" | tr -d '\n' | sed -n 's/.*"path": *"\([^"]*\)".*/\1/p')
+[ -n "$path" ] || { echo "mimic-image: Mimic no la aceptó: $res" >&2; exit 1; }
+echo "$path"

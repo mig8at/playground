@@ -42,6 +42,7 @@ concreto vive al lado de ese algo, y se lee ahí:
 | el diseño de una herramienta, cómo se valida contra otra, o **qué se puede correr en paralelo** (varias sesiones o subagentes) | [`tools/CLAUDE.md`](tools/CLAUDE.md) |
 | una tarea del tablero, el cierre de sesión, Jira | [`tablero/CLAUDE.md`](tablero/CLAUDE.md) |
 | el harness, o qué es real en cada ambiente | [`harness/CLAUDE.md`](harness/CLAUDE.md) |
+| Mimic (los proveedores simulados fuera de prod: dictar, sus páginas —la tienda y Redirección— con su tema y sus imágenes de tamaño fijo, y la receta para armar la tienda de un comercio; `bin/mimic-image` recorta y sube) | [`mimic/CLAUDE.md`](mimic/CLAUDE.md) |
 | las extensiones de Chrome (Probeta v0: pruebas a mano del onboarding en cualquier ambiente con Mimic, sin base; y la carpeta de Jarvis) | [`extensions/README.md`](extensions/README.md) |
 | Jarvis (Claude maneja tu Chrome desde la conversación, con su extensión, para configurar paneles admin; recetas por API y por pantalla; `bin/jarvis`) | [`jarvis/CLAUDE.md`](jarvis/CLAUDE.md) |
 | Cockpit (la app de escritorio donde Miguel ve las herramientas: `bin/cockpit`, quién levanta cada servidor, agregar una app, reinstalar) | [`cockpit/CLAUDE.md`](cockpit/CLAUDE.md) |
