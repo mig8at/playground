@@ -26,6 +26,12 @@ jira_title: ""
       Termina con el cuerpo del aviso guardado en la pila.
 - [ ] Proponer el arreglo y acordarlo con el equipo (ver «Cómo se ataca»). Termina con la propuesta elegida y su
       tarea con Jira.
+- [ ] Comprobar en local si en la puerta de Corbeta el comprador puede cambiar la dirección del aviso (`ps` en la
+      URL) y recibir él el aviso, que lleva una credencial fija para Mulesoft. Es lo más urgente: si se puede, la
+      credencial queda en manos de cualquiera. Termina con sí o no, sin usar la credencial real.
+- [ ] Sacar la credencial fija del aviso a Corbeta del código a un secreto, y cambiarla. Termina con la credencial
+      fuera del código y rotada. Depende de: el equipo y Corbeta — quién la emite.
+- [ ] Elegir de «Ideas para mejorar la seguridad» las tres primeras y abrirles tarea. Termina con las tres elegidas.
 
 ## Objetivo
 
@@ -71,6 +77,72 @@ Tres caminos, no excluyentes. Ninguno está elegido:
 
 Y, mientras tanto, que cada tienda compare el monto aprobado con su pedido antes de despachar.
 
+## Ideas para mejorar la seguridad (para luego)
+
+Investigadas el 2026-12-19: lo que hacen otras empresas de pagos y de crédito en el checkout, aterrizado a lo que hay
+hoy en Creditop. Las fuentes están en Referencias. Casi todas son documentación de las empresas o de proveedores de
+antifraude: sirven como guía, no como cifra.
+
+**1. Que el pedido no se pueda cambiar en el navegador**
+
+La regla de fondo, en OWASP: el monto nunca se le cree al cliente; se calcula o se confirma en el servidor, y si tiene
+que viajar por el navegador va firmado con un hash o un HMAC.
+
+- **El pedido nace en el servidor de la tienda.** Klarna crea la sesión desde el servidor de la tienda, y Affirm
+  autoriza con la llave privada de la tienda. En Creditop ya existe: el enlace de pago. La mitad de Refurbi lo usa.
+  Llevar a todas las tiendas ahí cierra el hueco de raíz.
+- **Firma obligatoria sobre todo el pedido.** Wompi exige una «firma de integridad»: un SHA256 de la referencia, el
+  monto, la moneda y un secreto que sólo conoce la tienda. Sin firma válida no hay pago. En Creditop la firma existe
+  (el secreto por sucursal), pero es opcional y sólo sirve para saltarse el OTP. Hacerla obligatoria en la URL, con
+  fecha para que no se pueda reusar, es el mismo arreglo que Wompi.
+- **Un pedido no cambia de monto.** Si llega otra versión de una clave de pedido que ya existe con otro total, se
+  rechaza en vez de pisarla. Es lo más chico, pero no frena un pedido nuevo con una clave inventada.
+- **El token de la URL no es un secreto.** Viaja a la vista, y en las sucursales creadas por las vías viejas se arma
+  con el id del comercio, el hash y la fecha
+  ([knowledge](knowledge:lender-credential-sources#el-token-de-una-tienda-ecommerce)). Si se mantiene la URL, rotarlo
+  por uno aleatorio, que es lo que ya hace el backoffice nuevo.
+
+**2. Que la tienda sepa que el aviso es nuestro y que el monto es el suyo**
+
+- **Firmar el aviso.** Stripe y Shopify firman cada aviso con un HMAC del cuerpo, y Stripe le agrega la hora para que
+  no se pueda repetir (la guía de OWASP para webhooks dice lo mismo). En Creditop el aviso a Shopify ya va firmado, pero
+  a Refurbi, Pullman y Salitre va sin autenticación: cualquiera que sepa la dirección y una clave de pedido podría
+  mandarle «aprobado» a la tienda.
+- **Que la tienda compare el monto antes de despachar.** Affirm le pide a la tienda comparar el monto autorizado con
+  el total de su pedido como paso obligatorio. VTEX, en Creditop, ya toma el desenlace consultando el estado y no del
+  cuerpo del aviso. Las tiendas de desarrollo propio pueden hacer lo mismo con la consulta de estado que ya existe en la
+  API de tienda. Va en la guía de integración (frente 3 de #158).
+- **La dirección del aviso no la decide el comprador.** Hoy viaja en la URL y el backend la guarda tal cual; se
+  registra si apunta adentro de la red, pero no se bloquea (CORE-1089). Debería ser un dato de la sucursal, configurado
+  al darla de alta. En Corbeta pesa más: el aviso lleva una credencial fija escrita en el código.
+
+**3. Que quien compra sea quien dice ser**
+
+- **La selfie ya no basta sola.** Los ataques que meten un video falso en la cámara (inyección, deepfakes) crecen: el
+  WEF lo marca en su informe de 2026 y la norma de detección de vida (ISO/IEC 30107-3) no fue pensada para ellos. Lo
+  recomendado es sumar a la selfie señales del dispositivo y de la integridad de la cámara. Pregunta para ADO: qué
+  detecta de inyección.
+- **El OTP por SMS es débil frente al cambio de SIM.** En Colombia el SIM swap se usa para pedir créditos a nombre de
+  otro (Asobancaria). Para montos altos, un segundo factor que no sea SMS o una validación extra.
+- **Señales del pedido.** Las que más se repiten: primera compra de alto valor en electrónica, dirección de envío
+  distinta a la del titular (más si es un reenvío o una bodega), envío urgente, varias cédulas desde el mismo
+  dispositivo o hacia la misma dirección, y cambios de dirección después de aprobar. Con eso se arman reglas y una
+  revisión manual sobre un umbral; la tienda retiene el despacho un rato si se prende más de una.
+- **La huella del dispositivo.** Ver si el mismo teléfono o computador aparece detrás de varias identidades es lo que
+  delata al que vuelve con otra cédula.
+
+**4. Saber cuánto fraude hay**
+
+- **Que alguien marque el fraude.** El estado «Fraude» de CreditopX nunca se ha usado (#158). Sin eso no hay número
+  para el frente 6.
+- **Guardar la historia del pedido.** Hoy un cambio de total pisa la fila y no queda rastro: no se puede saber si ya
+  pasó en producción. Guardar cada versión, o al menos la primera, y avisar cuando cambia (una señal de Sentinel).
+- **Ensayarlo con Mimic.** Una identidad que no coincide, una selfie rechazada o un pedido cambiado, en qa y sin
+  personas reales.
+
+**Por dónde empezaría:** primero lo de Corbeta (comprobar si la credencial se puede desviar y sacarla del código), luego
+que un pedido no cambie de monto y que el aviso vaya firmado, y en paralelo llevar a las tiendas al enlace de pago.
+
 ## Lo que NO entra
 
 - Los frentes y su porqué: viven en #158.
@@ -89,3 +161,14 @@ la segunda tiene que fallar o dejar el total en 2.000.000.
 - #158: el ownership de la vertical y sus frentes (el sexto, seguridad).
 - #99 auto ecommerce: la firma del comercio y el auto-onboarding sin OTP.
 - [ecommerce-context](knowledge:ecommerce-context) y [ecommerce-store-api](knowledge:ecommerce-store-api).
+- Cómo lo hacen otros: [Wompi, firma de integridad](https://docs.wompi.co/en/docs/panama/widget-checkout-web/) ·
+  [Affirm, autorizar y comparar el monto](https://docs.affirm.com/developers/v1.0-Global-Integration/docs/authorize-and-capture-transactions) ·
+  [Klarna, sesión desde el servidor](https://docs.klarna.com/klarna-payments/integrate-with-klarna-payments/step-1-initiate-a-payment/) ·
+  [OWASP, manipulación de parámetros](https://owasp.org/www-community/attacks/Web_Parameter_Tampering) ·
+  [OWASP, pruebas de pagos](https://owasp.org/www-project-web-security-testing-guide/latest/4-Web_Application_Security_Testing/10-Business_Logic_Testing/10-Test-Payment-Functionality) ·
+  [OWASP, seguridad de webhooks](https://cheatsheetseries.owasp.org/cheatsheets/Webhook_Security_Cheat_Sheet.html).
+- Fraude de la persona: [WEF 2026, deepfakes y verificación de identidad](https://reports.weforum.org/docs/WEF_Unmasking_Cybercrime_Strengthening_Digital_Identity_Verification_against_Deepfakes_2026.pdf) ·
+  [Asobancaria, SIM swap](https://www.asobancaria.com/wp-content/uploads/2023/02/Documento_SimCard_V21022023.pdf) ·
+  [Checkout.com, fraude en BNPL](https://www.checkout.com/blog/how-to-prevent-buy-now-pay-later-bnpl-fraud) ·
+  [SEON, fraude en BNPL](https://seon.io/resources/buy-now-pay-later-fraud-risks-and-prevention/) ·
+  [Stripe, señales de pedidos fraudulentos](https://stripe.com/resources/more/ecommerce-fraud-prevention).
