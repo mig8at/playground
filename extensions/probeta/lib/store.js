@@ -2,7 +2,7 @@
  * La compra por la tienda (el canal ecommerce): leer el pedido que trae la URL y armar uno nuevo.
  *
  * La tienda manda al comprador a `/ecommerce/{sucursal}/checkout?o=…&p=…&t=…&u=…&ps=…&config=…` (el contrato del
- * plugin de WooCommerce; en my-tools lo imita `harness/pkg/ecommerce.ts`). El front se lo pasa al backend, que crea el
+ * plugin de WooCommerce). El front se lo pasa al backend, que crea el
  * pedido, y redirige a `/ecommerce/{sucursal}/solicitar?erId=…` (o a `/auto/{sucursal}/inicio` en el auto-onboarding):
  * la URL de la compra no llega a quedar en la pestaña. Por eso la ve el service worker antes de navegar
  * (`webNavigation.onBeforeNavigate`) y la guarda.

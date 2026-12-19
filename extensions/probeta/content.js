@@ -5,7 +5,7 @@
  * - Con «Auto» prendido, cada pantalla que termina de cargar se rellena sola una vez, sin apretar «Continuar».
  * - La persona y el interruptor los deja el panel en `chrome.storage.local` (`probeta.active`, `probeta.autoFill`).
  *
- * El relleno viene de la Probeta vieja (harness/extension/content.js), sin el panel del harness ni la base.
+ * El relleno viene de la Probeta vieja, sin su panel ni la base.
  */
 (() => {
   // Uno solo por página. Si el que ya está quedó desconectado (se recargó la extensión), éste lo reemplaza.
@@ -324,7 +324,7 @@
 
   /* LA FIRMA: «Firmar» no se habilita hasta que el documento del diálogo se leyó hasta el final (el front lo sabe por el
    * `scroll` de su contenedor). Con Auto, Probeta lo lleva al final y vuelve a hacerlo si el documento crece o pasa al
-   * siguiente; apretar «Firmar» queda para la persona. Mismo gesto que el caminador del harness (`readToEnd`). */
+   * siguiente; apretar «Firmar» queda para la persona. */
   let readDocs = 0;
   const readTimer = setInterval(async () => {
     if (!alive()) { clearInterval(readTimer); return; }

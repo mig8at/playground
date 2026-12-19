@@ -38,8 +38,7 @@ chrome.runtime.onMessage.addListener((msg, _sender, reply) => {
 /* Si Mimic no simula el código (qa, dev y staging hoy), se lee del servicio de OTP de la empresa, que lo guarda y lo
  * publica en #qa-messages: `POST /api/otp/latest` (el último del celular, sin el código) y `POST /api/otp/decrypt` (el
  * código, por celular y `created_at`). Es interno: se llega con la VPN de dev. Sólo se piden los celulares de las
- * personas de Probeta (los manda la página con la persona activa), nunca en producción ni local. Mismo camino que el
- * harness (harness/pkg/otp-service.ts). */
+ * personas de Probeta (los manda la página con la persona activa), nunca en producción ni local. */
 const OTP_SERVICE = 'http://otp-service.inertia-develop:8083';
 const otpPost = (path, body) => fetch(OTP_SERVICE + path, { method: 'POST', headers: { 'content-type': 'application/json' },
   body: JSON.stringify(body), signal: AbortSignal.timeout(6000) }).then(async (r) => ({ status: r.status, json: await r.json().catch(() => null) }));
