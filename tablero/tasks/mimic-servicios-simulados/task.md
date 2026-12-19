@@ -221,6 +221,14 @@ queda anotado acá, con la evidencia, y se decide después.
   sucursal (`lenders_by_allied_branches`), su credencial (`lender_allied_credentials`) y **una regla dura de la
   sucursal** (`lender_rules` en un `group_rules` de la sucursal). Sin la regla, el listado la descarta sin avisar en
   pantalla: «Entidad descartada del listado: sin reglas duras configuradas» (`no_rules_for_lender_in_branch`, en Loki).
+- [ ] **Idea (Miguel, 2026-12-19), sin hacer: un solo canal de resultado para todas las entidades.** Que el resultado de
+  cualquier entidad entre a Creditop por la misma forma de webhook, también las de redirección (Addi), aunque hoy no
+  avisen: si algún día una lo hace, entra por ese canal. Hoy, en pruebas, ya pasa así: la página de la entidad, los
+  botones de «Mis pedidos» y los de Meddipay/Prami van todos al mismo endpoint de pruebas del backend. En producción no:
+  cada entidad con webhook tiene el suyo (Meddipay y Prami en legacy-application; Brilla en legacy-backend). No agregar
+  lógica para Redirección: el cliente se va a la página de la entidad, se aprueba ahí y el resultado se ve en «Mis
+  pedidos», sin volver a la tienda (esa vuelta sólo la tiene CreditopX). El botón manual de «Mis pedidos» sigue, porque
+  es como se hace normalmente: lo marca el comercio.
 - [ ] El lunes: publicar juntas la rama de Mimic y la de legacy-backend (los botones de Redirección y de estas
   entidades dependen del endpoint de pruebas, que hoy no está en qa), con Goldfish antes y con permiso de Miguel.
 - [ ] **legacy-backend y legacy-application · el género del cliente no se puede simular.** Los dos le preguntan a
