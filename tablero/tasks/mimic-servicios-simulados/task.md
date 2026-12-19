@@ -25,11 +25,12 @@ pasa antes por Goldfish (`make goldfish-check … BASE=<base>`), lleva una descr
 publica sólo con el permiso de Miguel. Mimic y legacy-backend van juntos: los botones de Redirección y de Meddipay,
 Welli y Prami usan el endpoint de pruebas del backend, que todavía no está en qa.
 
-- [ ] **Publicar el PR de mimic-service**: rama `feat/lender-pages-and-orders` → `main`, 52 commits (punta `1cc602a`).
+- [ ] **Publicar el PR de mimic-service**: rama `feat/lender-pages-and-orders` → `main`, 53 commits (punta `4458fba`).
   Trae las páginas con el estilo de shadcn/ui y el cambio de tema (sólo el ícono), la tienda con su ficha, los colores
   en la tarjeta y las fotos en PNG sin fondo sobre la base del tema, «Mis pedidos» en vivo con el recorrido por las
   entidades, la página de Redirección (que elige entre entidades), Brilla y Corbeta, el vencimiento de lo dictado a una
-  página con su alargue, y el `GET` del estado de una página. Termina con el PR mergeado. Depende de: Miguel — permiso.
+  página con su alargue, el `GET` del estado de una página, y que una tienda no se dicte sin lo obligatorio (el
+  nombre, un producto y el token de la v1 o el de la v2). Termina con el PR mergeado. Depende de: Miguel — permiso.
 - [ ] **Publicar el PR de legacy-backend**: rama `feat/mimic-testing-endpoints` → `qa`, 7 commits (punta `f06f2ee31`):
   el endpoint de pruebas que anota el resultado de una entidad (por pedido o por cédula, con `LenderConfirmed`), sólo con
   `MIMIC_ENABLED`, y la validación de pruebas con ADO. Termina con el PR mergeado en `qa`. Depende de: Miguel — permiso.
@@ -45,7 +46,7 @@ Welli y Prami usan el endpoint de pruebas del backend, que todavía no está en 
   `url_utm` de su credencial, base compartida de dev, qa y staging). Sistecrédito está apagada en qa (`status=0`). Al
   enlace no se le agrega nada (decisión de Miguel). Depende de: Miguel — aprobar el cambio en la base compartida.
 - [ ] **Volver a dictar las tiendas de qa con fotos PNG**, si Miguel quiere: hoy sólo la de Pullman local (`e9409aff`)
-  las tiene. Lo dictado al Mimic desplegado vale para todos los ambientes. Depende de: Miguel — tocar las tiendas de qa.
+  las tiene. Desde el despliegue, una tienda sin token no se puede dictar; las ya dictadas sin token siguen hasta vencer. Lo dictado al Mimic desplegado vale para todos los ambientes. Depende de: Miguel — tocar las tiendas de qa.
 - [ ] **Probar en qa de punta a punta**: una compra por la tienda de Mimic que elija Addi, se apruebe en Redirección y le
   llegue el aviso a la tienda. Otra con Meddipay o Prami cerrada con el botón de «Mis pedidos», mirando que el modal del
   wizard cierre solo por el socket con `LenderConfirmed` (en local no se pudo ver: el backend lo manda al log). Termina
