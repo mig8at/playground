@@ -26,11 +26,18 @@ jira_title: ""
       Termina con el cuerpo del aviso guardado en la pila.
 - [ ] Proponer el arreglo y acordarlo con el equipo (ver «Cómo se ataca»). Termina con la propuesta elegida y su
       tarea con Jira.
-- [ ] Comprobar en local si en la puerta de Corbeta el comprador puede cambiar la dirección del aviso (`ps` en la
-      URL) y recibir él el aviso, que lleva una credencial fija para Mulesoft. Es lo más urgente: si se puede, la
-      credencial queda en manos de cualquiera. Termina con sí o no, sin usar la credencial real.
-- [ ] Sacar la credencial fija del aviso a Corbeta del código a un secreto, y cambiarla. Termina con la credencial
-      fuera del código y rotada. Depende de: el equipo y Corbeta — quién la emite.
+- [x] Comprobar en local si en la puerta de Corbeta el comprador puede desviar el aviso: sí, y con un token
+      inventado. El aviso con la credencial fija para Mulesoft llegó a un receptor local (ver la pila).
+- [ ] **Urgente.** Avisarle hoy al equipo del aviso de Corbeta: cualquiera que tenga el hash de una sucursal de
+      Corbeta (va en la URL) puede recibir la credencial. Termina con alguien del equipo a cargo.
+      Depende de: Miguel — revisar el texto del aviso.
+- [ ] Cambiar la credencial con Corbeta y sacarla del código a un secreto. Termina con la credencial vieja dada de
+      baja y la nueva fuera del código. Depende de: el equipo y Corbeta — quién la emite.
+- [ ] Que la puerta de Corbeta valide el token de la tienda, como la otra puerta. Termina con un pedido con token
+      inventado rechazado, corrido con la prueba de los artifacts.
+- [ ] Revisar qué estado le avisa `notifyStoreForUserRequest` a la tienda cuando la solicitud está en un estado sin
+      equivalencia: en la prueba, una solicitud recién creada salió como `COMPLETED` (el valor por defecto). Termina
+      con dónde se llama y si en producción puede pasar.
 - [ ] Elegir de «Ideas para mejorar la seguridad» las tres primeras y abrirles tarea. Termina con las tres elegidas.
 
 ## Objetivo
@@ -114,7 +121,8 @@ que viajar por el navegador va firmado con un hash o un HMAC.
   API de tienda. Va en la guía de integración (frente 3 de #158).
 - **La dirección del aviso no la decide el comprador.** Hoy viaja en la URL y el backend la guarda tal cual; se
   registra si apunta adentro de la red, pero no se bloquea (CORE-1089). Debería ser un dato de la sucursal, configurado
-  al darla de alta. En Corbeta pesa más: el aviso lleva una credencial fija escrita en el código.
+  al darla de alta. En Corbeta ya está comprobado que pesa: la puerta no mira el token, y el aviso, con la credencial
+  fija escrita en el código, le llega a la dirección que traiga la URL.
 
 **3. Que quien compra sea quien dice ser**
 
@@ -140,7 +148,7 @@ que viajar por el navegador va firmado con un hash o un HMAC.
 - **Ensayarlo con Mimic.** Una identidad que no coincide, una selfie rechazada o un pedido cambiado, en qa y sin
   personas reales.
 
-**Por dónde empezaría:** primero lo de Corbeta (comprobar si la credencial se puede desviar y sacarla del código), luego
+**Por dónde empezaría:** primero lo de Corbeta (comprobado: cambiar la credencial, sacarla del código y validar el token), luego
 que un pedido no cambie de monto y que el aviso vaya firmado, y en paralelo llevar a las tiendas al enlace de pago.
 
 ## Lo que NO entra
