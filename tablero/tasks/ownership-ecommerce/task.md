@@ -31,7 +31,11 @@ jira_title: ""
       otra entidad; 4 de cada 10 ven la oferta y no la toman.
 - [ ] Medir si los que ven la oferta y no la toman son los que tienen un cupo menor que el precio (y deben pagar la
       diferencia de cuota inicial). Termina con la proporción de elección con cupo suficiente frente a insuficiente,
-      medida en prod. Para eso hace falta dónde queda el cupo de Refurbicredit de cada solicitud.
+      medida en prod. Para eso hace falta dónde queda el cupo de Refurbicredit de cada solicitud. Apoyo ya medido
+      (2026-12-19, pila): Refurbicredit tiene 0 % de cuota inicial y las que la pagan dan en promedio el 45 % del monto.
+- [ ] Medir cuántos pedidos de e-commerce quedan sin desenlace en la tienda, por entidad (sobre todo Addi y
+      Sistecrédito). Termina con la cifra de 90 días en prod, anotada en la pila; con eso se decide si «El resultado
+      vuelve a la tienda» queda como bullet.
 - [ ] Ver 5 replays de compradores de Refurbi que ven la oferta y no eligen, con la sesión de PostHog de Miguel.
       Termina con lo que hacen antes de irse, anotado en la pila.
       Depende de: Miguel — iniciar sesión en PostHog en el navegador.
@@ -88,10 +92,11 @@ primera propuesta (cinco áreas) con lo que Joel imagina para e-commerce, y cada
 
 | Bullet | El dolor de hoy | Qué incluye | Tareas que lo tocan |
 |---|---|---|---|
-| **Integración y playbook** | No hay playbook de integración: cada tienda se conecta a mano | La API directa (enlace de pago, estado, cancelación, aviso a la tienda), los conectores de VTEX, Shopify y WooCommerce, el alta de comercios y un playbook (con IA, idea de Joel) para que una tienda se conecte sola | #6 · #106 · #112 · #102 VTEX · #103 Shopify · #108 sucursal de prueba y token |
+| **Integración y playbook** | No hay playbook de integración: cada tienda se conecta a mano | La API directa (enlace de pago, estado, cancelación, aviso a la tienda), los conectores de VTEX, Shopify y WooCommerce, el alta de comercios y un playbook (con IA, idea de Joel) para que una tienda se conecte sola | #6 · #106 · #112 · #102 VTEX · #103 Shopify · #108 sucursal de prueba y token · #155 la tienda de Mimic, para que el comercio pruebe su integración |
 | **E-commerce como flujo de originación** | De cada 100 pedidos, 96 abren solicitud y 3 terminan en desembolso. En Refurbi (30 días, PostHog) se pierden en tres cortes: el 71 % en el listado (3 de cada 10 no tienen cupo con la única entidad; 4 de cada 10 tienen oferta y no la toman), el 54 % en la validación de identidad y el 77 % en la cuota inicial; en Pullman, el corte grande también es el listado; en las tiendas de Corbeta, la única entidad es Bancolombia y a 4 de cada 10 no les preaprueba (4.317 en 90 días); a otras 1.488 sólo les ofrece consumo, que no aplica a compras de menos de 1 millón. Sin otra entidad, la compra se pierde | Que se sienta seguro y rápido, simplificar el flujo, arreglar cada caso donde se rompe y volver a la tienda cuando no hay opción | #99 auto ecommerce · #104 volver a la tienda · #131 compras desde la app |
 | **Ingresos y costos** | No está claro cuánto deja el canal ni cuánto cuesta cada venta | Comisión por transacción, costos de plataforma y consultas a centrales, y la idea de Joel de que el comercio pague por facturación | — |
-| **Calidad y monitoreo** | Las fallas se conocen por el comercio, no antes | Pruebas de punta a punta y seguimiento de cada pedido: colgados, cancelados y el aviso a la tienda. Se cruza con el monitoreo de Soporte | #95 pruebas en conjunto |
+| **Calidad y monitoreo** | Las fallas se conocen por el comercio, no antes | Pruebas de punta a punta y seguimiento de cada pedido: colgados, cancelados y el aviso a la tienda. Se cruza con el monitoreo de Soporte. Mimic deja reproducir en qa los cortes medidos en prod, dictando la respuesta de cada entidad | #95 pruebas en conjunto · #155 Mimic |
+| **El resultado vuelve a la tienda** *(candidato)* | El comercio no siempre sabe cómo terminó la compra: CreditopX y las entidades con aviso propio (Meddipay, Prami, Welli, Bancolombia, Brilla) avisan, cada una a su manera; Addi y Sistecrédito no, y el pedido queda abierto hasta que el comercio lo marca a mano. Sin medir cuántos pedidos quedan así | Un solo canal de resultado para todas las entidades (idea de Miguel en #155), y que llegue a la tienda por su plataforma | #155 Mimic |
 
 **Ideas de Joel que quedan como apuesta a decidir, no como bullet:** una tienda completa para comercios pequeños
 (catálogo, logística, inventario, filtros por gustos del cliente). Hoy eso es de la tienda del comercio, y la
