@@ -213,6 +213,14 @@ queda anotado acá, con la evidencia, y se decide después.
   `.env` del backend con `https://mimic.creditop.com` cambiado por `http://host.docker.internal:8114` (`config:clear`);
   preaprobados con `LENDER_PROFILE=lenders-mimic-mac` (copia del perfil de Mimic apuntada a `localhost:8114`, excluida de
   git); al terminar, `make harness-mimic USE=deployed`.
+- [x] La misma compra con Prami (2026-12-19). Solicitud 469087 (cédula 2997802561): Prami preaprobó 3.500.000 por el
+  Mimic de la Mac, Mimic la vio elegida por su `confirm-credit`, «Aprobar» la llevó a 11, la tienda recibió su aviso
+  (`approved` → «Autorizada») y el aviso del modal salió con «Prami aprobó la solicitud» (Loki local); entregado con la
+  salida de QA, el modal cerró. ⚠ En local ninguna sucursal con tienda tiene Prami: se le activó a Pullman principal a
+  mano y se borró al final. Hacen falta CUATRO filas, no tres: la entidad en el comercio (`lenders_by_allieds`), en la
+  sucursal (`lenders_by_allied_branches`), su credencial (`lender_allied_credentials`) y **una regla dura de la
+  sucursal** (`lender_rules` en un `group_rules` de la sucursal). Sin la regla, el listado la descarta sin avisar en
+  pantalla: «Entidad descartada del listado: sin reglas duras configuradas» (`no_rules_for_lender_in_branch`, en Loki).
 - [ ] El lunes: publicar juntas la rama de Mimic y la de legacy-backend (los botones de Redirección y de estas
   entidades dependen del endpoint de pruebas, que hoy no está en qa), con Goldfish antes y con permiso de Miguel.
 - [ ] **legacy-backend y legacy-application · el género del cliente no se puede simular.** Los dos le preguntan a
