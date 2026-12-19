@@ -99,9 +99,10 @@ Un PR, a `develop` de pre-approvals-service.
   `requested_amount`, así que al leerla el monto venía vacío y el reuso no se daba nunca (y el monto anterior que se le
   pasa a la entidad también venía vacío). Arreglado en 87c280c, con su prueba de ida y vuelta. Las filas viejas siguen
   sin monto y no se reusan.
-- ⚠ **Con 30 minutos para todas, también se reusan CreditopX y Bancolombia Consumo** (se vio en la corrida). La caché
-  vieja excluía a CreditopX a propósito porque su cupo es en vivo. Dentro de la misma solicitud y el mismo monto parece
-  inofensivo, pero es una decisión: si no, su plazo va en `0`.
+- **30 minutos para todas, también CreditopX y Bancolombia** (decisión de Miguel, 2026-12-19, por uniformidad). En
+  la corrida se reusaron las dos. La caché vieja excluía a CreditopX porque su cupo es en vivo, pero acá sólo se reusa
+  dentro de la misma solicitud, por el mismo monto y media hora. Si una entidad pide otro plazo (1 hora, 2 horas), se
+  cambia su `order_reuse_window` en la configuración, sin tocar código.
 
 ## Lo que se evaluó y NO se eligió
 
