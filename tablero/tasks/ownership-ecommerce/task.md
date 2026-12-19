@@ -1,6 +1,6 @@
 ---
 id: 158
-title: "Ownership de la vertical E-commerce: sus áreas de responsabilidad"
+title: "Ownership de la vertical E-commerce: encontrar sus bullets"
 nivel: creditop
 clase: tarea
 stage: evaluation
@@ -15,8 +15,13 @@ jira_title: ""
 - [ ] Confirmar la palabra exacta que usó Daniel para los «puntos» o «bolitas» que cada dueño presenta de su vertical.
       La más probable es **bullets** (*bullet points*): Joel la usa para los suyos («un primer bullet es Canales de
       Soporte») y suena a «bolitas». Otras candidatas: *pain points*, *focus areas*, *buckets*, *bets*, *pillars*.
-      Termina cuando Daniel (o alguien que lo oyó) la confirma y dice con qué forma la quiere (canvas, lista o Sheet).
+      Termina cuando Daniel (o alguien que lo oyó) la confirma y dice con qué forma la quiere presentar.
       Depende de: Daniel — la palabra y el formato.
+- [ ] Medir en qué pantalla se cae el comprador de e-commerce (de los pedidos de los últimos 90 días). Termina con el
+      bullet «E-commerce como flujo de originación» apoyado en las dos o tres pantallas donde más se pierde, con su cifra.
+- [ ] Pedirle a Joel los tickets de soporte que llegan de e-commerce (de compradores y de comercios). Termina con los
+      problemas más repetidos anotados en la pila, cada uno asignado a un bullet o marcado como bullet nuevo.
+      Depende de: Joel — los tickets.
 - [ ] Repartir con Joel el monitoreo: su bullet «Monitoreo de la plataforma» (Soporte) y el de «Calidad y monitoreo»
       de e-commerce se cruzan. Termina con cada uno sabiendo quién mira los pedidos de e-commerce y quién avisa.
       Depende de: Joel — el reparto.
@@ -25,22 +30,35 @@ jira_title: ""
       un no, y si es sí, con su propio bullet.
       Depende de: Daniel — la decisión.
 - [ ] Confirmar con negocio qué ingreso deja e-commerce: la tasa de cada pareja comercio–entidad del canal y si el plan
-      premium se cobra acá. Termina con el bloque «Fuentes de ingreso» del canvas sin «por confirmar».
+      premium se cobra acá. Termina con el bullet «Ingresos y costos» con su dolor medido, no supuesto.
       Depende de: Daniel o negocio — las tasas.
-- [ ] Acordar la meta del canal para 2027 (pedidos, conversión o monto desembolsado). Termina con una cifra por área
+- [ ] Acordar la meta del canal para 2027 (pedidos, conversión o monto desembolsado). Termina con una cifra por bullet
       que tenga meta.
 - [ ] Aclarar con Kevin la frontera con la vertical App, que también lista «E-commerce» en su tarjeta del árbol.
       Termina con cada lado sabiendo de quién son las compras online que salen de la app (#131).
-- [ ] Cuando lo anterior esté, cargar las áreas en la tarjeta «E-commerce» del árbol de proyectos del equipo (hoy sólo
+- [ ] Cuando lo anterior esté, cargar los bullets en la tarjeta «E-commerce» del árbol de proyectos del equipo (hoy sólo
       tiene el responsable). No se toca antes: el árbol lo comparte toda la compañía.
 
 ## Objetivo
 
 En la reunión del árbol de proyectos (diciembre de 2026), Daniel le dio a cada persona el ownership de una vertical.
-Cada dueño presenta su vertical como un negocio propio: qué áreas ataca dentro de ella, igual que Fercho partió Data en
-backups, gobernanza, calidad, etc. A Miguel le tocó **E-commerce**. Esta tarea junta esa presentación: las áreas de
-responsabilidad, las fronteras con las otras verticales y el canvas del modelo de negocio. Termina cuando Daniel la vio
-y las áreas quedan cargadas en el árbol.
+Cada dueño presenta los bullets de su vertical: lo que va a atacar dentro de ella, igual que Fercho partió Data en
+backups, gobernanza, calidad, etc. A Miguel le tocó **E-commerce**. En esta tarea se van buscando y afinando esos
+bullets, con las fronteras con las otras verticales. Termina cuando Daniel los vio y quedan cargados en el árbol.
+
+## Cómo se encuentra un bullet
+
+Un bullet entra a la lista cuando contesta cuatro cosas:
+
+1. **Qué duele**: un problema de hoy, no un proceso («el comprador se cae», no «el flujo de e-commerce»).
+2. **A quién le duele**: el comprador, el comercio, la entidad o Creditop.
+3. **Con qué se sabe**: un dato medido, tickets de soporte, una queja de un comercio o un incidente. Sin evidencia es
+   una sospecha y queda en «por confirmar».
+4. **Cómo se sabría que mejoró**: la cifra que se movería.
+
+Dónde buscar la evidencia: la base de producción (pedidos y en qué pantalla se cae el comprador), Soporte (Joel: qué
+tickets llegan de e-commerce), QA (Duncan: qué se rompe al probar), los comercios grandes del canal (Refurbi, Pullman y
+los de Corbeta) y lo que se dice en la Weekly.
 
 ## Los bullets (por ahora)
 
@@ -98,8 +116,6 @@ Se conecta con Originaciones en la solicitud y con Cartera en el pago, pero pued
 
 ## Referencias
 
-- El canvas de la vertical (Business Model Canvas, con cifras de producción de 90 días):
-  https://claude.ai/artifact/8yvhP73YV72q41KxSAaAtf
 - El árbol de proyectos del equipo, con la tarjeta «E-commerce · Migue»:
   https://claude.ai/artifact/2TyUNS4Rd3LjdAQh133NGm
 - Cómo lo hacen otras empresas: la integración de Affirm con VTEX (https://docs.affirm.com/platforms/docs/vtex) y sus
