@@ -283,6 +283,42 @@ queda anotado acá, con la evidencia, y se decide después.
   `dev/legacy-backend` y `dev/legacy-backend-stg`); sólo qa usa Mimic. Depende de: Miguel — aprobar cada cambio de
   secreto.
 
+#### Rendimiento: de la tienda a autorizada y el aviso al comercio
+
+Lo que hace lenta una compra de punta a punta, medido en local el 2026-12-19 (el detalle y los comandos, en la pila).
+Una compra de CrediPullman por la tienda hace **~40 pedidos al backend** y el backend está ocupado ~80% del tiempo
+(~17 de ~21 s). Cada pedido cuesta **~300 ms fijos** antes de hacer nada (en qa, ~160 ms): Laravel arranca entero en
+cada pedido —110 proveedores, 35 módulos leídos de disco, todas las rutas registradas—. La base casi no pesa (1.342
+consultas en el barrido, ~0,1 s). Las centrales (Ágil Data, Experian, TusDatos) van una detrás de otra, ~0,5 s cada
+una por la VPN. Nada de esto entra en los PRs de esta tarea:
+
+- [ ] **legacy-backend · el aviso a la tienda espera dentro del pedido que deja la solicitud en 11.**
+  `UserRequestObserver` llama a `notifyStoreForUserRequest` sin cola; los notificadores esperan hasta 15 s (Shopify,
+  desarrollo propio) o 30 s (VTEX, WooCommerce, sin tiempo propio). Medido: con la tienda en webhook.site, la
+  aprobación de la entidad tardó 1,3–1,6 s; con la tienda local, 0,5 s. Una tienda lenta frena la firma del cliente o el
+  aviso de la entidad. Propuesta: mandarlo por cola, después de confirmar el 11. Depende de: Miguel — decidir si se
+  hace y en qué tarea.
+- [ ] **legacy-backend · las centrales se consultan en serie.** En el envío de los datos personales (1,7 s en promedio
+  en local, el pedido más caro), Ágil Data, Experian y TusDatos se esperan una por una; son independientes y podrían ir
+  a la vez (`Http::pool`). Con las centrales reales, que tardan más que Mimic, es lo que más gana. Depende de:
+  Miguel.
+- [ ] **legacy-backend · el costo fijo por pedido.** Medido en local, por pedido: ~100 ms por registrar las rutas en
+  cada pedido (con `route:cache`, de 301 a 198 ms en una ruta real), los `module.json` de los 35 módulos leídos en cada
+  pedido (`config/modules.php` trae `cache.enabled => false`) y el arranque entero de Laravel. Con Octane (la app
+  queda arrancada entre pedidos) el piso baja a pocos ms. Antes, comprobar con infra qué hace la imagen base en qa y
+  prod (el `Dockerfile` no corre `route:cache` ni `config:cache`; puede hacerlo la imagen base). Depende de: Miguel —
+  hablarlo con infra.
+- [ ] **legacy-backend y wizard · pedidos repetidos por pantalla.** En 7 compras: `onboarding/user/{id}` 15 veces
+  (643 ms c/u), `ecommerce-request/detail` 19 y `by-user-request` 17. Cada pantalla vuelve a pedir lo mismo. Depende
+  de: Miguel.
+- [ ] **Local · el backend de la Mac pierde ~100 ms por pedido mandando trazas a un Tempo que no existe**
+  (`GRAFANA_TEMPO_ENABLED=true` con `host.docker.internal:4318` caído: reintenta y duerme). Apagarlo en el `.env`
+  local bajó una ruta real de 400 a 304 ms. Es lo local, se puede cambiar sin decidir nada en otro repo. Depende de:
+  Miguel — que lo apruebe.
+- [ ] **harness · el caminador manda el aviso de la tienda a webhook.site**, un servicio público, con un token que ya no
+  existe (404): la compra nunca queda avisada y los datos sintéticos salen de la Mac. Apuntarlo a Mimic local
+  (`E2E_WEBHOOK_URL`) lo dejó avisado en las 5 compras del barrido.
+
 ## Objetivo
 
 Que en qa toda la solicitud —del onboarding al desembolso— se pueda probar sin depender del sandbox de ninguna entidad
