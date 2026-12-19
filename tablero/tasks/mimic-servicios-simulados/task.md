@@ -199,6 +199,20 @@ queda anotado acá, con la evidencia, y se decide después.
   Mimic (da6cefd). Medido en local: la solicitud 468970 (Meddipay, sucursal ddc769bd) pasó de 3 a 11 con «Aprobar»,
   volvió a 3 con «Deshacer», y la cédula eligió la 468965 donde sin ella habría tomado la 468978. No pasa por el webhook
   real de legacy-application: prueba el recorrido y la tienda, no ese código.
+- [x] Una compra entera en local, de la tienda a la tienda (2026-12-19). Tienda de Mimic local (Pullman principal,
+  `e9409aff`, con su credencial local) → wizard local → backend local → Meddipay por el Mimic de la Mac → «Aprobar» en
+  «Mis pedidos». Solicitud 469086: 3 → 11, el pedido de la tienda quedó procesado y su aviso llegó a Mimic (una sola vez,
+  como en producción). Dos hallazgos, arreglados en las ramas locales:
+  - **El wizard se quedaba esperando a Meddipay.** Meddipay y Prami (39 y 12) dejan el modal esperando el aviso por
+    websocket `LenderConfirmed`, que sólo emite su webhook real en legacy-application. El endpoint de pruebas ahora lo
+    emite igual (legacy-backend 3326c6bc0; medido en el Loki local con el texto y el estado 11). En local llega al log y
+    no al wizard (el backend transmite con `log` y el wizard escucha un websocket remoto): se le entregó con
+    `window.__triggerLenderConfirmation(…)` y el modal cerró con «¡Crédito aprobado!». ⚠ Falta verlo por el socket en qa.
+  - **La tienda mostraba `approved` sin traducir**: Pullman avisa como VTEX (`approved`/`denied`). Mimic 4bbfcc7.
+  Para repetirla: Mimic local con `PUBLIC_URL=http://host.docker.internal:8114 BROWSER_URL=http://localhost:8114`; el
+  `.env` del backend con `https://mimic.creditop.com` cambiado por `http://host.docker.internal:8114` (`config:clear`);
+  preaprobados con `LENDER_PROFILE=lenders-mimic-mac` (copia del perfil de Mimic apuntada a `localhost:8114`, excluida de
+  git); al terminar, `make harness-mimic USE=deployed`.
 - [ ] El lunes: publicar juntas la rama de Mimic y la de legacy-backend (los botones de Redirección y de estas
   entidades dependen del endpoint de pruebas, que hoy no está en qa), con Goldfish antes y con permiso de Miguel.
 - [ ] **legacy-backend y legacy-application · el género del cliente no se puede simular.** Los dos le preguntan a
