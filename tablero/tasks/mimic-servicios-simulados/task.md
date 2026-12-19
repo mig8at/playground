@@ -25,12 +25,12 @@ pasa antes por Goldfish (`make goldfish-check … BASE=<base>`), lleva una descr
 publica sólo con el permiso de Miguel. Mimic y legacy-backend van juntos: los botones de Redirección y de Meddipay,
 Welli y Prami usan el endpoint de pruebas del backend, que todavía no está en qa.
 
-- [ ] **Publicar el PR de mimic-service**: rama `feat/lender-pages-and-orders` → `main`, 53 commits (punta `4458fba`).
+- [ ] **Publicar el PR de mimic-service**: rama `feat/lender-pages-and-orders` → `main`, 54 commits (punta `b26048c`).
   Trae las páginas con el estilo de shadcn/ui y el cambio de tema (sólo el ícono), la tienda con su ficha, los colores
   en la tarjeta y las fotos en PNG sin fondo sobre la base del tema, «Mis pedidos» en vivo con el recorrido por las
   entidades, la página de Redirección (que elige entre entidades), Brilla y Corbeta, el vencimiento de lo dictado a una
   página con su alargue, el `GET` del estado de una página, y que una tienda no se dicte sin lo obligatorio (el
-  nombre, un producto y el token de la v1 o el de la v2). Termina con el PR mergeado. Depende de: Miguel — permiso.
+  nombre, un producto y el token de la v1 o el de la v2), con el pie de la tienda que muestra los datos de la prueba. Termina con el PR mergeado. Depende de: Miguel — permiso.
 - [ ] **Publicar el PR de legacy-backend**: rama `feat/mimic-testing-endpoints` → `qa`, 7 commits (punta `f06f2ee31`):
   el endpoint de pruebas que anota el resultado de una entidad (por pedido o por cédula, con `LenderConfirmed`), sólo con
   `MIMIC_ENABLED`, y la validación de pruebas con ADO. Termina con el PR mergeado en `qa`. Depende de: Miguel — permiso.
