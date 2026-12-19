@@ -13,13 +13,28 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"regexp"
 	"sort"
 	"strings"
 )
 
-// view es la dirección desde el producto hacia la cámara: adelante (+y), a la derecha (+x) y arriba (+z). La misma
-// para todos los productos.
-var view = vec{0.62, 0.78, 0.42}
+// views son las direcciones desde el producto hacia la cámara, por ángulo. La foto principal es «three-quarter»:
+// adelante (+y), a la derecha (+x) y arriba (+z). Las mismas para todos los productos, así el catálogo es parejo.
+var views = map[string]vec{
+	"three-quarter": {0.62, 0.78, 0.42},
+	"front":         {0, 1, 0.3},
+	"side":          {1, 0.12, 0.32},
+	"back":          {-0.62, -0.78, 0.42},
+}
+
+// defaultAngles son las fotos de la ficha de un producto modelado, en orden: la primera es la portada.
+var defaultAngles = []string{"three-quarter", "front", "side"}
+
+// look es cómo se fotografía un modelo: desde qué ángulo y, si se dice, de qué color (el de sus piezas «paint»).
+type look struct {
+	Angle string // un nombre de views; vacío es «three-quarter»
+	Paint string // un color hexadecimal; vacío, el del modelo
+}
 
 // fovY es la apertura vertical de la cámara, en grados: angosta, para que el producto no se deforme.
 const fovY = 30.0
@@ -59,7 +74,7 @@ type camera struct {
 
 // frame calcula la cámara que encuadra la caja [lo, hi] en un cuadro de size×size: apunta al centro de la caja y se
 // aleja hasta que las ocho esquinas entran en la fracción fill del cuadro (búsqueda binaria de la distancia).
-func frame(lo, hi vec, size int) camera {
+func frame(lo, hi vec, size int, view vec) camera {
 	center := lerp(lo, hi, 0.5)
 	dir := view.norm()
 	up := vec{0, 0, 1}
@@ -150,22 +165,44 @@ func bounds(sculta, model string) (vec, vec, error) {
 }
 
 // renderModel renderiza un modelo con la cámara del catálogo a un PNG grande (renderSize), para achicarlo a size×size
-// (prepare lo hace promediando), y devuelve sus bytes.
-func renderModel(model string, size int) ([]byte, error) {
+// (prepare lo hace promediando), y devuelve sus bytes. Con l.Paint, el modelo se pinta antes (paintModel).
+func renderModel(model string, size int, l look) ([]byte, error) {
 	sculta, err := scultaPath()
 	if err != nil {
 		return nil, err
 	}
-	lo, hi, err := bounds(sculta, model)
-	if err != nil {
-		return nil, err
+	angle := l.Angle
+	if angle == "" {
+		angle = defaultAngles[0]
+	}
+	view, ok := views[angle]
+	if !ok {
+		return nil, fmt.Errorf("no conozco el ángulo «%s»: van %s", angle, angleNames())
 	}
 	dir, err := os.MkdirTemp("", "mimic-model-")
 	if err != nil {
 		return nil, err
 	}
 	defer os.RemoveAll(dir)
-	cam, _ := json.Marshal(frame(lo, hi, max(size, renderSize)))
+	if l.Paint != "" {
+		src, err := os.ReadFile(model)
+		if err != nil {
+			return nil, err
+		}
+		painted, err := paintModel(string(src), l.Paint)
+		if err != nil {
+			return nil, fmt.Errorf("%s: %w", filepath.Base(model), err)
+		}
+		model = filepath.Join(dir, "model.sculta")
+		if err := os.WriteFile(model, []byte(painted), 0o600); err != nil {
+			return nil, err
+		}
+	}
+	lo, hi, err := bounds(sculta, model)
+	if err != nil {
+		return nil, err
+	}
+	cam, _ := json.Marshal(frame(lo, hi, max(size, renderSize), view))
 	camFile, png := filepath.Join(dir, "camera.json"), filepath.Join(dir, "render.png")
 	if err := os.WriteFile(camFile, cam, 0o600); err != nil {
 		return nil, err
@@ -174,6 +211,94 @@ func renderModel(model string, size int) ([]byte, error) {
 		return nil, fmt.Errorf("Sculta no renderizó %s: %s", model, strings.TrimSpace(string(msg)))
 	}
 	return os.ReadFile(png)
+}
+
+func angleNames() string {
+	names := make([]string, 0, len(views))
+	for k := range views {
+		names = append(names, "«"+k+"»")
+	}
+	sort.Strings(names)
+	return strings.Join(names, ", ")
+}
+
+// paintLine es la línea del modelo que dice qué materiales cambian con el color: «# paint: fabric, cushions».
+var paintLine = regexp.MustCompile(`(?m)^#\s*paint:\s*([^(\n]+)`)
+
+// paintModel pinta el modelo del color hex: los materiales de su línea «# paint:» toman ese color. El primero lo
+// toma tal cual y los demás guardan con él la proporción que tenían (unos cojines un poco más claros que la tela
+// siguen siéndolo), así el producto no queda plano.
+func paintModel(src, hex string) (string, error) {
+	target, err := parseHex(hex)
+	if err != nil {
+		return "", err
+	}
+	m := paintLine.FindStringSubmatch(src)
+	if m == nil {
+		return "", errors.New("el modelo no dice qué piezas cambian de color: le falta la línea «# paint: material, …»")
+	}
+	var names []string
+	for _, n := range strings.Split(m[1], ",") {
+		if n = strings.TrimSpace(n); n != "" {
+			names = append(names, n)
+		}
+	}
+	var ref vec
+	for i, name := range names {
+		re := regexp.MustCompile(`mat\("` + regexp.QuoteMeta(name) + `",\s*color=\(([^)]*)\)`)
+		found := re.FindStringSubmatch(src)
+		if found == nil {
+			return "", fmt.Errorf("la línea «# paint:» nombra «%s», que no es un material del modelo", name)
+		}
+		orig, err := parseTriple(found[1])
+		if err != nil {
+			return "", fmt.Errorf("el color de «%s»: %w", name, err)
+		}
+		if i == 0 {
+			ref = orig
+		}
+		var c vec
+		for k := range 3 {
+			c[k] = target[k]
+			if ref[k] > 0.001 {
+				c[k] = target[k] * orig[k] / ref[k]
+			}
+			c[k] = math.Min(1, math.Max(0, c[k]))
+		}
+		repl := fmt.Sprintf(`mat("%s", color=(%.3f,%.3f,%.3f)`, name, c[0], c[1], c[2])
+		src = re.ReplaceAllLiteralString(src, repl)
+	}
+	return src, nil
+}
+
+// parseHex lee «#5e7a70» (o «#abc») como un color de 0 a 1 por canal.
+func parseHex(hex string) (vec, error) {
+	h := strings.TrimPrefix(strings.TrimSpace(hex), "#")
+	if len(h) == 3 {
+		h = string([]byte{h[0], h[0], h[1], h[1], h[2], h[2]})
+	}
+	var r, g, b int
+	if len(h) != 6 {
+		return vec{}, fmt.Errorf("el color va en hexadecimal («#5e7a70»), no %q", hex)
+	}
+	if _, err := fmt.Sscanf(h, "%02x%02x%02x", &r, &g, &b); err != nil {
+		return vec{}, fmt.Errorf("el color va en hexadecimal («#5e7a70»), no %q", hex)
+	}
+	return vec{float64(r) / 255, float64(g) / 255, float64(b) / 255}, nil
+}
+
+func parseTriple(text string) (vec, error) {
+	parts := strings.Split(text, ",")
+	if len(parts) != 3 {
+		return vec{}, fmt.Errorf("no es un color (r,g,b): %q", text)
+	}
+	var v vec
+	for i, p := range parts {
+		if _, err := fmt.Sscanf(strings.TrimSpace(p), "%g", &v[i]); err != nil {
+			return vec{}, fmt.Errorf("no es un color (r,g,b): %q", text)
+		}
+	}
+	return v, nil
 }
 
 // catalogDir: los modelos del catálogo, al lado de este código.
@@ -211,7 +336,7 @@ func cmdModel(c *client, o opts) error {
 	if len(o.args) == 2 {
 		out = o.args[1]
 	}
-	res, err := modelPhoto(c, model, out, o.upload)
+	res, err := modelPhoto(c, model, out, o.upload, look{Angle: o.angle, Paint: o.color})
 	if err != nil {
 		return err
 	}
@@ -234,7 +359,7 @@ func cmdCatalog(c *client, o opts) error {
 	var failed []string
 	for _, m := range models {
 		name := strings.TrimSuffix(filepath.Base(m), ".sculta")
-		res, err := modelPhoto(c, m, filepath.Join(dir, name+".jpg"), o.upload)
+		res, err := modelPhoto(c, m, filepath.Join(dir, name+".jpg"), o.upload, look{Angle: o.angle})
 		if err != nil {
 			fmt.Fprintln(os.Stderr, "mimic:", err)
 			failed = append(failed, name)
@@ -258,9 +383,9 @@ func cmdCatalog(c *client, o opts) error {
 }
 
 // modelPhoto renderiza, lleva a 800×800 en JPG (la foto de producto), la escribe en out y, si se pide, la sube.
-func modelPhoto(c *client, model, out string, upload bool) (map[string]any, error) {
+func modelPhoto(c *client, model, out string, upload bool, l look) (map[string]any, error) {
 	size := kinds["product"].Size
-	png, err := renderModel(model, size)
+	png, err := renderModel(model, size, l)
 	if err != nil {
 		return nil, err
 	}

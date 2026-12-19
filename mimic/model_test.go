@@ -5,6 +5,7 @@ import (
 	"image"
 	"math"
 	"path/filepath"
+	"strings"
 	"testing"
 )
 
@@ -16,7 +17,7 @@ func TestFrame(t *testing.T) {
 		{{-0.04, -0.005, 0}, {0.04, 0.005, 0.16}}, // un celular
 		{{-1, -0.3, 0}, {1, 0.3, 0.5}},            // algo largo y bajo
 	} {
-		cam := frame(box[0], box[1], 800)
+		cam := frame(box[0], box[1], 800, views["three-quarter"])
 		f := cam.Target.sub(cam.Eye).norm()
 		r := f.cross(cam.Up).norm()
 		u := r.cross(f)
@@ -47,7 +48,7 @@ func TestCatalogRenders(t *testing.T) {
 		t.Fatalf("el catálogo tiene %d modelos: %v", len(models), err)
 	}
 	for _, m := range models {
-		png, err := renderModel(m, 800)
+		png, err := renderModel(m, 800, look{})
 		if err != nil {
 			t.Errorf("%s: %v", m, err)
 			continue
@@ -61,5 +62,29 @@ func TestCatalogRenders(t *testing.T) {
 		if err != nil || cfg.Width != 800 || cfg.Height != 800 {
 			t.Errorf("%s: salió %dx%d (%v)", m, cfg.Width, cfg.Height, err)
 		}
+	}
+}
+
+// El color pinta las piezas de la línea «# paint:»: la primera toma el color tal cual y las demás guardan su
+// proporción con ella; lo que no está en la línea no cambia.
+func TestPaintModel(t *testing.T) {
+	src := "# paint: back, front\n" +
+		`a = box(1,1,1) | mat("back", color=(0.50,0.50,0.50))` + "\n" +
+		`b = box(1,1,1) | mat("front", color=(0.25,0.25,0.25))` + "\n" +
+		`c = box(1,1,1) | mat("screen", color=(0.10,0.10,0.10))` + "\n"
+	out, err := paintModel(src, "#cc6600")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, want := range []string{`mat("back", color=(0.800,0.400,0.000)`, `mat("front", color=(0.400,0.200,0.000)`, `mat("screen", color=(0.10,0.10,0.10)`} {
+		if !strings.Contains(out, want) {
+			t.Errorf("falta %s en:\n%s", want, out)
+		}
+	}
+	if _, err := paintModel("a = box(1,1,1)", "#fff"); err == nil {
+		t.Error("un modelo sin «# paint:» se pinta sin avisar")
+	}
+	if _, err := paintModel(src, "rojo"); err == nil {
+		t.Error("un color que no es hexadecimal pasa")
 	}
 }

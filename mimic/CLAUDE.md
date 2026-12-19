@@ -85,10 +85,22 @@ El detalle de los dos, con lo medido, en el README de mimic-service.
     "dark":  { "primary": "#2dd4bf", "primary-foreground": "#04201d" }
   },
   "products": [
-    { "name": "Lámpara de pie", "sku": "lamp", "price": 890000, "quantity": 1, "description": "…", "image": "/api/images/<id>.jpg" }
+    { "name": "Lámpara de pie", "sku": "lamp", "price": 890000, "description": "…", "image": "/api/images/<id>.jpg" },
+    { "name": "Sofá tres puestos", "sku": "sofa", "price": 2490000, "images": ["/api/images/<id>.jpg"],
+      "colors": [ { "name": "Verde salvia", "hex": "#3f6b5c", "images": ["/api/images/<id>.jpg"] } ],
+      "reviews": [ { "author": "Laura M.", "rating": 5, "text": "Cómodo.", "date": "2026-11-30" } ] }
   ]
 }
 ```
+
+- **Cada producto tiene su ficha**: al tocar su foto o su nombre se abre, con las fotos en grande (`images`, hasta 8),
+  los **colores** (`colors`: `name`, `hex` de la muestra y sus `images`; el color elegido cambia las fotos y va al
+  pedido en el nombre, «Sofá tres puestos · Terracota», y en el sku, `sofa-terracota`), la descripción entera (hasta
+  600 letras; en la vitrina se ven dos líneas) y las **opiniones** (`reviews`: `author`, `rating` de 1 a 5, `text?`,
+  `date?` como AAAA-MM-DD) con su promedio. Un producto con colores se elige en la ficha («Elegir color»). Sin
+  `image`, la portada es la primera de `images` o del primer color.
+- **El carrito arranca vacío.** `quantity` lo carga sólo si se dice (para probar una compra puntual; con colores, va
+  del primero).
 
 - **`theme`** usa los nombres de un tema de [shadcn/ui](https://ui.shadcn.com/themes): `primary`, `secondary`,
   `background`, `foreground`, `card`, `muted`, `border`, cada uno con su `-foreground` donde aplica, en `light` y `dark`.
@@ -139,13 +151,24 @@ máximo) y se achica a 800 promediando, para que los bordes no salgan en escaler
 
 | para | comando |
 |---|---|
-| la foto de un modelo | `bin/mimic model <sku o archivo.sculta> [salida.jpg] [--upload]` |
+| la foto de un modelo | `bin/mimic model <sku o archivo.sculta> [salida.jpg] [--color #hex] [--angle …] [--upload]` |
 | las fotos de todo el catálogo | `bin/mimic catalog [--out carpeta] [--upload] [--json]` |
+| una tienda entera con fotos modeladas, por color y ángulo | `bin/mimic page store <hash> tienda.json` con `model` en cada producto |
 
 Los modelos están en [`catalog/`](catalog/), uno por producto, con su sku de nombre: `bed` (cama), `mattress`
 (colchón), `sofa`, `fridge` (nevera), `washer` (lavadora), `tv`, `phone` (dos celulares, frente y espalda), `laptop`,
-`motorcycle` y `bicycle`. Para usarlos en una tienda: `bin/mimic catalog --upload --json` da la ruta de cada uno, y va
-en la `image` del producto.
+`motorcycle` y `bicycle`.
+
+- **El color**: la línea `# paint: material, …` de cada modelo dice qué piezas cambian con `--color`. El primer
+  material toma el color tal cual y los demás guardan la proporción que tenían con él (el frente de un celular sigue
+  más oscuro que su espalda). Lo que no está en la línea (patas, pantallas, un cojín de acento) no cambia.
+- **Los ángulos**: `three-quarter` (la de siempre, la portada), `front`, `side` y `back`.
+- **En una tienda, lo más corto es `model`**: un producto con `"model": "sofa"` (un sku del catálogo, o un `.sculta`
+  relativo al JSON) se fotografía solo al dictarlo: tres fotos (`three-quarter`, `front`, `side`; otros con
+  `"angles"`) por cada color de `colors` que no traiga fotos, pintadas de su `hex`, o en `images` si no hay colores.
+  `model` y `angles` son del CLI: no llegan a Mimic. Cada foto tarda ~0,2 s: una tienda de 10 productos con colores
+  (63 fotos) se dicta en ~10 s. El ejemplo, con todo el catálogo, colores y opiniones:
+  [`examples/home-store.json`](examples/home-store.json) (le falta el `token` de la sucursal para pagar).
 
 **Para modelar uno nuevo** (`catalog/<sku>.sculta`; `sculta spec` es la referencia del lenguaje):
 
@@ -186,7 +209,7 @@ Para que la tienda de pruebas se parezca a la del comercio de verdad. Lo hace el
      "logo": "https://amoblando.com/logo.png",
      "theme": { "light": { "primary": "#0f766e" } },
      "products": [
-       { "name": "Sofá tres puestos", "sku": "sofa-3", "price": 2500000, "quantity": 1, "image": "https://amoblando.com/img/sofa.webp" }
+       { "name": "Sofá tres puestos", "sku": "sofa-3", "price": 2500000, "image": "https://amoblando.com/img/sofa.webp" }
      ]
    }
    ```

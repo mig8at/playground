@@ -1,4 +1,5 @@
 # Dos celulares de pie (16 cm): uno de frente y otro de espaldas con sus cámaras, los dos mirando a la cámara.
+# paint: body2, body, module (las piezas que cambian con el color: mimic model --color)
 # Metros, Z arriba. El cuerpo es un rectángulo de esquinas redondeadas extruido en el grosor; cada celular se arma en el
 # origen (pantalla hacia +y), se gira sobre sí mismo y después se mueve.
 def rrect(w, h, r, z0, z1) = extrude2d([(w/2 - r + r*cos(i*pi/12), h - r + r*sin(i*pi/12)) for i in range(7)] + [(-w/2 + r + r*cos(pi/2 + i*pi/12), h - r + r*sin(pi/2 + i*pi/12)) for i in range(7)] + [(-w/2 + r + r*cos(pi + i*pi/12), r + r*sin(pi + i*pi/12)) for i in range(7)] + [(w/2 - r + r*cos(3*pi/2 + i*pi/12), r + r*sin(3*pi/2 + i*pi/12)) for i in range(7)], z0, z1) | rot(90, 0, 0)

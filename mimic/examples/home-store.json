@@ -1,0 +1,103 @@
+{
+  "name": "Casa Viva",
+  "theme": { "light": {}, "dark": {} },
+  "products": [
+    {
+      "name": "Sofá tres puestos", "sku": "sofa", "price": 2490000, "model": "sofa",
+      "description": "Tela antifluidos, cojines de espuma de alta densidad y patas de madera maciza.\nMide 210 × 86 × 82 cm y llega armado.",
+      "colors": [
+        { "name": "Verde salvia", "hex": "#3f6b5c" },
+        { "name": "Gris grafito", "hex": "#4b5563" },
+        { "name": "Terracota", "hex": "#a3412b" }
+      ],
+      "reviews": [
+        { "author": "Laura M.", "rating": 5, "text": "Cómodo y llegó en dos días. El verde es igual al de la foto.", "date": "2026-11-30" },
+        { "author": "Andrés P.", "rating": 4, "text": "Muy buena tela. Los cojines son un poco firmes al principio.", "date": "2026-11-12" },
+        { "author": "Catalina R.", "rating": 5, "date": "2026-10-28" }
+      ]
+    },
+    {
+      "name": "Cama doble con cabecero", "sku": "bed", "price": 1890000, "model": "bed",
+      "description": "Cabecero tapizado y base de madera. Para colchón de 140 × 190 cm.",
+      "colors": [
+        { "name": "Arena", "hex": "#c8b79e" },
+        { "name": "Azul noche", "hex": "#1e3a5f" }
+      ],
+      "reviews": [
+        { "author": "Juliana T.", "rating": 5, "text": "Fácil de armar y se ve muy elegante.", "date": "2026-12-02" }
+      ]
+    },
+    {
+      "name": "Colchón de resortes", "sku": "mattress", "price": 1290000, "model": "mattress",
+      "description": "Resortes ensacados y pillow top. 140 × 190 cm.",
+      "reviews": [
+        { "author": "Felipe G.", "rating": 4, "text": "Firme, como lo quería.", "date": "2026-11-20" },
+        { "author": "Mónica S.", "rating": 3, "text": "Bueno, pero tardó en perder el olor a nuevo.", "date": "2026-11-05" }
+      ]
+    },
+    {
+      "name": "Nevera no frost 300 L", "sku": "fridge", "price": 2890000, "model": "fridge",
+      "description": "Dos puertas, congelador arriba y dispensador de agua. Eficiencia energética A.",
+      "colors": [
+        { "name": "Acero", "hex": "#b8bec6" },
+        { "name": "Negro", "hex": "#2b2d31" }
+      ]
+    },
+    {
+      "name": "Lavadora carga superior 18 kg", "sku": "washer", "price": 1750000, "model": "washer",
+      "description": "Doce programas, lavado rápido de 30 minutos y tina de acero inoxidable.",
+      "colors": [
+        { "name": "Blanco", "hex": "#f2f2f0" },
+        { "name": "Gris", "hex": "#6b7280" }
+      ],
+      "reviews": [
+        { "author": "Sandra V.", "rating": 5, "text": "Silenciosa y rinde muchísimo.", "date": "2026-12-08" }
+      ]
+    },
+    {
+      "name": "Televisor 55\" 4K", "sku": "tv", "price": 2190000, "model": "tv",
+      "description": "Smart TV con HDR y tres entradas HDMI."
+    },
+    {
+      "name": "Celular 256 GB", "sku": "phone", "price": 3290000, "model": "phone",
+      "description": "Pantalla de 6,5\", triple cámara y batería para dos días.",
+      "colors": [
+        { "name": "Lavanda", "hex": "#a99bd4" },
+        { "name": "Medianoche", "hex": "#22252b" },
+        { "name": "Verde menta", "hex": "#9fd3c0" }
+      ],
+      "reviews": [
+        { "author": "Daniel H.", "rating": 5, "text": "La cámara de noche es buenísima.", "date": "2026-12-10" },
+        { "author": "Paola C.", "rating": 4, "date": "2026-11-27" }
+      ]
+    },
+    {
+      "name": "Portátil 14\"", "sku": "laptop", "price": 3590000, "model": "laptop",
+      "description": "16 GB de RAM, 512 GB de disco y pantalla de 14\" antirreflejo.",
+      "colors": [
+        { "name": "Plata", "hex": "#c9ccd1" },
+        { "name": "Gris espacial", "hex": "#5b5f66" }
+      ]
+    },
+    {
+      "name": "Bicicleta urbana", "sku": "bicycle", "price": 1390000, "model": "bicycle",
+      "description": "Marco de aluminio, siete cambios y frenos de disco.",
+      "colors": [
+        { "name": "Rojo", "hex": "#c0392b" },
+        { "name": "Azul", "hex": "#2563eb" },
+        { "name": "Negro mate", "hex": "#26282c" }
+      ]
+    },
+    {
+      "name": "Moto 150 cc", "sku": "motorcycle", "price": 8990000, "model": "motorcycle",
+      "description": "Inyección electrónica, freno ABS adelante y 40 km por litro.",
+      "colors": [
+        { "name": "Rojo", "hex": "#b91c1c" },
+        { "name": "Blanco perla", "hex": "#ecebe7" }
+      ],
+      "reviews": [
+        { "author": "Jhon F.", "rating": 5, "text": "Económica y muy cómoda para la ciudad.", "date": "2026-11-18" }
+      ]
+    }
+  ]
+}

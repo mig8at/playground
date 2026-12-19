@@ -22,8 +22,10 @@ const usage = `mimic — las páginas de Mimic desde la consola (la guía: mimic
   mimic upload <archivo>                 sube una imagen que ya tiene su tamaño
   mimic page store <hash> <body.json>    dicta la tienda de una sucursal
   mimic page lender <id> <body.json>     dicta la página de una entidad en Redirección
-      En el JSON, «logo» y la «image» de cada producto pueden ser un archivo (relativo al JSON) o una URL: se
-      recortan, se suben y se dictan con su ruta. --ttl 1d|7d|30d: cuánto vive (sin él, una semana; 30 días como mucho).
+      En el JSON, «logo» y las fotos de cada producto («image», «images» y las «images» de cada color) pueden ser
+      un archivo (relativo al JSON) o una URL: se recortan, se suben y se dictan con su ruta. Un producto con
+      «model» (un sku del catálogo o un .sculta) se fotografía solo: tres ángulos por color (o «angles»), y
+      «model» y «angles» no van a Mimic. --ttl 1d|7d|30d: cuánto vive (sin él, una semana; 30 días como mucho).
   mimic extend store <hash> | extend lender <id> [--ttl 30d]
       alarga lo dictado: vence a --ttl desde ahora (30 días si no se dice, y ése es el tope). Todo vence: lo vencido
       se vuelve a dictar.
@@ -32,9 +34,10 @@ const usage = `mimic — las páginas de Mimic desde la consola (la guía: mimic
   mimic rm store <hash> | rm lender <id>       borra lo dictado: vuelve al default
   mimic example store|lender                   el ejemplo de la especificación, listo para copiar, y sus campos
 
-  mimic model <archivo.sculta|sku> [salida.jpg] [--upload]
+  mimic model <archivo.sculta|sku> [salida.jpg] [--color #hex] [--angle three-quarter|front|side|back] [--upload]
       la foto de un producto modelado con Sculta: 800×800, con la cámara del catálogo encuadrada sola.
-      Un sku sin .sculta es uno del catálogo (mimic/catalog/<sku>.sculta).
+      Un sku sin .sculta es uno del catálogo (mimic/catalog/<sku>.sculta). --color pinta las piezas que el
+      modelo nombra en su línea «# paint:».
   mimic catalog [--out carpeta] [--upload]     las fotos de todo el catálogo (con --upload, sus rutas)
 
   --mimic <url>   a qué Mimic (o MIMIC_URL; por defecto https://mimic.creditop.com, con la VPN;
@@ -51,6 +54,8 @@ type opts struct {
 	ttl    string
 	branch string
 	out    string
+	color  string
+	angle  string
 	upload bool
 	v2     bool
 	json   bool
@@ -61,7 +66,8 @@ func parse(argv []string) (opts, error) {
 	if o.mimic == "" {
 		o.mimic = "https://mimic.creditop.com"
 	}
-	str := map[string]*string{"--mimic": &o.mimic, "--space": &o.space, "--fit": &o.fit, "--ttl": &o.ttl, "--branch": &o.branch, "--out": &o.out}
+	str := map[string]*string{"--mimic": &o.mimic, "--space": &o.space, "--fit": &o.fit, "--ttl": &o.ttl, "--branch": &o.branch, "--out": &o.out,
+		"--color": &o.color, "--angle": &o.angle}
 	boolean := map[string]*bool{"--upload": &o.upload, "--v2": &o.v2, "--json": &o.json}
 	for i := 0; i < len(argv); i++ {
 		a := argv[i]
@@ -376,16 +382,126 @@ func resolveImages(c *client, body map[string]any, dir, fit string) (map[string]
 	if err := fix("logo", "logo", body, "logo"); err != nil {
 		return nil, err
 	}
+	fixList := func(field string, holder map[string]any, key string) error {
+		list, _ := holder[key].([]any)
+		for j := range list {
+			tmp := map[string]any{"v": list[j]}
+			if err := fix(fmt.Sprintf("%s.%d", field, j), "product", tmp, "v"); err != nil {
+				return err
+			}
+			list[j] = tmp["v"]
+		}
+		return nil
+	}
 	if products, ok := body["products"].([]any); ok {
 		for i, item := range products {
-			if prod, ok := item.(map[string]any); ok {
-				if err := fix(fmt.Sprintf("products.%d.image", i), "product", prod, "image"); err != nil {
-					return nil, err
+			prod, ok := item.(map[string]any)
+			if !ok {
+				continue
+			}
+			field := fmt.Sprintf("products.%d", i)
+			if err := modelImages(c, prod, field, dir, done); err != nil {
+				return nil, err
+			}
+			if err := fix(field+".image", "product", prod, "image"); err != nil {
+				return nil, err
+			}
+			if err := fixList(field+".images", prod, "images"); err != nil {
+				return nil, err
+			}
+			colors, _ := prod["colors"].([]any)
+			for j, ci := range colors {
+				if col, ok := ci.(map[string]any); ok {
+					if err := fixList(fmt.Sprintf("%s.colors.%d.images", field, j), col, "images"); err != nil {
+						return nil, err
+					}
 				}
 			}
 		}
 	}
 	return done, nil
+}
+
+// modelImages fotografía un producto con «model» (un sku del catálogo o un .sculta, relativo al JSON): con colores,
+// cada color que no trae fotos recibe una por ángulo, pintada de su «hex»; sin colores, «images» recibe una por
+// ángulo si no trae. Los ángulos son los de «angles» o los de siempre. «model» y «angles» no son campos de Mimic: se
+// sacan del cuerpo.
+func modelImages(c *client, prod map[string]any, field, dir string, done map[string]string) error {
+	name, _ := prod["model"].(string)
+	angles := defaultAngles
+	if list, ok := prod["angles"].([]any); ok && len(list) > 0 {
+		angles = nil
+		for _, a := range list {
+			if s, ok := a.(string); ok {
+				angles = append(angles, s)
+			}
+		}
+	}
+	delete(prod, "model")
+	delete(prod, "angles")
+	if strings.TrimSpace(name) == "" {
+		return nil
+	}
+	model := name
+	if strings.HasSuffix(model, ".sculta") {
+		if !filepath.IsAbs(model) {
+			model = filepath.Join(dir, model)
+		}
+	} else {
+		model = filepath.Join(catalogDir(), model+".sculta")
+	}
+	if _, err := os.Stat(model); err != nil {
+		return fmt.Errorf("%s.model: no está %s (los del catálogo: mimic catalog)", field, model)
+	}
+	shoot := func(f, paint string) ([]any, error) {
+		var out []any
+		for _, a := range angles {
+			png, err := renderModel(model, kinds["product"].Size, look{Angle: a, Paint: paint})
+			if err != nil {
+				return nil, fmt.Errorf("%s: %w", f, err)
+			}
+			p, err := prepare("product", png, "cover")
+			if err != nil {
+				return nil, fmt.Errorf("%s: %w", f, err)
+			}
+			u, err := c.upload(p.Data, p.Format)
+			if err != nil {
+				return nil, fmt.Errorf("%s: %w", f, err)
+			}
+			out = append(out, u.Path)
+			done[fmt.Sprintf("%s.%d", f, len(out)-1)] = u.Path
+		}
+		fmt.Fprintf(os.Stderr, "%s ← %s (%d fotos%s)\n", f, filepath.Base(model), len(out), map[bool]string{true: ", " + paint, false: ""}[paint != ""])
+		return out, nil
+	}
+	colors, _ := prod["colors"].([]any)
+	if len(colors) > 0 {
+		for j, ci := range colors {
+			col, ok := ci.(map[string]any)
+			if !ok {
+				continue
+			}
+			if imgs, _ := col["images"].([]any); len(imgs) > 0 {
+				continue
+			}
+			hex, _ := col["hex"].(string)
+			shots, err := shoot(fmt.Sprintf("%s.colors.%d.images", field, j), hex)
+			if err != nil {
+				return err
+			}
+			col["images"] = shots
+		}
+		return nil
+	}
+	if imgs, _ := prod["images"].([]any); len(imgs) > 0 {
+		return nil
+	}
+	shots, err := shoot(field+".images", "")
+	if err != nil {
+		return err
+	}
+	prod["images"] = shots
+	return nil
 }
 
 func cmdShow(c *client, o opts) error {

@@ -1,4 +1,5 @@
 # Bicicleta de ruta (1,7 m). Metros, Z arriba, de costado: el frente hacia +x y el lado izquierdo hacia +y.
+# paint: paint (las piezas que cambian con el color: mimic model --color)
 wheels = [torus(0.34, 0.017, rot=(90,0,0), at=(x, 0, 0.36)) for x in [-0.52, 0.52]] | mat("tyre", color=(0.08,0.08,0.09), roughness=0.8)
 rims = [torus(0.32, 0.008, rot=(90,0,0), at=(x, 0, 0.36)) for x in [-0.52, 0.52]] | mat("rim", color=(0.6,0.62,0.65), metallic=0.8, roughness=0.3)
 hubs = [cyl(0.025, 0.08, axis=y, at=(x, 0, 0.36)) for x in [-0.52, 0.52]] | mat("hub", color=(0.6,0.62,0.65), metallic=0.8, roughness=0.3)

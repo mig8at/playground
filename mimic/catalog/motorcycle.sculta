@@ -1,4 +1,5 @@
 # Moto de calle (2 m). Metros, Z arriba, de costado: el frente hacia +x y el lado izquierdo hacia +y.
+# paint: paint (las piezas que cambian con el color: mimic model --color)
 wheels = [torus(0.29, 0.065, rot=(90,0,0), at=(x, 0, 0.355)) for x in [-0.68, 0.7]] | mat("tyre", color=(0.08,0.08,0.09), roughness=0.8)
 rims = [cyl(0.2, 0.05, axis=y, at=(x, 0, 0.355)) for x in [-0.68, 0.7]] | mat("rim", color=(0.55,0.57,0.6), metallic=0.8, roughness=0.3)
 engine = box(0.42, 0.26, 0.32, at=(0.02, 0, 0), z0=0.32) | bevel(all, 0.04, segs=3) | mat("engine", color=(0.22,0.23,0.25), metallic=0.6, roughness=0.4)
