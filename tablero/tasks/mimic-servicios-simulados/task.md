@@ -261,8 +261,10 @@ queda anotado acá, con la evidencia, y se decide después.
   «Entidad 9»). Para probarlo se apuntó el enlace de la sucursal 389 a Mimic y se devolvió a `NULL`.
 - [x] **«Mis pedidos» muestra el recorrido del cliente por las entidades (2026-12-19, en local).** Idea de Miguel: ver
   cómo el cliente elige una entidad, vuelve y elige otra. El pedido guarda ahora cada elección en orden (`choices`,
-  con las vueltas); la columna «Entidades» lo muestra apilado —la última al frente, las anteriores asomando detrás— y al
-  pasar el mouse se despliega «1 Addi › 2 Sistecrédito › 3 Addi», con la señalada en foco. Sólo nombres, sin logos
+  con las vueltas); la columna «Entidades» lo muestra en capas —la última al frente y cada anterior debajo, asomando su
+  punta izquierda con la inicial— y al pasar el mouse por una punta sale entera (pedido de Miguel: compacto, nada de una
+  fila «1, 2, 3»). En el teléfono va bajo el estado, con Aprobar y Rechazar, y la punta se toca. Commits `378ce5f`,
+  `4eef38a` y `d4a06f2`. Sólo nombres, sin logos
   (Miguel). De paso: `redirectName` perdía el `title` dictado cuando no había `name` (`fmt.Sprint(nil)` da `"<nil>"`),
   por eso Sistecrédito salía «Entidad 9». Probado en local, claro y oscuro, con un pedido de prueba («recorrido»).
   Commit mimic-service `d03f227`.
