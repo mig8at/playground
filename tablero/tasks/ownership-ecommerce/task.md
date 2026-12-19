@@ -27,9 +27,14 @@ jira_title: ""
       muestra mirada en prod (dictamen y logs) y su causa anotada en la pila.
 - [x] ~~Ver en PostHog dónde abandonan los de Refurbi y Pullman~~ — 2026-12-18 (pila): no es el formulario. En
       Refurbi se pierde el 71 % en el listado, el 54 % en la validación de identidad y el 77 % en la cuota inicial.
-- [ ] Entender por qué 7 de cada 10 se van del listado de Refurbi y Pullman, si ven una sola oferta preaprobada: ver
-      replays de PostHog de los que no eligen y qué tocan en los clics muertos. Termina con las dos o tres razones
-      más vistas, anotadas en la pila.
+- [x] ~~Entender por qué se van del listado de Refurbi~~ — 2026-12-18 (pila): 3 de cada 10 no tienen cupo y no hay
+      otra entidad; 4 de cada 10 ven la oferta y no la toman.
+- [ ] Medir si los que ven la oferta y no la toman son los que tienen un cupo menor que el precio (y deben pagar la
+      diferencia de cuota inicial). Termina con la proporción de elección con cupo suficiente frente a insuficiente,
+      medida en prod. Para eso hace falta dónde queda el cupo de Refurbicredit de cada solicitud.
+- [ ] Ver 5 replays de compradores de Refurbi que ven la oferta y no eligen, con la sesión de PostHog de Miguel.
+      Termina con lo que hacen antes de irse, anotado en la pila.
+      Depende de: Miguel — iniciar sesión en PostHog en el navegador.
 - [ ] Revisar con Hans (Cartera) por qué 3 de cada 4 que llegan a la cuota inicial no la pagan. Termina con la causa
       principal (medio de pago, monto o pantalla) y de quién es el arreglo.
       Depende de: Hans — la cuota inicial es de Cartera.
@@ -84,7 +89,7 @@ primera propuesta (cinco áreas) con lo que Joel imagina para e-commerce, y cada
 | Bullet | El dolor de hoy | Qué incluye | Tareas que lo tocan |
 |---|---|---|---|
 | **Integración y playbook** | No hay playbook de integración: cada tienda se conecta a mano | La API directa (enlace de pago, estado, cancelación, aviso a la tienda), los conectores de VTEX, Shopify y WooCommerce, el alta de comercios y un playbook (con IA, idea de Joel) para que una tienda se conecte sola | #6 · #106 · #112 · #102 VTEX · #103 Shopify · #108 sucursal de prueba y token |
-| **E-commerce como flujo de originación** | De cada 100 pedidos, 96 abren solicitud y 3 terminan en desembolso. En Refurbi (30 días, PostHog) se pierden en tres cortes: el 71 % en el listado (ven una sola oferta preaprobada y no la eligen), el 54 % en la validación de identidad y el 77 % en la cuota inicial; en Pullman, el corte grande también es el listado; en las tiendas de Corbeta, la única entidad es Bancolombia y a 4 de cada 10 no les preaprueba (4.317 en 90 días); a otras 1.488 sólo les ofrece consumo, que no aplica a compras de menos de 1 millón. Sin otra entidad, la compra se pierde | Que se sienta seguro y rápido, simplificar el flujo, arreglar cada caso donde se rompe y volver a la tienda cuando no hay opción | #99 auto ecommerce · #104 volver a la tienda · #131 compras desde la app |
+| **E-commerce como flujo de originación** | De cada 100 pedidos, 96 abren solicitud y 3 terminan en desembolso. En Refurbi (30 días, PostHog) se pierden en tres cortes: el 71 % en el listado (3 de cada 10 no tienen cupo con la única entidad; 4 de cada 10 tienen oferta y no la toman), el 54 % en la validación de identidad y el 77 % en la cuota inicial; en Pullman, el corte grande también es el listado; en las tiendas de Corbeta, la única entidad es Bancolombia y a 4 de cada 10 no les preaprueba (4.317 en 90 días); a otras 1.488 sólo les ofrece consumo, que no aplica a compras de menos de 1 millón. Sin otra entidad, la compra se pierde | Que se sienta seguro y rápido, simplificar el flujo, arreglar cada caso donde se rompe y volver a la tienda cuando no hay opción | #99 auto ecommerce · #104 volver a la tienda · #131 compras desde la app |
 | **Ingresos y costos** | No está claro cuánto deja el canal ni cuánto cuesta cada venta | Comisión por transacción, costos de plataforma y consultas a centrales, y la idea de Joel de que el comercio pague por facturación | — |
 | **Calidad y monitoreo** | Las fallas se conocen por el comercio, no antes | Pruebas de punta a punta y seguimiento de cada pedido: colgados, cancelados y el aviso a la tienda. Se cruza con el monitoreo de Soporte | #95 pruebas en conjunto |
 
