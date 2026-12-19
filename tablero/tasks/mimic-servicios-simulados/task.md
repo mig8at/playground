@@ -229,6 +229,19 @@ queda anotado acá, con la evidencia, y se decide después.
   lógica para Redirección: el cliente se va a la página de la entidad, se aprueba ahí y el resultado se ve en «Mis
   pedidos», sin volver a la tienda (esa vuelta sólo la tiene CreditopX). El botón manual de «Mis pedidos» sigue, porque
   es como se hace normalmente: lo marca el comercio.
+- [x] **La traza del pedido hasta la página de la entidad (2026-12-19, en local, sin publicar).** Antes, la página de
+  Redirección y su desenlace caían en «el pedido más nuevo de la sucursal» y «la última solicitud de la sucursal con esa
+  entidad»: con dos compras a la vez, o al recargar después de otra, se pisaban. Ahora la tienda deja el pedido en curso
+  en una cookie de Mimic (`mimic_order_{sucursal}`, 2 h, con el path del espacio); la página de la entidad está en el
+  mismo Mimic, así que la lee al abrir, al recargar y al volver atrás, muestra «Pedido · CC · Solicitud» y manda
+  `order_key` al endpoint de pruebas, que encuentra la solicitud por `ecommerce_requests.order_key` (el número del
+  pedido de Mimic es ese mismo). El botón de «Mis pedidos» también lo manda. Sin cookie (otro teléfono, el enlace
+  pegado en otro navegador) la página deja elegir entre los pedidos abiertos de la tienda y no adivina; si el elegido no
+  tiene solicitud, lo dice. **Medido** con Addi en local: solicitud 469088, pedido `mxur2yi6`; con un pedido más nuevo
+  creado en la misma tienda, recargar siguió en `mxur2yi6`, «Aprobar» dejó la solicitud en 11, la tienda recibió
+  `approved` y el pedido nuevo quedó sin tocar. Commits: legacy-backend `f06f2ee31`, mimic-service `86564ea`. No toca
+  producción: el endpoint existe sólo con `MIMIC_ENABLED`. Pendiente aparte (decisión de Miguel): mandar solicitud y
+  pedido como parámetros en el enlace de Addi y Sistecrédito, que sí sería un cambio de producción.
 - [ ] El lunes: publicar juntas la rama de Mimic y la de legacy-backend (los botones de Redirección y de estas
   entidades dependen del endpoint de pruebas, que hoy no está en qa), con Goldfish antes y con permiso de Miguel.
 - [ ] **legacy-backend y legacy-application · el género del cliente no se puede simular.** Los dos le preguntan a
