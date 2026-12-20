@@ -39,9 +39,11 @@ jira_title: ""
   `validate-tus-datos` (reescribe hasta 200 usuarios temporales) y las dos de Welli (sí piden llave). Faltan
   `actualizar-resumen-usuario`, `re-query-user-gender`, `test-agildata-copy-json` y `config/bulkload`; termina con la
   lista completa y todas en el mismo PR que quita `experian-batch`.
-- [ ] Confirmar en Twilio si el 26-oct (21:24 y 21:38 UTC) salieron los mensajes de mercadeo a los 100 celulares de
-  `sendMarketingMessage`; termina con el conteo de envíos de esa plantilla ese día.
-  Depende de: quien administre la cuenta principal de Twilio — el registro de envíos.
+- [x] Confirmar si salieron los WhatsApp de mercadeo: sí, `twilio_logs` tiene 594 (1-jul), 480 (17-oct) y 183
+  (26-oct), aceptados por Twilio — bloque del 2026-12-20.
+- [ ] Saber si las tandas de mercadeo del 31-mar (2.458) y el 24-abr (2.990) fueron campañas del equipo; termina con
+  quién las mandó y si los destinatarios habían aceptado mensajes de mercadeo.
+  Depende de: Oscar o el equipo de mercadeo — quién usó la ruta en marzo y abril.
 - [x] Saber quién llamó el endpoint: el WAF da tres IPs externas (26-oct, 29-nov, 19-dic) — bloque del 2026-12-20.
 - [ ] Saber la IP real del 2026-07-01 (16:26 UTC) y del 2026-10-17 (07:11–08:33 UTC): el ALB sólo ve Cloudflare;
   termina con el log de Cloudflare de esas ventanas, o con la constancia de que no llega.
@@ -75,9 +77,9 @@ jira_title: ""
 
 ### Auditoría
 
-- [ ] Averiguar por qué `entidades_audit` dejó de registrar `lenders` y `comercios_audit` dejó de registrar
-  `allieds` la noche del 23 al 24-nov, y volver a prenderlas; termina cuando un cambio de prueba en qa deje su fila.
-  Depende de: Oscar o Joel — qué cambió en ese despliegue (`v0.6.59`).
+- [ ] Volver a crear en prod los triggers de auditoría de `lenders` y `allieds` (no existen; los demás siguen) y
+  averiguar quién los borró la noche del 23 al 24-nov; termina cuando un cambio de prueba deje su fila.
+  Depende de: Daniel Sánchez u Oscar — los triggers se crearon a mano el 28-oct, no están en el código.
 
 ### La herramienta
 
@@ -103,16 +105,16 @@ Lo que se sabe hoy, medido. Cada fila tiene su bloque en la pila con el comando.
 |---|---|---|
 | La ruta de prueba `experian-batch` compró Acierta a su lista fija | ~6.200 compras de más (abr, jul, oct, nov) | la ruta sigue en `main` y abierta |
 | Un merge deshizo un arreglo y el onboarding volvió a comprar Acierta+Quanto donde tocaba Acierta | ~6.900 compras en 22 días (24-nov a 15-dic); 605 a quien ya tenía Acierta | corregido en `v0.7.4`; desde el 16-dic no pasa |
-| Un escáner llamó la ruta que manda WhatsApp de mercadeo a 100 celulares | 2 llamadas el 26-oct; una respondió 200 | sin confirmar en Twilio si salieron |
+| La ruta de mercadeo mandó WhatsApp a celulares escritos en el código | 1.257 mensajes el 1-jul, el 17-oct y el 26-oct, aceptados por Twilio | la ruta sigue abierta |
 
 **Está pasando**
 
 | qué | medida de hoy |
 |---|---|
 | Rutas de prueba sin autenticación en `api.creditop.com`; el WAF las deja pasar | 177 llamadas desde el 20-oct, todas de tres escáneres |
-| El webhook de Crédito365 acepta eventos sin token ni firma | 1.372 eventos sin firma; 7 falsos del escáner anoche |
+| El webhook de Crédito365 acepta eventos sin token ni firma | 1.372 eventos sin firma; 7 falsos del escáner; en el encierro, un aviso falso dejó una solicitud «Autorizada» |
 | La clave corta de Experian queda en claro en cada consulta guardada; otros secretos en `settings` | 235.502 filas; 3 settings |
-| No queda registro de quién cambia una entidad o un comercio | sin filas desde el 24-nov; 28 entidades y 164 comercios cambiaron después |
+| No queda registro de quién cambia una entidad o un comercio | sus triggers no existen en prod desde el 24-nov; 28 entidades y 164 comercios cambiaron después |
 | El despliegue no corre pruebas; la traza de la compra puede decir un producto y comprarse otro | medido en el doble cobro |
 | `/welli/webhook` le responde 500 cada minuto a un cliente (sin confirmar que sea Welli) | visto en el ALB el 20-dic |
 
@@ -126,6 +128,9 @@ Lo que se sabe hoy, medido. Cada fila tiene su bloque en la pila con el comando.
 | Marcar una entidad con `requires_preapproval_gate`, o sumar un comercio a `experian_trigger_allieds`, cambia qué se compra en todas sus sucursales sin dejar rastro | la auditoría de entidades y comercios está muda |
 | El camino nuevo de KYC (RiskV2) tiene su propia copia de la regla de qué producto comprar | hoy `kyc_pipeline_allieds` está vacío en prod; al prenderlo, las dos copias pueden no coincidir |
 | Proveedores de identidad sin tope por persona | en noviembre, TusDatos hasta 11 y Ado hasta 41 intentos de una persona; falta saber si se cobran por intento |
+
+Lo de las filas 1 a 3 de «Ya pasó» y las dos primeras de «Está pasando» se reprodujo atacando el código de `main` en
+un laboratorio local sin internet (ver «Cómo se comprueba»).
 
 ## Dónde se toca
 
@@ -178,6 +183,11 @@ Las compras de Experian por día y las repetidas (sólo lectura):
 Quién la llamó (WAF desde el 2026-10-20, 365 días; la IP real va en `cf-connecting-ip`):
 
     AWS_PROFILE=prod aws logs start-query --log-group-name aws-waf-logs-creditop-production --start-time <epoch> --end-time <epoch> --query-string 'fields @timestamp, @message | filter httpRequest.uri like /experian-batch/ | sort @timestamp asc'
+
+El laboratorio sin internet, para atacar el código de `main` sin gastar ni mandar nada: red de Docker `--internal`,
+un sumidero que contesta todo DNS y anota cada intento de salida, Mimic y los monolitos de `main` adentro, sobre una
+copia de la base local. Cómo se arma y se desarma: `artifacts/lab/README.md`; la prueba del producto de Experian:
+`artifacts/lab/p4.php`.
 
 Que el endpoint ya no esté en `main`:
 
