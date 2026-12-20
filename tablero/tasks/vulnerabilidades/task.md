@@ -11,6 +11,19 @@ jira_title: ""
 
 ## Pendientes
 
+### Lo urgente: hay alguien escaneando producción
+
+- [ ] Llevar a infra (Daniel Sánchez) y a Oscar los tres escaneos (103.213.248.138 el 26/27-oct,
+  190.25.162.179 el 29-nov, 2605:a141:2385:581::1 desde anoche hasta las 9:41 de hoy) con lo que pidió cada uno;
+  termina cuando alguien de infra lo reciba y decida si bloquea esas IPs o las rutas.
+  Depende de: Miguel — a quién y por dónde se avisa.
+- [ ] Bloquear en el WAF las rutas de prueba de `api.creditop.com` (`/experian-batch` primero) mientras sale el PR;
+  termina con la regla en `environments/prod/waf-alb/terragrunt.hcl` desplegada.
+  Depende de: Daniel Sánchez — el cambio en infraestructura.
+- [ ] Revisar qué exige cada webhook de entidad que el WAF deja pasar sin autenticación (welli, credito365,
+  sistecredito, payvalida, approbe en `routes/api.php` de `legacy-application`): qué puede mover alguien que adivine
+  un id real; termina con la lista leída en `main`, webhook por webhook.
+
 ### El doble cobro de Experian
 
 - [ ] Quitar de producción `GET /api/experian-batch` (`ApiTestController@experianBatch` de `legacy-application`),
@@ -21,10 +34,13 @@ jira_title: ""
   (`validate-tus-datos`, `actualizar-resumen-usuario`, `re-query-user-gender`, `send-marketing-messages`,
   `update-multiple-welli-status`, `config/bulkload`…): cuáles gastan plata o escriben; termina con una lista
   leída en `main`, ruta por ruta, con qué compra o qué toca.
-- [ ] Saber quién llamó el endpoint el 2026-11-29 (19:40–19:45 UTC) y el 2026-10-17 (07:00–07:40 UTC): leer el
-  log del WAF de producción (`aws-waf-logs-creditop-production`, CloudWatch) en esas ventanas; termina con la IP y
-  el agente de cada ventana, o con la constancia de que el log no llega tan atrás.
-  Depende de: Miguel — `aws sso login --profile prod` (la sesión venció), o Daniel Sánchez.
+- [x] Saber quién llamó el endpoint: el WAF da tres IPs externas (26-oct, 29-nov, 19-dic) — bloque del 2026-12-20.
+- [ ] Saber la IP real del 2026-07-01 (16:26 UTC) y del 2026-10-17 (07:11–08:33 UTC): el ALB sólo ve Cloudflare;
+  termina con el log de Cloudflare de esas ventanas, o con la constancia de que no llega.
+  Depende de: Daniel Sánchez — acceso a los logs de Cloudflare.
+- [ ] Preguntar si alguno de los escaneos fue una prueba de seguridad autorizada (un pentest contratado o interno);
+  termina con un sí o un no de infra.
+  Depende de: Daniel Sánchez — si hubo pentest en esas fechas.
 - [ ] Ponerle precio a lo comprado de más: ~5.370 compras de Acierta por el endpoint (oct y nov) y ~700 de
   Acierta+Quanto a quien ya tenía Acierta (24-nov a 15-dic); termina con el precio unitario de cada producto
   citado a su fuente (contrato o factura).
@@ -93,6 +109,10 @@ Tres capas, de la más barata a la más cara:
 Las compras de Experian por día y las repetidas (sólo lectura):
 
     bin/pg sql --target prod --query "SELECT DATE(created_at) dia, SUM(risk_central_id=1) acierta, SUM(risk_central_id=9) aq, COUNT(*)-COUNT(DISTINCT user_id) compras_de_mas FROM risk_central_user_data WHERE risk_central_id IN (1,9) AND created_at >= NOW() - INTERVAL 30 DAY GROUP BY 1 ORDER BY 1"
+
+Quién la llamó (WAF desde el 2026-10-20, 365 días; la IP real va en `cf-connecting-ip`):
+
+    AWS_PROFILE=prod aws logs start-query --log-group-name aws-waf-logs-creditop-production --start-time <epoch> --end-time <epoch> --query-string 'fields @timestamp, @message | filter httpRequest.uri like /experian-batch/ | sort @timestamp asc'
 
 Que el endpoint ya no esté en `main`:
 
