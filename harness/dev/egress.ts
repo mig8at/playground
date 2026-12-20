@@ -1,9 +1,9 @@
 // egress.ts — el vigía de salidas del backend local, por consola. El porqué y los límites: `pkg/egress.ts`.
 //
 //   make harness-egress                    ¿está mirando? y lo que salió en la última hora
-//   make harness-egress CMD=up             lo levanta y lo enchufa (modo vigía; lo hace solo cada corrida local)
-//   make harness-egress CMD=seal           encierro: lo de afuera que no está en seal_allow se ataja
-//   make harness-egress CMD=watch          vuelve a vigía (todo pasa, todo se anota)
+//   make harness-egress CMD=up             lo levanta y lo enchufa en el modo elegido (lo hace solo cada corrida local)
+//   make harness-egress CMD=seal           encierro, el de siempre: lo de afuera que no está en seal_allow se ataja
+//   make harness-egress CMD=watch          vigía: todo pasa y todo se anota, hasta volver con CMD=seal
 //   make harness-egress CMD=report SINCE=24h [JSON=1]
 //   make harness-egress CMD=known HOST=… WHY='…'      un destino esperado (✓), con el porqué
 //   make harness-egress CMD=allow HOST=…              que pase también en encierro

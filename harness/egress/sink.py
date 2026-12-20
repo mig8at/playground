@@ -3,11 +3,11 @@
 # el backend, así que los nombres de adentro (mysql, redis, host.docker.internal…) los resuelve el DNS de Docker
 # (127.0.0.11) de su propio contenedor.
 #
-#   modo «watch» (vigía, por defecto): todo se resuelve de verdad; lo de afuera queda anotado.
-#   modo «seal» (encierro): lo de afuera que no esté en `seal_allow` se contesta con la IP del sumidero, que escucha en
+#   modo «seal» (encierro, por defecto): lo de afuera que no esté en `seal_allow` se contesta con la IP del sumidero, que escucha en
 #   80 y 443, anota a qué host se quiso entrar (Host o SNI) y corta. No se guardan cuerpos ni cabeceras.
 #   Las consultas que no buscan una dirección (MX, TXT…) pasan en los dos modos, anotadas: no abren conexión con nadie,
 #   y el backend valida el dominio de un correo por su MX (sin ella, «gmail.com no es un registro válido»).
+#   modo «watch» (vigía): todo se resuelve de verdad; lo de afuera queda anotado.
 #
 # El modo y la lista se leen de /egress/mode y /egress/config.json en cada consulta: cambiar de modo no pide reiniciar.
 # El registro: /egress/egress.jsonl, una línea JSON por evento.
@@ -48,7 +48,7 @@ def log(**kw):
             f.write(line)
 
 
-_cache = {'mtime': None, 'mode': 'watch', 'allow': set()}
+_cache = {'mtime': None, 'mode': 'seal', 'allow': set()}
 
 
 def settings():
@@ -60,9 +60,9 @@ def settings():
     if m != _cache['mtime']:
         _cache['mtime'] = m
         try:
-            _cache['mode'] = open(f'{EGRESS}/mode').read().strip() or 'watch'
+            _cache['mode'] = 'watch' if open(f'{EGRESS}/mode').read().strip() == 'watch' else 'seal'
         except OSError:
-            _cache['mode'] = 'watch'
+            _cache['mode'] = 'seal'
         try:
             _cache['allow'] = set(json.load(open(f'{EGRESS}/config.json')).get('seal_allow', []))
         except (OSError, ValueError):

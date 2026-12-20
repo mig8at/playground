@@ -284,8 +284,8 @@ citados, está viejo. Las exploraciones de Miguel (`flow`, `engine`, `plantillas
    staging todavía no: sus backends siguen en la lambda vieja de centrales (medido el 2026-12-17 en sus secretos), así
    que lo dictado a Mimic no les llega. Desde el 2026-12-17 los mocks locales que Mimic cubre se borraron (los pocos
    que quedan, y por qué, en [`harness/CLAUDE.md`](harness/CLAUDE.md)); el backend local se alinea con
-   `make harness-mimic USE=local`. Y cada corrida local termina diciendo a qué quiso salir el backend FUERA de la Mac
-   (el vigía de salidas, `make harness-egress`; `CMD=seal` ataja lo que no esté permitido).
+   `make harness-mimic USE=local`. Y el backend local corre **encerrado** (desde el 2026-12-20): lo que intente salir de
+   la Mac se ataja y la corrida termina diciendo a dónde quiso ir (`make harness-egress`; `CMD=watch` lo deja pasar).
 5. **Al mergear**, revisá el conocimiento local afectado y archivá la tarea cuando su objetivo
    terminó. Un PR abierto sigue siendo una propuesta de la tarea, no comportamiento vigente.
    Publicar conocimiento para el equipo (en canon) se hace desde el repo compartido, no desde acá;

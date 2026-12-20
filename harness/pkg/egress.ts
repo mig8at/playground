@@ -9,10 +9,11 @@
 // reescribe `/etc/resolv.conf`; Docker no lo vuelve a tocar una vez editado, así que sobrevive a los reinicios, no a
 // recrearlos). Los nombres de adentro (otro contenedor, `host.docker.internal`, donde vive el Mimic de la Mac) los
 // resuelve el DNS de Docker sin anotar; cada nombre de AFUERA queda en `.runs/egress/egress.jsonl`.
-//   · watch (vigía, por defecto): se resuelve de verdad y se anota. Nada se frena.
-//   · seal (encierro): lo de afuera que no esté en `seal_allow` de `egress/config.json` se contesta con la IP del
-//     sumidero, que anota a qué host iba (Host o SNI) y corta. Lo que falla en encierro es la lista de lo que falta
-//     mockear en Mimic.
+//   · seal (encierro, POR DEFECTO desde el 2026-12-20, decisión de Miguel): lo de afuera que no esté en `seal_allow`
+//     de `egress/config.json` se contesta con la IP del sumidero, que anota a qué host iba (Host o SNI) y corta. Lo que
+//     falla en encierro es la lista de lo que falta mockear en Mimic.
+//   · watch (vigía): se resuelve de verdad y se anota. Nada se frena. Se elige a mano (`CMD=watch`), queda elegido
+//     hasta `CMD=seal`, y cada corrida avisa que el encierro está apagado.
 // Cada corrida del harness termina con un renglón por destino: ✓ conocido (`known` en `egress/config.json`, con el
 // porqué) · ⚠ nuevo · ✗ atajado.
 //
@@ -56,7 +57,7 @@ export function writeConfig(c: EgressConfig) {
 }
 
 export function readMode(): Mode {
-    try { return readFileSync(MODE_PATH, 'utf8').trim() === 'seal' ? 'seal' : 'watch'; } catch { return 'watch'; }
+    try { return readFileSync(MODE_PATH, 'utf8').trim() === 'watch' ? 'watch' : 'seal'; } catch { return 'seal'; }
 }
 
 function docker(args: string[], input?: string) {
@@ -76,7 +77,7 @@ const networksOf = (name: string): Record<string, string> => {
 /** Lo que el sumidero lee en cada consulta: el modo y la lista que pasa en encierro (cambiar no pide reiniciar). */
 function syncRuntime(mode?: Mode) {
     mkdirSync(EGRESS_DIR, { recursive: true });
-    if (mode || !existsSync(MODE_PATH)) writeFileSync(MODE_PATH, (mode ?? 'watch') + '\n');
+    if (mode || !existsSync(MODE_PATH)) writeFileSync(MODE_PATH, (mode ?? 'seal') + '\n');
     writeFileSync(RUNTIME_CONFIG, JSON.stringify({ seal_allow: readConfig().seal_allow }) + '\n');
 }
 
@@ -92,7 +93,9 @@ function ensureSink(containers: string[]): { ok: boolean; said?: string } {
         // La imagen del propio backend: ya está en la Mac y trae python3. Nada que bajar de internet.
         const image = docker(['container', 'inspect', '-f', '{{.Config.Image}}', containers[0]]).out;
         if (!image) return { ok: false, said: `no encontré la imagen de ${containers[0]}` };
-        const r = docker(['run', '-d', '--name', SINK, '--network', NET, '--ip', SINK_IP, '--label', 'owner=harness',
+        // `unless-stopped`: si Docker se reinicia, vuelve solo. En encierro el backend no tiene otro DNS, y sin el
+        // sumidero no resolvería ni la base.
+        const r = docker(['run', '-d', '--name', SINK, '--network', NET, '--ip', SINK_IP, '--restart', 'unless-stopped', '--label', 'owner=harness',
             '-v', `${EGRESS_DIR}:/egress`, '-v', `${resolve(HARNESS, 'egress', 'sink.py')}:/sink.py:ro`,
             '--entrypoint', 'python3', image, '/sink.py']);
         if (!r.ok) return { ok: false, said: `no pude crear ${SINK}: ${r.err.split('\n').pop()}` };

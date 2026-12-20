@@ -58,9 +58,15 @@ enterara. Un contenedor, `harness-egress` (`egress/sink.py`, en su red `harness-
 172.31.253.53), es el DNS del contenedor del backend: cada corrida local lo enchufa (`wireLocal`) y termina con
 `SALIDAS DEL BACKEND`, un renglón por destino de afuera: ✓ conocido (`known` en `egress/config.json`, con su porqué) ·
 ⚠ NUEVO · ✗ atajado · `·` sólo una consulta MX (el backend valida el dominio del correo así; no abre conexión).
-- **Vigía** (por defecto): todo pasa y todo se anota. **Encierro** (`CMD=seal`): lo que no está en `seal_allow` se
-  contesta con la IP del sumidero, que anota a qué host iba (SNI o Host) y corta. Lo que falla en encierro es la lista
-  de lo que falta en Mimic. `CMD=watch` vuelve.
+- **Encierro, el de siempre** (Miguel, 2026-12-20): lo que no está en `seal_allow` se contesta con la IP del sumidero,
+  que anota a qué host iba (SNI o Host) y corta. Lo que falla en encierro es la lista de lo que falta en Mimic.
+  **Vigía** (`CMD=watch`): todo pasa y todo se anota; queda elegido hasta `CMD=seal`, y cada corrida y el doctor avisan
+  que el encierro está apagado. En encierro el backend no tiene otro DNS: el sumidero vuelve solo si Docker se reinicia
+  (`--restart unless-stopped`) y cada corrida lo prende.
+- **Medido en encierro el 2026-12-20, los cuatro canales hasta 11 sin una sola conexión afuera**: `harness-case`
+  (pullman, `LAMBDA=1 CLOSE=1`) y el caminador por autogestión, asesor y tienda (pullman:77, `CLOSE=1 MANUAL=1`). La
+  tienda mandaba el aviso del pedido a webhook.site (`E2E_WEBHOOK_URL` de `harness/.env.local`), un buzón público: el
+  encierro lo atajó y desde ese día va a la tienda de Mimic de la Mac (`…/local/ecommerce/orders/harness/`).
 - Con cada ⚠: mockearlo en Mimic, o registrarlo (`CMD=known HOST=… WHY='…'`); que pase también en encierro,
   `CMD=allow HOST=…`. `harness-doctor` avisa si en 7 días salió algo sin registrar.
 - **Medido el 2026-12-20** (pullman:77 de punta a punta con `MANUAL=1 CLOSE=1`, hasta 11): lo único que salió fue
@@ -73,7 +79,8 @@ enterara. Un contenedor, `harness-egress` (`egress/sink.py`, en su red `harness-
   DNS; no cubre el navegador ni lo que corre en la Mac (el pre-approvals-service, el propio Mimic). El `resolv.conf`
   editado sobrevive a los reinicios del contenedor (Docker no lo vuelve a escribir), no a recrearlo: la corrida
   siguiente lo vuelve a poner. En vigía, si el sumidero está apagado, el DNS de Docker contesta igual un segundo
-  tarde; el guardián de Cockpit lo apaga y lo prende con el backend (`cockpit/guard.json`). `CMD=down` deshace todo.
+  tarde; en encierro no contesta nadie. El guardián de Cockpit lo apaga y lo prende con el backend
+  (`cockpit/guard.json`). `CMD=down` deshace todo.
 
 **Los ÚNICOS mocks locales que quedan, y por qué** (el launcher es `bin/<nombre>`; la lista de verdad es
 `pkg/mock-registry.ts`):

@@ -170,7 +170,9 @@ export async function wireEgress(target: string): Promise<string | null> {
     egressSince = new Date();
     const r = egressUp();
     if (!r.ok) return `⚠ vigía de salidas: ${r.problems.join(' · ')} (make harness-egress)`;
-    return `vigía de salidas: ${r.mode === 'seal' ? 'ENCIERRO, lo de afuera que no está permitido se ataja' : 'mirando lo que sale del backend'} (make harness-egress)`;
+    return r.mode === 'seal'
+        ? 'encierro: el backend no sale de la Mac; lo que lo intente se ataja y sale abajo (make harness-egress)'
+        : '⚠ encierro APAGADO (vigía): lo de afuera pasa y sólo se anota → make harness-egress CMD=seal lo vuelve a prender';
 }
 
 /** Las líneas del final de una corrida: a dónde quiso salir el backend mientras corría. */

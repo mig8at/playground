@@ -174,18 +174,22 @@ if (calculators) {
           detalle: problem ? `${head.replace(/^MIMIC · /, '')} · ${problem.replace(/^[✗⚠] /, '')}` : head.replace(/^MIMIC · /, ''),
           arreglo: problem ? 'make harness-mimic (el detalle) · make harness-mimic USE=local (los alinea con el de la Mac)' : undefined });
 }
-// 9 · EL VIGÍA DE SALIDAS. ¿Está mirando lo que el backend local intenta alcanzar fuera de la Mac? No frena: cada
-// corrida lo enchufa sola. Avisa si en la última semana salió algo que nadie registró (`pkg/egress.ts`).
+// 9 · EL ENCIERRO. ¿El backend local está encerrado (lo de siempre desde el 2026-12-20) y qué intentó alcanzar fuera de
+// la Mac en la última semana? No frena: cada corrida lo enchufa sola (`pkg/egress.ts`).
 {
     const { egressReport, egressStatus } = await import('../pkg/egress.ts');
     const st = egressStatus();
     const watched = st.containers.filter((c) => c.watched).map((c) => c.name);
-    const fresh = egressReport(new Date(Date.now() - 7 * 86400e3)).filter((x) => x.verdict === 'new');
-    add({ id: 'egress', ok: st.sink && watched.length > 0 && !fresh.length, frena: false,
-          detalle: !st.sink || !watched.length ? 'el vigía no está mirando el backend'
-              : fresh.length ? `en 7 días salió a destinos que nadie registró: ${fresh.map((x) => x.host).join(', ')}`
-              : `mirando (${st.mode === 'seal' ? 'encierro' : 'vigía'}); nada nuevo en 7 días`,
-          arreglo: !st.sink || !watched.length ? 'make harness-egress CMD=up' : fresh.length ? 'make harness-egress CMD=report SINCE=7d' : undefined });
+    const week = egressReport(new Date(Date.now() - 7 * 86400e3));
+    const fresh = week.filter((x) => x.verdict === 'new' || (x.verdict === 'blocked' && !x.why));
+    const off = !st.sink || !watched.length;
+    add({ id: 'egress', ok: !off && st.mode === 'seal' && !fresh.length, frena: false,
+          detalle: off ? 'el encierro no está puesto en el backend'
+              : st.mode !== 'seal' ? 'el encierro está APAGADO (modo vigía): lo de afuera pasa y sólo se anota'
+              : fresh.length ? `en 7 días quiso salir a destinos que nadie registró: ${fresh.map((x) => x.host).join(', ')}`
+              : 'encierro puesto; nada nuevo en 7 días',
+          arreglo: off ? 'make harness-egress CMD=up' : st.mode !== 'seal' ? 'make harness-egress CMD=seal'
+              : fresh.length ? 'make harness-egress CMD=report SINCE=7d' : undefined });
 }
 await close().catch(() => {});
 
