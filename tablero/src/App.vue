@@ -1567,6 +1567,12 @@ function chartWidth(row, chart) {
 // Las celdas de una matriz: un signo y su nombre, para que no dependa sólo del color.
 const MATRIX_MARKS = { yes: { icon: '✓', label: 'sí' }, part: { icon: '◐', label: 'en parte' }, no: { icon: '✕', label: 'no' },
                        unknown: { icon: '?', label: 'sin verificar' } };
+// Lo que se ve al pasar por una fila: su detalle y, si va apilada, cuánto pone cada serie.
+function chartRowTitle(row, chart) {
+  const parts = row.segments && chart.series
+    ? chart.series.map((serie, i) => `${serie.name}: ${chartValue(row.segments[i], chart)}`).join(' · ') : '';
+  return [row.tip, parts].filter(Boolean).join('\n') || undefined;
+}
 function chartValue(value, chart) {
   return `${Number(value || 0).toLocaleString('es-CO')}${chart.unit === '%' ? ' %' : chart.unit ? ` ${chart.unit}` : ''}`;
 }
@@ -2317,11 +2323,18 @@ function documentAction(id) {
                 <tfoot><tr v-for="group in deskPoint.chart.groups" :key="group.title"><th scope="row">{{ group.score || 'Cumple' }}</th>
                   <td v-for="(col, c) in deskPoint.chart.columns" :key="col.name || col">{{ group.rows.filter(r => r.marks[c] === 'yes').length }} de {{ group.rows.length }}</td></tr></tfoot>
               </table>
-              <div v-else class="chart-rows" :class="{ 'with-delta': deskPoint.chart.rows.some(r => r.delta) }" role="list">
+              <!-- Con `series`, cada barra va apilada por serie (`segments`, en el mismo orden) y arriba sale la leyenda. -->
+              <ul v-if="deskPoint.chart.series && deskPoint.chart.kind !== 'matrix'" class="chart-legend">
+                <li v-for="(serie, i) in deskPoint.chart.series" :key="serie.name" :title="serie.hint || undefined">
+                  <span class="chart-swatch" :style="{ background: `var(--series-${i + 1})` }"></span>{{ serie.name }}</li>
+              </ul>
+              <div v-if="deskPoint.chart.kind !== 'matrix'" class="chart-rows" :class="{ 'with-delta': deskPoint.chart.rows.some(r => r.delta), stacked: deskPoint.chart.series }" role="list">
                 <div v-for="(row, r) in deskPoint.chart.rows" :key="r" class="chart-row" :class="{ focus: row.focus }" role="listitem"
-                     :title="row.tip || undefined">
-                  <span class="chart-label"><span :class="{ 'has-hint': row.tip }">{{ row.label }}</span><small v-if="row.hint">{{ row.hint }}</small></span>
-                  <span class="chart-track"><span class="chart-bar" :style="{ width: chartWidth(row, deskPoint.chart) }"></span></span>
+                     :title="chartRowTitle(row, deskPoint.chart)">
+                  <span class="chart-label"><span :class="{ 'has-hint': row.tip || row.segments }">{{ row.label }}</span><small v-if="row.hint">{{ row.hint }}</small></span>
+                  <span class="chart-track"><span class="chart-bar" :style="{ width: chartWidth(row, deskPoint.chart) }">
+                    <template v-for="(part, i) in row.segments || []" :key="i"><span v-if="part > 0" class="chart-segment"
+                      :style="{ flexGrow: part, background: `var(--series-${i + 1})` }"></span></template></span></span>
                   <span class="chart-value">{{ chartValue(row.value, deskPoint.chart) }}</span>
                   <span v-if="deskPoint.chart.rows.some(x => x.delta)" class="chart-delta">{{ row.delta || '' }}</span>
                 </div>
@@ -2914,6 +2927,16 @@ function documentAction(id) {
 .chart-track { align-self: center; height: 14px }
 .chart-bar { display: block; height: 100%; border-radius: 0 4px 4px 0; background: color-mix(in srgb, var(--fg-3) 45%, transparent) }
 .chart-row.focus .chart-bar { background: var(--primary) }
+/* Barras apiladas: los colores son los cuatro primeros de la paleta categórica de referencia, validados en claro y en
+   oscuro para daltonismo (en claro quedan bajo 3:1 contra el fondo: la leyenda y el detalle al pasar lo compensan). */
+.chart-rows.stacked, .chart-legend { --series-1: #257de0; --series-2: #f47230; --series-3: #00b894; --series-4: #f2a600 }
+.dark .chart-rows.stacked, .dark .chart-legend { --series-1: #338ced; --series-2: #e76624; --series-3: #00a888; --series-4: #d28e05 }
+.chart-rows.stacked .chart-bar, .chart-rows.stacked .chart-row.focus .chart-bar { display: flex; gap: 2px; background: none }
+.chart-segment { display: block; height: 100%; min-width: 2px }
+.chart-segment:last-of-type { border-radius: 0 4px 4px 0 }
+.chart-legend { display: flex; flex-wrap: wrap; gap: var(--space-1) var(--space-3); margin: 0 0 var(--space-3); padding: 0; list-style: none; font-size: var(--text-xs); color: var(--fg-2) }
+.chart-legend li { display: inline-flex; align-items: center; gap: 6px }
+.chart-swatch { width: 10px; height: 10px; border-radius: 2px }
 .chart-value { align-self: center; font-size: var(--text-sm); font-variant-numeric: tabular-nums; color: var(--fg-2); text-align: right }
 .chart-row.focus .chart-value { color: var(--foreground); font-weight: 600 }
 .chart-delta { align-self: center; font-size: var(--text-xs); font-variant-numeric: tabular-nums; color: var(--mut); text-align: right }
