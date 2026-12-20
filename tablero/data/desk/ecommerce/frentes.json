@@ -20,12 +20,30 @@
         "kind": "matrix",
         "title": "Buenas prácticas de seguridad, por puerta de entrada",
         "columns": [
-          "Shopify",
-          "VTEX",
-          "WooCommerce",
-          "Propia · enlace de pago",
-          "Propia · dirección (Pullman)",
-          "Corbeta"
+          {
+            "name": "Shopify",
+            "hint": "La app de Creditop en Shopify"
+          },
+          {
+            "name": "VTEX",
+            "hint": "La app de Creditop en VTEX"
+          },
+          {
+            "name": "WooCommerce",
+            "hint": "El plugin de WooCommerce: lo usan Amoblar y Colchones Ensueño"
+          },
+          {
+            "name": "Refurbi",
+            "hint": "Tienda propia con enlace de pago: el pedido lo crea su servidor (Refurbi, en la mitad de sus pedidos)"
+          },
+          {
+            "name": "Pullman",
+            "hint": "Tienda propia que entra por la dirección, con el pedido en base64 y un token (también Parque Salitre Mágico y la otra mitad de Refurbi)"
+          },
+          {
+            "name": "Corbeta",
+            "hint": "La puerta propia de Corbeta: Alkosto, Alkomprar, K-TRONIX y Kalley"
+          }
         ],
         "groups": [
           {
@@ -85,14 +103,22 @@
               },
               {
                 "label": "La plataforma se identifica con certificado (mTLS)",
-                "hint": "Shopify lo exige; se monta antes de salir a producción",
+                "hint": "la plataforma demuestra quién es antes de pedir un crédito",
                 "marks": [
-                  "part",
+                  "yes",
                   "no",
                   "no",
                   "no",
                   "no",
                   "no"
+                ],
+                "cellHints": [
+                  "Shopify lo exige; se monta antes de salir a producción",
+                  null,
+                  null,
+                  null,
+                  null,
+                  null
                 ]
               },
               {
@@ -104,7 +130,7 @@
                   "yes",
                   "no",
                   "no",
-                  "part"
+                  "yes"
                 ],
                 "cellHints": [
                   null,
@@ -122,17 +148,16 @@
                   "yes",
                   "yes",
                   "unknown",
-                  "part",
-                  "part",
+                  "unknown",
+                  "unknown",
                   "unknown"
                 ],
-                "partHint": "la consulta existe; depende de la tienda",
                 "cellHints": [
                   null,
                   null,
                   "lo decide el plugin de cada tienda, que no está en los repos",
-                  null,
-                  null,
+                  "la consulta existe; depende del código de la tienda",
+                  "la consulta existe; depende del código de la tienda",
                   "lo decide el sistema de Corbeta"
                 ]
               }
@@ -155,16 +180,23 @@
               },
               {
                 "label": "La dirección del aviso es un dato de la sucursal",
-                "hint": "hoy la manda cada pedido",
+                "hint": "hoy llega con cada pedido",
                 "marks": [
-                  "part",
-                  "part",
                   "no",
-                  "part",
+                  "no",
+                  "no",
+                  "no",
                   "no",
                   "no"
                 ],
-                "partHint": "la manda el servidor de la tienda, no el navegador"
+                "cellHints": [
+                  "la manda el servidor de la app con cada pedido",
+                  "la manda el gateway de VTEX con cada pedido",
+                  null,
+                  "la manda el servidor de la tienda con cada pedido",
+                  null,
+                  null
+                ]
               },
               {
                 "label": "Cada cambio del pedido queda guardado",
@@ -181,7 +213,7 @@
             ]
           }
         ],
-        "note": "Revisado en el código de main de Creditop y de las apps de Shopify y VTEX el 20 de diciembre de 2026. El plugin de WooCommerce y el sistema de Corbeta no están en los repos: lo suyo que no se ve desde Creditop queda «sin verificar»."
+        "note": "Revisado en el código de main de Creditop y de las apps de Shopify y VTEX el 20 de diciembre de 2026. Al pasar el mouse por una columna se ve qué comercio es, y por una celda, el detalle. El plugin de WooCommerce y los sistemas de las tiendas no están en los repos: lo suyo queda «sin verificar»."
       }
     },
     {
