@@ -2302,8 +2302,8 @@ function documentAction(id) {
                  las demás, el gris del tema; los números van en la tinta del texto. -->
             <figure v-if="deskPoint.chart" class="points-chart">
               <figcaption class="points-chart-title">{{ deskPoint.chart.title }}</figcaption>
-              <!-- Una MATRIZ (`kind: matrix`): prácticas en filas, puertas en columnas (con su explicación al pasar el
-                   mouse), cada celda sí, no o sin verificar. Sin «en parte»: la media luna no se entendía (Miguel,
+              <!-- Una MATRIZ (`kind: matrix`): prácticas en filas, puertas en columnas; la explicación de una práctica, una
+                   columna o una celda, al pasar el mouse (Miguel, 2026-12-20: lo más simple posible), cada celda sí, no o sin verificar. Sin «en parte»: la media luna no se entendía (Miguel,
                    2026-12-20). El pie cuenta cuántas cumple cada columna. -->
               <table v-if="deskPoint.chart.kind === 'matrix'" class="chart-matrix">
                 <thead><tr><th scope="col"><span class="sr-only">Práctica</span></th>
@@ -2312,7 +2312,7 @@ function documentAction(id) {
                 <tbody v-for="group in deskPoint.chart.groups" :key="group.title">
                   <tr class="matrix-group"><th :colspan="deskPoint.chart.columns.length + 1" scope="colgroup">{{ group.title }}</th></tr>
                   <tr v-for="row in group.rows" :key="row.label">
-                    <th scope="row">{{ row.label }}<small v-if="row.hint">{{ row.hint }}</small></th>
+                    <th scope="row" :title="row.hint || undefined" :class="{ 'has-hint': row.hint }">{{ row.label }}</th>
                     <td v-for="(mark, c) in row.marks" :key="c" :title="row.cellHints?.[c] || undefined" :class="{ 'has-hint': row.cellHints?.[c] }">
                       <span class="matrix-mark" :class="`mark-${mark}`" :aria-label="MATRIX_MARKS[mark].label">{{ MATRIX_MARKS[mark].icon }}</span>
                     </td>
@@ -2922,6 +2922,7 @@ function documentAction(id) {
 .chart-matrix th, .chart-matrix td { padding: var(--space-2) var(--space-2); border-bottom: 1px solid var(--line); text-align: center; vertical-align: middle }
 .chart-matrix thead th { font-size: var(--text-xs); font-weight: 600; color: var(--fg-2); line-height: 1.3; width: 10% }
 .chart-matrix thead th:first-child { width: auto }
+.chart-matrix tbody th.has-hint { cursor: help }
 .chart-matrix thead th.has-hint { cursor: help; text-decoration: underline dotted var(--fg-3); text-underline-offset: 3px }
 .chart-matrix td.has-hint { cursor: help }
 .chart-matrix tbody th[scope="row"], .chart-matrix tfoot th { text-align: left; font-weight: 400; color: var(--foreground) }

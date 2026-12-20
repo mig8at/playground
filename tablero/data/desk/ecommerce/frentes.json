@@ -18,7 +18,7 @@
       "note": "Se mira junto al 2: más barreras de identidad bajan el fraude y también la conversión.",
       "chart": {
         "kind": "matrix",
-        "title": "Buenas prácticas de seguridad, por puerta de entrada",
+        "title": "Seguridad por puerta de entrada",
         "columns": [
           {
             "name": "Shopify",
@@ -50,8 +50,8 @@
             "title": "Lo que ya trae Shopify",
             "rows": [
               {
-                "label": "El pedido lo crea el servidor de la tienda",
-                "hint": "el navegador del comprador sólo lleva una referencia",
+                "label": "Pedido creado por la tienda",
+                "hint": "El pedido lo crea el servidor de la tienda; el navegador del comprador sólo lleva una referencia",
                 "marks": [
                   "yes",
                   "yes",
@@ -62,8 +62,8 @@
                 ]
               },
               {
-                "label": "Un pedido no cambia de monto",
-                "hint": "una clave de pedido repetida se rechaza",
+                "label": "Monto fijo",
+                "hint": "Un pedido no cambia de monto: una clave de pedido repetida se rechaza",
                 "marks": [
                   "yes",
                   "yes",
@@ -82,8 +82,8 @@
                 ]
               },
               {
-                "label": "La llave de la tienda no pasa por el navegador",
-                "hint": "Shopify la guarda cifrada y al comercio sólo le muestra los últimos 4",
+                "label": "Llave oculta",
+                "hint": "La llave de la tienda no pasa por el navegador. Shopify la guarda cifrada y al comercio sólo le muestra los últimos 4",
                 "marks": [
                   "yes",
                   "yes",
@@ -102,8 +102,8 @@
                 ]
               },
               {
-                "label": "La plataforma se identifica con certificado (mTLS)",
-                "hint": "la plataforma demuestra quién es antes de pedir un crédito",
+                "label": "Certificado (mTLS)",
+                "hint": "La plataforma demuestra quién es con un certificado antes de pedir un crédito",
                 "marks": [
                   "yes",
                   "no",
@@ -122,8 +122,8 @@
                 ]
               },
               {
-                "label": "El aviso a la tienda va autenticado",
-                "hint": "Shopify, con una firma por pedido; VTEX y WooCommerce, con sus llaves",
+                "label": "Aviso autenticado",
+                "hint": "El aviso a la tienda va autenticado: Shopify, con una firma por pedido; VTEX, WooCommerce y Corbeta, con llaves",
                 "marks": [
                   "yes",
                   "yes",
@@ -142,8 +142,8 @@
                 ]
               },
               {
-                "label": "El desenlace se confirma preguntando el estado",
-                "hint": "no se le cree al aviso; Shopify además repasa sola cada 10 minutos los pedidos sin respuesta",
+                "label": "Estado confirmado",
+                "hint": "El desenlace se confirma preguntando el estado, no se le cree al aviso. Shopify además repasa sola cada 10 minutos los pedidos sin respuesta",
                 "marks": [
                   "yes",
                   "yes",
@@ -164,11 +164,11 @@
             ]
           },
           {
-            "title": "Lo que sumamos nosotros (ni Shopify lo trae)",
+            "title": "Lo que sumamos nosotros",
             "rows": [
               {
-                "label": "La firma lleva la hora",
-                "hint": "un aviso o un pedido viejo no se puede volver a mandar",
+                "label": "Firma con hora",
+                "hint": "La firma lleva la hora: un aviso o un pedido viejo no se puede volver a mandar",
                 "marks": [
                   "no",
                   "no",
@@ -179,8 +179,8 @@
                 ]
               },
               {
-                "label": "La dirección del aviso es un dato de la sucursal",
-                "hint": "hoy llega con cada pedido",
+                "label": "Aviso a dirección fija",
+                "hint": "La dirección del aviso es un dato de la sucursal; hoy llega con cada pedido",
                 "marks": [
                   "no",
                   "no",
@@ -199,8 +199,8 @@
                 ]
               },
               {
-                "label": "Cada cambio del pedido queda guardado",
-                "hint": "hoy una versión nueva pisa la anterior",
+                "label": "Historial del pedido",
+                "hint": "Cada cambio del pedido queda guardado; hoy una versión nueva pisa la anterior",
                 "marks": [
                   "no",
                   "no",
@@ -213,7 +213,7 @@
             ]
           }
         ],
-        "note": "Revisado en el código de main de Creditop y de las apps de Shopify y VTEX el 20 de diciembre de 2026. Al pasar el mouse por una columna se ve qué comercio es, y por una celda, el detalle. El plugin de WooCommerce y los sistemas de las tiendas no están en los repos: lo suyo queda «sin verificar»."
+        "note": "Revisado en el código de main el 20 de diciembre de 2026. Al pasar el mouse por una práctica, una columna o una celda se ve el detalle. Lo que vive fuera de los repos (el plugin de WooCommerce, los sistemas de las tiendas) queda «sin verificar»."
       }
     },
     {
