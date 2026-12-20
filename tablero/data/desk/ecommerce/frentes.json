@@ -2,7 +2,7 @@
   "kind": "points",
   "title": "Los frentes de E-commerce",
   "lede": "Cada frente sale de algo que hoy le duele a Creditop, no del proceso: qué duele y a quién, qué se hace y con qué número se sabría que mejoró.",
-  "summary": "Que sea seguro, que todo pase por un solo canal, que más pedidos terminen en venta, que una tienda nueva venda pronto, saber cómo terminó cada pedido y que el comprador que ya conocemos llegue con su cupo listo.",
+  "summary": "Que sea seguro, que todo pase por un solo canal, que más pedidos terminen en venta, que una tienda nueva venda pronto, saber cómo terminó cada pedido y que el comprador que ya conocemos llegue con su cupo listo, y que la IA trabaje en todos.",
   "updated": "2026-12-20",
   "source": "Las cifras son de producción (base de Creditop y, para Refurbi, los eventos de la pantalla), medidas entre el 18 y el 20 de diciembre de 2026. El detalle y las consultas están en la tarea del ownership.",
   "items": [
@@ -606,6 +606,143 @@
           }
         ],
         "note": "Compradores de los últimos 90 días, sin Corbeta. Compró = alguna de sus solicitudes desde una tienda se desembolsó."
+      }
+    },
+    {
+      "label": "IA en cada frente",
+      "title": "Que la IA trabaje en todos los frentes",
+      "summary": "No es un frente más: atraviesa a los seis. En cada uno hay algo que la IA puede vigilar, acompañar, decidir o hacer sola.",
+      "who": "Le sirve al comprador, al comercio y a Creditop",
+      "pain": "Hoy todo lo que pasa en el canal lo mira, lo explica y lo corrige una persona, cuando alguien se da cuenta.",
+      "action": "En cada frente, buscar el punto donde la IA ahorra el trabajo de una persona o le da al comprador una respuesta en el momento.",
+      "metric": "Trabajo manual que la IA hace sola",
+      "measured": "por medir",
+      "note": "Propuesta: los cruces de la matriz son ideas para validar, no algo que ya exista.",
+      "chart": {
+        "kind": "matrix",
+        "title": "Qué puede hacer la IA en cada frente",
+        "footer": false,
+        "columns": [
+          {
+            "name": "Vigilar",
+            "hint": "Ver lo raro antes que una persona y avisar"
+          },
+          {
+            "name": "Acompañar",
+            "hint": "Responder y guiar en el momento, al comprador o al comercio"
+          },
+          {
+            "name": "Decidir",
+            "hint": "Proponer con lo que ya sabemos: un cupo, un orden, una alerta"
+          },
+          {
+            "name": "Hacer sola",
+            "hint": "Hacer sin una persona lo que hoy se hace a mano"
+          }
+        ],
+        "groups": [
+          {
+            "title": "",
+            "rows": [
+              {
+                "label": "1 · Seguridad",
+                "hint": "Ver pedidos raros a tiempo",
+                "marks": [
+                  "yes",
+                  "none",
+                  "none",
+                  "none"
+                ],
+                "cellHints": [
+                  "Marcar el pedido con el monto cambiado, la misma cédula en muchas tiendas o un patrón de fraude",
+                  "",
+                  "",
+                  ""
+                ]
+              },
+              {
+                "label": "2 · Canal único",
+                "hint": "Que el canal se cuide solo",
+                "marks": [
+                  "yes",
+                  "none",
+                  "none",
+                  "yes"
+                ],
+                "cellHints": [
+                  "Ver una caída o un error del canal antes que la tienda",
+                  "",
+                  "",
+                  "Adaptar al canal la integración de un comercio nuevo"
+                ]
+              },
+              {
+                "label": "3 · Conversión",
+                "hint": "Que el comprador no se vaya en la lista de entidades",
+                "marks": [
+                  "none",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "cellHints": [
+                  "",
+                  "Un asistente que le explica las entidades y le resuelve dudas mientras elige",
+                  "Mostrar primero la entidad que más probablemente lo aprueba",
+                  "Escribirle por WhatsApp al que se fue para que retome"
+                ]
+              },
+              {
+                "label": "4 · Puesta en marcha",
+                "hint": "Que el comercio se conecte sin ayuda",
+                "marks": [
+                  "none",
+                  "yes",
+                  "none",
+                  "yes"
+                ],
+                "cellHints": [
+                  "",
+                  "Guiar al comercio paso a paso al instalar, sobre todo en WooCommerce",
+                  "",
+                  "Revisar la instalación y hacer una compra de prueba sola"
+                ]
+              },
+              {
+                "label": "5 · Seguimiento del pedido",
+                "hint": "Que ningún pedido quede sin final",
+                "marks": [
+                  "yes",
+                  "none",
+                  "none",
+                  "yes"
+                ],
+                "cellHints": [
+                  "Ver el pedido quieto y por qué se cayó",
+                  "",
+                  "",
+                  "Avisarle a la tienda y cerrar el pedido"
+                ]
+              },
+              {
+                "label": "6 · Cupo preaprobado",
+                "hint": "Que el conocido llegue con su cupo",
+                "marks": [
+                  "none",
+                  "none",
+                  "yes",
+                  "none"
+                ],
+                "cellHints": [
+                  "",
+                  "",
+                  "Calcular el cupo preaprobado con lo que ya sabemos del comprador",
+                  ""
+                ]
+              }
+            ]
+          }
+        ]
       }
     }
   ]

@@ -1566,7 +1566,7 @@ function chartWidth(row, chart) {
 }
 // Las celdas de una matriz: un signo y su nombre, para que no dependa sólo del color.
 const MATRIX_MARKS = { yes: { icon: '✓', label: 'sí' }, part: { icon: '◐', label: 'en parte' }, no: { icon: '✕', label: 'no' },
-                       unknown: { icon: '?', label: 'sin verificar' } };
+                       unknown: { icon: '?', label: 'sin verificar' }, none: { icon: '', label: 'no aplica' } };
 function chartValue(value, chart) {
   return `${Number(value || 0).toLocaleString('es-CO')}${chart.unit === '%' ? ' %' : chart.unit ? ` ${chart.unit}` : ''}`;
 }
@@ -2304,7 +2304,7 @@ function documentAction(id) {
                   <th v-for="col in deskPoint.chart.columns" :key="col.name || col" scope="col" :title="col.hint || undefined"
                       :class="{ 'has-hint': col.hint }">{{ col.name || col }}</th></tr></thead>
                 <tbody v-for="group in deskPoint.chart.groups" :key="group.title">
-                  <tr class="matrix-group"><th :colspan="deskPoint.chart.columns.length + 1" scope="colgroup">{{ group.title }}</th></tr>
+                  <tr v-if="group.title" class="matrix-group"><th :colspan="deskPoint.chart.columns.length + 1" scope="colgroup">{{ group.title }}</th></tr>
                   <tr v-for="row in group.rows" :key="row.label">
                     <th scope="row" :title="row.hint || undefined" :class="{ 'has-hint': row.hint }">{{ row.label }}</th>
                     <td v-for="(mark, c) in row.marks" :key="c" :title="row.cellHints?.[c] || undefined" :class="{ 'has-hint': row.cellHints?.[c] }">
@@ -2313,7 +2313,9 @@ function documentAction(id) {
                   </tr>
                 </tbody>
                 <!-- Un renglón de «cumple» por capa: la de la integración y la de Creditop se leen por separado (Miguel, 2026-12-20). -->
-                <tfoot><tr v-for="group in deskPoint.chart.groups" :key="group.title"><th scope="row">{{ group.score || 'Cumple' }}</th>
+                <!-- Una matriz que no mide cumplimiento (un mapa de propuestas) lo apaga con `footer: false` y deja vacía la
+                     celda que no aplica (`none`). -->
+                <tfoot v-if="deskPoint.chart.footer !== false"><tr v-for="group in deskPoint.chart.groups" :key="group.title"><th scope="row">{{ group.score || 'Cumple' }}</th>
                   <td v-for="(col, c) in deskPoint.chart.columns" :key="col.name || col">{{ group.rows.filter(r => r.marks[c] === 'yes').length }} de {{ group.rows.length }}</td></tr></tfoot>
               </table>
               <div v-else class="chart-rows" :class="{ 'with-delta': deskPoint.chart.rows.some(r => r.delta) }" role="list">
