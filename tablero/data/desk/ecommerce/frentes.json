@@ -479,43 +479,37 @@
     {
       "label": "Puesta en marcha",
       "title": "Que una tienda nueva venda pronto",
-      "summary": "De 22 tiendas conectadas, 6 nunca vendieron, y a la mitad de las que venden la primera venta les tomó más de un mes.",
+      "summary": "De 22 tiendas, 6 nunca vendieron y 5 de ellas son de WooCommerce. Las de Corbeta venden en días; las de la dirección y WooCommerce tardan mes y medio.",
       "who": "Le duele al comercio y a Creditop",
-      "pain": "Cada tienda se conecta a mano y sin guía.",
+      "pain": "Cada tienda se conecta a mano y sin guía, y en WooCommerce se instala sola: 5 de sus 13 tiendas nunca vendieron.",
       "action": "Una guía de integración, las apps de VTEX, Shopify y WooCommerce, y una tienda de pruebas para que el comercio pruebe solo.",
       "metric": "Días hasta la primera venta",
       "measured": "medido en parte",
       "chart": {
-        "title": "Tiendas, por cuánto tardaron en vender por primera vez",
+        "title": "Días hasta la primera venta, por integración (la tienda del medio)",
+        "unit": "días",
         "rows": [
           {
-            "label": "La primera semana",
-            "value": 4,
-            "tip": "K-TRONIX, Alkomprar, Pullman, Tienda Fisio"
-          },
-          {
-            "label": "El primer mes",
-            "value": 4,
-            "tip": "Kalley, Refurbi, Colchones Moon, Compubit"
-          },
-          {
-            "label": "De 1 a 3 meses",
-            "value": 4,
-            "tip": "AHL, Amoblar, SOELCO, Parque Salitre Mágico"
-          },
-          {
-            "label": "Más de 3 meses",
-            "value": 4,
-            "tip": "Alkosto, TME, Boston Scientific, Colchones Ensueño"
-          },
-          {
-            "label": "Nunca vendieron",
+            "label": "Puerta de Corbeta",
             "value": 6,
+            "hint": "4 tiendas, todas vendieron",
+            "tip": "K-TRONIX 0 días, Alkomprar 0, Kalley 12 y Alkosto 99"
+          },
+          {
+            "label": "Puerta por la dirección",
+            "value": 44,
+            "hint": "5 tiendas, 1 nunca vendió",
+            "tip": "Pullman 3 días, Refurbi 13, Parque Salitre Mágico 74 y Boston Scientific 359. Nunca vendió: Viveloo"
+          },
+          {
+            "label": "WooCommerce",
+            "value": 46,
             "focus": true,
-            "tip": "Joar, Viva tu crédito, Rogans, Alpeluche, Valorable, Viveloo"
+            "hint": "13 tiendas, 5 nunca vendieron",
+            "tip": "Tienda Fisio 7 días, Colchones Moon 26, Compubit 26, AHL 35, Amoblar 56, SOELCO 69, TME 251 y Colchones Ensueño 651. Nunca vendieron: Joar, Viva tu crédito, Rogans, Alpeluche y Valorable"
           }
         ],
-        "note": "Contado desde su primer pedido. Al pasar el mouse se ven las tiendas."
+        "note": "Contado desde el primer pedido de cada tienda. Shopify y VTEX entran por el enlace de pago y todavía no tienen tiendas vendiendo. Refurbi cuenta en la dirección, por donde entró; pasó al enlace de pago el 20 de octubre. Al pasar el mouse se ven las tiendas."
       }
     },
     {
