@@ -11,8 +11,8 @@
       "title": "Que comprar a crédito en línea sea seguro",
       "summary": "Shopify ya cumple las buenas prácticas de una conexión de crédito. La meta es que todas las puertas las tengan, y sumar lo que ni Shopify trae.",
       "who": "Le duele al comercio y a Creditop",
-      "pain": "Cada puerta nació con un nivel de seguridad distinto. La de Shopify trae certificado, avisos firmados y la llave cifrada; la de una tienda propia por la dirección, un token y el pedido en base64. En la tienda, además, no hay un asesor que vea a la persona.",
-      "action": "Llevar a todas las puertas lo que ya tiene Shopify, empezando por las tiendas propias, y sumar lo que ni Shopify trae: firma con hora, la dirección del aviso fija por sucursal, la historia del pedido, las llaves en un gestor de secretos e identidad reforzada.",
+      "pain": "Cada puerta nació con un nivel de seguridad distinto. La de Shopify trae certificado, avisos firmados y la llave cifrada; las que entran por la dirección (las tiendas propias, WooCommerce y Corbeta), un token y el pedido en base64. En la tienda, además, no hay un asesor que vea a la persona.",
+      "action": "Llevar a todas las puertas lo que ya tiene Shopify, empezando por las que entran por la dirección, y sumar lo que ni Shopify trae: firma con hora, la dirección del aviso fija por sucursal, la historia del pedido, las llaves en un gestor de secretos e identidad reforzada.",
       "metric": "Prácticas de la lista que cumple cada puerta",
       "measured": "medido",
       "note": "Se mira junto al 2: más barreras de identidad bajan el fraude y también la conversión.",
@@ -22,8 +22,10 @@
         "columns": [
           "Shopify",
           "VTEX",
-          "Tienda propia · enlace de pago",
-          "Tienda propia · dirección (Pullman)"
+          "WooCommerce",
+          "Propia · enlace de pago",
+          "Propia · dirección (Pullman)",
+          "Corbeta"
         ],
         "groups": [
           {
@@ -35,7 +37,9 @@
                 "marks": [
                   "yes",
                   "yes",
+                  "no",
                   "yes",
+                  "no",
                   "no"
                 ]
               },
@@ -45,8 +49,18 @@
                 "marks": [
                   "yes",
                   "yes",
+                  "no",
                   "yes",
+                  "no",
                   "no"
+                ],
+                "cellHints": [
+                  null,
+                  null,
+                  "entra por la misma puerta que Pullman; no se probó en una tienda WooCommerce",
+                  null,
+                  null,
+                  "una versión nueva del pedido pisa la anterior"
                 ]
               },
               {
@@ -55,8 +69,18 @@
                 "marks": [
                   "yes",
                   "yes",
+                  "no",
                   "yes",
+                  "no",
                   "no"
+                ],
+                "cellHints": [
+                  null,
+                  null,
+                  null,
+                  null,
+                  null,
+                  "viaja en la dirección y la puerta no la revisa"
                 ]
               },
               {
@@ -66,17 +90,29 @@
                   "part",
                   "no",
                   "no",
+                  "no",
+                  "no",
                   "no"
                 ]
               },
               {
                 "label": "El aviso a la tienda va autenticado",
-                "hint": "Shopify, con una firma por pedido; VTEX, con sus llaves",
+                "hint": "Shopify, con una firma por pedido; VTEX y WooCommerce, con sus llaves",
                 "marks": [
                   "yes",
                   "yes",
+                  "yes",
                   "no",
-                  "no"
+                  "no",
+                  "part"
+                ],
+                "cellHints": [
+                  null,
+                  null,
+                  "con las llaves de la tienda, guardadas cifradas",
+                  null,
+                  null,
+                  "con una credencial fija escrita en el código"
                 ]
               },
               {
@@ -85,10 +121,20 @@
                 "marks": [
                   "yes",
                   "yes",
+                  "unknown",
                   "part",
-                  "part"
+                  "part",
+                  "unknown"
                 ],
-                "partHint": "la consulta existe; depende de la tienda"
+                "partHint": "la consulta existe; depende de la tienda",
+                "cellHints": [
+                  null,
+                  null,
+                  "lo decide el plugin de cada tienda, que no está en los repos",
+                  null,
+                  null,
+                  "lo decide el sistema de Corbeta"
+                ]
               }
             ]
           },
@@ -102,6 +148,8 @@
                   "no",
                   "no",
                   "no",
+                  "no",
+                  "no",
                   "no"
                 ]
               },
@@ -111,7 +159,9 @@
                 "marks": [
                   "part",
                   "part",
+                  "no",
                   "part",
+                  "no",
                   "no"
                 ],
                 "partHint": "la manda el servidor de la tienda, no el navegador"
@@ -123,13 +173,15 @@
                   "no",
                   "no",
                   "no",
+                  "no",
+                  "no",
                   "no"
                 ]
               }
             ]
           }
         ],
-        "note": "Revisado en el código de main de Creditop y de las apps de Shopify y VTEX el 20 de diciembre de 2026. WooCommerce y la puerta de Corbeta quedan para la siguiente vuelta."
+        "note": "Revisado en el código de main de Creditop y de las apps de Shopify y VTEX el 20 de diciembre de 2026. El plugin de WooCommerce y el sistema de Corbeta no están en los repos: lo suyo que no se ve desde Creditop queda «sin verificar»."
       }
     },
     {
