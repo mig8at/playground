@@ -2,7 +2,7 @@
   "kind": "points",
   "title": "Los frentes de E-commerce",
   "lede": "Cada frente sale de algo que hoy le duele a Creditop, no del proceso: qué duele y a quién, qué se hace y con qué número se sabría que mejoró.",
-  "summary": "Que sea seguro, que sea intuitivo, que conectar sea fácil, saber qué está pasando y que siempre haya una alternativa.",
+  "summary": "Que sea seguro, que todo pase por un solo canal, que sea intuitivo, que conectar sea fácil, saber qué está pasando y que siempre haya una alternativa.",
   "updated": "2026-12-20",
   "source": "Las cifras son de producción (base de Creditop y, para Refurbi, los eventos de la pantalla), medidas entre el 18 y el 20 de diciembre de 2026. El detalle y las consultas están en la tarea del ownership.",
   "items": [
@@ -15,7 +15,7 @@
       "action": "Respetar lo que trae cada plataforma y armar la capa de Creditop: primero idempotencia, vinculación del monto y llave revisada en cada llamada; después los avisos y el canal único.",
       "metric": "Prácticas que cumple cada puerta, por capa",
       "measured": "medido",
-      "note": "Se mira junto al 2: más barreras de identidad bajan el fraude y también la conversión.",
+      "note": "Se mira junto al 3: más barreras de identidad bajan el fraude y también la conversión.",
       "chart": {
         "kind": "matrix",
         "title": "Seguridad por puerta de entrada",
@@ -390,6 +390,42 @@
       }
     },
     {
+      "label": "Canal único",
+      "title": "Que todo entre y salga por un solo canal",
+      "summary": "Hoy hay tres puertas de entrada y cuatro formas de avisar a las tiendas. Sólo el 28 % de los pedidos entra por el enlace de pago, el canal que puede ser el único.",
+      "who": "Le duele a Creditop y al comercio",
+      "pain": "Cada puerta tiene sus reglas: la seguridad, la conexión de un comercio nuevo y el seguimiento se hacen tres veces, y quedan distintos.",
+      "action": "Que todo entre por el enlace de pago y salga por un solo aviso firmado; Shopify, VTEX y WooCommerce quedan como adaptadores hacia ese canal. Empezar por Corbeta y la otra mitad de Refurbi.",
+      "metric": "Pedidos que entran por el canal único",
+      "measured": "medido",
+      "note": "Es la base de los demás: la seguridad del 1 se pone una vez, conectar un comercio (4) es adaptarlo al canal y la analítica (5) sale de un solo lugar.",
+      "chart": {
+        "title": "Pedidos de los últimos 90 días, por puerta de entrada",
+        "rows": [
+          {
+            "label": "Enlace de pago",
+            "value": 8094,
+            "focus": true,
+            "hint": "28 % · el canal único",
+            "tip": "Refurbi, en la mitad de sus pedidos. Shopify y VTEX también entran por aquí, pero no tuvieron pedidos reales en estos 90 días"
+          },
+          {
+            "label": "Puerta de Corbeta",
+            "value": 11117,
+            "hint": "38 %",
+            "tip": "Alkosto 6.023, Alkomprar 2.812, K-TRONIX 1.528 y Kalley 754"
+          },
+          {
+            "label": "Puerta por la dirección",
+            "value": 9719,
+            "hint": "34 %",
+            "tip": "Refurbi 7.773 (su otra mitad), Pullman 1.578, Parque Salitre Mágico 286, WooCommerce 64 (Amoblar y Colchones Ensueño) y Boston Scientific 18"
+          }
+        ],
+        "note": "Sin la tienda interna de Creditop. Por la salida, cuatro formas de avisar: Shopify, VTEX, WooCommerce y una genérica para el resto."
+      }
+    },
+    {
       "label": "Intuitivo",
       "title": "Que el comprador no se pierda en el camino",
       "summary": "Casi nadie se pierde al llegar ni al dar sus datos: se pierden al elegir entidad y después de elegirla.",
@@ -487,7 +523,7 @@
       "summary": "Más de la mitad de los pedidos de hace más de una semana siguen abiertos: nadie sabe en qué terminaron.",
       "who": "Le duele al comercio y a Creditop",
       "pain": "Addi y Sistecrédito no le avisan a la tienda: el pedido queda abierto hasta que el comercio lo cierra a mano.",
-      "action": "Un solo aviso de resultado para todas las entidades, y seguir cada pedido hasta su final.",
+      "action": "Saber en qué terminó cada pedido aunque la entidad no avise, y seguirlo hasta su final.",
       "metric": "Pedidos sin final conocido",
       "measured": "medido en parte",
       "chart": {
