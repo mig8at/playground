@@ -30,7 +30,9 @@ La historia —cómo se midió cada cosa, qué se probó y se descartó— y el 
 remotos, el desplegado: `https://mimic.creditop.com/<espacio>` (`dev`, `qa`, `staging`; pide la VPN). **Local, desde el
 2026-12-20, el Mimic de la Mac** (`bin/mimic-local`, :8131; Miguel: «con el local tenemos la última versión y es más
 rápido»): se compila de `origin/main` del clon con `git archive`, sin tocar la rama que tenga abierta
-(`bin/mimic-local update` trae main antes), y cada corrida local lo levanta. Código en
+(`bin/mimic-local update` trae main antes), y cada corrida local lo levanta. Para probar un proveedor que todavía no
+llegó a main, `MIMIC_REF=HEAD` antes del comando compila lo commiteado de la rama abierta; el siguiente sin él vuelve a
+main. Código en
 `~/Desktop/CREDITOP/github/mimic-service`, proveedores en `providers/*.json`. Las centrales (Ágil Data, Mareigua,
 TusDatos, Experian), el OTP, la identidad, las APIs de las entidades (Meddipay, Welli, Prami, Sistecrédito, Brilla,
 Flamingo, Crédito 365…), Ábaco, Deceval, Netco y Credifamilia. Se le DICTA por cédula: las centrales con
@@ -62,8 +64,11 @@ enterara. Un contenedor, `harness-egress` (`egress/sink.py`, en su red `harness-
 - Con cada ⚠: mockearlo en Mimic, o registrarlo (`CMD=known HOST=… WHY='…'`); que pase también en encierro,
   `CMD=allow HOST=…`. `harness-doctor` avisa si en 7 días salió algo sin registrar.
 - **Medido el 2026-12-20** (pullman:77 de punta a punta con `MANUAL=1 CLOSE=1`, hasta 11): lo único que salió fue
-  `api.genderapi.io` (`GenderService`, con la URL escrita fija en legacy-backend, sin variable para mandarla a Mimic; en
-  local sin token, no cobra). En encierro el mismo caso cerró igual en 11, con genderapi atajado.
+  `api.genderapi.io` (cuatro clientes con la URL escrita fija en legacy-backend; en local sin token, no cobra). En
+  encierro el mismo caso cerró igual en 11, con genderapi atajado. El mismo día genderapi pasó a una variable
+  (`GENDERAPI_HOST`, rama `feat/mimic-testing-endpoints`) y a un proveedor de Mimic (rama `feat/lender-pages-and-orders`);
+  con las dos, `MIMIC_REF=HEAD` (Mimic de la rama abierta: `bin/mimic-local`) y el recorrido de arriba, cero conexiones
+  fuera de la Mac. Hasta que lleguen a main, Mimic de main le contesta 404 y el backend guarda F, como sin token.
 - **Límites**: ve el NOMBRE, no la ruta ni el cuerpo de un HTTPS; una conexión a una IP escrita a mano no pasa por el
   DNS; no cubre el navegador ni lo que corre en la Mac (el pre-approvals-service, el propio Mimic). El `resolv.conf`
   editado sobrevive a los reinicios del contenedor (Docker no lo vuelve a escribir), no a recrearlo: la corrida

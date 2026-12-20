@@ -4,7 +4,7 @@
     "legacy-backend-laravel.test-1"
   ],
   "known": {
-    "api.genderapi.io": "el género por el nombre (GenderService de legacy-backend): la URL está escrita fija en el código, no hay variable para mandarla a Mimic; en local sale sin GENDERAPI_TOKEN, así que no cobra"
+    "api.genderapi.io": "el género por el nombre de pila: con GENDERAPI_HOST en el .env del backend lo contesta Mimic (proveedor genderapi, en mimic-service y legacy-backend desde el 2026-12-20, sin mergear); si sale es porque falta la variable o el backend corre sin ese cambio. En local sin GENDERAPI_TOKEN no cobra"
   },
   "seal_allow": []
 }

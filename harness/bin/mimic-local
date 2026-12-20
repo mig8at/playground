@@ -11,7 +11,9 @@
 # Sin respaldo en S3: lo dictado vive en memoria y un reinicio lo pierde (vence en 24 h de todos modos).
 #
 # uso: bin/mimic-local [start|stop|status|logs|update|run]
-#   env: MIMIC_LOCAL_PORT (8131) · MIMIC_REPO (el clon)
+#   env: MIMIC_LOCAL_PORT (8131) · MIMIC_REPO (el clon) · MIMIC_REF (origin/main): otra referencia del clon para probar un
+#        proveedor que todavía no llegó a main (MIMIC_REF=HEAD bin/mimic-local start: lo COMMITEADO de la rama abierta).
+#        El siguiente start sin MIMIC_REF vuelve a main.
 set -euo pipefail
 DIR="$(cd "$(dirname "$0")/.." && pwd)"
 PORT="${MIMIC_LOCAL_PORT:-8131}"
@@ -22,14 +24,15 @@ STAMP="$CACHE/built-from"
 LOG=/tmp/mimic-local.log
 
 up() { curl -s -o /dev/null --max-time 2 "http://localhost:$PORT/health" 2>/dev/null; }
-main_sha() { git -C "$REPO" rev-parse --verify -q origin/main; }
+REF="${MIMIC_REF:-origin/main}"
+main_sha() { git -C "$REPO" rev-parse --verify -q "$REF^{commit}"; }
 
 # Devuelve 0 si el binario ya es el de main, 1 si compiló uno nuevo (hay que reiniciar el que corre).
 build() {
   [ -d "$REPO/.git" ] || { echo "✗ no está el clon de mimic-service en $REPO (MIMIC_REPO=…)" >&2; exit 2; }
-  local want; want="$(main_sha)" || { echo "✗ el clon no tiene origin/main: bin/mimic-local update" >&2; exit 2; }
+  local want; want="$(main_sha)" || { echo "✗ el clon no tiene $REF (bin/mimic-local update trae main)" >&2; exit 2; }
   if [ -x "$BIN" ] && [ "$(cat "$STAMP" 2>/dev/null)" = "$want" ]; then return 0; fi
-  echo "… compilando mimic-service de main (${want:0:7})" >&2
+  echo "… compilando mimic-service de $REF (${want:0:7})" >&2
   local src="$CACHE/src"
   mkdir -p "$CACHE"
   [ -d "$src" ] && rm -rf "${src:?}"
@@ -52,11 +55,11 @@ case "${1:-start}" in
     exec "$BIN" -addr "127.0.0.1:$PORT" -public-url "http://host.docker.internal:$PORT" -browser-url "http://localhost:$PORT";;
   start)
     fresh=0; build || fresh=1
-    if up && [ "$fresh" = 0 ]; then echo "✓ mimic local ya arriba (:$PORT, main $(cut -c1-7 "$STAMP"))"; exit 0; fi
-    if up; then echo "↻ reinicio mimic local: main cambió"; stop; fi
+    if up && [ "$fresh" = 0 ]; then echo "✓ mimic local ya arriba (:$PORT, $REF $(cut -c1-7 "$STAMP"))"; exit 0; fi
+    if up; then echo "↻ reinicio mimic local: cambió lo compilado"; stop; fi
     rm -f "$LOG"
     nohup "$0" run < /dev/null > "$LOG" 2>&1 &
-    for _ in $(seq 1 30); do up && { echo "✓ mimic local :$PORT (main $(cut -c1-7 "$STAMP"); UI en http://localhost:$PORT)"; exit 0; }; sleep 0.3; done
+    for _ in $(seq 1 30); do up && { echo "✓ mimic local :$PORT ($REF $(cut -c1-7 "$STAMP"); UI en http://localhost:$PORT)"; exit 0; }; sleep 0.3; done
     echo "✗ no levantó"; tail -8 "$LOG" 2>/dev/null; exit 1;;
   update)
     git -C "$REPO" fetch -q origin main && echo "✓ origin/main de mimic-service: $(main_sha | cut -c1-7)"
