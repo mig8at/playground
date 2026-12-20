@@ -155,18 +155,18 @@
                 "marks": [
                   "yes",
                   "yes",
-                  "unknown",
-                  "unknown",
-                  "unknown",
-                  "unknown"
+                  "no",
+                  "no",
+                  "no",
+                  "no"
                 ],
                 "cellHints": [
                   null,
                   null,
-                  "Lo decide el plugin de cada tienda, que no está en los repos",
-                  "La consulta existe; depende del código de la tienda",
-                  "La consulta existe; depende del código de la tienda",
-                  "Lo decide el sistema de Corbeta, que no está en los repos"
+                  "Lo decide el plugin de cada tienda, que no está en los repos: sin verificar",
+                  "La consulta existe; depende del código de la tienda: sin verificar",
+                  "La consulta existe; depende del código de la tienda: sin verificar",
+                  "Lo decide el sistema de Corbeta, que no está en los repos: sin verificar"
                 ]
               }
             ]
@@ -237,7 +237,7 @@
             ]
           }
         ],
-        "note": "Revisado en el código de main el 20 de diciembre de 2026. Al pasar el mouse por una práctica, una columna o una celda se ve el detalle. Lo que vive fuera de los repos (el plugin de WooCommerce, los sistemas de las tiendas) queda «sin verificar»."
+        "note": "Revisado en el código de main el 20 de diciembre de 2026. Al pasar el mouse por una práctica, una columna o una X subrayada se ve el detalle; lo que vive fuera de los repos (el plugin de WooCommerce, los sistemas de las tiendas) cuenta como no cumplido y lo dice."
       }
     },
     {

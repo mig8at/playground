@@ -2303,7 +2303,7 @@ function documentAction(id) {
             <figure v-if="deskPoint.chart" class="points-chart">
               <figcaption class="points-chart-title">{{ deskPoint.chart.title }}</figcaption>
               <!-- Una MATRIZ (`kind: matrix`): prácticas en filas, puertas en columnas; la explicación de una práctica, una
-                   columna o una celda, al pasar el mouse (Miguel, 2026-12-20: lo más simple posible), cada celda sí, no o sin verificar. Sin «en parte»: la media luna no se entendía (Miguel,
+                   columna o una celda, al pasar el mouse (Miguel, 2026-12-20: lo más simple posible), cada celda sí o no; una X con explicación va subrayada con puntos, como los títulos. Sin «en parte» ni «?»: la media luna no se entendía (Miguel,
                    2026-12-20). El pie cuenta cuántas cumple cada columna. -->
               <table v-if="deskPoint.chart.kind === 'matrix'" class="chart-matrix">
                 <thead><tr><th scope="col"><span class="sr-only">Práctica</span></th>
@@ -2925,6 +2925,7 @@ function documentAction(id) {
 .chart-matrix tbody th.has-hint { cursor: help }
 .chart-matrix thead th.has-hint { cursor: help; text-decoration: underline dotted var(--fg-3); text-underline-offset: 3px }
 .chart-matrix td.has-hint { cursor: help }
+.chart-matrix td.has-hint .mark-no { text-decoration: underline dotted var(--fg-3); text-underline-offset: 4px }
 .chart-matrix tbody th[scope="row"], .chart-matrix tfoot th { text-align: left; font-weight: 400; color: var(--foreground) }
 .chart-matrix tbody th small { display: block; font-size: var(--text-xs); color: var(--mut); line-height: 1.35 }
 .chart-matrix .matrix-group th { padding-top: var(--space-4); text-align: left; font-size: var(--text-xs); font-weight: 600; color: var(--primary) }
