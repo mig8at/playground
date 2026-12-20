@@ -2,7 +2,7 @@
   "kind": "points",
   "title": "Los frentes de E-commerce",
   "lede": "Cada frente sale de algo que hoy le duele a Creditop, no del proceso: qué duele y a quién, qué se hace y con qué número se sabría que mejoró.",
-  "summary": "Que sea seguro, que todo pase por un solo canal, que más pedidos terminen en venta, que conectar sea fácil, saber qué está pasando y que siempre haya una alternativa.",
+  "summary": "Que sea seguro, que todo pase por un solo canal, que más pedidos terminen en venta, que una tienda nueva venda pronto, saber cómo terminó cada pedido y que el comprador que ya conocemos llegue con su cupo listo.",
   "updated": "2026-12-20",
   "source": "Las cifras son de producción (base de Creditop y, para Refurbi, los eventos de la pantalla), medidas entre el 18 y el 20 de diciembre de 2026. El detalle y las consultas están en la tarea del ownership.",
   "items": [
@@ -398,7 +398,7 @@
       "action": "Que todo entre por el enlace de pago y salga por un solo aviso firmado; Shopify, VTEX y WooCommerce quedan como adaptadores hacia ese canal. Empezar por Corbeta y la otra mitad de Refurbi.",
       "metric": "Pedidos que entran por el canal único",
       "measured": "medido",
-      "note": "Es la base de los demás: la seguridad del 1 se pone una vez, conectar un comercio (4) es adaptarlo al canal y la analítica (5) sale de un solo lugar.",
+      "note": "Es la base de los demás: la seguridad del 1 se pone una vez, la puesta en marcha de una tienda (4) es adaptarla al canal y el seguimiento de cada pedido (5) sale de un solo lugar.",
       "chart": {
         "title": "Pedidos de los últimos 90 días, por puerta de entrada",
         "rows": [
@@ -477,8 +477,8 @@
       }
     },
     {
-      "label": "Conectar fácil",
-      "title": "Que conectar un comercio sea fácil",
+      "label": "Puesta en marcha",
+      "title": "Que una tienda nueva venda pronto",
       "summary": "De 22 tiendas conectadas, 6 nunca vendieron, y a la mitad de las que venden la primera venta les tomó más de un mes.",
       "who": "Le duele al comercio y a Creditop",
       "pain": "Cada tienda se conecta a mano y sin guía.",
@@ -519,7 +519,7 @@
       }
     },
     {
-      "label": "Analítica",
+      "label": "Seguimiento del pedido",
       "title": "Que la tienda sepa qué pasó, y nosotros antes que ella",
       "summary": "Más de la mitad de los pedidos de hace más de una semana siguen abiertos: nadie sabe en qué terminaron.",
       "who": "Le duele al comercio y a Creditop",
@@ -559,35 +559,43 @@
       }
     },
     {
-      "label": "Siempre una alternativa",
-      "title": "Que siempre haya una alternativa",
-      "summary": "Si la única entidad dice que no, no hay otra: le pasa a 4 de cada 10 en Corbeta y a 3 de cada 10 en Refurbi.",
+      "label": "Cupo preaprobado",
+      "title": "Que el comprador que ya conocemos llegue con su cupo listo",
+      "summary": "2 de cada 10 compradores ya estaban registrados en Creditop y aun así hicieron todo el camino otra vez: OTP, datos, burós y selección de entidad.",
       "who": "Le duele al comprador y al comercio",
-      "pain": "Corbeta sólo tiene a Bancolombia y Refurbi sólo a Refurbicredit.",
-      "action": "Una segunda entidad, o preguntarle a la siguiente cuando una dice que no.",
-      "metric": "Compradores sin ninguna oferta",
-      "measured": "medido en parte",
+      "pain": "A un cliente que ya conocemos lo evaluamos como si fuera nuevo, y puede caerse en la selección de entidad, donde se pierde el 98 %.",
+      "action": "Darle a quien ya conocemos un cupo preaprobado, con el CreditopX del comercio o con lo que ya dijeron los burós, para que compre con el dinero disponible sin volver a pasar por la evaluación.",
+      "metric": "Compras hechas con cupo preaprobado",
+      "measured": "por medir",
+      "note": "Reemplaza a «Siempre una alternativa». Va junto al 3: es otra forma de saltarse el corte de la selección de entidad.",
       "chart": {
-        "title": "Compradores sin ninguna oferta",
-        "unit": "%",
-        "max": 100,
+        "title": "Compradores de los últimos 90 días, según lo que Creditop ya sabía de ellos",
         "rows": [
           {
-            "label": "Corbeta",
-            "value": 40,
-            "focus": true,
-            "hint": "sólo Bancolombia",
-            "tip": "4.317 de 10.869 solicitudes en 90 días, sin preaprobado. Otros 3.829 sólo tenían consumo y casi todos se fueron"
+            "label": "Compradores",
+            "value": 10011,
+            "tip": "Personas distintas con al menos una solicitud desde una tienda, sin Corbeta. Hicieron 16.756 solicitudes: muchos vuelven a intentar"
           },
           {
-            "label": "Refurbi",
-            "value": 32,
+            "label": "Ya registrados",
+            "value": 2157,
             "focus": true,
-            "hint": "sólo Refurbicredit",
-            "tip": "729 de 2.264 que ven el listado en 30 días, sin cupo"
+            "hint": "22 %",
+            "tip": "Se registraron en Creditop al menos un día antes de su primer pedido de estos 90 días"
+          },
+          {
+            "label": "Ya eran clientes",
+            "value": 141,
+            "hint": "con un crédito desembolsado antes"
+          },
+          {
+            "label": "Con cupo CreditopX libre",
+            "value": 56,
+            "hint": "de 74 con cupo",
+            "tip": "Tenían un crédito rotativo CreditopX con cupo sin usar antes de su primer pedido"
           }
         ],
-        "note": "Al pasar el mouse se ven las cifras."
+        "note": "Sin Corbeta. Los registrados son la base para el cupo preaprobado; los que ya tienen cupo podrían comprar hoy sin evaluación."
       }
     }
   ]
