@@ -1,4 +1,4 @@
-# Frente 1: el comprador se pierde en el camino. De 100 que llegan al listado, 3 terminan (Refurbi: listado, identidad, cuota).
+# Intuitivo: el comprador se pierde en el camino. De 100 que llegan al listado, 3 terminan (Refurbi: listado, identidad, cuota).
 floor = box(2.0, 0.8, 0.02, z0=0) | bevel(all, 0.008, segs=2) | mat("floor", color=(0.86,0.85,0.83), roughness=0.9)
 b1 = box(0.28, 0.28, 0.90, at=(0.72, 0, 0), z0=0.02) | bevel(all, 0.015, segs=3) | mat("bar", color=(0.36,0.42,0.86), roughness=0.5)
 b2 = box(0.28, 0.28, 0.27, at=(0.24, 0, 0), z0=0.02) | bevel(all, 0.015, segs=3) | mat("bar", color=(0.36,0.42,0.86), roughness=0.5)

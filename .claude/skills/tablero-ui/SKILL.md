@@ -98,11 +98,11 @@ tarea (`task`, el slug de la carpeta; hoy no se muestra: el botón «Abrir la ta
 
 ⚠ **Lo que se ve en el escritorio lleva el tema del tablero, y con él la paleta de Cockpit** (Miguel, 2026-12-20). Un
 HTML suelto en un iframe no la hereda (es otro documento, de otro origen), así que lo que se arma para mirar va como
-**datos que dibuja el tablero**: un `.json` con `kind: "points"` (título, resumen y `items` con `title`, `who`, `pain`,
+**datos que dibuja el tablero**: un `.json` con `kind: "points"` (título, resumen y `items` con `label` —el nombre corto de la lista—, `title` —el largo, en el detalle—, `who`, `pain`,
 `action`, `metric`, `measured`, `image`, `caption`, `note`) se ve como la lista de puntos a la izquierda y, del elegido,
 su imagen y su explicación a la derecha (`?item=N` en la ruta). Otro `.json` se muestra como texto y un HTML sigue en el
-iframe. La primera tarjeta, **E-commerce** (tarea #158), entra a `frentes.json`: los seis frentes, cada uno con una
-escena modelada en Sculta (`media/frente-N.sculta`, renderizada con `bin/mimic model` y recortada a su contenido; el PNG
+iframe. La primera tarjeta, **E-commerce** (tarea #158), entra a `frentes.json`: cinco frentes en el orden de Miguel (seguridad, intuitivo, conectar fácil, analítica y siempre una alternativa; el de rentabilidad salió el 2026-12-20), cada uno con una
+escena modelada en Sculta (`media/<tema>.sculta`, renderizada con `bin/mimic model` y recortada a su contenido; el PNG
 sin fondo se apoya igual en claro y en oscuro). Los colores de las escenas son fijos: no siguen la paleta. La agenda se sigue pidiendo (`/api/today`) sólo
 por el cruce slug → tarea que usa el aviso en vivo para saber si tocó la tarea abierta.
 

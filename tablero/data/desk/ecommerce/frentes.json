@@ -2,71 +2,66 @@
   "kind": "points",
   "title": "Los frentes de E-commerce",
   "lede": "Cada frente sale de algo que hoy le duele a Creditop, no del proceso: qué duele y a quién, qué se hace y con qué número se sabría que mejoró.",
-  "summary": "Convertir más, que siempre haya una alternativa, conectar fácil, cerrar el ciclo con la tienda, que sea rentable y que sea seguro.",
+  "summary": "Que sea seguro, que sea intuitivo, que conectar sea fácil, saber qué está pasando y que siempre haya una alternativa.",
   "updated": "2026-12-20",
   "source": "Las cifras son de producción, medidas entre el 18 y el 19 de diciembre de 2026 (90 días de pedidos; el embudo de Refurbi, 30 días). El detalle está en la tarea del ownership.",
   "items": [
     {
-      "title": "Que el comprador no se pierda en el camino",
-      "who": "Le duele al comprador y al comercio",
-      "pain": "De cada 100 pedidos, 96 abren solicitud y 3 terminan en desembolso. En Refurbi se pierde el 71 % en el listado, el 54 % en la validación de identidad y el 77 % en la cuota inicial.",
-      "action": "Arreglar cada corte, empezando por el listado, para que comprar se sienta seguro y rápido.",
-      "metric": "% de pedidos que terminan en desembolso",
-      "measured": "medido",
-      "image": "media/frente-1.png",
-      "caption": "De 100 que llegan al listado de Refurbi, 29 pasan el listado, 13 la identidad y 3 pagan la cuota inicial.",
-      "note": "Se mira junto al 6: la validación de identidad es donde más compradores se pierden y también la barrera contra el fraude."
-    },
-    {
-      "title": "Que siempre haya una alternativa",
-      "who": "Le duele al comprador y al comercio",
-      "pain": "Corbeta sólo tiene a Bancolombia y Refurbi sólo a Refurbicredit. Bancolombia no preaprueba a 4.317 compradores en 90 días; en Refurbi, 3 de cada 10 no tienen cupo.",
-      "action": "Una segunda entidad o una cascada (si una dice que no, se pregunta a la siguiente) y una salida para quien no le alcanza el cupo.",
-      "metric": "% de compradores que se quedan sin ninguna oferta",
-      "measured": "medido en parte",
-      "image": "media/frente-2.png",
-      "caption": "Una sola puerta, y cerrada: si la única entidad del comercio dice que no, no hay a quién más preguntarle."
-    },
-    {
-      "title": "Que conectar un comercio sea fácil",
-      "who": "Le duele al comercio y a Creditop",
-      "pain": "No hay una guía de integración: cada tienda se conecta a mano.",
-      "action": "La API directa (enlace de pago, estado, cancelación), las apps de VTEX, Shopify y WooCommerce, el alta de comercios, una guía de integración y una tienda de pruebas para que el comercio pruebe solo.",
-      "metric": "Días de un comercio nuevo hasta su primera venta",
-      "measured": "por medir",
-      "image": "media/frente-3.png",
-      "caption": "Cada tienda se conecta con un cable hecho a mano, y no siempre llega al enchufe."
-    },
-    {
-      "title": "Que la tienda sepa qué pasó, y nosotros antes que ella",
-      "who": "Le duele al comercio y a Creditop",
-      "pain": "Addi y Sistecrédito no le avisan a la tienda cómo terminó la compra, y el pedido queda abierto hasta que el comercio lo marca a mano. Las fallas las cuenta el comercio.",
-      "action": "Un solo canal de resultado para todas las entidades, que llegue a la tienda por su plataforma, y el seguimiento de cada pedido, repartido con el monitoreo de Soporte.",
-      "metric": "Pedidos sin desenlace en la tienda",
-      "measured": "por medir",
-      "image": "media/frente-4.png",
-      "caption": "El pedido queda en la puerta de la tienda sin saber si se aprobó, y el semáforo no dice nada."
-    },
-    {
-      "title": "Que el canal sea rentable",
-      "who": "Le duele a Creditop",
-      "pain": "No está claro cuánto deja ni cuánto cuesta cada venta. E-commerce es el 5,3 % de los desembolsos, con un ticket promedio de 1.000.000 de pesos (3.000.000 en el total).",
-      "action": "Medir ingresos y costos por venta (comisiones, centrales, plataforma) y evaluar que el comercio pague por venta.",
-      "metric": "Margen por venta",
-      "measured": "por medir",
-      "image": "media/frente-5.png",
-      "caption": "De un lado lo que entra y del otro lo que cuesta cada venta: hoy no se sabe hacia dónde se inclina."
-    },
-    {
+      "label": "Seguridad",
       "title": "Que comprar a crédito en línea sea seguro",
       "who": "Le duele al comercio y a Creditop",
       "pain": "En la tienda no hay un asesor que vea a la persona. En CreditopX el comercio pone la plata y la única barrera es la validación de identidad. El fraude no se mide.",
       "action": "Revisar la seguridad del canal y poner sistemas conocidos: llaves en un gestor de secretos, pedidos firmados, avisos verificables, identidad reforzada, reglas de riesgo y medición del fraude.",
       "metric": "Créditos que terminan en fraude o en impago desde la primera cuota",
       "measured": "por medir",
-      "image": "media/frente-6.png",
+      "image": "media/security.png",
       "caption": "Del otro lado de la pantalla no hay nadie que vea a la persona: el candado todavía está abierto.",
-      "note": "Se mira junto al 1: más barreras de identidad bajan el fraude y también la conversión."
+      "note": "Se mira junto al 2: más barreras de identidad bajan el fraude y también la conversión."
+    },
+    {
+      "label": "Intuitivo",
+      "title": "Que el comprador no se pierda en el camino",
+      "who": "Le duele al comprador y al comercio",
+      "pain": "De cada 100 pedidos, 96 abren solicitud y 3 terminan en desembolso. En Refurbi se pierde el 71 % en el listado, el 54 % en la validación de identidad y el 77 % en la cuota inicial.",
+      "action": "Arreglar cada corte, empezando por el listado, para que comprar se sienta seguro y rápido.",
+      "metric": "% de pedidos que terminan en desembolso",
+      "measured": "medido",
+      "image": "media/intuitive.png",
+      "caption": "De 100 que llegan al listado de Refurbi, 29 pasan el listado, 13 la identidad y 3 pagan la cuota inicial.",
+      "note": "Se mira junto al 1: la validación de identidad es donde más compradores se pierden y también la barrera contra el fraude."
+    },
+    {
+      "label": "Conectar fácil",
+      "title": "Que conectar un comercio sea fácil",
+      "who": "Le duele al comercio y a Creditop",
+      "pain": "No hay una guía de integración: cada tienda se conecta a mano.",
+      "action": "La API directa (enlace de pago, estado, cancelación), las apps de VTEX, Shopify y WooCommerce, el alta de comercios, una guía de integración y una tienda de pruebas para que el comercio pruebe solo.",
+      "metric": "Días de un comercio nuevo hasta su primera venta",
+      "measured": "por medir",
+      "image": "media/connect.png",
+      "caption": "Cada tienda se conecta con un cable hecho a mano, y no siempre llega al enchufe."
+    },
+    {
+      "label": "Analítica",
+      "title": "Que la tienda sepa qué pasó, y nosotros antes que ella",
+      "who": "Le duele al comercio y a Creditop",
+      "pain": "Addi y Sistecrédito no le avisan a la tienda cómo terminó la compra, y el pedido queda abierto hasta que el comercio lo marca a mano. Las fallas las cuenta el comercio.",
+      "action": "Un solo canal de resultado para todas las entidades, que llegue a la tienda por su plataforma, y el seguimiento de cada pedido, repartido con el monitoreo de Soporte.",
+      "metric": "Pedidos sin desenlace en la tienda",
+      "measured": "por medir",
+      "image": "media/analytics.png",
+      "caption": "El pedido queda en la puerta de la tienda sin saber si se aprobó, y el semáforo no dice nada."
+    },
+    {
+      "label": "Siempre una alternativa",
+      "title": "Que siempre haya una alternativa",
+      "who": "Le duele al comprador y al comercio",
+      "pain": "Corbeta sólo tiene a Bancolombia y Refurbi sólo a Refurbicredit. Bancolombia no preaprueba a 4.317 compradores en 90 días; en Refurbi, 3 de cada 10 no tienen cupo.",
+      "action": "Una segunda entidad o una cascada (si una dice que no, se pregunta a la siguiente) y una salida para quien no le alcanza el cupo.",
+      "metric": "% de compradores que se quedan sin ninguna oferta",
+      "measured": "medido en parte",
+      "image": "media/alternative.png",
+      "caption": "Una sola puerta, y cerrada: si la única entidad del comercio dice que no, no hay a quién más preguntarle."
     }
   ]
 }

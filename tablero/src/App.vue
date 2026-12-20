@@ -2260,7 +2260,8 @@ function documentAction(id) {
       <!-- ADENTRO DE UNA TARJETA: sus archivos, o uno abierto a todo el editor. Sin encabezado: el camino para volver es la
            miga de pan del pie (Miguel, 2026-12-20). -->
       <div v-else-if="!isOpen('jira') && deskCardId" class="region-body desk-inside">
-        <!-- UN ARCHIVO DE PUNTOS: los títulos en una columna y, del elegido, su imagen y su explicación al lado. -->
+        <!-- UN ARCHIVO DE PUNTOS: los nombres cortos (`label`) en una columna y, del elegido, su imagen, su título largo y su
+             explicación al lado. -->
         <div v-if="deskFile && deskDoc?.kind === 'points'" class="points">
           <aside class="points-list" aria-label="Los puntos">
             <header class="points-head">
@@ -2271,7 +2272,7 @@ function documentAction(id) {
                     :class="{ sel: deskItem === i + 1 }" :aria-current="deskItem === i + 1 ? 'true' : undefined"
                     @click="deskItem = i + 1">
               <span class="points-n">{{ i + 1 }}</span>
-              <span class="points-title">{{ point.title }}</span>
+              <span class="points-title">{{ point.label || point.title }}</span>
             </button>
           </aside>
           <article v-if="deskPoint" class="points-detail">
@@ -2560,7 +2561,7 @@ function documentAction(id) {
         <span aria-hidden="true">›</span>
         <button v-if="deskFile" type="button" class="statusbar-item" @click="deskFile = null">{{ deskCard?.title || deskCardId }}</button>
         <strong v-else>{{ deskCard?.title || deskCardId }}</strong>
-        <template v-if="deskFile"><span aria-hidden="true">›</span><strong>{{ deskDoc?.kind === 'points' && deskPoint ? `${fileBase(deskFile)} · ${deskItem}` : fileBase(deskFile) }}</strong></template>
+        <template v-if="deskFile"><span aria-hidden="true">›</span><strong>{{ fileBase(deskFile) }}</strong><template v-if="deskDoc?.kind === 'points' && deskPoint"><span aria-hidden="true">›</span><strong>{{ deskPoint.label || deskPoint.title }}</strong></template></template>
       </nav>
       <strong>{{ sprint ? shortName(sprint.name) : 'sin sprint' }}</strong>
       <span v-if="sprintDays">{{ sprintDays.state === 'upcoming' ? `arranca en ${sprintDays.startsIn} d`

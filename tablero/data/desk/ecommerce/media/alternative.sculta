@@ -1,4 +1,4 @@
-# Frente 2: una sola puerta, y cerrada. El comprador llega a la única entidad del comercio y no hay otra a la que preguntar.
+# Siempre una alternativa: una sola puerta, y cerrada. El comprador llega a la única entidad del comercio y no hay otra a la que preguntar.
 floor = box(1.8, 1.0, 0.02, z0=0) | bevel(all, 0.008, segs=2) | mat("floor", color=(0.86,0.85,0.83), roughness=0.9)
 wall = box(1.6, 0.12, 0.9, at=(0, -0.25, 0), z0=0.02) | cut(box(0.42, 0.3, 0.7, at=(0, -0.25, 0), z0=0.02)) | bevel(all, 0.01, segs=2) | mat("wall", color=(0.93,0.92,0.90), roughness=0.8)
 door = box(0.40, 0.05, 0.68, at=(0, -0.2, 0), z0=0.02) | bevel(all, 0.01, segs=2) | mat("closed", color=(0.84,0.30,0.28), roughness=0.5)

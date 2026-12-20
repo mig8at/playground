@@ -1,4 +1,4 @@
-# Frente 4: la tienda no sabe qué pasó. El pedido queda en la puerta con una pregunta encima y el semáforo apagado.
+# Analítica: la tienda no sabe qué pasó. El pedido queda en la puerta con una pregunta encima y el semáforo apagado.
 floor = box(1.8, 0.9, 0.02, z0=0) | bevel(all, 0.008, segs=2) | mat("floor", color=(0.86,0.85,0.83), roughness=0.9)
 shop = box(0.6, 0.45, 0.45, at=(0.45, -0.1, 0), z0=0.02) | bevel(all, 0.01, segs=2) | mat("shop", color=(0.93,0.92,0.90), roughness=0.8)
 roof = extrude2d([(-0.36,0),(0.36,0),(0,0.22)], -0.25, 0.25) | rot(90,0,0) | move(0.45, -0.1, 0.47) | mat("roof", color=(0.36,0.42,0.86), roughness=0.6)
