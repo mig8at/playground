@@ -84,7 +84,7 @@
                   null,
                   null,
                   "Entra por la misma puerta que Pullman: una versión nueva del pedido pisa el total (no se probó en una tienda WooCommerce)",
-                  null,
+                  "Probado en local: el mismo pedido con otro total se rechaza (409, «ya existe»). El monto lo manda el servidor de la tienda y no pasa por el navegador",
                   "Probado en local con la sucursal de Pullman: el mismo pedido se volvió a mandar con 200.000 en vez de 2.000.000 y Creditop guardó el nuevo total",
                   "Probado en local: mientras la solicitud está abierta, el mismo pedido con 200.000 en vez de 2.000.000 le baja el monto a la solicitud. Ya aprobada, la solicitud y el código no cambian, pero el pedido guardado sí queda en 200.000"
                 ]
@@ -104,7 +104,7 @@
                   null,
                   null,
                   "El token de la tienda viaja en la dirección, a la vista de quien tenga el enlace",
-                  null,
+                  "Probado en local: el token va sólo de servidor a servidor; la dirección que recibe el comprador lleva nada más que una referencia (?ref=)",
                   "El token de la tienda viaja en la dirección, a la vista de quien tenga el enlace",
                   "El token viaja en la dirección, y en local la puerta aceptó uno inventado: no lo revisa"
                 ]
@@ -144,7 +144,7 @@
                   null,
                   null,
                   "Con las llaves de la tienda, guardadas cifradas",
-                  "El aviso sale sin firma ni llave: quien sepa la dirección y la clave del pedido podría mandarle «aprobado»",
+                  "Probado en local: el aviso le llega a la tienda sin llave ni firma (sólo host, user-agent y content-type); quien sepa su dirección y la clave del pedido podría mandarle «aprobado»",
                   "El aviso sale sin firma ni llave: quien sepa la dirección y la clave del pedido podría mandarle «aprobado»",
                   "Con una credencial fija escrita en el código"
                 ]
