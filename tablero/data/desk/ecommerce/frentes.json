@@ -168,6 +168,26 @@
                   "La consulta existe; depende del código de la tienda: sin verificar",
                   "Lo decide el sistema de Corbeta, que no está en los repos: sin verificar"
                 ]
+              },
+              {
+                "label": "Registro del pedido",
+                "hint": "La puerta guarda su propia copia de cada pedido (monto y estado), aparte de Creditop, para notar si algo cambia",
+                "marks": [
+                  "yes",
+                  "yes",
+                  "no",
+                  "no",
+                  "no",
+                  "no"
+                ],
+                "cellHints": [
+                  "La app guarda cada pedido en su propia base (Postgres): monto, estado y fechas. El estado se actualiza en la misma fila; el monto no cambia",
+                  "El conector guarda en VTEX la petición original de cada pago y la respuesta de Creditop",
+                  "Lo guardaría el plugin de cada tienda, que no está en los repos: sin verificar",
+                  "Lo guardaría el sistema de la tienda, que no está en los repos: sin verificar",
+                  "Lo guardaría el sistema de la tienda, que no está en los repos: sin verificar. En Creditop, una versión nueva pisa la anterior",
+                  "Lo guardaría el sistema de Corbeta, que no está en los repos: sin verificar. En Creditop, una versión nueva pisa la anterior"
+                ]
               }
             ]
           },
@@ -215,8 +235,8 @@
                 ]
               },
               {
-                "label": "Historial del pedido",
-                "hint": "Cada cambio del pedido queda guardado; hoy una versión nueva pisa la anterior",
+                "label": "Historial en Creditop",
+                "hint": "Creditop guarda cada versión del pedido y avisa si cambia; hoy guarda sólo la última",
                 "marks": [
                   "no",
                   "no",
