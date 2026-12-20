@@ -59,6 +59,14 @@
                   "yes",
                   "no",
                   "no"
+                ],
+                "cellHints": [
+                  null,
+                  null,
+                  "El pedido viaja en la dirección, en base64: el comprador lo tiene en su navegador",
+                  null,
+                  "El pedido viaja en la dirección, en base64: el comprador lo tiene en su navegador",
+                  "El pedido viaja en la dirección, en base64: el comprador lo tiene en su navegador"
                 ]
               },
               {
@@ -75,10 +83,10 @@
                 "cellHints": [
                   null,
                   null,
-                  "entra por la misma puerta que Pullman; no se probó en una tienda WooCommerce",
+                  "Entra por la misma puerta que Pullman: una versión nueva del pedido pisa el total (no se probó en una tienda WooCommerce)",
                   null,
-                  null,
-                  "una versión nueva del pedido pisa la anterior"
+                  "Una versión nueva del pedido con otro total pisa la anterior (probado en local)",
+                  "Una versión nueva del pedido pisa la anterior"
                 ]
               },
               {
@@ -95,10 +103,10 @@
                 "cellHints": [
                   null,
                   null,
+                  "El token de la tienda viaja en la dirección, a la vista de quien tenga el enlace",
                   null,
-                  null,
-                  null,
-                  "viaja en la dirección y la puerta no la revisa"
+                  "El token de la tienda viaja en la dirección, a la vista de quien tenga el enlace",
+                  "El token viaja en la dirección y la puerta ni siquiera lo revisa"
                 ]
               },
               {
@@ -114,11 +122,11 @@
                 ],
                 "cellHints": [
                   "Shopify lo exige; se monta antes de salir a producción",
-                  null,
-                  null,
-                  null,
-                  null,
-                  null
+                  "VTEX llama con las llaves de la afiliación, sin certificado",
+                  "La tienda llama sin certificado: basta con la dirección y el token",
+                  "Su servidor llama con su token, sin certificado",
+                  "La tienda llama sin certificado: basta con la dirección y el token",
+                  "La tienda llama sin certificado: basta con la dirección y el token"
                 ]
               },
               {
@@ -135,10 +143,10 @@
                 "cellHints": [
                   null,
                   null,
-                  "con las llaves de la tienda, guardadas cifradas",
-                  null,
-                  null,
-                  "con una credencial fija escrita en el código"
+                  "Con las llaves de la tienda, guardadas cifradas",
+                  "El aviso sale sin firma ni llave: quien sepa la dirección y la clave del pedido podría mandarle «aprobado»",
+                  "El aviso sale sin firma ni llave: quien sepa la dirección y la clave del pedido podría mandarle «aprobado»",
+                  "Con una credencial fija escrita en el código"
                 ]
               },
               {
@@ -155,10 +163,10 @@
                 "cellHints": [
                   null,
                   null,
-                  "lo decide el plugin de cada tienda, que no está en los repos",
-                  "la consulta existe; depende del código de la tienda",
-                  "la consulta existe; depende del código de la tienda",
-                  "lo decide el sistema de Corbeta"
+                  "Lo decide el plugin de cada tienda, que no está en los repos",
+                  "La consulta existe; depende del código de la tienda",
+                  "La consulta existe; depende del código de la tienda",
+                  "Lo decide el sistema de Corbeta, que no está en los repos"
                 ]
               }
             ]
@@ -176,6 +184,14 @@
                   "no",
                   "no",
                   "no"
+                ],
+                "cellHints": [
+                  "La firma del aviso dice de qué pedido es, no cuándo: se podría reenviar",
+                  "El aviso va con llaves, sin firma ni hora",
+                  "El aviso va con llaves, sin firma ni hora",
+                  "El aviso que le llega va sin firma",
+                  "Ni el pedido ni el aviso llevan una firma con hora",
+                  "Ni el pedido ni el aviso llevan una firma con hora"
                 ]
               },
               {
@@ -190,12 +206,12 @@
                   "no"
                 ],
                 "cellHints": [
-                  "la manda el servidor de la app con cada pedido",
-                  "la manda el gateway de VTEX con cada pedido",
-                  null,
-                  "la manda el servidor de la tienda con cada pedido",
-                  null,
-                  null
+                  "La manda el servidor de la app con cada pedido, no la sucursal",
+                  "La manda el gateway de VTEX con cada pedido, no la sucursal",
+                  "La dirección del aviso viaja en la URL del pedido: la puede cambiar quien tenga el enlace",
+                  "La manda el servidor de la tienda con cada pedido, no la sucursal",
+                  "La dirección del aviso viaja en la URL del pedido: la puede cambiar quien tenga el enlace",
+                  "La dirección del aviso viaja en la URL del pedido: la puede cambiar quien tenga el enlace"
                 ]
               },
               {
@@ -208,6 +224,14 @@
                   "no",
                   "no",
                   "no"
+                ],
+                "cellHints": [
+                  "Creditop guarda sólo la última versión del pedido; un cambio no deja rastro",
+                  "Creditop guarda sólo la última versión del pedido; un cambio no deja rastro",
+                  "Creditop guarda sólo la última versión del pedido; un cambio no deja rastro",
+                  "Creditop guarda sólo la última versión del pedido; un cambio no deja rastro",
+                  "Creditop guarda sólo la última versión del pedido; un cambio no deja rastro",
+                  "Creditop guarda sólo la última versión del pedido; un cambio no deja rastro"
                 ]
               }
             ]
