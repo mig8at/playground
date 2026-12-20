@@ -17,8 +17,9 @@ jira_title: ""
   190.25.162.179 el 29-nov, 2605:a141:2385:581::1 desde anoche hasta las 9:41 de hoy) con lo que pidió cada uno;
   termina cuando alguien de infra lo reciba y decida si bloquea esas IPs o las rutas.
   Depende de: Miguel — a quién y por dónde se avisa.
-- [ ] Bloquear en el WAF las rutas de prueba de `api.creditop.com` (`/experian-batch` primero) mientras sale el PR;
-  termina con la regla en `environments/prod/waf-alb/terragrunt.hcl` desplegada.
+- [ ] Bloquear en el WAF las rutas de prueba de `api.creditop.com` (`/experian-batch` y `/send-marketing-messages`
+  primero) **antes del 29-dic**: ese día vence el mes de reutilización de la compra del 29-nov y la próxima llamada
+  vuelve a comprar las ~900; termina con la regla en `environments/prod/waf-alb/terragrunt.hcl` desplegada.
   Depende de: Daniel Sánchez — el cambio en infraestructura.
 - [ ] Cargar en producción `CREDITO365_WEBHOOK_TOKEN` y `CREDITO365_WEBHOOK_SECRET` (o pedírselos a Crédito365) y
   quitar el bypass de `WebhookRequest`; termina cuando un POST sin firma reciba 401.
@@ -33,10 +34,14 @@ jira_title: ""
   que compra Acierta a cada persona de una lista fija de 903 sin una del último mes (y varias veces si la llaman a la vez) y no pide autenticación; termina cuando la ruta ya no
   esté en `routes/api.php` de `main` y un despliegue lo confirme (sin llamarla: compraría).
   Depende de: Miguel — permiso para abrir la rama y el PR en `legacy-application`.
-- [ ] Revisar las otras rutas de `ApiTestController` expuestas sin autenticación en `api.creditop.com`
-  (`validate-tus-datos`, `actualizar-resumen-usuario`, `re-query-user-gender`, `send-marketing-messages`,
-  `update-multiple-welli-status`, `config/bulkload`…): cuáles gastan plata o escriben; termina con una lista
-  leída en `main`, ruta por ruta, con qué compra o qué toca.
+- [ ] Terminar de leer en `main` las otras rutas de prueba sin autenticación, ruta por ruta, con qué compra o qué
+  escribe. Ya leídas: `send-marketing-messages` (manda una plantilla de WhatsApp a 100 celulares del código),
+  `validate-tus-datos` (reescribe hasta 200 usuarios temporales) y las dos de Welli (sí piden llave). Faltan
+  `actualizar-resumen-usuario`, `re-query-user-gender`, `test-agildata-copy-json` y `config/bulkload`; termina con la
+  lista completa y todas en el mismo PR que quita `experian-batch`.
+- [ ] Confirmar en Twilio si el 26-oct (21:24 y 21:38 UTC) salieron los mensajes de mercadeo a los 100 celulares de
+  `sendMarketingMessage`; termina con el conteo de envíos de esa plantilla ese día.
+  Depende de: quien administre la cuenta principal de Twilio — el registro de envíos.
 - [x] Saber quién llamó el endpoint: el WAF da tres IPs externas (26-oct, 29-nov, 19-dic) — bloque del 2026-12-20.
 - [ ] Saber la IP real del 2026-07-01 (16:26 UTC) y del 2026-10-17 (07:11–08:33 UTC): el ALB sólo ve Cloudflare;
   termina con el log de Cloudflare de esas ventanas, o con la constancia de que no llega.
@@ -44,12 +49,15 @@ jira_title: ""
 - [ ] Preguntar si alguno de los escaneos fue una prueba de seguridad autorizada (un pentest contratado o interno);
   termina con un sí o un no de infra.
   Depende de: Daniel Sánchez — si hubo pentest en esas fechas.
-- [ ] Ponerle precio a lo comprado de más: ~5.370 compras de Acierta por el endpoint (oct y nov) y ~700 de
-  Acierta+Quanto a quien ya tenía Acierta (24-nov a 15-dic); termina con el precio unitario de cada producto
-  citado a su fuente (contrato o factura).
+- [ ] Ponerle precio a lo comprado de más: ~6.200 compras de Acierta por la ruta de prueba (abril a noviembre) y
+  ~6.900 de Acierta+Quanto donde tocaba Acierta (24-nov a 15-dic; 605 de ellas a quien ya tenía Acierta, que se
+  pagaron enteras de más); termina con el precio unitario de cada producto citado a su fuente (contrato o factura).
   Depende de: Juan Camilo Rodríguez o finanzas — el precio por consulta de Acierta y de Acierta+Quanto.
-- [ ] Encontrar qué cambio prendió (24-nov) y apagó (16-dic) la compra de Acierta+Quanto encima de Acierta;
-  termina con el PR o la fila de configuración de cada fecha.
+- [x] Encontrar qué cambio prendió (24-nov) y apagó (16-dic) la compra de Acierta+Quanto: el merge `49de4a6b`
+  (`v0.6.59`) deshizo el hotfix y `758eeb8a` (`v0.7.4`) lo repuso — bloques del 2026-12-20.
+- [ ] Pedir una prueba que falle si el onboarding compra un producto de Experian distinto del decidido, y que el
+  despliegue la corra; termina cuando un PR que cambie `creditScore` por `aciertaQuanto` no pueda desplegarse.
+  Depende de: Oscar — si el despliegue va a correr pruebas y cuáles.
 
 ### Credenciales
 
@@ -59,6 +67,17 @@ jira_title: ""
 - [ ] Decidir con infra qué se hace con la clave expuesta (rotarla, y quién puede leer esa columna por Redash);
   termina con la decisión escrita.
   Depende de: Miguel — a quién se le lleva (Oscar, Daniel Sánchez).
+
+- [ ] Sacar de la tabla `settings` los secretos en claro (`experian_open_customer_info_credentials`,
+  `jumio_callback_secret`, `abaco_config`) a un secreto de AWS y rotar el de Experian, que salió en la salida de una
+  consulta; termina cuando esas filas no tengan valor legible por Redash.
+  Depende de: Oscar y Daniel Sánchez — dónde se guardan y quién rota.
+
+### Auditoría
+
+- [ ] Averiguar por qué `entidades_audit` dejó de registrar `lenders` y `comercios_audit` dejó de registrar
+  `allieds` la noche del 23 al 24-nov, y volver a prenderlas; termina cuando un cambio de prueba en qa deje su fila.
+  Depende de: Oscar o Joel — qué cambió en ese despliegue (`v0.6.59`).
 
 ### La herramienta
 
@@ -74,13 +93,50 @@ producción, una credencial guardada en claro) se detecte en horas y no se descu
 el caso de Experian: qué pasó, cuánto costó, quién lo disparó y que no vuelva a pasar. Después, dejar un vigía
 de reglas de negocio que gastan plata, al lado de Goldfish (que revisa un PR) y Sentinel (que mira despliegues).
 
+## El mapa de riesgos
+
+Lo que se sabe hoy, medido. Cada fila tiene su bloque en la pila con el comando.
+
+**Ya pasó**
+
+| qué | cuánto | cómo quedó |
+|---|---|---|
+| La ruta de prueba `experian-batch` compró Acierta a su lista fija | ~6.200 compras de más (abr, jul, oct, nov) | la ruta sigue en `main` y abierta |
+| Un merge deshizo un arreglo y el onboarding volvió a comprar Acierta+Quanto donde tocaba Acierta | ~6.900 compras en 22 días (24-nov a 15-dic); 605 a quien ya tenía Acierta | corregido en `v0.7.4`; desde el 16-dic no pasa |
+| Un escáner llamó la ruta que manda WhatsApp de mercadeo a 100 celulares | 2 llamadas el 26-oct; una respondió 200 | sin confirmar en Twilio si salieron |
+
+**Está pasando**
+
+| qué | medida de hoy |
+|---|---|
+| Rutas de prueba sin autenticación en `api.creditop.com`; el WAF las deja pasar | 177 llamadas desde el 20-oct, todas de tres escáneres |
+| El webhook de Crédito365 acepta eventos sin token ni firma | 1.372 eventos sin firma; 7 falsos del escáner anoche |
+| La clave corta de Experian queda en claro en cada consulta guardada; otros secretos en `settings` | 235.502 filas; 3 settings |
+| No queda registro de quién cambia una entidad o un comercio | sin filas desde el 24-nov; 28 entidades y 164 comercios cambiaron después |
+| El despliegue no corre pruebas; la traza de la compra puede decir un producto y comprarse otro | medido en el doble cobro |
+| `/welli/webhook` le responde 500 cada minuto a un cliente (sin confirmar que sea Welli) | visto en el ALB el 20-dic |
+
+**Puede pasar**
+
+| qué | por qué |
+|---|---|
+| **Desde el 29-dic**, la próxima llamada a `experian-batch` vuelve a comprar las ~900 (y varias veces si llegan juntas) | la reutilización mira un mes y la última compra entera fue el 29-nov; el escáner de anoche sigue activo |
+| Un evento falso de Crédito365 con el id de una solicitud real la mueve de estado (voucher, WhatsApp y correos) | el bypass sigue mientras las dos variables estén vacías |
+| Otro merge entre `lab` y `qa` deshace otro arreglo de dinero | nada lo frena antes de desplegar, y la traza no lo delata |
+| Marcar una entidad con `requires_preapproval_gate`, o sumar un comercio a `experian_trigger_allieds`, cambia qué se compra en todas sus sucursales sin dejar rastro | la auditoría de entidades y comercios está muda |
+| El camino nuevo de KYC (RiskV2) tiene su propia copia de la regla de qué producto comprar | hoy `kyc_pipeline_allieds` está vacío en prod; al prenderlo, las dos copias pueden no coincidir |
+| Proveedores de identidad sin tope por persona | en noviembre, TusDatos hasta 11 y Ado hasta 41 intentos de una persona; falta saber si se cobran por intento |
+
 ## Dónde se toca
 
 - `legacy-application`: `routes/api.php` (las rutas de prueba sin autenticación) y
   `app/Http/Controllers/Api/ApiTestController.php` (`experianBatch`, la lista quemada de 903 solicitudes).
 - `legacy-backend` y `legacy-application`: `app/Actions/RiskCentrals/Experian.php` (el cuerpo con las credenciales).
+- `legacy-backend`: `Modules/Risk/App/Http/Controllers/DatacreditoQueryByAlliedController.php` (qué producto de
+  Experian compra el onboarding, y la traza `EXPERIAN_TRIGGERED`).
 - `infrastructure`: `environments/prod/waf-alb/terragrunt.hcl` (hoy no bloquea ninguna ruta de prueba).
-- Prod, sólo lectura: `risk_central_user_data` (una fila por compra: 1 Acierta, 9 Acierta+Quanto) y `logs`.
+- Prod, sólo lectura: `risk_central_user_data` (una fila por compra: 1 Acierta, 9 Acierta+Quanto), `logs`,
+  `lender_webhook_events`, `settings` (sólo la clave y el largo, nunca el valor) y las tablas `*_audit`.
 
 ## Cómo se ataca
 
@@ -89,7 +145,10 @@ Tres capas, de la más barata a la más cara:
 1. **Medir el gasto, no leer el código.** Una regla de dinero rota se ve primero en la base: compras por persona
    y por día, compras repetidas dentro de la ventana de reutilización (30 días), ráfagas por minuto. Estas
    consultas van a Sentinel (o a Tempo, que ya trae prod cada minuto) como señales con umbral, con aviso a Miguel.
-   El 17-oct y el 29-nov se habrían visto en el primer minuto.
+   El 17-oct y el 29-nov se habrían visto en el primer minuto. Las primeras señales ya están escritas y corridas
+   en la pila: Acierta+Quanto por día contra su base (1 a 20); una compra de Experian a quien ya tiene una de menos
+   de 30 días; llamadas a rutas de prueba en el WAF; eventos de webhook sin firma; una tabla que cambia sin fila en
+   su auditoría. **Se mide lo comprado (`risk_central_user_data`), no la traza**: la traza dijo «Acierta» 22 días.
 2. **Revisar el PR antes de que entre.** Un modo de Goldfish (o un hermano) que busque en el diff lo que gasta
    plata: rutas nuevas sin autenticación, llamadas a centrales o a entidades en un bucle, listas quemadas de ids,
    credenciales en lo que se guarda o se loguea, cambios a `experian_trigger_bypass_rules`, frecuencias o ventanas
@@ -99,8 +158,11 @@ Tres capas, de la más barata a la más cara:
 
 ## Lo que se evaluó y NO se eligió
 
-- **Llamar `GET /api/experian-batch` para comprobar que sigue vivo**: cada llamada compra Experian a 903 personas.
-  Se prueba leyendo `main` y el despliegue, nunca llamándolo.
+- **Llamar `GET /api/experian-batch` para comprobar que sigue vivo**: puede comprar Experian a las 903 personas de
+  la lista. Se prueba leyendo `main` y el despliegue, nunca llamándolo.
+- **Explicar el doble cobro por un cambio de configuración en el admin**: se revisó y no fue eso. El setting
+  `experian_trigger_bypass_rules` está vacío desde el 11-nov y Sonría, el comercio que más pesó, tenía su entidad
+  activa desde abril. La configuración decide a qué sucursales les toca; lo que lo abrió fue un merge.
 
 ## Lo que NO entra
 
@@ -135,8 +197,8 @@ Cerrar los huecos que hacen comprar consultas a centrales de riesgo de más y vi
 
 ## Por qué
 
-En producción quedó abierta una ruta de prueba que compra el reporte de crédito a cientos de personas en cada
-llamada, sin pedir autenticación. Se disparó al menos dos veces sin que nadie lo pidiera.
+En producción quedó abierta una ruta de prueba que puede comprar el reporte de crédito a cientos de personas en una
+sola llamada, sin pedir autenticación. Se disparó al menos dos veces sin que nadie lo pidiera.
 
 ## Criterios de aceptación
 
