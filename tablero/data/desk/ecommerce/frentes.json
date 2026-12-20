@@ -428,10 +428,10 @@
     {
       "label": "Intuitivo",
       "title": "Que el comprador no se pierda en el camino",
-      "summary": "Casi nadie se pierde en el OTP, los datos personales ni los burós: se pierden en las entidades y después de elegir.",
+      "summary": "Casi nadie se pierde hasta los burós. Se pierden en tres cortes: las entidades, la validación de identidad y la cuota inicial.",
       "who": "Le duele al comprador y al comercio",
       "pain": "De cada 100 pedidos, 2 terminan en desembolso.",
-      "action": "Arreglar cada corte, empezando por las entidades: a 3 de cada 10 no les sale ninguna con cupo, y 4 de cada 10 ven la oferta y no la toman.",
+      "action": "Arreglar los tres cortes, empezando por las entidades: a 3 de cada 10 no les sale ninguna con cupo. En identidad, 6 de cada 10 la empiezan y no la terminan.",
       "metric": "Pedidos que terminan en desembolso",
       "measured": "medido",
       "note": "Va junto al 1: la validación de identidad es donde más se pierden y también la barrera contra el fraude.",
@@ -473,15 +473,36 @@
             "tip": "En Refurbi, de cada 10 que cargan el listado: 3 no ven ninguna entidad con cupo, 4 ven la oferta y no la toman y 3 eligen (PostHog, 30 días)"
           },
           {
-            "label": "Desembolso",
-            "value": 406,
-            "delta": "−91 %",
+            "label": "Identidad",
+            "value": 1092,
+            "delta": "−75 %",
             "focus": true,
-            "hint": "después de elegir",
-            "tip": "Identidad, cuota inicial y firma. En Refurbi, el 54 % se pierde en la validación de identidad y el 77 % en la cuota inicial"
+            "hint": "la pasan",
+            "tip": "Desde aquí cuentan sólo Refurbicredit y CrediPullman, que se eligen en 4.273 de las 4.428 solicitudes. En PostHog, de cada 100 que eligen, 82 empiezan la validación, 34 llegan al resultado y 28 la pasan"
+          },
+          {
+            "label": "Cuota inicial",
+            "value": 369,
+            "delta": "−66 %",
+            "focus": true,
+            "hint": "la pagan o no tienen",
+            "tip": "Casi todos los que pasan la identidad llegan a la pantalla de la cuota inicial, y 7 de cada 10 se van ahí. Hipótesis sin medir: el cupo no alcanza para el precio y la diferencia se paga como cuota"
+          },
+          {
+            "label": "Firma",
+            "value": 359,
+            "delta": "−3 %",
+            "hint": "firman el pagaré"
+          },
+          {
+            "label": "Desembolso",
+            "value": 354,
+            "delta": "−1 %",
+            "hint": "de Refurbicredit y CrediPullman",
+            "tip": "Más 52 desembolsos de las otras entidades (Meddipay, Prami, Nequi…), que siguen su proceso afuera: 406 en total"
           }
         ],
-        "note": "Sin Corbeta. Al pasar el mouse por un paso se ve qué incluye."
+        "note": "Sin Corbeta. Desde la identidad cuentan sólo las entidades de Creditop. Al pasar el mouse por un paso se ve qué incluye."
       }
     },
     {
