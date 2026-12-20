@@ -1,16 +1,20 @@
 // mimic.ts — el mimic al que le dicta el harness, si el backend local le habla al mismo, y cómo se le dicta.
 //
 // POR QUÉ EXISTE (2026-12-15). Las centrales, el OTP, la identidad, las APIs de las entidades, Ábaco, Deceval, Netco y
-// Credifamilia los contesta mimic-service, el desplegado (https://mimic.creditop.com, pide la VPN), en TODOS los
-// ambientes que no son prod, local incluido (decisión de Miguel, 2026-12-17: sólo Mimic; los mocks locales del harness
-// y el mimic compilado en la Mac se borraron). En local hay DOS perillas que tienen que coincidir:
+// Credifamilia los contesta mimic-service en TODOS los ambientes que no son prod (decisión de Miguel, 2026-12-17: sólo
+// Mimic; los mocks locales del harness se borraron). Los remotos le hablan al desplegado (https://mimic.creditop.com,
+// pide la VPN). En LOCAL, desde el 2026-12-20, por defecto el Mimic de la Mac (`bin/mimic-local`, :8131, compilado de
+// `main`): sin VPN, más rápido y sin que la prueba salga de la Mac (Miguel: «no hay la necesidad de usar
+// mimic.creditop.com, con el local tenemos la última versión»). El costo: lo que alguien dicte en el desplegado no le
+// llega al backend local. `make harness-mimic USE=deployed` vuelve al desplegado. En local hay DOS perillas que tienen
+// que coincidir:
 //   · a quién le DICTA el harness (`mimicUrl()`, que lee `pkg/risk-lambda.ts`), y
 //   · a quién le PREGUNTA el backend local (unas 25 variables del `.env` de legacy-backend).
 // Si no coinciden, el dictado va a un lado y el backend le pregunta a otro: la prueba corre con la respuesta por
 // defecto y no avisa nada (el mismo silencio de F-139). `make harness-mimic USE=deployed` las alinea.
 //
-// LA ELECCIÓN vive en `harness/.mimic.json` (fuera de git). `MIMIC_URL` en el proceso le gana (otro Mimic a mano).
-// Sin archivo ni variable: el desplegado.
+// LA ELECCIÓN vive en `harness/.mimic.json` (fuera de git) y sólo vale para el target `local`. `MIMIC_URL` en el
+// proceso le gana (otro Mimic a mano). Sin archivo ni variable: el de la Mac.
 //
 // LAS VARIABLES DEL BACKEND NO SE LISTAN ACÁ: las publica el propio mimic, por servicio, en `GET /api/spaces/local`,
 // con el valor ya armado. Un proveedor nuevo en mimic aparece solo.
@@ -19,36 +23,42 @@ import { resolve } from 'node:path';
 import { homedir } from 'node:os';
 
 export const MIMIC_DEPLOYED = 'https://mimic.creditop.com';
-/** Sólo queda el desplegado. El tipo sigue siendo una unión de uno para no romper a quien lo nombra. */
-export type MimicUse = 'deployed';
+/** El Mimic de la Mac (`bin/mimic-local`): el harness y el navegador lo ven acá; los backends en Docker, por
+ *  `host.docker.internal:8131`. */
+export const MIMIC_MAC = 'http://localhost:8131';
+export type MimicUse = 'local' | 'deployed';
 
 const HARNESS = resolve(import.meta.dirname, '..');
 export const CHOICE_FILE = resolve(HARNESS, '.mimic.json');
 
-/** Lo elegido con `make harness-mimic USE=deployed`, o null si nunca se eligió. Un `.mimic.json` viejo con
- *  `use: local` (el mimic de la Mac, que ya no existe) se lee como no elegido. */
+export const urlFor = (use: MimicUse) => (use === 'local' ? MIMIC_MAC : MIMIC_DEPLOYED);
+
+/** Lo elegido con `make harness-mimic USE=local|deployed`, o null si nunca se eligió (y entonces vale el de la Mac). */
 export function readChoice(): { use: MimicUse; url: string; at?: string } | null {
     if (!existsSync(CHOICE_FILE)) return null;
     try {
         const c = JSON.parse(readFileSync(CHOICE_FILE, 'utf8'));
-        return c?.use === 'deployed' ? { use: 'deployed', url: MIMIC_DEPLOYED, at: c.at } : null;
+        return c?.use === 'deployed' || c?.use === 'local' ? { use: c.use, url: urlFor(c.use), at: c.at } : null;
     } catch { return null; }
 }
 
-export function writeChoice(use: MimicUse = 'deployed') {
-    writeFileSync(CHOICE_FILE, JSON.stringify({ use, url: MIMIC_DEPLOYED, at: new Date().toISOString() }, null, 2) + '\n');
+/** El Mimic que usa el target `local`: lo elegido, o el de la Mac. */
+export const localUse = (): MimicUse => readChoice()?.use ?? 'local';
+
+export function writeChoice(use: MimicUse) {
+    writeFileSync(CHOICE_FILE, JSON.stringify({ use, url: urlFor(use), at: new Date().toISOString() }, null, 2) + '\n');
 }
 
-export const urlFor = (_use: MimicUse = 'deployed') => MIMIC_DEPLOYED;
-
-/** La URL a la que dicta el harness: `MIMIC_URL` del proceso, si no el desplegado. */
-export function mimicUrl(): string {
-    return (process.env.MIMIC_URL || MIMIC_DEPLOYED).replace(/\/+$/, '');
+/** La URL a la que dicta el harness para un target: `MIMIC_URL` del proceso; si no, para `local` el elegido (el de la
+ *  Mac por defecto) y para los remotos el desplegado, que es al que les preguntan sus backends. */
+export function mimicUrl(target: string = process.env.E2E_TARGET || 'local'): string {
+    if (process.env.MIMIC_URL) return process.env.MIMIC_URL.replace(/\/+$/, '');
+    return target.toLowerCase() === 'local' ? urlFor(localUse()) : MIMIC_DEPLOYED;
 }
 
 /** El espacio de Mimic de un target (`local`, `dev`, `qa`, `staging`): la base a la que le pregunta su backend. */
 export function mimicSpace(target: string = process.env.E2E_TARGET || 'local'): string {
-    return `${mimicUrl()}/${target.toLowerCase()}`;
+    return `${mimicUrl(target)}/${target.toLowerCase()}`;
 }
 
 /* ── DICTAR UNA ENTIDAD (lo que antes iba al mock de entidades del harness, :8099) ───────────────────────────────
@@ -146,22 +156,24 @@ export function preapprovalsProfilePath(): string {
 }
 
 /** A qué mimic apunta el perfil: el primero que aparezca (todas sus entidades apuntan al mismo). */
-export function preapprovalsProfileTarget(): { at: 'deployed' | 'other' | 'missing'; base?: string } {
+export function preapprovalsProfileTarget(): { at: 'deployed' | 'local' | 'other' | 'missing'; base?: string } {
     const p = preapprovalsProfilePath();
     if (!existsSync(p)) return { at: 'missing' };
     const m = readFileSync(p, 'utf8').match(/https?:\/\/(?:mimic\.creditop\.com|localhost:\d+|127\.0\.0\.1:\d+)/);
     return m ? { at: whereTo(m[0]), base: m[0] } : { at: 'other' };
 }
 
-/** Reescribe al desplegado las URLs del perfil que apuntaban a un mimic de la Mac. Devuelve cuántas cambió (0 si ya
- *  estaba, -1 si no hay perfil). */
-export function pointPreapprovalsProfile(): number {
+/** Reescribe las URLs de mimic del perfil al elegido (el pre-approvals-service corre en la Mac: al de la Mac le habla
+ *  por localhost). Devuelve cuántas cambió (0 si ya estaba, -1 si no hay perfil). */
+export function pointPreapprovalsProfile(use: MimicUse): number {
     const p = preapprovalsProfilePath();
     if (!existsSync(p)) return -1;
-    const from = /http:\/\/(?:localhost|127\.0\.0\.1):\d+(?=\/(?:local|dev|qa|staging)\b)/g;
+    const from = use === 'local'
+        ? /https:\/\/mimic\.creditop\.com(?=\/(?:local|dev|qa|staging)\b)/g
+        : /http:\/\/(?:localhost|127\.0\.0\.1):\d+(?=\/(?:local|dev|qa|staging)\b)/g;
     const text = readFileSync(p, 'utf8');
     const n = (text.match(from) ?? []).length;
-    if (n) writeFileSync(p, text.replace(from, MIMIC_DEPLOYED));
+    if (n) writeFileSync(p, text.replace(from, urlFor(use)));
     return n;
 }
 
@@ -176,9 +188,12 @@ export function readEnvKeys(path: string, keys: string[]): Record<string, string
     return out;
 }
 
-/** A qué apunta un valor: al mimic desplegado, o a otra cosa (un mock viejo del harness, el mimic de la Mac, vacío). */
-export function whereTo(value: string | undefined): 'deployed' | 'other' {
-    return value && value.startsWith(MIMIC_DEPLOYED) ? 'deployed' : 'other';
+/** A qué apunta un valor: al mimic desplegado, al de la Mac (por `localhost` o `host.docker.internal`, puerto 8131), o
+ *  a otra cosa (un mock viejo del harness, vacío). */
+export function whereTo(value: string | undefined): 'deployed' | 'local' | 'other' {
+    if (!value) return 'other';
+    if (value.startsWith(MIMIC_DEPLOYED)) return 'deployed';
+    return /^https?:\/\/(?:localhost|127\.0\.0\.1|host\.docker\.internal):8131\b/.test(value) ? 'local' : 'other';
 }
 
 /** Las variables que DICTA el harness (centrales y OTP): si esas no van al mimic elegido, la corrida miente. */

@@ -9,6 +9,7 @@ import { env, TARGET } from './env.ts';
  */
 
 import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { advisorTarget } from '../../connectors/auth/sessions.ts';
 
 /** Identidad de asesor: la del pool del front y sólo desde connectors. */
@@ -139,11 +140,51 @@ export async function wireRiskCentrals(target: string): Promise<string | null> {
     return added ? `catálogo de centrales: ${added} que tiene prod y faltaban en local (Ábaco, la 12, sin la cual su consulta no se guarda)` : null;
 }
 
+/** El Mimic de la Mac arriba, si es el elegido para local (el de siempre desde el 2026-12-20), y un aviso si el backend
+ *  local le pregunta a otro: el dictado iría a un lado y la respuesta saldría de otro (F-139). */
+export async function wireMimicLocal(target: string): Promise<string | null> {
+    if (target !== 'local') return null;
+    const { DICTATED, backendEnvPath, localUse, readEnvKeys, whereTo } = await import('./mimic.ts');
+    const use = localUse();
+    const said: string[] = [];
+    if (use === 'local') {
+        const { spawnSync } = await import('node:child_process');
+        const r = spawnSync(resolve(import.meta.dirname, '..', 'bin', 'mimic-local'), ['start'], { encoding: 'utf8', timeout: 300_000 });
+        const last = (r.stdout + r.stderr).trim().split('\n').pop() ?? '';
+        if (r.status !== 0) said.push(`⚠ el Mimic de la Mac no levantó: ${last} (bin/mimic-local logs)`);
+        else if (!/ya arriba/.test(last)) said.push(last.replace(/^✓ /, ''));
+    }
+    const keys = ['AGILDATA_MOCK_HOST', 'MAREIGUA_MOCK_HOST', 'TUSDATOS_MOCK_HOST', 'EXPERIAN_MOCK_HOST', 'OTP_SERVICE_HOST'];
+    const off = Object.entries(readEnvKeys(backendEnvPath(), keys)).filter(([k, v]) => DICTATED.test(k) && whereTo(v) !== use);
+    if (off.length) said.push(`⚠ el backend local no le pregunta al Mimic ${use === 'local' ? 'de la Mac' : 'desplegado'} en ${off.map(([k]) => k).join(' ')}: lo dictado no le llega → make harness-mimic USE=${use}`);
+    return said.length ? said.join('\n') : null;
+}
+
+/** Cuándo empezó a mirar el vigía en esta corrida: el reporte del final cuenta desde acá. */
+let egressSince: Date | null = null;
+
+/** El vigía de salidas (`pkg/egress.ts`) enchufado al backend local. */
+export async function wireEgress(target: string): Promise<string | null> {
+    if (target !== 'local' || process.env.HARNESS_EGRESS === '0') return null;
+    const { egressUp } = await import('./egress.ts');
+    egressSince = new Date();
+    const r = egressUp();
+    if (!r.ok) return `⚠ vigía de salidas: ${r.problems.join(' · ')} (make harness-egress)`;
+    return `vigía de salidas: ${r.mode === 'seal' ? 'ENCIERRO, lo de afuera que no está permitido se ataja' : 'mirando lo que sale del backend'} (make harness-egress)`;
+}
+
+/** Las líneas del final de una corrida: a dónde quiso salir el backend mientras corría. */
+export async function egressLines(): Promise<string[]> {
+    if (!egressSince) return [];
+    const { egressSummary } = await import('./egress.ts');
+    try { return egressSummary(egressSince); } catch { return []; }
+}
+
 /** Lo que el harness deja listo en la base LOCAL antes de correr. Lo llaman los tres runners. */
 export async function wireLocal(target: string): Promise<string[]> {
     const said: string[] = [];
     const { wakeContainers } = await import('./wake-containers.ts');
-    for (const step of [wakeContainers, wireMockDocProjects, wireRiskCentrals]) {
+    for (const step of [wakeContainers, wireMimicLocal, wireEgress, wireMockDocProjects, wireRiskCentrals]) {
         const r = await step(target).catch((e: any) => `⚠ no pude preparar la base local (${step.name}): ${e?.message ?? e}`);
         if (r) said.push(r);
     }

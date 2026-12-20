@@ -26,26 +26,49 @@ La historia —cómo se midió cada cosa, qué se probó y se descartó— y el 
 **La cadena del camino visual:** panel (:5195) → `bin/advisor <comercio>` → `dev/guided.spec.ts`
 (Playwright) → wizard real (:5174) → backend del target.
 
-⚠ **Los proveedores los contesta MIMIC, en todos los ambientes, local incluido** (decisión de Miguel, 2026-12-17):
-`https://mimic.creditop.com/<espacio>` (`local`, `dev`, `qa`, `staging`; pide la VPN; código en
-`~/Desktop/CREDITOP/github/mimic-service`, proveedores en `providers/*.json`). Las centrales (Ágil Data, Mareigua,
+⚠ **Los proveedores los contesta MIMIC, en todos los ambientes, local incluido** (decisión de Miguel, 2026-12-17). Los
+remotos, el desplegado: `https://mimic.creditop.com/<espacio>` (`dev`, `qa`, `staging`; pide la VPN). **Local, desde el
+2026-12-20, el Mimic de la Mac** (`bin/mimic-local`, :8131; Miguel: «con el local tenemos la última versión y es más
+rápido»): se compila de `origin/main` del clon con `git archive`, sin tocar la rama que tenga abierta
+(`bin/mimic-local update` trae main antes), y cada corrida local lo levanta. Código en
+`~/Desktop/CREDITOP/github/mimic-service`, proveedores en `providers/*.json`. Las centrales (Ágil Data, Mareigua,
 TusDatos, Experian), el OTP, la identidad, las APIs de las entidades (Meddipay, Welli, Prami, Sistecrédito, Brilla,
 Flamingo, Crédito 365…), Ábaco, Deceval, Netco y Credifamilia. Se le DICTA por cédula: las centrales con
 `pkg/risk-lambda.ts` (`LAMBDA=1`, `make harness-bureaus-set`), una entidad con `pkg/mimic.ts`
 (`dictateLenderScenario`: `pullman@meddipay=rechaza` en `harness-case` es un `PUT /api/dictations/meddipay/<cédula>`
-con `{route, scenario}`). **Lo dictado es común a todos los espacios**: una cédula dictada vale en local y en qa. Por
-eso se borraron los mocks locales que Mimic cubre (`mock-bureaus` :8105, `mock-lenders` :8099, `mock-abaco` :8102,
-`mock-deceval` :8106, `mock-netco` :8107, `mock-credifamilia` :8108), el mimic compilado en la Mac (`mock-mimic`
-:8131) y el lambda de Credifamilia. La preaprobación la contesta el **pre-approvals-service de verdad** (en local
+con `{route, scenario}`). En un mismo Mimic lo dictado es común a todos sus espacios; ⚠ **el de la Mac y el desplegado
+NO comparten nada**: lo que alguien dicte en mimic.creditop.com (la consola de QA, Probeta contra qa) no le llega al
+backend local, y al revés. Se borraron los mocks locales que Mimic cubre (`mock-bureaus` :8105, `mock-lenders` :8099,
+`mock-abaco` :8102, `mock-deceval` :8106, `mock-netco` :8107, `mock-credifamilia` :8108) y el lambda de Credifamilia. La preaprobación la contesta el **pre-approvals-service de verdad** (en local
 :8086; el `mock-preapprovals` :8095 se borró) y el MDM, **Candado** (`mock-mdm` :8098 se borró).
 
-En local, el backend tiene que preguntarle al MISMO Mimic al que dicta el harness: `make harness-mimic USE=deployed`
-escribe en el `.env` de legacy-backend las variables que publica Mimic (`/api/spaces/local`: centrales, OTP,
+En local, el backend tiene que preguntarle al MISMO Mimic al que dicta el harness: `make harness-mimic USE=local` (o
+`USE=deployed`, para volver al desplegado) escribe en el `.env` de legacy-backend las variables que publica Mimic (`/api/spaces/local`: centrales, OTP,
 identidad, entidades, firma, pagaré, Bancolombia, Ábaco; con copia en `.runs/env-backups/` y `config:clear`), guarda
 la elección (`harness/.mimic.json`) y apunta el perfil `lenders-mimic` del pre-approvals-service local, que decide la
 compuerta de preaprobación (lo lee al arrancar: hay que reiniciarlo, y el comando lo avisa). Sin `USE`, el estado;
 `harness-doctor` frena si lo dictado va a otro lado. Medido el 2026-12-15: con el perfil y el harness en mimics
 distintos, Credifamilia salía bloqueada en el listado; con los dos en el mismo, cierra en 11.
+
+**El vigía de salidas: qué intenta alcanzar el backend local fuera de la Mac** (`pkg/egress.ts`, `make harness-egress`,
+2026-12-20). Nació en la tarea `vulnerabilidades`, donde una ruta de prueba mandó WhatsApp reales sin que nadie se
+enterara. Un contenedor, `harness-egress` (`egress/sink.py`, en su red `harness-egress-net` con la IP fija
+172.31.253.53), es el DNS del contenedor del backend: cada corrida local lo enchufa (`wireLocal`) y termina con
+`SALIDAS DEL BACKEND`, un renglón por destino de afuera: ✓ conocido (`known` en `egress/config.json`, con su porqué) ·
+⚠ NUEVO · ✗ atajado · `·` sólo una consulta MX (el backend valida el dominio del correo así; no abre conexión).
+- **Vigía** (por defecto): todo pasa y todo se anota. **Encierro** (`CMD=seal`): lo que no está en `seal_allow` se
+  contesta con la IP del sumidero, que anota a qué host iba (SNI o Host) y corta. Lo que falla en encierro es la lista
+  de lo que falta en Mimic. `CMD=watch` vuelve.
+- Con cada ⚠: mockearlo en Mimic, o registrarlo (`CMD=known HOST=… WHY='…'`); que pase también en encierro,
+  `CMD=allow HOST=…`. `harness-doctor` avisa si en 7 días salió algo sin registrar.
+- **Medido el 2026-12-20** (pullman:77 de punta a punta con `MANUAL=1 CLOSE=1`, hasta 11): lo único que salió fue
+  `api.genderapi.io` (`GenderService`, con la URL escrita fija en legacy-backend, sin variable para mandarla a Mimic; en
+  local sin token, no cobra). En encierro el mismo caso cerró igual en 11, con genderapi atajado.
+- **Límites**: ve el NOMBRE, no la ruta ni el cuerpo de un HTTPS; una conexión a una IP escrita a mano no pasa por el
+  DNS; no cubre el navegador ni lo que corre en la Mac (el pre-approvals-service, el propio Mimic). El `resolv.conf`
+  editado sobrevive a los reinicios del contenedor (Docker no lo vuelve a escribir), no a recrearlo: la corrida
+  siguiente lo vuelve a poner. En vigía, si el sumidero está apagado, el DNS de Docker contesta igual un segundo
+  tarde; el guardián de Cockpit lo apaga y lo prende con el backend (`cockpit/guard.json`). `CMD=down` deshace todo.
 
 **Los ÚNICOS mocks locales que quedan, y por qué** (el launcher es `bin/<nombre>`; la lista de verdad es
 `pkg/mock-registry.ts`):
@@ -95,7 +118,7 @@ que escribe cada una, fila por fila: [`HISTORY.md`](HISTORY.md) §«Las herramie
 | ¿en qué recorrido cae cada entidad? · ¿qué desenlace da cada comercio × entidad? | `make harness-journey TARGET=… MERCHANT=…` · `dev/sweep.ts` |
 | ¿POR QUÉ terminó así? | `make harness-loki UREQ=… TARGET=…` (F-234; no mira prod) · sin uReq, `bin/pg logs` · el SSR: `make harness-ssr` |
 | ¿qué VIO el cliente? | `make harness-posthog UREQ=… TARGET=… TEL=…` · `make harness-posthog-errors` |
-| ¿qué contesta cada BURÓ para mi cédula? · ¿omitió el buró? | `make harness-bureaus-set DOC=… SET='…'` (`-show`, `-reset`; en local, mimic.creditop.com) · `bin/bureaus-profile.ts` (también qa) · `dev/experian-check.ts` |
+| ¿qué contesta cada BURÓ para mi cédula? · ¿omitió el buró? | `make harness-bureaus-set DOC=… SET='…'` (`-show`, `-reset`; en local, el Mimic de la Mac) · `bin/bureaus-profile.ts` (también qa) · `dev/experian-check.ts` |
 | el canal QR (skill `harness-canal-qr`) | `dev/qr-corbeta.ts` · `dev/walk-qr.ts` · `npm run contrato:bancolombia` · `make harness-sandbox` (el gateway REAL del banco) |
 | el canal ecommerce (skill `harness-canal-ecommerce`) | `make harness-ecommerce` · `make harness-payment-link TARGET=local` · `make harness-store` (tienda demo :8113). Las dos últimas ESCRIBEN |
 | auto-onboarding · CreditopX rotativo | `make harness-auto-onboarding TARGET=local\|qa` · `make harness-revolving TARGET=local\|qa` (la copia desde prod: `dev/copy-creditopx.ts`, `--apply` escribe) |

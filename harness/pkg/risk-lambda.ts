@@ -19,12 +19,13 @@
 // 2026-12-17, sus backends (secretos dev/legacy-backend y dev/legacy-backend-stg) todavía apuntan a la lambda vieja, así
 // que dictarle a Mimic/dev no les llegaría. Se suman cuando su backend pase a Mimic. `RISK_LAMBDA_URL` todavía gana,
 // para apuntar a otro Mimic a mano.
+// Desde el 2026-12-20 local le dicta al Mimic de la Mac por defecto (`pkg/mimic.ts`); qa, siempre al desplegado.
 import { MIMIC_DEPLOYED, mimicUrl } from './mimic.ts';
 export { MIMIC_DEPLOYED };
 export const MIMIC_URL = mimicUrl();
 export const COMPANY_LAMBDA: Record<string, string> = {
-    local: `${MIMIC_URL}/local`,
-    qa: `${MIMIC_URL}/qa`,
+    local: `${mimicUrl('local')}/local`,
+    qa: `${mimicUrl('qa')}/qa`,
 };
 export const MIMIC_LOCAL = COMPANY_LAMBDA.local;
 
@@ -36,7 +37,7 @@ export const LAMBDA = process.env.RISK_LAMBDA_URL
     ?? MIMIC_LOCAL;
 
 /** ¿La base es el Mimic elegido? `RISK_LAMBDA_URL` puede apuntar a otra cosa, y a eso no se le dictan estados. */
-export const isMimic = (base: string = LAMBDA): boolean => base.startsWith(MIMIC_URL) || /mimic/.test(base);
+export const isMimic = (base: string = LAMBDA): boolean => base.startsWith(MIMIC_URL) || /mimic|:8131\b/.test(base);
 const MIMIC_SPREAD = { writes: 1, reads: 1, rounds: 2 };
 
 /** Le dicta a la lambda qué contesta cada central PARA ESA CÉDULA. Es el paso que vuelve el caso

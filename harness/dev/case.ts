@@ -2296,6 +2296,8 @@ await (async () => {
     appendCases(records);
 })().catch(() => {});
 await close().catch(() => {});
+// A dónde quiso salir el backend local mientras corría (el vigía, `pkg/egress.ts`). En JSON va a stderr con el texto.
+for (const l of await e2eConfigMod.egressLines().catch(() => [])) console.log(`  ${l}`);
 if (JSON_OUT) {
     // Sin veredicto (prevuelo, suite mal formada, error) el objeto lo dice igual: un agente nunca recibe stdout vacío.
     process.stdout.write(JSON.stringify(REPORT ?? { formato: 'harness.case/v1', target: process.env.E2E_TARGET || 'local',

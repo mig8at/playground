@@ -1,0 +1,10 @@
+{
+  "about": "El vigía de salidas del harness (pkg/egress.ts). containers: a quién se le pone el sumidero de DNS. known: los destinos de afuera que se esperan, con el porqué (se marcan ✓; lo que no está acá sale como ⚠ NUEVO). seal_allow: lo que sigue pasando en encierro (make harness-egress CMD=seal); el resto se ataja. Un nombre vale también para sus subdominios; '*' es un solo nivel.",
+  "containers": [
+    "legacy-backend-laravel.test-1"
+  ],
+  "known": {
+    "api.genderapi.io": "el género por el nombre (GenderService de legacy-backend): la URL está escrita fija en el código, no hay variable para mandarla a Mimic; en local sale sin GENDERAPI_TOKEN, así que no cobra"
+  },
+  "seal_allow": []
+}

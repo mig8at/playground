@@ -277,13 +277,15 @@ citados, está viejo. Las exploraciones de Miguel (`flow`, `engine`, `plantillas
    - trampas **del sistema**, verificadas → `knowledge/traps/traps.md`. **Mirala antes de depurar un
      muro.**
 4. **Probar de verdad es `harness/`**: se comprueba corriendo, no leyendo. ⚠ En local y qa las centrales de riesgo,
-   las APIs de las entidades, Ábaco, Deceval, Netco y Credifamilia las atiende **Mimic**
-   (`https://mimic.creditop.com/<espacio>`, código en `Creditop-SAS/mimic-service`; pide la VPN), al que se le dicta
+   las APIs de las entidades, Ábaco, Deceval, Netco y Credifamilia las atiende **Mimic** (código en
+   `Creditop-SAS/mimic-service`): en qa el desplegado (`https://mimic.creditop.com/<espacio>`, pide la VPN); en local,
+   desde el 2026-12-20, el de la Mac, compilado de main (`bin/mimic-local`, :8131), al que se le dicta
    la respuesta por cédula (F-139): sin saberlo, una prueba de identidad siempre devuelve la misma persona. ⚠ dev y
    staging todavía no: sus backends siguen en la lambda vieja de centrales (medido el 2026-12-17 en sus secretos), así
    que lo dictado a Mimic no les llega. Desde el 2026-12-17 los mocks locales que Mimic cubre se borraron (los pocos
    que quedan, y por qué, en [`harness/CLAUDE.md`](harness/CLAUDE.md)); el backend local se alinea con
-   `make harness-mimic USE=deployed`.
+   `make harness-mimic USE=local`. Y cada corrida local termina diciendo a qué quiso salir el backend FUERA de la Mac
+   (el vigía de salidas, `make harness-egress`; `CMD=seal` ataja lo que no esté permitido).
 5. **Al mergear**, revisá el conocimiento local afectado y archivá la tarea cuando su objetivo
    terminó. Un PR abierto sigue siendo una propuesta de la tarea, no comportamiento vigente.
    Publicar conocimiento para el equipo (en canon) se hace desde el repo compartido, no desde acá;

@@ -107,7 +107,7 @@ async function otherLenderClosed(ur: number, wanted: unknown): Promise<string | 
 const { synthFill, manualValidation } = await import('../pkg/inject.ts');
 const { dictateEmployment, dictateBureauProfile, LAMBDA: RISK_LAMBDA, COMPANY_LAMBDA } = await import('../pkg/risk-lambda.ts');
 const { payDownPayment } = await import('../pkg/wompi-down-payment.ts');
-const { config, docGenNotice, backendLogsNotice, wireLocal } = await import('../pkg/config.ts');
+const { config, docGenNotice, backendLogsNotice, wireLocal, egressLines } = await import('../pkg/config.ts');
 const { env } = await import('../pkg/env.ts');
 const { branchDocument, branchPhone, syntheticPhone, coSignerPhone } = await import('../pkg/phones.ts');
 const { joinAsCosigner, coSignerSignature, cosignerApi } = await import('../pkg/cosigner.ts');
@@ -1834,5 +1834,8 @@ await (async () => {
     }));
 })().catch(() => {});
 console.log('');
+// A dónde quiso salir el backend local mientras corría (el vigía, `pkg/egress.ts`).
+const egress = await egressLines().catch(() => []);
+if (egress.length) console.log(egress.map((l) => `  ${l}`).join('\n') + '\n');
 await close();
 process.exit(closedOnes === results.length ? 0 : 1);

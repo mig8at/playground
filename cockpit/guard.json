@@ -6,6 +6,7 @@
     { "name": "legacy-backend-soketi-1", "group": "legacy-backend", "owner": "el harness, al correr en local", "wake": "harness", "chatty": true },
     { "name": "legacy-backend-localstack-1", "group": "legacy-backend", "owner": "el harness, al correr en local", "wake": "harness" },
     { "name": "legacy-backend-laravel.test-1", "group": "legacy-backend", "owner": "el harness, al correr en local", "wake": "harness", "ready": "http://localhost/" },
+    { "name": "harness-egress", "group": "legacy-backend", "owner": "el harness, al correr en local (el vigía de salidas: el DNS del backend, harness/pkg/egress.ts)", "wake": "harness" },
     { "name": "harness-loki", "owner": "el harness, al correr en local", "wake": "harness", "ready": "http://localhost:3100/ready" },
     { "name": "preapprovals-dynamodb", "owner": "el harness, al correr en local (el pre-approvals-service local lo usa)", "wake": "harness" },
     { "name": "merchant-api-local-postgres-1", "owner": "bin/bo-local, al levantar el backoffice local" },

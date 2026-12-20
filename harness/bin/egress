@@ -1,0 +1,3 @@
+#!/usr/bin/env bash
+# El vigía de salidas del backend local: bin/egress [status|up|seal|watch|report|known|allow|down] [--since 2h] [--host …] [--why '…'] [--json]
+exec node "$(cd "$(dirname "$0")/.." && pwd)/dev/egress.ts" "$@"

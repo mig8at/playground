@@ -162,17 +162,30 @@ if (calculators) {
               : 'todos los planes de renting declaran su plazo',
           arreglo: noTerm.length ? 'usar en la prueba una entidad que declare `weeks`, o alinear su `lenders.calculator` con prod (`bin/pg sql --target prod`)' : undefined });
 }
-// 8 · MIMIC. El harness dicta al mimic desplegado y el backend local le pregunta al que diga su `.env`: si no es el
+// 8 · MIMIC. El harness dicta al mimic elegido (el de la Mac por defecto) y el backend local le pregunta al que diga su `.env`: si no es el
 // mismo, el dictado no llega y la corrida usa la respuesta por defecto sin avisar (F-139). Frena
 // si lo que se dicta (centrales, OTP) va a otro lado; el resto, avisa. El detalle: `make harness-mimic`.
 {
     const mimicCheck = spawnSync('node', [resolve(import.meta.dirname, 'mimic-use.ts')], { encoding: 'utf8', timeout: 30_000 });
     const lines = (mimicCheck.stdout || '').split('\n').map((l) => l.trim()).filter(Boolean);
     const head = lines.find((l) => l.startsWith('MIMIC')) ?? 'MIMIC · sin estado';
-    const problem = lines.find((l) => l.startsWith('✗') || l.startsWith('⚠ el mimic desplegado') || /^⚠ \d+ variable/.test(l));
+    const problem = lines.find((l) => l.startsWith('✗') || l.startsWith('⚠ el mimic elegido') || /^⚠ \d+ variable/.test(l));
     add({ id: 'mimic', ok: mimicCheck.status === 0 && !problem, frena: mimicCheck.status === 1,
           detalle: problem ? `${head.replace(/^MIMIC · /, '')} · ${problem.replace(/^[✗⚠] /, '')}` : head.replace(/^MIMIC · /, ''),
-          arreglo: problem ? 'make harness-mimic (el detalle) · make harness-mimic USE=deployed (los alinea)' : undefined });
+          arreglo: problem ? 'make harness-mimic (el detalle) · make harness-mimic USE=local (los alinea con el de la Mac)' : undefined });
+}
+// 9 · EL VIGÍA DE SALIDAS. ¿Está mirando lo que el backend local intenta alcanzar fuera de la Mac? No frena: cada
+// corrida lo enchufa sola. Avisa si en la última semana salió algo que nadie registró (`pkg/egress.ts`).
+{
+    const { egressReport, egressStatus } = await import('../pkg/egress.ts');
+    const st = egressStatus();
+    const watched = st.containers.filter((c) => c.watched).map((c) => c.name);
+    const fresh = egressReport(new Date(Date.now() - 7 * 86400e3)).filter((x) => x.verdict === 'new');
+    add({ id: 'egress', ok: st.sink && watched.length > 0 && !fresh.length, frena: false,
+          detalle: !st.sink || !watched.length ? 'el vigía no está mirando el backend'
+              : fresh.length ? `en 7 días salió a destinos que nadie registró: ${fresh.map((x) => x.host).join(', ')}`
+              : `mirando (${st.mode === 'seal' ? 'encierro' : 'vigía'}); nada nuevo en 7 días`,
+          arreglo: !st.sink || !watched.length ? 'make harness-egress CMD=up' : fresh.length ? 'make harness-egress CMD=report SINCE=7d' : undefined });
 }
 await close().catch(() => {});
 
