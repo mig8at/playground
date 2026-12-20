@@ -1567,11 +1567,6 @@ function chartWidth(row, chart) {
 // Las celdas de una matriz: un signo y su nombre, para que no dependa sólo del color.
 const MATRIX_MARKS = { yes: { icon: '✓', label: 'sí' }, part: { icon: '◐', label: 'en parte' }, no: { icon: '✕', label: 'no' },
                        unknown: { icon: '?', label: 'sin verificar' } };
-function matrixScore(chart, column) {
-  const marks = chart.groups.flatMap(g => g.rows.map(r => r.marks[column]));
-  const yes = marks.filter(m => m === 'yes').length, part = marks.filter(m => m === 'part').length;
-  return { yes, part, unknown: marks.filter(m => m === 'unknown').length, total: marks.length };
-}
 function chartValue(value, chart) {
   return `${Number(value || 0).toLocaleString('es-CO')}${chart.unit === '%' ? ' %' : chart.unit ? ` ${chart.unit}` : ''}`;
 }
@@ -2318,10 +2313,9 @@ function documentAction(id) {
                     </td>
                   </tr>
                 </tbody>
-                <tfoot><tr><th scope="row">Cumple</th>
-                  <td v-for="(col, c) in deskPoint.chart.columns" :key="col.name || col">{{ matrixScore(deskPoint.chart, c).yes }} de {{ matrixScore(deskPoint.chart, c).total }}
-                    <small v-if="matrixScore(deskPoint.chart, c).part">{{ matrixScore(deskPoint.chart, c).part }} en parte</small>
-                    <small v-if="matrixScore(deskPoint.chart, c).unknown">{{ matrixScore(deskPoint.chart, c).unknown }} sin verificar</small></td></tr></tfoot>
+                <!-- Un renglón de «cumple» por capa: la de la integración y la de Creditop se leen por separado (Miguel, 2026-12-20). -->
+                <tfoot><tr v-for="group in deskPoint.chart.groups" :key="group.title"><th scope="row">{{ group.score || 'Cumple' }}</th>
+                  <td v-for="(col, c) in deskPoint.chart.columns" :key="col.name || col">{{ group.rows.filter(r => r.marks[c] === 'yes').length }} de {{ group.rows.length }}</td></tr></tfoot>
               </table>
               <div v-else class="chart-rows" :class="{ 'with-delta': deskPoint.chart.rows.some(r => r.delta) }" role="list">
                 <div v-for="(row, r) in deskPoint.chart.rows" :key="r" class="chart-row" :class="{ focus: row.focus }" role="listitem"
@@ -2333,6 +2327,11 @@ function documentAction(id) {
                 </div>
               </div>
               <p v-if="deskPoint.chart.note" class="points-chart-note">{{ deskPoint.chart.note }}</p>
+              <div v-if="deskPoint.chart.standards?.length" class="chart-standards">
+                <p>Estándares y guías</p>
+                <ul><li v-for="std in deskPoint.chart.standards" :key="std.name">
+                  <a :href="std.url" target="_blank" rel="noopener">{{ std.name }}</a><span v-if="std.covers"> · {{ std.covers }}</span></li></ul>
+              </div>
             </figure>
             <dl class="points-facts">
               <div><dt>El dolor</dt><dd>{{ deskPoint.pain }}</dd></div>
@@ -2920,6 +2919,10 @@ function documentAction(id) {
 .chart-delta { align-self: center; font-size: var(--text-xs); font-variant-numeric: tabular-nums; color: var(--mut); text-align: right }
 .chart-row.focus .chart-delta { color: var(--foreground); font-weight: 600 }
 .chart-matrix { width: 100%; border-collapse: collapse; font-size: var(--text-sm) }
+.chart-standards { margin-top: var(--space-3); padding-top: var(--space-3); border-top: 1px solid var(--line); font-size: var(--text-xs); color: var(--mut) }
+.chart-standards p { margin: 0 0 var(--space-2); font-weight: 600; color: var(--fg-2) }
+.chart-standards ul { margin: 0; padding: 0; list-style: none; display: grid; gap: var(--space-1) }
+.chart-standards a { color: var(--fg-2) }
 .chart-matrix th, .chart-matrix td { padding: var(--space-2) var(--space-2); border-bottom: 1px solid var(--line); text-align: center; vertical-align: middle }
 .chart-matrix thead th { font-size: var(--text-xs); font-weight: 600; color: var(--fg-2); line-height: 1.3; width: 10% }
 .chart-matrix thead th:first-child { width: auto }

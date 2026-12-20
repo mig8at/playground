@@ -9,11 +9,11 @@
     {
       "label": "Seguridad",
       "title": "Que comprar a crédito en línea sea seguro",
-      "summary": "Shopify ya cumple las buenas prácticas de una conexión de crédito. La meta es que todas las puertas las tengan, y sumar lo que ni Shopify trae.",
+      "summary": "Cada integración trae su propia seguridad, y encima va la de Creditop, igual para todas. Shopify y VTEX traen casi todo; a la capa de Creditop le faltan más de la mitad.",
       "who": "Le duele al comercio y a Creditop",
-      "pain": "Cada puerta nació con una seguridad distinta: las que entran por la dirección dejan el pedido y el token a la vista del comprador.",
-      "action": "Llevar a todas las puertas lo que ya tiene Shopify, empezando por las que entran por la dirección, y sumar lo que ni Shopify trae.",
-      "metric": "Prácticas de la lista que cumple cada puerta",
+      "pain": "Cada puerta nació con una seguridad distinta, y Creditop no pone reglas propias parejas: hay tres entradas y cuatro formas de avisar.",
+      "action": "Respetar lo que trae cada plataforma y armar la capa de Creditop: primero idempotencia, vinculación del monto y llave revisada en cada llamada; después los avisos y el canal único.",
+      "metric": "Prácticas que cumple cada puerta, por capa",
       "measured": "medido",
       "note": "Se mira junto al 2: más barreras de identidad bajan el fraude y también la conversión.",
       "chart": {
@@ -47,11 +47,12 @@
         ],
         "groups": [
           {
-            "title": "Lo que ya trae Shopify",
+            "title": "Lo que trae cada integración",
+            "score": "Integración",
             "rows": [
               {
-                "label": "Pedido creado por la tienda",
-                "hint": "El pedido lo crea el servidor de la tienda; el navegador del comprador sólo lleva una referencia",
+                "label": "Pedido de servidor a servidor",
+                "hint": "El servidor de la tienda crea el pedido hablando directo con Creditop; el navegador del comprador sólo recibe una referencia",
                 "marks": [
                   "yes",
                   "yes",
@@ -61,17 +62,17 @@
                   "no"
                 ],
                 "cellHints": [
-                  null,
-                  null,
+                  "La app le pide el enlace de pago a Creditop desde su servidor",
+                  "El gateway de VTEX llama al conector y el conector al enlace de pago",
                   "El pedido viaja en la dirección, en base64: el comprador lo tiene en su navegador",
-                  null,
-                  "El pedido viaja en la dirección, en base64: el comprador lo tiene en su navegador",
+                  "Su servidor llama al enlace de pago con su token",
+                  "El pedido viaja en la dirección, en base64. Creditop acepta una firma del pedido, pero es opcional y ninguna tienda la manda",
                   "El pedido viaja en la dirección, en base64: el comprador lo tiene en su navegador"
                 ]
               },
               {
-                "label": "Monto fijo",
-                "hint": "Un pedido no cambia de monto: una clave de pedido repetida se rechaza",
+                "label": "Secreto fuera del navegador",
+                "hint": "La llave de la tienda nunca pasa por el navegador del comprador",
                 "marks": [
                   "yes",
                   "yes",
@@ -81,28 +82,8 @@
                   "no"
                 ],
                 "cellHints": [
-                  null,
-                  null,
-                  "Entra por la misma puerta que Pullman: una versión nueva del pedido pisa el total (no se probó en una tienda WooCommerce)",
-                  "Probado en local: el mismo pedido con otro total se rechaza (409, «ya existe»). El monto lo manda el servidor de la tienda y no pasa por el navegador",
-                  "Probado en local con la sucursal de Pullman: el mismo pedido se volvió a mandar con 200.000 en vez de 2.000.000 y Creditop guardó el nuevo total",
-                  "Probado en local: mientras la solicitud está abierta, el mismo pedido con 200.000 en vez de 2.000.000 le baja el monto a la solicitud. Ya aprobada, la solicitud y el código no cambian, pero el pedido guardado sí queda en 200.000"
-                ]
-              },
-              {
-                "label": "Llave oculta",
-                "hint": "La llave de la tienda no pasa por el navegador. Shopify la guarda cifrada y al comercio sólo le muestra los últimos 4",
-                "marks": [
-                  "yes",
-                  "yes",
-                  "no",
-                  "yes",
-                  "no",
-                  "no"
-                ],
-                "cellHints": [
-                  null,
-                  null,
+                  "El token de la sucursal vive cifrado en la base de la app",
+                  "Las llaves viajan entre el gateway de VTEX y el conector",
                   "El token de la tienda viaja en la dirección, a la vista de quien tenga el enlace",
                   "Probado en local: el token va sólo de servidor a servidor; la dirección que recibe el comprador lleva nada más que una referencia (?ref=)",
                   "El token de la tienda viaja en la dirección, a la vista de quien tenga el enlace",
@@ -110,8 +91,8 @@
                 ]
               },
               {
-                "label": "Certificado (mTLS)",
-                "hint": "La plataforma demuestra quién es con un certificado antes de pedir un crédito",
+                "label": "Autenticación mutua (mTLS)",
+                "hint": "Los dos servidores se identifican con certificado, no sólo con una llave",
                 "marks": [
                   "yes",
                   "no",
@@ -131,7 +112,7 @@
               },
               {
                 "label": "Aviso autenticado",
-                "hint": "El aviso a la tienda va autenticado: Shopify, con una firma por pedido; VTEX, WooCommerce y Corbeta, con llaves",
+                "hint": "El aviso de Creditop a la tienda va con la llave o la firma que la plataforma exige",
                 "marks": [
                   "yes",
                   "yes",
@@ -141,8 +122,8 @@
                   "yes"
                 ],
                 "cellHints": [
-                  null,
-                  null,
+                  "Firmado como lo exige Shopify, y la app revisa la firma",
+                  "Con las llaves de la afiliación de VTEX",
                   "Con las llaves de la tienda, guardadas cifradas",
                   "Probado en local: el aviso le llega a la tienda sin llave ni firma (sólo host, user-agent y content-type); quien sepa su dirección y la clave del pedido podría mandarle «aprobado»",
                   "El aviso sale sin firma ni llave: quien sepa la dirección y la clave del pedido podría mandarle «aprobado»",
@@ -150,8 +131,8 @@
                 ]
               },
               {
-                "label": "Estado confirmado",
-                "hint": "El desenlace se confirma preguntando el estado, no se le cree al aviso. Shopify además repasa sola cada 10 minutos los pedidos sin respuesta",
+                "label": "Conciliación de estado",
+                "hint": "Si un aviso se pierde, la tienda le vuelve a preguntar a Creditop cómo terminó el pedido",
                 "marks": [
                   "yes",
                   "yes",
@@ -161,8 +142,8 @@
                   "no"
                 ],
                 "cellHints": [
-                  null,
-                  null,
+                  "Cada 10 minutos la app le pregunta a Creditop por los pedidos pendientes",
+                  "El conector guarda la respuesta de cada pago y la vuelve a consultar",
                   "Lo decide el plugin de cada tienda, que no está en los repos: sin verificar",
                   "La consulta existe; depende del código de la tienda: sin verificar",
                   "La consulta existe; depende del código de la tienda: sin verificar",
@@ -170,8 +151,8 @@
                 ]
               },
               {
-                "label": "Registro del pedido",
-                "hint": "La puerta guarda su propia copia de cada pedido (monto y estado), aparte de Creditop, para notar si algo cambia",
+                "label": "Registro propio del pedido",
+                "hint": "La tienda guarda su copia de cada pedido, aparte de Creditop",
                 "marks": [
                   "yes",
                   "yes",
@@ -192,11 +173,12 @@
             ]
           },
           {
-            "title": "Lo que sumamos nosotros",
+            "title": "La capa de Creditop, igual para todas",
+            "score": "Creditop",
             "rows": [
               {
-                "label": "Pedido firmado",
-                "hint": "Lo que se armó (los productos y el total) va firmado con la llave de la tienda y la hora; si la firma no coincide, la compra se alteró",
+                "label": "Idempotencia",
+                "hint": "El mismo pedido con otros datos se rechaza en vez de pisar el anterior; el mismo pedido con los mismos datos devuelve la misma respuesta",
                 "marks": [
                   "yes",
                   "yes",
@@ -206,17 +188,57 @@
                   "no"
                 ],
                 "cellHints": [
-                  "No le hace falta: el pedido nace de servidor a servidor y nunca pasa por el navegador",
-                  "No le hace falta: el pedido nace de servidor a servidor y nunca pasa por el navegador",
-                  "El pedido viaja por la dirección sin firma: Creditop no la exige",
-                  "No le hace falta: el pedido nace de servidor a servidor y nunca pasa por el navegador",
-                  "Creditop ya acepta una firma del pedido, pero es opcional, no cubre los productos ni mira la hora, y ninguna tienda por la dirección la manda",
-                  "La puerta de Corbeta no revisa ninguna firma"
+                  "Entra por el enlace de pago: el mismo pedido con otro monto se rechaza (409)",
+                  "Entra por el enlace de pago: el mismo pedido con otro monto se rechaza (409)",
+                  "Entra por la misma puerta que Pullman (no se probó en una tienda WooCommerce): una versión nueva pisa el total",
+                  "Probado en local: el mismo pedido con otro total se rechaza (409, «ya existe»)",
+                  "Probado en local: el mismo pedido con 200.000 en vez de 2.000.000 pisó el total",
+                  "Probado en local: el mismo pedido con otro total pisó el anterior"
                 ]
               },
               {
-                "label": "Aviso con hora",
-                "hint": "El aviso a la tienda lleva la hora firmada: uno viejo no se puede volver a mandar",
+                "label": "Vinculación del monto",
+                "hint": "La aprobación queda atada al monto: si el pedido cambia, la solicitud no lo sigue sola; se invalida o vuelve a empezar (como pide la banca en Europa)",
+                "marks": [
+                  "yes",
+                  "yes",
+                  "no",
+                  "yes",
+                  "no",
+                  "no"
+                ],
+                "cellHints": [
+                  "El pedido no se puede cambiar, así que la solicitud queda con su monto",
+                  "El pedido no se puede cambiar, así que la solicitud queda con su monto",
+                  "El pedido se puede cambiar con la solicitud abierta y nada lo frena; no se probó qué monto toma la solicitud",
+                  "El pedido no se puede cambiar, así que la solicitud queda con su monto",
+                  "El pedido se puede cambiar con la solicitud abierta y nada lo frena; no se probó qué monto toma la solicitud",
+                  "Probado en local: reenviar el pedido con otro total le bajó el monto a la solicitud abierta, de 2.000.000 a 200.000"
+                ]
+              },
+              {
+                "label": "Control de concurrencia",
+                "hint": "Un cambio de estado sólo se aplica si el pedido sigue en el estado esperado: si dos llegan a la vez, uno gana y el otro se rechaza",
+                "marks": [
+                  "no",
+                  "no",
+                  "no",
+                  "no",
+                  "no",
+                  "no"
+                ],
+                "cellHints": [
+                  "Revisado en el código: el estado de la solicitud se cambia con una escritura directa, sin comprobar en qué estado estaba. Sólo los pagos de cuotas por Wompi tienen esa guarda",
+                  "Revisado en el código: el estado de la solicitud se cambia con una escritura directa, sin comprobar en qué estado estaba. Sólo los pagos de cuotas por Wompi tienen esa guarda",
+                  "Revisado en el código: el estado de la solicitud se cambia con una escritura directa, sin comprobar en qué estado estaba. Sólo los pagos de cuotas por Wompi tienen esa guarda",
+                  "Revisado en el código: el estado de la solicitud se cambia con una escritura directa, sin comprobar en qué estado estaba. Sólo los pagos de cuotas por Wompi tienen esa guarda",
+                  "Revisado en el código: el estado de la solicitud se cambia con una escritura directa, sin comprobar en qué estado estaba. Sólo los pagos de cuotas por Wompi tienen esa guarda",
+                  "Revisado en el código: el estado de la solicitud se cambia con una escritura directa, sin comprobar en qué estado estaba. Sólo los pagos de cuotas por Wompi tienen esa guarda"
+                ]
+              },
+              {
+                "label": "Aviso con marca de tiempo",
+                "hint": "El aviso lleva la hora y un número único dentro de la firma: uno viejo o repetido se rechaza (anti-replay)",
                 "marks": [
                   "no",
                   "no",
@@ -235,8 +257,8 @@
                 ]
               },
               {
-                "label": "Aviso a dirección fija",
-                "hint": "La dirección del aviso es un dato de la sucursal; hoy llega con cada pedido",
+                "label": "Destino del aviso en lista blanca",
+                "hint": "Adonde avisa Creditop se fija una vez en la sucursal, no llega con cada pedido",
                 "marks": [
                   "no",
                   "no",
@@ -255,8 +277,48 @@
                 ]
               },
               {
-                "label": "Historial en Creditop",
-                "hint": "Creditop guarda cada versión del pedido y avisa si cambia; hoy guarda sólo la última",
+                "label": "Autenticación en cada llamada",
+                "hint": "Creditop revisa la llave de la tienda en cada pedido que entra",
+                "marks": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "no"
+                ],
+                "cellHints": [
+                  "El enlace de pago exige el token de la sucursal",
+                  "El enlace de pago exige el token de la sucursal",
+                  "La puerta por la dirección rechaza un token que no es el de la sucursal (leído en el código)",
+                  "El enlace de pago exige el token de la sucursal",
+                  "La puerta por la dirección rechaza un token que no es el de la sucursal (leído en el código)",
+                  "Probado en local: la puerta aceptó un token inventado"
+                ]
+              },
+              {
+                "label": "Gestión de secretos",
+                "hint": "Las llaves viven fuera del código y se pueden cambiar sin publicar código",
+                "marks": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "no"
+                ],
+                "cellHints": [
+                  "Las llaves viven en la base y se pueden volver a emitir",
+                  "Las llaves viven en la base y se pueden volver a emitir",
+                  "Las llaves viven en la base y se pueden volver a emitir",
+                  "Las llaves viven en la base y se pueden volver a emitir",
+                  "Las llaves viven en la base y se pueden volver a emitir",
+                  "La credencial del aviso está escrita en el código: cambiarla pide publicar código"
+                ]
+              },
+              {
+                "label": "Pista de auditoría",
+                "hint": "Cada versión del pedido y cada cambio de estado quedan guardados con su hora",
                 "marks": [
                   "no",
                   "no",
@@ -273,11 +335,58 @@
                   "Creditop guarda sólo la última versión del pedido. Hay un registro de pedidos, pero sólo anota qué solicitud se le asignó, sin el monto ni los productos: en local, bajar un pedido de 2.000.000 a 200.000 no dejó rastro",
                   "Creditop guarda sólo la última versión del pedido. Hay un registro de pedidos, pero sólo anota qué solicitud se le asignó, sin el monto ni los productos: en local, bajar un pedido de 2.000.000 a 200.000 no dejó rastro"
                 ]
+              },
+              {
+                "label": "Canal único",
+                "hint": "Todo lo que entra y sale pasa por un solo canal de Creditop, con las mismas reglas, y desde ahí se reparte a cada plataforma",
+                "marks": [
+                  "no",
+                  "no",
+                  "no",
+                  "no",
+                  "no",
+                  "no"
+                ],
+                "cellHints": [
+                  "Entra por el enlace de pago, la pieza que podría ser el canal único, pero el aviso sale por un camino propio de Shopify",
+                  "Entra por el enlace de pago, pero el aviso sale por un camino propio de VTEX",
+                  "Entra por la puerta de la dirección y el aviso sale por un camino propio de WooCommerce",
+                  "Entra por el enlace de pago, pero el aviso sale por el camino genérico, sin firma",
+                  "Entra por la puerta de la dirección y el aviso sale por el camino genérico",
+                  "Entra por una puerta propia de Corbeta y el aviso sale por un camino propio. Hoy hay tres entradas y cuatro formas de avisar"
+                ]
               }
             ]
           }
         ],
-        "note": "Revisado en el código y probado en local el 20 de diciembre de 2026. Al pasar el mouse por una X se ve por qué no cumple."
+        "note": "Revisado en el código y probado en local el 20 de diciembre de 2026. Al pasar el mouse por una práctica se ve qué es, y por una X, por qué no cumple.",
+        "standards": [
+          {
+            "name": "OWASP · Integración con pasarelas de pago",
+            "url": "https://cheatsheetseries.owasp.org/cheatsheets/Third_Party_Payment_Gateway_Integration_Cheat_Sheet.html",
+            "covers": "pedido de servidor a servidor, secreto fuera del navegador"
+          },
+          {
+            "name": "OWASP · Seguridad de webhooks",
+            "url": "https://cheatsheetseries.owasp.org/cheatsheets/Webhook_Security_Cheat_Sheet.html",
+            "covers": "aviso autenticado, marca de tiempo, lista blanca"
+          },
+          {
+            "name": "Stripe · Solicitudes idempotentes",
+            "url": "https://docs.stripe.com/api/idempotent_requests",
+            "covers": "idempotencia"
+          },
+          {
+            "name": "PSD2 · RTS artículo 5 (vinculación dinámica)",
+            "url": "https://www.legislation.gov.uk/eur/2018/389/article/5",
+            "covers": "vinculación del monto"
+          },
+          {
+            "name": "OWASP · Pruebas de la lógica de pagos",
+            "url": "https://owasp.org/www-project-web-security-testing-guide/latest/4-Web_Application_Security_Testing/10-Business_Logic_Testing/10-Test-Payment-Functionality",
+            "covers": "cambio de precio, concurrencia"
+          }
+        ]
       }
     },
     {
