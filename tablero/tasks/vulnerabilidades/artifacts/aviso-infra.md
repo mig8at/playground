@@ -11,7 +11,7 @@ Dani, te escribo por acá y no en el canal porque es de seguridad. Revisando un 
 
 *Lo de anoche* fue un reconocimiento de Laravel: el WAF frenó Ignition (`/_ignition/execute-solution`), `/.env` y `laravel.log`, pero dejó pasar `/telescope`, `/_debugbar/open`, `/horizon`, `/actuator/*` y POST a los webhooks de entidades en `api.creditop.com`. En la base no movió nada.
 
-*Las tres llamaron* `GET api.creditop.com/experian-batch`, una ruta de prueba de legacy-application sin autenticación que compra Acierta a 903 personas en cada llamada. El 29-nov compró la lista entera dos veces.
+*Las tres llamaron* `GET api.creditop.com/experian-batch`, una ruta de prueba de legacy-application sin autenticación que le compra Acierta a cada persona de una lista fija de 903 que no tenga una del último mes. Si la llaman varias veces a la vez, las llamadas se pisan y compran varias veces a la misma persona: el 29-nov compró la lista entera dos veces.
 
 Te pregunto:
 1. ¿Alguno de estos escaneos fue un pentest autorizado?
@@ -23,7 +23,7 @@ Te pregunto:
 
 Oscar, te escribo por acá porque es de seguridad. Encontré de dónde salió el doble cobro de Experian:
 
-*La ruta* `GET api.creditop.com/experian-batch` (legacy-application, `ApiTestController@experianBatch`, línea 482; ruta en `routes/api.php:149`) le compra Acierta a una lista fija de 903 solicitudes cada vez que alguien la abre. No pide autenticación y sigue en `main`. Desde abril la lista se compró entera el 1-jul, el 17-oct (unas 4 veces) y el 29-nov (2 veces): son unas 6.200 compras que no sirvieron. Si el cliente corta la llamada, el servidor sigue comprando.
+*La ruta* `GET api.creditop.com/experian-batch` (legacy-application, `ApiTestController@experianBatch`, línea 482; ruta en `routes/api.php:149`) le compra Acierta a cada persona de una lista fija de 903 solicitudes que no tenga una del último mes. No pide autenticación y sigue en `main`. La revisión del último mes no aguanta llamadas simultáneas: cada una mira «¿ya tiene?» antes de que la otra guarde, y compran las dos. Desde abril la lista se compró entera el 1-jul, el 17-oct (unas 4 veces, con 0 segundos de diferencia entre las compras de una misma persona) y el 29-nov (2 veces): son unas 6.200 compras que no sirvieron. Si el cliente corta la llamada, el servidor sigue comprando. Lo corrí en local con el código de main, sin red y deshaciendo todo: 1ª llamada, una compra por persona; 2ª enseguida, ninguna; con el dato envejecido a 40 días, otra vez una por persona. No es un procedimiento ni un evento de la base: el único evento corre a las 04:50 y no coincide con ninguna ráfaga.
 
 *Quién la llamó:* escaneos de afuera. En el WAF salen tres IPs distintas (26-oct, 29-nov y anoche hasta las 9:41 de hoy). Lo de anoche fue un reconocimiento de ataque completo, que mandó POST a los webhooks de Crédito365, Welli, Bancolombia, Prami, Payvalida y Meddipay. No movió nada porque no tenía ids reales, no porque los webhooks pidan autenticación. A Dani ya le pasé las IPs y le pedí bloquear la ruta en el WAF.
 
@@ -38,8 +38,8 @@ Te propongo:
 
 ## A #tech
 
-Equipo, encontré la causa del doble cobro de Experian: hay una ruta de prueba en legacy-application, `GET /experian-batch` (`ApiTestController@experianBatch`), que le compra Acierta a una lista fija de 903 solicitudes cada vez que alguien la abre. No pide autenticación y sigue en `main`. Desde abril se ha disparado varias veces sin que nadie del equipo la llame: son unas 6.200 consultas que no sirvieron.
+Equipo, encontré la causa del doble cobro de Experian: hay una ruta de prueba en legacy-application, `GET /experian-batch` (`ApiTestController@experianBatch`), que le compra Acierta a cada persona de una lista fija de 903 solicitudes que no tenga una del último mes. No pide autenticación y sigue en `main`. Si la llaman varias veces a la vez, compra varias veces a la misma persona. Desde abril se ha disparado varias veces sin que nadie del equipo la llame: son unas 6.200 consultas que no sirvieron.
 
 Ya está hablado con Dani y Oscar para bloquearla y quitarla. Mientras tanto:
-• *No abran esa ruta* en ningún ambiente, ni para probar: cada llamada compra 903 consultas de verdad.
+• *No abran esa ruta* en producción, ni para probar: puede comprar hasta 903 consultas de verdad. (En local y dev usa un reporte de prueba y no sale a Experian.)
 • Si saben de otra ruta de prueba o de un comando que llame a una central (Experian, TusDatos, Ágil Data, Mareigua) por lote, avísenme y la reviso.

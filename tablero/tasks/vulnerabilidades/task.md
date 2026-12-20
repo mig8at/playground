@@ -27,7 +27,7 @@ jira_title: ""
 ### El doble cobro de Experian
 
 - [ ] Quitar de producción `GET /api/experian-batch` (`ApiTestController@experianBatch` de `legacy-application`),
-  que compra Experian a 903 personas fijas en cada llamada y no pide autenticación; termina cuando la ruta ya no
+  que compra Acierta a cada persona de una lista fija de 903 sin una del último mes (y varias veces si la llaman a la vez) y no pide autenticación; termina cuando la ruta ya no
   esté en `routes/api.php` de `main` y un despliegue lo confirme (sin llamarla: compraría).
   Depende de: Miguel — permiso para abrir la rama y el PR en `legacy-application`.
 - [ ] Revisar las otras rutas de `ApiTestController` expuestas sin autenticación en `api.creditop.com`
