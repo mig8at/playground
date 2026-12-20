@@ -2326,7 +2326,7 @@ function documentAction(id) {
               <!-- Con `series`, cada barra va apilada por serie (`segments`, en el mismo orden) y arriba sale la leyenda. -->
               <ul v-if="deskPoint.chart.series && deskPoint.chart.kind !== 'matrix'" class="chart-legend">
                 <li v-for="(item, i) in deskPoint.chart.series" :key="item.name" :title="item.hint || undefined">
-                  <span class="chart-swatch" :style="{ background: `var(--series-${i + 1})` }"></span>{{ serie.name }}</li>
+                  <span class="chart-swatch" :style="{ background: `var(--series-${i + 1})` }"></span>{{ item.name }}</li>
               </ul>
               <div v-if="deskPoint.chart.kind !== 'matrix'" class="chart-rows" :class="{ 'with-delta': deskPoint.chart.rows.some(r => r.delta), stacked: deskPoint.chart.series }" role="list">
                 <div v-for="(row, r) in deskPoint.chart.rows" :key="r" class="chart-row" :class="{ focus: row.focus }" role="listitem"
