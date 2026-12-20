@@ -567,7 +567,7 @@
       "action": "Darle a quien ya conocemos un cupo preaprobado, con el CreditopX del comercio o con lo que ya dijeron los burós, para que compre con el dinero disponible sin volver a pasar por la evaluación.",
       "metric": "Compras hechas con cupo preaprobado",
       "measured": "por medir",
-      "note": "Reemplaza a «Siempre una alternativa». Va junto al 3: es otra forma de saltarse el corte de la selección de entidad.",
+      "note": "Posible caso: el preaprobado sale con la app de Creditop. En el checkout de la tienda aparece un código o un QR; el comprador lo escanea con la app, que ya sabe quién es, y valida la compra de una con su cupo, sin OTP por SMS ni formularios.",
       "chart": {
         "title": "Compradores de los últimos 90 días, según lo que Creditop ya sabía de ellos",
         "rows": [
