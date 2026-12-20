@@ -428,44 +428,53 @@
     {
       "label": "Intuitivo",
       "title": "Que el comprador no se pierda en el camino",
-      "summary": "Casi nadie se pierde al llegar ni al dar sus datos: se pierden al elegir entidad y después de elegirla.",
+      "summary": "Casi nadie se pierde en el OTP, los datos personales ni los burós: se pierden en las entidades y después de elegir.",
       "who": "Le duele al comprador y al comercio",
-      "pain": "De cada 100 pedidos, 3 terminan en desembolso.",
-      "action": "Arreglar cada corte, empezando por la selección de entidad.",
+      "pain": "De cada 100 pedidos, 2 terminan en desembolso.",
+      "action": "Arreglar cada corte, empezando por las entidades: a 3 de cada 10 no les sale ninguna con cupo, y 4 de cada 10 ven la oferta y no la toman.",
       "metric": "Pedidos que terminan en desembolso",
       "measured": "medido",
       "note": "Va junto al 1: la validación de identidad es donde más se pierden y también la barrera contra el fraude.",
       "chart": {
-        "title": "Pedidos de los últimos 90 días",
+        "title": "Pedidos de los últimos 90 días, paso a paso",
         "rows": [
           {
             "label": "Pedidos",
-            "value": 17813,
+            "value": 17814,
             "tip": "Refurbi, Pullman y las demás tiendas, sin Corbeta, que se cae antes, en el banco"
           },
           {
-            "label": "Llegan a Creditop",
-            "value": 16751,
+            "label": "OTP",
+            "value": 16754,
             "delta": "−6 %",
-            "hint": "redirección"
+            "hint": "monto, teléfono y código",
+            "tip": "Llegar a Creditop, el monto, el teléfono y el código por SMS. En Refurbi la tienda manda el teléfono y el comprador sólo escribe el código"
           },
           {
-            "label": "Dan sus datos",
-            "value": 15960,
-            "delta": "−5 %",
-            "hint": "onboarding",
-            "tip": "El código por SMS y los datos personales"
+            "label": "Datos personales",
+            "value": 16034,
+            "delta": "−4 %",
+            "hint": "cédula y nombre",
+            "tip": "En Refurbi los manda la tienda; en las demás los escribe el comprador"
           },
           {
-            "label": "Eligen entidad",
-            "value": 4425,
+            "label": "Burós",
+            "value": 15959,
+            "delta": "−0,5 %",
+            "hint": "la cascada de centrales",
+            "tip": "Se consultan las centrales de riesgo con la cédula"
+          },
+          {
+            "label": "Entidades",
+            "value": 4428,
             "delta": "−72 %",
             "focus": true,
-            "hint": "selección de entidad"
+            "hint": "eligen una entidad",
+            "tip": "En Refurbi, de cada 10 que cargan el listado: 3 no ven ninguna entidad con cupo, 4 ven la oferta y no la toman y 3 eligen (PostHog, 30 días)"
           },
           {
             "label": "Desembolso",
-            "value": 405,
+            "value": 406,
             "delta": "−91 %",
             "focus": true,
             "hint": "después de elegir",
