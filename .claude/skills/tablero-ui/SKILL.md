@@ -90,9 +90,10 @@ pestañas arriba.
 es que las arme y las mantenga Claude: se editan a mano en ese archivo o por la API (`GET`, `POST {title, note}`,
 `DELETE ?id=`); en la interfaz, por ahora, sólo se agregan con «+». **Cada tarjeta es una carpeta**: sus archivos viven en
 `data/desk/<tarjeta>/` y se listan al leer (un archivo que se deja ahí aparece solo); se sirven en `/desk/<tarjeta>/<archivo>`.
-Al abrirla se ven sus archivos, y al elegir uno se abre a todo el editor (un HTML en un iframe aislado), con el camino
-arriba para volver. Rutas: `#/escritorio/<tarjeta>` y `#/escritorio/<tarjeta>/<archivo>`. Una tarjeta puede nombrar su
-tarea (`task`, el slug de la carpeta) y entonces muestra «Abrir la tarea», y nombrar el archivo con el que se entra
+Al abrirla se ven sus archivos, y al elegir uno se abre a todo el editor (un HTML en un iframe aislado). **Sin
+encabezado** (Miguel, 2026-12-20): el camino para volver es la miga de pan del pie (`.sb-path`, «Escritorio › E-commerce ›
+frentes · 2»), que es la barra de abajo que se ve en Cockpit; Cockpit no tiene una propia. Rutas: `#/escritorio/<tarjeta>` y `#/escritorio/<tarjeta>/<archivo>`. Una tarjeta puede nombrar su
+tarea (`task`, el slug de la carpeta; hoy no se muestra: el botón «Abrir la tarea» se fue con el encabezado), y nombrar el archivo con el que se entra
 (`open`). Las subcarpetas (`media/`) se sirven pero no se listan: ahí van las imágenes de un archivo.
 
 ⚠ **Lo que se ve en el escritorio lleva el tema del tablero, y con él la paleta de Cockpit** (Miguel, 2026-12-20). Un

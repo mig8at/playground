@@ -1565,12 +1565,6 @@ const deskFileUrl = (card, name) => `${SERVER}/desk/${encodeURIComponent(card)}/
 // El nombre se muestra sin la extensión («frentes»); la extensión va como etiqueta del tipo.
 const fileBase = (name) => name.replace(/\.[^.]+$/, '');
 const fileExt = (name) => (name.match(/\.([^.]+)$/)?.[1] || '').toUpperCase();
-// La tarea que vive en la tarjeta: la tarjeta la nombra por su carpeta (slug) y la interfaz conoce las tareas por su id;
-// el cruce lo da la agenda, que trae los dos.
-const deskTask = computed(() => {
-  const row = agendaData.value.rows.find((r) => r.slug === deskCard.value?.task);
-  return row ? tasksForRoute().find((t) => (t._effortId || effortFor(t.Key)) === row.id) || null : null;
-});
 const deskDraft = ref(null); // null = cerrada; si no, el título que se está escribiendo
 const deskInput = ref(null);
 async function startDeskCard() {
@@ -1594,8 +1588,7 @@ async function saveDeskCard() {
 }
 
 // LA AGENDA (/api/today, internal/agenda) ya no se muestra, pero trae el cruce entre el slug de cada tarea y su id:
-// el aviso en vivo nombra las tareas por slug y con esto sabe si tocó la abierta (`touchesActive`), y la tarjeta del
-// escritorio, cuál es su tarea (`deskTask`).
+// el aviso en vivo nombra las tareas por slug y con esto sabe si tocó la abierta (`touchesActive`).
 const agendaData = ref({ rows: [] });
 async function loadToday() {
   try {
@@ -2264,21 +2257,9 @@ function documentAction(id) {
 
       </TaskEditor>
 
-      <!-- ADENTRO DE UNA TARJETA: sus archivos, o uno abierto a todo el editor. Arriba, el camino para volver. -->
+      <!-- ADENTRO DE UNA TARJETA: sus archivos, o uno abierto a todo el editor. Sin encabezado: el camino para volver es la
+           miga de pan del pie (Miguel, 2026-12-20). -->
       <div v-else-if="!isOpen('jira') && deskCardId" class="region-body desk-inside">
-        <nav class="desk-path" aria-label="Dónde estás">
-          <button type="button" class="btn-link lnk" @click="closeDeskCard">Escritorio</button>
-          <span aria-hidden="true">›</span>
-          <button v-if="deskFile" type="button" class="btn-link lnk" @click="deskFile = null">{{ deskCard?.title || deskCardId }}</button>
-          <b v-else>{{ deskCard?.title || deskCardId }}</b>
-          <template v-if="deskFile"><span aria-hidden="true">›</span><b>{{ fileBase(deskFile) }}</b></template>
-          <span class="desk-path-end">
-            <button v-if="deskTask && !deskFile" type="button" class="btn btn-outline btn-xs" :title="deskTask.Summary"
-                    @click="openTask(deskTask)">Abrir la tarea</button>
-            <a v-if="deskFile" class="btn btn-outline btn-xs" :href="deskFileUrl(deskCardId, deskFile)" target="_blank"
-               rel="noopener">Abrir afuera <span class="ext">↗</span></a>
-          </span>
-        </nav>
         <!-- UN ARCHIVO DE PUNTOS: los títulos en una columna y, del elegido, su imagen y su explicación al lado. -->
         <div v-if="deskFile && deskDoc?.kind === 'points'" class="points">
           <aside class="points-list" aria-label="Los puntos">
@@ -2572,6 +2553,15 @@ function documentAction(id) {
     </aside>
 
     <footer class="statusbar">
+      <!-- LA MIGA DE PAN del escritorio: dentro de una tarjeta, dónde estás y por dónde se vuelve. Vive en el pie y no en un
+           encabezado del editor, que le quitaba alto a lo que se mira. -->
+      <nav v-if="!active && deskCardId" class="sb-path" aria-label="Dónde estás">
+        <button type="button" class="statusbar-item" @click="closeDeskCard">Escritorio</button>
+        <span aria-hidden="true">›</span>
+        <button v-if="deskFile" type="button" class="statusbar-item" @click="deskFile = null">{{ deskCard?.title || deskCardId }}</button>
+        <strong v-else>{{ deskCard?.title || deskCardId }}</strong>
+        <template v-if="deskFile"><span aria-hidden="true">›</span><strong>{{ deskDoc?.kind === 'points' && deskPoint ? `${fileBase(deskFile)} · ${deskItem}` : fileBase(deskFile) }}</strong></template>
+      </nav>
       <strong>{{ sprint ? shortName(sprint.name) : 'sin sprint' }}</strong>
       <span v-if="sprintDays">{{ sprintDays.state === 'upcoming' ? `arranca en ${sprintDays.startsIn} d`
         : sprintDays.state === 'closed' ? `cerrado hace ${sprintDays.endedAgo} d`
@@ -2836,10 +2826,8 @@ function documentAction(id) {
 /* Adentro de una tarjeta: el camino arriba y, con un archivo abierto, el archivo a todo el resto del editor. */
 .desk-inside { display: flex; flex-direction: column; padding: 0; overflow: hidden }
 .desk-inside > .editor-view { flex: 1; overflow: auto }
-.desk-path { display: flex; align-items: center; gap: var(--space-2); flex: none; padding: var(--space-2) 24px;
-             border-bottom: 1px solid var(--line); font-size: var(--text-sm); color: var(--mut) }
-.desk-path b { color: var(--foreground); font-weight: 600 }
-.desk-path-end { margin-left: auto; display: flex; gap: var(--space-2) }
+.sb-path { display: flex; align-items: center; gap: 6px; min-width: 0; padding-right: 12px; border-right: 1px solid var(--line) }
+.sb-path strong { white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
 .desk-frame { flex: 1; width: 100%; min-height: 0; border: 0; background: #fff }
 /* LOS PUNTOS de una tarjeta (`kind: points`): la lista a la izquierda, como las filas del árbol (la elegida con la
    superficie de acento y la barra), y el detalle al lado, que se lee solo. Todo con los tokens del tema: la paleta
