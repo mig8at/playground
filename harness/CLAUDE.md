@@ -66,7 +66,10 @@ enterara. Un contenedor, `harness-egress` (`egress/sink.py`, en su red `harness-
 - **Medido en encierro el 2026-12-20, los cuatro canales hasta 11 sin una sola conexión afuera**: `harness-case`
   (pullman, `LAMBDA=1 CLOSE=1`) y el caminador por autogestión, asesor y tienda (pullman:77, `CLOSE=1 MANUAL=1`). La
   tienda mandaba el aviso del pedido a webhook.site (`E2E_WEBHOOK_URL` de `harness/.env.local`), un buzón público: el
-  encierro lo atajó y desde ese día va a la tienda de Mimic de la Mac (`…/local/ecommerce/orders/harness/`).
+  encierro lo atajó y desde ese día va a la tienda de Mimic de la Mac (`…/local/ecommerce/orders/harness/`). En
+  `harness/.env.dev` también: a la del desplegado, espacio dev (`https://mimic.creditop.com/dev/ecommerce/orders/harness/`),
+  porque el backend de dev no ve la Mac. qa y staging no declaran bandeja (`https://tienda-mcp.test/webhook`, que no
+  resuelve).
 - Con cada ⚠: mockearlo en Mimic, o registrarlo (`CMD=known HOST=… WHY='…'`); que pase también en encierro,
   `CMD=allow HOST=…`. `harness-doctor` avisa si en 7 días salió algo sin registrar.
 - **Medido el 2026-12-20** (pullman:77 de punta a punta con `MANUAL=1 CLOSE=1`, hasta 11): lo único que salió fue
