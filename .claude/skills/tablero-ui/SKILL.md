@@ -17,7 +17,7 @@ página que scrollea:
 | Región | Qué tiene |
 |---|---|
 | `sidebar` | su título (`Mis tareas`, el conteo, **⊟** y **⋯**), el buscador, y debajo **un acordeón con una vista por estado** — *En curso · Bloqueadas · En pruebas · Por empezar · Terminadas* — más *Traer de Jira* al final. Cada fila Jira lleva al borde el icono para **avanzar al paso siguiente**, como acción de fila de la base: aparece al pasar, al enfocar o en la fila elegida, en el lugar del «2 pend.». Arranca abierta sólo **En curso** y después recuerda qué grupos dejaste abiertos; los cerrados cuestan una fila y muestran su conteo igual. El **⋯** lleva los filtros (con tilde y conteo), «locales», «ver todas» y el ancho del sprint |
-| `editor` | **una barra con las tareas abiertas** (como los archivos en VS Code) y debajo, de la enfocada, una cabecera con estado, sprint, puntos y Jira, seguida por la cronología curada de `task-context/`: **Hoy**, **Ayer** y las fechas reales anteriores, cada una un encabezado que se pega arriba mientras se lee y se pliega con un clic. Después queda el documento como consulta. Sin ninguna abierta manda **la vista abierta del acordeón** izquierdo: el sprint —arriba **Para la daily** (lo que se dice en la daily, `/api/daily`, `internal/daily`: la última y los días anteriores, con «Copiar»), después **Mi jornada** (la grilla del pulso, en el color del tema), después los 4 indicadores y abajo **Hoy**, la agenda de `make today` (`/api/today`, `internal/agenda`) en tarjetas: una por tarea en movimiento y una por persona o equipo al que se le espera algo— o el import de Jira |
+| `editor` | **una barra con las tareas abiertas** (como los archivos en VS Code) y debajo, de la enfocada, una cabecera con estado, sprint, puntos y Jira, seguida por la cronología curada de `task-context/`: **Hoy**, **Ayer** y las fechas reales anteriores, cada una un encabezado que se pega arriba mientras se lee y se pliega con un clic. Después queda el documento como consulta. Sin ninguna abierta manda **la vista abierta del acordeón** izquierdo: el **escritorio** —tarjetas como carpetas, una por proyecto o frente, y al final la de «+» (`/api/desk`, `internal/desk`, `data/desk.json`)— o el import de Jira |
 | `panel` | la consola de ramas de la tarea enfocada, en la forma de la base: banda con refrescar, **maximizar** y cerrar; subbanda con el repo elegido y la leyenda; la tabla; y el sidebar interno de 240 a la derecha con **sólo los repos trabajados en esa tarea** (con la consola por debajo de 600 se pliega y el repo se elige con el select de la subbanda). Está abierta por defecto y **Ramas** queda visible en el pie cuando se cierra. Lee `data/cache/ramas.json`, no corre Git al renderizar y se puede redimensionar; sin ramas se reduce a una franja informativa |
 | `statusbar` | sprint, cuánto le queda y cuántas tareas hay a la vista, y el estado de Jira. A la derecha el **botón de tema** (claro u oscuro, de la base) y los de disposición |
 | `auxiliarybar` | un riel horizontal de **pestañas** con *Jira · Pendientes · Artifacts*. Un artifact se abre EN su pestaña (un HTML por `srcdoc` aislado, una nota renderizada, texto o imagen), con una subbanda para volver, ensanchar sin tocar la preferencia de ancho y abrirlo afuera; se cierra al cambiar de tarea o de pestaña, y sólo un enlace externo sale al navegador. Un enlace `canon:` de un bloque abre canon de producción en otra pestaña (`?nodo=`); no hay copia local. Los recorridos citados en bloques esperan un clic en «Consultar en Canon»; no se cargan por visibilidad ni al recuperar foco. Una sola ocupa todo el cuerpo; Jira abre primero y muestra el issue completo sin marco de tarjeta. No repite una ficha de Detalle. Sólo aparece con una tarea abierta; el control del pie lo apaga y lo recupera |
@@ -81,13 +81,15 @@ el contador no refleje, ese filtro **no puede ir al menú**: tiene que quedar a 
 curso— porque `active` sólo decía «sobre cuál se registra el tiempo». Ahora `active` es **lo que
 muestra el editor**, así que autoseleccionar significaba entrar directo a una tarea y no ver nunca el
 sprint. Las pestañas **fijadas** sí vuelven al recargar (la prevista no), pero **ninguna queda
-enfocada**: sólo la URL enfoca una tarea. Sin hash, el editor muestra el sprint con la barra de
+enfocada**: sólo la URL enfoca una tarea. Sin hash, el editor muestra el escritorio con la barra de
 pestañas arriba.
 
-⚠ **La agenda de Hoy y `make today` son el MISMO código** (`server/internal/agenda`): si cambia qué es «en movimiento» o
-«dormida», cambia en los dos. Una fila se abre por su id local (`_effortId`, o `effortFor(Key)` para las de Jira);
-la que no está en el sprint ni entre las locales queda sin abrir, y su título lo dice. Lo que espera a alguien abre la
-tarea en Pendientes. Las tarjetas se acomodan solas al ancho (`auto-fill`); la sección lleva contención de ancho y por eso `width: 100%`.
+⚠ **El home es un ESCRITORIO, no un tablero de métricas** (Miguel, 2026-12-20). Hasta ese día mostraba «Para la daily»,
+«Mi jornada» (la grilla del pulso), los 4 indicadores del sprint y la agenda de Hoy; salieron todos. Siguen por consola:
+`make daily`, `make pulse`, `make sprint` y `make today`. Las tarjetas viven en `data/desk.json` (versionado) y la idea
+es que las arme y las mantenga Claude: se editan a mano en ese archivo o por la API (`GET`, `POST {title, note}`,
+`DELETE ?id=`); en la interfaz, por ahora, sólo se agregan con «+». La agenda se sigue pidiendo (`/api/today`) sólo
+por el cruce slug → tarea que usa el aviso en vivo para saber si tocó la tarea abierta.
 
 ## La consola de ramas, como interfaz
 

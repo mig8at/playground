@@ -24,6 +24,7 @@ import (
 	"creditop/my-tools/connectors/slack"
 	"creditop/my-tools/tablero/server/internal/agenda"
 	"creditop/my-tools/tablero/server/internal/daily"
+	"creditop/my-tools/tablero/server/internal/desk"
 	"creditop/my-tools/tablero/server/internal/env"
 	"creditop/my-tools/tablero/server/internal/layout"
 	"creditop/my-tools/tablero/server/internal/pulse"
@@ -815,6 +816,45 @@ func main() {
 			"rows": agenda.Build(dataDir, agenda.LoadTasks(lay), snap, ""), "branchesMeasuredAt": snap.MeasuredAt,
 			"dormantDays": agenda.DormantDays,
 		})
+	})
+
+	// EL ESCRITORIO: las tarjetas del home sin tarea abierta (internal/desk, `data/desk.json`).
+	//   GET → {cards} · POST {title, note} → la tarjeta nueva · DELETE ?id= → la saca
+	mux.HandleFunc("/api/desk", func(w http.ResponseWriter, r *http.Request) {
+		cors(w)
+		path := layout.At(dataDir).DeskPath()
+		switch r.Method {
+		case http.MethodOptions:
+			return
+		case http.MethodPost:
+			var body struct{ Title, Note string }
+			if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+				w.WriteHeader(http.StatusBadRequest)
+				json.NewEncoder(w).Encode(map[string]any{"error": "el cuerpo no es JSON"})
+				return
+			}
+			card, err := desk.Add(path, body.Title, body.Note, time.Now())
+			if err != nil {
+				w.WriteHeader(http.StatusBadRequest)
+				json.NewEncoder(w).Encode(map[string]any{"error": err.Error()})
+				return
+			}
+			json.NewEncoder(w).Encode(map[string]any{"card": card})
+		case http.MethodDelete:
+			if err := desk.Remove(path, r.URL.Query().Get("id")); err != nil {
+				w.WriteHeader(http.StatusBadRequest)
+				json.NewEncoder(w).Encode(map[string]any{"error": err.Error()})
+				return
+			}
+			json.NewEncoder(w).Encode(map[string]any{"ok": true})
+		default:
+			cards, err := desk.Load(path)
+			if err != nil {
+				json.NewEncoder(w).Encode(map[string]any{"error": err.Error()})
+				return
+			}
+			json.NewEncoder(w).Encode(map[string]any{"cards": cards})
+		}
 	})
 
 	// LA DAILY: lo que Miguel dice en la daily, ya escrito (internal/daily; lo arma `make daily`, o agendado de lunes a

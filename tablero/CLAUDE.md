@@ -47,8 +47,8 @@ lugar: el paquete `server/internal/layout`**; no armes `../data/<algo>` a mano e
 - **La daily** (`internal/daily`, `cmd/daily`, 2026-11-18): lo que Miguel dice en la daily, escrito por el modelo de
   segundo plano (`lib/background`: el elegido en Cockpit; Gemini por la web de AI Studio por defecto desde el
   2026-11-24) a partir de las entradas de la bitácora de UN día, por tarea, **sin las de nivel `miguel`** ni las que
-  no tienen tarea. Sólo lo registrado: lo que no se anotó no aparece. Queda en `data/daily/<día>.md` (`layout.DailyDir`, fuera de git) y arriba de todo en el home del tablero
-  («Para la daily», `/api/daily`), con los días anteriores y «Copiar». Agendada (`make daily-install`, LaunchAgent
+  no tienen tarea. Sólo lo registrado: lo que no se anotó no aparece. Queda en `data/daily/<día>.md` (`layout.DailyDir`, fuera de git) y se lee con `make daily` o `/api/daily`
+  (hasta el 2026-12-20 salía arriba de todo en el home del tablero, que ahora es el escritorio). Agendada (`make daily-install`, LaunchAgent
   `com.creditop.my-tools.daily`, con horario de calendario) corre con `-auto` de lunes a viernes a las 7:30: toma el
   último día con registro de Creditop (el lunes, el viernes; un festivo no la deja vacía), no repite una armada DESPUÉS
   de ese día y avisa por macOS al terminar o al fallar. El día se nombra como se dice («Ayer», o «El viernes» dicha el

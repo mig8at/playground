@@ -58,7 +58,8 @@ Un proyecto con **varios comandos Go y un frontend Vue**, todos apoyados en los 
   la tarea tiene salidas navegables, aparece también **Artifacts**. Ramas queda en la consola inferior.
 - Los sidebars y la consola recuerdan sus medidas. Sus separadores se arrastran y también responden a
   las flechas cuando reciben foco.
-- **Mi jornada** se puede plegar y recuerda la elección. Estas preferencias viven en el navegador.
+- Sin ninguna tarea abierta, el editor es el **escritorio**: tarjetas por proyecto (`data/desk.json`) y la de «+»
+  para sumar una. Hasta el 2026-12-20 ahí estaban la daily, «Mi jornada», los indicadores y la agenda de Hoy.
 - Una prueba o una consulta aparece dentro del bloque que la usó, en su caja con el ambiente —**Harness ·
   local**, **Trazador · prod**, **DB · prod**— y debajo lo que dio. *(Hasta el 2026-09-23 había además
   una sección fija «Harness · comandos reproducibles», y después una «Evidencia de trabajo» con enlaces
@@ -511,8 +512,8 @@ de `connectors/sql`, y las credenciales, de `connectors/.env.<ambiente>`: el tab
 ## El pulso (`pulse/`): cuánto trabajo hago de verdad
 
 Los avances contestan **en qué** trabajé y los registra el asistente. El pulso contesta **cuándo estuve tocando
-código** y no depende de nadie: lo anota un agente cada 5 minutos, corra o no el tablero. Son la misma
-grilla de «Mi jornada» con dos fuentes, y el selector del encabezado cambia cuál se pinta.
+código** y no depende de nadie: lo anota un agente cada 5 minutos, corra o no el tablero. Se lee con
+`make pulse` (la grilla de «Mi jornada» salió del home del tablero el 2026-12-20).
 
 ```bash
 make pulse                # mi jornada en la terminal (DAYS=7 por defecto)

@@ -104,8 +104,6 @@ function toggleSection(id) {
   if (EDITOR_VIEWS.includes(id) && n.has(id)) active.value = null;
 }
 
-const journeyOpen = ref(readPreference('journey-open', true) === true);
-watch(journeyOpen, value => savePreference('journey-open', value));
 /* ⚠ Acá vivían `collapsedGroups` y `toggleGroup`. Se fueron: cada grupo es ahora una VISTA del
    acordeón, así que «qué grupo está abierto» y «qué vista está abierta» eran el mismo estado escrito
    dos veces — y dos estados para una cosa es como se llega a que el chevron diga una y el contenido
@@ -121,7 +119,6 @@ const fromApi = (r) => ({ id: r.id, key: r.taskKey, kind: r.kind, min: r.minutes
   // `taskKey` (se escribieron sobre el esfuerzo, no sobre el issue de Jira) y sin esto quedaban
   // huérfanas para siempre.
   effortId: r.effortId || 0 });
-const today = new Date();
 const entries = ref([]);
 
 async function loadEntries() {
@@ -574,54 +571,7 @@ async function refreshBranches() {
 }
 
 // ── derivados del sprint ────────────────────────────────────────────────────────────────────────
-const done = computed(() => issues.value.filter(i => i.StatusCategory === 'done').length);
-const points = computed(() => issues.value.reduce((n, i) => n + (i.Points || 0), 0));
-
-// ── PUNTOS: cuánto de lo comprometido ya CUENTA ────────────────────────────────────────────────
-// La regla la fijó Oscar el 2026-08-18: los viernes se miden los puntos, y sólo cuentan las tareas
-// en «Terminado» o «En revisión». Todo lo demás vale cero para la métrica, por avanzado que esté.
-//
-// ⚠ «En pruebas» NO cuenta, y es donde más puntos se quedan varados —a un estado de contar—. Por eso
-// existe el desglose: el número solo dice que vas atrás; el desglose dice QUÉ MOVER.
-const countsForMetric = (i) => i.StatusCategory === 'done' || /revisi[oó]n/i.test(i.Status || '');
-const committedPts = computed(() => points.value);
-const countedPts = computed(() => issues.value.filter(countsForMetric).reduce((n, i) => n + (i.Points || 0), 0));
-const strandedPts = computed(() => {
-  const m = {};
-  for (const i of issues.value) {
-    if (countsForMetric(i) || !(i.Points > 0)) continue;
-    m[i.Status] = (m[i.Status] || 0) + i.Points;
-  }
-  return Object.entries(m).sort((a, b) => b[1] - a[1]);
-});
-// Tareas sin estimar: la regla dice que TODAS deben tener puntos, incluidas las no planificadas. Una
-// sin puntos no baja la métrica — la deja incompleta, que es peor, porque no se nota.
-const withoutPoints = computed(() => issues.value.filter(i => !(i.Points > 0)).map(i => i.Key));
-
-// CAPACIDAD: cuántos puntos entran en un sprint, deducido de la tabla de referencia del equipo
-// (Oscar, 2026-08-18) y no inventado — ahí un **5 es «cerca de medio sprint»**, así que dos tareas de
-// 5 ya lo llenan. De ahí sale el 10.
-//
-// No es un límite que el tablero imponga: es la vara contra la que mirar lo que uno se comprometió.
-// Comprometer el doble no se nota mirando la lista de tareas —son cinco tarjetas, se ven pocas— y sí
-// se nota el viernes, cuando la mitad no alcanzó a contar.
-const CAPACITY = 10;
-const overCapacity = computed(() => {
-  const c = committedPts.value;
-  if (c <= CAPACITY) return null;
-  return { points: c, times: +(c / CAPACITY).toFixed(1), excess: c - CAPACITY };
-});
-// El desfase contra el CALENDARIO: qué fracción del sprint se consumió contra qué fracción ya cuenta.
-// Sólo con el sprint en curso: antes de arrancar o cerrado, comparar contra el calendario es ruido.
-const pace = computed(() => {
-  const d = sprintDays.value;
-  if (d?.state !== 'ongoing' || !committedPts.value) return null;
-  const donePct = Math.round(100 * countedPts.value / committedPts.value);
-  return { consumed: d.pct, done: donePct, behind: Math.max(0, d.pct - donePct), days: d.remaining };
-});
-const jiraTime = computed(() => issues.value.reduce((n, i) => n + (i.SpentSecs || 0), 0));
 const ofSprint = computed(() => entries.value.filter(e => e.sprint === sprint.value?.id));
-const logTime = computed(() => ofSprint.value.reduce((n, e) => n + e.min, 0));
 
 // El chip del header, según el ESTADO del sprint. CORE vive entre sprints (uno cerró, el próximo no
 // arrancó), así que un sprint puede no haber empezado: "5 días restantes" sobre algo que aún no empieza
@@ -1551,268 +1501,51 @@ onUnmounted(() => {
   document.removeEventListener('scroll', closeTaskMenuOnScroll, true);
   clearTimeout(copiedTimer);
 });
-// ── mi jornada: los últimos días × horas laborales ──────────────────────────────────────────────
-// Este mapa NO va por sprint: muestra cómo se llenó mi horario laboral (8→18, con almuerzo 12→14) en los
-// últimos días corridos. La pregunta que contesta es distinta a "en qué trabajé": es "cómo trabajé" —
-// mañanas cargadas y tardes flojas, días partidos, jornadas que se estiran. Por eso lee la HORA de cada
-// registro, no sólo el día, y es independiente del sprint que estés mirando arriba.
-//
-// LA FUENTE ES EL PULSO, y sólo el pulso: cuándo toqué los repos de la compañía. Los avances contestan
-// otra pregunta ("en qué trabajé") y vive en su cajón; tenerla acá como segunda fuente obligaba a elegir
-// entre dos cosas que no se comparan, en un mapa cuya gracia es que se lee de un vistazo.
-const startOfDay = (d) => { const x = new Date(d); x.setHours(0, 0, 0, 0); return x; };
-const dayKey = (d) => { const x = startOfDay(d); return `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, '0')}-${String(x.getDate()).padStart(2, '0')}`; };
+// ── EL ESCRITORIO: lo que se ve sin ninguna tarea abierta (/api/desk, internal/desk, `data/desk.json`) ─────────────
+// Tarjetas, como las carpetas de un escritorio: un proyecto o un frente cada una. Reemplaza al home del sprint (la
+// daily, la jornada, los indicadores y la agenda) desde el 2026-12-20, por decisión de Miguel: el home es su lugar de
+// trabajo, no un tablero de métricas. Por ahora sólo se agregan a mano con «+»; la idea es que las maneje Claude.
+const deskCards = ref([]);
+const deskError = ref('');
+async function loadDesk() {
+  try {
+    const j = await (await fetch(`${SERVER}/api/desk`)).json();
+    if (j.error) { deskError.value = j.error; return; }
+    deskCards.value = j.cards || [];
+    deskError.value = '';
+  } catch { deskError.value = 'no se pudo leer el escritorio: ¿está arriba el servidor del tablero?'; }
+}
+const deskDraft = ref(null); // null = cerrada; si no, el título que se está escribiendo
+const deskInput = ref(null);
+async function startDeskCard() {
+  deskDraft.value = '';
+  await nextTick();
+  deskInput.value?.focus();
+}
+async function saveDeskCard() {
+  const title = (deskDraft.value || '').trim();
+  if (!title) { deskDraft.value = null; return; }
+  try {
+    const res = await fetch(`${SERVER}/api/desk`, {
+      method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ title }),
+    });
+    const j = await res.json();
+    if (j.error) { deskError.value = j.error; return; }
+    deskCards.value = [...deskCards.value, j.card];
+    deskDraft.value = null;
+    deskError.value = '';
+  } catch { deskError.value = 'no se pudo guardar la tarjeta'; }
+}
 
-const H_START = 8, H_END = 18;               // jornada: 8am a 6pm
-const LUNCH = new Set([12, 13]);             // 12→14: se MARCA como almuerzo, pero se registra igual
-const HOURS = Array.from({ length: H_END - H_START }, (_, i) => H_START + i); // 8..17 (cada uno = una hora)
-const DOW_NAME = ['do', 'lu', 'ma', 'mi', 'ju', 'vi', 'sá'];
-
-// Las medidas de la grilla viven ACÁ y el CSS las lee por variables (`gridVars`). Tienen que estar en un
-// solo lado porque el margen entre sprints desplaza las columnas: la banda de arriba no puede
-// posicionarse con una fórmula fija, tiene que sumar los márgenes que la preceden. Con las medidas
-// repartidas entre CSS y JS, ese cálculo se desincroniza al primer cambio de tamaño.
-const CELL = 24, GAP = 4, HOUR_LABEL = 30, SEP = 9; // px: celda · separación normal · etiqueta de hora · margen de sprint
-const gridVars = { '--cell': `${CELL}px`, '--gap': `${GAP}px`, '--jhl': `${HOUR_LABEL}px`, '--sep': `${SEP}px` };
-
-// CUÁNTOS DÍAS ENTRAN. La celda mide fijo (no se estira) porque la banda de sprints se posiciona en px
-// sumando márgenes: con celdas elásticas ese cálculo se desincroniza. Así que en vez de estirar la
-// grilla, se muestran MÁS DÍAS — el ancho disponible decide cuántos. Los días viejos sin actividad
-// quedan rayados ("sin registro"), que es la verdad: el pulso no estaba corriendo.
-const DAYS_MIN = 14, DAYS_MAX = 60;
-const gridW = ref(0);
-const gridEl = ref(null);
-
-// las columnas (sólo las fechas) de una ventana de n días terminada hoy
-const isoCols = (n) => Array.from({ length: n }, (_, i) => {
-  const d = startOfDay(today); d.setDate(d.getDate() - (n - 1 - i));
-  return dayKey(d);
-});
-
-// Cuánto MIDE la grilla con n columnas. No alcanza con `n × (celda + gap)`: entre sprints hay un margen
-// extra (SEP) y con 6 sprints a la vista son ~108 px que desbordaban la card. Y no se puede leer de
-// `spans`, porque `spans` depende de `dayCols` y `dayCols` de esto: sería un ciclo. Así que los bordes
-// se cuentan acá, directo de las fechas de los sprints, que no dependen de nada de la grilla.
-const widthWith = (n) => {
-  const base = HOUR_LABEL + GAP + n * (CELL + GAP);
-  const cols = isoCols(n);
-  const starts = new Set(), ends = new Set();
-  for (const sp of sprints.value || []) {
-    if (!sp.startDate || !sp.endDate) continue;
-    const s = dayKey(sp.startDate), e = dayKey(sp.endDate);
-    let a = -1, b = -1;
-    cols.forEach((c, i) => { if (c >= s && c <= e) { if (a < 0) a = i; b = i; } });
-    if (a >= 0) { starts.add(a); ends.add(b); }
-  }
-  return base + SEP * (starts.size + ends.size);
-};
-
-// El más grande que entra. Se busca de mayor a menor en vez de despejar la fórmula porque el costo de
-// los márgenes no es lineal: sumar un día puede meter un sprint nuevo y con él dos márgenes de golpe.
-const days = computed(() => {
-  if (!gridW.value) return DAYS_MIN;         // antes de medir: lo mínimo, para no dibujar y re-dibujar
-  for (let n = DAYS_MAX; n > DAYS_MIN; n--) if (widthWith(n) <= gridW.value) return n;
-  return DAYS_MIN;
-});
-// ResizeObserver y no un listener de `resize`: la card cambia de ancho también cuando aparece el
-// scrollbar o cuando otra sección crece, sin que la ventana se toque.
-//
-// Se engancha con un `watch` y NO en `onMounted`: la grilla vive dentro del `v-else` de la carga, así
-// que al montar todavía no existe y observarla ahí no observaba nada — la ventana se quedaba en 0 y la
-// jornada en el mínimo de días para siempre, sin fallar en ningún lado.
-// La medición INICIAL se hace a mano (`offsetWidth`) y el observer queda para los cambios posteriores.
-// No es redundante: el callback del observer se entrega con el renderizado, que el navegador suspende
-// mientras la pestaña está en segundo plano — si el tablero se abre ahí, la primera medida no llega y la
-// jornada se queda en el mínimo hasta que algo la mueva. Medir directo no depende de que se dibuje.
-const ro = new ResizeObserver(([e]) => { gridW.value = e.contentRect.width; });
-watch(gridEl, (el, old) => {
-  if (old) ro.unobserve(old);
-  if (!el) return;
-  gridW.value = el.offsetWidth;
-  ro.observe(el);
-}, { immediate: true });
-onUnmounted(() => ro.disconnect());
-
-const dayCols = computed(() => Array.from({ length: days.value }, (_, i) => {
-  const d = startOfDay(today); d.setDate(d.getDate() - (days.value - 1 - i));
-  return { iso: dayKey(d), num: d.getDate(), dow: DOW_NAME[d.getDay()], weekend: [0, 6].includes(d.getDay()) };
-}));
-
-const hourLabel = (h) => h === 12 ? '12p' : h === 18 ? '6p' : h < 12 ? `${h}a` : `${h - 12}p`;
-const hoursShort = (min) => { if (!min) return ''; const h = min / 60; return (Number.isInteger(h) ? h : h.toFixed(1)) + 'h'; };
-
-// ── el pulso: cuándo toqué los repos de la compañía ─────────────────────────────────────────────
-// Lo anota un agente (`server/cmd/pulse`) cada 5 minutos, corra o no el tablero. La unidad es el TRAMO
-// DE 5', no los minutos: un commit a las 18:00 no dice cuándo empezaste, así que estimar minutos desde
-// git sería inventar. Una hora tiene 12 tramos y la celda se llena con los que tuvieron cambios — el
-// total del día es tramos × 5', que sí es una medición.
-// ── LA AGENDA DE HOY: la misma de `make today` (/api/today, internal/agenda). Arriba del home porque es lo que
-// dice qué sigue: dónde quedó cada tarea en movimiento y a quién se le está esperando algo. Los contenedores
-// locales (clase proyecto) no entran en movimiento ni dormidas, como en la consola; lo que esperan sí cuenta.
-const agendaData = ref({ rows: [], branchesMeasuredAt: '', dormantDays: 14 });
+// LA AGENDA (/api/today, internal/agenda) ya no se muestra, pero trae el cruce entre el slug de cada tarea y su id:
+// el aviso en vivo nombra las tareas por slug y con esto sabe si tocó la abierta (`touchesActive`).
+const agendaData = ref({ rows: [] });
 async function loadToday() {
   try {
     const j = await (await fetch(`${SERVER}/api/today`)).json();
     if (!j.error && Array.isArray(j.rows)) agendaData.value = j;
-  } catch { /* server caído: la agenda no se muestra, el resto del home sí */ }
+  } catch { /* server caído: el aviso en vivo relee la tarea abierta por las dudas */ }
 }
-// ── PARA LA DAILY: lo que decís en la daily, ya escrito (/api/daily, internal/daily). Lo arma el modelo de segundo
-// plano desde la bitácora, sin lo de my-tools: agendado de lunes a viernes a las 7:30, o a mano con `make daily`. Arriba
-// de todo en el home porque es lo primero que se necesita a la mañana. Se ve la última; las anteriores, con su fecha.
-const dailyDays = ref([]);
-const dailyPick = ref(0);
-async function loadDaily() {
-  try {
-    const j = await (await fetch(`${SERVER}/api/daily`)).json();
-    if (Array.isArray(j.days)) dailyDays.value = j.days;
-  } catch { /* server caído: la daily no se muestra, el resto del home sí */ }
-}
-const dailyShown = computed(() => dailyDays.value[dailyPick.value] || null);
-// El texto en renglones: las viñetas («- …») como lista; lo demás, como párrafo.
-const dailyLines = computed(() => (dailyShown.value?.text || '').split('\n').map((l) => l.trim()).filter(Boolean)
-  .map((l) => (l.startsWith('- ') ? { bullet: true, text: l.slice(2) } : { bullet: false, text: l })));
-const dayLabel = (day) => new Date(`${day}T12:00:00`).toLocaleDateString('es-CO', { weekday: 'long', day: 'numeric', month: 'short' });
-const dailyCopied = ref(false);
-async function copyDaily() {
-  try { await navigator.clipboard.writeText(dailyShown.value?.text || ''); dailyCopied.value = true; setTimeout(() => { dailyCopied.value = false; }, 1500); } catch { /* sin portapapeles */ }
-}
-const dailyOpen = ref(readPreference('daily-open', true) === true);
-watch(dailyOpen, (value) => savePreference('daily-open', value));
-const todayLive = computed(() => agendaData.value.rows.filter((r) => r.class !== 'proyecto' && !r.dormant));
-const todayDormant = computed(() => agendaData.value.rows.filter((r) => r.class !== 'proyecto' && r.dormant));
-// Lo que espera a alguien, por persona o equipo: así se ve a quién escribirle y cuánto le debe a uno.
-const waitingByWho = computed(() => {
-  const groups = new Map();
-  for (const row of agendaData.value.rows) {
-    for (const w of row.waitingFor || []) {
-      const key = w.who.toLowerCase().replace(/[.\s]+$/, '');
-      if (!groups.has(key)) groups.set(key, { who: w.who.replace(/[.\s]+$/, ''), items: [] });
-      groups.get(key).items.push({ ...w, row });
-    }
-  }
-  return [...groups.values()].sort((a, b) => b.items.length - a.items.length || a.who.localeCompare(b.who));
-});
-const waitingTotal = computed(() => waitingByWho.value.reduce((n, g) => n + g.items.length, 0));
-const showDormant = ref(false);
-const showAllLive = ref(false);
-const LIVE_SHOWN = 6;
-const shownLive = computed(() => (showAllLive.value ? todayLive.value : todayLive.value.slice(0, LIVE_SHOWN)));
-// La casilla dice qué se hace y, después, cuándo termina («…; termina cuando …»): en la agenda va sólo lo primero.
-const waitWhat = (text) => text.split(/[.;]\s+[Tt]ermina (?:cuando|con)\b/)[0];
-const expandedWho = ref({});
-const WAIT_SHOWN = 2;
-const WHO_SHOWN = 5;
-const showAllWho = ref(false);
-const shownWho = computed(() => (showAllWho.value ? waitingByWho.value : waitingByWho.value.slice(0, WHO_SHOWN)));
-const agoText = (days) => (days === 0 ? 'hoy' : days === 1 ? 'ayer' : `hace ${days} d`);
-// La fila de la agenda trae el id de la tarea; la interfaz la conoce por su `_effortId`. Una que no está en el sprint
-// ni entre las locales no se puede abrir desde acá (se retoma con `make resume`).
-const agendaTask = (row) => tasksForRoute().find((t) => (t._effortId || effortFor(t.Key)) === row.id);
-function openAgendaRow(row, view) {
-  const task = agendaTask(row);
-  if (!task) return;
-  openTask(task);
-  if (view) activeAuxView.value = view;
-}
-
-const pulse = ref({ hours: [], installed: false, lastTick: null, slotsPerHour: 12, slotMinutes: 5 });
-
-// Se pide DAYS_MAX y no `days`, aunque hoy se vean menos: así agrandar la ventana no dispara una llamada
-// por cada píxel de arrastre. Son celdas por (día, hora) — 60 días es una respuesta chica.
-async function loadPulse() {
-  try {
-    const j = await (await fetch(`${SERVER}/api/pulse?days=${DAYS_MAX}`)).json();
-    if (!j.error) pulse.value = j;
-  } catch { /* server caído: `pulseOff` ya avisa que no hay pulso */ }
-}
-
-const pulseCells = computed(() => {
-  const m = {};
-  for (const c of pulse.value.hours || []) (m[c.day] ??= {})[c.hour] = c;
-  return m;
-});
-const codeAt = (iso, h) => pulseCells.value[iso]?.[h];
-
-// TRES estados, no dos, y esa es la diferencia con los avances: además de "hubo cambios" y "no hubo",
-// el pulso sabe si el agente estaba MIRANDO. Un hueco porque el Mac estaba apagado no es un hueco de
-// trabajo, y pintarlos igual convertiría el mapa en una acusación falsa.
-const codeClass = (iso, h) => {
-  const c = codeAt(iso, h);
-  if (!c || (!c.slots && !c.covered)) return 'n0';     // sin registro → rayado (como un avance sin datos)
-  if (!c.slots) return 'c0';                           // miró y no había nada → liso
-  return 'c' + (c.slots <= 2 ? 1 : c.slots <= 5 ? 2 : c.slots <= 9 ? 3 : 4);
-};
-const slotMin = computed(() => pulse.value.slotMinutes || 5);
-
-const cellTitle = (d, h) => {
-  const head = `${d.dow} ${d.num} · ${hourLabel(h)}–${hourLabel(h + 1)}`;
-  const c = codeAt(d.iso, h);
-  if (!c || (!c.slots && !c.covered)) return `${head} — sin registro: el equipo estaba apagado o el agente detenido`;
-  if (!c.slots) return `${head} — sin cambios`;
-  const extra = [];
-  if (c.commits) extra.push(`${c.commits} commit${c.commits === 1 ? '' : 's'}`);
-  if (c.ins || c.del) extra.push(`+${c.ins}/−${c.del}`);
-  // Los repos van SIN minutos a propósito: dos repos pueden caer en el mismo tramo, así que sus minutos
-  // no suman al total de la celda (que es la UNIÓN). Mostrarlos invitaría a una resta que no cierra.
-  const repos = (c.repos || []).map(r => {
-    const own = [];
-    if (r.commits) own.push(`${r.commits} commit${r.commits === 1 ? '' : 's'}`);
-    if (r.ins || r.del) own.push(`+${r.ins}/−${r.del}`);
-    return `  ${r.repo}${r.branch ? ` · ${r.branch}` : ''}${own.length ? ` — ${own.join(' ')}` : ''}`;
-  });
-  return [`${head} · ${c.slots}/${pulse.value.slotsPerHour} tramos con cambios${extra.length ? ` · ${extra.join(' · ')}` : ''}`, ...repos].join('\n');
-};
-
-// El total del día suma TODAS las horas, no sólo las visibles: un commit a las 7am o a las 8pm es
-// trabajo igual, y recortarlo al horario de oficina daría un número más bonito y más falso. Lo que quedó
-// fuera de la ventana se dice en el tooltip.
-const dayMin = (iso) => Object.values(pulseCells.value[iso] || {}).reduce((n, c) => n + c.slots * slotMin.value, 0);
-const outsideMin = (iso) => Object.values(pulseCells.value[iso] || {})
-  .filter(c => c.hour < H_START || c.hour >= H_END)
-  .reduce((n, c) => n + c.slots * slotMin.value, 0);
-const dayTitle = (iso) => {
-  const outside = outsideMin(iso);
-  return minHhmm(dayMin(iso)) + (outside ? ` · ${minHhmm(outside)} fuera de ${hourLabel(H_START)}–${hourLabel(H_END)}` : '');
-};
-const rangeMin = computed(() => dayCols.value.reduce((n, d) => n + dayMin(d.iso), 0));
-
-// El aviso que evita la conclusión equivocada: una grilla vacía sin agente instalado no dice "no
-// trabajé", dice "nadie estaba anotando".
-const pulseOff = computed(() => !pulse.value.installed);
-
-// ── tramos de sprint sobre las columnas ─────────────────────────────────────────────────────────
-// La ventana cruza sprints (y los huecos entre ellos). Para cada sprint que asoma en el
-// rango, calculamos QUÉ columnas ocupa: así se dibuja una banda con su nombre arriba y una marca en la
-// primera/última celda. Comparamos por `dayKey` (YYYY-MM-DD): iso lexicográfico ordena bien con ese
-// formato. Un sprint que arranca antes o termina después del rango se recorta a lo que se ve.
-const spans = computed(() => {
-  const cols = dayCols.value;
-  return (sprints.value || []).map(sp => {
-    if (!sp.startDate || !sp.endDate) return null;
-    const start = dayKey(sp.startDate), end = dayKey(sp.endDate);
-    let a = -1, b = -1;
-    cols.forEach((c, i) => { if (c.iso >= start && c.iso <= end) { if (a < 0) a = i; b = i; } });
-    if (a < 0) return null; // no asoma en la ventana
-    return { id: sp.id, name: sp.name.replace(/^CORE /, ''), a, b, len: b - a + 1 };
-  }).filter(Boolean);
-});
-// primera/última columna de cada tramo. La separación entre sprints es un MARGEN (aire real entre las
-// columnas), no una línea: se ve el corte sin agregarle tinta a la grilla.
-const startCols = computed(() => new Set(spans.value.map(t => t.a)));
-const endCols = computed(() => new Set(spans.value.map(t => t.b)));
-
-// borde izquierdo de la columna i, contando los márgenes de sprint que quedaron atrás
-const leftOf = (i) => {
-  let x = HOUR_LABEL + GAP;
-  for (let j = 0; j < i; j++) {
-    x += CELL + GAP + (startCols.value.has(j) ? SEP : 0) + (endCols.value.has(j) ? SEP : 0);
-  }
-  return x + (startCols.value.has(i) ? SEP : 0);
-};
-const spanStyle = (t) => {
-  const l = leftOf(t.a);
-  return { left: `${l}px`, width: `${leftOf(t.b) + CELL - l}px` };
-};
 
 // ── handoff a QA: pasar a pruebas y avisarle a quien valida, en un solo click ────────────────────
 // Es la única acción del tablero que ESCRIBE en Jira. Dos pasos que en la vida real son uno: mover la
@@ -2028,9 +1761,8 @@ async function loadSprint(id) {
 
 async function loadSprints() {
   try {
-    // Se piden más de los que el selector muestra: las bandas de «Mi jornada» cubren toda la ventana, y
-    // esa ventana crece con el ancho de la pantalla. Con sólo 4, las columnas más viejas quedaban sin
-    // banda y parecían días fuera de todo sprint, que es otra cosa.
+    // Se piden más de los que el selector muestra: los pedía la banda de sprints de «Mi jornada», que salió del home
+    // el 2026-12-20 con el escritorio. Se deja igual para no cambiar lo que usan las demás vistas.
     const j = await (await fetch(`${SERVER}/api/sprints?board=${BOARD}&n=12`)).json();
     if (j.error) { syncError.value ||= j.error; return false; }
     sprints.value = j.sprints || [];
@@ -2050,7 +1782,7 @@ async function updateStart() {
     // Todo lo local corre junto y todo lo remoto corre junto. Antes se esperaba sprints → esfuerzos →
     // pulso → sprint → avances → cuatro sprints: `fetch` era AJAX, pero la secuencia seguía bloqueando
     // la restauración de la ruta como si fuera una navegación completa.
-    const locales = Promise.allSettled([loadEfforts(), loadTaskLocals(), loadConfig(), loadPulse(), loadBranches(), loadToday(), loadDaily()]);
+    const locales = Promise.allSettled([loadEfforts(), loadTaskLocals(), loadConfig(), loadBranches(), loadToday(), loadDesk()]);
     const sprintRequest = loadSprint();
     const sprintsRequest = loadSprints();
     // Los otros tres sprints se piden apenas llega la LISTA (~0,9 s), sin esperar al sprint actual, que es la llamada
@@ -2124,11 +1856,10 @@ let livePending = null;
 function onLiveChange(event) {
   let change;
   try { change = JSON.parse(event.data); } catch { return; }
-  livePending ||= { tasks: new Set(), entries: false, branches: false, pulse: false };
+  livePending ||= { tasks: new Set(), entries: false, branches: false };
   for (const slug of change.tasks || []) livePending.tasks.add(slug);
   livePending.entries ||= !!change.entries;
   livePending.branches ||= !!change.branches;
-  livePending.pulse ||= !!change.pulse;
   liveTimer ||= setTimeout(applyLiveChanges, LIVE_WAIT_MS);
 }
 // El aviso nombra las tareas por la carpeta (slug) y la interfaz las conoce por el id del esfuerzo; el
@@ -2150,18 +1881,9 @@ function applyLiveChanges() {
   }
   if (change.entries) void loadEntries();
   if (change.branches) void loadBranches();
-  if (change.pulse) void loadPulse();
-  // La agenda de Hoy sale de las tareas (último bloque, pendientes) y de las ramas medidas (entrega).
-  if (change.tasks.size || change.branches) refreshToday();
+  // El cruce slug → tarea sale de las tareas: se relee cuando cambia alguna.
+  if (change.tasks.size) void loadToday();
 }
-// La agenda se relee sólo con el home a la vista; si no, queda anotado y se relee al volver a él.
-const homeVisible = computed(() => !active.value && !EDITOR_VIEWS.some((id) => isOpen(id)));
-let todayStale = false;
-function refreshToday() {
-  if (homeVisible.value && document.visibilityState === 'visible') { todayStale = false; void loadToday(); void loadDaily(); }
-  else todayStale = true;
-}
-watch(homeVisible, (shown) => { if (shown && todayStale) refreshToday(); });
 onUnmounted(() => { live?.close(); clearTimeout(liveTimer); });
 
 const documentMenu = computed(() => [
@@ -2349,7 +2071,7 @@ function documentAction(id) {
         </div>
       </nav>
       <!-- Sin tareas abiertas, la misma banda de 40 con lo que se ve: toda columna arranca con su banda (tools/ui). -->
-      <div v-else class="region-head"><span>Mi sprint</span></div>
+      <div v-else class="region-head"><span>Escritorio</span></div>
       <p v-if="loading" class="msg">Cargando el sprint…</p>
       <p v-else-if="error" class="msg bad">{{ error }}</p>
       <TaskEditor v-else-if="active" :key="active.Key"
@@ -2485,190 +2207,26 @@ function documentAction(id) {
 
       </TaskEditor>
 
-      <!-- LA PESTAÑA DE BIENVENIDA: el sprint. Es lo que se ve al entrar y al soltar una tarea. -->
-      <!-- ⚠ Sin tarea elegida manda LA VISTA ABIERTA: con «traer de Jira» abierta el editor lleva
-           sus filas (que en el sidebar no entran), y si no, el sprint. -->
-
-      <div v-else-if="!isOpen('jira')" class="region-body editor-view">
-        <section v-if="dailyDays.length" class="card daily" aria-label="Para la daily">
-          <button type="button" class="region-head group section-toggle" :aria-expanded="dailyOpen"
-                  aria-controls="daily-content" @click="dailyOpen = !dailyOpen">
-            <span class="gh"><span class="ui-icon" data-icon="chevron" aria-hidden="true"></span> Para la daily
-              <span class="mut">· lo del {{ dayLabel(dailyShown.day) }}</span></span>
+      <!-- EL ESCRITORIO: lo que se ve al entrar y al soltar una tarea. Tarjetas, como carpetas, y al final la de «+».
+           ⚠ Sin tarea elegida manda LA VISTA ABIERTA: con «traer de Jira» abierta el editor lleva sus filas (que en el
+           sidebar no entran), y si no, el escritorio. -->
+      <div v-else-if="!isOpen('jira')" class="region-body editor-view desk">
+        <p v-if="deskError" class="msg bad" role="alert">{{ deskError }}</p>
+        <div class="desk-grid">
+          <article v-for="card in deskCards" :key="card.id" class="desk-card" :title="card.note || card.title">
+            <span class="ui-icon desk-icon" data-icon="folder" aria-hidden="true"></span>
+            <h3 class="desk-title">{{ card.title }}</h3>
+            <p v-if="card.note" class="desk-note">{{ card.note }}</p>
+          </article>
+          <form v-if="deskDraft !== null" class="desk-card desk-draft" @submit.prevent="saveDeskCard">
+            <input ref="deskInput" v-model="deskDraft" class="input" aria-label="Nombre de la tarjeta"
+                   placeholder="Nombre del proyecto" @keydown.esc.prevent="deskDraft = null" @blur="saveDeskCard" />
+          </form>
+          <button v-else type="button" class="desk-card desk-add" aria-label="Agregar una tarjeta" title="Agregar una tarjeta"
+                  @click="startDeskCard">
+            <span class="desk-plus" aria-hidden="true">+</span>
           </button>
-          <div id="daily-content" v-show="dailyOpen" class="daily-body">
-            <div class="daily-text">
-              <template v-for="(line, i) in dailyLines" :key="i">
-                <p v-if="!line.bullet" class="daily-lede">{{ line.text }}</p>
-                <p v-else class="daily-item" :class="{ blocked: /^(Me bloquea|Espero)/.test(line.text) }">{{ line.text }}</p>
-              </template>
-            </div>
-            <div class="daily-foot">
-              <span class="daily-days" role="radiogroup" aria-label="Qué día">
-                <button v-for="(d, i) in dailyDays.slice(0, 5)" :key="d.day" type="button" class="daily-day" role="radio"
-                        :aria-checked="dailyPick === i" @click="dailyPick = i">{{ dayLabel(d.day) }}</button>
-              </span>
-              <button type="button" class="btn btn-outline btn-xs" @click="copyDaily">{{ dailyCopied ? 'Copiada' : 'Copiar' }}</button>
-            </div>
-            <p class="daily-source" :title="dailyShown.source">De tu bitácora, sin lo de my-tools; la escribió el modelo de segundo plano. Se arma sola de lunes a viernes a las 7:30.</p>
-          </div>
-        </section>
-        <section class="card">
-          <!-- `region-head group` de `workbench.css`: la misma barra que los grupos del árbol, en vez de
-               un `<h2>` con su propia banda. Y el encabezado ES el botón —antes era un `<button>`
-               ADENTRO de un `<h2>`, o sea dos elementos para una sola cosa. -->
-          <button type="button" class="region-head group section-toggle" :aria-expanded="journeyOpen"
-                  aria-controls="journey-content" @click="journeyOpen = !journeyOpen">
-            <span class="gh"><span class="ui-icon" data-icon="chevron" aria-hidden="true"></span> Mi jornada
-              <span class="mut">· últimos {{ days }} días{{ rangeMin ? ` · ${minHhmm(rangeMin)}` : '' }}</span></span>
-          </button>
-          <div id="journey-content" v-show="journeyOpen">
-          <p class="nota" v-if="pulseOff">El pulso todavía no está corriendo, así que esta grilla no dice
-            «no trabajé» — dice que nadie estaba anotando. Se instala una vez y arranca solo con la sesión:
-            <code>make pulse-install</code>.</p>
-          <p class="nota" v-else-if="!rangeMin">Sin cambios registrados en los últimos {{ days }} días.</p>
-          <!-- `gridEl` es lo que mide el ResizeObserver: de su ancho sale cuántos días entran. -->
-          <div class="jm" ref="gridEl" :style="gridVars">
-            <div class="jband">
-              <div v-for="t in spans" :key="t.name" class="jspan" :class="{ sel: t.id === sprint?.id }"
-                :style="spanStyle(t)" :title="t.id === sprint?.id ? `${t.name} · el que estás viendo` : t.name">{{ t.name }}</div>
-            </div>
-            <!-- `gapTop` en 12p y 2p: parte la jornada en mañana | almuerzo | tarde -->
-            <div v-for="h in HOURS" :key="h" class="jrow"
-              :class="{ lunch: LUNCH.has(h), gapTop: h === 12 || h === 14 }">
-              <span class="jhl">{{ hourLabel(h) }}</span>
-              <span v-for="(d, i) in dayCols" :key="d.iso" class="cell"
-                :class="[codeClass(d.iso, h), { weekend: d.weekend, spStart: startCols.has(i), spEnd: endCols.has(i) }]"
-                :title="cellTitle(d, h)"></span>
-            </div>
-            <!-- las filas de totales y de fechas repiten los mismos márgenes: si no, se desalinean -->
-            <div class="jrow jtot">
-              <span class="jhl"></span>
-              <span v-for="(d, i) in dayCols" :key="d.iso" class="cell num"
-                :class="{ spStart: startCols.has(i), spEnd: endCols.has(i) }" :title="dayTitle(d.iso)">{{ hoursShort(dayMin(d.iso)) }}</span>
-            </div>
-            <div class="jrow jaxis">
-              <span class="jhl"></span>
-              <span v-for="(d, i) in dayCols" :key="d.iso" class="cell num"
-                :class="{ weekend: d.weekend, spStart: startCols.has(i), spEnd: endCols.has(i) }">{{ d.num }}</span>
-            </div>
-          </div>
-          <div class="legend">
-            <span>0</span>
-            <i v-for="n in [0, 1, 2, 3, 4]" :key="n" :class="'c' + n"></i>
-            <span>{{ pulse.slotsPerHour }} tramos de {{ slotMin }}′</span>
-            <i class="n0"></i><span>sin registro</span>
-            <span class="note">se llena con los tramos en que hubo cambios en los repos de la compañía — no con lo que uno cree que trabajó</span>
-          </div>
-          </div>
-        </section>
-        <div class="stats">
-          <div class="stat">
-            <div class="k">Tareas</div>
-            <div class="v">{{ done }}/{{ issues.length }}</div>
-            <!-- La barra dice de un vistazo lo que el número obliga a dividir mentalmente. -->
-            <div class="progress progress-xs bar" v-if="issues.length"><i :style="{ width: (100 * done / issues.length) + '%' }"></i></div>
-            <div class="s">terminadas en el sprint</div>
-          </div>
-          <!-- PUNTOS: ya no es opcional. La empresa los pide desde el 2026-08-18, así que el check que
-               los escondía se retiró. -->
-          <div class="stat" :class="{ bad: withoutPoints.length }">
-            <div class="k">Puntos que cuentan</div>
-            <div class="v">{{ countedPts }}<span class="de">/{{ committedPts }}</span></div>
-            <!-- la barra es lo que ya cuenta; la marca, por dónde va el sprint. Relleno a la izquierda
-                 de la marca = vas atrás, y cuánto se lee sin hacer la cuenta. -->
-            <div class="progress progress-xs bar" v-if="committedPts">
-              <i :style="{ width: (100 * countedPts / committedPts) + '%' }"></i>
-              <u v-if="pace" :style="{ left: pace.consumed + '%' }" :title="`el sprint va por el ${pace.consumed}%`"></u>
-            </div>
-            <div class="s" v-if="pace && pace.behind > 0">{{ pace.behind }}% atrás del calendario ·
-              quedan {{ pace.days }} {{ pace.days === 1 ? 'día' : 'días' }}</div>
-            <div class="s" v-else-if="pace">al día con el calendario</div>
-            <div class="s" v-else>sólo cuentan Terminado y En revisión</div>
-          </div>
-          <div class="stat" :class="{ bad: jiraTime === 0 }">
-            <div class="k">Tiempo en Jira</div>
-            <div class="v">{{ hhmm(jiraTime) }}</div>
-            <div class="s">{{ jiraTime === 0 ? 'sin registrar: nadie ve el trabajo' : 'registrado' }}</div>
-          </div>
-          <div class="stat ok">
-            <div class="k">Registrado acá</div>
-            <div class="v">{{ minHhmm(logTime) }}</div>
-            <div class="s">listo para subir</div>
-          </div>
         </div>
-        <!-- Lo accionable: el número de arriba dice que vas atrás, esto dice QUÉ MOVER. Casi siempre son
-             tareas a un solo estado de contar, y sin verlas se leen como trabajo que no existe. -->
-        <p v-if="overCapacity || strandedPts.length || withoutPoints.length" class="points-detail">
-          <!-- Lo primero, porque cambia cómo se lee todo lo demás: si te comprometiste al doble de lo
-               que entra, ir «atrás del calendario» no es un problema de ritmo. -->
-          <span v-if="overCapacity" class="pd-i pd-bad"><b>{{ overCapacity.points }} pt comprometidos</b>
-            · {{ overCapacity.times }}× tu capacidad (≈{{ CAPACITY }}: un 5 es medio sprint)</span>
-          <template v-if="strandedPts.length">
-            <span class="pd-k">no cuentan todavía:</span>
-            <span v-for="([est, n]) in strandedPts" :key="est" class="pd-i"><b>{{ n }} pt</b> en {{ est }}</span>
-          </template>
-          <span v-if="withoutPoints.length" class="pd-i pd-bad"><b>sin estimar:</b> {{ withoutPoints.join(' · ') }}</span>
-        </p>
-        <section v-if="agendaData.rows.length" class="card agenda" aria-label="Hoy">
-          <div class="region-head group"><span class="gh">Hoy
-            <span class="mut">· {{ todayLive.length }} en movimiento<template v-if="waitingTotal"> · {{ waitingTotal }} esperando a alguien</template><template v-if="todayDormant.length"> · {{ todayDormant.length }} dormidas</template></span></span></div>
-          <div class="agenda-cols">
-            <div class="agenda-col">
-              <h3 class="agenda-k">En movimiento</h3>
-              <div class="agenda-grid">
-              <button v-for="row in shownLive" :key="row.id" type="button" class="agenda-row"
-                      :disabled="!agendaTask(row)" :title="agendaTask(row) ? 'Abrir la tarea' : 'No está en el sprint ni entre las locales: make resume N=' + row.id"
-                      @click="openAgendaRow(row)">
-                <span class="agenda-title"><span class="agenda-id">#{{ row.id }}</span> {{ row.title }}</span>
-                <span v-if="row.lastBlock" class="agenda-last">{{ row.lastBlock }} <span class="agenda-when">· {{ agoText(row.lastBlockDays) }}</span></span>
-                <span class="agenda-meta">
-                  <span v-if="row.delivery">{{ row.delivery }}</span>
-                  <span v-if="row.pending">{{ row.pending }} pendiente{{ row.pending === 1 ? '' : 's' }}</span>
-                  <span v-if="row.waitingFor?.length" class="agenda-waits">{{ row.waitingFor.length }} esperando</span>
-                </span>
-              </button>
-              </div>
-              <button v-if="todayLive.length > LIVE_SHOWN" type="button" class="agenda-more" @click="showAllLive = !showAllLive">
-                {{ showAllLive ? 'Ver menos' : `Ver las otras ${todayLive.length - LIVE_SHOWN}` }}
-              </button>
-              <p v-if="!todayLive.length" class="agenda-none">Ninguna tarea tocada en los últimos {{ agendaData.dormantDays }} días.</p>
-            </div>
-            <div v-if="waitingByWho.length" class="agenda-col">
-              <h3 class="agenda-k">Esperando a…</h3>
-              <div class="agenda-grid">
-              <div v-for="g in shownWho" :key="g.who" class="agenda-who">
-                <div class="agenda-who-head"><b>{{ g.who }}</b> <span class="agenda-count">{{ g.items.length }}</span></div>
-                <button v-for="(w, i) in (expandedWho[g.who] ? g.items : g.items.slice(0, WAIT_SHOWN))" :key="i" type="button"
-                        class="agenda-wait" :disabled="!agendaTask(w.row)" :title="w.why ? `Se le pide: ${w.why}` : 'Ver los pendientes de la tarea'"
-                        @click="openAgendaRow(w.row, 'pendientes')">
-                  <span class="agenda-what">{{ waitWhat(w.what) }}</span>
-                  <span class="agenda-when">#{{ w.row.id }} {{ w.row.title }}</span>
-                </button>
-                <button v-if="g.items.length > WAIT_SHOWN" type="button" class="agenda-more"
-                        @click="expandedWho[g.who] = !expandedWho[g.who]">
-                  {{ expandedWho[g.who] ? 'Ver menos' : `Ver ${g.items.length - WAIT_SHOWN} más` }}
-                </button>
-              </div>
-              </div>
-              <button v-if="waitingByWho.length > WHO_SHOWN" type="button" class="agenda-more" @click="showAllWho = !showAllWho">
-                {{ showAllWho ? 'Ver menos' : `Ver las otras ${waitingByWho.length - WHO_SHOWN} personas o equipos` }}
-              </button>
-            </div>
-          </div>
-          <div v-if="todayDormant.length" class="agenda-dormant">
-            <button type="button" class="agenda-more" :aria-expanded="showDormant" @click="showDormant = !showDormant">
-              {{ showDormant ? 'Ocultar' : 'Ver' }} las {{ todayDormant.length }} dormidas ({{ agendaData.dormantDays }} días o más sin tocar)
-            </button>
-            <div v-if="showDormant" class="agenda-dormant-list">
-              <button v-for="row in todayDormant" :key="row.id" type="button" class="agenda-row compact" :disabled="!agendaTask(row)"
-                      @click="openAgendaRow(row)">
-                <span class="agenda-title"><span class="agenda-id">#{{ row.id }}</span> {{ row.title }}</span>
-                <span class="agenda-when">{{ row.daysUntouched }} d sin tocar<template v-if="row.suggestArchive"> · archivar, o anotar por qué espera</template></span>
-              </button>
-            </div>
-          </div>
-        </section>
       </div>
 
       <div v-else class="region-body editor-view">
@@ -2979,12 +2537,12 @@ function documentAction(id) {
 .sidebar-jira { padding: var(--space-3) var(--gutter); display: flex; flex-direction: column; gap: var(--space-2); align-items: flex-start }
 .sidebar-jira .mut { font-size: var(--text-sm); line-height: 1.5 }
 
-/* EL EDITOR SIN TAREA — el sprint o el import, según qué vista del acordeón esté abierta. Acota el
+/* EL EDITOR SIN TAREA — el escritorio o el import, según qué vista del acordeón esté abierta. Acota el
    ancho de LECTURA (no el del contenedor): una línea de 120 caracteres no se lee, y el editor puede
    ser muy ancho. ⚠ Se llamaba `.sprint-view` y la usaban las DOS ramas: un nombre que dice «sprint»
    sobre la vista del import hace que hasta un chequeo escrito a propósito conteste mal. */
 .editor-view { --editor-view-top: 22px; padding: var(--editor-view-top) 24px 40px }
-/* Los encabezados de sección del home (Mi jornada, Hoy) son sticky (`.region-head.group`, workbench.css). Con el
+/* Los encabezados de sección de esta vista (hoy, los del import) son sticky (`.region-head.group`, workbench.css). Con el
    `top: 0` de la base se pegaban a 22px del borde —el padding de arriba de este cuerpo— y por ese hueco se veían
    pasar las tarjetas (visto el 2026-11-12). El mismo arreglo que `.context-day`: el top negativo de ese padding, y
    1px más por el borde que cae en medio de un píxel. */
@@ -3124,76 +2682,21 @@ function documentAction(id) {
    menú ⋯ del sidebar. */
 .chip { padding: 4px 11px; color: var(--mut); font-size: var(--text-sm); gap: 6px }
 
-/* ⚠ Los cuatro indicadores ya se separan ENTRE SÍ con el `border-right` de cada celda: el marco de
-   afuera con su radio era una segunda forma de decir «esto es un bloque», y encima obligaba a
-   `overflow: hidden` para que las esquinas recortaran lo de adentro. Queda una banda, cerrada abajo
-   por una línea. */
-/* LA AGENDA DE HOY, abajo del sprint: dos bloques apilados (en movimiento · esperando a…), cada uno una grilla de
-   tarjetas que se acomoda sola al ancho. Una tarjeta por tarea y una por persona o equipo. */
-.agenda { container-type: inline-size; width: 100%; box-sizing: border-box } /* con contención de ancho, sin esto mide 0 */
-/* PARA LA DAILY: el texto para decir en voz alta, a lo ancho de lectura; las viñetas con un guion, sin marco. */
-.daily-body { padding: 4px 12px 12px }
-.daily-text { max-width: 72ch; display: grid; gap: 6px; font-size: var(--text-body); line-height: 1.5 }
-.daily-lede { margin: 0; font-weight: 600 }
-.daily-item { margin: 0; padding-left: 16px; position: relative }
-.daily-item::before { content: '–'; position: absolute; left: 2px; color: var(--muted-foreground) }
-.daily-item.blocked { color: var(--warn) } /* el ámbar de los pendientes: algo espera, no algo roto */
-.daily-foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 12px; flex-wrap: wrap }
-.daily-days { display: flex; gap: 4px; flex-wrap: wrap }
-.daily-day { border: 0; background: none; color: var(--muted-foreground); font: inherit; font-size: var(--text-sm); padding: 2px 8px; border-radius: 4px; cursor: pointer }
-.daily-day::first-letter { text-transform: uppercase }
-.daily-day[aria-checked="true"] { background: var(--sel); color: var(--foreground) }
-.daily-source { margin: 8px 0 0; font-size: var(--text-sm); color: var(--muted-foreground) }
-.agenda-cols { display: flex; flex-direction: column; gap: 18px }
-.agenda-k { margin: 0 0 8px; font-size: var(--text-xs); font-weight: 600; color: var(--mut) }
-.agenda-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 10px }
-.agenda-row, .agenda-who { display: flex; flex-direction: column; gap: 4px; min-width: 0; box-sizing: border-box;
-  text-align: left; color: inherit; font: inherit; padding: 12px 14px; border: 1px solid var(--line);
-  border-radius: var(--radius-md); background: var(--panel2) }
-.agenda-row { cursor: pointer; border-left: 3px solid var(--primary) }
-.agenda-row:hover:not(:disabled) { border-color: var(--primary) }
-.agenda-row:disabled { cursor: default; border-left-color: var(--line) }
-.agenda-wait { display: flex; flex-direction: column; gap: 2px; width: 100%; text-align: left; border: 0; background: none;
-  color: inherit; font: inherit; padding: 6px 8px; margin: 0 -8px; border-radius: var(--radius-sm); cursor: pointer }
-.agenda-wait:hover:not(:disabled) { background: var(--muted) }
-.agenda-wait:disabled { cursor: default }
-.agenda-title { font-size: var(--text-base); font-weight: 600; display: -webkit-box; -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical; overflow: hidden }
-.agenda-id { color: var(--primary); font-variant-numeric: tabular-nums; font-weight: 600 }
-.agenda-last { font-size: var(--text-sm); color: var(--fg-2); display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden }
-.agenda-meta { display: flex; flex-wrap: wrap; gap: 4px 12px; margin-top: auto; padding-top: 4px; font-size: var(--text-xs); color: var(--mut) }
-.agenda-waits { color: var(--bad) }
-.agenda-when { font-size: var(--text-xs); color: var(--mut); overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
-.agenda-who-head { display: flex; align-items: baseline; justify-content: space-between; gap: 6px; font-size: var(--text-base) }
-.agenda-count { min-width: 22px; padding: 0 6px; border-radius: 999px; text-align: center; font-size: var(--text-xs); font-weight: 600;
-  color: var(--primary-foreground); background: var(--primary); font-variant-numeric: tabular-nums }
-.agenda-what { font-size: var(--text-sm); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden }
-.agenda-more { align-self: flex-start; border: 0; background: none; color: var(--mut); font: inherit; font-size: var(--text-xs);
-  padding: 6px 0 0; cursor: pointer }
-.agenda-more:hover { color: var(--foreground) }
-.agenda-dormant { margin-top: 14px }
-.agenda-dormant-list { display: flex; flex-direction: column; gap: 2px; margin-top: 6px }
-.agenda-row.compact { flex-direction: row; align-items: baseline; justify-content: space-between; gap: 12px; padding: 6px 10px;
-  border-left-width: 1px; background: none }
-.agenda-row.compact .agenda-title { font-weight: 500; -webkit-line-clamp: 1 }
-.agenda-none { margin: 0; font-size: var(--text-sm); color: var(--mut) }
-.stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0; margin-bottom: 16px;
-  border-bottom: 1px solid var(--line) }
-.stat { background: var(--card); border: 0; border-right: 1px solid var(--line); padding: 12px 16px }
-.stat:last-child { border-right: 0 }
-.stat .k { font-size: var(--text-xs); font-weight: 600; text-transform: none; color: var(--mut) }
-.stat .v { font-size: 22px; font-weight: 600; margin: 3px 0 2px; letter-spacing: -.5px; font-variant-numeric: tabular-nums }
-.stat .s { font-size: var(--text-sm); color: var(--mut) }
-/* ⚠ Este modificador se llamaba `.alert` y el componente compartido se lo comió: `workbench.css`
-   declara `.alert` como el AVISO de shadcn, que es `display: grid` con una primera columna de 16px
-   para el icono. Un `.stat.alert` quedaba convertido en esa grilla y sus hijos caían en la columna
-   angosta: el rótulo y la leyenda medían **0 px de ancho** y se leían una letra por renglón. No falla
-   nada, no hay error en consola — se ve como un diseño roto. Es el mismo choque que `.empty`, y la
-   regla que deja es la misma: cuando un nombre del bloque compartido coincide con uno propio, se
-   resuelve EL DÍA que se agrega el componente. Hoy lo chequea `make style-check`. */
-.stat.bad .v { color: var(--warn) }
-.stat.ok .v { color: var(--acc) }
-
+/* EL ESCRITORIO — el home sin tarea: tarjetas como carpetas, que se acomodan solas al ancho, y al final la de «+».
+   Una superficie suave con radio corto, como las filas activas de la base; el borde sólo separa, no enmarca dos veces. */
+.desk-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: var(--space-4) }
+.desk-card { display: flex; flex-direction: column; gap: var(--space-2); min-height: 120px; box-sizing: border-box;
+             padding: var(--space-4); border: 1px solid var(--line); border-radius: var(--radius-md); background: var(--muted);
+             text-align: left; font: inherit; color: var(--foreground) }
+.desk-icon { color: var(--primary); width: 20px; height: 20px }
+.desk-title { margin: 0; font-size: var(--text-base); font-weight: 600; line-height: 1.3; overflow-wrap: anywhere }
+.desk-note { margin: 0; font-size: var(--text-sm); color: var(--mut); display: -webkit-box; -webkit-line-clamp: 3;
+             -webkit-box-orient: vertical; overflow: hidden }
+.desk-add { align-items: center; justify-content: center; border: 1px dashed var(--fg-3); background: none; color: var(--mut); cursor: pointer }
+.desk-add:hover, .desk-add:focus-visible { color: var(--foreground); border-color: var(--primary) }
+.desk-plus { font-size: 28px; line-height: 1; font-weight: 300 }
+.desk-draft { justify-content: center; border-color: var(--primary) }
+.desk-draft .input { width: 100% }
 /* ⚠ Misma corrección que en el panel del trazador: una sección no necesita fondo propio, marco Y
    radio para decir que es una pieza. Lo dice su ENCABEZADO, que ahora sale a sangre contra el padding
    del editor (`margin: 0 -24px`) y se lee como una banda de lado a lado en vez de como otra tarjeta. */
@@ -3307,65 +2810,6 @@ function documentAction(id) {
    el componente y no la resolví; apareció centrada en la vista Ramas dos días después. */
 .nota { color: var(--mut); font-size: var(--text-base); margin: 0 0 14px; max-width: 62ch }
 
-/* ── mapa de jornada ──────────────────────────────────────────────────────────────────────────
-   Filas = horas laborales (8→18), columnas = últimos 20 días, intensidad = FOCO (minutos de la tarea
-   dominante de esa hora, sobre 60). Las celdas SIN registro van rayadas en vez de vacías: un hueco
-   liso se lee como "cero" y un rayado como "no hubo registro". El almuerzo (12–2) se marca solo con la
-   etiqueta en violeta, no se apaga: a veces se trabaja ahí y tiene que verse igual que cualquier hora. */
-/* --cell/--gap/--jhl/--sep los inyecta el script (`gridVars`), que es donde viven las medidas: la banda
-   de sprints tiene que sumar los márgenes en JS para posicionarse, así que no pueden estar en dos lados. */
-.jm { display: flex; flex-direction: column; gap: var(--gap); overflow-x: auto }
-.jrow { display: flex; align-items: center; gap: var(--gap) }
-.jhl { width: var(--jhl); flex: none; font-size: var(--text-xs); font-weight: 600; color: var(--mut); text-align: right;
-  font-variant-numeric: tabular-nums }
-.cell { width: var(--cell); height: 21px; border-radius: var(--radius-md); flex: none; transition: .12s }
-/* el finde solo atenúa el FONDO: si una celda tiene registro, el color no se toca — sería mentirle al
-   ojo sobre cuánto tiempo hubo ahí */
-.cell.weekend.n0 { opacity: .45 }
-.cell:hover { outline: 2px solid var(--acc); outline-offset: 1px }
-.n0 { background: repeating-linear-gradient(-45deg, var(--sel) 0 3px, transparent 3px 6px), var(--panel2) }
-/* PULSO (fuente «código»): la escala va en el color del TEMA (`--primary`, que sigue a la paleta elegida en Cockpit),
-   de tenue a lleno. Hasta el 2026-11-12 era gris, para no competir con el contenido; ahora la grilla va arriba del
-   home y el color es lo que la hace legible de un vistazo.
-   `c0` es LISO, no rayado: es "el agente miró y no había nada", que es un dato; el rayado (`n0`) queda
-   reservado para "no hubo registro". Esa distinción es la única que el pulso puede hacer y los avances no. */
-.c0 { background: var(--panel2) }
-.c1 { background: color-mix(in oklab, var(--primary) 25%, var(--panel2)) }
-.c2 { background: color-mix(in oklab, var(--primary) 50%, var(--panel2)) }
-.c3 { background: color-mix(in oklab, var(--primary) 75%, var(--panel2)) }
-.c4 { background: var(--primary) }
-/* frontera de sprint: un MARGEN, no una línea. El aire extra antes de la primera columna del sprint y
-   después de la última separa los bloques sin sumarle tinta a la grilla. Va en las tres clases de fila
-   (horas, totales, fechas) para que las columnas no se desalineen. */
-.cell.spStart { margin-left: var(--sep) }
-.cell.spEnd { margin-right: var(--sep) }
-/* almuerzo: NO se apaga. Se trabaja ahí a veces y hay que verlo igual que cualquier hora. Solo queda
-   marcado con la etiqueta en violeta, para que se lea "esto es el almuerzo" sin restarle a la data. */
-.jrow.lunch .jhl { color: var(--acc); opacity: .8 }
-/* aire entre 11a|12p y 1p|2p: la jornada se lee en tres bloques (mañana · almuerzo · tarde) */
-.jrow.gapTop { margin-top: 7px }
-/* banda de sprints: una tira arriba de la grilla; cada tramo se posiciona (left/width por spanStyle)
-   sobre las columnas de su sprint. Los huecos entre tramos son los días sin sprint. */
-.jband { position: relative; height: 17px; margin-bottom: 3px }
-.jspan { position: absolute; top: 0; height: 100%; display: flex; align-items: center; padding: 0 7px;
-  font-size: var(--text-xs); font-weight: 600; color: var(--mut); white-space: nowrap; overflow: hidden;
-  border-radius: var(--radius-md) 5px 0 0; background: var(--panel2);
-  box-shadow: inset 0 -2px 0 var(--line), inset 2px 0 0 var(--line), inset -2px 0 0 var(--line) }
-/* el sprint que estás viendo arriba se resalta acá, para atar el mapa al selector */
-.jspan.sel { color: var(--accent-foreground); background: var(--accent);
-  box-shadow: inset 0 -2px 0 var(--acc), inset 2px 0 0 var(--acc), inset -2px 0 0 var(--acc) }
-.jtot .cell { height: 16px; background: none; font-size: var(--text-xs); color: var(--mut); text-align: center;
-  font-variant-numeric: tabular-nums }
-.jaxis .cell { height: auto; background: none; font-size: var(--text-xs); color: var(--mut); text-align: center }
-.jtot .cell:hover, .jaxis .cell:hover { outline: none }
-.legend { display: flex; align-items: center; gap: 5px; margin-top: 12px; font-size: var(--text-xs); color: var(--mut) }
-.legend i { width: 13px; height: 13px; border-radius: var(--radius-md); display: inline-block }
-.legend .note { margin-left: 12px }
-
-/* ── Barras de progreso ─────────────────────────────────────────────────────────────────────────
-   `progress progress-xs` de `workbench.css`. Lo propio es el aire: acá la barra va DEBAJO de un número
-   y arriba de su leyenda, así que lo que queda es su margen. */
-.bar { margin: 2px 0 7px }
 .msg { color: var(--mut); font-size: var(--text-base) }
 .msg.bad { color: var(--bad) }
 
@@ -3412,18 +2856,6 @@ function documentAction(id) {
 .pitem.done { color: var(--faint); }
 .pitem.done .pmark { color: var(--mut); }
 .pitem.done .why { text-decoration: line-through; }
-/* PUNTOS ---------------------------------------------------------------------------------------- */
-.stat .v .de { color: var(--faint); font-size: .62em; font-weight: 500; margin-left: 1px; }
-/* la marca de por dónde va el sprint, sobre la barra de lo entregado */
-.stat .bar { position: relative; }
-.stat .bar u { position: absolute; top: -2px; bottom: -2px; width: 2px; background: currentColor;
-               opacity: .55; border-radius: var(--radius-sm); }
-.points-detail { display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: baseline;
-               margin: -6px 0 18px; font-size: var(--text-base); color: var(--mut); }
-.pd-k { color: var(--faint); }
-.pd-i b { font-weight: 600; }
-.pd-bad { color: var(--bad); }
-
 /* ── el CUERPO TÉCNICO en el cajón ───────────────────────────────────────────────────────────────
    Son documentos largos con tablas, citas y bloques de código: sin estilo propio `marked` los deja
    como un muro gris y el cajón deja de abrirse. Lo que se busca acá es ESCANEO, no lectura lineal.
@@ -3505,9 +2937,6 @@ function documentAction(id) {
 
 /* Estructura compacta del tablero y de las tarjetas. */
 /* El reset del `<button>` como encabezado vive en `workbench.css` (`button.region-head`). */
-.section-toggle { user-select: none }
-.card button.section-toggle { margin-bottom: 0 }
-#journey-content { padding-top: 16px }
 /* (`.task-group-heading` y `.group-count` se fueron: los grupos son `.region-head.group`, y su
    conteo usa el mismo `.cnt` que el encabezado de la vista.) */
 .document-section { scroll-margin-top: 12px }
