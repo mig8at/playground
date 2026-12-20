@@ -85,8 +85,8 @@
                   null,
                   "Entra por la misma puerta que Pullman: una versión nueva del pedido pisa el total (no se probó en una tienda WooCommerce)",
                   null,
-                  "Una versión nueva del pedido con otro total pisa la anterior (probado en local)",
-                  "Una versión nueva del pedido pisa la anterior"
+                  "Una versión nueva del pedido con otro total pisa la anterior: probado en local en la puerta por la dirección, con la sucursal de Refurbi; Pullman entra por la misma puerta",
+                  "Por código: una versión nueva del pedido pisa la anterior, incluso antes de ver si la solicitud ya está en curso. No se probó"
                 ]
               },
               {
