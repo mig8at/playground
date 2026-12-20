@@ -2,7 +2,7 @@
   "kind": "points",
   "title": "Los frentes de E-commerce",
   "lede": "Cada frente sale de algo que hoy le duele a Creditop, no del proceso: qué duele y a quién, qué se hace y con qué número se sabría que mejoró.",
-  "summary": "Que sea seguro, que todo pase por un solo canal, que sea intuitivo, que conectar sea fácil, saber qué está pasando y que siempre haya una alternativa.",
+  "summary": "Que sea seguro, que todo pase por un solo canal, que más pedidos terminen en venta, que conectar sea fácil, saber qué está pasando y que siempre haya una alternativa.",
   "updated": "2026-12-20",
   "source": "Las cifras son de producción (base de Creditop y, para Refurbi, los eventos de la pantalla), medidas entre el 18 y el 20 de diciembre de 2026. El detalle y las consultas están en la tarea del ownership.",
   "items": [
@@ -426,7 +426,7 @@
       }
     },
     {
-      "label": "Intuitivo",
+      "label": "Conversión",
       "title": "Que el comprador no se pierda en el camino",
       "summary": "Casi nadie se pierde hasta los datos personales. Se pierden en la selección de entidad, que junta elegir, la identidad y la cuota inicial.",
       "who": "Le duele al comprador y al comercio",
