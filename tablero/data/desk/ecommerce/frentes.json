@@ -568,41 +568,44 @@
     {
       "label": "Cupo preaprobado",
       "title": "Que el comprador que ya conocemos llegue con su cupo listo",
-      "summary": "2 de cada 10 compradores ya estaban registrados en Creditop y aun así hicieron todo el camino otra vez: OTP, datos, burós y selección de entidad.",
+      "summary": "Al que ya conocemos también lo perdemos: de 74 compradores que ya tenían cupo CreditopX, solo 4 compraron.",
       "who": "Le duele al comprador y al comercio",
-      "pain": "A un cliente que ya conocemos lo evaluamos como si fuera nuevo, y puede caerse en la selección de entidad, donde se pierde el 98 %.",
+      "pain": "El comprador conocido hace el mismo camino que uno nuevo y se pierde casi igual: de cada 100 ya registrados compran 6, de los nuevos 4. Ni teniendo cupo CreditopX compra.",
       "action": "Darle a quien ya conocemos un cupo preaprobado, con el CreditopX del comercio o con lo que ya dijeron los burós, para que compre con el dinero disponible sin volver a pasar por la evaluación.",
       "metric": "Compras hechas con cupo preaprobado",
       "measured": "por medir",
       "note": "Posible caso: el preaprobado sale con la app de Creditop. En el checkout de la tienda aparece un código o un QR; el comprador lo escanea con la app, que ya sabe quién es, y valida la compra de una con su cupo, sin OTP por SMS ni formularios.",
       "chart": {
-        "title": "Compradores de los últimos 90 días, según lo que Creditop ya sabía de ellos",
+        "title": "De cada 100 compradores, cuántos terminan comprando",
+        "unit": "%",
         "rows": [
           {
-            "label": "Compradores",
-            "value": 10011,
-            "tip": "Personas distintas con al menos una solicitud desde una tienda, sin Corbeta. Hicieron 16.756 solicitudes: muchos vuelven a intentar"
+            "label": "Nuevos",
+            "value": 3.6,
+            "hint": "315 de 8.865",
+            "tip": "Se registraron con su primer pedido de estos 90 días"
           },
           {
             "label": "Ya registrados",
-            "value": 2157,
-            "focus": true,
-            "hint": "22 %",
+            "value": 5.8,
+            "hint": "67 de 1.147",
             "tip": "Se registraron en Creditop al menos un día antes de su primer pedido de estos 90 días"
           },
           {
             "label": "Ya eran clientes",
-            "value": 141,
-            "hint": "con un crédito desembolsado antes"
+            "value": 12.1,
+            "hint": "17 de 141",
+            "tip": "Tenían un crédito desembolsado antes de su primer pedido"
           },
           {
-            "label": "Con cupo CreditopX libre",
-            "value": 56,
-            "hint": "de 74 con cupo",
-            "tip": "Tenían un crédito rotativo CreditopX con cupo sin usar antes de su primer pedido"
+            "label": "Con cupo CreditopX",
+            "value": 5.4,
+            "focus": true,
+            "hint": "4 de 74",
+            "tip": "Tenían un crédito rotativo CreditopX antes de su primer pedido; 56 con cupo sin usar"
           }
         ],
-        "note": "Sin Corbeta. Los registrados son la base para el cupo preaprobado; los que ya tienen cupo podrían comprar hoy sin evaluación."
+        "note": "Compradores de los últimos 90 días, sin Corbeta. Compró = alguna de sus solicitudes desde una tienda se desembolsó."
       }
     }
   ]
