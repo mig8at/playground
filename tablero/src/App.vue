@@ -1570,7 +1570,7 @@ const MATRIX_MARKS = { yes: { icon: '✓', label: 'sí' }, part: { icon: '◐', 
 // Lo que se ve al pasar por una fila: su detalle y, si va apilada, cuánto pone cada serie.
 function chartRowTitle(row, chart) {
   const parts = row.segments && chart.series
-    ? chart.series.map((serie, i) => `${serie.name}: ${chartValue(row.segments[i], chart)}`).join(' · ') : '';
+    ? chart.series.map((item, i) => `${item.name}: ${chartValue(row.segments[i], chart)}`).join(' · ') : '';
   return [row.tip, parts].filter(Boolean).join('\n') || undefined;
 }
 function chartValue(value, chart) {
@@ -2325,7 +2325,7 @@ function documentAction(id) {
               </table>
               <!-- Con `series`, cada barra va apilada por serie (`segments`, en el mismo orden) y arriba sale la leyenda. -->
               <ul v-if="deskPoint.chart.series && deskPoint.chart.kind !== 'matrix'" class="chart-legend">
-                <li v-for="(serie, i) in deskPoint.chart.series" :key="serie.name" :title="serie.hint || undefined">
+                <li v-for="(item, i) in deskPoint.chart.series" :key="item.name" :title="item.hint || undefined">
                   <span class="chart-swatch" :style="{ background: `var(--series-${i + 1})` }"></span>{{ serie.name }}</li>
               </ul>
               <div v-if="deskPoint.chart.kind !== 'matrix'" class="chart-rows" :class="{ 'with-delta': deskPoint.chart.rows.some(r => r.delta), stacked: deskPoint.chart.series }" role="list">
