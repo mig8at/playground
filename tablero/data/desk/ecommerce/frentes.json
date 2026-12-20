@@ -428,10 +428,10 @@
     {
       "label": "Intuitivo",
       "title": "Que el comprador no se pierda en el camino",
-      "summary": "Casi nadie se pierde hasta los burós. Se pierden en tres cortes: las entidades, la validación de identidad y la cuota inicial.",
+      "summary": "Casi nadie se pierde hasta los datos personales. Se pierden en la selección de entidad, que junta elegir, la identidad y la cuota inicial.",
       "who": "Le duele al comprador y al comercio",
       "pain": "De cada 100 pedidos, 2 terminan en desembolso.",
-      "action": "Arreglar los tres cortes, empezando por las entidades: a 3 de cada 10 no les sale ninguna con cupo. En identidad, 6 de cada 10 la empiezan y no la terminan.",
+      "action": "Arreglar la selección de entidad: a 3 de cada 10 no les sale ninguna con cupo, 6 de cada 10 empiezan la identidad y no la terminan, y 7 de cada 10 se van en la cuota inicial.",
       "metric": "Pedidos que terminan en desembolso",
       "measured": "medido",
       "note": "Va junto al 1: la validación de identidad es donde más se pierden y también la barrera contra el fraude.",
@@ -441,140 +441,39 @@
           {
             "label": "Pedidos",
             "value": 17815,
-            "tip": "Refurbi, Pullman y las demás tiendas, sin Corbeta, que se cae antes, en el banco",
-            "segments": [
-              15867,
-              1578,
-              66,
-              304
-            ]
+            "tip": "Refurbi 15.867, Pullman 1.578, WooCommerce 66 y otras tiendas 304. Sin Corbeta, que se cae antes, en el banco"
           },
           {
             "label": "OTP",
             "value": 16755,
             "delta": "−6 %",
             "hint": "monto, teléfono y código",
-            "tip": "Llegar a Creditop, el monto, el teléfono y el código por SMS. En Refurbi la tienda manda el teléfono y el comprador sólo escribe el código",
-            "segments": [
-              14986,
-              1469,
-              54,
-              246
-            ]
+            "tip": "Llegar a Creditop, el monto, el teléfono y el código por SMS. En Refurbi la tienda manda el teléfono y el comprador sólo escribe el código"
           },
           {
             "label": "Datos personales",
-            "value": 16035,
-            "delta": "−4 %",
-            "hint": "cédula y nombre",
-            "tip": "En Refurbi los manda la tienda; en las demás los escribe el comprador",
-            "segments": [
-              14346,
-              1418,
-              47,
-              224
-            ]
-          },
-          {
-            "label": "Burós",
             "value": 15959,
-            "delta": "−0,5 %",
-            "hint": "la cascada de centrales",
-            "tip": "Se consultan las centrales de riesgo con la cédula",
-            "segments": [
-              14291,
-              1400,
-              47,
-              221
-            ]
+            "delta": "−5 %",
+            "hint": "cédula, nombre y burós",
+            "tip": "Dan su cédula y su nombre (16.035) y se consultan los burós (15.959). En Refurbi los datos los manda la tienda"
           },
           {
-            "label": "Entidades",
-            "value": 4428,
-            "delta": "−72 %",
-            "focus": true,
-            "hint": "eligen una entidad",
-            "tip": "En Refurbi, de cada 10 que cargan el listado: 3 no ven ninguna entidad con cupo, 4 ven la oferta y no la toman y 3 eligen (PostHog, 30 días)",
-            "segments": [
-              3954,
-              412,
-              10,
-              52
-            ]
-          },
-          {
-            "label": "Identidad",
-            "value": 1092,
-            "delta": "−75 %",
-            "focus": true,
-            "hint": "la pasan",
-            "tip": "Desde aquí cuentan sólo Refurbicredit y CrediPullman, que se eligen en 4.273 de las 4.428 solicitudes. En PostHog, de cada 100 que eligen, 82 empiezan la validación, 34 llegan al resultado y 28 la pasan",
-            "segments": [
-              981,
-              111,
-              0,
-              0
-            ]
-          },
-          {
-            "label": "Cuota inicial",
+            "label": "Selección de entidad",
             "value": 369,
-            "delta": "−66 %",
+            "delta": "−98 %",
             "focus": true,
-            "hint": "la pagan o no tienen",
-            "tip": "Casi todos los que pasan la identidad llegan a la pantalla de la cuota inicial, y 7 de cada 10 se van ahí. Hipótesis sin medir: el cupo no alcanza para el precio y la diferencia se paga como cuota",
-            "segments": [
-              288,
-              81,
-              0,
-              0
-            ]
-          },
-          {
-            "label": "Firma",
-            "value": 359,
-            "delta": "−3 %",
-            "hint": "firman el pagaré",
-            "segments": [
-              283,
-              76,
-              0,
-              0
-            ]
+            "hint": "entidad, identidad y cuota inicial",
+            "tip": "Eligen una entidad 4.428 (−72 %), pasan la identidad 1.092 (−75 %) y pasan la cuota inicial 369 (−66 %). Desde la identidad cuentan sólo Refurbicredit y CrediPullman"
           },
           {
             "label": "Desembolso",
             "value": 354,
-            "delta": "−1 %",
-            "hint": "de Refurbicredit y CrediPullman",
-            "tip": "Más 52 desembolsos de las otras entidades (Meddipay, Prami, Nequi…), que siguen su proceso afuera: 406 en total",
-            "segments": [
-              283,
-              71,
-              0,
-              0
-            ]
+            "delta": "−4 %",
+            "hint": "firma y desembolso",
+            "tip": "Firman el pagaré 359 y desembolsan 354. Más 52 desembolsos de las otras entidades (Meddipay, Prami, Nequi…), que siguen su proceso afuera: 406 en total"
           }
         ],
-        "note": "Sin Corbeta. Shopify y VTEX no tuvieron pedidos en estos 90 días. Desde la identidad cuentan sólo las entidades de Creditop. Al pasar el mouse por un paso se ve qué incluye y cuánto pone cada tienda.",
-        "series": [
-          {
-            "name": "Refurbi",
-            "hint": "Entra por el enlace de pago y por la dirección, mitad y mitad"
-          },
-          {
-            "name": "Pullman",
-            "hint": "Entra por la dirección"
-          },
-          {
-            "name": "WooCommerce",
-            "hint": "Amoblar y Colchones Ensueño"
-          },
-          {
-            "name": "Otras tiendas",
-            "hint": "Parque Salitre Mágico y Boston Scientific, por la dirección"
-          }
-        ]
+        "note": "Sin Corbeta. Shopify y VTEX no tuvieron pedidos en estos 90 días. Al pasar el mouse por un paso se ve qué incluye."
       }
     },
     {
