@@ -1570,8 +1570,6 @@ const MATRIX_MARKS = { yes: { icon: '✓', label: 'sí' }, part: { icon: '◐', 
 function chartValue(value, chart) {
   return `${Number(value || 0).toLocaleString('es-CO')}${chart.unit === '%' ? ' %' : chart.unit ? ` ${chart.unit}` : ''}`;
 }
-// El estado de la medición de un punto, como insignia: medido en verde, por medir en ámbar.
-const measuredClass = (text) => (/por medir/i.test(text || '') ? 'measure-todo' : /parte/i.test(text || '') ? 'measure-part' : 'measure-ok');
 function closeDeskCard() { deskCardId.value = null; deskFile.value = null; }
 const deskFileUrl = (card, name) => `${SERVER}/desk/${encodeURIComponent(card)}/${name.split('/').map(encodeURIComponent).join('/')}`;
 // El nombre se muestra sin la extensión («frentes»); la extensión va como etiqueta del tipo.
@@ -2272,13 +2270,14 @@ function documentAction(id) {
       <!-- ADENTRO DE UNA TARJETA: sus archivos, o uno abierto a todo el editor. Sin encabezado: el camino para volver es la
            miga de pan del pie (Miguel, 2026-12-20). -->
       <div v-else-if="!isOpen('jira') && deskCardId" class="region-body desk-inside">
-        <!-- UN ARCHIVO DE PUNTOS: los nombres cortos (`label`) en una columna y, del elegido, arriba su título largo y una
-             descripción corta, debajo su gráfica (`chart`) y al final el dolor, qué se hace y el número. -->
+        <!-- UN ARCHIVO DE PUNTOS: los nombres cortos (`label`) en una columna y, del elegido, su título largo, una
+             descripción corta y su gráfica (`chart`). Nada más: es para exponer, y lo demás lo dice quien expone (Miguel,
+             2026-12-20). `who`, `pain`, `action`, `metric`, `note` y las notas de la gráfica quedan en el JSON como
+             apuntes de quien expone, sin pintarse. -->
         <div v-if="deskFile && deskDoc?.kind === 'points'" class="points">
           <aside class="points-list" aria-label="Los puntos">
             <header class="points-head">
               <h2>{{ deskDoc.title }}</h2>
-              <p v-if="deskDoc.summary">{{ deskDoc.summary }}</p>
             </header>
             <button v-for="(point, i) in deskDoc.items" :key="i" type="button" class="points-item"
                     :class="{ sel: deskItem === i + 1 }" :aria-current="deskItem === i + 1 ? 'true' : undefined"
@@ -2289,7 +2288,7 @@ function documentAction(id) {
           </aside>
           <article v-if="deskPoint" class="points-detail">
             <header class="points-header">
-              <p class="points-eyebrow">Frente {{ deskItem }} de {{ deskDoc.items.length }}<template v-if="deskPoint.who"> · {{ deskPoint.who.charAt(0).toLowerCase() + deskPoint.who.slice(1) }}</template></p>
+              <p class="points-eyebrow">Frente {{ deskItem }} de {{ deskDoc.items.length }}</p>
               <h2>{{ deskPoint.title }}</h2>
               <p v-if="deskPoint.summary" class="points-summary">{{ deskPoint.summary }}</p>
             </header>
@@ -2326,22 +2325,12 @@ function documentAction(id) {
                   <span v-if="deskPoint.chart.rows.some(x => x.delta)" class="chart-delta">{{ row.delta || '' }}</span>
                 </div>
               </div>
-              <p v-if="deskPoint.chart.note" class="points-chart-note">{{ deskPoint.chart.note }}</p>
               <div v-if="deskPoint.chart.standards?.length" class="chart-standards">
                 <p>Estándares y guías</p>
                 <ul><li v-for="std in deskPoint.chart.standards" :key="std.name">
                   <a :href="std.url" target="_blank" rel="noopener">{{ std.name }}</a><span v-if="std.covers"> · {{ std.covers }}</span></li></ul>
               </div>
             </figure>
-            <dl class="points-facts">
-              <div><dt>El dolor</dt><dd>{{ deskPoint.pain }}</dd></div>
-              <div><dt>Qué se hace</dt><dd>{{ deskPoint.action }}</dd></div>
-              <div><dt>El número</dt>
-                <dd class="points-metric">{{ deskPoint.metric }}
-                  <span v-if="deskPoint.measured" class="badge badge-outline badge-xs" :class="measuredClass(deskPoint.measured)">{{ deskPoint.measured }}</span></dd></div>
-            </dl>
-            <p v-if="deskPoint.note" class="points-note">{{ deskPoint.note }}</p>
-            <p v-if="deskDoc.source" class="points-source">{{ deskDoc.source }}</p>
           </article>
         </div>
         <div v-else-if="deskFile && deskIsJson" class="editor-view">
@@ -2939,15 +2928,6 @@ function documentAction(id) {
 .chart-matrix .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0) }
 .mark-unknown { color: var(--mut); font-weight: 600 }
 .mark-yes { color: var(--ok) } .mark-part { color: var(--warn) } .mark-no { color: var(--mut); font-weight: 400 }
-.points-chart-note { margin: var(--space-4) 0 0; font-size: var(--text-xs); color: var(--mut); line-height: 1.5 }
-.points-facts { margin: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: var(--space-4) var(--space-6) }
-.points-facts dt { margin-bottom: var(--space-1); font-size: var(--text-xs); font-weight: 600; color: var(--mut) }
-.points-facts dd { margin: 0; font-size: var(--text-sm); line-height: 1.55; color: var(--fg-2) }
-.points-metric { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-2); font-weight: 600; color: var(--foreground) !important }
-.measure-ok, .measure-part { color: var(--ok) } .measure-todo { color: var(--warn) }
-.points-note { margin: 0; padding: var(--space-2) var(--space-3); border-left: 2px solid var(--warn);
-               font-size: var(--text-sm); color: var(--fg-2); line-height: 1.5 }
-.points-source { margin: 0; font-size: var(--text-xs); color: var(--mut); line-height: 1.5 }
 .desk-draft .input { width: 100% }
 /* ⚠ Misma corrección que en el panel del trazador: una sección no necesita fondo propio, marco Y
    radio para decir que es una pieza. Lo dice su ENCABEZADO, que ahora sale a sangre contra el padding
