@@ -92,8 +92,17 @@ es que las arme y las mantenga Claude: se editan a mano en ese archivo o por la 
 `data/desk/<tarjeta>/` y se listan al leer (un archivo que se deja ahí aparece solo); se sirven en `/desk/<tarjeta>/<archivo>`.
 Al abrirla se ven sus archivos, y al elegir uno se abre a todo el editor (un HTML en un iframe aislado), con el camino
 arriba para volver. Rutas: `#/escritorio/<tarjeta>` y `#/escritorio/<tarjeta>/<archivo>`. Una tarjeta puede nombrar su
-tarea (`task`, el slug de la carpeta) y entonces muestra «Abrir la tarea». La primera, del 2026-12-20: **E-commerce**,
-con la tarea del ownership (#158) y su archivo `frentes.html`. La agenda se sigue pidiendo (`/api/today`) sólo
+tarea (`task`, el slug de la carpeta) y entonces muestra «Abrir la tarea», y nombrar el archivo con el que se entra
+(`open`). Las subcarpetas (`media/`) se sirven pero no se listan: ahí van las imágenes de un archivo.
+
+⚠ **Lo que se ve en el escritorio lleva el tema del tablero, y con él la paleta de Cockpit** (Miguel, 2026-12-20). Un
+HTML suelto en un iframe no la hereda (es otro documento, de otro origen), así que lo que se arma para mirar va como
+**datos que dibuja el tablero**: un `.json` con `kind: "points"` (título, resumen y `items` con `title`, `who`, `pain`,
+`action`, `metric`, `measured`, `image`, `caption`, `note`) se ve como la lista de puntos a la izquierda y, del elegido,
+su imagen y su explicación a la derecha (`?item=N` en la ruta). Otro `.json` se muestra como texto y un HTML sigue en el
+iframe. La primera tarjeta, **E-commerce** (tarea #158), entra a `frentes.json`: los seis frentes, cada uno con una
+escena modelada en Sculta (`media/frente-N.sculta`, renderizada con `bin/mimic model` y recortada a su contenido; el PNG
+sin fondo se apoya igual en claro y en oscuro). Los colores de las escenas son fijos: no siguen la paleta. La agenda se sigue pidiendo (`/api/today`) sólo
 por el cruce slug → tarea que usa el aviso en vivo para saber si tocó la tarea abierta.
 
 ## La consola de ramas, como interfaz

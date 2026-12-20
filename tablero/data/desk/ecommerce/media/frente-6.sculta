@@ -1,0 +1,10 @@
+# Frente 6: en línea nadie ve a la persona. Un portátil con la tienda y un candado abierto delante.
+floor = box(1.6, 0.9, 0.02, z0=0) | bevel(all, 0.008, segs=2) | mat("floor", color=(0.86,0.85,0.83), roughness=0.9)
+lbase = box(0.7, 0.45, 0.03, at=(0.15, -0.1, 0), z0=0.02) | bevel(all, 0.01, segs=2) | mat("alu", color=(0.78,0.79,0.82), metallic=0.6, roughness=0.35)
+keys = box(0.6, 0.25, 0.005, at=(0.15, -0.12, 0), z0=0.05) | mat("dark", color=(0.18,0.18,0.24), roughness=0.6)
+lid = box(0.7, 0.03, 0.45, at=(0, 0, 0), z0=0) | bevel(all, 0.01, segs=2) | rot(-15,0,0) | move(0.15, -0.33, 0.04) | mat("alu", color=(0.78,0.79,0.82), metallic=0.6, roughness=0.35)
+screen = box(0.62, 0.01, 0.38, at=(0, 0.02, 0), z0=0.035) | rot(-15,0,0) | move(0.15, -0.33, 0.04) | mat("screen", color=(0.36,0.42,0.86), roughness=0.3)
+body = box(0.26, 0.12, 0.22, at=(-0.45, 0.2, 0), z0=0.02) | bevel(all, 0.03, segs=3) | mat("lock", color=(0.95,0.64,0.15), metallic=0.5, roughness=0.35)
+hole = cyl(0.025, 0.02, axis=y, segs=24) | move(-0.45, 0.265, 0.12) | mat("dark", color=(0.18,0.18,0.24), roughness=0.6)
+shackle = arc_tube(center=(-0.45, 0.2, 0.36), rx=0.085, rz=0.1, start=0, end=180, r=0.018) | mat("metal", color=(0.85,0.85,0.88), metallic=0.8, roughness=0.25)
+legR = cyl(0.018, 0.1, segs=20) | move(-0.535, 0.2, 0.31) | mat("metal", color=(0.85,0.85,0.88), metallic=0.8, roughness=0.25)

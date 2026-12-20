@@ -868,15 +868,22 @@ func main() {
 	})
 
 	// LOS ARCHIVOS DE UNA TARJETA: `/desk/<tarjeta>/<archivo>` sirve `data/desk/<tarjeta>/<archivo>`, igual que los
-	// artifacts: sólo esa forma exacta, sin subir de nivel ni listar.
+	// artifacts, sin subir de nivel ni listar. Puede ir a una subcarpeta (`media/frente-1.png`: las imágenes de un
+	// archivo, que no se listan como archivos de la tarjeta), pero ningún tramo empieza con punto.
 	mux.HandleFunc("/desk/", func(w http.ResponseWriter, r *http.Request) {
 		id, name, ok := strings.Cut(strings.TrimPrefix(r.URL.Path, "/desk/"), "/")
-		if !ok || !layout.ValidSlug(id) || name == "" || strings.ContainsAny(name, `/\`) || strings.HasPrefix(name, ".") {
+		if !ok || !layout.ValidSlug(id) || name == "" || strings.Contains(name, `\`) {
 			http.NotFound(w, r)
 			return
 		}
+		for _, part := range strings.Split(name, "/") {
+			if part == "" || strings.HasPrefix(part, ".") {
+				http.NotFound(w, r)
+				return
+			}
+		}
 		w.Header().Set("access-control-allow-origin", "*")
-		http.ServeFile(w, r, filepath.Join(layout.At(dataDir).DeskCardDir(id), name))
+		http.ServeFile(w, r, filepath.Join(layout.At(dataDir).DeskCardDir(id), filepath.FromSlash(name)))
 	})
 
 	// LA DAILY: lo que Miguel dice en la daily, ya escrito (internal/daily; lo arma `make daily`, o agendado de lunes a

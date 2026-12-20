@@ -19,10 +19,12 @@ import (
 
 // Card es una tarjeta del escritorio. `Task` es el slug de la tarea del tablero que vive dentro de ella, si hay una.
 type Card struct {
-	ID      string `json:"id"`
-	Title   string `json:"title"`
-	Note    string `json:"note,omitempty"`
-	Task    string `json:"task,omitempty"`
+	ID    string `json:"id"`
+	Title string `json:"title"`
+	Note  string `json:"note,omitempty"`
+	Task  string `json:"task,omitempty"`
+	// Open es el archivo que se abre al entrar a la tarjeta (`frentes.json`); sin él, se ve la lista de archivos.
+	Open    string `json:"open,omitempty"`
 	Created string `json:"created"`
 }
 

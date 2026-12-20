@@ -1318,6 +1318,7 @@ const tasksForRoute = () => {
 // lee al armarse, antes de que se defina el resto del escritorio.
 const deskCardId = ref(null);
 const deskFile = ref(null);
+const deskItem = ref(1); // en un archivo de puntos (`kind: points`), cuál está abierto, desde 1
 const AUX_DEFAULT = 'jira';
 const IMPORT_ROUTE = 'importar';
 const DESK_ROUTE = 'escritorio';
@@ -1329,7 +1330,7 @@ const currentRoute = computed(() => {
   }
   const route = Object.keys(EDITOR_VIEW_ROUTES).find(r => isOpen(EDITOR_VIEW_ROUTES[r]));
   if (route) return hashRoute([route]);
-  return deskCardId.value ? hashRoute([DESK_ROUTE, deskCardId.value, deskFile.value]) : '';
+  return deskCardId.value ? hashRoute([DESK_ROUTE, deskCardId.value, deskFile.value], { item: deskItem.value }, { item: 1 }) : '';
 });
 const routePath = (hash) => readHashRoute(hash).parts.join('/');
 function writeRoute(hash, push) {
@@ -1382,7 +1383,7 @@ function restoreRoute({ settle = false } = {}) {
     if (!parts.length) closeDeskCard();
   } else if (view === DESK_ROUTE && (parts.length === 2 || parts.length === 3)) {
     // La tarjeta se abre aunque el escritorio todavía no haya llegado: la vista espera a que llegue.
-    openDeskCard(slug, parts[2] ?? null);
+    openDeskCard(slug, parts[2] ?? null, Number(params.get('item')) || 1);
     fulfilled = true;
   } else if (view === 'tareas' && parts.length === 2) {
     const task = tasksForRoute().find(item => taskSlug(item) === slug.toLowerCase());
@@ -1531,14 +1532,36 @@ async function loadDesk() {
 // Adentro de una tarjeta: sus archivos (los lista el server de `data/desk/<tarjeta>/`) y, si se eligió, uno abierto.
 // Es parte de la ruta (`#/escritorio/<tarjeta>[/<archivo>]`), así que vuelve al recargar y con atrás.
 const deskCard = computed(() => deskCards.value.find((card) => card.id === deskCardId.value) || null);
-function openDeskCard(id, file = null) {
+function openDeskCard(id, file = null, item = 1) {
   active.value = null;
   setEditorView(null);
   deskCardId.value = id;
   deskFile.value = file;
+  deskItem.value = item;
 }
+// Desde el escritorio, una tarjeta que nombra su archivo (`open`) entra directo a él; si no, a la lista de archivos.
+const enterDeskCard = (card) => openDeskCard(card.id, card.open || null);
+// Un .json de la tarjeta se lee acá: si es de puntos (`kind: points`, como `frentes.json`) lo dibuja el tablero con
+// su tema —y con eso la paleta de Cockpit—; si no, se muestra como texto. Lo demás (un HTML) va en un iframe.
+const deskDoc = ref(null);
+const deskDocError = ref('');
+const deskIsJson = computed(() => /\.json$/i.test(deskFile.value || ''));
+watch([deskCardId, deskFile], async ([card, file]) => {
+  deskDoc.value = null;
+  deskDocError.value = '';
+  if (!card || !file || !/\.json$/i.test(file)) return;
+  try {
+    const res = await fetch(deskFileUrl(card, file));
+    if (!res.ok) throw new Error(`el archivo no está (${res.status})`);
+    const doc = await res.json();
+    if (deskCardId.value === card && deskFile.value === file) deskDoc.value = doc;
+  } catch (err) { deskDocError.value = err instanceof Error ? err.message : 'no se pudo leer el archivo'; }
+});
+const deskPoint = computed(() => deskDoc.value?.items?.[deskItem.value - 1] || null);
+// El estado de la medición de un punto, como insignia: medido en verde, por medir en ámbar.
+const measuredClass = (text) => (/por medir/i.test(text || '') ? 'measure-todo' : /parte/i.test(text || '') ? 'measure-part' : 'measure-ok');
 function closeDeskCard() { deskCardId.value = null; deskFile.value = null; }
-const deskFileUrl = (card, name) => `${SERVER}/desk/${encodeURIComponent(card)}/${encodeURIComponent(name)}`;
+const deskFileUrl = (card, name) => `${SERVER}/desk/${encodeURIComponent(card)}/${name.split('/').map(encodeURIComponent).join('/')}`;
 // El nombre se muestra sin la extensión («frentes»); la extensión va como etiqueta del tipo.
 const fileBase = (name) => name.replace(/\.[^.]+$/, '');
 const fileExt = (name) => (name.match(/\.([^.]+)$/)?.[1] || '').toUpperCase();
@@ -2256,7 +2279,47 @@ function documentAction(id) {
                rel="noopener">Abrir afuera <span class="ext">↗</span></a>
           </span>
         </nav>
-        <iframe v-if="deskFile" class="desk-frame" :src="deskFileUrl(deskCardId, deskFile)" :title="fileBase(deskFile)"
+        <!-- UN ARCHIVO DE PUNTOS: los títulos en una columna y, del elegido, su imagen y su explicación al lado. -->
+        <div v-if="deskFile && deskDoc?.kind === 'points'" class="points">
+          <aside class="points-list" aria-label="Los puntos">
+            <header class="points-head">
+              <h2>{{ deskDoc.title }}</h2>
+              <p v-if="deskDoc.summary">{{ deskDoc.summary }}</p>
+            </header>
+            <button v-for="(point, i) in deskDoc.items" :key="i" type="button" class="points-item"
+                    :class="{ sel: deskItem === i + 1 }" :aria-current="deskItem === i + 1 ? 'true' : undefined"
+                    @click="deskItem = i + 1">
+              <span class="points-n">{{ i + 1 }}</span>
+              <span class="points-title">{{ point.title }}</span>
+            </button>
+          </aside>
+          <article v-if="deskPoint" class="points-detail">
+            <figure v-if="deskPoint.image" class="points-figure">
+              <img :src="deskFileUrl(deskCardId, deskPoint.image)" :alt="deskPoint.caption || deskPoint.title" />
+              <figcaption v-if="deskPoint.caption">{{ deskPoint.caption }}</figcaption>
+            </figure>
+            <div class="points-body">
+              <p class="points-eyebrow">Frente {{ deskItem }} de {{ deskDoc.items.length }}</p>
+              <h2>{{ deskPoint.title }}</h2>
+              <p v-if="deskPoint.who" class="points-who">{{ deskPoint.who }}</p>
+              <dl class="points-facts">
+                <dt>El dolor</dt><dd>{{ deskPoint.pain }}</dd>
+                <dt>Qué se hace</dt><dd>{{ deskPoint.action }}</dd>
+                <dt>El número</dt>
+                <dd class="points-metric">{{ deskPoint.metric }}
+                  <span v-if="deskPoint.measured" class="badge badge-outline badge-xs" :class="measuredClass(deskPoint.measured)">{{ deskPoint.measured }}</span></dd>
+              </dl>
+              <p v-if="deskPoint.note" class="points-note">{{ deskPoint.note }}</p>
+              <p v-if="deskDoc.source" class="points-source">{{ deskDoc.source }}</p>
+            </div>
+          </article>
+        </div>
+        <div v-else-if="deskFile && deskIsJson" class="editor-view">
+          <p v-if="deskDocError" class="msg bad" role="alert">{{ deskDocError }}</p>
+          <pre v-else-if="deskDoc" class="block-code">{{ JSON.stringify(deskDoc, null, 2) }}</pre>
+          <p v-else class="msg">Leyendo el archivo…</p>
+        </div>
+        <iframe v-else-if="deskFile" class="desk-frame" :src="deskFileUrl(deskCardId, deskFile)" :title="fileBase(deskFile)"
                 sandbox="allow-scripts allow-popups"></iframe>
         <div v-else class="editor-view">
           <p v-if="deskError" class="msg bad" role="alert">{{ deskError }}</p>
@@ -2280,7 +2343,7 @@ function documentAction(id) {
         <p v-if="deskError" class="msg bad" role="alert">{{ deskError }}</p>
         <div class="desk-grid">
           <button v-for="card in deskCards" :key="card.id" type="button" class="desk-card desk-open"
-                  :title="card.note || card.title" @click="openDeskCard(card.id)">
+                  :title="card.note || card.title" @click="enterDeskCard(card)">
             <span class="ui-icon desk-icon" data-icon="folder" aria-hidden="true"></span>
             <h3 class="desk-title">{{ card.title }}</h3>
             <p v-if="card.note" class="desk-note">{{ card.note }}</p>
@@ -2778,6 +2841,40 @@ function documentAction(id) {
 .desk-path b { color: var(--foreground); font-weight: 600 }
 .desk-path-end { margin-left: auto; display: flex; gap: var(--space-2) }
 .desk-frame { flex: 1; width: 100%; min-height: 0; border: 0; background: #fff }
+/* LOS PUNTOS de una tarjeta (`kind: points`): la lista a la izquierda, como las filas del árbol (la elegida con la
+   superficie de acento y la barra), y el detalle al lado, que se lee solo. Todo con los tokens del tema: la paleta
+   que se elige en Cockpit llega sola. Las imágenes son PNG sin fondo, así que se apoyan igual en claro y en oscuro. */
+.points { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(240px, 320px) 1fr }
+.points-list { display: flex; flex-direction: column; gap: 2px; padding: var(--space-4) var(--space-3); overflow: auto;
+               border-right: 1px solid var(--line) }
+.points-head { padding: 0 var(--space-2) var(--space-3) }
+.points-head h2 { margin: 0; font-size: var(--text-base); font-weight: 600; color: var(--foreground) }
+.points-head p { margin: var(--space-1) 0 0; font-size: var(--text-sm); color: var(--mut); line-height: 1.45 }
+.points-item { display: flex; align-items: flex-start; gap: var(--space-3); width: 100%; padding: var(--space-2) var(--space-2);
+               border: 0; border-left: 2px solid transparent; border-radius: var(--radius-md); background: none; font: inherit;
+               color: var(--fg-2); text-align: left; cursor: pointer }
+.points-item:hover { background: var(--muted); color: var(--foreground) }
+.points-item.sel { background: var(--sel); border-left-color: var(--primary); color: var(--foreground) }
+.points-n { flex: none; width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; font-size: var(--text-xs);
+            font-weight: 600; background: var(--muted); color: var(--fg-2) }
+.points-item.sel .points-n { background: var(--primary); color: var(--primary-foreground) }
+.points-title { font-size: var(--text-sm); line-height: 1.4; padding-top: 2px }
+.points-detail { overflow: auto; padding: var(--space-6) 32px 40px; display: flex; flex-direction: column; gap: var(--space-4) }
+.points-figure { margin: 0; max-width: 520px }
+.points-figure img { display: block; max-width: 100%; max-height: 300px; object-fit: contain }
+.points-figure figcaption { margin-top: var(--space-1); font-size: var(--text-sm); color: var(--mut); line-height: 1.45 }
+.points-body { max-width: 68ch }
+.points-eyebrow { margin: 0 0 var(--space-1); font-size: var(--text-xs); font-weight: 600; color: var(--primary) }
+.points-body h2 { margin: 0; font-size: 20px; line-height: 1.25; font-weight: 600; color: var(--foreground) }
+.points-who { margin: var(--space-1) 0 0; font-size: var(--text-sm); color: var(--mut) }
+.points-facts { margin: var(--space-6) 0 0; display: grid; gap: var(--space-1) }
+.points-facts dt { margin-top: var(--space-3); font-size: var(--text-xs); font-weight: 600; color: var(--mut) }
+.points-facts dd { margin: 0; font-size: var(--text-base); line-height: 1.55; color: var(--fg-2) }
+.points-metric { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-2); font-weight: 600; color: var(--foreground) !important }
+.measure-ok, .measure-part { color: var(--ok) } .measure-todo { color: var(--warn) }
+.points-note { margin: var(--space-6) 0 0; padding: var(--space-2) var(--space-3); border-left: 2px solid var(--warn);
+               font-size: var(--text-sm); color: var(--fg-2); line-height: 1.5 }
+.points-source { margin: var(--space-6) 0 0; font-size: var(--text-xs); color: var(--mut); line-height: 1.5 }
 .desk-draft .input { width: 100% }
 /* ⚠ Misma corrección que en el panel del trazador: una sección no necesita fondo propio, marco Y
    radio para decir que es una pieza. Lo dice su ENCABEZADO, que ahora sale a sangre contra el padding
