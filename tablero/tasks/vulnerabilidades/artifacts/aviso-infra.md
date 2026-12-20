@@ -43,3 +43,22 @@ Equipo, encontré la causa del doble cobro de Experian: hay una ruta de prueba e
 Ya está hablado con Dani y Oscar para bloquearla y quitarla. Mientras tanto:
 • *No abran esa ruta* en producción, ni para probar: puede comprar hasta 903 consultas de verdad. (En local y dev usa un reporte de prueba y no sale a Experian.)
 • Si saben de otra ruta de prueba o de un comando que llame a una central (Experian, TusDatos, Ágil Data, Mareigua) por lote, avísenme y la reviso.
+
+## Respuesta a Oscar (cómo se llegó)
+
+No es una alarma de un modelo leyendo logs: cada cosa está cruzada con más de una fuente y lo que no cuadró lo corregí. Te cuento cómo:
+
+*Cómo llegué*
+1. *La base de prod (solo lectura):* conté las compras de Experian por día en `risk_central_user_data`. Hay ráfagas de miles en minutos (el 17-oct, 3.554 en 33 minutos, contra ~800 de un día normal).
+2. *El código de main:* esas compras son exactamente los 903 ids escritos en `experianBatch` (902 de 903 coinciden). Compra a cada persona de la lista que no tenga una Acierta del último mes; si la llaman varias veces a la vez, compran todas (en prod hay personas con 4 compras en el mismo segundo).
+3. *El WAF y el ALB:* ahí están las llamadas a `/experian-batch` con hora, IP real (de Cloudflare) y agente, y coinciden al minuto con las ráfagas.
+4. *Local:* corrí `experianBatch` con el código de main, sin red y deshaciendo todo: 1ª llamada compra, 2ª no (reutiliza), con el dato de 40 días vuelve a comprar.
+5. Descarté que fuera un procedimiento o un evento de la base: el único evento corre a las 04:50 y no coincide con ninguna ráfaga.
+
+Te había escrito «compra 903 en cada llamada»: no es exacto. Compra a quien no tenga una Acierta del último mes, y por eso el 26-oct y el 19-dic compró 3 y 1.
+
+*¿Se usan en la operación?* No. Desde el 20-oct (lo que guarda el WAF) esas rutas de prueba recibieron 177 llamadas y *todas* son de las tres IPs del escaneo. Nadie más las llama.
+
+*Lo de los webhooks:* son las URLs a las que cada entidad nos avisa que una solicitud cambió de estado (aprobada, rechazada, desembolsada). Si cualquiera puede mandar ese aviso haciéndose pasar por la entidad, puede cambiarle el estado a una solicitud. Anoche el escaneo los probó todos: Sistecrédito, Prami, Meddipay y self-manager lo rechazaron (401/403), pero *Crédito365 lo dejó entrar*. Su validación de token y firma tiene un «bypass transitorio» que se salta la verificación mientras las variables `CREDITO365_WEBHOOK_TOKEN` y `CREDITO365_WEBHOOK_SECRET` estén vacías, y en prod lo están: los 1.372 eventos de Crédito365 desde el 25-sep llegaron sin firma, y anoche quedaron guardados 7 eventos falsos (`e-APPROVED`, `e-rejected`, `e-SIGNED`…). No movieron nada porque apuntaban a una solicitud que no existe; con el id de una real, sí. Esto lo cerraría ya: pedirle los secretos a Crédito365 y cargarlos.
+
+Lo del pentest se lo pregunto a Dani.

@@ -20,6 +20,9 @@ jira_title: ""
 - [ ] Bloquear en el WAF las rutas de prueba de `api.creditop.com` (`/experian-batch` primero) mientras sale el PR;
   termina con la regla en `environments/prod/waf-alb/terragrunt.hcl` desplegada.
   Depende de: Daniel Sánchez — el cambio en infraestructura.
+- [ ] Cargar en producción `CREDITO365_WEBHOOK_TOKEN` y `CREDITO365_WEBHOOK_SECRET` (o pedírselos a Crédito365) y
+  quitar el bypass de `WebhookRequest`; termina cuando un POST sin firma reciba 401.
+  Depende de: Oscar — los secretos de Crédito365 y quién los carga.
 - [ ] Revisar qué exige cada webhook de entidad que el WAF deja pasar sin autenticación (welli, credito365,
   sistecredito, payvalida, approbe en `routes/api.php` de `legacy-application`): qué puede mover alguien que adivine
   un id real; termina con la lista leída en `main`, webhook por webhook.
