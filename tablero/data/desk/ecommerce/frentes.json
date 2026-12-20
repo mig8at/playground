@@ -11,8 +11,8 @@
       "title": "Que comprar a crédito en línea sea seguro",
       "summary": "Shopify ya cumple las buenas prácticas de una conexión de crédito. La meta es que todas las puertas las tengan, y sumar lo que ni Shopify trae.",
       "who": "Le duele al comercio y a Creditop",
-      "pain": "Cada puerta nació con un nivel de seguridad distinto. La de Shopify trae certificado, avisos firmados y la llave cifrada; las que entran por la dirección (las tiendas propias, WooCommerce y Corbeta), un token y el pedido en base64. En la tienda, además, no hay un asesor que vea a la persona.",
-      "action": "Llevar a todas las puertas lo que ya tiene Shopify, empezando por las que entran por la dirección, y sumar lo que ni Shopify trae: firma con hora, la dirección del aviso fija por sucursal, la historia del pedido, las llaves en un gestor de secretos e identidad reforzada.",
+      "pain": "Cada puerta nació con una seguridad distinta: las que entran por la dirección dejan el pedido y el token a la vista del comprador.",
+      "action": "Llevar a todas las puertas lo que ya tiene Shopify, empezando por las que entran por la dirección, y sumar lo que ni Shopify trae.",
       "metric": "Prácticas de la lista que cumple cada puerta",
       "measured": "medido",
       "note": "Se mira junto al 2: más barreras de identidad bajan el fraude y también la conversión.",
@@ -277,125 +277,131 @@
             ]
           }
         ],
-        "note": "Revisado en el código de main el 20 de diciembre de 2026. Al pasar el mouse por una práctica, una columna o una X subrayada se ve el detalle; lo que vive fuera de los repos (el plugin de WooCommerce, los sistemas de las tiendas) cuenta como no cumplido y lo dice."
+        "note": "Revisado en el código y probado en local el 20 de diciembre de 2026. Al pasar el mouse por una X se ve por qué no cumple."
       }
     },
     {
       "label": "Intuitivo",
       "title": "Que el comprador no se pierda en el camino",
-      "summary": "El comprador casi no se pierde en la redirección ni en el onboarding: se pierde al elegir entidad y después de elegirla.",
+      "summary": "Casi nadie se pierde al llegar ni al dar sus datos: se pierden al elegir entidad y después de elegirla.",
       "who": "Le duele al comprador y al comercio",
-      "pain": "De cada 100 pedidos, 96 abren solicitud y 3 terminan en desembolso. En Refurbi se pierde el 71 % en el listado, el 54 % en la validación de identidad y el 77 % en la cuota inicial.",
-      "action": "Arreglar cada corte, empezando por el listado, para que comprar se sienta seguro y rápido.",
-      "metric": "% de pedidos que terminan en desembolso",
+      "pain": "De cada 100 pedidos, 3 terminan en desembolso.",
+      "action": "Arreglar cada corte, empezando por la selección de entidad.",
+      "metric": "Pedidos que terminan en desembolso",
       "measured": "medido",
-      "note": "Se mira junto al 1: la validación de identidad es donde más compradores se pierden y también la barrera contra el fraude.",
+      "note": "Va junto al 1: la validación de identidad es donde más se pierden y también la barrera contra el fraude.",
       "chart": {
-        "title": "Pedidos de 90 días de Refurbi, Pullman y los demás (Corbeta se cae antes, en el banco)",
+        "title": "Pedidos de los últimos 90 días",
         "rows": [
           {
             "label": "Pedidos",
-            "value": 17813
+            "value": 17813,
+            "tip": "Refurbi, Pullman y las demás tiendas, sin Corbeta, que se cae antes, en el banco"
           },
           {
             "label": "Llegan a Creditop",
             "value": 16751,
             "delta": "−6 %",
-            "hint": "la redirección"
+            "hint": "redirección"
           },
           {
             "label": "Dan sus datos",
             "value": 15960,
             "delta": "−5 %",
-            "hint": "el onboarding: código y datos personales"
+            "hint": "onboarding",
+            "tip": "El código por SMS y los datos personales"
           },
           {
             "label": "Eligen entidad",
             "value": 4425,
             "delta": "−72 %",
             "focus": true,
-            "hint": "la selección de entidad"
+            "hint": "selección de entidad"
           },
           {
             "label": "Desembolso",
             "value": 405,
             "delta": "−91 %",
             "focus": true,
-            "hint": "identidad, cuota inicial y firma"
+            "hint": "después de elegir",
+            "tip": "Identidad, cuota inicial y firma. En Refurbi, el 54 % se pierde en la validación de identidad y el 77 % en la cuota inicial"
           }
         ],
-        "note": "Después de elegir, en Refurbi: 54 % se pierde en la validación de identidad y 77 % en la cuota inicial."
+        "note": "Sin Corbeta. Al pasar el mouse por un paso se ve qué incluye."
       }
     },
     {
       "label": "Conectar fácil",
       "title": "Que conectar un comercio sea fácil",
-      "summary": "De 22 tiendas que se conectaron, 6 nunca vendieron; a la mitad de las que venden les tomó más de un mes llegar a la primera venta.",
+      "summary": "De 22 tiendas conectadas, 6 nunca vendieron, y a la mitad de las que venden la primera venta les tomó más de un mes.",
       "who": "Le duele al comercio y a Creditop",
-      "pain": "No hay una guía de integración: cada tienda se conecta a mano, y conectarse no garantiza vender.",
-      "action": "La API directa (enlace de pago, estado, cancelación), las apps de VTEX, Shopify y WooCommerce, el alta de comercios, una guía de integración y una tienda de pruebas para que el comercio pruebe solo.",
-      "metric": "Días de un comercio nuevo hasta su primera venta",
+      "pain": "Cada tienda se conecta a mano y sin guía.",
+      "action": "Una guía de integración, las apps de VTEX, Shopify y WooCommerce, y una tienda de pruebas para que el comercio pruebe solo.",
+      "metric": "Días hasta la primera venta",
       "measured": "medido en parte",
       "chart": {
-        "title": "Tiendas conectadas, por el tiempo del primer pedido a la primera venta",
+        "title": "Tiendas, por cuánto tardaron en vender por primera vez",
         "rows": [
           {
             "label": "La primera semana",
             "value": 4,
-            "hint": "K-TRONIX, Alkomprar, Pullman, Tienda Fisio"
+            "tip": "K-TRONIX, Alkomprar, Pullman, Tienda Fisio"
           },
           {
             "label": "El primer mes",
             "value": 4,
-            "hint": "Kalley, Refurbi, Colchones Moon, Compubit"
+            "tip": "Kalley, Refurbi, Colchones Moon, Compubit"
           },
           {
             "label": "De 1 a 3 meses",
             "value": 4,
-            "hint": "AHL, Amoblar, SOELCO, Parque Salitre Mágico"
+            "tip": "AHL, Amoblar, SOELCO, Parque Salitre Mágico"
           },
           {
             "label": "Más de 3 meses",
             "value": 4,
-            "hint": "Alkosto, TME, Boston Scientific, Colchones Ensueño"
+            "tip": "Alkosto, TME, Boston Scientific, Colchones Ensueño"
           },
           {
             "label": "Nunca vendieron",
             "value": 6,
             "focus": true,
-            "hint": "Joar, Viva tu crédito, Rogans, Alpeluche, Valorable, Viveloo"
+            "tip": "Joar, Viva tu crédito, Rogans, Alpeluche, Valorable, Viveloo"
           }
         ],
-        "note": "Desde que existe el canal, sin la tienda interna de Creditop ni la de pruebas."
+        "note": "Contado desde su primer pedido. Al pasar el mouse se ven las tiendas."
       }
     },
     {
       "label": "Analítica",
       "title": "Que la tienda sepa qué pasó, y nosotros antes que ella",
-      "summary": "De los pedidos de hace más de una semana, 57 % siguen abiertos: ni la tienda ni nosotros sabemos en qué terminaron.",
+      "summary": "Más de la mitad de los pedidos de hace más de una semana siguen abiertos: nadie sabe en qué terminaron.",
       "who": "Le duele al comercio y a Creditop",
-      "pain": "Addi y Sistecrédito no le avisan a la tienda cómo terminó la compra, y el pedido queda abierto hasta que el comercio lo marca a mano. Las fallas las cuenta el comercio.",
-      "action": "Un solo canal de resultado para todas las entidades, que llegue a la tienda por su plataforma, y el seguimiento de cada pedido, repartido con el monitoreo de Soporte.",
-      "metric": "Pedidos sin desenlace en la tienda",
+      "pain": "Addi y Sistecrédito no le avisan a la tienda: el pedido queda abierto hasta que el comercio lo cierra a mano.",
+      "action": "Un solo aviso de resultado para todas las entidades, y seguir cada pedido hasta su final.",
+      "metric": "Pedidos sin final conocido",
       "measured": "medido en parte",
       "chart": {
-        "title": "Pedidos de 8 a 90 días atrás, por cómo quedaron",
+        "title": "Pedidos de hace 8 a 90 días, por cómo quedaron",
         "rows": [
           {
             "label": "Siguen abiertos",
             "value": 15642,
             "focus": true,
-            "hint": "57 %: quedaron a mitad del camino"
+            "hint": "57 %",
+            "tip": "Quedaron a mitad del camino"
           },
           {
             "label": "Cerrados sin venta",
             "value": 9783,
-            "hint": "36 %: cancelados o negados"
+            "hint": "36 %",
+            "tip": "Cancelados o negados"
           },
           {
-            "label": "Nunca abrieron solicitud",
+            "label": "Sin solicitud",
             "value": 1250,
-            "hint": "5 %"
+            "hint": "5 %",
+            "tip": "Nunca abrieron una solicitud"
           },
           {
             "label": "Vendidos",
@@ -403,37 +409,39 @@
             "hint": "3 %"
           }
         ],
-        "note": "Que esté cerrado no dice que la tienda se enteró: Addi y Sistecrédito no le avisan."
+        "note": "Cerrado no quiere decir que la tienda se enteró."
       }
     },
     {
       "label": "Siempre una alternativa",
       "title": "Que siempre haya una alternativa",
-      "summary": "Cuando la única entidad del comercio dice que no, no hay a quién más preguntar: le pasa a 4 de cada 10 en Corbeta y a 3 de cada 10 en Refurbi.",
+      "summary": "Si la única entidad dice que no, no hay otra: le pasa a 4 de cada 10 en Corbeta y a 3 de cada 10 en Refurbi.",
       "who": "Le duele al comprador y al comercio",
-      "pain": "Corbeta sólo tiene a Bancolombia y Refurbi sólo a Refurbicredit. Bancolombia no preaprueba a 4.317 compradores en 90 días; en Refurbi, 3 de cada 10 no tienen cupo.",
-      "action": "Una segunda entidad o una cascada (si una dice que no, se pregunta a la siguiente) y una salida para quien no le alcanza el cupo.",
-      "metric": "% de compradores que se quedan sin ninguna oferta",
+      "pain": "Corbeta sólo tiene a Bancolombia y Refurbi sólo a Refurbicredit.",
+      "action": "Una segunda entidad, o preguntarle a la siguiente cuando una dice que no.",
+      "metric": "Compradores sin ninguna oferta",
       "measured": "medido en parte",
       "chart": {
-        "title": "Compradores que se quedan sin ninguna oferta",
+        "title": "Compradores sin ninguna oferta",
         "unit": "%",
         "max": 100,
         "rows": [
           {
-            "label": "Corbeta · Bancolombia",
+            "label": "Corbeta",
             "value": 40,
             "focus": true,
-            "hint": "4.317 de 10.869 solicitudes en 90 días, sin preaprobado"
+            "hint": "sólo Bancolombia",
+            "tip": "4.317 de 10.869 solicitudes en 90 días, sin preaprobado. Otros 3.829 sólo tenían consumo y casi todos se fueron"
           },
           {
-            "label": "Refurbi · Refurbicredit",
+            "label": "Refurbi",
             "value": 32,
             "focus": true,
-            "hint": "729 de 2.264 que cargan el listado en 30 días, sin cupo"
+            "hint": "sólo Refurbicredit",
+            "tip": "729 de 2.264 que ven el listado en 30 días, sin cupo"
           }
         ],
-        "note": "En Corbeta, otros 3.829 sólo tenían consumo de Bancolombia y casi todos se fueron."
+        "note": "Al pasar el mouse se ven las cifras."
       }
     }
   ]

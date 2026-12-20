@@ -2325,8 +2325,8 @@ function documentAction(id) {
               </table>
               <div v-else class="chart-rows" :class="{ 'with-delta': deskPoint.chart.rows.some(r => r.delta) }" role="list">
                 <div v-for="(row, r) in deskPoint.chart.rows" :key="r" class="chart-row" :class="{ focus: row.focus }" role="listitem"
-                     :title="row.hint ? `${row.label}: ${chartValue(row.value, deskPoint.chart)} (${row.hint})` : undefined">
-                  <span class="chart-label">{{ row.label }}<small v-if="row.hint">{{ row.hint }}</small></span>
+                     :title="row.tip || undefined">
+                  <span class="chart-label"><span :class="{ 'has-hint': row.tip }">{{ row.label }}</span><small v-if="row.hint">{{ row.hint }}</small></span>
                   <span class="chart-track"><span class="chart-bar" :style="{ width: chartWidth(row, deskPoint.chart) }"></span></span>
                   <span class="chart-value">{{ chartValue(row.value, deskPoint.chart) }}</span>
                   <span v-if="deskPoint.chart.rows.some(x => x.delta)" class="chart-delta">{{ row.delta || '' }}</span>
@@ -2908,7 +2908,8 @@ function documentAction(id) {
 .chart-rows.with-delta { grid-template-columns: minmax(160px, 34%) 1fr auto 52px }
 .chart-row { display: contents }
 .chart-label { display: flex; flex-direction: column; justify-content: center; font-size: var(--text-sm); color: var(--fg-2); line-height: 1.3 }
-.chart-label small { font-size: var(--text-xs); color: var(--mut) }
+.chart-label small { margin-top: 4px; font-size: var(--text-xs); color: var(--mut) }
+.chart-label .has-hint { align-self: flex-start; cursor: help; text-decoration: underline dotted var(--fg-3); text-underline-offset: 3px }
 .chart-row.focus .chart-label { color: var(--foreground); font-weight: 600 }
 .chart-row.focus .chart-label small { font-weight: 400 }
 .chart-track { align-self: center; height: 14px }

@@ -93,6 +93,9 @@ async function shootHeadless(app, route) {
   const width = Number(env('WIDTH', '1440'));
   const height = Number(env('HEIGHT', '900'));
   const theme = env('THEME', 'dark');
+  // SCALE=2 saca la captura con el doble de píxeles: legible en un celular sin agrandar la interfaz.
+  const scale = Number(env('SCALE', '1'));
+  if (!(scale >= 1 && scale <= 3)) fail('SCALE va de 1 a 3');
   if (!['dark', 'light'].includes(theme)) fail('THEME es dark o light');
 
   // Si no contesta no se sigue: una captura de «no se puede conectar» se confunde con un error de la app.
@@ -107,7 +110,7 @@ async function shootHeadless(app, route) {
   const browser = await chromium.launch();
   const errors = [];
   try {
-    const page = await browser.newPage({ viewport: { width, height }, colorScheme: theme, deviceScaleFactor: 1 });
+    const page = await browser.newPage({ viewport: { width, height }, colorScheme: theme, deviceScaleFactor: scale });
     // El tema de las herramientas se guarda en `ui.theme` (tools/ui/workbench.js): sin esto, cada app abre con el suyo.
     await page.addInitScript((t) => { try { localStorage.setItem('ui.theme', t); } catch {} }, theme);
     // La paleta de color (`ui.palette`, los bloques `data-palette` de theme.css): PALETTE=nord, catppuccin…
