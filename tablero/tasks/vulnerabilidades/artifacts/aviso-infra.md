@@ -1,24 +1,45 @@
-Daniel, Oscar: les cuento algo de seguridad en producción que encontré revisando el doble cobro de Experian. Todo lo revisé en solo lectura (base, Loki, log del WAF y logs del ALB) y no llamé ninguna de estas rutas.
+# Avisos del 2026-12-20
 
-*1. Hay una ruta abierta que compra Experian*
-`GET https://api.creditop.com/experian-batch` (legacy-application, `ApiTestController@experianBatch`) le compra Acierta a una lista fija de 903 solicitudes cada vez que alguien la abre. No pide autenticación, el WAF no la bloquea y sigue en `main`. Desde abril la lista se compró entera el 1-jul, el 17-oct (unas 4 veces) y el 29-nov (2 veces): son unas 6.200 compras de Acierta que no sirvieron. El 26-oct y anoche también la llamaron, pero se cortó a las pocas compras.
+## A Daniel (mensaje directo)
 
-*2. Quién la llamó*
-• 26 y 27-oct (de las 16:01 a las 9:26, hora Colombia): 103.213.248.138 (JP), ~3.500 peticiones a todos los subdominios.
-• 29-nov (de 14:33 a 14:47): 190.25.162.179 (CO), ~115 peticiones. Esa IP no aparece ningún otro día.
-• Anoche y esta mañana (del 19-dic a las 22:36 al 20-dic a las 9:41): 2605:a141:2385:581::1 (US), ~385 peticiones.
-• 1-jul y 17-oct: el WAF no llega tan atrás y el ALB sólo ve la IP de Cloudflare.
+Dani, te escribo por acá y no en el canal porque es de seguridad. Revisando un doble cobro de Experian encontré que están escaneando producción. Todo lo revisé en solo lectura (log del WAF, logs del ALB y la base).
 
-*3. Lo de anoche fue un reconocimiento de ataque*
-Probó el exploit de Ignition, `/.env` y `laravel.log` (los frenó el WAF); Telescope, Debugbar, Horizon y `/actuator/*` (los dejó pasar), y mandó POST a los webhooks de entidades (Crédito365 13 veces, Welli 11, Bancolombia, Prami, Payvalida, Meddipay…). En la base no movió nada: Crédito365 respondió «sin solicitud correlacionada» y el de vouchers rechazó la llave. Pero lo frenó no tener un id real, no una autenticación.
+*Las IPs* (la real sale de `cf-connecting-ip`):
+• 26 y 27-oct, de las 16:01 a las 9:26 (hora Colombia): `103.213.248.138` (JP), ~3.500 peticiones a todos los subdominios.
+• 29-nov, de 14:33 a 14:47: `190.25.162.179` (CO), ~115 peticiones. No aparece ningún otro día.
+• Del 19-dic a las 22:36 al 20-dic a las 9:41: `2605:a141:2385:581::1` (US), ~385 peticiones. Tiene la misma huella TLS que la del 29-nov.
 
-*4. Aparte: la clave de Experian queda guardada en la base*
-Cada consulta guarda en `risk_central_user_data.request` el usuario y la clave corta de la cuenta de Experian sin ocultar (235.502 filas desde 2024, y se siguen escribiendo). La puede leer cualquiera con acceso a esa tabla, Redash incluido.
+*Lo de anoche* fue un reconocimiento de Laravel: el WAF frenó Ignition (`/_ignition/execute-solution`), `/.env` y `laravel.log`, pero dejó pasar `/telescope`, `/_debugbar/open`, `/horizon`, `/actuator/*` y POST a los webhooks de entidades en `api.creditop.com`. En la base no movió nada.
 
-*Lo que les pregunto*
+*Las tres llamaron* `GET api.creditop.com/experian-batch`, una ruta de prueba de legacy-application sin autenticación que compra Acierta a 903 personas en cada llamada. El 29-nov compró la lista entera dos veces.
+
+Te pregunto:
 1. ¿Alguno de estos escaneos fue un pentest autorizado?
-2. ¿Podemos bloquear ya en el WAF `/experian-batch` y las demás rutas de prueba de `api.creditop.com` mientras sale el PR que las quita?
-3. ¿Hay forma de sacar de Cloudflare la IP real del 1-jul (16:26 UTC) y del 17-oct (07:11–08:33 UTC)?
-4. ¿Quién decide si se cambia la clave de Experian y quién puede leer esa columna?
+2. ¿Podemos bloquear ya en el WAF `/experian-batch` (y, si se puede, las rutas de prueba de `api.creditop.com`) mientras sale el PR que la quita?
+3. El 1-jul (16:26 UTC) y el 17-oct (07:11–08:33 UTC) también la llamaron, pero el WAF no llega tan atrás y el ALB sólo ve Cloudflare. ¿Hay forma de sacar de Cloudflare la IP real de esas ventanas?
+4. Aparte: cada consulta a Experian guarda en `risk_central_user_data.request` el usuario y la clave corta de la cuenta, sin ocultar (235.502 filas desde 2024, y se siguen escribiendo). Se lee por Redash. ¿Cambiamos la clave y cerramos esa columna?
 
-Tengo el detalle de cada consulta por si lo quieren revisar.
+## A Oscar (mensaje directo)
+
+Oscar, te escribo por acá porque es de seguridad. Encontré de dónde salió el doble cobro de Experian:
+
+*La ruta* `GET api.creditop.com/experian-batch` (legacy-application, `ApiTestController@experianBatch`, línea 482; ruta en `routes/api.php:149`) le compra Acierta a una lista fija de 903 solicitudes cada vez que alguien la abre. No pide autenticación y sigue en `main`. Desde abril la lista se compró entera el 1-jul, el 17-oct (unas 4 veces) y el 29-nov (2 veces): son unas 6.200 compras que no sirvieron. Si el cliente corta la llamada, el servidor sigue comprando.
+
+*Quién la llamó:* escaneos de afuera. En el WAF salen tres IPs distintas (26-oct, 29-nov y anoche hasta las 9:41 de hoy). Lo de anoche fue un reconocimiento de ataque completo, que mandó POST a los webhooks de Crédito365, Welli, Bancolombia, Prami, Payvalida y Meddipay. No movió nada porque no tenía ids reales, no porque los webhooks pidan autenticación. A Dani ya le pasé las IPs y le pedí bloquear la ruta en el WAF.
+
+*Aparte:* cada consulta a Experian guarda en `risk_central_user_data.request` el usuario y la clave corta de la cuenta, sin ocultar, en los dos monolitos (235.502 filas desde 2024). Se lee por Redash. También se lo pasé a Dani.
+
+Te propongo:
+1. Un PR en legacy-application que quite `experian-batch` y las demás rutas de prueba de `ApiTestController` expuestas en `api.creditop.com`. Lo puedo armar yo.
+2. Revisar qué exige cada webhook de entidad que hoy no pide autenticación.
+3. Dejar de guardar `user` y `password` en el `request` de Experian.
+
+¿Sabes si hubo un pentest autorizado en esas fechas?
+
+## A #tech
+
+Equipo, encontré la causa del doble cobro de Experian: hay una ruta de prueba en legacy-application, `GET /experian-batch` (`ApiTestController@experianBatch`), que le compra Acierta a una lista fija de 903 solicitudes cada vez que alguien la abre. No pide autenticación y sigue en `main`. Desde abril se ha disparado varias veces sin que nadie del equipo la llame: son unas 6.200 consultas que no sirvieron.
+
+Ya está hablado con Dani y Oscar para bloquearla y quitarla. Mientras tanto:
+• *No abran esa ruta* en ningún ambiente, ni para probar: cada llamada compra 903 consultas de verdad.
+• Si saben de otra ruta de prueba o de un comando que llame a una central (Experian, TusDatos, Ágil Data, Mareigua) por lote, avísenme y la reviso.
