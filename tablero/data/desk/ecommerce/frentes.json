@@ -9,34 +9,127 @@
     {
       "label": "Seguridad",
       "title": "Que comprar a crédito en línea sea seguro",
-      "summary": "En línea nadie ve a la persona, y 7 de cada 10 pedidos llegan sin la firma de la tienda: su monto se puede cambiar después.",
+      "summary": "Shopify ya cumple las buenas prácticas de una conexión de crédito. La meta es que todas las puertas las tengan, y sumar lo que ni Shopify trae.",
       "who": "Le duele al comercio y a Creditop",
-      "pain": "En la tienda no hay un asesor que vea a la persona. En CreditopX el comercio pone la plata y la única barrera es la validación de identidad. El fraude no se mide.",
-      "action": "Revisar la seguridad del canal y poner sistemas conocidos: llaves en un gestor de secretos, pedidos firmados, avisos verificables, identidad reforzada, reglas de riesgo y medición del fraude.",
-      "metric": "Créditos que terminan en fraude o en impago desde la primera cuota",
-      "measured": "por medir",
+      "pain": "Cada puerta nació con un nivel de seguridad distinto. La de Shopify trae certificado, avisos firmados y la llave cifrada; la de una tienda propia por la dirección, un token y el pedido en base64. En la tienda, además, no hay un asesor que vea a la persona.",
+      "action": "Llevar a todas las puertas lo que ya tiene Shopify, empezando por las tiendas propias, y sumar lo que ni Shopify trae: firma con hora, la dirección del aviso fija por sucursal, la historia del pedido, las llaves en un gestor de secretos e identidad reforzada.",
+      "metric": "Prácticas de la lista que cumple cada puerta",
+      "measured": "medido",
       "note": "Se mira junto al 2: más barreras de identidad bajan el fraude y también la conversión.",
       "chart": {
-        "title": "Pedidos de los últimos 90 días, por la puerta por la que entran",
-        "rows": [
+        "kind": "matrix",
+        "title": "Buenas prácticas de seguridad, por puerta de entrada",
+        "columns": [
+          "Shopify",
+          "VTEX",
+          "Tienda propia · enlace de pago",
+          "Tienda propia · dirección (Pullman)"
+        ],
+        "groups": [
           {
-            "label": "Por la dirección, sin firma",
-            "value": 20813,
-            "focus": true,
-            "hint": "72 % de los pedidos"
+            "title": "Lo que ya trae Shopify",
+            "rows": [
+              {
+                "label": "El pedido lo crea el servidor de la tienda",
+                "hint": "el navegador del comprador sólo lleva una referencia",
+                "marks": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "no"
+                ]
+              },
+              {
+                "label": "Un pedido no cambia de monto",
+                "hint": "una clave de pedido repetida se rechaza",
+                "marks": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "no"
+                ]
+              },
+              {
+                "label": "La llave de la tienda no pasa por el navegador",
+                "hint": "Shopify la guarda cifrada y al comercio sólo le muestra los últimos 4",
+                "marks": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "no"
+                ]
+              },
+              {
+                "label": "La plataforma se identifica con certificado (mTLS)",
+                "hint": "Shopify lo exige; se monta antes de salir a producción",
+                "marks": [
+                  "part",
+                  "no",
+                  "no",
+                  "no"
+                ]
+              },
+              {
+                "label": "El aviso a la tienda va autenticado",
+                "hint": "Shopify, con una firma por pedido; VTEX, con sus llaves",
+                "marks": [
+                  "yes",
+                  "yes",
+                  "no",
+                  "no"
+                ]
+              },
+              {
+                "label": "El desenlace se confirma preguntando el estado",
+                "hint": "no se le cree al aviso; Shopify además repasa sola cada 10 minutos los pedidos sin respuesta",
+                "marks": [
+                  "yes",
+                  "yes",
+                  "part",
+                  "part"
+                ],
+                "partHint": "la consulta existe; depende de la tienda"
+              }
+            ]
           },
           {
-            "label": "Por enlace de pago, firmados",
-            "value": 7965,
-            "hint": "27 %"
-          },
-          {
-            "label": "Por enlace de pago, sin firma",
-            "value": 131,
-            "hint": "0,5 %"
+            "title": "Lo que sumamos nosotros (ni Shopify lo trae)",
+            "rows": [
+              {
+                "label": "La firma lleva la hora",
+                "hint": "un aviso o un pedido viejo no se puede volver a mandar",
+                "marks": [
+                  "no",
+                  "no",
+                  "no",
+                  "no"
+                ]
+              },
+              {
+                "label": "La dirección del aviso es un dato de la sucursal",
+                "hint": "hoy la manda cada pedido",
+                "marks": [
+                  "part",
+                  "part",
+                  "part",
+                  "no"
+                ],
+                "partHint": "la manda el servidor de la tienda, no el navegador"
+              },
+              {
+                "label": "Cada cambio del pedido queda guardado",
+                "hint": "hoy una versión nueva pisa la anterior",
+                "marks": [
+                  "no",
+                  "no",
+                  "no",
+                  "no"
+                ]
+              }
+            ]
           }
         ],
-        "note": "Probado en local: un pedido sin firma aceptó que le bajaran el total de 2.000.000 a 200.000 pesos."
+        "note": "Revisado en el código de main de Creditop y de las apps de Shopify y VTEX el 20 de diciembre de 2026. WooCommerce y la puerta de Corbeta quedan para la siguiente vuelta."
       }
     },
     {
