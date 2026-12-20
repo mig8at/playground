@@ -195,8 +195,28 @@
             "title": "Lo que sumamos nosotros",
             "rows": [
               {
-                "label": "Firma con hora",
-                "hint": "La firma lleva la hora: un aviso o un pedido viejo no se puede volver a mandar",
+                "label": "Pedido firmado",
+                "hint": "Lo que se armó (los productos y el total) va firmado con la llave de la tienda y la hora; si la firma no coincide, la compra se alteró",
+                "marks": [
+                  "yes",
+                  "yes",
+                  "no",
+                  "yes",
+                  "no",
+                  "no"
+                ],
+                "cellHints": [
+                  "No le hace falta: el pedido nace de servidor a servidor y nunca pasa por el navegador",
+                  "No le hace falta: el pedido nace de servidor a servidor y nunca pasa por el navegador",
+                  "El pedido viaja por la dirección sin firma: Creditop no la exige",
+                  "No le hace falta: el pedido nace de servidor a servidor y nunca pasa por el navegador",
+                  "Creditop ya acepta una firma del pedido, pero es opcional, no cubre los productos ni mira la hora, y ninguna tienda por la dirección la manda",
+                  "La puerta de Corbeta no revisa ninguna firma"
+                ]
+              },
+              {
+                "label": "Aviso con hora",
+                "hint": "El aviso a la tienda lleva la hora firmada: uno viejo no se puede volver a mandar",
                 "marks": [
                   "no",
                   "no",
@@ -210,8 +230,8 @@
                   "El aviso va con llaves, sin firma ni hora",
                   "El aviso va con llaves, sin firma ni hora",
                   "El aviso que le llega va sin firma",
-                  "Creditop ya acepta una firma del pedido con hora, pero es opcional y ninguna tienda por la dirección la manda; tampoco cubre la lista de productos ni se revisa qué tan vieja es",
-                  "Ni el pedido ni el aviso llevan una firma con hora"
+                  "El aviso que le llega va sin firma",
+                  "El aviso va con una credencial fija, sin firma ni hora"
                 ]
               },
               {
