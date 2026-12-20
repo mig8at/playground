@@ -515,41 +515,54 @@
     {
       "label": "Seguimiento del pedido",
       "title": "Que la tienda sepa qué pasó, y nosotros antes que ella",
-      "summary": "Más de la mitad de los pedidos de hace más de una semana siguen abiertos: nadie sabe en qué terminaron.",
+      "summary": "9 de cada 10 pedidos se quedan sin final: el comprador se va a mitad de camino y a la tienda nadie le avisa.",
       "who": "Le duele al comercio y a Creditop",
-      "pain": "Addi y Sistecrédito no le avisan a la tienda: el pedido queda abierto hasta que el comercio lo cierra a mano.",
+      "pain": "El comprador se va a mitad del camino y la solicitud queda abierta para siempre. Solo los vendidos y los cerrados le llegan a la tienda; los demás nunca terminan.",
       "action": "Saber en qué terminó cada pedido aunque la entidad no avise, y seguirlo hasta su final.",
-      "metric": "Pedidos sin final conocido",
-      "measured": "medido en parte",
+      "metric": "Pedidos sin final",
+      "measured": "medido",
       "chart": {
-        "title": "Pedidos de hace 8 a 90 días, por cómo quedaron",
+        "title": "Pedidos de hace 8 a 90 días, por cómo terminaron",
         "rows": [
           {
-            "label": "Siguen abiertos",
-            "value": 15642,
-            "focus": true,
-            "hint": "57 %",
-            "tip": "Quedaron a mitad del camino"
+            "label": "Vendidos",
+            "value": 378,
+            "hint": "2 %",
+            "tip": "A la tienda le llegó el aviso en 358"
           },
           {
             "label": "Cerrados sin venta",
-            "value": 9783,
-            "hint": "36 %",
-            "tip": "Cancelados o negados"
+            "value": 630,
+            "hint": "4 %",
+            "tip": "Negados o cancelados. A la tienda le llegó el aviso en 581"
           },
           {
-            "label": "Sin solicitud",
-            "value": 1250,
-            "hint": "5 %",
+            "label": "Se fueron en la lista de entidades",
+            "value": 11201,
+            "focus": true,
+            "hint": "65 % · sin final",
+            "tip": "Pasaron OTP, datos y burós, vieron las entidades y no eligieron ninguna"
+          },
+          {
+            "label": "Eligieron y no terminaron",
+            "value": 3322,
+            "hint": "19 % · sin final",
+            "tip": "Eligieron una entidad y se quedaron en la identidad, la cuota inicial o la firma"
+          },
+          {
+            "label": "Se fueron antes de los burós",
+            "value": 741,
+            "hint": "4 % · sin final",
+            "tip": "Pasaron el OTP y no terminaron sus datos"
+          },
+          {
+            "label": "No pasaron el OTP",
+            "value": 1038,
+            "hint": "6 % · sin final",
             "tip": "Nunca abrieron una solicitud"
-          },
-          {
-            "label": "Vendidos",
-            "value": 785,
-            "hint": "3 %"
           }
         ],
-        "note": "Cerrado no quiere decir que la tienda se enteró."
+        "note": "Sin Corbeta. Un pedido sin final lleva más de una semana quieto, sin venta ni cierre. A la tienda le llegó = el pedido tiene la marca de procesado."
       }
     },
     {
