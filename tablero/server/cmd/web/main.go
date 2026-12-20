@@ -819,7 +819,7 @@ func main() {
 	})
 
 	// EL ESCRITORIO: las tarjetas del home sin tarea abierta (internal/desk, `data/desk.json`).
-	//   GET → {cards} · POST {title, note} → la tarjeta nueva · DELETE ?id= → la saca
+	//   GET → {cards, con sus files} · POST {title, note} → la tarjeta nueva · DELETE ?id= → la saca
 	mux.HandleFunc("/api/desk", func(w http.ResponseWriter, r *http.Request) {
 		cors(w)
 		path := layout.At(dataDir).DeskPath()
@@ -853,8 +853,30 @@ func main() {
 				json.NewEncoder(w).Encode(map[string]any{"error": err.Error()})
 				return
 			}
-			json.NewEncoder(w).Encode(map[string]any{"cards": cards})
+			// Cada tarjeta va con sus archivos, leídos de su carpeta en este momento.
+			type cardView struct {
+				desk.Card
+				Files []desk.File `json:"files"`
+			}
+			views := make([]cardView, 0, len(cards))
+			for _, c := range cards {
+				files, _ := desk.Files(layout.At(dataDir).DeskCardDir(c.ID))
+				views = append(views, cardView{Card: c, Files: files})
+			}
+			json.NewEncoder(w).Encode(map[string]any{"cards": views})
 		}
+	})
+
+	// LOS ARCHIVOS DE UNA TARJETA: `/desk/<tarjeta>/<archivo>` sirve `data/desk/<tarjeta>/<archivo>`, igual que los
+	// artifacts: sólo esa forma exacta, sin subir de nivel ni listar.
+	mux.HandleFunc("/desk/", func(w http.ResponseWriter, r *http.Request) {
+		id, name, ok := strings.Cut(strings.TrimPrefix(r.URL.Path, "/desk/"), "/")
+		if !ok || !layout.ValidSlug(id) || name == "" || strings.ContainsAny(name, `/\`) || strings.HasPrefix(name, ".") {
+			http.NotFound(w, r)
+			return
+		}
+		w.Header().Set("access-control-allow-origin", "*")
+		http.ServeFile(w, r, filepath.Join(layout.At(dataDir).DeskCardDir(id), name))
 	})
 
 	// LA DAILY: lo que Miguel dice en la daily, ya escrito (internal/daily; lo arma `make daily`, o agendado de lunes a

@@ -1310,11 +1310,17 @@ const tasksForRoute = () => {
  *   #/tareas/core-543                   la tarea, con Jira (el default no se escribe)
  *   #/tareas/context?vista=pendientes   la tarea, con Pendientes (o `artifacts`)
  *   #/importar                          sin tarea, «Traer de Jira» en el editor
+ *   #/escritorio/ecommerce[/frentes.html]  una tarjeta del escritorio y, si se eligió, uno de sus archivos
  * Otra tarea u otra vista del editor entra al historial (push); otra pestaña lo reemplaza, porque
  * recorrer las tres caras de una tarea no es navegar. Los enlaces viejos `#/tareas/<slug>` son la
  * misma ruta sin parámetros, así que siguen abriendo. */
+// La tarjeta del escritorio abierta y su archivo (ver «EL ESCRITORIO» más abajo). Se declaran acá porque la ruta los
+// lee al armarse, antes de que se defina el resto del escritorio.
+const deskCardId = ref(null);
+const deskFile = ref(null);
 const AUX_DEFAULT = 'jira';
 const IMPORT_ROUTE = 'importar';
+const DESK_ROUTE = 'escritorio';
 // ruta ↔ vista del editor sin tarea
 const EDITOR_VIEW_ROUTES = { [IMPORT_ROUTE]: 'jira' };
 const currentRoute = computed(() => {
@@ -1322,7 +1328,8 @@ const currentRoute = computed(() => {
     return hashRoute(['tareas', taskSlug(active.value)], { vista: activeAuxView.value }, { vista: AUX_DEFAULT });
   }
   const route = Object.keys(EDITOR_VIEW_ROUTES).find(r => isOpen(EDITOR_VIEW_ROUTES[r]));
-  return route ? hashRoute([route]) : '';
+  if (route) return hashRoute([route]);
+  return deskCardId.value ? hashRoute([DESK_ROUTE, deskCardId.value, deskFile.value]) : '';
 });
 const routePath = (hash) => readHashRoute(hash).parts.join('/');
 function writeRoute(hash, push) {
@@ -1372,6 +1379,11 @@ function restoreRoute({ settle = false } = {}) {
   if (fulfilled) {
     active.value = null;
     setEditorView(EDITOR_VIEW_ROUTES[view] ?? null);
+    if (!parts.length) closeDeskCard();
+  } else if (view === DESK_ROUTE && (parts.length === 2 || parts.length === 3)) {
+    // La tarjeta se abre aunque el escritorio todavía no haya llegado: la vista espera a que llegue.
+    openDeskCard(slug, parts[2] ?? null);
+    fulfilled = true;
   } else if (view === 'tareas' && parts.length === 2) {
     const task = tasksForRoute().find(item => taskSlug(item) === slug.toLowerCase());
     if (task) {
@@ -1386,6 +1398,7 @@ function restoreRoute({ settle = false } = {}) {
     if (!settle) return;
     active.value = null;
     setEditorView(null);
+    closeDeskCard();
   }
   // La URL queda en su forma canónica (sin lo que no se pudo cumplir) SIN sumar una entrada.
   writeRoute(currentRoute.value, false);
@@ -1515,6 +1528,26 @@ async function loadDesk() {
     deskError.value = '';
   } catch { deskError.value = 'no se pudo leer el escritorio: ¿está arriba el servidor del tablero?'; }
 }
+// Adentro de una tarjeta: sus archivos (los lista el server de `data/desk/<tarjeta>/`) y, si se eligió, uno abierto.
+// Es parte de la ruta (`#/escritorio/<tarjeta>[/<archivo>]`), así que vuelve al recargar y con atrás.
+const deskCard = computed(() => deskCards.value.find((card) => card.id === deskCardId.value) || null);
+function openDeskCard(id, file = null) {
+  active.value = null;
+  setEditorView(null);
+  deskCardId.value = id;
+  deskFile.value = file;
+}
+function closeDeskCard() { deskCardId.value = null; deskFile.value = null; }
+const deskFileUrl = (card, name) => `${SERVER}/desk/${encodeURIComponent(card)}/${encodeURIComponent(name)}`;
+// El nombre se muestra sin la extensión («frentes»); la extensión va como etiqueta del tipo.
+const fileBase = (name) => name.replace(/\.[^.]+$/, '');
+const fileExt = (name) => (name.match(/\.([^.]+)$/)?.[1] || '').toUpperCase();
+// La tarea que vive en la tarjeta: la tarjeta la nombra por su carpeta (slug) y la interfaz conoce las tareas por su id;
+// el cruce lo da la agenda, que trae los dos.
+const deskTask = computed(() => {
+  const row = agendaData.value.rows.find((r) => r.slug === deskCard.value?.task);
+  return row ? tasksForRoute().find((t) => (t._effortId || effortFor(t.Key)) === row.id) || null : null;
+});
 const deskDraft = ref(null); // null = cerrada; si no, el título que se está escribiendo
 const deskInput = ref(null);
 async function startDeskCard() {
@@ -1531,14 +1564,15 @@ async function saveDeskCard() {
     });
     const j = await res.json();
     if (j.error) { deskError.value = j.error; return; }
-    deskCards.value = [...deskCards.value, j.card];
+    deskCards.value = [...deskCards.value, { ...j.card, files: [] }];
     deskDraft.value = null;
     deskError.value = '';
   } catch { deskError.value = 'no se pudo guardar la tarjeta'; }
 }
 
 // LA AGENDA (/api/today, internal/agenda) ya no se muestra, pero trae el cruce entre el slug de cada tarea y su id:
-// el aviso en vivo nombra las tareas por slug y con esto sabe si tocó la abierta (`touchesActive`).
+// el aviso en vivo nombra las tareas por slug y con esto sabe si tocó la abierta (`touchesActive`), y la tarjeta del
+// escritorio, cuál es su tarea (`deskTask`).
 const agendaData = ref({ rows: [] });
 async function loadToday() {
   try {
@@ -2207,17 +2241,51 @@ function documentAction(id) {
 
       </TaskEditor>
 
+      <!-- ADENTRO DE UNA TARJETA: sus archivos, o uno abierto a todo el editor. Arriba, el camino para volver. -->
+      <div v-else-if="!isOpen('jira') && deskCardId" class="region-body desk-inside">
+        <nav class="desk-path" aria-label="Dónde estás">
+          <button type="button" class="btn-link lnk" @click="closeDeskCard">Escritorio</button>
+          <span aria-hidden="true">›</span>
+          <button v-if="deskFile" type="button" class="btn-link lnk" @click="deskFile = null">{{ deskCard?.title || deskCardId }}</button>
+          <b v-else>{{ deskCard?.title || deskCardId }}</b>
+          <template v-if="deskFile"><span aria-hidden="true">›</span><b>{{ fileBase(deskFile) }}</b></template>
+          <span class="desk-path-end">
+            <button v-if="deskTask && !deskFile" type="button" class="btn btn-outline btn-xs" :title="deskTask.Summary"
+                    @click="openTask(deskTask)">Abrir la tarea</button>
+            <a v-if="deskFile" class="btn btn-outline btn-xs" :href="deskFileUrl(deskCardId, deskFile)" target="_blank"
+               rel="noopener">Abrir afuera <span class="ext">↗</span></a>
+          </span>
+        </nav>
+        <iframe v-if="deskFile" class="desk-frame" :src="deskFileUrl(deskCardId, deskFile)" :title="fileBase(deskFile)"
+                sandbox="allow-scripts allow-popups"></iframe>
+        <div v-else class="editor-view">
+          <p v-if="deskError" class="msg bad" role="alert">{{ deskError }}</p>
+          <p v-else-if="deskCards.length && !deskCard" class="msg">No hay una tarjeta «{{ deskCardId }}» en el escritorio.</p>
+          <p v-if="deskCard?.note" class="desk-lede">{{ deskCard.note }}</p>
+          <div v-if="deskCard" class="desk-grid">
+            <button v-for="file in deskCard.files" :key="file.name" type="button" class="desk-card desk-file"
+                    :title="file.name" @click="deskFile = file.name">
+              <span class="badge badge-outline badge-xs desk-ext">{{ fileExt(file.name) }}</span>
+              <h3 class="desk-title">{{ fileBase(file.name) }}</h3>
+            </button>
+          </div>
+          <p v-if="deskCard && !deskCard.files.length" class="msg">Todavía no hay archivos en esta tarjeta.</p>
+        </div>
+      </div>
+
       <!-- EL ESCRITORIO: lo que se ve al entrar y al soltar una tarea. Tarjetas, como carpetas, y al final la de «+».
            ⚠ Sin tarea elegida manda LA VISTA ABIERTA: con «traer de Jira» abierta el editor lleva sus filas (que en el
            sidebar no entran), y si no, el escritorio. -->
       <div v-else-if="!isOpen('jira')" class="region-body editor-view desk">
         <p v-if="deskError" class="msg bad" role="alert">{{ deskError }}</p>
         <div class="desk-grid">
-          <article v-for="card in deskCards" :key="card.id" class="desk-card" :title="card.note || card.title">
+          <button v-for="card in deskCards" :key="card.id" type="button" class="desk-card desk-open"
+                  :title="card.note || card.title" @click="openDeskCard(card.id)">
             <span class="ui-icon desk-icon" data-icon="folder" aria-hidden="true"></span>
             <h3 class="desk-title">{{ card.title }}</h3>
             <p v-if="card.note" class="desk-note">{{ card.note }}</p>
-          </article>
+            <span class="desk-count">{{ card.files.length === 1 ? '1 archivo' : `${card.files.length} archivos` }}</span>
+          </button>
           <form v-if="deskDraft !== null" class="desk-card desk-draft" @submit.prevent="saveDeskCard">
             <input ref="deskInput" v-model="deskDraft" class="input" aria-label="Nombre de la tarjeta"
                    placeholder="Nombre del proyecto" @keydown.esc.prevent="deskDraft = null" @blur="saveDeskCard" />
@@ -2696,6 +2764,20 @@ function documentAction(id) {
 .desk-add:hover, .desk-add:focus-visible { color: var(--foreground); border-color: var(--primary) }
 .desk-plus { font-size: 28px; line-height: 1; font-weight: 300 }
 .desk-draft { justify-content: center; border-color: var(--primary) }
+.desk-open, .desk-file { cursor: pointer }
+.desk-open:hover, .desk-open:focus-visible, .desk-file:hover, .desk-file:focus-visible { border-color: var(--primary) }
+.desk-count { margin-top: auto; font-size: var(--text-xs); color: var(--mut) }
+.desk-file { min-height: 96px }
+.desk-ext { align-self: flex-start }
+.desk-lede { margin: 0 0 var(--space-4); max-width: 72ch; color: var(--fg-2); font-size: var(--text-base) }
+/* Adentro de una tarjeta: el camino arriba y, con un archivo abierto, el archivo a todo el resto del editor. */
+.desk-inside { display: flex; flex-direction: column; padding: 0; overflow: hidden }
+.desk-inside > .editor-view { flex: 1; overflow: auto }
+.desk-path { display: flex; align-items: center; gap: var(--space-2); flex: none; padding: var(--space-2) 24px;
+             border-bottom: 1px solid var(--line); font-size: var(--text-sm); color: var(--mut) }
+.desk-path b { color: var(--foreground); font-weight: 600 }
+.desk-path-end { margin-left: auto; display: flex; gap: var(--space-2) }
+.desk-frame { flex: 1; width: 100%; min-height: 0; border: 0; background: #fff }
 .desk-draft .input { width: 100% }
 /* ⚠ Misma corrección que en el panel del trazador: una sección no necesita fondo propio, marco Y
    radio para decir que es una pieza. Lo dice su ENCABEZADO, que ahora sale a sangre contra el padding

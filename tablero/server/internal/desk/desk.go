@@ -17,12 +17,44 @@ import (
 	"time"
 )
 
-// Card es una tarjeta del escritorio.
+// Card es una tarjeta del escritorio. `Task` es el slug de la tarea del tablero que vive dentro de ella, si hay una.
 type Card struct {
 	ID      string `json:"id"`
 	Title   string `json:"title"`
 	Note    string `json:"note,omitempty"`
+	Task    string `json:"task,omitempty"`
 	Created string `json:"created"`
+}
+
+// File es un archivo de adentro de una tarjeta: viven en su carpeta (layout.DeskCardDir) y se listan al leer, no se
+// anotan en el JSON, así que un archivo que Claude deja en la carpeta aparece solo.
+type File struct {
+	Name     string `json:"name"`
+	Size     int64  `json:"size"`
+	Modified string `json:"modified"`
+}
+
+// Files lista los archivos de una carpeta de tarjeta, por nombre. Sin carpeta, la tarjeta está vacía.
+func Files(dir string) ([]File, error) {
+	entries, err := os.ReadDir(dir)
+	if errors.Is(err, os.ErrNotExist) {
+		return []File{}, nil
+	}
+	if err != nil {
+		return nil, err
+	}
+	files := []File{}
+	for _, e := range entries {
+		if e.IsDir() || strings.HasPrefix(e.Name(), ".") {
+			continue
+		}
+		info, err := e.Info()
+		if err != nil {
+			continue
+		}
+		files = append(files, File{Name: e.Name(), Size: info.Size(), Modified: info.ModTime().Format(time.RFC3339)})
+	}
+	return files, nil
 }
 
 type file struct {

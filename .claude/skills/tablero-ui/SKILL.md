@@ -88,7 +88,12 @@ pestañas arriba.
 «Mi jornada» (la grilla del pulso), los 4 indicadores del sprint y la agenda de Hoy; salieron todos. Siguen por consola:
 `make daily`, `make pulse`, `make sprint` y `make today`. Las tarjetas viven en `data/desk.json` (versionado) y la idea
 es que las arme y las mantenga Claude: se editan a mano en ese archivo o por la API (`GET`, `POST {title, note}`,
-`DELETE ?id=`); en la interfaz, por ahora, sólo se agregan con «+». La agenda se sigue pidiendo (`/api/today`) sólo
+`DELETE ?id=`); en la interfaz, por ahora, sólo se agregan con «+». **Cada tarjeta es una carpeta**: sus archivos viven en
+`data/desk/<tarjeta>/` y se listan al leer (un archivo que se deja ahí aparece solo); se sirven en `/desk/<tarjeta>/<archivo>`.
+Al abrirla se ven sus archivos, y al elegir uno se abre a todo el editor (un HTML en un iframe aislado), con el camino
+arriba para volver. Rutas: `#/escritorio/<tarjeta>` y `#/escritorio/<tarjeta>/<archivo>`. Una tarjeta puede nombrar su
+tarea (`task`, el slug de la carpeta) y entonces muestra «Abrir la tarea». La primera, del 2026-12-20: **E-commerce**,
+con la tarea del ownership (#158) y su archivo `frentes.html`. La agenda se sigue pidiendo (`/api/today`) sólo
 por el cruce slug → tarea que usa el aviso en vivo para saber si tocó la tarea abierta.
 
 ## La consola de ramas, como interfaz

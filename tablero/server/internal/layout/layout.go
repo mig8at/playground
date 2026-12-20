@@ -114,6 +114,9 @@ func (l Layout) DailyDir() string { return filepath.Join(l.Data, "daily") }
 // las tareas: son contenido de trabajo, y quien más las escribe es Claude.
 func (l Layout) DeskPath() string { return filepath.Join(l.Data, "desk.json") }
 
+// DeskCardDir: los archivos que hay adentro de una tarjeta del escritorio (un HTML, una nota), uno por archivo.
+func (l Layout) DeskCardDir(id string) string { return filepath.Join(l.Data, "desk", id) }
+
 func (l Layout) Dir(slug string) string { return filepath.Join(l.Tasks, slug) }
 
 // TaskPath es el documento de una tarea.
