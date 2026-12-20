@@ -1558,6 +1558,15 @@ watch([deskCardId, deskFile], async ([card, file]) => {
   } catch (err) { deskDocError.value = err instanceof Error ? err.message : 'no se pudo leer el archivo'; }
 });
 const deskPoint = computed(() => deskDoc.value?.items?.[deskItem.value - 1] || null);
+// La gráfica de un punto: el largo de cada barra es contra el tope (`max`, o la barra más larga) y el número va en pesos
+// colombianos de escritura, con punto de mil.
+function chartWidth(row, chart) {
+  const top = chart.max || Math.max(...chart.rows.map(r => r.value || 0)) || 1;
+  return `${Math.max(0.5, (100 * (row.value || 0)) / top)}%`;
+}
+function chartValue(value, chart) {
+  return `${Number(value || 0).toLocaleString('es-CO')}${chart.unit === '%' ? ' %' : chart.unit ? ` ${chart.unit}` : ''}`;
+}
 // El estado de la medición de un punto, como insignia: medido en verde, por medir en ámbar.
 const measuredClass = (text) => (/por medir/i.test(text || '') ? 'measure-todo' : /parte/i.test(text || '') ? 'measure-part' : 'measure-ok');
 function closeDeskCard() { deskCardId.value = null; deskFile.value = null; }
@@ -2260,8 +2269,8 @@ function documentAction(id) {
       <!-- ADENTRO DE UNA TARJETA: sus archivos, o uno abierto a todo el editor. Sin encabezado: el camino para volver es la
            miga de pan del pie (Miguel, 2026-12-20). -->
       <div v-else-if="!isOpen('jira') && deskCardId" class="region-body desk-inside">
-        <!-- UN ARCHIVO DE PUNTOS: los nombres cortos (`label`) en una columna y, del elegido, su imagen, su título largo y su
-             explicación al lado. -->
+        <!-- UN ARCHIVO DE PUNTOS: los nombres cortos (`label`) en una columna y, del elegido, arriba su título largo y una
+             descripción corta, debajo su gráfica (`chart`) y al final el dolor, qué se hace y el número. -->
         <div v-if="deskFile && deskDoc?.kind === 'points'" class="points">
           <aside class="points-list" aria-label="Los puntos">
             <header class="points-head">
@@ -2276,24 +2285,35 @@ function documentAction(id) {
             </button>
           </aside>
           <article v-if="deskPoint" class="points-detail">
-            <figure v-if="deskPoint.image" class="points-figure">
-              <img :src="deskFileUrl(deskCardId, deskPoint.image)" :alt="deskPoint.caption || deskPoint.title" />
-              <figcaption v-if="deskPoint.caption">{{ deskPoint.caption }}</figcaption>
-            </figure>
-            <div class="points-body">
-              <p class="points-eyebrow">Frente {{ deskItem }} de {{ deskDoc.items.length }}</p>
+            <header class="points-header">
+              <p class="points-eyebrow">Frente {{ deskItem }} de {{ deskDoc.items.length }}<template v-if="deskPoint.who"> · {{ deskPoint.who.charAt(0).toLowerCase() + deskPoint.who.slice(1) }}</template></p>
               <h2>{{ deskPoint.title }}</h2>
-              <p v-if="deskPoint.who" class="points-who">{{ deskPoint.who }}</p>
-              <dl class="points-facts">
-                <dt>El dolor</dt><dd>{{ deskPoint.pain }}</dd>
-                <dt>Qué se hace</dt><dd>{{ deskPoint.action }}</dd>
-                <dt>El número</dt>
+              <p v-if="deskPoint.summary" class="points-summary">{{ deskPoint.summary }}</p>
+            </header>
+            <!-- LA GRÁFICA: barras horizontales de una sola serie. La barra del dolor (`focus`) lleva el color de la marca y
+                 las demás, el gris del tema; los números van en la tinta del texto. -->
+            <figure v-if="deskPoint.chart" class="points-chart">
+              <figcaption class="points-chart-title">{{ deskPoint.chart.title }}</figcaption>
+              <div class="chart-rows" :class="{ 'with-delta': deskPoint.chart.rows.some(r => r.delta) }" role="list">
+                <div v-for="(row, r) in deskPoint.chart.rows" :key="r" class="chart-row" :class="{ focus: row.focus }" role="listitem"
+                     :title="row.hint ? `${row.label}: ${chartValue(row.value, deskPoint.chart)} (${row.hint})` : undefined">
+                  <span class="chart-label">{{ row.label }}<small v-if="row.hint">{{ row.hint }}</small></span>
+                  <span class="chart-track"><span class="chart-bar" :style="{ width: chartWidth(row, deskPoint.chart) }"></span></span>
+                  <span class="chart-value">{{ chartValue(row.value, deskPoint.chart) }}</span>
+                  <span v-if="deskPoint.chart.rows.some(x => x.delta)" class="chart-delta">{{ row.delta || '' }}</span>
+                </div>
+              </div>
+              <p v-if="deskPoint.chart.note" class="points-chart-note">{{ deskPoint.chart.note }}</p>
+            </figure>
+            <dl class="points-facts">
+              <div><dt>El dolor</dt><dd>{{ deskPoint.pain }}</dd></div>
+              <div><dt>Qué se hace</dt><dd>{{ deskPoint.action }}</dd></div>
+              <div><dt>El número</dt>
                 <dd class="points-metric">{{ deskPoint.metric }}
-                  <span v-if="deskPoint.measured" class="badge badge-outline badge-xs" :class="measuredClass(deskPoint.measured)">{{ deskPoint.measured }}</span></dd>
-              </dl>
-              <p v-if="deskPoint.note" class="points-note">{{ deskPoint.note }}</p>
-              <p v-if="deskDoc.source" class="points-source">{{ deskDoc.source }}</p>
-            </div>
+                  <span v-if="deskPoint.measured" class="badge badge-outline badge-xs" :class="measuredClass(deskPoint.measured)">{{ deskPoint.measured }}</span></dd></div>
+            </dl>
+            <p v-if="deskPoint.note" class="points-note">{{ deskPoint.note }}</p>
+            <p v-if="deskDoc.source" class="points-source">{{ deskDoc.source }}</p>
           </article>
         </div>
         <div v-else-if="deskFile && deskIsJson" class="editor-view">
@@ -2832,7 +2852,7 @@ function documentAction(id) {
 .desk-frame { flex: 1; width: 100%; min-height: 0; border: 0; background: #fff }
 /* LOS PUNTOS de una tarjeta (`kind: points`): la lista a la izquierda, como las filas del árbol (la elegida con la
    superficie de acento y la barra), y el detalle al lado, que se lee solo. Todo con los tokens del tema: la paleta
-   que se elige en Cockpit llega sola. Las imágenes son PNG sin fondo, así que se apoyan igual en claro y en oscuro. */
+   que se elige en Cockpit llega sola. Sin 3D (Miguel, 2026-12-20): cada punto lleva una gráfica de barras con la realidad medida. */
 .points { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(240px, 320px) 1fr }
 .points-list { display: flex; flex-direction: column; gap: 2px; padding: var(--space-4) var(--space-3); overflow: auto;
                border-right: 1px solid var(--line) }
@@ -2848,22 +2868,36 @@ function documentAction(id) {
             font-weight: 600; background: var(--muted); color: var(--fg-2) }
 .points-item.sel .points-n { background: var(--primary); color: var(--primary-foreground) }
 .points-title { font-size: var(--text-sm); line-height: 1.4; padding-top: 2px }
-.points-detail { overflow: auto; padding: var(--space-6) 32px 40px; display: flex; flex-direction: column; gap: var(--space-4) }
-.points-figure { margin: 0; max-width: 520px }
-.points-figure img { display: block; max-width: 100%; max-height: 300px; object-fit: contain }
-.points-figure figcaption { margin-top: var(--space-1); font-size: var(--text-sm); color: var(--mut); line-height: 1.45 }
-.points-body { max-width: 68ch }
+.points-detail { overflow: auto; padding: var(--space-6) 32px 40px; display: flex; flex-direction: column; gap: var(--space-6);
+                 max-width: 960px }
 .points-eyebrow { margin: 0 0 var(--space-1); font-size: var(--text-xs); font-weight: 600; color: var(--primary) }
-.points-body h2 { margin: 0; font-size: 20px; line-height: 1.25; font-weight: 600; color: var(--foreground) }
-.points-who { margin: var(--space-1) 0 0; font-size: var(--text-sm); color: var(--mut) }
-.points-facts { margin: var(--space-6) 0 0; display: grid; gap: var(--space-1) }
-.points-facts dt { margin-top: var(--space-3); font-size: var(--text-xs); font-weight: 600; color: var(--mut) }
-.points-facts dd { margin: 0; font-size: var(--text-base); line-height: 1.55; color: var(--fg-2) }
+.points-header h2 { margin: 0; font-size: 22px; line-height: 1.25; font-weight: 600; color: var(--foreground) }
+.points-summary { margin: var(--space-2) 0 0; max-width: 68ch; font-size: var(--text-base); line-height: 1.5; color: var(--fg-2) }
+.points-chart { margin: 0; padding: var(--space-4); border-radius: var(--radius-md); background: color-mix(in srgb, var(--foreground) 5%, transparent) }
+.points-chart-title { margin-bottom: var(--space-3); font-size: var(--text-sm); font-weight: 600; color: var(--foreground) }
+.chart-rows { display: grid; grid-template-columns: minmax(160px, 34%) 1fr auto; column-gap: var(--space-3); row-gap: var(--space-3) }
+.chart-rows.with-delta { grid-template-columns: minmax(160px, 34%) 1fr auto 52px }
+.chart-row { display: contents }
+.chart-label { display: flex; flex-direction: column; justify-content: center; font-size: var(--text-sm); color: var(--fg-2); line-height: 1.3 }
+.chart-label small { font-size: var(--text-xs); color: var(--mut) }
+.chart-row.focus .chart-label { color: var(--foreground); font-weight: 600 }
+.chart-row.focus .chart-label small { font-weight: 400 }
+.chart-track { align-self: center; height: 14px }
+.chart-bar { display: block; height: 100%; border-radius: 0 4px 4px 0; background: color-mix(in srgb, var(--fg-3) 45%, transparent) }
+.chart-row.focus .chart-bar { background: var(--primary) }
+.chart-value { align-self: center; font-size: var(--text-sm); font-variant-numeric: tabular-nums; color: var(--fg-2); text-align: right }
+.chart-row.focus .chart-value { color: var(--foreground); font-weight: 600 }
+.chart-delta { align-self: center; font-size: var(--text-xs); font-variant-numeric: tabular-nums; color: var(--mut); text-align: right }
+.chart-row.focus .chart-delta { color: var(--foreground); font-weight: 600 }
+.points-chart-note { margin: var(--space-4) 0 0; font-size: var(--text-xs); color: var(--mut); line-height: 1.5 }
+.points-facts { margin: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: var(--space-4) var(--space-6) }
+.points-facts dt { margin-bottom: var(--space-1); font-size: var(--text-xs); font-weight: 600; color: var(--mut) }
+.points-facts dd { margin: 0; font-size: var(--text-sm); line-height: 1.55; color: var(--fg-2) }
 .points-metric { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-2); font-weight: 600; color: var(--foreground) !important }
 .measure-ok, .measure-part { color: var(--ok) } .measure-todo { color: var(--warn) }
-.points-note { margin: var(--space-6) 0 0; padding: var(--space-2) var(--space-3); border-left: 2px solid var(--warn);
+.points-note { margin: 0; padding: var(--space-2) var(--space-3); border-left: 2px solid var(--warn);
                font-size: var(--text-sm); color: var(--fg-2); line-height: 1.5 }
-.points-source { margin: var(--space-6) 0 0; font-size: var(--text-xs); color: var(--mut); line-height: 1.5 }
+.points-source { margin: 0; font-size: var(--text-xs); color: var(--mut); line-height: 1.5 }
 .desk-draft .input { width: 100% }
 /* ⚠ Misma corrección que en el panel del trazador: una sección no necesita fondo propio, marco Y
    radio para decir que es una pieza. Lo dice su ENCABEZADO, que ahora sale a sangre contra el padding

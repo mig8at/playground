@@ -100,10 +100,14 @@ tarea (`task`, el slug de la carpeta; hoy no se muestra: el botón «Abrir la ta
 HTML suelto en un iframe no la hereda (es otro documento, de otro origen), así que lo que se arma para mirar va como
 **datos que dibuja el tablero**: un `.json` con `kind: "points"` (título, resumen y `items` con `label` —el nombre corto de la lista—, `title` —el largo, en el detalle—, `who`, `pain`,
 `action`, `metric`, `measured`, `image`, `caption`, `note`) se ve como la lista de puntos a la izquierda y, del elegido,
-su imagen y su explicación a la derecha (`?item=N` en la ruta). Otro `.json` se muestra como texto y un HTML sigue en el
-iframe. La primera tarjeta, **E-commerce** (tarea #158), entra a `frentes.json`: cinco frentes en el orden de Miguel (seguridad, intuitivo, conectar fácil, analítica y siempre una alternativa; el de rentabilidad salió el 2026-12-20), cada uno con una
-escena modelada en Sculta (`media/<tema>.sculta`, renderizada con `bin/mimic model` y recortada a su contenido; el PNG
-sin fondo se apoya igual en claro y en oscuro). Los colores de las escenas son fijos: no siguen la paleta. La agenda se sigue pidiendo (`/api/today`) sólo
+a la derecha: arriba el título y una descripción corta (`summary`), debajo su gráfica y al final el dolor, qué se hace y
+el número, en tres columnas (`?item=N` en la ruta). Otro `.json` se muestra como texto y un HTML sigue en el
+iframe. La primera tarjeta, **E-commerce** (tarea #158), entra a `frentes.json`: cinco frentes en el orden de Miguel (seguridad, intuitivo, conectar fácil, analítica y siempre una alternativa; el de rentabilidad salió el 2026-12-20), cada uno con
+**una gráfica de la realidad medida, sin 3D** (Miguel, 2026-12-20: las escenas de Sculta salieron): `chart` con `title`,
+`rows` (`label`, `value`, `hint?`, `delta?`, `focus?`), `unit?`, `max?` y `note?`. Son barras horizontales de una sola
+serie, dibujadas en HTML: la barra del dolor (`focus`) va en `--primary` y las demás en el gris del tema, así siguen la
+paleta de Cockpit; los números van en la tinta del texto. Las cifras salen de producción y sus consultas están en la pila
+de la tarea #158. La agenda se sigue pidiendo (`/api/today`) sólo
 por el cruce slug → tarea que usa el aviso en vivo para saber si tocó la tarea abierta.
 
 ## La consola de ramas, como interfaz
