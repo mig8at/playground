@@ -266,12 +266,12 @@
                   "no"
                 ],
                 "cellHints": [
-                  "Creditop guarda sólo la última versión del pedido; un cambio no deja rastro",
-                  "Creditop guarda sólo la última versión del pedido; un cambio no deja rastro",
-                  "Creditop guarda sólo la última versión del pedido; un cambio no deja rastro",
-                  "Creditop guarda sólo la última versión del pedido; un cambio no deja rastro",
-                  "Creditop guarda sólo la última versión del pedido; un cambio no deja rastro",
-                  "Creditop guarda sólo la última versión del pedido; un cambio no deja rastro"
+                  "Creditop guarda sólo la última versión del pedido. Hay un registro de pedidos, pero sólo anota qué solicitud se le asignó, sin el monto ni los productos: en local, bajar un pedido de 2.000.000 a 200.000 no dejó rastro",
+                  "Creditop guarda sólo la última versión del pedido. Hay un registro de pedidos, pero sólo anota qué solicitud se le asignó, sin el monto ni los productos: en local, bajar un pedido de 2.000.000 a 200.000 no dejó rastro",
+                  "Creditop guarda sólo la última versión del pedido. Hay un registro de pedidos, pero sólo anota qué solicitud se le asignó, sin el monto ni los productos: en local, bajar un pedido de 2.000.000 a 200.000 no dejó rastro",
+                  "Creditop guarda sólo la última versión del pedido. Hay un registro de pedidos, pero sólo anota qué solicitud se le asignó, sin el monto ni los productos: en local, bajar un pedido de 2.000.000 a 200.000 no dejó rastro",
+                  "Creditop guarda sólo la última versión del pedido. Hay un registro de pedidos, pero sólo anota qué solicitud se le asignó, sin el monto ni los productos: en local, bajar un pedido de 2.000.000 a 200.000 no dejó rastro",
+                  "Creditop guarda sólo la última versión del pedido. Hay un registro de pedidos, pero sólo anota qué solicitud se le asignó, sin el monto ni los productos: en local, bajar un pedido de 2.000.000 a 200.000 no dejó rastro"
                 ]
               }
             ]
