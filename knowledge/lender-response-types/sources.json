@@ -2,7 +2,7 @@
   "version": 1,
   "title": "Rieles de una entidad: response_type",
   "summary": "Qué separa a los tipos 0 a 4 de una entidad (de quién es la política y por qué riel se origina), qué dispara cada uno en el código y por qué la cobranza externa es otro eje.",
-  "reviewedAt": "2026-12-18T16:05:37+00:00",
+  "reviewedAt": "2026-12-21T13:10:00-05:00",
   "sources": [
     {
       "repo": "frontend-monorepo",
@@ -373,7 +373,8 @@
       "commit": "598dad3fb9375142f90534ac5f28669988f97604",
       "blob": "48d4211fd340b7ad8a69112b02dda1ec5920327c",
       "sections": [
-        "tipo-4-politica-de-la-entidad-rieles-de-creditop"
+        "tipo-4-politica-de-la-entidad-rieles-de-creditop",
+        "los-contratos-estandar-que-creditop-propone-todavia-no-estan-en-main"
       ]
     },
     {
@@ -409,7 +410,8 @@
       "commit": "f633899b97c6a9193ea2b85f308d67e5373f5ad7",
       "blob": "e4a61bf3ecab0f3cd1c5e3b54407238e2318bf42",
       "sections": [
-        "tipo-4-politica-de-la-entidad-rieles-de-creditop"
+        "tipo-4-politica-de-la-entidad-rieles-de-creditop",
+        "los-contratos-estandar-que-creditop-propone-todavia-no-estan-en-main"
       ]
     },
     {
@@ -455,6 +457,24 @@
       "blob": "f4c50cd48678691b991e2953cf24c588fc2e2254",
       "sections": [
         "el-plan-del-riel-4-una-ruta-por-pantalla-y-un-solo-calculo"
+      ]
+    },
+    {
+      "repo": "pre-approvals-service",
+      "path": "internal/infra/lending_products/credito365/client.go",
+      "commit": "4015daa0d78ba1685aa598e50209e925a266599a",
+      "blob": "4b8e12111ae0de4573f4f56afe908437955b062c",
+      "sections": [
+        "los-contratos-estandar-que-creditop-propone-todavia-no-estan-en-main"
+      ]
+    },
+    {
+      "repo": "pre-approvals-service",
+      "path": "internal/infra/lending_products/brilla/adapter.go",
+      "commit": "7b4fec39eaf71b3ca04939c2ba3693f9e57b627b",
+      "blob": "21d18c9e16b6e0aaf5a404a3765ea641b0da206f",
+      "sections": [
+        "los-contratos-estandar-que-creditop-propone-todavia-no-estan-en-main"
       ]
     }
   ]

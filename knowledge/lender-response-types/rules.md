@@ -287,3 +287,29 @@ externo (el portal de la entidad, o `N/A` con instrucciones) pasa sin pedir cuen
 el checkout de Creditop exige al menos un comercio que pueda cobrar. Un tipo 2 con cobranza externa
 sigue siendo política de Creditop con cartera administrada por otro. No sirve para modelar una
 entidad que dicta su propia política.
+
+## Los contratos estándar que Creditop propone todavía no están en main
+
+Oscar Rincón dejó en su espacio de Confluence tres contratos genéricos, uno por cada forma de integrarse. Son
+**documentales y propuestos**: leídos el 2026-12-21, ninguno está implementado de forma genérica en `main`.
+
+- **«Documentación integración directa»** (id 689045506, v9 del 2026-12-06; el documento se declara v0.3). Es para
+  las entidades de los tipos 0 y 1, en venta asistida (`assisted_sale`) o en autogestión (`self_managed`). La entidad
+  expone `POST /v1/preapproved-quota/check`, `/accept` y `GET /v1/preapproved-quota/{external_credit_id}`, y en
+  autogestión una reserva (standby) del monto, `POST /v1/transactions/confirm` y `/cancellations`. Creditop expone
+  `POST /webhooks/credit-status`. En `main` no hay webhook `credit-status` ni rutas `accept`. Crédito 365 usa una
+  variante con su propia ruta (`/api/affiliate/v1/preapproved-quota/check`, `checkPath` en el cliente de
+  pre-approvals-service) y cuerpo en camelCase. Brilla distingue `self_managed` de `assisted` en su adaptador, no de
+  `assisted_sale`. La confirmación y la cancelación del lado de la entidad son la pieza que le falta a la caja del
+  comercio para cobrar compras reales (`MTV1TD005`, en `merchant-cashier-transactions`).
+- **«Documentación originación delegada»** (id 735477762, v5 del 2026-12-04; v0.1, «definición preliminar»). Es para
+  el tipo 4: la entidad expone `POST /v1/preapprovals/check` y `POST /v1/disbursements`, que recibe los documentos en
+  base64, sin webhooks. ⚠ El `/v1/preapprovals/check` que hoy llama legacy-backend (`CredifamiliaPreApprovalInputs`,
+  `CreditopXPreApprovalInputs`) es el del microservicio propio de Creditop, no una ruta de la entidad: el nombre
+  coincide y confunde. La única entidad del tipo 4 en `main`, Credifamilia, radica por SOAP (`credifamilia-origination`).
+- **«Documentación integración por API para comercios»** (id 739770370, v5 del 2026-12-10; v0.1, «conceptual y no
+  funcional»). Es para que el comercio origine sin las pantallas de Creditop: `POST /v1/loan-requests`, `GET …/offers`,
+  `POST …/start`, `GET /v1/loan-requests/{id}` y un webhook firmado con HMAC (`X-Creditop-Signature`). Ningún
+  repositorio lo expone; el único `/loan-requests` de `main` es el del pipeline de KYC de customer-profiling-service,
+  que es interno.
+

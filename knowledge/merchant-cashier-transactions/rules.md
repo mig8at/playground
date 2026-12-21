@@ -188,8 +188,9 @@ Una simulación confirmada como `completed` es una solicitud «Autorizada» como
 El módulo dice implementar un contrato externo: su `README.md` y su `openapi.yaml` (`version: 1.1.0-qa`) citan el contrato
 **Cencosud – Creditop, OpenAPI v1.1.0**, que vive en Confluence, espacio `Cencosud`: la página «Cencosud - Creditop»
 (id 232259596, v12 del 2026-10-01) y su hija «Cencosud - Creditop · OpenAPI 3.0.3 (v1.1.0)» (id 663781390, v1 del
-2026-09-07). Lo que sigue en esta sección es **documental**: lo que el contrato pide, leído el 2026-12-21; no está
-verificado contra Cencosud ni contra un despliegue.
+2026-09-07). La página «Autogestión de Crédito» (id 447447041, v3 del 2026-10-01, espacio personal de Oscar Rincón) es
+el mismo contrato sin el nombre del comercio. Lo que sigue en esta sección es **documental**: lo que el contrato pide,
+leído el 2026-12-21; no está verificado contra Cencosud ni contra un despliegue.
 
 El recorrido que el contrato describe para la autogestión en tienda: el cliente escanea un QR en la tienda, entra con su
 celular y una OTP de 4 dígitos (WhatsApp y SMS), se registra si es nuevo, ve la oferta de entidades, elige una y ve las
@@ -220,7 +221,8 @@ cancelación. Se aparta en esto:
   `main` la emisión de autogestión lo pide al elegir la entidad y emite como cupo el monto que pidió el cliente
   (`MTV1TD007`), y confirmar y cancelar no llaman a ninguna entidad (`MTV1TD005`). Las dos deudas figuran en
   `TECHNICAL_DEBT.md` como «Alta (bloquea producción)». El paso de categorías (sección, sector, familia) tampoco existe
-  en el módulo.
+  en el módulo. El lado de la entidad que falta (reserva del monto, confirmación y cancelación) tiene un contrato
+  propuesto en Confluence, sin implementar: ver `lender-response-types`, «Los contratos estándar que Creditop propone».
 - **Los identificadores «de la entidad».** El contrato dice que `lender_approval_id` lo emite la entidad; en `main` es
   `APPR-` más diez caracteres generados en el monolito. `lender_cancellation_id` está abierto en el contrato (nulable);
   en `main` siempre viaja, como un UUIDv4 generado acá, y el `openapi.yaml` del módulo lo declara `uuid` sin `nullable`.
@@ -244,3 +246,9 @@ cancelación. Se aparta en esto:
   `CreateCancellationRequest` acepta los dos y compara como texto.
 - **Vigencia.** El contrato la deja a Cencosud; en `main` es `merchanttransactionsv1.code.ttl_seconds` (86400 por
   defecto), una perilla del ambiente, no del comercio.
+- **Dónde se publica.** El contrato lista producción, staging y qa. En `main` de `infrastructure` las cuatro rutas
+  (`GET /v1/transactions/{code_id}`, `/confirm`, `/cancellations` y `POST /v1/qa/transactions`) sólo están en el API
+  Gateway de development (`api.dev.creditop.com`, sin authorizer), que las manda a `leg-qa.develop.internal.creditop.com`
+  (el legacy-backend de qa) con la misma ruta, y en el ALB interno de development (`/v1/transactions/*`,
+  `/v1/qa/transactions`). El gateway de producción no tiene ninguna. El comentario del gateway dice «token Sanctum de la
+  sucursal del comercio»; el código exige un token del aliado y responde 403 a uno de sucursal (ver la primera sección).

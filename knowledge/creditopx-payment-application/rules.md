@@ -308,7 +308,12 @@ la cuenta regresiva del sondeo, el botón de reintento y el diagnóstico `pendin
 
 ## Límites
 
-En main de los dos monolitos no hay recaudo BHD. El reverso administrativo (legacy-application) marca el
+En main de los dos monolitos no hay recaudo BHD. Las páginas de Confluence de Hans del 2026-08-03 («Documentación
+Técnica: Recaudo Referenciado y Arquitectura de Pagos en Tiempo Real», «Recaudo BHD · Contratos de API» y sus hermanas,
+ids 630128641, 638287881, 638287873, 637992962 y 638812162) describen una API para que el banco BHD consulte deuda,
+notifique pagos y los reverse (`/api/v1/recaudo`, códigos `MTD…`): es una propuesta que vive en la rama sin mergear
+`feature/CRED-101-recaudo-bhd-inbound-api` de legacy-backend (último commit del 2026-10-21), y las páginas se
+contradicen entre sí en el código que devuelve un convenio que no coincide. El reverso administrativo (legacy-application) marca el
 registro con `status_id = 2` y los retenidos como PAGO REVERSADO. Antes de tocar nada revisa cada pago que no
 es retenido con `SpecialStateGate::reversalRejection` y se niega si alguno se aplicó sobre un crédito
 suspendido (`movement_type` `PAGO EN ESTADO ESPECIAL`) o es anterior a un cambio de estado del crédito

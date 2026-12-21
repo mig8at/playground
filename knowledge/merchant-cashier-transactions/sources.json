@@ -337,6 +337,33 @@
         "los-codigos-de-caja-los-emite-el-servicio-de-codigos",
         "ninguna-entidad-se-llama-y-la-transaccion-la-crean-la-simulacion-y-la-emision-de-autogestion"
       ]
+    },
+    {
+      "repo": "infrastructure",
+      "path": "environments/development/api-gateway/terragrunt.hcl",
+      "commit": "999374bc754ee740c3749e7aaeb7f00def308f3a",
+      "blob": "d2c7b7747b0a97cc92e20fde165d92b3656da17a",
+      "sections": [
+        "donde-main-se-aparta-del-contrato-de-cencosud"
+      ]
+    },
+    {
+      "repo": "infrastructure",
+      "path": "environments/prod/api-gateway/terragrunt.hcl",
+      "commit": "29c48cc940ae090b9e8dad21830fa79c8f927b32",
+      "blob": "49f40c32464a6ecf715c8320578c9e925fae8bf3",
+      "sections": [
+        "donde-main-se-aparta-del-contrato-de-cencosud"
+      ]
+    },
+    {
+      "repo": "infrastructure",
+      "path": "environments/development/internal-alb/terragrunt.hcl",
+      "commit": "cf1c17214e373f76a47ae94e8c74be260723e3f4",
+      "blob": "492c43f34c8178e689e312bd8f0ec82c597021ce",
+      "sections": [
+        "donde-main-se-aparta-del-contrato-de-cencosud"
+      ]
     }
   ]
 }

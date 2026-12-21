@@ -3,8 +3,8 @@
 Cubre lo que una tienda llama servidor a servidor (enlace de pago, consulta de estado, cancelación)
 y el aviso que recibe cuando la solicitud termina. La entrada del comprador por URL, la
 deserialización del contrato, el vínculo pedido-solicitud, el canal y `backUrl` están en el tema
-`ecommerce-context` y acá sólo se nombran. Qué monolito recibe la llamada de un comercio depende del
-enrutamiento del ambiente y no se lee en estos repos.
+`ecommerce-context` y acá sólo se nombran. Qué monolito recibe la llamada de un comercio lo decide el
+API Gateway: ver «La tienda llama al gateway por /legacy-api y llega a legacy-backend».
 
 ## El token de la sucursal con la abilidad ecommerce abre las tres rutas
 
@@ -60,7 +60,9 @@ respuesta 200 trae `redirect_url` (`{app.frontend_url}/ecommerce/{hash}/checkout
 `Server Error` y loguea sólo la clase y los códigos, nunca el cuerpo.
 
 legacy-application tiene la misma ruta con otro contrato (`EcommerceController::create`,
-`routes/api.php`): el middleware de autenticación está comentado, el `FormRequest` sólo exige
+`routes/api.php`, con nombre de ruta `samsung.create`; la consulta es `samsung.status`): es el contrato que se
+escribió para Samsung (Confluence «Creditop - Samsung», id 342032386, v3 del 2025-12-05, con `order_id` UUID,
+monto, moneda, `return_url` y `webhook_url`), no el de la documentación v1.0.2. El middleware de autenticación está comentado, el `FormRequest` sólo exige
 `order_id`, el 409 sale únicamente si existe un `LenderTransaction` con ese `order_id`, y no guarda
 pedido: devuelve la URL del checkout anterior con el pedido serializado en base64 y la credencial de
 la sucursal en `t`.
@@ -237,3 +239,41 @@ Las tres operaciones no miran lo mismo. La consulta sigue a la solicitud vigente
 se gasta con el primer desenlace. La cancelación sólo evalúa la vigente: si esa está abierta y una
 anterior terminó negada, cancela la abierta; las anteriores no se tocan. En legacy-application, y en el camino
 de `validateLenderOtp` de legacy-backend, avisar un desenlace pasa a 7 las hermanas no autorizadas.
+
+## La tienda llama al gateway por /legacy-api y llega a legacy-backend
+
+En `main` de `infrastructure`, los API Gateway de clientes de producción y de development publican las tres rutas
+de la tienda sin authorizer (la autenticación es el token de la sucursal, en el monolito) y las reescriben:
+
+| la tienda llama | llega a |
+|---|---|
+| `POST /legacy-api/ecommerce/payment-link` | `/api/ecommerce/payment-link` |
+| `GET /legacy-api/ecommerce/status/{order_key}` | `/api/ecommerce/status/{order_key}` |
+| `POST /legacy-api/ecommerce/orders/{order_key}/cancel` | `/api/ecommerce/orders/{order_key}/cancel` |
+
+En producción el destino es `legacy-backend.production.internal.creditop.com`; en development,
+`leg-qa.develop.internal.creditop.com`, el legacy-backend de qa. Ningún gateway manda estas rutas a legacy-application:
+su contrato de Samsung no tiene ruta pública en `main`. El mecanismo general de los dos gateways está en
+`api-exposure`.
+
+Los clientes de `main` ya usan esas bases: la app de Shopify (`API_HOSTS` en `app/creditop.server.ts`) llama a
+`https://v2.api.creditop.com/legacy-api` en producción y a `https://api.dev.creditop.com/legacy-api` en develop. Su
+comentario dice que el gateway de producción «todavía no tiene la ruta de payment-link»; el gateway de `main` de
+`infrastructure` sí la tiene (no se midió el despliegue). El conector de VTEX llama a `{base}/ecommerce/payment-link`
+y su settle reemplaza al `/vtex/settel` de legacy-application.
+
+**Lo que dice Confluence (documental).** La «Documentación de integración ecommerce v1.0.2 (ajustes Refurbi)» (id
+699138049, v7 del 2026-10-14, espacio personal de Oscar Rincón) es el contrato vigente para la tienda y coincide con
+`main` en los campos de `billing`, las aceptaciones con zona horaria, el 409 y el 404, y el aviso con sus tres estados.
+Se aparta en tres puntos:
+
+- Da las rutas como `https://v2.api.creditop.com/api/ecommerce/payment-link` y `…/api/ecommerce/status/{orderId}`; el
+  gateway las publica bajo `/legacy-api/`.
+- Su ejemplo del 200 de `payment-link` trae una `redirect_url` con `o`, `p`, `u`, `ps` y `t` (la URL que arma la
+  tienda en la entrada por URL); `main` devuelve `{app.frontend_url}/ecommerce/{hash}/checkout?ref=<referencia>`, más
+  `order_key`, `status` y `expires_at` (ver «El enlace de pago crea el pedido…»).
+- No documenta la cancelación por la tienda, que `main` tiene y el gateway publica.
+
+Las versiones anteriores, «Integración ecommerce / generación de url» (ids 686686210 y 424869889), quedaron
+reemplazadas por la v1.0.2.
+

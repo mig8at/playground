@@ -128,6 +128,12 @@ causación no le carga gasto de cobranza: con ese estado ni siquiera busca el tr
 En cada corte, el gasto de cobranza pendiente del mínimo se arrastra y vuelve a entrar al nuevo pago
 mínimo, como cualquier otro componente.
 
+El PRD de Confluence «Modelo de Cobro de Gastos en Cartera en Mora para Creditop X» (id 587268098, v1 del 2026-06-09)
+propone otro modelo: días de gracia, tarifas por tramo (8.000, 20.000, 30.000 y 40.000 pesos), un solo cargo por
+ciclo con llave (crédito, ciclo), exclusiones, un historial propio del gasto y condonación. **No es lo implementado**:
+`main` cobra al pasar exactamente por el inicio del tramo, sin llave por ciclo, sin historial y con la Insolvencia
+como única exclusión. Las tarifas son configuración de cada entidad y no se verificaron en ninguna base.
+
 ## Saldo total y gasto de cobranza
 
 `total_payment_amount` incluye el gasto de cobranza. Quién lo escribe y cómo:

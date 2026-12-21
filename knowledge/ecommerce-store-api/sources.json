@@ -2,7 +2,7 @@
   "version": 1,
   "title": "Ecommerce: la API de la tienda contra Creditop",
   "summary": "Enlace de pago, consulta de estado y cancelación con el token de sucursal; el aviso a la tienda en los dos monolitos y qué solicitud cuenta por pedido.",
-  "reviewedAt": "2026-12-16T01:32:52+00:00",
+  "reviewedAt": "2026-12-21T13:00:00-05:00",
   "sources": [
     {
       "repo": "legacy-backend",
@@ -10,7 +10,8 @@
       "commit": "f633899b97c6a9193ea2b85f308d67e5373f5ad7",
       "blob": "b79bedef1653aca5dda60304888692dcb9e25cc4",
       "sections": [
-        "el-token-de-la-sucursal-con-la-abilidad-ecommerce-abre-las-tres-rutas"
+        "el-token-de-la-sucursal-con-la-abilidad-ecommerce-abre-las-tres-rutas",
+        "la-tienda-llama-al-gateway-por-legacy-api-y-llega-a-legacy-backend"
       ]
     },
     {
@@ -74,7 +75,8 @@
       "blob": "1d84d85444f6f8f9cf43cb871e5a214d8595b840",
       "sections": [
         "el-enlace-de-pago-crea-el-pedido-y-rechaza-un-order-key-repetido-con-409",
-        "la-referencia-vence-para-entrar-sin-otp-no-para-abrir-el-pedido"
+        "la-referencia-vence-para-entrar-sin-otp-no-para-abrir-el-pedido",
+        "la-tienda-llama-al-gateway-por-legacy-api-y-llega-a-legacy-backend"
       ]
     },
     {
@@ -291,7 +293,8 @@
       "sections": [
         "el-enlace-de-pago-crea-el-pedido-y-rechaza-un-order-key-repetido-con-409",
         "la-consulta-de-estado-solo-devuelve-estados-finales-lo-demas-sale-pending",
-        "legacy-application-avisa-desde-cada-integracion-sin-mirar-si-ya-aviso"
+        "legacy-application-avisa-desde-cada-integracion-sin-mirar-si-ya-aviso",
+        "la-tienda-llama-al-gateway-por-legacy-api-y-llega-a-legacy-backend"
       ]
     },
     {
@@ -422,6 +425,42 @@
       "blob": "e9af9482940dc9b78f86a0b7fe85bbd299cc308e",
       "sections": [
         "en-legacy-backend-el-aviso-sale-en-general-una-vez-por-pedido-y-gana-el-primer-desenlace"
+      ]
+    },
+    {
+      "repo": "infrastructure",
+      "path": "environments/prod/api-gateway/terragrunt.hcl",
+      "commit": "29c48cc940ae090b9e8dad21830fa79c8f927b32",
+      "blob": "49f40c32464a6ecf715c8320578c9e925fae8bf3",
+      "sections": [
+        "la-tienda-llama-al-gateway-por-legacy-api-y-llega-a-legacy-backend"
+      ]
+    },
+    {
+      "repo": "infrastructure",
+      "path": "environments/development/api-gateway/terragrunt.hcl",
+      "commit": "999374bc754ee740c3749e7aaeb7f00def308f3a",
+      "blob": "d2c7b7747b0a97cc92e20fde165d92b3656da17a",
+      "sections": [
+        "la-tienda-llama-al-gateway-por-legacy-api-y-llega-a-legacy-backend"
+      ]
+    },
+    {
+      "repo": "shopify",
+      "path": "app/creditop.server.ts",
+      "commit": "99a075aa728a00cbceab9e255e318a6d4de9f8f8",
+      "blob": "8b0cb6677cb6e9b9b61fad7c1cbdc4ffbf46dd30",
+      "sections": [
+        "la-tienda-llama-al-gateway-por-legacy-api-y-llega-a-legacy-backend"
+      ]
+    },
+    {
+      "repo": "vtex",
+      "path": "node/connector.ts",
+      "commit": "0de9a97ac7ed3c3d83b0375ebd52effd9e10b0e8",
+      "blob": "a81c69702251c28b8bf47891dd0c9446d68d8717",
+      "sections": [
+        "la-tienda-llama-al-gateway-por-legacy-api-y-llega-a-legacy-backend"
       ]
     }
   ]
