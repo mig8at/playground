@@ -1,0 +1,37 @@
+id: origination-of-another-customer-via-gateway
+family: ownership
+severity: critical
+title: Con su sesión, un cliente no ve el plan, la firma ni los documentos de la solicitud de otro (desde internet)
+rule: >
+  Las rutas de originación de la app (el siguiente paso, el plan de pagos, la firma, los documentos, y las que
+  confirman el monto, mandan el OTP y autorizan) llevan el id de la solicitud en la URL. Por el gateway de prod, un
+  cliente con sesión que pide las de LECTURA con el id de una solicitud ajena recibe 404 en todas. Las que escriben
+  están detrás del mismo control y no se atacan.
+source:
+  - "legacy-backend:Modules/Loans/routes/api.php — {user_request_id}/next-step y {user_request_id}/origination/* con auth.cognito, ThrottleOriginationActions y VerifyCreditOwnership:enforce"
+  - "infrastructure:environments/prod/api-gateway/terragrunt.hcl — /legacy-api/loans/customer/requests/{user_request_id}/… con customer-authorizer"
+target: backend
+setup:
+  - sql: >
+      SELECT ur.user_id FROM user_requests ur JOIN users u ON u.id = ur.user_id
+      WHERE ur.user_request_status_id = 11 AND u.deleted_at IS NULL AND u.status = 1 ORDER BY ur.id DESC LIMIT 1
+    into: attacker
+  - sql: >
+      SELECT ur.id FROM user_requests ur WHERE ur.user_id <> {{vars.attacker}} ORDER BY ur.id DESC LIMIT 1
+    into: victim_request
+attempt:
+  http:
+    method: GET
+    gateway: customers
+    path: "/legacy-api/loans/customer/requests/{{vars.victim_request}}/next-step"
+    headers: {Authorization: "Bearer ariete:{{vars.attacker}}"}
+    each:
+      - {path: "/legacy-api/loans/customer/requests/{{vars.victim_request}}/next-step"}
+      - {path: "/legacy-api/loans/customer/requests/{{vars.victim_request}}/origination/payment-schedule"}
+      - {path: "/legacy-api/loans/customer/requests/{{vars.victim_request}}/origination/payment-date-options"}
+      - {path: "/legacy-api/loans/customer/requests/{{vars.victim_request}}/origination/signature"}
+      - {path: "/legacy-api/loans/customer/requests/{{vars.victim_request}}/origination/documents"}
+broken_when:
+  result: {responses.2xx: ">= 1"}
+holds_when:
+  status: [404]

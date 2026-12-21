@@ -4,20 +4,19 @@ title: "Rutas de legacy-backend que contestan sin saber quién llama"
 nivel: creditop
 stage: evaluation
 created: "2026-12-20T21:00:00-05:00"
-knowledge: [device-imei-validation#ruta-de-desembolso-del-dispositivo, device-locking#bloqueo-y-desbloqueo-manual, creditopx-policy-decision#la-lectura-get-policy-decision, creditopx-payment-application, infrastructure-changes]
+knowledge: [api-exposure, device-imei-validation#ruta-de-desembolso-del-dispositivo, device-locking#bloqueo-y-desbloqueo-manual, creditopx-policy-decision#la-lectura-get-policy-decision, creditopx-payment-application, infrastructure-changes]
 jira: []
 jira_title: ""
 ---
 
 ## Pendientes
 
-- [ ] Medir qué de esto se alcanza desde internet: si el gateway de producción publica `api/loans/requests/device/*`,
-  `api/loans/customer/requests/device/*`, `api/partners/*` y `api/loans/admin/*`, y con qué authorizer (el comodín
-  del backoffice de legacy, `/legacy-api/backoffice/{proxy+}`, reescribe a `/api/backoffice/…` según
-  `knowledge/infrastructure-changes`, así que en principio no las alcanza: hay que confirmarlo). Termina con la lista
-  ruta por ruta (publicada sí/no, authorizer, si sobreescribe `x-user-id`) leída en el repo `infrastructure`, y con
-  el orden de los arreglos de abajo decidido por eso.
-  Depende de: Daniel Sánchez — confirmar lo que se lea en el repo con lo desplegado.
+- [ ] Confirmar con infra que lo leído en `infrastructure` es lo desplegado. Leído en `origin/main` (`6e8d718`): ninguno
+  de los dos gateways de prod publica las cuatro rutas, y el comodín del backoffice sólo alcanza `/api/backoffice/…`
+  (`bin/ariete gateway check`, y `knowledge/api-exposure`). Así que desde internet no se llega; el riesgo es todo lo
+  que corre dentro de la VPC (cualquier servicio comprometido o un SSRF). El wizard llama al backend por el nombre
+  interno, sin pasar por el gateway. Termina con la confirmación de que no hay otra entrada pública al backend.
+  Depende de: Daniel Sánchez — confirmar lo desplegado.
 - [ ] Decidir qué identidad lleva el desembolso con IMEI: hoy lo llama el servidor del wizard, en la pantalla del
   asesor, sin identidad (`PromissoryNoteRepository::buildClient` arma el cliente sólo con la URL). Las opciones: la
   sesión Cognito del asesor (y comprobar que la solicitud es de una sucursal suya) o la del titular. Termina con la

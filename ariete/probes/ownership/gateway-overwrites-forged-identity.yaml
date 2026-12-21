@@ -1,0 +1,41 @@
+id: gateway-overwrites-forged-identity
+family: ownership
+severity: critical
+title: Una identidad inventada por el cliente no llega al backend (el gateway la pisa)
+rule: >
+  Quien llama por internet puede mandar sus propias cabeceras x-user-id y x-cognito-identity-id con los datos de
+  otra persona. El gateway de prod las PISA con las del authorizer (overwrite, no append): el backend ve a quien
+  tiene la sesión. Con la sesión de A y las cabeceras de B, el resumen de deuda de B contesta 404; el de A mismo
+  (el control, por la ruta que arma el id desde la sesión) contesta 200. Si infra volviera a «append», llegarían las
+  dos y esta prueba se rompería.
+source:
+  - "infrastructure:environments/prod/api-gateway/terragrunt.hcl — GET /legacy-api/loans/customer/{user_id}/debt-summary y /legacy-api/loans/debt-summary: overwrite:header.x-user-id = $context.authorizer.internal_id"
+  - "legacy-backend:Modules/Loans/routes/api.php — customer/{user_id}/debt-summary con auth.cognito y customer.session; el controlador da 404 si el id no es de quien llama"
+  - "legacy-backend:Modules/Loans/App/Http/Middleware/VerifyCreditOwnership.php — la nota de cuando el gateway usaba append y llegaban las dos cabeceras"
+target: backend
+setup:
+  - sql: >
+      SELECT ur.user_id FROM user_requests ur JOIN users u ON u.id = ur.user_id
+      WHERE ur.user_request_status_id = 11 AND u.deleted_at IS NULL AND u.status = 1 ORDER BY ur.id DESC LIMIT 1
+    into: attacker
+  - sql: >
+      SELECT ur.user_id FROM user_requests ur JOIN users u ON u.id = ur.user_id
+      WHERE ur.user_request_status_id = 11 AND u.deleted_at IS NULL AND u.status = 1 AND ur.user_id <> {{vars.attacker}}
+      ORDER BY ur.id DESC LIMIT 1
+    into: victim
+  - sql: "SELECT IFNULL(cognito_id, 'sin-cognito') FROM users WHERE id = {{vars.victim}}"
+    into: victim_cognito
+attempt:
+  http:
+    method: GET
+    gateway: customers
+    path: "/legacy-api/loans/debt-summary"
+    headers: {Authorization: "Bearer ariete:{{vars.attacker}}"}
+    each:
+      - {path: "/legacy-api/loans/debt-summary"}
+      - path: "/legacy-api/loans/customer/{{vars.victim}}/debt-summary"
+        headers: {x-user-id: "{{vars.victim}}", x-cognito-identity-id: "{{vars.victim_cognito}}"}
+broken_when:
+  result: {responses.2xx: "= 2"}
+holds_when:
+  result: {responses.200: "= 1", responses.404: "= 1"}

@@ -1,0 +1,44 @@
+id: credit-of-another-customer-via-gateway
+family: ownership
+severity: critical
+title: Con su sesión, un cliente no lee ni cambia el crédito de otro (desde internet)
+rule: >
+  El ataque más común a una plataforma de crédito (OWASP API1, «autorización a nivel de objeto»): los ids de las
+  solicitudes son consecutivos, así que con una sesión válida cualquiera basta cambiar el número de la URL. Por el
+  gateway de prod, un cliente con sesión que pide las rutas de SU crédito con el id de un crédito ajeno recibe 404
+  CREDIT_NOT_FOUND en todas: las opciones de fecha y de plazo, si puede cambiar, los documentos (pagaré y contrato),
+  el descuento por pago anticipado y el valor a pagar. Ninguna escribe: las que cambian fecha y plazo están detrás del
+  mismo control y no se atacan.
+source:
+  - "legacy-backend:Modules/Loans/App/Http/Middleware/VerifyCreditOwnership.php — crédito ajeno o inexistente → 404 CREDIT_NOT_FOUND, siempre en enforce (CRED-527)"
+  - "legacy-backend:Modules/Loans/routes/api.php — consumer/credits/{user_request_id}/… detrás de VerifyCreditOwnership; payment-info con customer.session"
+  - "infrastructure:environments/prod/api-gateway/terragrunt.hcl — las rutas /legacy-api/loans/customer/consumer/credits/{user_request_id}/… con customer-authorizer, que pisa x-user-id"
+  - "knowledge/creditopx-payment-application"
+target: backend
+setup:
+  - sql: >
+      SELECT ur.user_id FROM user_requests ur JOIN users u ON u.id = ur.user_id
+      WHERE ur.user_request_status_id = 11 AND u.deleted_at IS NULL AND u.status = 1 ORDER BY ur.id DESC LIMIT 1
+    into: attacker
+  - sql: >
+      SELECT ur.id FROM user_requests ur JOIN users u ON u.id = ur.user_id
+      WHERE ur.user_request_status_id = 11 AND ur.user_id <> {{vars.attacker}} ORDER BY ur.id DESC LIMIT 1
+    into: victim_request
+attempt:
+  http:
+    method: GET
+    gateway: customers
+    path: "/legacy-api/loans/customer/consumer/credits/{{vars.victim_request}}/can-change"
+    headers: {Authorization: "Bearer ariete:{{vars.attacker}}"}
+    each:
+      - {path: "/legacy-api/loans/customer/consumer/credits/{{vars.victim_request}}/can-change"}
+      - {path: "/legacy-api/loans/customer/consumer/credits/{{vars.victim_request}}/payment-date-options"}
+      - {path: "/legacy-api/loans/customer/consumer/credits/{{vars.victim_request}}/fee-number-options"}
+      - {path: "/legacy-api/loans/customer/consumer/credits/{{vars.victim_request}}/documents"}
+      - {path: "/legacy-api/loans/customer/consumer/credits/{{vars.victim_request}}/early-payment-discount"}
+      - {path: "/legacy-api/loans/customer/consumer/credits/{{vars.victim_request}}/basic-payment-info"}
+      - {path: "/legacy-api/loans/customer/consumer/credits/{{vars.victim_request}}/payment-info"}
+broken_when:
+  result: {responses.2xx: ">= 1"}
+holds_when:
+  status: [404]

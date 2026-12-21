@@ -73,7 +73,7 @@ const PROBE = {
 }
 const PHASE = { setup: 'preparando', attempt: 'atacando', measure: 'midiendo', cleanup: 'limpiando' }
 const SEVERITY = { critical: 'crítica', high: 'alta', medium: 'media', low: 'baja' }
-const FAMILY = { auth: 'autenticación', idempotency: 'idempotencia', signature: 'firma', secrets: 'secretos', money: 'plata', 'hard-rules': 'reglas duras', states: 'estados', limits: 'límites' }
+const FAMILY = { auth: 'autenticación', idempotency: 'idempotencia', signature: 'firma', secrets: 'secretos', money: 'plata', 'hard-rules': 'reglas duras', states: 'estados', limits: 'límites', ownership: 'propiedad' }
 const probes = computed(() => campaign.value?.probes || [])
 const running = computed(() => campaign.value && !campaign.value.done)
 const when = (iso) => new Date(iso).toLocaleString('es-CO', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })
@@ -126,7 +126,7 @@ async function loadRule(id) {
     ruleError.value = 'sin conexión con el servidor'
   }
 }
-const FAMILY_ORDER = ['auth', 'idempotency', 'signature', 'hard-rules', 'states', 'limits', 'money', 'secrets']
+const FAMILY_ORDER = ['auth', 'ownership', 'idempotency', 'signature', 'hard-rules', 'states', 'limits', 'money', 'secrets']
 const SEVERITY_ORDER = { critical: 0, high: 1, medium: 2, low: 3 }
 const VERDICT_ORDER = { broken: 0, inconclusive: 1, holds: 2 }
 const NEVER = { icon: 'pending', label: 'sin correr', tone: 'quiet' }

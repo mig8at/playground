@@ -87,6 +87,11 @@ type HTTPAttempt struct {
 	// Each manda el pedido una vez por elemento, EN FILA y en ese orden; cada uno puede cambiar la ruta o el cuerpo
 	// (la ráfaga de una prueba de límites, con el mismo contacto escrito de formas distintas). No va con parallel.
 	Each []HTTPVariant `yaml:"each"`
+	// Gateway manda el pedido como llegaría de internet: por el API Gateway de prod simulado (customers o
+	// backoffice), leído del repo infrastructure. La ruta es la pública (/legacy-api/…); si el gateway no la
+	// publica, 404 sin tocar el backend; si tiene authorizer, pide `Authorization: Bearer ariete:<users.id>`, y las
+	// cabeceras de identidad las pone el gateway (paquete gateway).
+	Gateway string `yaml:"gateway"`
 }
 
 // HTTPVariant es un pedido de una ráfaga: lo que no dice, lo toma del pedido de arriba. Sus cabeceras se suman a las
@@ -211,6 +216,10 @@ func (p Probe) validate(fixtures map[string]Fixture, dirFamily string) error {
 		return fmt.Errorf("target «%s»: app o backend", p.Target)
 	case count(p.Attempt.HTTP != nil, p.Attempt.Recipe != nil, p.Attempt.Flow != nil) != 1:
 		return fmt.Errorf("attempt: exactamente uno de http, recipe o flow")
+	case p.Attempt.HTTP != nil && p.Attempt.HTTP.Gateway != "" && p.Attempt.HTTP.Gateway != "customers" && p.Attempt.HTTP.Gateway != "backoffice":
+		return fmt.Errorf("attempt.http.gateway «%s»: customers o backoffice", p.Attempt.HTTP.Gateway)
+	case p.Attempt.HTTP != nil && p.Attempt.HTTP.Gateway != "" && p.Target != "backend":
+		return fmt.Errorf("attempt.http.gateway: el gateway va a legacy-backend, target backend")
 	case (p.Attempt.Recipe != nil || p.Attempt.Flow != nil) && p.Target != "backend":
 		return fmt.Errorf("recipe y flow corren contra el backend local: target backend")
 	case p.BrokenWhen.empty() || p.HoldsWhen.empty():

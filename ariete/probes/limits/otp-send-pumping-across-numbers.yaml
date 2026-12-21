@@ -1,0 +1,38 @@
+id: otp-send-pumping-across-numbers
+family: limits
+severity: high
+title: Nadie puede mandar SMS sin límite cambiando de número en cada pedido («SMS pumping»)
+rule: >
+  El abuso de costo más común de una app con registro por celular: un bot pide el código para miles de números
+  distintos (a menudo de tarifa alta) y la empresa paga cada SMS. El tope por número no lo frena, porque cada número se
+  usa una vez. Desde un mismo origen y sin sesión, diez pedidos seguidos a diez números distintos deberían encontrar
+  algún 429 (un límite por origen, por la ruta o en el gateway). Rota si los diez se mandan.
+source:
+  - "legacy-backend:app/Http/Middleware/LimitOtpByPhoneNumber.php — sólo cuenta por número; menciona un límite por IP que la ruta no tiene"
+  - "legacy-backend:app/Http/Kernel.php — el grupo api no trae throttle"
+  - "legacy-backend:Modules/Loans/App/Http/Middleware/ThrottleOriginationActions.php — detrás del gateway la IP es la de quien reenvía: un límite por IP en el backend cuenta a todos los clientes juntos"
+  - "infrastructure:environments/prod/api-gateway/terragrunt.hcl — POST /legacy-api/onboarding/mobile/send-otp-code público, sin WAF ni throttling en el gateway (el WAF con wizard-otp-send-rate es el del ALB)"
+target: backend
+setup:
+  - sql: "SELECT CONCAT('31', LPAD(FLOOR(RAND() * 10000000), 7, '0'))"
+    into: base
+attempt:
+  http:
+    method: POST
+    gateway: customers
+    path: /legacy-api/onboarding/mobile/send-otp-code
+    each:
+      - {json: {phoneNumber: "{{vars.base}}0", dialCode: "+57"}}
+      - {json: {phoneNumber: "{{vars.base}}1", dialCode: "+57"}}
+      - {json: {phoneNumber: "{{vars.base}}2", dialCode: "+57"}}
+      - {json: {phoneNumber: "{{vars.base}}3", dialCode: "+57"}}
+      - {json: {phoneNumber: "{{vars.base}}4", dialCode: "+57"}}
+      - {json: {phoneNumber: "{{vars.base}}5", dialCode: "+57"}}
+      - {json: {phoneNumber: "{{vars.base}}6", dialCode: "+57"}}
+      - {json: {phoneNumber: "{{vars.base}}7", dialCode: "+57"}}
+      - {json: {phoneNumber: "{{vars.base}}8", dialCode: "+57"}}
+      - {json: {phoneNumber: "{{vars.base}}9", dialCode: "+57"}}
+broken_when:
+  result: {responses.200: "= 10"}
+holds_when:
+  result: {responses.429: ">= 1"}

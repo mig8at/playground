@@ -1,0 +1,142 @@
+{
+  "version": 1,
+  "title": "Qué le llega a legacy-backend desde internet y en quién confía",
+  "summary": "Los dos API Gateway de prod (clientes y backoffice) y lo que publican; que el gateway pisa las cabeceras de identidad y que dentro de la VPC el backend confía en quien llama; las rutas de servicio sin credencial; la propiedad del crédito (VerifyCreditOwnership); y los límites del OTP y de la originación, sin límite por origen.",
+  "reviewedAt": "2026-12-21T02:10:26+00:00",
+  "sources": [
+    {
+      "repo": "infrastructure",
+      "path": "environments/prod/api-gateway/terragrunt.hcl",
+      "commit": "6e8d7187c29a020a9fe3ebecba3db3d907da998d",
+      "blob": "49f40c32464a6ecf715c8320578c9e925fae8bf3",
+      "sections": [
+        "los-dos-gateways-y-lo-que-publican",
+        "la-identidad-la-pone-el-gateway",
+        "los-limites-por-numero-y-por-cliente-no-por-origen"
+      ]
+    },
+    {
+      "repo": "infrastructure",
+      "path": "environments/prod/api-gateway-backoffice/terragrunt.hcl",
+      "commit": "6e8d7187c29a020a9fe3ebecba3db3d907da998d",
+      "blob": "26002b7b47cf9b56f01a27903f91b6a69e3829ba",
+      "sections": [
+        "los-dos-gateways-y-lo-que-publican",
+        "la-identidad-la-pone-el-gateway"
+      ]
+    },
+    {
+      "repo": "infrastructure",
+      "path": "environments/prod/internal-alb/terragrunt.hcl",
+      "commit": "6e8d7187c29a020a9fe3ebecba3db3d907da998d",
+      "blob": "62a1653ba8287c0dd4320c5d7cfe82e43ee8706d",
+      "sections": [
+        "los-dos-gateways-y-lo-que-publican"
+      ]
+    },
+    {
+      "repo": "infrastructure",
+      "path": "environments/prod/waf-alb/terragrunt.hcl",
+      "commit": "6e8d7187c29a020a9fe3ebecba3db3d907da998d",
+      "blob": "4c56a6d2051e664917c1494a07c143b52e41e89c",
+      "sections": [
+        "los-limites-por-numero-y-por-cliente-no-por-origen"
+      ]
+    },
+    {
+      "repo": "frontend-monorepo",
+      "path": ".github/workflows/loans-prod.yaml",
+      "commit": "890918108a30cabe483faa6eadf81da19c1217c4",
+      "blob": "114bba217a0e43d2346e0a2a76aaba6271219334",
+      "sections": [
+        "los-dos-gateways-y-lo-que-publican"
+      ]
+    },
+    {
+      "repo": "legacy-backend",
+      "path": "app/Http/Middleware/ResolveCognitoUser.php",
+      "commit": "81234ee0d73db35bab05e4d26fdd0e5c52b61ad7",
+      "blob": "ec1e83382fdbd917fc5f08408d015f97dd7479f2",
+      "sections": [
+        "la-identidad-la-pone-el-gateway",
+        "dentro-de-la-vpc-el-backend-confia-en-quien-llama"
+      ]
+    },
+    {
+      "repo": "legacy-backend",
+      "path": "Modules/Loans/App/Http/Middleware/VerifyCreditOwnership.php",
+      "commit": "81234ee0d73db35bab05e4d26fdd0e5c52b61ad7",
+      "blob": "3bb2aa3b12f87172e0cb81400d217891beb9a2c9",
+      "sections": [
+        "la-identidad-la-pone-el-gateway",
+        "dentro-de-la-vpc-el-backend-confia-en-quien-llama",
+        "la-propiedad-del-credito"
+      ]
+    },
+    {
+      "repo": "legacy-backend",
+      "path": "Modules/Loans/routes/api.php",
+      "commit": "81234ee0d73db35bab05e4d26fdd0e5c52b61ad7",
+      "blob": "5dd8e250791f79975e92358bc92b46aeaa72cace",
+      "sections": [
+        "los-dos-gateways-y-lo-que-publican",
+        "dentro-de-la-vpc-el-backend-confia-en-quien-llama",
+        "la-propiedad-del-credito"
+      ]
+    },
+    {
+      "repo": "legacy-backend",
+      "path": "Modules/Partner/routes/api.php",
+      "commit": "81234ee0d73db35bab05e4d26fdd0e5c52b61ad7",
+      "blob": "d768bc988adbec161dd79241d6b5dee4f1985951",
+      "sections": [
+        "dentro-de-la-vpc-el-backend-confia-en-quien-llama"
+      ]
+    },
+    {
+      "repo": "legacy-backend",
+      "path": "Modules/Loans/App/Http/Middleware/EnsurePaymentVouchersInternalKey.php",
+      "commit": "81234ee0d73db35bab05e4d26fdd0e5c52b61ad7",
+      "blob": "76b8f7bcfa802e6cdb270d6d3ece8becde3b40c5",
+      "sections": [
+        "dentro-de-la-vpc-el-backend-confia-en-quien-llama"
+      ]
+    },
+    {
+      "repo": "legacy-backend",
+      "path": "app/Http/Middleware/LimitOtpByPhoneNumber.php",
+      "commit": "81234ee0d73db35bab05e4d26fdd0e5c52b61ad7",
+      "blob": "c06c3a110ac77c1eb6a27181fe711c225dcc1622",
+      "sections": [
+        "los-limites-por-numero-y-por-cliente-no-por-origen"
+      ]
+    },
+    {
+      "repo": "legacy-backend",
+      "path": "Modules/Loans/App/Http/Middleware/ThrottleOriginationActions.php",
+      "commit": "81234ee0d73db35bab05e4d26fdd0e5c52b61ad7",
+      "blob": "238b6f418f8a5a5ac3af34972dc7c1222e489f1c",
+      "sections": [
+        "los-limites-por-numero-y-por-cliente-no-por-origen"
+      ]
+    },
+    {
+      "repo": "legacy-backend",
+      "path": "app/Http/Kernel.php",
+      "commit": "81234ee0d73db35bab05e4d26fdd0e5c52b61ad7",
+      "blob": "a0d6658cb7c18e58896c1245c80d7bdae67b5097",
+      "sections": [
+        "los-limites-por-numero-y-por-cliente-no-por-origen"
+      ]
+    },
+    {
+      "repo": "legacy-backend",
+      "path": "Modules/Onboarding/routes/api.php",
+      "commit": "81234ee0d73db35bab05e4d26fdd0e5c52b61ad7",
+      "blob": "24df221eac450f8be0974c92d9a63e587c96a484",
+      "sections": [
+        "los-limites-por-numero-y-por-cliente-no-por-origen"
+      ]
+    }
+  ]
+}

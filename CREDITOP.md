@@ -250,6 +250,11 @@ Montos en pesos colombianos. Cada línea es el comportamiento; el detalle y las 
   - `#quien-hizo-el-cambio`: leer `comercios_audit`, `entidades_audit`, `solicitudes_audit` y `users_audit`, y por qué `DB` no prueba un acceso a mano.
   - `#los-triggers-de-negocio`: `disbursed_at`, la entidad que desembolsó, el hash de la sucursal, `is_test`.
   - `#que-esta-vivo-en-un-ambiente`: dev y prod no tienen los mismos (F-251).
+- **Seguridad: qué le llega al backend desde internet y en quién confía:** [api-exposure](knowledge/api-exposure/rules.md).
+  - `#los-dos-gateways-y-lo-que-publican`: las rutas publicadas una por una; lo que no está (desembolso IMEI, bloqueo manual, admin) sólo se alcanza por dentro de la VPC.
+  - `#dentro-de-la-vpc-el-backend-confia-en-quien-llama`: `auth.cognito` lee `x-user-id` sin validar token; las rutas de servicio sin credencial.
+  - `#la-propiedad-del-credito`: `VerifyCreditOwnership`, el 404 igual para ajeno e inexistente, la sombra de `actor_unresolved`.
+  - `#los-limites-por-numero-y-por-cliente-no-por-origen`: el tope del OTP por número (abierto si Redis cae) y que no hay límite por origen («SMS pumping»).
 - **Infraestructura:** [infrastructure-changes](knowledge/infrastructure-changes/rules.md): cómo se propone y aplica un cambio, rutas del API Gateway.
   - `#mergear-un-pr-a-la-vez-con-la-rama-al-dia`: **un PR a la vez** (el siguiente, cuando el anterior está mergeado), la rama al día y la re-aprobación tras cada push; un servicio con secreto nuevo son dos PRs.
   - `#un-pr-toca-un-solo-ambiente-primero-development-despues-prod`: development, internal y prod nunca en el mismo PR.

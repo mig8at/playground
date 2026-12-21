@@ -81,6 +81,15 @@ jira_title: ""
   averiguar quién los borró la noche del 23 al 24-nov; termina cuando un cambio de prueba deje su fila.
   Depende de: Daniel Sánchez u Oscar — los triggers se crearon a mano el 28-oct, no están en el código.
 
+### El SMS que se paga
+
+- [ ] Ponerle un límite por origen al envío del código del registro móvil (`onboarding/mobile/send-otp-code`, público
+  en el gateway de clientes). Hoy sólo hay tope por número (3 cada 15 minutos): pedirlo para diez números distintos
+  manda diez SMS, porque ni el backend ni el gateway limitan por origen («SMS pumping»: un bot con miles de números
+  de tarifa alta). Termina con `bin/ariete run --probe otp-send-pumping-across-numbers` en «aguanta», y con la
+  decisión de dónde va el límite (una regla de tasa en el gateway o un WAF delante, o en el backend con la IP real
+  del cliente). Depende de: infra — el WAF o el throttling del gateway de clientes.
+
 ### La herramienta
 
 - [ ] Armar el catálogo de reglas de dinero: cada regla que, rota, hace perder plata (comprar una central de más,

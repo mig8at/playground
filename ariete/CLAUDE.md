@@ -15,15 +15,16 @@ vea cómo se procesa y sin botones). Es la tarea `ariete` (#161, nivel miguel); 
 | `list [--family f] [--json]` | el catálogo: cada prueba con su regla y su fuente |
 | `run --probe <id> \| --family <f> \| --all [--json] [--block <tarea>]` | una campaña. Sale 0 si todo aguantó, 1 si algo se rompió, 3 si hubo pruebas sin decidir. `--block` (o `BLOCK=`) la apila en la pila de la tarea, con el comando y lo que dio cada prueba |
 | `show [<campaña>] [--json] [--block <tarea>]` · `history [--probe <id>] [--json]` | el reporte de una campaña (sin id, la última; `--block` la apila sin volver a correrla) y las anteriores; con `--probe`, la historia de una regla: cada corrida con su veredicto y si se arregló o se rompió respecto de la anterior |
+| `gateway routes [--gateway customers\|backoffice] [--json]` · `gateway check <MÉTODO> <ruta>` | lo que los API Gateway de prod publican hacia el backend, leído del repo `infrastructure`; `check` dice si una ruta (pública o del backend) está publicada, por cuál y con qué authorizer, y sale 1 si no |
 | `diff [<antes> <después>] [--json]` | qué cambió entre dos campañas, prueba por prueba (sin ids, las dos últimas): ✗→✓ arreglada, ✓→✗ se rompió; sale 1 si algo se rompió. Es como se comprueba un arreglo |
 
 `ARIETE_PROBES=<carpeta>` apunta la consola a otro catálogo: para probar una prueba nueva antes de sumarla.
 
 Las pruebas del código: `go test ./ariete/...`.
 
-## Hoy: quince pruebas, dos blancos
+## Hoy: veinte pruebas, dos blancos
 
-`bin/ariete run --all` da **nueve «rota» y seis «aguanta»** (medido el 2026-12-20, ~1 min):
+`bin/ariete run --all` da **diez «rota» y diez «aguanta»** (medido el 2026-12-20, ~2 min):
 
 | prueba | contra | en `main` |
 |---|---|---|
@@ -42,10 +43,35 @@ Las pruebas del código: `go test ./ariete/...`.
 | `imei-disburse-requires-auth` · la ruta que desembolsa un crédito con IMEI pide saber quién llama | el backend local, por http, con una solicitud sin equipo (no desembolsa) | ✗ 422 «El dispositivo no ha sido registrado correctamente» en los dos prefijos: el controlador corrió sin identidad |
 | `device-status-requires-auth` · consultar un equipo en la plataforma de bloqueo pide saber quién llama | el backend local, por http, con un IMEI y una tenant inventados | ✗ 422 `GATEWAY_ERROR`: fue a la plataforma sin identidad (las hermanas que bloquean no se atacan) |
 | `admin-request-detail-requires-auth` · el detalle de una solicitud para el admin pide saber quién llama | el backend local, por http | ✗ 3×200: la decisión de política, la capacidad y la revisión de riesgo, sin identidad |
+| `credit-of-another-customer-via-gateway` · con su sesión, un cliente no lee el crédito de otro | el backend local, por el gateway simulado | ✓ 7×404 «No encontramos ese crédito» (fechas, plazo, documentos, descuento, valor a pagar) |
+| `origination-of-another-customer-via-gateway` · ni el plan, la firma o los documentos de la solicitud de otro | el backend local, por el gateway simulado | ✓ 5×404 |
+| `gateway-overwrites-forged-identity` · un `x-user-id` inventado no llega al backend | el backend local, por el gateway simulado (el resumen de deuda propio de control) | ✓ 200 al propio, 404 al ajeno: el gateway pisa la cabecera |
+| `otp-send-is-capped-per-number` · el código por SMS no se le manda sin límite a un número | el backend local, por el gateway simulado, con un número inventado | ✓ 3×200 y 2×429 MOBA1003 |
+| `otp-send-pumping-across-numbers` · nadie manda SMS sin límite cambiando de número | el backend local, por el gateway simulado | ✗ 10 números, 10 SMS; el backend intentó salir a `api.twilio.com` (atajado). Sin límite por origen en el backend ni en el gateway |
 
-Las tres últimas salieron de `knowledge/` (`device-imei-validation`, `device-locking`, `creditopx-policy-decision`),
-verificadas en `main`. Miran el backend: si el gateway no publica la ruta o le pone un authorizer, desde afuera no se
-llega, y eso no se midió.
+Las del IMEI, el equipo y el admin salieron de `knowledge/` (`device-imei-validation`, `device-locking`, `creditopx-policy-decision`),
+verificadas en `main`. Miran el backend directo: `bin/ariete gateway check` dice que ninguna de las cuatro de la tarea
+#163 está publicada, así que desde internet no se llega; sí desde cualquier cosa dentro de la VPC.
+
+### El gateway simulado
+
+`gateway: customers|backoffice` en el `http` de una prueba (sólo `target: backend`) manda el pedido como llegaría de
+internet: por el API Gateway de prod simulado (`gateway/gateway.go`), que se lee de `origin/main` del clon sólo-main de
+`infrastructure` (`environments/prod/api-gateway` y `api-gateway-backoffice`) cada vez que corre una prueba. Si infra
+publica, quita o cambia una ruta, la simulación cambia sola. El paquete:
+
+- busca la ruta pública (`/legacy-api/…`), la más específica, como API Gateway; si no está publicada contesta 404 sin
+  tocar el backend;
+- si tiene authorizer, pide `Authorization: Bearer ariete:<users.id>`: sin cabecera 401, con otra cosa o un id que no
+  existe 403; con uno válido arma el contexto del authorizer (`internal_id`, `cognito_sub` de `users.cognito_id`,
+  `principal_id`);
+- reescribe la ruta (`overwrite:path`) y pone las cabeceras del authorizer, PISANDO las que mandó quien llama con el
+  mismo nombre; las demás pasan. La de `Authorization` no llega al backend;
+- deja en cada respuesta, en `via`, la ruta que casó, su línea en el archivo y adónde la mandó.
+
+Lo que no simula: la lambda del authorizer (no valida tokens de Cognito), el WAF y los límites del gateway (el de
+clientes no tiene), ni las rutas que van a otro servicio (501). Lo que se sabe de esto está en
+`knowledge/api-exposure`.
 
 El sexto punto de la #160 (la auditoría) no tiene prueba: sus triggers sólo existen en producción.
 
@@ -214,7 +240,8 @@ reconectar no depende de no haber perdido nada. La API sólo contesta con `Host`
 | el motor: el catálogo, la campaña, los ejecutores, el veredicto y el reporte | `run/probe.go` · `run/engine.go` · `run/activity.go` (pruebas en `run/run_test.go`) |
 | las reglas con su último veredicto y la historia de una | `run/history.go` |
 | las pruebas y sus preparaciones | `probes/<familia>/<id>.yaml` · `probes/fixtures.yaml` |
-| la consola (`bin/ariete`) | `cli/main.go` · `cli/arena.go` |
+| el gateway de prod simulado | `gateway/gateway.go` (pruebas en `gateway/gateway_test.go`, también contra el repo real) |
+| la consola (`bin/ariete`) | `cli/main.go` · `cli/arena.go` · `cli/gateway.go` |
 | la pantalla | `src/App.vue` · `src/style.css`, con la base de `tools/ui` (`make style-sync`) |
 
 ## Lo que viene

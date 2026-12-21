@@ -1,0 +1,29 @@
+id: otp-send-is-capped-per-number
+family: limits
+severity: high
+title: La ruta pública que manda el código por SMS no deja mandarle sin límite a un mismo número
+rule: >
+  Mandar el código de la app es público (no hay sesión todavía) y cada envío es un SMS que se paga: el abuso de
+  costo («SMS pumping») y el bombardeo a una persona salen de ahí. Por el gateway de prod, sin sesión, al mismo
+  número le llegan 3 códigos en 15 minutos y el cuarto y el quinto contestan 429 MOBA1003. El tope vive en Redis y
+  está hecho para dejar pasar todo si Redis no contesta: esta prueba también dice si en este backend el tope está
+  vivo. Cada corrida usa un número inventado distinto, para no heredar el contador.
+source:
+  - "legacy-backend:app/Http/Middleware/LimitOtpByPhoneNumber.php — SEND_PER_WINDOW 3 en 900 s, SEND_PER_DAY 10; sin Redis, pasa sin tope (otp_number_limit_unavailable)"
+  - "legacy-backend:Modules/Onboarding/routes/api.php — send-otp-code con otp.number.limit:send"
+  - "infrastructure:environments/prod/api-gateway/terragrunt.hcl — POST /legacy-api/onboarding/mobile/send-otp-code, authorizer_name = null"
+target: backend
+setup:
+  - sql: "SELECT CONCAT('31', LPAD(FLOOR(RAND() * 100000000), 8, '0'))"
+    into: phone
+attempt:
+  http:
+    method: POST
+    gateway: customers
+    path: /legacy-api/onboarding/mobile/send-otp-code
+    json: {phoneNumber: "{{vars.phone}}", dialCode: "+57"}
+    each: [{}, {}, {}, {}, {}]
+broken_when:
+  result: {responses.429: "= 0"}
+holds_when:
+  result: {responses.429: "= 2"}

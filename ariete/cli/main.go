@@ -40,6 +40,12 @@ const usage = `ariete — el banco de pruebas de seguridad de Creditop, sólo co
   bin/ariete history [--probe <id>] [--json]
                                       las campañas anteriores; con --probe, la historia de esa regla: cada
                                       corrida con su veredicto y lo que cambió
+  bin/ariete gateway routes [--gateway customers|backoffice] [--json]
+                                      lo que los API Gateway de prod publican hacia el backend (del repo
+                                      infrastructure, origin/main): cada ruta con su authorizer y adónde va
+  bin/ariete gateway check <MÉTODO> <ruta> [--json]
+                                      si una ruta (la pública /legacy-api/… o la del backend /api/…) está
+                                      publicada, por cuál y con qué authorizer. Sale 1 si no lo está
 
 Las pruebas viven en ariete/probes/<familia>/<id>.yaml. La pantalla: la app Ariete de Cockpit (make ariete).
 `
@@ -67,6 +73,8 @@ func main() {
 		os.Exit(history(args[1:]))
 	case "diff":
 		os.Exit(diff(args[1:]))
+	case "gateway":
+		os.Exit(gatewayCmd(args[1:]))
 	default:
 		fmt.Fprintf(os.Stderr, "ariete: no conozco «%s» (bin/ariete help)\n", args[0])
 		os.Exit(2)

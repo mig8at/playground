@@ -23,6 +23,7 @@ import (
 	"time"
 
 	"creditop/my-tools/ariete/arena"
+	"creditop/my-tools/ariete/gateway"
 	"creditop/my-tools/ariete/lock"
 )
 
@@ -73,6 +74,7 @@ type HTTPResult struct {
 	MS     int64  `json:"ms"`
 	Body   string `json:"body,omitempty"` // los primeros 300 caracteres
 	Err    string `json:"error,omitempty"`
+	Via    string `json:"via,omitempty"` // por el gateway simulado: la ruta que casó y adónde la mandó
 }
 
 // Campaign es una corrida de varias pruebas. Se reescribe entera en cada cambio: la pantalla lee la foto.
@@ -109,6 +111,7 @@ type Runner struct {
 	dir     string
 	c       *Campaign
 	mu      sync.Mutex
+	gw      *gateway.Table // los gateways de prod, leídos la primera vez que una prueba los pide
 }
 
 func CampaignsDir(root string) string { return filepath.Join(root, "ariete", ".runs", "campaigns") }
@@ -460,11 +463,16 @@ func (r *Runner) http(ctx context.Context, h HTTPAttempt, sx *scope) ([]HTTPResu
 			}
 			hv := h
 			hv.Headers = mergeHeaders(h.Headers, v.Headers)
-			args, err := curlArgs(hv, path, body, sx)
+			args, early, via, err := r.prepare(ctx, hv, path, body, sx)
 			if err != nil {
 				return out, err
 			}
+			if early != nil {
+				out = append(out, *early)
+				continue
+			}
 			res := curlOnce(ctx, args)
+			res.Via = via
 			out = append(out, res)
 			if res.Status == 0 {
 				return out, fmt.Errorf("sin respuesta: %s", res.Err)
@@ -476,17 +484,24 @@ func (r *Runner) http(ctx context.Context, h HTTPAttempt, sx *scope) ([]HTTPResu
 	if n < 1 {
 		n = 1
 	}
-	args, err := curlArgs(h, h.Path, h.JSON, sx)
+	args, early, via, err := r.prepare(ctx, h, h.Path, h.JSON, sx)
 	if err != nil {
 		return nil, err
 	}
 	out := make([]HTTPResult, n)
+	if early != nil {
+		for k := range out {
+			out[k] = *early
+		}
+		return out, nil
+	}
 	var wg sync.WaitGroup
 	for k := 0; k < n; k++ {
 		wg.Add(1)
 		go func(k int) {
 			defer wg.Done()
 			out[k] = curlOnce(ctx, args)
+			out[k].Via = via
 		}(k)
 	}
 	wg.Wait()
@@ -496,6 +511,86 @@ func (r *Runner) http(ctx context.Context, h HTTPAttempt, sx *scope) ([]HTTPResu
 		}
 	}
 	return out, nil
+}
+
+var arieteBearer = regexp.MustCompile(`^Bearer ariete:([1-9][0-9]{0,9})$`)
+
+// prepare arma el pedido. Sin gateway, va directo al blanco. Con gateway, hace lo que haría el API Gateway de prod:
+// busca la ruta pública; si no está publicada o el authorizer no deja pasar, contesta él (early) sin tocar el
+// backend; si pasa, reescribe la ruta y pone las cabeceras de identidad del authorizer, pisando las que mandó quien
+// llama. La identidad simulada es `Authorization: Bearer ariete:<users.id>` (el authorizer de verdad valida un token
+// de Cognito; acá se busca a esa persona en la base del backend).
+func (r *Runner) prepare(ctx context.Context, h HTTPAttempt, path string, body map[string]any, sx *scope) (args []string, early *HTTPResult, via string, err error) {
+	if h.Gateway == "" {
+		args, err = curlArgs(h, path, body, sx)
+		return
+	}
+	if r.gw == nil {
+		home, _ := os.UserHomeDir()
+		if r.gw, err = gateway.Load(ctx, filepath.Join(home, "Desktop", "CREDITOP", "main-clones", "infrastructure")); err != nil {
+			return nil, nil, "", err
+		}
+	}
+	public := sx.render(path)
+	if strings.Contains(public, "__ARIETE_UNSET__") {
+		return nil, nil, "", fmt.Errorf("la ruta tiene una plantilla sin valor")
+	}
+	_, query, hasQuery := strings.Cut(public, "?")
+	route, vars := r.gw.Match(h.Gateway, h.Method, public)
+	if route == nil {
+		return nil, &HTTPResult{Status: 404, Via: "gateway " + h.Gateway + " @" + r.gw.Ref,
+			Body: "el gateway no publica " + h.Method + " " + public}, "", nil
+	}
+	via = fmt.Sprintf("gateway %s @%s: %s %s (línea %d)", h.Gateway, r.gw.Ref, route.Method, route.Pattern, route.Line)
+	if !route.Backend() {
+		return nil, &HTTPResult{Status: 501, Via: via, Body: "va a " + route.Host() + ", no a legacy-backend: no se simula"}, "", nil
+	}
+	headers := map[string]string{}
+	var auth string
+	for k, v := range h.Headers {
+		if strings.EqualFold(k, "authorization") {
+			auth = sx.render(v)
+			continue
+		}
+		headers[strings.ToLower(k)] = v
+	}
+	authCtx := map[string]string{}
+	if route.Authorizer != "" {
+		if auth == "" {
+			return nil, &HTTPResult{Status: 401, Via: via, Body: "el authorizer " + route.Authorizer + " no deja pasar sin Authorization"}, "", nil
+		}
+		m := arieteBearer.FindStringSubmatch(auth)
+		if m == nil {
+			return nil, &HTTPResult{Status: 403, Via: via, Body: "token inválido para " + route.Authorizer}, "", nil
+		}
+		out, qerr := r.sql(ctx, "backend", "SELECT id, IFNULL(cognito_id,'') FROM users WHERE id = "+m[1])
+		if qerr != nil {
+			return nil, nil, "", qerr
+		}
+		cols := strings.Split(strings.TrimSpace(out), "\t")
+		if cols[0] == "" {
+			return nil, &HTTPResult{Status: 403, Via: via, Body: "el usuario " + m[1] + " no existe: token inválido"}, "", nil
+		}
+		authCtx["internal_id"], authCtx["principal_id"] = cols[0], cols[0]
+		if len(cols) > 1 {
+			authCtx["cognito_sub"] = cols[1]
+		}
+	}
+	target, over := route.Resolve(vars, authCtx)
+	if target == "" {
+		target = public
+	}
+	if hasQuery {
+		target += "?" + query
+	}
+	for k, v := range over {
+		headers[k] = v // pisa lo que haya mandado quien llama
+	}
+	hx := h
+	hx.Headers = headers
+	via += " → " + target
+	args, err = curlArgs(hx, target, body, sx)
+	return
 }
 
 // curlArgs arma el pedido: sale de adentro del contenedor del blanco, sin publicar puertos.

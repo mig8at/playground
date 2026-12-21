@@ -262,3 +262,4 @@ esac
 compartment blur
 # Ariete: una campaña de pruebas (ariete/run)
 campaign
+exposure
