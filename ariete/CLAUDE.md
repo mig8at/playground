@@ -21,9 +21,9 @@ vea cómo se procesa y sin botones). Es la tarea `ariete` (#161, nivel miguel); 
 
 Las pruebas del código: `go test ./ariete/...`.
 
-## Hoy: doce pruebas, dos blancos
+## Hoy: quince pruebas, dos blancos
 
-`bin/ariete run --all` da **seis «rota» y seis «aguanta»** (medido el 2026-12-20, ~1 min):
+`bin/ariete run --all` da **nueve «rota» y seis «aguanta»** (medido el 2026-12-20, ~1 min):
 
 | prueba | contra | en `main` |
 |---|---|---|
@@ -39,6 +39,13 @@ Las pruebas del código: `go test ./ariete/...`.
 | `forged-identity-header-names-nobody` · un `x-user-id` repetido, con coma, con letras o fuera de rango no abre un cupo rotativo | el backend local, por http (el dueño limpio de control) | ✓ 200 al dueño y 401 a las cinco formas mal hechas |
 | `wompi-webhook-rejects-unsigned-event` · un aviso de pago de Wompi firmado sin el secreto no aprueba | el backend local, por http, sobre una transacción pendiente | ✓ 401 «La firma del evento no es valida» y la transacción sigue pendiente |
 | `wompi-intent-reused-in-parallel` · cinco intentos de pago de cuota iguales a la vez no abren cinco cobros | el backend local, por http (borra lo que abrió) | ✗ abre de 2 a 4 transacciones pendientes distintas; en fila, el segundo sí reusa la referencia del primero |
+| `imei-disburse-requires-auth` · la ruta que desembolsa un crédito con IMEI pide saber quién llama | el backend local, por http, con una solicitud sin equipo (no desembolsa) | ✗ 422 «El dispositivo no ha sido registrado correctamente» en los dos prefijos: el controlador corrió sin identidad |
+| `device-status-requires-auth` · consultar un equipo en la plataforma de bloqueo pide saber quién llama | el backend local, por http, con un IMEI y una tenant inventados | ✗ 422 `GATEWAY_ERROR`: fue a la plataforma sin identidad (las hermanas que bloquean no se atacan) |
+| `admin-request-detail-requires-auth` · el detalle de una solicitud para el admin pide saber quién llama | el backend local, por http | ✗ 3×200: la decisión de política, la capacidad y la revisión de riesgo, sin identidad |
+
+Las tres últimas salieron de `knowledge/` (`device-imei-validation`, `device-locking`, `creditopx-policy-decision`),
+verificadas en `main`. Miran el backend: si el gateway no publica la ruta o le pone un authorizer, desde afuera no se
+llega, y eso no se midió.
 
 El sexto punto de la #160 (la auditoría) no tiene prueba: sus triggers sólo existen en producción.
 

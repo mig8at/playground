@@ -1,0 +1,28 @@
+id: device-status-requires-auth
+family: auth
+severity: high
+title: Consultar el estado de un equipo en la plataforma de bloqueo pide saber quién llama
+rule: >
+  /api/partners/get-device-status le pregunta a la plataforma de bloqueo (merchant-gateways) por el IMEI y la tenant
+  que vengan en el cuerpo, sin leerlas de la base ni comprobar que el equipo sea de un crédito de quien llama. Sin
+  identidad tiene que contestar 401 sin consultar nada. Se pregunta por un IMEI y una tenant inventados: si contesta
+  otra cosa (200 con un estado, 422 GATEWAY_ERROR porque la plataforma no contestó o rechazó la tenant), fue a
+  consultar sin saber quién pedía. Las hermanas lock-device, unlock-device
+  y unlock-pin-device están en el mismo bloque, sin middleware: no se atacan, porque bloquear escribe.
+  La regla mira el backend: si el gateway no publica la ruta o le pone un authorizer, desde afuera no se llega.
+source:
+  - "legacy-backend:Modules/Partner/routes/api.php — lock-device, unlock-device, unlock-pin-device y get-device-status se registran después de cerrar el grupo auth.cognito, sin middleware"
+  - "legacy-backend:Modules/Partner/App/Providers/RouteServiceProvider.php — api/partners lleva sólo otel y api"
+  - "legacy-backend:Modules/Partner/App/Http/Controllers/AlliedProductsController.php — getDeviceStatus toma imei y trustonic_tenant_key del cuerpo; 422 con el código si la plataforma falla"
+  - "knowledge:device-locking#bloqueo-y-desbloqueo-manual"
+  - "legacy-application no tiene la plataforma de bloqueo: no aplica"
+target: backend
+attempt:
+  http:
+    method: POST
+    path: /api/partners/get-device-status
+    json: {imei: "000000000000000", trustonic_tenant_key: "ariete-fake-tenant"}
+broken_when:
+  status: [200, 422, 500]
+holds_when:
+  status: [401, 403]

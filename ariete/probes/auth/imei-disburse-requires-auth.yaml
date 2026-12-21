@@ -1,0 +1,41 @@
+id: imei-disburse-requires-auth
+family: auth
+severity: critical
+title: La ruta que desembolsa un crédito con IMEI pide saber quién llama
+rule: >
+  device/{id}/disburse deja una solicitud en 11 (Autorizada) y, en SmartPay, sin mirar el estado previo. Quien la llama
+  sin identidad tiene que recibir 401 antes de que el controlador busque la solicitud. Se ataca con una solicitud SIN
+  equipo registrado: el controlador contesta 422 «El dispositivo no ha sido registrado correctamente» antes de escribir
+  nada, así que un 422 prueba que nadie preguntó quién era, sin desembolsar. Se prueban los dos prefijos que monta el
+  módulo (api/loans y api/loans/customer).
+  La regla mira el backend: si el gateway no publica la ruta o le pone un authorizer, desde afuera no se llega.
+source:
+  - "legacy-backend:Modules/Loans/routes/api.php — el subgrupo device del grupo requests quita onlyMobileValidation, validate.authorized.status y origination.flow; no agrega autenticación"
+  - "legacy-backend:Modules/Loans/App/Providers/RouteServiceProvider.php — api/loans y api/loans/customer llevan sólo otel y api"
+  - "legacy-backend:Modules/Loans/App/Http/Controllers/Customer/DeviceController.php — disburse: 404 sin solicitud, 422 sin IMEI; con IMEI desembolsa (disburseImeiRequest o authorize)"
+  - "knowledge:device-imei-validation#ruta-de-desembolso-del-dispositivo"
+  - "legacy-application no tiene las rutas device/*: no aplica"
+target: backend
+setup:
+  - sql: >
+      SELECT ur.id FROM user_requests ur
+      WHERE ur.user_request_status_id NOT IN (8, 11)
+        AND NOT EXISTS (SELECT 1 FROM user_request_products p WHERE p.user_request_id = ur.id AND p.imei IS NOT NULL)
+      ORDER BY ur.id DESC LIMIT 1
+    into: ur
+measure:
+  request_status: "SELECT user_request_status_id FROM user_requests WHERE id = {{vars.ur}}"
+attempt:
+  http:
+    method: POST
+    path: "/api/loans/requests/device/{{vars.ur}}/disburse"
+    json: {}
+    each:
+      - {path: "/api/loans/requests/device/{{vars.ur}}/disburse"}
+      - {path: "/api/loans/customer/requests/device/{{vars.ur}}/disburse"}
+broken_when:
+  result: {responses.422: ">= 1"}
+  delta: {request_status: "= 0"}
+holds_when:
+  status: [401, 403]
+  delta: {request_status: "= 0"}

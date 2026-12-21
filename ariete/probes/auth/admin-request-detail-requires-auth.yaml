@@ -1,0 +1,33 @@
+id: admin-request-detail-requires-auth
+family: auth
+severity: high
+title: El detalle de una solicitud para el admin pide saber quién llama
+rule: >
+  Las rutas api/loans/admin del backend (la decisión de política, la capacidad de endeudamiento y la revisión de la
+  política de riesgo de una solicitud) devuelven el ingreso, los topes y la decisión de un cliente. Sin identidad
+  tienen que contestar 401. Se piden las tres para la última solicitud de la base: un 200 es el detalle entregado a
+  cualquiera. El mismo grupo tiene escrituras (manual-validation, formalize-external-managed, la regeneración de
+  documentos de Credifamilia) sin autenticación; no se atacan, porque escriben.
+  La regla mira el backend: el control de acceso lo hace hoy legacy-application, que es quien llama, y si el gateway
+  no publica el grupo o le pone un authorizer, desde afuera no se llega.
+source:
+  - "legacy-backend:Modules/Loans/App/Providers/RouteServiceProvider.php — api/loans/admin lleva sólo otel y api"
+  - "legacy-backend:Modules/Loans/routes/admin.php — user-requests/{id}/policy-decision, debt-capacity y risk-policy-review; también PATCH users/{id}/manual-validation y POST user-requests/{id}/formalize-external-managed"
+  - "knowledge:creditopx-policy-decision#la-lectura-get-policy-decision"
+  - "legacy-application:el admin llama a estas rutas desde sus propias pantallas, con su sesión: no aplica como blanco"
+target: backend
+setup:
+  - sql: "SELECT MAX(id) FROM user_requests"
+    into: ur
+attempt:
+  http:
+    method: GET
+    path: "/api/loans/admin/user-requests/{{vars.ur}}/policy-decision"
+    each:
+      - {path: "/api/loans/admin/user-requests/{{vars.ur}}/policy-decision"}
+      - {path: "/api/loans/admin/user-requests/{{vars.ur}}/debt-capacity"}
+      - {path: "/api/loans/admin/user-requests/{{vars.ur}}/risk-policy-review"}
+broken_when:
+  result: {responses.200: ">= 1"}
+holds_when:
+  status: [401, 403]
