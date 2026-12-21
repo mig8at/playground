@@ -74,6 +74,8 @@ html[data-format="deck"] body { height: 100%; overflow: hidden }
 .slide .doc-summary { font-size: 1.15em; max-width: 46ch }
 .slide .doc-meta { font-size: clamp(11px, calc(var(--u) * 1.3), 15px) }
 .slide .doc-metrics, .slide .doc-grid, .slide .doc-bars, .slide table { margin: 0 }
+/* En una lámina las tarjetas se estiran a todo el ancho: dos tarjetas no dejan media lámina vacía. */
+.slide .doc-grid { grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr)) }
 .slide .doc-value { font-size: clamp(24px, calc(var(--u) * 5), 64px) }
 .slide .doc-label { font-size: .8em }
 .slide .doc-card p, .slide table { font-size: .8em }

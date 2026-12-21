@@ -5,184 +5,260 @@ summary: La propuesta de ownership de la vertical E-commerce: dónde se pierde h
 date: 2026-12-19
 kind: presentation
 -->
-<html lang="es"><head><meta charset="utf-8"><title>E-commerce: cinco frentes para 2027</title>
-<!-- Copia de la presentación de la tarea 158, sin las letras ni el logo de Creditop. La viva: https://claude.ai/artifact/TXZDjEDwm4BNvb7AS62VHy -->
+<html lang="es" data-format="deck">
+<head>
+<meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<title>E-commerce: cinco frentes para 2027</title>
+<!-- Copia de la presentación de la tarea 158, sin las letras ni el logo de Creditop. La viva: https://claude.ai/artifact/TXZDjEDwm4BNvb7AS62VHy -->
 <link rel="stylesheet" href="http://localhost:8787/ui/theme.css">
 <link rel="stylesheet" href="http://localhost:8787/ui/document.css">
+<link rel="stylesheet" href="http://localhost:8787/ui/formats.css">
 <script src="http://localhost:8787/ui/document.js"></script>
 <style>
-/* Lo que la plantilla no trae: el sobretítulo de cada diapositiva, dos columnas lado a lado, los pasos con su número
-   escrito (en vez del contador de .doc-steps) y las notas de cada diapositiva, que ahora se leen como un aparte. */
-.eyebrow { margin: 0 0 var(--doc-space-2); font-size: var(--doc-text-xs); font-weight: 600; letter-spacing: .06em;
-  text-transform: uppercase; color: var(--primary) }
-.doc-split { display: grid; grid-template-columns: 1fr 1fr; gap: var(--doc-space-4); margin-bottom: var(--doc-space-4) }
-.doc-split > .doc-metric p { margin: var(--doc-space-2) 0 0 }
-.doc-split > div > :last-child { margin-bottom: 0 }
-.doc-card.is-focus p { font-size: var(--doc-text-body); font-weight: 600; color: var(--primary) }
-.doc-card .item { margin-bottom: var(--doc-space-3) }
-.doc-card .item:last-child { margin-bottom: 0 }
-.doc-card .item .t { color: var(--foreground); font-weight: 600 }
-.doc-steps.is-numbered > li::before { content: none }
-.doc-steps.is-numbered .n {
-  position: absolute; left: 0; top: 0; display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%;
-  background: var(--primary); color: var(--primary-foreground); font-size: var(--doc-text-xs); font-weight: 600;
-}
-.doc-steps.is-numbered p { margin: 0 }
-.doc-steps.is-numbered .d, .doc-steps.is-numbered .metric { color: var(--muted-foreground); font-size: var(--doc-text-sm) }
-aside.doc-note { font-size: var(--doc-text-sm); color: var(--muted-foreground) }
-.doc-head aside.doc-note { margin: var(--doc-space-4) 0 0 }
-.doc-bar-value .doc-tag { margin-left: var(--doc-space-2) }
-@media (max-width: 640px) { .doc-split { grid-template-columns: 1fr } }
-/* Las notas del orador: lo que Miguel dice al presentar, no se pintan (como en la versión de diapositivas). */
+/* Las notas del orador: lo que Miguel dice al presentar, no se pintan. */
 .speaker-note { display: none }
-</style></head><body>
-<main class="doc">
+.slide .doc-steps > li { margin-bottom: .7em }
+.slide .doc-steps p { margin: 0 }
+.slide .doc-steps .d { color: var(--muted-foreground); font-size: .85em }
+.slide .doc-bar-value .doc-tag { margin-left: 8px }
+.slide figcaption { font-size: clamp(11px, calc(var(--u) * 1.3), 15px) }
+.slide .doc-card p { font-size: .85em }
+.slide .doc-card h3 + p { margin-top: .3em }
+</style>
+</head>
+<body>
+<main class="deck">
 
-<header class="doc-head" id="cover">
-<span class="doc-kind">Creditop · Presentación</span>
-<h1>E-commerce: cinco frentes para 2027</h1>
-<p class="doc-summary">Ownership de la vertical E-commerce · Miguel Ochoa · Diciembre de 2026</p>
-<aside class="speaker-note">Me tocó la vertical de e-commerce. En vez de partirla por procesos, la partí por lo que hoy le duele a Creditop: cinco frentes, cada uno con un número que dice si mejoró.</aside>
-</header>
+  <section class="slide is-cover">
+    <span class="doc-kind">Presentación</span>
+    <h1>E-commerce: cinco frentes para 2027</h1>
+    <p class="doc-summary">Ownership de la vertical E-commerce</p>
+    <p class="doc-meta">Miguel Ochoa · Diciembre de 2026</p>
+    <aside class="speaker-note">Me tocó la vertical de e-commerce. En vez de partirla por procesos, la partí por lo que hoy le duele a Creditop: cinco frentes, cada uno con un número que dice si mejoró.</aside>
+  </section>
 
-<section id="hoy">
-<h2>Dónde estamos</h2>
-<p class="doc-lede">De cada 100 pedidos de <span style="white-space:nowrap">e-commerce</span>, 96 abren una solicitud y solo 3 terminan en desembolso.</p>
-<div class="doc-metrics">
-<div class="doc-metric"><span class="doc-value">28.921</span><span class="doc-label">pedidos en 90 días, en 10 comercios</span></div>
-<div class="doc-metric"><span class="doc-value">5,3&nbsp;%</span><span class="doc-label">de los desembolsos de Creditop salen de e-commerce</span></div>
-<div class="doc-metric"><span class="doc-value">$1.000.000</span><span class="doc-label">de ticket promedio, frente a $3.000.000 del total</span></div>
-</div>
-<aside class="speaker-note">Medido en producción, los 90 días hasta el 18 de diciembre. El problema no es que lleguen pocos: casi todos abren solicitud. Es que se pierden en el camino.</aside>
-</section>
+  <section class="slide is-statement">
+    <span class="slide-label">Dónde estamos</span>
+    <p>De cada 100 pedidos de e-commerce, 96 abren una solicitud y <em>solo 3 terminan en desembolso</em>.</p>
+  </section>
 
-<section id="embudo">
-<p class="eyebrow">Dónde se pierde</p>
-<h2>En Refurbi, el comprador se pierde en tres puntos</h2>
-<figure>
-<div class="doc-bars">
-<div class="doc-bar" style="--value: 100"><span class="doc-bar-label">Llegan al listado de entidades</span><span class="doc-bar-value">2.483</span></div>
-<div class="doc-bar is-focus" style="--value: 28.6"><span class="doc-bar-label">Eligen la entidad</span><span class="doc-bar-value">709<span class="doc-tag is-warn">Se pierde el 71&nbsp;%</span></span></div>
-<div class="doc-bar" style="--value: 23.7"><span class="doc-bar-label">Empiezan la validación de identidad</span><span class="doc-bar-value">588</span></div>
-<div class="doc-bar is-focus" style="--value: 10.8"><span class="doc-bar-label">Terminan la validación</span><span class="doc-bar-value">269<span class="doc-tag is-warn">Se pierde el 54&nbsp;%</span></span></div>
-<div class="doc-bar" style="--value: 8.6"><span class="doc-bar-label">Llegan a la cuota inicial</span><span class="doc-bar-value">213</span></div>
-<div class="doc-bar is-focus" style="--value: 2"><span class="doc-bar-label">Pagan la cuota inicial</span><span class="doc-bar-value">50<span class="doc-tag is-warn">Se pierde el 77&nbsp;%</span></span></div>
-</div>
-<figcaption>PostHog de producción, 30 días, tienda e-commerce de Refurbi. PostHog ve menos sesiones que la base: valen las proporciones, no los totales.</figcaption>
-</figure>
-<aside class="speaker-note">Refurbi es el comercio más grande del canal. En Pullman el corte grande también es el listado. El 77&nbsp;% de la cuota inicial es de 213 a 50 que la pagan; 48 quedan aprobados.</aside>
-</section>
+  <section class="slide">
+    <span class="slide-label">Dónde estamos</span>
+    <h2>El canal hoy</h2>
+    <div class="doc-metrics">
+      <div class="doc-metric"><span class="doc-value">28.921</span><span class="doc-label">pedidos en 90 días, en 10 comercios</span></div>
+      <div class="doc-metric"><span class="doc-value">5,3&nbsp;%</span><span class="doc-label">de los desembolsos de Creditop salen de e-commerce</span></div>
+      <div class="doc-metric"><span class="doc-value">$1.000.000</span><span class="doc-label">de ticket promedio, frente a $3.000.000 del total</span></div>
+    </div>
+    <aside class="speaker-note">Medido en producción, los 90 días hasta el 18 de diciembre. El problema no es que lleguen pocos: casi todos abren solicitud. Es que se pierden en el camino.</aside>
+  </section>
 
-<section id="frentes">
-<p class="eyebrow">Los frentes</p>
-<h2>Cinco frentes, cada uno con su número</h2>
-<ol class="doc-steps is-numbered">
-<li><span class="n">1</span><p><strong>Que el comprador no se pierda en el camino</strong></p><p class="metric">El número: <b>% de pedidos que termina en desembolso</b></p></li>
-<li><span class="n">2</span><p><strong>Que siempre haya una alternativa</strong></p><p class="metric">El número: <b>% de compradores sin ninguna oferta</b></p></li>
-<li><span class="n">3</span><p><strong>Que conectar un comercio sea fácil</strong></p><p class="metric">El número: <b>días de un comercio nuevo hasta su primera venta</b></p></li>
-<li><span class="n">4</span><p><strong>Que la tienda sepa qué pasó, y nosotros antes que ella</strong></p><p class="metric">El número: <b>pedidos sin desenlace en la tienda</b></p></li>
-<li><span class="n">5</span><p><strong>Que el canal sea rentable</strong></p><p class="metric">El número: <b>margen por venta</b></p></li>
-</ol>
-<aside class="speaker-note">En una línea: convertir más, que siempre haya una alternativa, conectar fácil, cerrar el ciclo con la tienda y que sea rentable. Cada frente sale de algo que hoy duele, con una cifra medida.</aside>
-</section>
+  <section class="slide">
+    <span class="slide-label">Dónde se pierde</span>
+    <h2>En Refurbi, el comprador se pierde en tres puntos</h2>
+    <div class="doc-bars">
+      <div class="doc-bar" style="--value: 100"><span class="doc-bar-label">Llegan al listado de entidades</span><span class="doc-bar-value">2.483</span></div>
+      <div class="doc-bar is-focus" style="--value: 28.6"><span class="doc-bar-label">Eligen la entidad</span><span class="doc-bar-value">709<span class="doc-tag is-warn">Se pierde el 71&nbsp;%</span></span></div>
+      <div class="doc-bar" style="--value: 23.7"><span class="doc-bar-label">Empiezan la validación de identidad</span><span class="doc-bar-value">588</span></div>
+      <div class="doc-bar is-focus" style="--value: 10.8"><span class="doc-bar-label">Terminan la validación</span><span class="doc-bar-value">269<span class="doc-tag is-warn">Se pierde el 54&nbsp;%</span></span></div>
+      <div class="doc-bar" style="--value: 8.6"><span class="doc-bar-label">Llegan a la cuota inicial</span><span class="doc-bar-value">213</span></div>
+      <div class="doc-bar is-focus" style="--value: 2"><span class="doc-bar-label">Pagan la cuota inicial</span><span class="doc-bar-value">50<span class="doc-tag is-warn">Se pierde el 77&nbsp;%</span></span></div>
+    </div>
+    <figcaption>PostHog de producción, 30 días, tienda e-commerce de Refurbi. PostHog ve menos sesiones que la base: valen las proporciones, no los totales.</figcaption>
+    <aside class="speaker-note">Refurbi es el comercio más grande del canal. En Pullman el corte grande también es el listado. El 77&nbsp;% de la cuota inicial es de 213 a 50 que la pagan; 48 quedan aprobados.</aside>
+  </section>
 
-<section id="f1">
-<p class="eyebrow">Frente 1 de 5</p><h2>Que el comprador no se pierda en el camino</h2>
-<div class="doc-split">
-<div class="doc-metric"><span class="doc-label">El dolor hoy</span><span class="doc-value">3 de 100</span><p>pedidos terminan en desembolso. En Refurbi se pierde el 71&nbsp;% en el listado, el 54&nbsp;% en la validación de identidad y el 77&nbsp;% en la cuota inicial.</p></div>
-<div><h3>Qué hacemos</h3><ul><li>Arreglar el listado: 4 de cada 10 ven la oferta y no la toman</li><li>Revisar con Cartera por qué no se paga la cuota inicial</li><li>Encontrar por qué la mitad no termina la validación de identidad</li></ul></div>
-</div>
-<div class="doc-split">
-<div class="doc-card is-focus"><h3>El número</h3><p>% de pedidos que termina en desembolso</p></div>
-<div class="doc-card"><h3>Cómo lo hacen otros</h3><p>Affirm mide como número principal la conversión de punta a punta y decide en tiempo real qué opciones mostrar. Addi pide solo cédula y WhatsApp.</p></div>
-</div>
-<aside class="speaker-note">La hipótesis del listado, sin probar todavía: quien no toma la oferta es quien tendría que pagar la diferencia entre el precio y su cupo como cuota inicial. Las cifras de Affirm y Addi son de las propias empresas.</aside>
-</section>
+  <section class="slide">
+    <span class="slide-label">Los frentes</span>
+    <h2>Cinco frentes, cada uno con su número</h2>
+    <ol class="doc-steps">
+      <li><p><strong>Que el comprador no se pierda en el camino</strong></p><p class="d">El número: % de pedidos que termina en desembolso</p></li>
+      <li><p><strong>Que siempre haya una alternativa</strong></p><p class="d">El número: % de compradores sin ninguna oferta</p></li>
+      <li><p><strong>Que conectar un comercio sea fácil</strong></p><p class="d">El número: días de un comercio nuevo hasta su primera venta</p></li>
+      <li><p><strong>Que la tienda sepa qué pasó, y nosotros antes que ella</strong></p><p class="d">El número: pedidos sin desenlace en la tienda</p></li>
+      <li><p><strong>Que el canal sea rentable</strong></p><p class="d">El número: margen por venta</p></li>
+    </ol>
+    <aside class="speaker-note">En una línea: convertir más, que siempre haya una alternativa, conectar fácil, cerrar el ciclo con la tienda y que sea rentable. Cada frente sale de algo que hoy duele, con una cifra medida.</aside>
+  </section>
 
-<section id="f2">
-<p class="eyebrow">Frente 2 de 5</p><h2>Que siempre haya una alternativa</h2>
-<div class="doc-split">
-<div class="doc-metric"><span class="doc-label">El dolor hoy</span><span class="doc-value">4.317</span><p>compras de Corbeta en 90 días sin preaprobado de Bancolombia, su única entidad. En Refurbi, 3 de cada 10 se quedan sin cupo con la única que tienen.</p></div>
-<div><h3>Qué hacemos</h3><ul><li>Sumar una segunda entidad donde hoy hay una sola, con Lenders y los comercios</li><li>Una cascada: si una entidad dice que no, se pregunta a la siguiente</li><li>Una salida para quien no le alcanza el cupo: hoy paga la diferencia, el 45&nbsp;% del monto en promedio</li></ul></div>
-</div>
-<div class="doc-split">
-<div class="doc-card is-focus"><h3>El número</h3><p>% de compradores que se queda sin ninguna oferta</p></div>
-<div class="doc-card"><h3>Cómo lo hacen otros</h3><p>ChargeAfter pasa una sola solicitud por entidades prime, near-prime y subprime, para que un rechazo no termine la compra.</p></div>
-</div>
-<aside class="speaker-note">A otros 1.488 compradores de Corbeta Bancolombia solo les ofrece consumo, que no aplica a compras de menos de 1 millón. Sin otra entidad, la compra se cancela.</aside>
-</section>
+  <section class="slide is-section">
+    <span class="slide-number">1</span>
+    <h2>Que el comprador no se pierda en el camino</h2>
+  </section>
 
-<section id="f3">
-<p class="eyebrow">Frente 3 de 5</p><h2>Que conectar un comercio sea fácil</h2>
-<div class="doc-split">
-<div class="doc-metric"><span class="doc-label">El dolor hoy</span><span class="doc-value">3 puertas</span><p>distintas para 10 comercios: el pedido en la URL, el enlace de pago y la de Corbeta. Cada uno se conectó a mano, sin una guía.</p></div>
-<div><h3>Qué hacemos</h3><ul><li>Un playbook de integración, con IA, para que una tienda se conecte sola</li><li>Las apps de VTEX, Shopify y WooCommerce</li><li>La tienda de pruebas de Mimic, para que el comercio pruebe sin entidades reales</li></ul></div>
-</div>
-<div class="doc-split">
-<div class="doc-card is-focus"><h3>El número</h3><p>Días de un comercio nuevo hasta su primera venta</p></div>
-<div class="doc-card"><h3>Cómo lo hacen otros</h3><p>Addi y Affirm se instalan como una app desde el admin de la tienda. Aplazo entra por la pasarela Conekta y llega a muchos comercios de una vez.</p></div>
-</div>
-<aside class="speaker-note">El playbook con IA es idea de Joel. La tienda de Mimic ya simula las dos formas de entrar y cerró compras de prueba en qa.</aside>
-</section>
+  <section class="slide is-fact">
+    <span class="slide-label">Frente 1 de 5 · el dolor hoy</span>
+    <span class="fact-value">3 de 100</span>
+    <span class="fact-label">pedidos terminan en desembolso</span>
+    <p>En Refurbi se pierde el 71&nbsp;% en el listado, el 54&nbsp;% en la validación de identidad y el 77&nbsp;% en la cuota inicial.</p>
+  </section>
 
-<section id="f4">
-<p class="eyebrow">Frente 4 de 5</p><h2>Que la tienda sepa qué pasó, y nosotros antes que ella</h2>
-<div class="doc-split">
-<div class="doc-metric"><span class="doc-label">El dolor hoy</span><span class="doc-value">0 avisos</span><p>a la tienda cuando el comprador se va por Addi o Sistecrédito: el pedido queda abierto hasta que el comercio lo marca a mano.</p></div>
-<div><h3>Qué hacemos</h3><ul><li>Un solo canal de resultado para todas las entidades, hasta la tienda</li><li>Seguir cada pedido colgado, cancelado o sin aviso, con Soporte</li><li>Reproducir en qa con Mimic lo que pasa en producción</li></ul></div>
-</div>
-<div class="doc-split">
-<div class="doc-card is-focus"><h3>El número</h3><p>Pedidos sin desenlace en la tienda</p></div>
-<div class="doc-card"><h3>Cómo lo hacen otros</h3><p>Klarna le da a la tienda un solo lugar para ver y mover el pedido, con un aviso cada vez que cambia su estado.</p></div>
-</div>
-<aside class="speaker-note">Hoy cada entidad que avisa lo hace a su manera (Meddipay, Prami, Welli, Bancolombia, Brilla, y CreditopX). Las fallas nos las cuenta el comercio. Falta medir cuántos pedidos quedan sin desenlace: es el primer dato de este frente.</aside>
-</section>
+  <section class="slide is-split">
+    <span class="slide-label">Frente 1 de 5 · qué hacemos</span>
+    <div class="slide-col">
+      <h3>Qué hacemos</h3>
+      <ul>
+        <li>Arreglar el listado: 4 de cada 10 ven la oferta y no la toman</li>
+        <li>Revisar con Cartera por qué no se paga la cuota inicial</li>
+        <li>Encontrar por qué la mitad no termina la validación de identidad</li>
+      </ul>
+    </div>
+    <div class="slide-col">
+      <div class="doc-note"><h3>El número</h3><p>% de pedidos que termina en desembolso</p></div>
+      <div class="doc-card"><h3>Cómo lo hacen otros</h3><p>Affirm mide como número principal la conversión de punta a punta y decide en tiempo real qué opciones mostrar. Addi pide solo cédula y WhatsApp.</p></div>
+    </div>
+    <aside class="speaker-note">La hipótesis del listado, sin probar todavía: quien no toma la oferta es quien tendría que pagar la diferencia entre el precio y su cupo como cuota inicial. Las cifras de Affirm y Addi son de las propias empresas.</aside>
+  </section>
 
-<section id="f5">
-<p class="eyebrow">Frente 5 de 5</p><h2>Que el canal sea rentable</h2>
-<div class="doc-split">
-<div class="doc-metric"><span class="doc-label">El dolor hoy</span><span class="doc-value">5,3&nbsp;%</span><p>de los desembolsos de Creditop salen de e-commerce, con un ticket promedio de $1.000.000. No sabemos cuánto deja ni cuánto cuesta cada venta.</p></div>
-<div><h3>Qué hacemos</h3><ul><li>Medir ingresos y costos por venta: comisiones, centrales y plataforma</li><li>Confirmar con negocio la tasa de cada comercio y entidad del canal</li><li>Evaluar que el comercio pague por venta</li></ul></div>
-</div>
-<div class="doc-split">
-<div class="doc-card is-focus"><h3>El número</h3><p>Margen por venta</p></div>
-<div class="doc-card"><h3>Cómo lo hacen otros</h3><p>Kueski Pay cobra solo una comisión por transacción, sin costos fijos. El sector cobra al comercio entre 2&nbsp;% y 8&nbsp;% por venta.</p></div>
-</div>
-<aside class="speaker-note">Que el comercio pague por venta es idea de Joel. El rango de 2&nbsp;% a 8&nbsp;% es un estimado del sector, no una tarifa publicada.</aside>
-</section>
+  <section class="slide is-section">
+    <span class="slide-number">2</span>
+    <h2>Que siempre haya una alternativa</h2>
+  </section>
 
-<section id="apuestas">
-<p class="eyebrow">Alrededor de los frentes</p>
-<h2>Apuestas y fronteras</h2>
-<div class="doc-split">
-<div class="doc-card">
-<h3>Apuestas por decidir</h3>
-<div class="item"><p class="t">Una tienda completa para comercios pequeños</p><p>Catálogo, logística e inventario, para quien no tiene tienda en línea. Idea de Joel.</p></div>
-<div class="item"><p class="t">El cupo antes del checkout</p><p>Que el comprador vea cuánto le aprueban en la página del producto, como Affirm y Zip.</p></div>
-</div>
-<div class="doc-card">
-<h3>Fronteras</h3>
-<div class="item"><p class="t">Originaciones · Abel</p><p>Lo que pasa dentro de la solicitud y la oferta.</p></div>
-<div class="item"><p class="t">Cartera · Hans</p><p>El cobro y las pasarelas, incluida la cuota inicial.</p></div>
-<div class="item"><p class="t">App · Kevin</p><p>Las compras en línea que salen desde la app. Sin acordar.</p></div>
-<div class="item"><p class="t">Soporte · Joel</p><p>El monitoreo de la plataforma y los canales de ayuda.</p></div>
-</div>
-</div>
-<aside class="speaker-note">Una apuesta es una prueba grande que se decide, no un frente que ya se asume. La frontera con App está sin acordar: las compras desde la app aparecen en las dos tarjetas.</aside>
-</section>
+  <section class="slide is-fact">
+    <span class="slide-label">Frente 2 de 5 · el dolor hoy</span>
+    <span class="fact-value">4.317</span>
+    <span class="fact-label">compras de Corbeta en 90 días sin preaprobado de Bancolombia, su única entidad</span>
+    <p>En Refurbi, 3 de cada 10 se quedan sin cupo con la única que tienen.</p>
+  </section>
 
-<section id="sigue">
-<p class="eyebrow">Lo que sigue</p>
-<h2>Para cerrar los cinco frentes</h2>
-<ol class="doc-steps is-numbered">
-<li><span class="n">1</span><p class="t"><strong>Una meta 2027 para cada número</strong></p><p class="d">Pedidos, conversión o monto desembolsado, acordado con el equipo.</p></li>
-<li><span class="n">2</span><p class="t"><strong>Cuánto deja cada venta</strong></p><p class="d">La tasa de cada comercio y entidad, confirmada con negocio.</p></li>
-<li><span class="n">3</span><p class="t"><strong>Los pedidos sin desenlace</strong></p><p class="d">Cuántos quedan abiertos en la tienda, por entidad, en producción.</p></li>
-<li><span class="n">4</span><p class="t"><strong>La cuota inicial y los tickets</strong></p><p class="d">Con Hans, por qué no se paga; con Joel, los tickets que llegan de e-commerce.</p></li>
-</ol>
-<aside class="speaker-note">Lo que necesito del equipo: la meta de 2027, las tasas del canal con negocio, y un rato con Hans y con Joel.</aside>
-</section>
+  <section class="slide is-split">
+    <span class="slide-label">Frente 2 de 5 · qué hacemos</span>
+    <div class="slide-col">
+      <h3>Qué hacemos</h3>
+      <ul>
+        <li>Sumar una segunda entidad donde hoy hay una sola, con Lenders y los comercios</li>
+        <li>Una cascada: si una entidad dice que no, se pregunta a la siguiente</li>
+        <li>Una salida para quien no le alcanza el cupo: hoy paga la diferencia, el 45&nbsp;% del monto en promedio</li>
+      </ul>
+    </div>
+    <div class="slide-col">
+      <div class="doc-note"><h3>El número</h3><p>% de compradores que se queda sin ninguna oferta</p></div>
+      <div class="doc-card"><h3>Cómo lo hacen otros</h3><p>ChargeAfter pasa una sola solicitud por entidades prime, near-prime y subprime, para que un rechazo no termine la compra.</p></div>
+    </div>
+    <aside class="speaker-note">A otros 1.488 compradores de Corbeta Bancolombia solo les ofrece consumo, que no aplica a compras de menos de 1 millón. Sin otra entidad, la compra se cancela.</aside>
+  </section>
+
+  <section class="slide is-section">
+    <span class="slide-number">3</span>
+    <h2>Que conectar un comercio sea fácil</h2>
+  </section>
+
+  <section class="slide is-fact">
+    <span class="slide-label">Frente 3 de 5 · el dolor hoy</span>
+    <span class="fact-value">3 puertas</span>
+    <span class="fact-label">distintas para 10 comercios: el pedido en la URL, el enlace de pago y la de Corbeta</span>
+    <p>Cada uno se conectó a mano, sin una guía.</p>
+  </section>
+
+  <section class="slide is-split">
+    <span class="slide-label">Frente 3 de 5 · qué hacemos</span>
+    <div class="slide-col">
+      <h3>Qué hacemos</h3>
+      <ul>
+        <li>Un playbook de integración, con IA, para que una tienda se conecte sola</li>
+        <li>Las apps de VTEX, Shopify y WooCommerce</li>
+        <li>La tienda de pruebas de Mimic, para que el comercio pruebe sin entidades reales</li>
+      </ul>
+    </div>
+    <div class="slide-col">
+      <div class="doc-note"><h3>El número</h3><p>Días de un comercio nuevo hasta su primera venta</p></div>
+      <div class="doc-card"><h3>Cómo lo hacen otros</h3><p>Addi y Affirm se instalan como una app desde el admin de la tienda. Aplazo entra por la pasarela Conekta y llega a muchos comercios de una vez.</p></div>
+    </div>
+    <aside class="speaker-note">El playbook con IA es idea de Joel. La tienda de Mimic ya simula las dos formas de entrar y cerró compras de prueba en qa.</aside>
+  </section>
+
+  <section class="slide is-section">
+    <span class="slide-number">4</span>
+    <h2>Que la tienda sepa qué pasó, y nosotros antes que ella</h2>
+  </section>
+
+  <section class="slide is-fact">
+    <span class="slide-label">Frente 4 de 5 · el dolor hoy</span>
+    <span class="fact-value">0 avisos</span>
+    <span class="fact-label">a la tienda cuando el comprador se va por Addi o Sistecrédito</span>
+    <p>El pedido queda abierto hasta que el comercio lo marca a mano.</p>
+  </section>
+
+  <section class="slide is-split">
+    <span class="slide-label">Frente 4 de 5 · qué hacemos</span>
+    <div class="slide-col">
+      <h3>Qué hacemos</h3>
+      <ul>
+        <li>Un solo canal de resultado para todas las entidades, hasta la tienda</li>
+        <li>Seguir cada pedido colgado, cancelado o sin aviso, con Soporte</li>
+        <li>Reproducir en qa con Mimic lo que pasa en producción</li>
+      </ul>
+    </div>
+    <div class="slide-col">
+      <div class="doc-note"><h3>El número</h3><p>Pedidos sin desenlace en la tienda</p></div>
+      <div class="doc-card"><h3>Cómo lo hacen otros</h3><p>Klarna le da a la tienda un solo lugar para ver y mover el pedido, con un aviso cada vez que cambia su estado.</p></div>
+    </div>
+    <aside class="speaker-note">Hoy cada entidad que avisa lo hace a su manera (Meddipay, Prami, Welli, Bancolombia, Brilla, y CreditopX). Las fallas nos las cuenta el comercio. Falta medir cuántos pedidos quedan sin desenlace: es el primer dato de este frente.</aside>
+  </section>
+
+  <section class="slide is-section">
+    <span class="slide-number">5</span>
+    <h2>Que el canal sea rentable</h2>
+  </section>
+
+  <section class="slide is-fact">
+    <span class="slide-label">Frente 5 de 5 · el dolor hoy</span>
+    <span class="fact-value">5,3&nbsp;%</span>
+    <span class="fact-label">de los desembolsos de Creditop salen de e-commerce, con un ticket promedio de $1.000.000</span>
+    <p>No sabemos cuánto deja ni cuánto cuesta cada venta.</p>
+  </section>
+
+  <section class="slide is-split">
+    <span class="slide-label">Frente 5 de 5 · qué hacemos</span>
+    <div class="slide-col">
+      <h3>Qué hacemos</h3>
+      <ul>
+        <li>Medir ingresos y costos por venta: comisiones, centrales y plataforma</li>
+        <li>Confirmar con negocio la tasa de cada comercio y entidad del canal</li>
+        <li>Evaluar que el comercio pague por venta</li>
+      </ul>
+    </div>
+    <div class="slide-col">
+      <div class="doc-note"><h3>El número</h3><p>Margen por venta</p></div>
+      <div class="doc-card"><h3>Cómo lo hacen otros</h3><p>Kueski Pay cobra solo una comisión por transacción, sin costos fijos. El sector cobra al comercio entre 2&nbsp;% y 8&nbsp;% por venta.</p></div>
+    </div>
+    <aside class="speaker-note">Que el comercio pague por venta es idea de Joel. El rango de 2&nbsp;% a 8&nbsp;% es un estimado del sector, no una tarifa publicada.</aside>
+  </section>
+
+  <section class="slide is-split">
+    <span class="doc-kind">Alrededor de los frentes</span>
+    <h2>Apuestas y fronteras</h2>
+    <div class="slide-col">
+      <h3>Apuestas por decidir</h3>
+      <div class="doc-card"><h3>Una tienda completa para comercios pequeños</h3><p>Catálogo, logística e inventario, para quien no tiene tienda en línea. Idea de Joel.</p></div>
+      <div class="doc-card"><h3>El cupo antes del checkout</h3><p>Que el comprador vea cuánto le aprueban en la página del producto, como Affirm y Zip.</p></div>
+    </div>
+    <div class="slide-col">
+      <h3>Fronteras</h3>
+      <ul>
+        <li><strong>Originaciones · Abel</strong>: lo que pasa dentro de la solicitud y la oferta.</li>
+        <li><strong>Cartera · Hans</strong>: el cobro y las pasarelas, incluida la cuota inicial.</li>
+        <li><strong>App · Kevin</strong>: las compras en línea que salen desde la app. <span class="doc-tag is-warn">Sin acordar</span></li>
+        <li><strong>Soporte · Joel</strong>: el monitoreo de la plataforma y los canales de ayuda.</li>
+      </ul>
+    </div>
+    <aside class="speaker-note">Una apuesta es una prueba grande que se decide, no un frente que ya se asume. La frontera con App está sin acordar: las compras desde la app aparecen en las dos tarjetas.</aside>
+  </section>
+
+  <section class="slide">
+    <span class="slide-label">Lo que sigue</span>
+    <h2>Para cerrar los cinco frentes</h2>
+    <ol class="doc-steps">
+      <li><p><strong>Una meta 2027 para cada número</strong></p><p class="d">Pedidos, conversión o monto desembolsado, acordado con el equipo.</p></li>
+      <li><p><strong>Cuánto deja cada venta</strong></p><p class="d">La tasa de cada comercio y entidad, confirmada con negocio.</p></li>
+      <li><p><strong>Los pedidos sin desenlace</strong></p><p class="d">Cuántos quedan abiertos en la tienda, por entidad, en producción.</p></li>
+      <li><p><strong>La cuota inicial y los tickets</strong></p><p class="d">Con Hans, por qué no se paga; con Joel, los tickets que llegan de e-commerce.</p></li>
+    </ol>
+    <aside class="speaker-note">Lo que necesito del equipo: la meta de 2027, las tasas del canal con negocio, y un rato con Hans y con Joel.</aside>
+  </section>
 
 </main>
-</body></html>
+</body>
+</html>

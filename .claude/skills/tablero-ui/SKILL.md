@@ -102,10 +102,13 @@ encabezado** (Miguel, 2026-12-20): el camino para volver es la miga de pan del p
 frentes · 2»), que es la barra de abajo que se ve en Cockpit; Cockpit no tiene una propia. Rutas: `#/escritorio/<tarjeta>` y `#/escritorio/<tarjeta>/<archivo>`. **Una tarjeta es un GRUPO de tareas** (Miguel,
 2026-12-21: «más que tareas, agrupaciones»): `tasks` en `desk.json` lista los slugs que van juntos (`task`, la forma vieja
 de una sola, cuenta como la primera). El grupo no toca el frontmatter de las tareas y una tarea puede estar en varios.
-Adentro, el editor es un directorio: arriba los archivos propios de la tarjeta (lo informativo, como `frentes.json`) y
-debajo una subcarpeta por tarea con sus `artifacts/`, **leídos de donde viven, sin moverlos**; un artifact se nombra en la
-ruta como `tasks/<slug>/<archivo>` y se sirve por `/artifacts/` (por eso una subcarpeta propia no puede llamarse
-`tasks`). A la derecha, el panel lista las tareas del grupo (id, etapa, cuántos archivos) y una se abre con un clic; al
+Adentro, el editor es un directorio: las subcarpetas del árbol y, debajo, **las presentaciones sueltas en UNA grilla**
+(Miguel, 2026-12-21: «no subdividas… déjalos así como regados», para que la carpeta se vea tan llena como
+presentaciones tiene): los archivos propios de la tarjeta (lo informativo, como `frentes.json`) y los HTML de los
+`artifacts/` de cada tarea del grupo, lo más nuevo primero (`deskLooseFiles`); de qué tarea es cada uno lo dice el
+`title` de su tarjeta. Hasta ese día había una subcarpeta por tarea. Se cuentan como «presentaciones», no «archivos».
+Los artifacts se **leen de donde viven, sin moverlos**; uno se nombra en la ruta como `tasks/<slug>/<archivo>` y se
+sirve por `/artifacts/` (por eso una subcarpeta propia no puede llamarse `tasks`). A la derecha, el panel lista las tareas del grupo (id, etapa, cuántos archivos) y una se abre con un clic; al
 cerrar su pestaña se vuelve al grupo. Una vinculada a un issue que el tablero no trajo (fuera de los 30 días) se abre
 igual por su clave, sin la descripción de Jira; una archivada o un slug que ya no es tarea sale apagado. `GET /api/desk`
 trae cada tarjeta con `groupTasks` (`internal/desk.Group`). La tarjeta puede nombrar el archivo con el que se entra

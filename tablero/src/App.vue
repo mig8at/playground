@@ -1691,7 +1691,8 @@ function deskCardCount(card) {
   const files = card.files.length + (card.groupTasks || []).reduce((n, t) => n + deskDocuments(t).length, 0);
   if (children) parts.push(countLabel(children, 'carpeta', 'carpetas'));
   if (tasks) parts.push(countLabel(tasks, 'tarea', 'tareas'));
-  if (files || !parts.length) parts.push(countLabel(files, 'archivo', 'archivos'));
+  // Miguel (2026-12-21): lo que se ve en una carpeta son presentaciones, y así se cuentan.
+  if (files || !parts.length) parts.push(countLabel(files, 'presentación', 'presentaciones'));
   return parts.join(' · ');
 }
 // La tarea del grupo de la que es el archivo abierto, si es un artifact (para la miga de pan).
@@ -1702,9 +1703,20 @@ const deskFileTask = computed(() => {
 });
 // Cómo se nombra el archivo abierto: por su nombre, sin carpeta ni extensión.
 const deskFileLabel = computed(() => (deskFile.value ? fileBase(deskFile.value) : ''));
-// Las tareas del grupo que tienen artifacts: son las subcarpetas del directorio. Las que no tienen igual están a la
-// derecha, en la lista del grupo.
-const deskTaskFolders = computed(() => (deskCard.value?.groupTasks || []).filter((task) => deskDocuments(task).length));
+// LAS PRESENTACIONES SUELTAS (Miguel, 2026-12-21): los HTML de la carpeta y los de cada tarea del grupo van juntos en
+// UNA grilla, sin una subcarpeta por tarea, para que la carpeta se vea tan llena como presentaciones tiene. Lo más
+// nuevo primero; de qué tarea es cada uno lo dice su tarjeta al pasar el mouse, y la lista de tareas está a la derecha.
+// Un archivo en dos tareas del grupo es el mismo archivo y va una vez.
+const deskLooseFiles = computed(() => {
+  const card = deskCard.value;
+  if (!card) return [];
+  const own = card.files.map((file) => ({ file, name: file.name, from: '' }));
+  const seen = new Set();
+  const fromTasks = (card.groupTasks || []).flatMap((task) => deskDocuments(task).map((file) => ({
+    file, name: taskFileName(task.slug, file.name), from: task.title,
+  }))).filter((item) => !seen.has(item.name) && seen.add(item.name));
+  return [...own, ...fromTasks].sort((a, b) => (b.file.modified || '').localeCompare(a.file.modified || ''));
+});
 watch(() => !active.value && !!deskGroupTasks.value.length, (open) => { deskGroupOpen.value = open; }, { immediate: true });
 // Abrir una tarea del grupo: la de Jira que la tiene vinculada o, si no, la local. Una archivada no se abre (el árbol
 // tampoco la tiene). Al cerrar su pestaña se vuelve al grupo, porque la tarjeta sigue elegida.
@@ -1746,7 +1758,6 @@ const DOCUMENT_KINDS = { prototype: 'Prototipo', presentation: 'Presentación', 
 const DESK_HIDDEN_KINDS = new Set(['tool', 'record']);
 const fileBadge = (file) => DOCUMENT_KINDS[file.kind] || fileExt(file.name);
 const deskDocuments = (task) => (task.files || []).filter((file) => DESK_DOCUMENT.test(file.name) && !DESK_HIDDEN_KINDS.has(file.kind));
-const deskHiddenCount = (task) => (task.files || []).length - deskDocuments(task).length;
 const deskDraft = ref(null); // null = cerrada; si no, el título que se está escribiendo
 const deskInput = ref(null);
 async function startDeskCard() {
@@ -2552,37 +2563,16 @@ function documentAction(id) {
               <span class="desk-count">{{ deskCardCount(child) }}</span>
             </button>
           </div>
-          <div v-if="deskCard?.files.length" class="desk-grid">
-            <button v-for="file in deskCard.files" :key="file.name" type="button" class="desk-card desk-file"
-                    :title="file.name" @click="deskFile = file.name">
-              <span class="badge badge-outline badge-xs desk-ext">{{ fileBadge(file) }}</span>
-              <h3 class="desk-title">{{ file.title || fileBase(file.name) }}</h3>
-                <p v-if="file.summary" class="desk-note">{{ file.summary }}</p>
+          <!-- LAS PRESENTACIONES, sueltas: las de la carpeta y las de sus tareas en una sola grilla (ver deskLooseFiles). -->
+          <div v-if="deskLooseFiles.length" class="desk-grid">
+            <button v-for="item in deskLooseFiles" :key="item.name" type="button" class="desk-card desk-file"
+                    :title="item.from ? `${item.from} · ${fileBase(item.file.name)}` : item.file.name" @click="deskFile = item.name">
+              <span class="badge badge-outline badge-xs desk-ext">{{ fileBadge(item.file) }}</span>
+              <h3 class="desk-title">{{ item.file.title || fileBase(item.file.name) }}</h3>
+              <p v-if="item.file.summary" class="desk-note">{{ item.file.summary }}</p>
             </button>
           </div>
-          <!-- LAS SUBCARPETAS: los artifacts de cada tarea del grupo, leídos de donde viven (no se mueven). Sólo las tareas
-               que tienen alguno; la lista completa del grupo está en el panel derecho. -->
-          <section v-for="task in deskTaskFolders" :key="task.slug" class="desk-folder" :aria-label="task.title">
-            <h3 class="desk-folder-head">
-              <span class="ui-icon" data-icon="folder" aria-hidden="true"></span>
-              <span class="desk-folder-name">{{ task.title }}</span>
-              <span class="count">{{ deskDocuments(task).length }}</span>
-            </h3>
-            <div class="desk-grid">
-              <button v-for="file in deskDocuments(task)" :key="file.name" type="button" class="desk-card desk-file"
-                      :title="file.name" @click="deskFile = taskFileName(task.slug, file.name)">
-                <span class="badge badge-outline badge-xs desk-ext">{{ fileBadge(file) }}</span>
-                <h3 class="desk-title">{{ file.title || fileBase(file.name) }}</h3>
-                <p v-if="file.summary" class="desk-note">{{ file.summary }}</p>
-              </button>
-            </div>
-            <!-- LOS OCULTOS: no se listan acá; se ven en la pestaña Artifacts de la tarea. -->
-            <button v-if="deskHiddenCount(task) && groupTaskOf(task)" type="button" class="desk-hidden"
-                    @click="openGroupTask(task, 'artifacts')">
-              {{ countLabel(deskHiddenCount(task), 'archivo más', 'archivos más') }} en la tarea →
-            </button>
-          </section>
-          <p v-if="deskCard && !deskCard.files.length && !deskTaskFolders.length && !deskChildren(deskCard.id).length" class="msg">Todavía no hay archivos en esta tarjeta.</p>
+          <p v-if="deskCard && !deskLooseFiles.length && !deskChildren(deskCard.id).length" class="msg">Todavía no hay presentaciones en esta carpeta.</p>
         </div>
       </div>
 
@@ -3120,20 +3110,11 @@ function documentAction(id) {
 /* El título de un documento puede ser largo (el de un PR): dos líneas; el nombre entero queda al pasar el mouse. */
 .desk-file .desk-title { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden }
 .desk-ext { align-self: flex-start }
-/* Una subcarpeta del grupo: el nombre de la tarea como encabezado y sus artifacts debajo, en la misma grilla. */
-.desk-folder { margin-top: var(--space-6) }
-.desk-folder-head { display: flex; align-items: center; gap: var(--space-2); margin: 0 0 var(--space-3);
-  font-size: var(--text-sm); font-weight: 600; color: var(--fg-2) }
-.desk-folder-head .ui-icon { color: var(--primary); width: 16px; height: 16px; flex: none }
-.desk-folder-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
 /* Una tarea del grupo que no se puede abrir (archivada, o un slug que ya no es tarea) se ve apagada. */
 .group-task .artifact-txt b { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden }
 .group-task.off { cursor: default; opacity: .6 }
 .group-task-tags { display: block; margin-top: 2px; font-size: var(--text-xs); color: var(--mut); overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
 .desk-children { margin-bottom: var(--space-6) }
-.desk-file.off { cursor: default; opacity: .6 }
-.desk-hidden { margin-top: var(--space-2); padding: 0; border: 0; background: none; font: inherit; font-size: var(--text-xs); color: var(--mut); cursor: pointer }
-.desk-hidden:hover, .desk-hidden:focus-visible { color: var(--txt); text-decoration: underline }
 .group-task.off:hover { border-color: var(--line); background: none }
 /* Las flechas de la banda del editor: un grupo compacto al principio; la de adelante es la misma flecha, girada. */
 .history-nav { display: flex; flex: none; align-items: center; gap: 2px; align-self: center; margin-right: var(--space-1) }

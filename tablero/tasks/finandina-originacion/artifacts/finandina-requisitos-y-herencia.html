@@ -5,83 +5,106 @@ summary: Los 63 requisitos de los documentos de Finandina con su semáforo (esta
 date: 2026-11-27
 kind: presentation
 -->
-<html lang="es">
+<html lang="es" data-format="deck">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Finandina: requisitos y herencia del riel 4</title>
 <link rel="stylesheet" href="http://localhost:8787/ui/theme.css">
 <link rel="stylesheet" href="http://localhost:8787/ui/document.css">
+<link rel="stylesheet" href="http://localhost:8787/ui/formats.css">
 <script src="http://localhost:8787/ui/document.js"></script>
 <style>
-/* Lo que la plantilla no trae: el color de «espera decisión» en las etiquetas y las cifras, el sello de fecha de cada
-   parte, listas compactas dentro de las tarjetas y las tablas anchas con su propio scroll. */
+/* Lo que el formato no trae: el color de «espera decisión» en las etiquetas y las cifras, la leyenda del semáforo,
+   las listas dentro de una columna y la numeración de las decisiones, que sigue de una lámina a la otra. */
 .doc-tag.is-ask { border-color: var(--primary); color: var(--primary) }
 .doc-metric.is-ok .doc-value { color: var(--doc-ok) }
 .doc-metric.is-warn .doc-value { color: var(--doc-warn) }
 .doc-metric.is-error .doc-value { color: var(--doc-error) }
 .doc-metric.is-ask .doc-value { color: var(--primary) }
-.stamp { display: inline-block; margin-bottom: 12px; font-size: 12px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: var(--doc-muted) }
-.doc-card ul { margin: 6px 0 0; padding-left: 1.1em; font-size: 13px; color: var(--doc-muted) }
-.doc-card li { margin-bottom: 3px }
-.doc-card .doc-tag { margin-bottom: 6px }
-.table-scroll { overflow-x: auto; margin-bottom: 16px }
-.table-scroll table { min-width: 620px; margin-bottom: 0 }
+.slide .doc-metric .doc-value { font-size: clamp(22px, calc(var(--u) * 4), 52px) }
 td.tag-cell { white-space: nowrap }
-.legend { display: flex; flex-wrap: wrap; gap: 8px 14px; margin: 0 0 16px; font-size: 13px; color: var(--doc-muted) }
+.legend { list-style: none; padding: 0; display: grid; gap: .5em; font-size: .85em; color: var(--doc-muted) }
+.legend li { margin: 0 }
+.slide .slide-col ul { font-size: .85em; color: var(--doc-muted) }
+.slide .slide-col li + li { margin-top: .3em }
+.slide .slide-col h3 { display: flex; flex-wrap: wrap; gap: 8px; align-items: baseline }
+.slide .doc-steps { margin: 0; font-size: .9em }
+.slide .doc-steps > li { margin-bottom: .55em; max-width: none }
+.doc-steps.from-6 { counter-reset: step 5 }
+.doc-steps.from-11 { counter-reset: step 10 }
+.sources li { font-size: .85em }
+@media (max-width: 620px) {
+  .slide th, .slide td { padding: 6px 5px }
+  td.tag-cell { white-space: normal }
+}
 </style>
 </head>
 <body>
-<main class="doc">
+<main class="deck">
 
-  <header class="doc-head">
+  <section class="slide is-cover">
     <span class="doc-kind">Presentación</span>
     <h1>Finandina: qué requisitos están listos, cuáles faltan y qué hereda del riel 4</h1>
-    <p class="doc-summary">Dos fotos de distinta fecha. La primera cruza los requisitos de los documentos de Finandina
-      con lo que funcionaba en local el 3 de noviembre. La segunda revisa, en qa el 27 de noviembre, qué toma Finandina
-      del riel 4 que se armó para Credifamilia y qué ya es suyo.</p>
-    <p class="doc-meta">Para Oscar, el equipo y Finandina · requisitos: estado al 3 de noviembre de 2026 (local) ·
-      herencia del riel 4: estado al 27 de noviembre de 2026 (qa)</p>
-  </header>
+    <p class="doc-summary">Dos fotos de distinta fecha: los requisitos de Finandina contra lo que funcionaba en local el 3 de noviembre, y en qa el 27 de noviembre, qué toma del riel 4 que se armó para Credifamilia y qué ya es suyo.</p>
+    <p class="doc-meta">Para Oscar, el equipo y Finandina · requisitos: estado al 3 de noviembre de 2026 (local) · herencia del riel 4: estado al 27 de noviembre de 2026 (qa)</p>
+  </section>
 
-  <section>
-    <h2>En corto</h2>
+  <section class="slide">
+    <span class="slide-label">En corto</span>
+    <h2>Las dos fotos en tres frases</h2>
     <div class="doc-grid">
       <div class="doc-card">
         <h3>Requisitos · 3 de noviembre</h3>
-        <p>De 63 requisitos, 5 funcionaban en local y 24 tenían el mecanismo pero faltaba configurarlo o comprobarlo.
-          19 no existían y 10 esperaban una decisión de producto o de Finandina.</p>
+        <p>De 63 requisitos, 5 funcionaban en local y 24 tenían el mecanismo pero faltaba configurarlo o comprobarlo. 19 no existían y 10 esperaban una decisión de producto o de Finandina.</p>
       </div>
       <div class="doc-card">
         <h3>Lo que más pesa</h3>
-        <p>La política no dice cómo se compara la capacidad de pago con la cuota del crédito nuevo. Sin eso el motor no
-          puede decidir el monto: es la pregunta más importante para producto.</p>
+        <p>La política no dice cómo se compara la capacidad de pago con la cuota del crédito nuevo. Sin eso el motor no puede decidir el monto.</p>
       </div>
       <div class="doc-card">
         <h3>Herencia · 27 de noviembre</h3>
-        <p>Finandina no usa ningún valor ni ningún paso de Credifamilia. Hereda reglas fijas del riel 4 y valores por
-          defecto que caerían en Credifamilia si a Finandina le falta un dato.</p>
+        <p>Finandina no usa ningún valor ni ningún paso de Credifamilia. Hereda reglas fijas del riel 4 y valores por defecto que caerían en Credifamilia si a Finandina le falta un dato.</p>
       </div>
     </div>
-    <div class="doc-note is-warn"><p><strong>Ojo con las fechas.</strong> La matriz de requisitos es tres semanas más
-      vieja que la revisión de herencia, y midió en otro ambiente (local, no qa). Varias cosas ya se ven distintas en la
-      segunda foto: están juntas al final, en «Donde las dos fotos no coinciden». Ninguna de las dos dice cómo está hoy.</p></div>
   </section>
 
-  <!-- ============================ PARTE 1 ============================ -->
+  <section class="slide is-statement">
+    <span class="slide-label">La pregunta más importante para producto</span>
+    <p>¿Cómo se compara la capacidad de pago con la cuota del crédito nuevo? <em>Sin eso, el motor no puede decidir el monto.</em></p>
+  </section>
 
-  <section>
-    <span class="stamp">Parte 1 · estado al 3 de noviembre de 2026 · local</span>
-    <h2>Los requisitos, con su semáforo</h2>
-    <p class="doc-lede">Cada requisito sale del PRD, del diagrama de la fase 1, de las políticas de agosto, del
-      formulario de vinculación, de los T&amp;C, del mapa de campos o de las notas de reunión.</p>
-    <div class="legend">
-      <span><span class="doc-tag is-ok">listo</span> funciona en local</span>
-      <span><span class="doc-tag is-warn">a medias</span> hay mecanismo, falta configurarlo, completarlo o comprobarlo</span>
-      <span><span class="doc-tag is-error">no existe</span></span>
-      <span><span class="doc-tag is-ask">espera decisión</span> de producto o de Finandina</span>
-      <span><span class="doc-tag">de Finandina</span> fuera del alcance de Creditop</span>
+  <section class="slide">
+    <span class="slide-label">Ojo con las fechas</span>
+    <h2>Ninguna de las dos fotos dice cómo está hoy</h2>
+    <div class="doc-note is-warn">
+      <p>La matriz de requisitos es tres semanas más vieja que la revisión de herencia, y midió en otro ambiente (local, no qa).</p>
+      <p>Varias cosas ya se ven distintas en la segunda foto: están juntas al final, en «Donde las dos fotos no coinciden».</p>
     </div>
+  </section>
+
+  <section class="slide is-section">
+    <span class="slide-number">01</span>
+    <h2>Los requisitos, con su semáforo</h2>
+    <p class="doc-summary">Parte 1 · estado al 3 de noviembre de 2026 · local</p>
+  </section>
+
+  <section class="slide">
+    <span class="slide-label">Parte 1 · 3 de noviembre · local</span>
+    <h2>De dónde salen y cómo se leen</h2>
+    <p>Cada requisito sale del PRD, del diagrama de la fase 1, de las políticas de agosto, del formulario de vinculación, de los T&amp;C, del mapa de campos o de las notas de reunión.</p>
+    <ul class="legend">
+      <li><span class="doc-tag is-ok">listo</span> funciona en local</li>
+      <li><span class="doc-tag is-warn">a medias</span> hay mecanismo, falta configurarlo, completarlo o comprobarlo</li>
+      <li><span class="doc-tag is-error">no existe</span></li>
+      <li><span class="doc-tag is-ask">espera decisión</span> de producto o de Finandina</li>
+      <li><span class="doc-tag">de Finandina</span> fuera del alcance de Creditop</li>
+    </ul>
+  </section>
+
+  <section class="slide">
+    <span class="slide-label">Parte 1 · 3 de noviembre · local</span>
+    <h2>63 requisitos</h2>
     <div class="doc-metrics">
       <div class="doc-metric is-ok"><span class="doc-value">5</span><span class="doc-label">listos</span></div>
       <div class="doc-metric is-warn"><span class="doc-value">24</span><span class="doc-label">a medias</span></div>
@@ -89,135 +112,209 @@ td.tag-cell { white-space: nowrap }
       <div class="doc-metric is-ask"><span class="doc-value">10</span><span class="doc-label">esperan decisión</span></div>
       <div class="doc-metric"><span class="doc-value">5</span><span class="doc-label">otros</span><span class="doc-hint">1 de Finandina y 4 con dos estados a la vez</span></div>
     </div>
-    <div class="table-scroll">
-      <table>
-        <thead><tr><th>Área</th><th class="num">listo</th><th class="num">a medias</th><th class="num">no existe</th><th class="num">decisión</th><th class="num">otros</th></tr></thead>
-        <tbody>
-          <tr><td>Modelo y alcance</td><td class="num">2</td><td class="num">1</td><td class="num">0</td><td class="num">1</td><td class="num">1</td></tr>
-          <tr><td>Perfil y elegibilidad</td><td class="num">0</td><td class="num">6</td><td class="num">6</td><td class="num">0</td><td class="num">0</td></tr>
-          <tr><td>Monto, capacidad de pago y límites</td><td class="num">0</td><td class="num">4</td><td class="num">4</td><td class="num">1</td><td class="num">1</td></tr>
-          <tr><td>Condiciones del crédito</td><td class="num">3</td><td class="num">2</td><td class="num">0</td><td class="num">2</td><td class="num">1</td></tr>
-          <tr><td>Identidad y consultas</td><td class="num">0</td><td class="num">3</td><td class="num">0</td><td class="num">1</td><td class="num">1</td></tr>
-          <tr><td>Documentos y firma</td><td class="num">0</td><td class="num">4</td><td class="num">4</td><td class="num">3</td><td class="num">0</td></tr>
-          <tr><td>Decisión, entrega y después</td><td class="num">0</td><td class="num">4</td><td class="num">2</td><td class="num">2</td><td class="num">1</td></tr>
-          <tr><td>Insumos y credenciales</td><td class="num">0</td><td class="num">0</td><td class="num">3</td><td class="num">0</td><td class="num">0</td></tr>
-        </tbody>
-      </table>
-    </div>
-    <div class="doc-note"><p><strong>Por qué la política va en la preaprobación.</strong> En el riel 4, una regla del
-      listado que falla no saca a la entidad: la deja con «Probabilidad muy baja». Todo lo que deba rechazar tiene que
-      vivir en la preaprobación (el motor de cupo).</p></div>
   </section>
 
-  <section>
+  <section class="slide">
+    <span class="slide-label">Parte 1 · 3 de noviembre · local</span>
+    <h2>Por área</h2>
+    <table>
+      <thead><tr><th>Área</th><th class="num">listo</th><th class="num">a medias</th><th class="num">no existe</th><th class="num">decisión</th><th class="num">otros</th></tr></thead>
+      <tbody>
+        <tr><td>Modelo y alcance</td><td class="num">2</td><td class="num">1</td><td class="num">0</td><td class="num">1</td><td class="num">1</td></tr>
+        <tr><td>Perfil y elegibilidad</td><td class="num">0</td><td class="num">6</td><td class="num">6</td><td class="num">0</td><td class="num">0</td></tr>
+        <tr><td>Monto, capacidad de pago y límites</td><td class="num">0</td><td class="num">4</td><td class="num">4</td><td class="num">1</td><td class="num">1</td></tr>
+        <tr><td>Condiciones del crédito</td><td class="num">3</td><td class="num">2</td><td class="num">0</td><td class="num">2</td><td class="num">1</td></tr>
+        <tr><td>Identidad y consultas</td><td class="num">0</td><td class="num">3</td><td class="num">0</td><td class="num">1</td><td class="num">1</td></tr>
+        <tr><td>Documentos y firma</td><td class="num">0</td><td class="num">4</td><td class="num">4</td><td class="num">3</td><td class="num">0</td></tr>
+        <tr><td>Decisión, entrega y después</td><td class="num">0</td><td class="num">4</td><td class="num">2</td><td class="num">2</td><td class="num">1</td></tr>
+        <tr><td>Insumos y credenciales</td><td class="num">0</td><td class="num">0</td><td class="num">3</td><td class="num">0</td><td class="num">0</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <section class="slide">
+    <span class="slide-label">Parte 1 · 3 de noviembre · local</span>
+    <h2>Por qué la política va en la preaprobación</h2>
+    <p>En el riel 4, una regla del listado que falla no saca a la entidad: la deja con «Probabilidad muy baja».</p>
+    <div class="doc-note"><p>Todo lo que deba rechazar tiene que vivir en la preaprobación (el motor de cupo).</p></div>
+  </section>
+
+  <section class="slide">
+    <span class="slide-label">Parte 1 · 3 de noviembre · local</span>
     <h2>Lo que ya funcionaba</h2>
-    <div class="table-scroll">
-      <table>
-        <thead><tr><th>Requisito</th><th>Estado</th><th>Cómo estaba</th></tr></thead>
-        <tbody>
-          <tr><td>Originación completa en Creditop; cartera, recaudo y cobranza de Finandina</td><td class="tag-cell"><span class="doc-tag is-ok">listo</span></td><td>Finandina (149) es tipo 4 en local</td></tr>
-          <tr><td>Sin compra de cartera ni retanqueos</td><td class="tag-cell"><span class="doc-tag is-ok">listo</span></td><td>El riel no tiene flujo de compra de cartera</td></tr>
-          <tr><td>Tasa fija nominal mensual y efectiva anual</td><td class="tag-cell"><span class="doc-tag is-ok">listo</span></td><td>1,79 % N.M. = 23,73 % E.A. en el resumen local</td></tr>
-          <tr><td>Seguro de vida: 1.660 por millón desembolsado, prima mensual</td><td class="tag-cell"><span class="doc-tag is-ok">listo</span></td><td>9.189 al mes sobre 5.535.500 en local</td></tr>
-          <tr><td>4x1000 (no está en la política)</td><td class="tag-cell"><span class="doc-tag is-ok">listo</span></td><td>Apagado en el perfil</td></tr>
-          <tr><td>Monto de 3 a 15 millones, plazo de 6 a 36 meses</td><td class="tag-cell"><span class="doc-tag is-ok">listo</span> <span class="doc-tag is-ask">decisión</span></td><td>La línea local lo cumple; falta decidir si el mínimo es 1 millón (PRD) o 3 (política)</td></tr>
-        </tbody>
-      </table>
+    <table>
+      <thead><tr><th>Requisito</th><th>Estado</th><th>Cómo estaba</th></tr></thead>
+      <tbody>
+        <tr><td>Originación completa en Creditop; cartera, recaudo y cobranza de Finandina</td><td class="tag-cell"><span class="doc-tag is-ok">listo</span></td><td>Finandina (149) es tipo 4 en local</td></tr>
+        <tr><td>Sin compra de cartera ni retanqueos</td><td class="tag-cell"><span class="doc-tag is-ok">listo</span></td><td>El riel no tiene flujo de compra de cartera</td></tr>
+        <tr><td>Tasa fija nominal mensual y efectiva anual</td><td class="tag-cell"><span class="doc-tag is-ok">listo</span></td><td>1,79 % N.M. = 23,73 % E.A. en el resumen local</td></tr>
+        <tr><td>Seguro de vida: 1.660 por millón desembolsado, prima mensual</td><td class="tag-cell"><span class="doc-tag is-ok">listo</span></td><td>9.189 al mes sobre 5.535.500 en local</td></tr>
+        <tr><td>4x1000 (no está en la política)</td><td class="tag-cell"><span class="doc-tag is-ok">listo</span></td><td>Apagado en el perfil</td></tr>
+        <tr><td>Monto de 3 a 15 millones, plazo de 6 a 36 meses</td><td class="tag-cell"><span class="doc-tag is-ok">listo</span> <span class="doc-tag is-ask">decisión</span></td><td>La línea local lo cumple; falta decidir si el mínimo es 1 millón (PRD) o 3 (política)</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <section class="slide">
+    <span class="slide-label">Parte 1 · lo que no existía · 1 de 4</span>
+    <h2>Elegibilidad</h2>
+    <table>
+      <thead><tr><th>Requisito</th><th>Qué faltaba</th></tr></thead>
+      <tbody>
+        <tr><td>Cobertura: 99 zonas con código DANE</td><td>Nadie lee la tabla de ciudades y la ciudad casi no se captura; la tabla de la política trae errores (Bosa, códigos de Antioquia, homónimos)</td></tr>
+        <tr><td>Experiencia: carteras de más de 12 meses con una obligación de 3 millones o más</td><td>Los 12 meses se cubren; el monto de 3 millones no existe</td></tr>
+        <tr><td>Sin experiencia: máximo 5 millones</td><td>Definir «sin experiencia» y crear una categoría aparte</td></tr>
+        <tr><td>Riesgo del empleador según Mareigua</td><td>El dato viene en la respuesta y nadie lo lee</td></tr>
+        <tr><td>Validar la razón social del empleador</td><td>El mapa no dice qué hacer si no coincide</td></tr>
+        <tr><td>Créditos activos con Finandina</td><td>Sólo lo sabe Finandina: hace falta un servicio o un archivo suyo</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <section class="slide">
+    <span class="slide-label">Parte 1 · lo que no existía · 2 de 4</span>
+    <h2>Monto y consultas</h2>
+    <table>
+      <thead><tr><th>Requisito</th><th>Área</th><th>Qué faltaba</th></tr></thead>
+      <tbody>
+        <tr><td>Veces el ingreso por segmento de riesgo (AA…Z)</td><td>Monto</td><td>Los segmentos no existen en ningún repo; la tabla tiene filas duplicadas y bordes que se solapan</td></tr>
+        <tr><td>Cuotas reales y potenciales por tipo de cartera</td><td>Monto</td><td>Definir qué es el «cupo» (total o disponible)</td></tr>
+        <tr><td>Máximo 2 créditos por Creditop al mes por cliente</td><td>Monto</td><td>Definir si es sólo Finandina o todas, y si es mes calendario o 30 días</td></tr>
+        <tr><td>Tope de desembolsos por entidad</td><td>Monto</td><td>No hay tope por entidad</td></tr>
+        <tr><td>Consultas a Experian y Mareigua con las llaves de Finandina</td><td>Consultas</td><td>Hoy cada consulta usa una sola cuenta; no hay credenciales por entidad <span class="doc-tag is-ask">decisión</span></td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <section class="slide">
+    <span class="slide-label">Parte 1 · lo que no existía · 3 de 4</span>
+    <h2>Documentos</h2>
+    <table>
+      <thead><tr><th>Requisito</th><th>Qué faltaba</th></tr></thead>
+      <tbody>
+        <tr><td>Firmar formulario de vinculación, T&amp;C y pagaré</td><td>La 149 no tenía documentos ni proveedor de firma</td></tr>
+        <tr><td>Preguntas PEP en el formulario</td><td>Sin marcadores para la entidad y las fechas; faltan en el formulario dinámico</td></tr>
+        <tr><td>Monto del aval en el formulario</td><td>El formulario no tiene dónde ponerlo; los T&amp;C sí</td></tr>
+        <tr><td>Los 15 marcadores de los T&amp;C, con montos en letras</td><td>Plantilla y armado de datos nuevos</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <section class="slide">
+    <span class="slide-label">Parte 1 · lo que no existía · 4 de 4</span>
+    <h2>Entrega e insumos</h2>
+    <table>
+      <thead><tr><th>Requisito</th><th>Área</th><th>Qué faltaba</th></tr></thead>
+      <tbody>
+        <tr><td>Enviar la operación a Finandina con confirmación</td><td>Entrega</td><td>Falta la pieza de formalización y definir el canal</td></tr>
+        <tr><td>Pantalla final: próximos pasos y soporte</td><td>Entrega</td><td>Falta el diseño</td></tr>
+        <tr><td>Llaves de Experian, Mareigua y Deceval de Finandina</td><td>Insumos</td><td>Que lleguen por un canal seguro y se carguen desde el admin</td></tr>
+        <tr><td>Un punto de la API que devuelve credenciales sin autenticación</td><td>Insumos</td><td>Confirmar la exposición con quien conoce el gateway</td></tr>
+        <tr><td>Experiencia alineada con Figma</td><td>Insumos</td><td>No hay Figma</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <section class="slide is-split">
+    <span class="slide-label">Parte 1 · lo que existía a medias · 1 de 3</span>
+    <h2>El mecanismo está; falta cargarlo, completarlo o comprobarlo</h2>
+    <div class="slide-col">
+      <h3>Alcance y elegibilidad <span class="doc-tag is-warn">a medias</span></h3>
+      <ul>
+        <li>Edad, actividad e ingresos: reglas en local que sólo clasifican; faltan en el motor de cupo</li>
+        <li>Ingreso mínimo con un salario mínimo PROVISIONAL</li>
+        <li>Antigüedad laboral: si responde Ágil Data no se mira Mareigua</li>
+        <li>Score 646 y score 0 cargados, pero el sistema usa el promedio de modelos, no el Advance 1.1</li>
+        <li>Activar Finandina por comercio: falta cargarlo en cada uno</li>
+      </ul>
+    </div>
+    <div class="slide-col">
+      <h3>Monto y capacidad <span class="doc-tag is-warn">a medias</span></h3>
+      <ul>
+        <li>Capacidad de pago: hoy un porcentaje plano; faltan las tablas de gastos, descuentos de ley y cuota potencial</li>
+        <li>Tasa de modelación de 1,79 % PROVISIONAL; falta quién la actualiza cada mes</li>
+        <li>Auditoría: se guarda el cupo, no los componentes del cálculo</li>
+        <li>El monto aprobable es el tope de la línea (15 millones para todos), no el cupo del cliente</li>
+      </ul>
     </div>
   </section>
 
-  <section>
-    <h2>Lo que no existía</h2>
-    <div class="table-scroll">
-      <table>
-        <thead><tr><th>Requisito</th><th>Área</th><th>Qué faltaba</th></tr></thead>
-        <tbody>
-          <tr><td>Cobertura: 99 zonas con código DANE</td><td>Elegibilidad</td><td>Nadie lee la tabla de ciudades y la ciudad casi no se captura; la tabla de la política trae errores (Bosa, códigos de Antioquia, homónimos)</td></tr>
-          <tr><td>Experiencia: carteras de más de 12 meses con una obligación de 3 millones o más</td><td>Elegibilidad</td><td>Los 12 meses se cubren; el monto de 3 millones no existe</td></tr>
-          <tr><td>Sin experiencia: máximo 5 millones</td><td>Elegibilidad</td><td>Definir «sin experiencia» y crear una categoría aparte</td></tr>
-          <tr><td>Riesgo del empleador según Mareigua</td><td>Elegibilidad</td><td>El dato viene en la respuesta y nadie lo lee</td></tr>
-          <tr><td>Validar la razón social del empleador</td><td>Elegibilidad</td><td>El mapa no dice qué hacer si no coincide</td></tr>
-          <tr><td>Créditos activos con Finandina</td><td>Elegibilidad</td><td>Sólo lo sabe Finandina: hace falta un servicio o un archivo suyo</td></tr>
-          <tr><td>Veces el ingreso por segmento de riesgo (AA…Z)</td><td>Monto</td><td>Los segmentos no existen en ningún repo; la tabla tiene filas duplicadas y bordes que se solapan</td></tr>
-          <tr><td>Cuotas reales y potenciales por tipo de cartera</td><td>Monto</td><td>Definir qué es el «cupo» (total o disponible)</td></tr>
-          <tr><td>Máximo 2 créditos por Creditop al mes por cliente</td><td>Monto</td><td>Definir si es sólo Finandina o todas, y si es mes calendario o 30 días</td></tr>
-          <tr><td>Tope de desembolsos por entidad</td><td>Monto</td><td>No hay tope por entidad</td></tr>
-          <tr><td>Consultas a Experian y Mareigua con las llaves de Finandina</td><td>Consultas</td><td>Hoy cada consulta usa una sola cuenta; no hay credenciales por entidad <span class="doc-tag is-ask">decisión</span></td></tr>
-          <tr><td>Firmar formulario de vinculación, T&amp;C y pagaré</td><td>Documentos</td><td>La 149 no tenía documentos ni proveedor de firma</td></tr>
-          <tr><td>Preguntas PEP en el formulario</td><td>Documentos</td><td>Sin marcadores para la entidad y las fechas; faltan en el formulario dinámico</td></tr>
-          <tr><td>Monto del aval en el formulario</td><td>Documentos</td><td>El formulario no tiene dónde ponerlo; los T&amp;C sí</td></tr>
-          <tr><td>Los 15 marcadores de los T&amp;C, con montos en letras</td><td>Documentos</td><td>Plantilla y armado de datos nuevos</td></tr>
-          <tr><td>Enviar la operación a Finandina con confirmación</td><td>Entrega</td><td>Falta la pieza de formalización y definir el canal</td></tr>
-          <tr><td>Pantalla final: próximos pasos y soporte</td><td>Entrega</td><td>Falta el diseño</td></tr>
-          <tr><td>Llaves de Experian, Mareigua y Deceval de Finandina</td><td>Insumos</td><td>Que lleguen por un canal seguro y se carguen desde el admin</td></tr>
-          <tr><td>Un punto de la API que devuelve credenciales sin autenticación</td><td>Insumos</td><td>Confirmar la exposición con quien conoce el gateway</td></tr>
-          <tr><td>Experiencia alineada con Figma</td><td>Insumos</td><td>No hay Figma</td></tr>
-        </tbody>
-      </table>
+  <section class="slide is-split">
+    <span class="slide-label">Parte 1 · lo que existía a medias · 2 de 3</span>
+    <div class="slide-col">
+      <h3>Plan de pago <span class="doc-tag is-warn">a medias</span></h3>
+      <ul>
+        <li>Aval: 9 % fijo más IVA; si «IVA incluido» va dentro del 9 %, se cobra de más; el 5 % por score no tenía dónde vivir</li>
+        <li>Días de pago en el perfil, pero se muestran sólo las dos próximas fechas</li>
+        <li>Última cuota que recoge el saldo: no se comprobó</li>
+      </ul>
+    </div>
+    <div class="slide-col">
+      <h3>Identidad y consultas <span class="doc-tag is-warn">a medias</span></h3>
+      <ul>
+        <li>Biometría con ADO configurada como en Credifamilia; las listas restrictivas no las lee nadie</li>
+        <li>Errores y registro de la consulta: faltan para la de llaves propias</li>
+        <li>Consentimiento: el texto está; faltan el momento y el registro para Finandina</li>
+      </ul>
     </div>
   </section>
 
-  <section>
-    <h2>Lo que existía a medias</h2>
-    <p class="doc-lede">El mecanismo está; falta cargarlo, completarlo o comprobarlo con Finandina.</p>
-    <div class="doc-grid">
-      <div class="doc-card"><h3>Alcance y elegibilidad</h3><span class="doc-tag is-warn">a medias</span>
-        <ul>
-          <li>Edad, actividad e ingresos: reglas en local que sólo clasifican; faltan en el motor de cupo</li>
-          <li>Ingreso mínimo con un salario mínimo PROVISIONAL</li>
-          <li>Antigüedad laboral: si responde Ágil Data no se mira Mareigua</li>
-          <li>Score 646 y score 0 cargados, pero el sistema usa el promedio de modelos, no el Advance 1.1</li>
-          <li>Activar Finandina por comercio: falta cargarlo en cada uno</li>
-        </ul></div>
-      <div class="doc-card"><h3>Monto y capacidad</h3><span class="doc-tag is-warn">a medias</span>
-        <ul>
-          <li>Capacidad de pago: hoy un porcentaje plano; faltan las tablas de gastos, descuentos de ley y cuota potencial</li>
-          <li>Tasa de modelación de 1,79 % PROVISIONAL; falta quién la actualiza cada mes</li>
-          <li>Auditoría: se guarda el cupo, no los componentes del cálculo</li>
-          <li>El monto aprobable es el tope de la línea (15 millones para todos), no el cupo del cliente</li>
-        </ul></div>
-      <div class="doc-card"><h3>Plan de pago</h3><span class="doc-tag is-warn">a medias</span>
-        <ul>
-          <li>Aval: 9 % fijo más IVA; si «IVA incluido» va dentro del 9 %, se cobra de más; el 5 % por score no tenía dónde vivir</li>
-          <li>Días de pago en el perfil, pero se muestran sólo las dos próximas fechas</li>
-          <li>Última cuota que recoge el saldo: no se comprobó</li>
-        </ul></div>
-      <div class="doc-card"><h3>Identidad y consultas</h3><span class="doc-tag is-warn">a medias</span>
-        <ul>
-          <li>Biometría con ADO configurada como en Credifamilia; las listas restrictivas no las lee nadie</li>
-          <li>Errores y registro de la consulta: faltan para la de llaves propias</li>
-          <li>Consentimiento: el texto está; faltan el momento y el registro para Finandina</li>
-        </ul></div>
-      <div class="doc-card"><h3>Documentos y firma</h3><span class="doc-tag is-warn">a medias</span>
-        <ul>
-          <li>Datos personales: faltan dirección, ciudad y departamento en el formulario</li>
-          <li>Condiciones del crédito: falta de dónde salen el valor a girar y el subcomercio</li>
-          <li>Pagaré en Deceval con credencial de PRUEBA; falta la real y la certificación (bloqueada)</li>
-          <li>Error de firma: existe para Credifamilia, no se probó con Finandina</li>
-        </ul></div>
-      <div class="doc-card"><h3>Decisión y después</h3><span class="doc-tag is-warn">a medias</span>
-        <ul>
-          <li>Hoy la 149 siempre aprueba: falta conectar la preaprobación con el motor de cupo</li>
-          <li>El rechazo dice «Rechazado»; falta un texto propio</li>
-          <li>Admin del comercio y métricas: falta comprobar el filtro y armar el tablero</li>
-        </ul></div>
+  <section class="slide is-split">
+    <span class="slide-label">Parte 1 · lo que existía a medias · 3 de 3</span>
+    <div class="slide-col">
+      <h3>Documentos y firma <span class="doc-tag is-warn">a medias</span></h3>
+      <ul>
+        <li>Datos personales: faltan dirección, ciudad y departamento en el formulario</li>
+        <li>Condiciones del crédito: falta de dónde salen el valor a girar y el subcomercio</li>
+        <li>Pagaré en Deceval con credencial de PRUEBA; falta la real y la certificación (bloqueada)</li>
+        <li>Error de firma: existe para Credifamilia, no se probó con Finandina</li>
+      </ul>
+    </div>
+    <div class="slide-col">
+      <h3>Decisión y después <span class="doc-tag is-warn">a medias</span></h3>
+      <ul>
+        <li>Hoy la 149 siempre aprueba: falta conectar la preaprobación con el motor de cupo</li>
+        <li>El rechazo dice «Rechazado»; falta un texto propio</li>
+        <li>Admin del comercio y métricas: falta comprobar el filtro y armar el tablero</li>
+      </ul>
     </div>
   </section>
 
-  <section>
-    <h2>Las 15 decisiones que esperan a producto o a Finandina</h2>
-    <p class="doc-lede">Contradicciones entre documentos o huecos de la política. La segunda es la que frena el motor.</p>
+  <section class="slide is-fact">
+    <span class="slide-label">Parte 1 · las decisiones</span>
+    <span class="fact-value">15</span>
+    <span class="fact-label">decisiones que esperan a producto o a Finandina</span>
+    <span class="fact-source">Contradicciones entre documentos o huecos de la política. La segunda es la que frena el motor.</span>
+  </section>
+
+  <section class="slide">
+    <span class="slide-label">Parte 1 · las 15 decisiones · 1 de 3</span>
+    <h2>Monto, capacidad y política</h2>
     <ol class="doc-steps">
       <li><strong>Monto y veces el ingreso.</strong> Mínimo de 1 millón (PRD) o de 3 (política); de 3 a 16 veces el ingreso o de 3 a 10; tope de 500 millones al día o de 2.000 millones al mes.</li>
       <li><strong>Capacidad frente a la cuota.</strong> Falta el umbral: cómo se compara la capacidad de pago con la cuota del crédito nuevo. <span class="doc-tag is-error">frena el motor</span></li>
       <li><strong>Segmentos AA…Z.</strong> De dónde salen, qué fila AA vale y qué significa un 0.</li>
       <li><strong>Experiencia crediticia.</strong> Si las condiciones se combinan con Y u O, saldo o monto original, y qué es «sin experiencia».</li>
       <li><strong>Aval (FGA).</strong> Si el IVA va dentro del porcentaje, y qué aval le toca a un cliente con score 0.</li>
+    </ol>
+  </section>
+
+  <section class="slide">
+    <span class="slide-label">Parte 1 · las 15 decisiones · 2 de 3</span>
+    <h2>Quién entra y en qué orden</h2>
+    <ol class="doc-steps from-6">
       <li><strong>Cobertura.</strong> Si manda la tabla de 99 zonas o la lista de «ciudades principales», y la corrección de Bosa.</li>
       <li><strong>Actividad económica.</strong> Independientes sí (mapa) o no (política).</li>
       <li><strong>Desembolso.</strong> Quién le paga al comercio, y si el formulario fija el pago en línea o el cliente elige.</li>
       <li><strong>Identidad.</strong> Si va antes de la decisión (PRD) o después (diagrama).</li>
       <li><strong>Consultas.</strong> Si van con la cuenta de Finandina y quién paga.</li>
+    </ol>
+  </section>
+
+  <section class="slide">
+    <span class="slide-label">Parte 1 · las 15 decisiones · 3 de 3</span>
+    <h2>Datos, productos, límites y tasa</h2>
+    <ol class="doc-steps from-11">
       <li><strong>Mareigua.</strong> Qué son los estados no concluyentes y el «document».</li>
       <li><strong>Productos y costos.</strong> Protección Financiera, libranza y costos al capital.</li>
       <li><strong>Límites.</strong> El límite de 2 créditos al mes, y si existe la regla de las obligaciones con Finandina.</li>
@@ -226,14 +323,21 @@ td.tag-cell { white-space: nowrap }
     </ol>
   </section>
 
-  <!-- ============================ PARTE 2 ============================ -->
-
-  <section>
-    <span class="stamp">Parte 2 · estado al 27 de noviembre de 2026 · qa</span>
+  <section class="slide is-section">
+    <span class="slide-number">02</span>
     <h2>Qué hereda Finandina del riel 4 y qué es propio</h2>
-    <p class="doc-lede">Revisión de sólo lectura del código de qa y de su base. Finandina no usa ningún valor ni ningún
-      paso de Credifamilia. Lo que hereda son reglas fijas del riel 4, escritas para Credifamilia, y valores por defecto
-      que caerían en Credifamilia si a Finandina le falta un dato.</p>
+    <p class="doc-summary">Parte 2 · estado al 27 de noviembre de 2026 · qa</p>
+  </section>
+
+  <section class="slide is-statement">
+    <span class="slide-label">Parte 2 · 27 de noviembre · qa</span>
+    <p>Finandina <em>no usa ningún valor ni ningún paso de Credifamilia.</em></p>
+  </section>
+
+  <section class="slide">
+    <span class="slide-label">Parte 2 · 27 de noviembre · qa</span>
+    <h2>Lo que sí hereda</h2>
+    <p>Revisión de sólo lectura del código de qa y de su base. Lo que hereda son reglas fijas del riel 4, escritas para Credifamilia, y valores por defecto que caerían en Credifamilia si a Finandina le falta un dato.</p>
     <div class="doc-metrics">
       <div class="doc-metric is-error"><span class="doc-value">6</span><span class="doc-label">cosas que hoy la afectan</span></div>
       <div class="doc-metric is-warn"><span class="doc-value">7</span><span class="doc-label">reglas fijas heredadas</span></div>
@@ -242,123 +346,170 @@ td.tag-cell { white-space: nowrap }
     </div>
   </section>
 
-  <section>
+  <section class="slide is-split">
+    <span class="slide-label">Parte 2 · lo que ya es propio · 1 de 2</span>
     <h2>Lo que ya es propio de Finandina</h2>
-    <div class="doc-grid">
-      <div class="doc-card"><h3>Configuración</h3><span class="doc-tag is-ok">propio</span>
-        <ul>
-          <li>Su propio perfil en el riel</li>
-          <li>Días de pago 5, 10, 15 y 20, desde el perfil</li>
-          <li>Tasa de su línea: 1,83 % N.M.</li>
-          <li>Aval de la categoría ganadora: sus 12 categorías en qa tienen 5 % o 9 %</li>
-          <li>Plazos de 6 a 36 meses, con su propia capacidad de pago</li>
-        </ul></div>
-      <div class="doc-card"><h3>Formalización</h3><span class="doc-tag is-ok">propio</span>
-        <ul>
-          <li>No radica: lo decide su perfil, sin caer en Credifamilia</li>
-          <li>Documentos por plantilla, sin ids fijos</li>
-          <li>Tipo de pagaré y cuenta de firma, de su propia fila</li>
-          <li>Pagaré: el por defecto de Creditop, lo acordado hasta que Finandina defina el suyo</li>
-        </ul></div>
-      <div class="doc-card"><h3>Datos en qa y pantallas</h3><span class="doc-tag is-ok">propio</span>
-        <ul>
-          <li>Identidad con OCR de AWS (Credifamilia usa otros proveedores)</li>
-          <li>Sus formularios propios</li>
-          <li>Experian la nombra por su cuenta</li>
-          <li>Cartera la administra Finandina</li>
-          <li>El front no tiene ramas por entidad: nombre, logo, documentos, fechas y plazos vienen del backend</li>
-        </ul></div>
+    <div class="slide-col">
+      <h3>Configuración <span class="doc-tag is-ok">propio</span></h3>
+      <ul>
+        <li>Su propio perfil en el riel</li>
+        <li>Días de pago 5, 10, 15 y 20, desde el perfil</li>
+        <li>Tasa de su línea: 1,83 % N.M.</li>
+        <li>Aval de la categoría ganadora: sus 12 categorías en qa tienen 5 % o 9 %</li>
+        <li>Plazos de 6 a 36 meses, con su propia capacidad de pago</li>
+      </ul>
+    </div>
+    <div class="slide-col">
+      <h3>Formalización <span class="doc-tag is-ok">propio</span></h3>
+      <ul>
+        <li>No radica: lo decide su perfil, sin caer en Credifamilia</li>
+        <li>Documentos por plantilla, sin ids fijos</li>
+        <li>Tipo de pagaré y cuenta de firma, de su propia fila</li>
+        <li>Pagaré: el por defecto de Creditop, lo acordado hasta que Finandina defina el suyo</li>
+      </ul>
     </div>
   </section>
 
-  <section>
+  <section class="slide">
+    <span class="slide-label">Parte 2 · lo que ya es propio · 2 de 2</span>
+    <h2>Datos en qa y pantallas <span class="doc-tag is-ok">propio</span></h2>
+    <ul>
+      <li>Identidad con OCR de AWS (Credifamilia usa otros proveedores)</li>
+      <li>Sus formularios propios</li>
+      <li>Experian la nombra por su cuenta</li>
+      <li>Cartera la administra Finandina</li>
+      <li>El front no tiene ramas por entidad: nombre, logo, documentos, fechas y plazos vienen del backend</li>
+    </ul>
+  </section>
+
+  <section class="slide">
+    <span class="slide-label">Parte 2 · lo que hoy la afecta · 1 de 2</span>
     <h2>Lo que hoy la afecta</h2>
-    <div class="table-scroll">
-      <table>
-        <thead><tr><th>Qué</th><th>Gravedad</th><th>En corto</th></tr></thead>
-        <tbody>
-          <tr><td>Aval cobrado dos veces en solicitudes viejas de qa</td><td class="tag-cell"><span class="doc-tag is-error">alta</span></td><td>Del 20 al 25 de noviembre el front guardaba el monto con el aval incluido; varias quedaron en estado 10 y 11. El front se corrigió el 25; el backend no tiene guarda (riesgo medio)</td></tr>
-          <tr><td>El plan se recalcula en cada paso</td><td class="tag-cell"><span class="doc-tag is-warn">media</span></td><td>Con la tasa y la preaprobación del momento: un cambio de tasa o de aval (5 → 9) entre la elección y la firma no se detecta. Inferido leyendo el código</td></tr>
-          <tr><td>Resumen y comprobante con datos de Credifamilia</td><td class="tag-cell"><span class="doc-tag is-warn">media</span></td><td>Los datos personales llegan vacíos y el número de crédito cae al de la solicitud; no muestran la última cuota, que lleva días de más</td></tr>
-          <tr><td>Un convenio de prueba sin seguro</td><td class="tag-cell"><span class="doc-tag is-warn">media</span></td><td>Calcula sin seguro y sin avisar; vigilarlo al dar de alta en producción</td></tr>
-          <tr><td>4x1000: el conocimiento dice que no, qa lo cobra</td><td class="tag-cell"><span class="doc-tag is-warn">media</span></td><td>Con 5.000.000 al 5 % da 5.298.690, igual que el simulador de Finandina. Decidir cuál vale antes de producción</td></tr>
-          <tr><td>El pagaré no nombra a Finandina</td><td class="tag-cell"><span class="doc-tag">baja</span></td><td>Es lo acordado por ahora; sólo falta cargar el NIT del autorizado, que sale en blanco</td></tr>
-        </tbody>
-      </table>
-    </div>
+    <table>
+      <thead><tr><th>Qué</th><th>Gravedad</th><th>En corto</th></tr></thead>
+      <tbody>
+        <tr><td>Aval cobrado dos veces en solicitudes viejas de qa</td><td class="tag-cell"><span class="doc-tag is-error">alta</span></td><td>Del 20 al 25 de noviembre el front guardaba el monto con el aval incluido; varias quedaron en estado 10 y 11. El front se corrigió el 25; el backend no tiene guarda (riesgo medio)</td></tr>
+        <tr><td>El plan se recalcula en cada paso</td><td class="tag-cell"><span class="doc-tag is-warn">media</span></td><td>Con la tasa y la preaprobación del momento: un cambio de tasa o de aval (5 → 9) entre la elección y la firma no se detecta. Inferido leyendo el código</td></tr>
+        <tr><td>Resumen y comprobante con datos de Credifamilia</td><td class="tag-cell"><span class="doc-tag is-warn">media</span></td><td>Los datos personales llegan vacíos y el número de crédito cae al de la solicitud; no muestran la última cuota, que lleva días de más</td></tr>
+      </tbody>
+    </table>
   </section>
 
-  <section>
+  <section class="slide">
+    <span class="slide-label">Parte 2 · lo que hoy la afecta · 2 de 2</span>
+    <h2>Lo que hoy la afecta</h2>
+    <table>
+      <thead><tr><th>Qué</th><th>Gravedad</th><th>En corto</th></tr></thead>
+      <tbody>
+        <tr><td>Un convenio de prueba sin seguro</td><td class="tag-cell"><span class="doc-tag is-warn">media</span></td><td>Calcula sin seguro y sin avisar; vigilarlo al dar de alta en producción</td></tr>
+        <tr><td>4x1000: el conocimiento dice que no, qa lo cobra</td><td class="tag-cell"><span class="doc-tag is-warn">media</span></td><td>Con 5.000.000 al 5 % da 5.298.690, igual que el simulador de Finandina. Decidir cuál vale antes de producción</td></tr>
+        <tr><td>El pagaré no nombra a Finandina</td><td class="tag-cell"><span class="doc-tag">baja</span></td><td>Es lo acordado por ahora; sólo falta cargar el NIT del autorizado, que sale en blanco</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <section class="slide">
+    <span class="slide-label">Parte 2 · reglas fijas heredadas · 1 de 2</span>
     <h2>Las reglas fijas del riel 4 que hereda</h2>
-    <div class="table-scroll">
-      <table>
-        <thead><tr><th>Regla</th><th>Estado</th><th>Nota</th></tr></thead>
-        <tbody>
-          <tr><td>Primera cuota a 30 días o más</td><td class="tag-cell"><span class="doc-tag is-ok">confirmada</span></td><td>Finandina confirmó que le aplica (27 de noviembre)</td></tr>
-          <tr><td>IVA del aval: 19 % fijo</td><td class="tag-cell"><span class="doc-tag is-ask">abierta</span></td><td>Coincide con el simulador de Finandina; sus T&amp;C dicen «IVA incluido»</td></tr>
-          <tr><td>Seguro fijo por cuota sobre todo lo financiado, aval incluido</td><td class="tag-cell"><span class="doc-tag is-warn">sin confirmar</span></td><td>La política de Finandina dice «por millón desembolsado»</td></tr>
-          <tr><td>Interés en meses de 30 días</td><td class="tag-cell"><span class="doc-tag is-warn">sin confirmar</span></td><td>Los T&amp;C de Finandina hablan de «días reales cobrados»</td></tr>
-          <tr><td>La cuota que se muestra es la segunda</td><td class="tag-cell"><span class="doc-tag">sin efecto hoy</span></td><td>Con plazo de 1 mostraría 0; los plazos de Finandina son de 6 a 36</td></tr>
-          <tr><td>El backoffice no deja cargar el comprobante de desembolso ni cambiar el estado a mano</td><td class="tag-cell"><span class="doc-tag is-ask">preguntar</span></td><td>Decisión tomada para Credifamilia el 9 de noviembre; Finandina no tiene API que devuelva estados</td></tr>
-          <tr><td>El congelamiento de cuotas no corre en el riel 4</td><td class="tag-cell"><span class="doc-tag">sin efecto hoy</span></td><td>—</td></tr>
-        </tbody>
-      </table>
+    <table>
+      <thead><tr><th>Regla</th><th>Estado</th><th>Nota</th></tr></thead>
+      <tbody>
+        <tr><td>Primera cuota a 30 días o más</td><td class="tag-cell"><span class="doc-tag is-ok">confirmada</span></td><td>Finandina confirmó que le aplica (27 de noviembre)</td></tr>
+        <tr><td>IVA del aval: 19 % fijo</td><td class="tag-cell"><span class="doc-tag is-ask">abierta</span></td><td>Coincide con el simulador de Finandina; sus T&amp;C dicen «IVA incluido»</td></tr>
+        <tr><td>Seguro fijo por cuota sobre todo lo financiado, aval incluido</td><td class="tag-cell"><span class="doc-tag is-warn">sin confirmar</span></td><td>La política de Finandina dice «por millón desembolsado»</td></tr>
+        <tr><td>Interés en meses de 30 días</td><td class="tag-cell"><span class="doc-tag is-warn">sin confirmar</span></td><td>Los T&amp;C de Finandina hablan de «días reales cobrados»</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <section class="slide">
+    <span class="slide-label">Parte 2 · reglas fijas heredadas · 2 de 2</span>
+    <h2>Las reglas fijas del riel 4 que hereda</h2>
+    <table>
+      <thead><tr><th>Regla</th><th>Estado</th><th>Nota</th></tr></thead>
+      <tbody>
+        <tr><td>La cuota que se muestra es la segunda</td><td class="tag-cell"><span class="doc-tag">sin efecto hoy</span></td><td>Con plazo de 1 mostraría 0; los plazos de Finandina son de 6 a 36</td></tr>
+        <tr><td>El backoffice no deja cargar el comprobante de desembolso ni cambiar el estado a mano</td><td class="tag-cell"><span class="doc-tag is-ask">preguntar</span></td><td>Decisión tomada para Credifamilia el 9 de noviembre; Finandina no tiene API que devuelva estados</td></tr>
+        <tr><td>El congelamiento de cuotas no corre en el riel 4</td><td class="tag-cell"><span class="doc-tag">sin efecto hoy</span></td><td>—</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <section class="slide">
+    <span class="slide-label">Parte 2 · defaults latentes · 1 de 2</span>
+    <h2>Si cambia esto, cae en Credifamilia</h2>
+    <table>
+      <thead><tr><th>Si…</th><th>…pasaría</th></tr></thead>
+      <tbody>
+        <tr><td>A Finandina se le pone Netco como proveedor de firma</td><td>Firmaría las seis plantillas de Credifamilia con la cuenta de Credifamilia</td></tr>
+        <tr><td>Finandina pasa a tipo 4 en producción sin crear su perfil</td><td>El plan se calcula con el perfil de Credifamilia. En producción hoy es tipo 1 y sin perfil</td></tr>
+        <tr><td>Producción no tiene la columna de días de más</td><td>Los días de más vuelven a la primera cuota, sin avisar</td></tr>
+        <tr><td>El pagaré pasa a Deceval sin la credencial de Finandina</td><td>Usaría la credencial del comercio, probablemente armada para Credifamilia</td></tr>
+        <tr><td>Una categoría de Finandina queda sin aval</td><td>Crédito sin aval, sin aviso</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <section class="slide">
+    <span class="slide-label">Parte 2 · defaults latentes · 2 de 2</span>
+    <h2>Si cambia esto, cae en Credifamilia</h2>
+    <table>
+      <thead><tr><th>Si…</th><th>…pasaría</th></tr></thead>
+      <tbody>
+        <tr><td>Un comercio tiene Credifamilia y Finandina</td><td>Finandina recibiría el código de cliente de Credifamilia, y el cliente aceptaría los T&amp;C de Credifamilia antes de elegir entidad</td></tr>
+        <tr><td>Una tasa anual se escribe «EA» sin puntos</td><td>Se trataría como mensual</td></tr>
+        <tr><td>Un perfil de Finandina pasa a aval vencido</td><td>El cliente vería «Fianza», el término de Credifamilia</td></tr>
+        <tr><td>Alguien «arregla» de dónde lee el seguro el plan en el front</td><td>Aparecería «No incluye el seguro de vida», que en el riel 4 es falso</td></tr>
+      </tbody>
+    </table>
+    <p class="doc-hint">Son diez en el origen; acá dos de ellos van juntos porque los dispara lo mismo: un comercio con las dos entidades. Además hay siete nombres de Credifamilia en el código de Finandina que no cambian nada y sólo son limpieza.</p>
+  </section>
+
+  <section class="slide">
+    <span class="slide-label">Parte 2 · lo que no se comprobó</span>
+    <h2>Sin comprobar el 27 de noviembre</h2>
+    <div class="doc-note is-warn">
+      <ul>
+        <li>El contenido de las plantillas de Finandina en el PDF Mapper</li>
+        <li>Qué cuenta de Deceval tienen las credenciales de los comercios</li>
+        <li>Qué impide que una solicitud de Finandina llame las rutas de Credifamilia</li>
+        <li>Si Finandina usa codeudor</li>
+      </ul>
     </div>
   </section>
 
-  <section>
-    <h2>Los defaults latentes: si cambia esto, cae en Credifamilia</h2>
-    <div class="table-scroll">
-      <table>
-        <thead><tr><th>Si…</th><th>…pasaría</th></tr></thead>
-        <tbody>
-          <tr><td>A Finandina se le pone Netco como proveedor de firma</td><td>Firmaría las seis plantillas de Credifamilia con la cuenta de Credifamilia</td></tr>
-          <tr><td>Finandina pasa a tipo 4 en producción sin crear su perfil</td><td>El plan se calcula con el perfil de Credifamilia. En producción hoy es tipo 1 y sin perfil</td></tr>
-          <tr><td>Producción no tiene la columna de días de más</td><td>Los días de más vuelven a la primera cuota, sin avisar</td></tr>
-          <tr><td>El pagaré pasa a Deceval sin la credencial de Finandina</td><td>Usaría la credencial del comercio, probablemente armada para Credifamilia</td></tr>
-          <tr><td>Una categoría de Finandina queda sin aval</td><td>Crédito sin aval, sin aviso</td></tr>
-          <tr><td>Un comercio tiene Credifamilia y Finandina</td><td>Finandina recibiría el código de cliente de Credifamilia, y el cliente aceptaría los T&amp;C de Credifamilia antes de elegir entidad</td></tr>
-          <tr><td>Una tasa anual se escribe «EA» sin puntos</td><td>Se trataría como mensual</td></tr>
-          <tr><td>Un perfil de Finandina pasa a aval vencido</td><td>El cliente vería «Fianza», el término de Credifamilia</td></tr>
-          <tr><td>Alguien «arregla» de dónde lee el seguro el plan en el front</td><td>Aparecería «No incluye el seguro de vida», que en el riel 4 es falso</td></tr>
-        </tbody>
-      </table>
-    </div>
-    <div class="doc-note"><p>Son diez en el origen; acá dos de ellos van juntos porque los dispara lo mismo: un comercio con
-      las dos entidades. Además hay siete nombres de Credifamilia en el código de Finandina que no cambian nada y sólo
-      son limpieza.</p></div>
-    <div class="doc-note is-warn"><p><strong>Sin comprobar el 27 de noviembre:</strong> el contenido de las plantillas
-      de Finandina en el PDF Mapper; qué cuenta de Deceval tienen las credenciales de los comercios; qué impide que una
-      solicitud de Finandina llame las rutas de Credifamilia; y si Finandina usa codeudor.</p></div>
-  </section>
-
-  <!-- ============================ CRUCE ============================ -->
-
-  <section>
+  <section class="slide is-section">
+    <span class="slide-number">03</span>
     <h2>Donde las dos fotos no coinciden</h2>
-    <p class="doc-lede">Lo mismo, visto en dos fechas y dos ambientes. Ninguna columna es «hoy».</p>
-    <div class="table-scroll">
-      <table>
-        <thead><tr><th>Tema</th><th>Matriz · 3 de noviembre · local</th><th>Herencia · 27 de noviembre · qa</th></tr></thead>
-        <tbody>
-          <tr><td>Tasa</td><td>1,79 % N.M., provisional</td><td>1,83 % N.M. en su línea</td></tr>
-          <tr><td>Aval</td><td>9 % fijo; el 5 % por score no tenía dónde vivir</td><td>12 categorías con 5 % o 9 %</td></tr>
-          <tr><td>4x1000</td><td>Apagado en el perfil</td><td>Se cobra; decidir antes de producción</td></tr>
-          <tr><td>Documentos</td><td>Sin documentos ni proveedor de firma</td><td>Formularios propios y plantillas de Finandina (su contenido sin comprobar); pagaré por defecto de Creditop</td></tr>
-          <tr><td>Pagaré en Deceval</td><td>Con credencial de prueba en local</td><td>No usa Deceval en qa</td></tr>
-          <tr><td>Tipo de entidad</td><td>Tipo 4 en local</td><td>Tipo 4 en qa; en producción, tipo 1 y sin perfil</td></tr>
-        </tbody>
-      </table>
-    </div>
+    <p class="doc-summary">Lo mismo, visto en dos fechas y dos ambientes. Ninguna columna es «hoy».</p>
   </section>
 
-  <footer class="doc-foot">
-    El detalle, con cada requisito, su fuente y las rutas del código, está en los dos documentos de la tarea:
-    <code>finandina-matriz-requisitos.md</code> (3 de noviembre) y
-    <code>auditoria-finandina-vs-credifamilia-2026-11-27.md</code> (27 de noviembre). Cómo se generalizó el riel 4:
-    <a href="finandina-originacion-delegada.html">finandina-originacion-delegada.html</a> y
-    <a href="originacion-delegada-equipo.html">originacion-delegada-equipo.html</a>.
-  </footer>
+  <section class="slide">
+    <span class="slide-label">El cruce</span>
+    <h2>Matriz contra herencia</h2>
+    <table>
+      <thead><tr><th>Tema</th><th>Matriz · 3 de noviembre · local</th><th>Herencia · 27 de noviembre · qa</th></tr></thead>
+      <tbody>
+        <tr><td>Tasa</td><td>1,79 % N.M., provisional</td><td>1,83 % N.M. en su línea</td></tr>
+        <tr><td>Aval</td><td>9 % fijo; el 5 % por score no tenía dónde vivir</td><td>12 categorías con 5 % o 9 %</td></tr>
+        <tr><td>4x1000</td><td>Apagado en el perfil</td><td>Se cobra; decidir antes de producción</td></tr>
+        <tr><td>Documentos</td><td>Sin documentos ni proveedor de firma</td><td>Formularios propios y plantillas de Finandina (su contenido sin comprobar); pagaré por defecto de Creditop</td></tr>
+        <tr><td>Pagaré en Deceval</td><td>Con credencial de prueba en local</td><td>No usa Deceval en qa</td></tr>
+        <tr><td>Tipo de entidad</td><td>Tipo 4 en local</td><td>Tipo 4 en qa; en producción, tipo 1 y sin perfil</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <section class="slide">
+    <span class="slide-label">De dónde sale</span>
+    <h2>El detalle</h2>
+    <ul class="sources">
+      <li>Cada requisito, su fuente y las rutas del código: <code>finandina-matriz-requisitos.md</code> (3 de noviembre).</li>
+      <li>La revisión de herencia: <code>auditoria-finandina-vs-credifamilia-2026-11-27.md</code> (27 de noviembre).</li>
+      <li>Cómo se generalizó el riel 4: <a href="finandina-originacion-delegada.html">finandina-originacion-delegada.html</a> y <a href="originacion-delegada-equipo.html">originacion-delegada-equipo.html</a>.</li>
+    </ul>
+  </section>
+
 </main>
 </body>
 </html>

@@ -56,6 +56,11 @@ es cada cosa en una app: el tema pone el color, `document.css` las piezas y `for
 - `document.js` mueve las láminas (flechas, espacio, RePág/AvPág, Inicio, Fin; `{cockpit:true, type:'deck',
   action:'next'|'prev'}` desde el tablero) y el banco (las opciones excluyentes y `bench.log`).
 - Una muestra de cada uno, con datos reales del escritorio: `tablero/tasks/tablero/artifacts/formato-*.html`.
+- ⚠ **Una lámina corta lo que no le entra** (`overflow: hidden`), sin avisar. Antes de dar por buena una presentación:
+  `node tools/ui/deck-fit.mjs <archivos>` la abre a 1440×900, 1100×760, 760×800 y 420×780 y dice qué lámina se pasa y
+  cuánto (sale 1), y los errores de consola. Se partió con él lo que no entraba al pasar a láminas nueve de las once
+  presentaciones del escritorio (2026-12-21); quedaron con estilo propio, a propósito, la de Refurbi (se manda afuera) y la
+  demo del sprint de cambio de equipo (era de otra sesión, sin commitear).
 - ⚠ Al probarlo: el navegador del panel de Claude bloquea un iframe de otro puerto, así que el escritorio lo muestra en
   blanco (le pasa a todos los HTML, no al formato). Se mira con `make ui-shot APP=tablero ROUTE='#/escritorio/…'` o
   abriendo `http://localhost:8787/artifacts/<tarea>/<archivo>` directo.

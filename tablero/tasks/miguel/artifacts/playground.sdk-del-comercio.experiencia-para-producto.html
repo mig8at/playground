@@ -1,540 +1,292 @@
-<!doctype html>
+<!DOCTYPE html>
 <!--
 title: Comprar sin salir de la tienda
 summary: Para producto: cómo se vería el crédito de Creditop dentro del checkout de un comercio con el SDK, cuánto escribe el comprador según los datos que mande la tienda y tres preguntas por decidir.
 date: 2026-09-14
 kind: presentation
 -->
-<html lang="es">
+<html lang="es" data-format="deck">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<style>body{margin:0}img{max-width:100%}[hidden]{display:none!important}</style>
+<title>Comprar sin salir de la tienda</title>
+<link rel="stylesheet" href="http://localhost:8787/ui/theme.css">
+<link rel="stylesheet" href="http://localhost:8787/ui/document.css">
+<link rel="stylesheet" href="http://localhost:8787/ui/formats.css">
+<script src="http://localhost:8787/ui/document.js"></script>
+<style>
+[hidden] { display: none !important }
+
+/* Los colores de la maqueta, derivados del tema: el tinte del acento, el de la fricción y una línea más marcada. */
+:root {
+  --sdk-accent-soft: color-mix(in oklab, var(--primary) 14%, var(--background));
+  --sdk-friction-soft: color-mix(in oklab, var(--doc-warn) 16%, var(--background));
+  --sdk-friction-ink: color-mix(in oklab, var(--doc-warn) 70%, var(--foreground));
+  --sdk-line-strong: color-mix(in oklab, var(--border) 60%, var(--foreground));
+}
+
+/* El recorrido de hoy y el del SDK: cada paso es una ficha; la que se pierde, en línea cortada. */
+.route { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: .8em; color: var(--muted-foreground) }
+.route span { padding: 3px 9px; border: 1px solid var(--border); border-radius: calc(var(--radius) - 4px); white-space: nowrap }
+.route .is-leak { border-style: dashed; border-color: var(--doc-warn); color: var(--sdk-friction-ink) }
+.route i { font-style: normal }
+
+/* LA MAQUETA: lo que la tienda entrega a la izquierda y la ficha del producto con el widget a la derecha. Es una
+   pantalla de mentira, así que sus piezas llevan marco (son objetos) y medidas fijas, no la unidad de la lámina. */
+
+.sdk {
+  display: grid; grid-template-columns: minmax(240px, 320px) minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr);
+  grid-template-areas: "head head" "console store"; gap: 14px 20px;
+  padding: calc(var(--u) * 4) calc(var(--u) * 5) calc(var(--u) * 5); font-size: 14px; line-height: 1.45;
+}
+.sdk-head { grid-area: head; display: flex; flex-direction: column; gap: 4px }
+.sdk-head .doc-kind { margin: 0 }
+.sdk-head h2 { margin: 0; font-size: clamp(18px, calc(var(--u) * 3), 34px) }
+.sdk-head p { margin: 0; color: var(--muted-foreground) }
+.sdk-console { grid-area: console; display: flex; flex-direction: column; gap: 12px; min-height: 0; overflow: auto }
+.sdk-store { grid-area: store; min-height: 0; overflow: auto; border: 1px solid var(--border); border-radius: var(--radius); background: var(--background) }
+.sdk p { margin: 0 }
+.sdk-eyebrow { font-family: var(--font-mono); font-size: 11px; text-transform: uppercase; letter-spacing: .1em; color: var(--muted-foreground) }
+
+/* Los seis datos y el requisito del comercio: interruptores. */
+.sdk-fields { display: flex; flex-direction: column; border: 1px solid var(--border); border-radius: calc(var(--radius) - 2px); overflow: hidden }
+.sdk-field { display: flex; align-items: center; gap: 10px; padding: 8px 12px; cursor: pointer }
+.sdk-field + .sdk-field { border-top: 1px solid var(--border) }
+.sdk-field:hover { background: var(--doc-surface) }
+.sdk-field input {
+  appearance: none; display: grid; place-content: center; flex-shrink: 0; width: 17px; height: 17px; margin: 0;
+  border: 1.5px solid var(--sdk-line-strong); border-radius: 3px; background: var(--background); cursor: pointer;
+}
+.sdk-field input:checked { border-color: var(--primary); background: var(--primary) }
+.sdk-field input:checked::after {
+  content: ""; width: 9px; height: 5px; border-left: 2px solid var(--primary-foreground);
+  border-bottom: 2px solid var(--primary-foreground); transform: rotate(-45deg) translate(1px, -1px);
+}
+.sdk-field .name { flex: 1; font-weight: 500 }
+.sdk-field .value { max-width: 45%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-family: var(--font-mono); font-size: 11px; color: var(--muted-foreground) }
+.sdk-field.is-off .name, .sdk-field.is-off .value { color: var(--muted-foreground); text-decoration: line-through }
+
+/* El requisito del comercio es otra clase de interruptor: no es «nos lo manda», es «lo pide». */
+.sdk-requires { display: flex; flex-direction: column; gap: 6px; padding: 10px 12px; border: 1px dashed var(--sdk-line-strong); border-radius: calc(var(--radius) - 2px) }
+.sdk-requires .sdk-field { padding: 0 }
+.sdk-requires .sdk-field:hover { background: transparent }
+.sdk-requires .sdk-field input:checked { border-color: var(--doc-warn); background: var(--doc-warn) }
+.sdk-requires .sdk-field input:checked::after { border-color: var(--background) }
+.sdk-requires p { font-size: 12px; color: var(--muted-foreground) }
+.sdk-requires b { color: var(--sdk-friction-ink); font-weight: 600 }
+
+.sdk-score { display: flex; flex-direction: column; gap: 3px; padding: 12px 14px; border-left: 3px solid var(--primary); background: var(--sdk-accent-soft) }
+.sdk-score.has-friction { border-left-color: var(--doc-warn); background: var(--sdk-friction-soft) }
+.sdk-score .count { font-size: 26px; font-weight: 700; line-height: 1.05; letter-spacing: -.02em; color: var(--primary); font-variant-numeric: tabular-nums }
+.sdk-score.has-friction .count { color: var(--sdk-friction-ink) }
+.sdk-score .gloss { font-size: 13px; color: var(--muted-foreground) }
+
+/* La tienda: barra, ficha del producto y el widget de Creditop. */
+.store-bar { display: flex; align-items: center; gap: 10px; padding: 10px 16px; border-bottom: 1px solid var(--border); background: var(--doc-surface) }
+.store-bar .brand { font-weight: 700 }
+.store-bar .url { margin-left: auto; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-family: var(--font-mono); font-size: 11px; color: var(--muted-foreground) }
+.product { display: flex; flex-wrap: wrap; gap: 16px; padding: 14px 16px }
+.product-image {
+  flex-shrink: 0; width: 84px; height: 84px; border: 1px solid var(--border); border-radius: calc(var(--radius) - 2px);
+  background: repeating-linear-gradient(115deg, var(--doc-surface) 0 11px, var(--border) 11px 12px);
+}
+.product-detail { flex: 1; min-width: 180px; display: flex; flex-direction: column; gap: 2px }
+.product-detail h3 { margin: 0; font-size: 17px }
+.product-detail .meta { font-size: 12px; color: var(--muted-foreground) }
+.product-detail .price { margin-top: 4px; font-size: 22px; font-weight: 700; font-variant-numeric: tabular-nums }
+
+.widget { margin: 0 16px 16px; border: 1.5px solid var(--primary); border-radius: calc(var(--radius) - 2px); overflow: hidden }
+.widget-bar { display: flex; align-items: center; gap: 9px; padding: 9px 14px; background: var(--primary); color: var(--primary-foreground) }
+.widget-bar .title { font-weight: 700 }
+.widget-bar .step { margin-left: auto; font-family: var(--font-mono); font-size: 10.5px; letter-spacing: .08em; text-transform: uppercase }
+.rail { display: flex; border-bottom: 1px solid var(--border); background: var(--doc-surface) }
+.rail-step { flex: 1; padding: 6px; border-bottom: 2px solid transparent; text-align: center; font-family: var(--font-mono); font-size: 10px; text-transform: uppercase; letter-spacing: .08em; color: var(--muted-foreground) }
+.rail-step.is-active { border-bottom-color: var(--primary); color: var(--primary); font-weight: 600 }
+.rail-step.is-done { color: var(--foreground) }
+.widget-body { display: flex; flex-direction: column; gap: 12px; padding: 14px }
+.screen { display: flex; flex-direction: column; gap: 12px }
+.widget-intro { color: var(--muted-foreground) }
+.widget-intro b { color: var(--foreground); font-weight: 600 }
+.hint { font-size: 12px; color: var(--muted-foreground) }
+.hint b { color: var(--foreground); font-weight: 600 }
+.actions { display: flex; flex-wrap: wrap; align-items: center; gap: 14px }
+
+/* Los botones de la maqueta son los de la tienda, no los del documento: le ganan a la regla de formats.css. */
+.sdk .widget .cta { align-self: flex-start; min-height: 36px; padding: 0 16px; border: 0; border-radius: calc(var(--radius) - 4px); background: var(--primary); color: var(--primary-foreground); font-weight: 600; font-size: 14px }
+.sdk .widget .cta:disabled { opacity: .5; cursor: default }
+.sdk .widget .cta.is-loading { opacity: .75; cursor: progress }
+.sdk .widget .link { min-height: 0; padding: 0; border: 0; background: none; color: var(--primary); font-size: 13px; text-decoration: underline; text-underline-offset: 2px }
+.sdk .widget .link:disabled { color: var(--muted-foreground); text-decoration: none; cursor: default }
+.sdk .widget .phone-input { width: 100%; min-height: 36px; padding: 6px 10px; border: 1px solid var(--sdk-line-strong); border-radius: calc(var(--radius) - 4px); background: var(--background); color: var(--foreground); font: inherit }
+
+.otp { display: flex; gap: 8px }
+.sdk .otp .otp-box { width: 46px; min-height: 52px; padding: 0; border: 1.5px solid var(--sdk-line-strong); border-radius: calc(var(--radius) - 2px); text-align: center; font-family: var(--font-mono); font-size: 21px; font-variant-numeric: tabular-nums }
+.sdk .otp .otp-box.is-filled { border-color: var(--primary); background: var(--sdk-accent-soft) }
+
+.form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px }
+.form-grid .is-wide { grid-column: 1 / -1 }
+.cell { display: flex; flex-direction: column; gap: 4px; min-width: 0 }
+.cell-head { display: flex; align-items: baseline; gap: 7px }
+.cell label { font-family: var(--font-mono); font-size: 10.5px; text-transform: uppercase; letter-spacing: .08em; color: var(--muted-foreground) }
+.stamp { padding: 1px 6px; border-radius: 2px; white-space: nowrap; font-family: var(--font-mono); font-size: 9.5px; text-transform: uppercase; letter-spacing: .06em }
+.stamp.is-known { background: var(--sdk-accent-soft); color: var(--primary) }
+.stamp.is-asked { background: var(--sdk-friction-soft); color: var(--sdk-friction-ink) }
+.box { display: flex; align-items: center; min-height: 34px; padding: 6px 10px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; border: 1px solid var(--border); border-radius: calc(var(--radius) - 4px); background: var(--doc-surface); font-variant-numeric: tabular-nums }
+.box.is-empty { border-style: dashed; border-color: var(--doc-warn); background: var(--background); color: var(--muted-foreground); font-style: italic }
+
+.offers { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 8px }
+.offer { display: flex; flex-direction: column; gap: 2px; padding: 9px 11px; border: 1px solid var(--border); border-radius: calc(var(--radius) - 2px) }
+.offer .name { font-size: 13px; font-weight: 600; line-height: 1.28 }
+.offer .fee { font-family: var(--font-mono); font-size: 11px; color: var(--muted-foreground) }
+.offer.is-locked { border-style: dashed; border-color: var(--sdk-line-strong) }
+.offer.is-locked .name { color: var(--muted-foreground) }
+.offer.is-locked .fee { color: var(--sdk-friction-ink) }
+
+@media (max-width: 760px) {
+  /* Angosta, la maqueta se apila y se recorre bajando dentro de su lámina. */
+  .sdk { grid-template-columns: 1fr; grid-template-rows: max-content max-content max-content; grid-template-areas: "head" "console" "store"; overflow: auto; padding-bottom: 56px }
+  .sdk-console, .sdk-store { min-height: auto; overflow: visible }
+}
+@media (max-width: 480px) { .form-grid { grid-template-columns: 1fr } }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important } }
+</style>
 </head>
 <body>
-<title>Comprar sin salir de la tienda</title>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=Public+Sans:ital,wght@0,400;0,500;0,600;1,400&family=IBM+Plex+Mono:wght@400;500&display=swap">
-<style>
-  :root{
-    --ground:#f4f6f3;
-    --surface:#ffffff;
-    --surface-2:#ecefea;
-    --ink:#14201a;
-    --ink-2:#4b5c53;
-    --ink-3:#7d8d84;
-    --line:#dde3dd;
-    --line-2:#c7d1c9;
-    --accent:#0f6b4a;
-    --accent-ink:#ffffff;
-    --accent-soft:#dfeee6;
-    --friction:#b4602a;
-    --friction-soft:#f7e9de;
-    --shadow:0 1px 2px rgba(20,32,26,.05), 0 8px 24px -12px rgba(20,32,26,.18);
-    --display:"Bricolage Grotesque","Helvetica Neue",Helvetica,Arial,sans-serif;
-    --body:"Public Sans","Helvetica Neue",Helvetica,Arial,sans-serif;
-    --mono:"IBM Plex Mono",ui-monospace,SFMono-Regular,Menlo,monospace;
-  }
-  @media (prefers-color-scheme:dark){
-    :root:not([data-theme="light"]){
-      --ground:#0f1411;
-      --surface:#181e1a;
-      --surface-2:#212823;
-      --ink:#e7ece7;
-      --ink-2:#a8b5ac;
-      --ink-3:#7c8a81;
-      --line:#2b342d;
-      --line-2:#3a453d;
-      --accent:#4fbf8b;
-      --accent-ink:#0c1a13;
-      --accent-soft:#162c22;
-      --friction:#dd935c;
-      --friction-soft:#2c211a;
-      --shadow:0 1px 2px rgba(0,0,0,.4), 0 8px 24px -12px rgba(0,0,0,.6);
-    }
-  }
-  :root[data-theme="dark"]{
-    --ground:#0f1411;
-    --surface:#181e1a;
-    --surface-2:#212823;
-    --ink:#e7ece7;
-    --ink-2:#a8b5ac;
-    --ink-3:#7c8a81;
-    --line:#2b342d;
-    --line-2:#3a453d;
-    --accent:#4fbf8b;
-    --accent-ink:#0c1a13;
-    --accent-soft:#162c22;
-    --friction:#dd935c;
-    --friction-soft:#2c211a;
-    --shadow:0 1px 2px rgba(0,0,0,.4), 0 8px 24px -12px rgba(0,0,0,.6);
-  }
+<main class="deck">
 
-  *{box-sizing:border-box}
-  body{
-    margin:0;
-    background:var(--ground);
-    color:var(--ink);
-    font-family:var(--body);
-    font-size:16px;
-    line-height:1.6;
-    -webkit-font-smoothing:antialiased;
-  }
-  .page{max-width:1080px;margin:0 auto;padding-inline:24px;padding-block:0 96px}
-  @media (max-width:560px){ .page{padding-inline:16px} }
-
-  h1,h2,h3{font-family:var(--display);text-wrap:balance;margin:0}
-  h1{font-size:clamp(34px,6vw,58px);font-weight:800;letter-spacing:-.03em;line-height:1.02}
-  h2{font-size:clamp(23px,3.2vw,31px);font-weight:700;letter-spacing:-.02em;line-height:1.14}
-  h3{font-size:18px;font-weight:700;letter-spacing:-.01em}
-  p{margin:0}
-  .lede{font-size:clamp(17px,2.1vw,20px);line-height:1.5;color:var(--ink-2);max-width:60ch}
-  .eyebrow{
-    font-family:var(--mono);font-size:11.5px;font-weight:500;text-transform:uppercase;
-    letter-spacing:.14em;color:var(--ink-3);
-  }
-
-  /* ── ritmo vertical: una sola escala ───────────────────────────── */
-  section{display:flex;flex-direction:column;gap:22px;padding-block:52px;border-top:1px solid var(--line)}
-  section:first-of-type{border-top:0}
-  .sec-head{display:flex;flex-direction:column;gap:9px}
-
-  /* ── portada ───────────────────────────────────────────────────── */
-  .hero{display:flex;flex-direction:column;gap:22px;padding-block:64px 8px;border-top:0}
-  .hero .lede{max-width:56ch}
-  .tesis{
-    font-family:var(--display);font-size:clamp(18px,2.4vw,22px);font-weight:500;
-    line-height:1.38;letter-spacing:-.01em;max-width:46ch;
-    border-left:3px solid var(--accent);padding-left:18px;color:var(--ink);
-  }
-  .tesis b{font-weight:800}
-
-  /* ── hoy / con el sdk ──────────────────────────────────────────── */
-  .contraste{display:grid;grid-template-columns:1fr 1fr;gap:16px}
-  @media (max-width:700px){ .contraste{grid-template-columns:1fr} }
-  .via{display:flex;flex-direction:column;gap:12px;padding:22px;border-radius:4px;background:var(--surface-2)}
-  .via.nueva{background:var(--accent-soft)}
-  .via h3{font-size:16px}
-  .via .eyebrow{color:var(--ink-3)}
-  .via.nueva .eyebrow{color:var(--accent)}
-  .ruta{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:13.5px;color:var(--ink-2)}
-  .ruta span{
-    background:var(--surface);border:1px solid var(--line);border-radius:3px;
-    padding:4px 9px;white-space:nowrap;
-  }
-  .ruta .fuga{border-style:dashed;border-color:var(--friction);color:var(--friction)}
-  .ruta i{font-style:normal;color:var(--ink-3)}
-
-  /* ── el demo ───────────────────────────────────────────────────── */
-  .demo{display:grid;grid-template-columns:minmax(0,340px) minmax(0,1fr);gap:20px;align-items:start}
-  @media (max-width:840px){ .demo{grid-template-columns:1fr} }
-
-  .consola{
-    background:var(--surface);border:1px solid var(--line);border-radius:5px;
-    padding:20px;display:flex;flex-direction:column;gap:14px;box-shadow:var(--shadow);
-  }
-  .consola > .eyebrow{margin-bottom:-4px}
-  .datos{display:flex;flex-direction:column;gap:1px;background:var(--line);border:1px solid var(--line);border-radius:4px;overflow:hidden}
-  .dato{
-    display:flex;align-items:center;gap:11px;padding:11px 13px;background:var(--surface);
-    cursor:pointer;transition:background .12s;
-  }
-  .dato:hover{background:var(--surface-2)}
-  .dato input{
-    appearance:none;width:17px;height:17px;flex-shrink:0;margin:0;border-radius:3px;
-    border:1.5px solid var(--line-2);background:var(--surface);cursor:pointer;
-    display:grid;place-content:center;transition:all .12s;
-  }
-  .dato input:checked{background:var(--accent);border-color:var(--accent)}
-  .dato input:checked::after{
-    content:"";width:9px;height:5px;border-left:2px solid var(--accent-ink);
-    border-bottom:2px solid var(--accent-ink);transform:rotate(-45deg) translate(1px,-1px);
-  }
-  .dato input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
-  .dato .nom{font-size:14.5px;font-weight:500;flex:1}
-  .dato .val{font-family:var(--mono);font-size:11.5px;color:var(--ink-3);text-align:right;
-             white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:42%}
-  .dato.off .nom,.dato.off .val{color:var(--ink-3);text-decoration:line-through;text-decoration-thickness:1px}
-
-  /* El requisito del comercio es otra clase de interruptor que los seis datos:
-     no es "nos lo manda", es "lo pide". Va separado para que no se lea como uno más. */
-  .exige{
-    display:flex;flex-direction:column;gap:6px;padding:12px 13px;
-    border:1px dashed var(--line-2);border-radius:4px;
-  }
-  .exige .dato{padding:0;cursor:pointer}
-  .exige .dato:hover{background:transparent}
-  .exige .dato input:checked{background:var(--friction);border-color:var(--friction)}
-  .exige .dato input:checked::after{border-left-color:var(--surface);border-bottom-color:var(--surface)}
-  .nota-exige{font-size:12.5px;line-height:1.42;color:var(--ink-3)}
-  .nota-exige b{color:var(--friction);font-weight:600}
-
-  .marcador{
-    display:flex;flex-direction:column;gap:3px;padding:15px 16px;border-radius:4px;
-    background:var(--accent-soft);border:1px solid transparent;
-  }
-  .marcador.hay-friccion{background:var(--friction-soft)}
-  .marcador .cifra{
-    font-family:var(--display);font-size:29px;font-weight:800;line-height:1.05;
-    letter-spacing:-.025em;color:var(--accent);font-variant-numeric:tabular-nums;
-  }
-  .marcador.hay-friccion .cifra{color:var(--friction)}
-  .marcador .glosa{font-size:13.5px;color:var(--ink-2);line-height:1.42}
-
-  /* ── la ficha del producto ─────────────────────────────────────── */
-  .tienda{
-    background:var(--surface);border:1px solid var(--line);border-radius:5px;
-    overflow:hidden;box-shadow:var(--shadow);
-  }
-  .barra{
-    display:flex;align-items:center;gap:10px;padding:13px 20px;
-    border-bottom:1px solid var(--line);background:var(--surface-2);
-  }
-  .barra .marca{font-family:var(--display);font-weight:700;font-size:15px;letter-spacing:-.015em}
-  .barra .url{
-    margin-left:auto;font-family:var(--mono);font-size:11px;color:var(--ink-3);
-    white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
-  }
-  .ficha{padding:20px;display:flex;gap:18px;flex-wrap:wrap}
-  .imagen{
-    width:112px;height:112px;flex-shrink:0;border-radius:4px;
-    background:
-      repeating-linear-gradient(115deg, var(--surface-2) 0 11px, var(--line) 11px 12px),
-      var(--surface-2);
-    border:1px solid var(--line);
-  }
-  .detalle{flex:1;min-width:190px;display:flex;flex-direction:column;gap:3px}
-  .detalle h3{font-size:19px}
-  .detalle .meta{font-size:13px;color:var(--ink-3)}
-  .detalle .precio{
-    font-family:var(--display);font-size:27px;font-weight:700;letter-spacing:-.025em;
-    margin-top:5px;font-variant-numeric:tabular-nums;
-  }
-
-  /* ── el widget ─────────────────────────────────────────────────── */
-  .widget{margin:0 20px 20px;border:1.5px solid var(--accent);border-radius:5px;background:var(--surface)}
-  .w-barra{
-    display:flex;align-items:center;gap:9px;padding:12px 17px;
-    background:var(--accent);color:var(--accent-ink);
-  }
-  .w-barra .t{font-family:var(--display);font-weight:700;font-size:14.5px;letter-spacing:-.01em}
-  .w-barra .paso{
-    margin-left:auto;font-family:var(--mono);font-size:10.5px;letter-spacing:.09em;
-    text-transform:uppercase;opacity:.82;
-  }
-  .w-cuerpo{padding:17px;display:flex;flex-direction:column;gap:15px}
-  .w-intro{font-size:14px;color:var(--ink-2);line-height:1.45}
-  .w-intro b{color:var(--ink);font-weight:600}
-
-  /* ── el riel de pasos ──────────────────────────────────────────── */
-  .riel{display:flex;gap:0;border-bottom:1px solid var(--line);background:var(--surface-2)}
-  .r-paso{
-    flex:1;text-align:center;padding:8px 6px;font-family:var(--mono);font-size:10px;
-    text-transform:uppercase;letter-spacing:.08em;color:var(--ink-3);
-    border-bottom:2px solid transparent;
-  }
-  .r-paso.activo{color:var(--accent);border-bottom-color:var(--accent);font-weight:500}
-  .r-paso.hecho{color:var(--ink-2)}
-
-  .pantalla{display:flex;flex-direction:column;gap:15px}
-  .pista{font-size:12.5px;line-height:1.45;color:var(--ink-3)}
-  .pista b{color:var(--ink-2);font-weight:600}
-  .acciones{display:flex;gap:14px;align-items:center;flex-wrap:wrap}
-  .entrada{
-    border:1px solid var(--line-2);border-radius:3px;padding:9px 11px;font-size:15px;
-    background:var(--surface);color:var(--ink);font-family:var(--body);width:100%;
-  }
-  .entrada:focus-visible{outline:2px solid var(--accent);outline-offset:-1px}
-  .enlace{
-    background:none;border:0;padding:0;font-family:var(--body);font-size:13.5px;
-    color:var(--accent);cursor:pointer;text-decoration:underline;text-underline-offset:2px;
-  }
-  .enlace:disabled{color:var(--ink-3);cursor:default;text-decoration:none}
-  .enlace:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:2px}
-
-  /* ── las cajas del código ──────────────────────────────────────── */
-  .otp{display:flex;gap:9px}
-  .otp-caja{
-    width:52px;height:58px;text-align:center;font-family:var(--mono);font-size:23px;
-    border:1.5px solid var(--line-2);border-radius:4px;background:var(--surface);
-    color:var(--ink);padding:0;font-variant-numeric:tabular-nums;
-  }
-  .otp-caja:focus-visible{outline:2px solid var(--accent);outline-offset:-1px;border-color:var(--accent)}
-  .otp-caja.lleno{border-color:var(--accent);background:var(--accent-soft)}
-  @media (max-width:400px){ .otp-caja{width:46px;height:52px;font-size:20px} }
-
-  .boton.cargando{opacity:.75;cursor:progress}
-
-  .rejilla{display:grid;grid-template-columns:1fr 1fr;gap:11px}
-  @media (max-width:480px){ .rejilla{grid-template-columns:1fr} }
-  .rejilla .ancho{grid-column:1/-1}
-  .celda{display:flex;flex-direction:column;gap:5px}
-  .celda .cab{display:flex;align-items:baseline;gap:7px}
-  .celda label{
-    font-family:var(--mono);font-size:10.5px;text-transform:uppercase;letter-spacing:.09em;
-    color:var(--ink-3);
-  }
-  .sello{
-    font-family:var(--mono);font-size:9.5px;text-transform:uppercase;letter-spacing:.07em;
-    padding:1px 6px;border-radius:2px;white-space:nowrap;
-  }
-  .sello.sabe{background:var(--accent-soft);color:var(--accent)}
-  .sello.pide{background:var(--friction-soft);color:var(--friction)}
-  .caja{
-    border:1px solid var(--line);border-radius:3px;padding:9px 11px;font-size:14px;
-    background:var(--surface-2);color:var(--ink-2);min-height:38px;display:flex;align-items:center;
-    font-variant-numeric:tabular-nums;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
-  }
-  .caja.vacia{
-    background:var(--surface);border-color:var(--friction);border-style:dashed;
-    color:var(--ink-3);font-style:italic;
-  }
-  .boton{
-    background:var(--accent);color:var(--accent-ink);border:0;border-radius:3px;
-    padding:12px 18px;font-family:var(--body);font-size:14.5px;font-weight:600;
-    cursor:pointer;align-self:flex-start;
-  }
-  .boton:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
-
-  /* ── las opciones ──────────────────────────────────────────────── */
-  .opciones{display:grid;grid-template-columns:repeat(auto-fill,minmax(148px,1fr));gap:9px}
-  .opcion{
-    border:1px solid var(--line);border-radius:4px;padding:11px 12px;
-    display:flex;flex-direction:column;gap:2px;background:var(--surface);
-  }
-  .opcion .nom{font-size:13.5px;font-weight:600;line-height:1.28}
-  .opcion .cuota{font-family:var(--mono);font-size:11px;color:var(--ink-3);font-variant-numeric:tabular-nums}
-  .opcion.bloqueada{border-style:dashed;border-color:var(--line-2);background:transparent}
-  .opcion.bloqueada .nom{color:var(--ink-3)}
-  .opcion.bloqueada .cuota{color:var(--friction)}
-
-  /* ── pasos ─────────────────────────────────────────────────────── */
-  .pasos{display:grid;grid-template-columns:repeat(3,1fr);gap:0}
-  @media (max-width:760px){ .pasos{grid-template-columns:1fr} }
-  .paso-c{
-    display:flex;flex-direction:column;gap:7px;padding:20px 20px 20px 0;
-    border-left:1px solid var(--line);padding-left:20px;
-  }
-  .paso-c .n{
-    font-family:var(--mono);font-size:11px;color:var(--accent);letter-spacing:.07em;font-weight:500;
-    text-transform:uppercase;
-  }
-  .paso-c p b{color:var(--ink);font-weight:600}
-  .paso-c h3{font-size:16px}
-  .paso-c p{font-size:14px;color:var(--ink-2);line-height:1.46}
-
-  /* ── decisiones ────────────────────────────────────────────────── */
-  .decisiones{display:flex;flex-direction:column;gap:0}
-  .decision{
-    display:grid;grid-template-columns:34px 1fr;gap:18px;padding-block:22px;
-    border-top:1px solid var(--line);
-  }
-  .decision:first-child{border-top:0;padding-top:4px}
-  .decision .marca-d{
-    font-family:var(--display);font-size:25px;font-weight:800;color:var(--line-2);
-    line-height:1;letter-spacing:-.03em;font-variant-numeric:tabular-nums;
-  }
-  .decision .cuerpo{display:flex;flex-direction:column;gap:7px}
-  .decision h3{font-size:17px}
-  .decision p{font-size:15px;color:var(--ink-2)}
-  .decision .dato-duro{
-    font-size:13.5px;color:var(--ink-2);background:var(--surface-2);
-    border-left:2px solid var(--friction);padding:9px 13px;border-radius:0 3px 3px 0;
-  }
-  .decision .dato-duro b{color:var(--ink);font-weight:600}
-
-  .cierre{
-    background:var(--surface);border:1px solid var(--line);border-radius:5px;
-    padding:24px;display:flex;flex-direction:column;gap:11px;
-  }
-  .cierre h3{font-size:17px}
-  .cierre p{font-size:15px;color:var(--ink-2);max-width:64ch}
-
-  .pie{
-    margin-top:44px;padding-top:20px;border-top:1px solid var(--line);
-    font-size:13px;color:var(--ink-3);max-width:70ch;
-  }
-  @media (prefers-reduced-motion:reduce){ *{transition:none!important;animation:none!important} }
-</style>
-
-<div class="page">
-
-  <header class="hero">
-    <p class="eyebrow">Creditop · canal ecommerce · exploración</p>
+  <section class="slide is-cover">
+    <span class="doc-kind">Presentación</span>
     <h1>Comprar sin salir de la tienda</h1>
-    <p class="lede">
-      Cómo se vería el crédito de Creditop funcionando dentro del checkout de un comercio, y cuál es
-      la única palanca que decide si el comprador escribe algo o no escribe nada.
-    </p>
-    <p class="tesis">
-      La tienda <b>ya sabe</b> quién está comprando. Cada dato que nos entrega es un campo que el
-      comprador no tiene que volver a escribir.
-    </p>
-  </header>
+    <p class="doc-summary">Cómo se vería el crédito de Creditop dentro del checkout de un comercio, y la única palanca que decide si el comprador escribe algo o no escribe nada.</p>
+    <p class="doc-meta">14 de septiembre de 2026 · Creditop · canal ecommerce · exploración</p>
+  </section>
 
-  <section>
-    <div class="sec-head">
-      <p class="eyebrow">El cambio</p>
-      <h2>Hoy el comprador se va. Y a veces no vuelve.</h2>
+  <section class="slide is-statement">
+    <span class="slide-label">La idea</span>
+    <p>La tienda <em>ya sabe</em> quién está comprando. Cada dato que nos entrega es un campo que el comprador no tiene que volver a escribir.</p>
+  </section>
+
+  <section class="slide is-split">
+    <span class="doc-kind">El cambio</span>
+    <h2>Hoy el comprador se va. Y a veces no vuelve.</h2>
+    <div class="slide-col">
+      <span class="sdk-eyebrow">Hoy</span>
+      <h3>Se lo lleva a otra página</h3>
+      <div class="route"><span>Ficha del producto</span><i>→</i><span class="is-leak">Sale de la tienda</span><i>→</i><span class="is-leak">Escribe todo de nuevo</span><i>→</i><span>Vuelve, si vuelve</span></div>
+      <p>Ya puso su nombre, su correo y su celular en el checkout. Se los volvemos a pedir en una página con otra marca.</p>
     </div>
-    <div class="contraste">
-      <div class="via">
-        <p class="eyebrow">Hoy</p>
-        <h3>Se lo lleva a otra página</h3>
-        <div class="ruta">
-          <span>Ficha del producto</span><i>→</i>
-          <span class="fuga">Sale de la tienda</span><i>→</i>
-          <span class="fuga">Escribe todo de nuevo</span><i>→</i>
-          <span>Vuelve, si vuelve</span>
-        </div>
-        <p style="font-size:14px;color:var(--ink-2)">
-          El comprador ya puso su nombre, su correo y su celular en el checkout. Se los volvemos a
-          pedir en una página con otra marca.
-        </p>
-      </div>
-      <div class="via nueva">
-        <p class="eyebrow">Con el SDK</p>
-        <h3>Pasa todo en la misma ficha</h3>
-        <div class="ruta">
-          <span>Ficha del producto</span><i>→</i>
-          <span>Confirma el código</span><i>→</i>
-          <span>Ve sus opciones</span>
-        </div>
-        <p style="font-size:14px;color:var(--ink-2)">
-          El comercio instala un componente. Nosotros recibimos lo que su tienda ya tiene y sólo
-          preguntamos lo que falta.
-        </p>
-      </div>
+    <div class="slide-col">
+      <span class="sdk-eyebrow">Con el SDK</span>
+      <h3>Pasa todo en la misma ficha</h3>
+      <div class="route"><span>Ficha del producto</span><i>→</i><span>Confirma el código</span><i>→</i><span>Ve sus opciones</span></div>
+      <p>El comercio instala un componente. Recibimos lo que su tienda ya tiene y sólo preguntamos lo que falta.</p>
     </div>
   </section>
 
-  <section>
-    <div class="sec-head">
-      <p class="eyebrow">La palanca</p>
-      <h2>Cuánto escribe el comprador lo decide la tienda</h2>
-      <p class="lede">
-        Son seis datos. Apagá los que una tienda no nos mande y mirá qué le pasa a la pantalla que ve
-        el comprador.
-      </p>
-    </div>
+  <section class="slide is-full">
+    <div class="sdk">
+      <div class="sdk-head">
+        <span class="doc-kind">La palanca</span>
+        <h2>Cuánto escribe el comprador lo decide la tienda</h2>
+        <p>Son seis datos. Apagá los que una tienda no nos mande y mirá qué le pasa a la pantalla que ve el comprador.</p>
+      </div>
 
-    <div class="demo">
-      <div class="consola">
-        <p class="eyebrow">Lo que esta tienda nos entrega</p>
-        <div class="datos" id="datos"></div>
+      <div class="sdk-console">
+        <span class="sdk-eyebrow">Lo que esta tienda nos entrega</span>
+        <div class="sdk-fields" id="fields"></div>
 
-        <div class="exige">
-          <label class="dato" for="dato-expedicion" style="background:transparent">
-            <input type="checkbox" id="dato-expedicion">
-            <span class="nom">Exige fecha de expedición</span>
+        <div class="sdk-requires">
+          <label class="sdk-field" for="field-issue-date">
+            <input type="checkbox" id="field-issue-date">
+            <span class="name">Exige fecha de expedición</span>
           </label>
-          <p class="nota-exige">
-            No es un dato que la tienda pueda darnos: <b>ninguna tienda lo tiene</b>. Donde el comercio
-            lo exige, siempre lo escribe el comprador.
-          </p>
+          <p>No es un dato que la tienda pueda darnos: <b>ninguna tienda lo tiene</b>. Donde el comercio lo exige, siempre lo escribe el comprador.</p>
         </div>
 
-        <div class="marcador" id="marcador">
-          <span class="cifra" id="cifra">0 campos</span>
-          <span class="glosa" id="glosa"></span>
+        <div class="sdk-score" id="score">
+          <span class="count" id="count">0 campos</span>
+          <span class="gloss" id="gloss"></span>
         </div>
       </div>
 
-      <div class="tienda">
-        <div class="barra">
-          <span class="marca">Amoblando Pullman</span>
+      <div class="sdk-store">
+        <div class="store-bar">
+          <span class="brand">Amoblando Pullman</span>
           <span class="url">amoblandopullman.com/sofa-modular-3p</span>
         </div>
 
-        <div class="ficha">
-          <div class="imagen" role="img" aria-label="Sofá modular de tres puestos"></div>
-          <div class="detalle">
+        <div class="product">
+          <div class="product-image" role="img" aria-label="Sofá modular de tres puestos"></div>
+          <div class="product-detail">
             <h3>Sofá modular tres puestos</h3>
             <p class="meta">Entrega en 5 días hábiles · SKU PLL-3390</p>
-            <p class="precio">$ 2.000.000</p>
+            <p class="price">$ 2.000.000</p>
             <p class="meta">Disponible en tienda y en línea</p>
           </div>
         </div>
 
         <div class="widget">
-          <div class="w-barra">
-            <span class="t">Paga a cuotas con Creditop</span>
-            <span class="paso" id="w-paso">Paso 1 de 3</span>
+          <div class="widget-bar">
+            <span class="title">Paga a cuotas con Creditop</span>
+            <span class="step" id="widget-step">Paso 1 de 3</span>
           </div>
 
-          <div class="riel" id="riel">
-            <span class="r-paso" data-r="celular">Celular</span>
-            <span class="r-paso" data-r="datos">Tus datos</span>
-            <span class="r-paso" data-r="opciones">Opciones</span>
+          <div class="rail">
+            <span class="rail-step" data-step="phone">Celular</span>
+            <span class="rail-step" data-step="data">Tus datos</span>
+            <span class="rail-step" data-step="offers">Opciones</span>
           </div>
 
-          <div class="w-cuerpo">
+          <div class="widget-body">
 
-            <!-- ── pantalla 1a · el celular ── -->
-            <div class="pantalla" id="p-celular">
-              <p class="w-intro" id="cel-intro"></p>
-              <div class="celda">
-                <div class="cab">
-                  <label for="in-celular">Celular</label>
-                  <span class="sello" id="cel-sello"></span>
+            <div class="screen" id="screen-phone">
+              <p class="widget-intro" id="phone-intro"></p>
+              <div class="cell">
+                <div class="cell-head">
+                  <label for="phone-input">Celular</label>
+                  <span class="stamp" id="phone-stamp"></span>
                 </div>
-                <div class="caja" id="cel-caja"></div>
-                <input class="entrada" id="in-celular" type="tel" inputmode="numeric"
-                       autocomplete="tel" placeholder="310 000 0000" hidden>
+                <div class="box" id="phone-box"></div>
+                <input class="phone-input" id="phone-input" type="tel" inputmode="numeric" autocomplete="tel" placeholder="310 000 0000" hidden>
               </div>
-              <button class="boton" id="b-enviar" type="button">Enviarme el código</button>
+              <button class="cta" id="send-code" type="button">Enviarme el código</button>
             </div>
 
-            <!-- ── pantalla 1b · el código ── -->
-            <div class="pantalla" id="p-codigo" hidden>
-              <p class="w-intro">
-                Te enviamos un código de 4 dígitos por SMS al
-                <b id="cod-numero"></b>.
-              </p>
-              <div class="otp" id="otp" role="group" aria-label="Código de 4 dígitos">
-                <input class="otp-caja" id="otp-1" inputmode="numeric" maxlength="1" aria-label="Dígito 1">
-                <input class="otp-caja" id="otp-2" inputmode="numeric" maxlength="1" aria-label="Dígito 2">
-                <input class="otp-caja" id="otp-3" inputmode="numeric" maxlength="1" aria-label="Dígito 3">
-                <input class="otp-caja" id="otp-4" inputmode="numeric" maxlength="1" aria-label="Dígito 4">
+            <div class="screen" id="screen-code" hidden>
+              <p class="widget-intro">Te enviamos un código de 4 dígitos por SMS al <b id="code-number"></b>.</p>
+              <div class="otp" role="group" aria-label="Código de 4 dígitos">
+                <input class="otp-box" id="otp-1" inputmode="numeric" maxlength="1" aria-label="Dígito 1">
+                <input class="otp-box" id="otp-2" inputmode="numeric" maxlength="1" aria-label="Dígito 2">
+                <input class="otp-box" id="otp-3" inputmode="numeric" maxlength="1" aria-label="Dígito 3">
+                <input class="otp-box" id="otp-4" inputmode="numeric" maxlength="1" aria-label="Dígito 4">
               </div>
-              <p class="pista" id="cod-pista">Es una demostración: cualquier código de 4 dígitos sirve.</p>
-              <div class="acciones">
-                <button class="boton" id="b-validar" type="button" disabled>Confirmar</button>
-                <button class="enlace" id="b-reenviar" type="button" disabled></button>
-                <button class="enlace" id="b-otro-numero" type="button">Usar otro número</button>
+              <p class="hint" id="code-hint">Es una demostración: cualquier código de 4 dígitos sirve.</p>
+              <div class="actions">
+                <button class="cta" id="confirm-code" type="button" disabled>Confirmar</button>
+                <button class="link" id="resend-code" type="button" disabled></button>
+                <button class="link" id="other-number" type="button">Usar otro número</button>
               </div>
             </div>
 
-            <!-- ── pantalla 2 · los datos ── -->
-            <div class="pantalla" id="p-datos" hidden>
-              <p class="w-intro" id="w-intro"></p>
-              <div class="rejilla" id="rejilla"></div>
-              <button class="boton" id="w-boton" type="button">Ver mis opciones</button>
+            <div class="screen" id="screen-data" hidden>
+              <p class="widget-intro" id="data-intro"></p>
+              <div class="form-grid" id="form-grid"></div>
+              <button class="cta" id="see-offers" type="button">Ver mis opciones</button>
             </div>
 
-            <!-- ── pantalla 3 · las opciones ── -->
-            <div class="pantalla" id="p-opciones" hidden>
-              <p class="w-intro">
-                Listo, <b id="op-nombre">Camila</b>. Estas son tus opciones para este sofá.
-              </p>
-              <div class="opciones">
-                <div class="opcion"><span class="nom">Sistecrédito</span><span class="cuota">desde $ 178.000/mes</span></div>
-                <div class="opcion"><span class="nom">Bancolombia · Compra y paga después</span><span class="cuota">4 cuotas sin interés</span></div>
-                <div class="opcion"><span class="nom">Bancolombia · Crédito de consumo</span><span class="cuota">desde $ 156.000/mes</span></div>
-                <div class="opcion"><span class="nom">Meddipay</span><span class="cuota">desde $ 189.000/mes</span></div>
-                <div class="opcion"><span class="nom">Vanti</span><span class="cuota">a la factura del gas</span></div>
-                <div class="opcion"><span class="nom">Credifamilia · addi</span><span class="cuota">desde $ 171.000/mes</span></div>
-                <div class="opcion bloqueada">
-                  <span class="nom">CrediPullman</span>
-                  <span class="cuota">requiere consultar el buró</span>
-                </div>
+            <div class="screen" id="screen-offers" hidden>
+              <p class="widget-intro">Listo, <b id="offer-name">Camila</b>. Estas son tus opciones para este sofá.</p>
+              <div class="offers">
+                <div class="offer"><span class="name">Sistecrédito</span><span class="fee">desde $ 178.000/mes</span></div>
+                <div class="offer"><span class="name">Bancolombia · Compra y paga después</span><span class="fee">4 cuotas sin interés</span></div>
+                <div class="offer"><span class="name">Bancolombia · Crédito de consumo</span><span class="fee">desde $ 156.000/mes</span></div>
+                <div class="offer"><span class="name">Meddipay</span><span class="fee">desde $ 189.000/mes</span></div>
+                <div class="offer"><span class="name">Vanti</span><span class="fee">a la factura del gas</span></div>
+                <div class="offer"><span class="name">Credifamilia · addi</span><span class="fee">desde $ 171.000/mes</span></div>
+                <div class="offer is-locked"><span class="name">CrediPullman</span><span class="fee">requiere consultar el buró</span></div>
               </div>
-              <p class="pista">
-                Las seis primeras son entidades externas. <b>CrediPullman es la del propio comercio</b> —
-                la única donde Pullman pone el capital y Creditop cobra comisión— y para ofrecerla hay
-                que calcularle un cupo, que exige <b>consultar el buró de crédito</b>. Los datos del
-                pedido no alcanzan: esa consulta es un paso aparte, y se paga.
-              </p>
-              <button class="enlace" id="b-reiniciar" type="button">Volver a empezar</button>
+              <p class="hint">Las seis primeras son entidades externas. <b>CrediPullman es la del propio comercio</b> —la única donde Pullman pone el capital y Creditop cobra comisión— y para ofrecerla hay que calcularle un cupo, que exige <b>consultar el buró de crédito</b>. Los datos del pedido no alcanzan: esa consulta es un paso aparte, y se paga.</p>
+              <button class="link" id="restart" type="button">Volver a empezar</button>
             </div>
 
           </div>
@@ -543,458 +295,370 @@ kind: presentation
     </div>
   </section>
 
-  <section>
-    <div class="sec-head">
-      <p class="eyebrow">La experiencia completa</p>
-      <h2>Tres pasos, y sólo uno es obligatorio</h2>
-    </div>
-    <div class="pasos">
-      <div class="paso-c">
-        <span class="n">Paso 1 · siempre</span>
-        <h3>Valida su celular</h3>
-        <p>
-          Ve su número —ya viene del pedido— y confirma el código que le llega por SMS. Son dos
-          pantallas, pero un solo momento. <b>Es el único paso que no se puede evitar:</b> es lo que
-          prueba que el celular es suyo.
-        </p>
-      </div>
-      <div class="paso-c">
-        <span class="n">Paso 2 · depende de la tienda</span>
-        <h3>Completa lo que falte</h3>
-        <p>
-          Y sólo eso. Si la tienda nos dio los seis datos y no exige fecha de expedición, esta
-          pantalla no le pide nada: le muestra lo que ya sabemos y sigue.
-        </p>
-      </div>
-      <div class="paso-c">
-        <span class="n">Paso 3 · siempre</span>
-        <h3>Ve sus opciones</h3>
-        <p>En la misma ficha del producto, sin haber cambiado de página ni una vez.</p>
-      </div>
+  <section class="slide">
+    <span class="slide-label">La experiencia completa</span>
+    <h2>Tres pasos, y sólo uno es obligatorio</h2>
+    <div class="doc-grid">
+      <div class="doc-card"><span class="doc-tag is-ok">Paso 1 · siempre</span><h3>Valida su celular</h3><p>Ve su número —ya viene del pedido— y confirma el código que le llega por SMS. Dos pantallas, un solo momento. <strong>Es el único paso que no se puede evitar:</strong> prueba que el celular es suyo.</p></div>
+      <div class="doc-card"><span class="doc-tag is-warn">Paso 2 · depende de la tienda</span><h3>Completa lo que falte</h3><p>Y sólo eso. Si la tienda nos dio los seis datos y no exige fecha de expedición, esta pantalla no le pide nada: le muestra lo que ya sabemos y sigue.</p></div>
+      <div class="doc-card"><span class="doc-tag is-ok">Paso 3 · siempre</span><h3>Ve sus opciones</h3><p>En la misma ficha del producto, sin haber cambiado de página ni una vez.</p></div>
     </div>
   </section>
 
-  <section>
-    <div class="sec-head">
-      <p class="eyebrow">El límite</p>
-      <h2>Hasta acá llega la tienda. De acá sigue el celular.</h2>
-    </div>
-    <p class="lede" style="max-width:66ch">
-      Cuando el comprador elige una entidad, lo que viene es validación de identidad: fotos del
-      documento y una selfie. Eso no se puede hacer bien en el computador de escritorio donde suele
-      estar el checkout de un mueble.
-    </p>
-    <div class="cierre">
-      <h3>La buena noticia: ya funciona así</h3>
-      <p>
-        Creditop hoy ya detecta cuando alguien está en un computador y le manda un mensaje con un
-        enlace para seguir desde el teléfono, además de mostrarle un código QR. No hay que inventar
-        ese salto — el SDK simplemente lo aprovecha.
-      </p>
-      <p>
-        Eso además ordena el reparto: <b>la tienda muestra las opciones, el celular cierra el crédito.</b>
-      </p>
+  <section class="slide">
+    <span class="slide-label">El límite</span>
+    <h2>Hasta acá llega la tienda. De acá sigue el celular.</h2>
+    <p>Cuando el comprador elige una entidad, lo que viene es validación de identidad: fotos del documento y una selfie. Eso no se puede hacer bien en el computador de escritorio donde suele estar el checkout de un mueble.</p>
+    <div class="doc-note is-ok">
+      <p><strong>La buena noticia: ya funciona así.</strong> Creditop hoy detecta cuando alguien está en un computador y le manda un mensaje con un enlace para seguir desde el teléfono, además de mostrarle un código QR. No hay que inventar ese salto: el SDK lo aprovecha.</p>
     </div>
   </section>
 
-  <section>
-    <div class="sec-head">
-      <p class="eyebrow">Lo que hay que decidir</p>
-      <h2>Tres preguntas que son de producto, no de ingeniería</h2>
+  <section class="slide is-statement">
+    <span class="slide-label">El límite</span>
+    <p>Eso ordena el reparto: la tienda muestra las opciones, <em>el celular cierra el crédito.</em></p>
+  </section>
+
+  <section class="slide is-statement">
+    <span class="slide-label">Lo que hay que decidir</span>
+    <p>Tres preguntas que son <em>de producto, no de ingeniería.</em></p>
+  </section>
+
+  <section class="slide">
+    <span class="slide-label">Pregunta 1 de 3</span>
+    <h2>¿La tienda muestra la oferta del propio comercio, o sólo las externas?</h2>
+    <ul>
+      <li>Parecía una pregunta sobre datos, y no lo es.</li>
+      <li>Las seis entidades externas salen con el celular y nada más.</li>
+      <li>La del comercio necesita un <strong>cupo</strong>, y un cupo necesita una <strong>consulta al buró de crédito</strong>: un paso aparte que se paga por cada comprador que la dispare, califique o no.</li>
+    </ul>
+  </section>
+
+  <section class="slide">
+    <span class="slide-label">Pregunta 1 de 3</span>
+    <h2>Medido el 14 de septiembre: cuántas de las 7 entidades salen</h2>
+    <div class="doc-metrics">
+      <div class="doc-metric"><span class="doc-value">6 de 7</span><span class="doc-label">sin nada</span></div>
+      <div class="doc-metric"><span class="doc-value">6 de 7</span><span class="doc-label">guardando los datos personales por el camino que <strong>no</strong> consulta centrales</span></div>
+      <div class="doc-metric"><span class="doc-value">7 de 7</span><span class="doc-label">por el camino que <strong>sí</strong> las consulta, con CrediPullman adentro</span></div>
     </div>
-    <div class="decisiones">
-      <div class="decision">
-        <span class="marca-d">1</span>
-        <div class="cuerpo">
-          <h3>¿La tienda muestra la oferta del propio comercio, o sólo las externas?</h3>
-          <p>
-            Parecía una pregunta sobre datos, y no lo es. Las seis entidades externas salen con el
-            celular y nada más. La del comercio necesita un <b>cupo</b>, y un cupo necesita una
-            <b>consulta al buró de crédito</b> — que es un paso aparte y se paga por cada comprador
-            que la dispare, califique o no.
-          </p>
-          <p class="dato-duro">
-            <b>Medido el 14 de septiembre.</b> Sin nada: <b>6 de 7</b>. Guardando los datos personales
-            por el camino que <b>no</b> consulta centrales: <b>6 de 7</b> otra vez. Por el camino que
-            <b>sí</b> las consulta: <b>7 de 7</b>, con CrediPullman adentro. El dato que la destraba no
-            lo tiene la tienda — lo trae el buró.
-          </p>
-        </div>
-      </div>
-      <div class="decision">
-        <span class="marca-d">2</span>
-        <div class="cuerpo">
-          <h3>¿Qué le vamos a exigir a un comercio para habilitarlo?</h3>
-          <p>
-            La experiencia sin fricción depende de que la tienda nos mande el número de documento — y
-            muchas tiendas no lo piden en su checkout. Eso convierte «instalar el SDK» en una
-            conversación comercial, no sólo técnica: o le pedimos al comercio que agregue ese campo,
-            o aceptamos que en su tienda el comprador escriba más.
-          </p>
-        </div>
-      </div>
-      <div class="decision">
-        <span class="marca-d">3</span>
-        <div class="cuerpo">
-          <h3>¿Quién carga con el dato que nunca viene?</h3>
-          <p>
-            Algunos comercios exigen la fecha de expedición del documento, y ninguna tienda la tiene:
-            no existe en ningún checkout. Es el interruptor de arriba — prendelo y vas a ver que la
-            experiencia perfecta se cae aunque la tienda nos haya dado los seis datos.
-          </p>
-          <p class="dato-duro">
-            <b>Es el único campo que no se puede resolver con datos del comercio.</b> O se saca del
-            canal ecommerce, o se acepta que ahí el comprador siempre escribe algo.
-          </p>
-        </div>
-      </div>
+    <p>El dato que la destraba no lo tiene la tienda: lo trae el buró.</p>
+  </section>
+
+  <section class="slide">
+    <span class="slide-label">Pregunta 2 de 3</span>
+    <h2>¿Qué le vamos a exigir a un comercio para habilitarlo?</h2>
+    <ul>
+      <li>La experiencia sin fricción depende de que la tienda nos mande el número de documento, y muchas tiendas no lo piden en su checkout.</li>
+      <li>Eso convierte «instalar el SDK» en una conversación comercial, no sólo técnica.</li>
+      <li>O le pedimos al comercio que agregue ese campo, o aceptamos que en su tienda el comprador escriba más.</li>
+    </ul>
+  </section>
+
+  <section class="slide">
+    <span class="slide-label">Pregunta 3 de 3</span>
+    <h2>¿Quién carga con el dato que nunca viene?</h2>
+    <p>Algunos comercios exigen la fecha de expedición del documento, y ninguna tienda la tiene: no existe en ningún checkout. Es el interruptor de la maqueta: prendelo y la experiencia perfecta se cae aunque la tienda nos haya dado los seis datos.</p>
+    <div class="doc-note is-warn">
+      <p><strong>Es el único campo que no se puede resolver con datos del comercio.</strong> O se saca del canal ecommerce, o se acepta que ahí el comprador siempre escribe algo.</p>
     </div>
   </section>
 
-  <p class="pie">
-    Exploración del canal ecommerce, septiembre de 2026. La pantalla de arriba es una simulación para
-    conversar: los nombres de las entidades y el dato de «6 de 7» salen de una corrida real contra el
-    ambiente local con el comercio Amoblando Pullman; las cuotas son ilustrativas. Nada de esto está
-    construido todavía.
-  </p>
-</div>
+  <section class="slide">
+    <span class="slide-label">De dónde sale</span>
+    <h2>Una simulación para conversar</h2>
+    <ul>
+      <li>Exploración del canal ecommerce, septiembre de 2026.</li>
+      <li>Los nombres de las entidades y el dato de «6 de 7» salen de una corrida real contra el ambiente local con el comercio Amoblando Pullman.</li>
+      <li>Las cuotas son ilustrativas.</li>
+      <li>Nada de esto está construido todavía.</li>
+    </ul>
+  </section>
+
+</main>
 
 <script>
 (function () {
-      "use strict";
+  "use strict";
 
-      // Los seis datos que una tienda puede entregarnos al iniciar la compra.
-      // `clave` = dato de identidad: es lo que ata la compra a la persona.
-      const DATOS = [
-            { id: "nombres",   rotulo: "Nombres",              valor: "Camila",                  clave: false },
-            { id: "apellidos", rotulo: "Apellidos",            valor: "Restrepo",                clave: false },
-            { id: "tipo",      rotulo: "Tipo de documento",    valor: "Cédula",                  clave: true  },
-            { id: "documento", rotulo: "Número de documento",  valor: "1.032.884.190",           clave: true  },
-            { id: "correo",    rotulo: "Correo",               valor: "camila.r@correo.com",     clave: false },
-            { id: "celular",   rotulo: "Celular",              valor: "310 244 8891",            clave: false },
-      ];
+  // Los seis datos que una tienda puede entregarnos al iniciar la compra.
+  // `key` = dato de identidad: es lo que ata la compra a la persona.
+  const FIELDS = [
+    { id: "names",     label: "Nombres",             value: "Camila",              key: false },
+    { id: "surnames",  label: "Apellidos",           value: "Restrepo",            key: false },
+    { id: "doc_type",  label: "Tipo de documento",   value: "Cédula",              key: true  },
+    { id: "document",  label: "Número de documento", value: "1.032.884.190",       key: true  },
+    { id: "email",     label: "Correo",              value: "camila.r@correo.com", key: false },
+    { id: "phone",     label: "Celular",             value: "310 244 8891",        key: false },
+  ];
 
-      const entrega = Object.fromEntries(DATOS.map((d) => [d.id, true]));
+  const given = Object.fromEntries(FIELDS.map((f) => [f.id, true]));
 
-      // La fecha de expedición no es un dato que la tienda pueda darnos: no existe en
-      // ningún checkout. Es un REQUISITO del comercio, así que es otro interruptor:
-      // cuando está prendido, siempre lo escribe el comprador.
-      let exigeExpedicion = false;
+  // La fecha de expedición no es un dato que la tienda pueda darnos: no existe en ningún checkout. Es un REQUISITO
+  // del comercio, así que es otro interruptor: cuando está prendido, siempre lo escribe el comprador.
+  let requiresIssueDate = false;
 
-      const $ = (id) => document.getElementById(id);
+  const $ = (id) => document.getElementById(id);
+  const valueOf = (id) => FIELDS.find((f) => f.id === id).value;
 
-      function pintarConsola() {
-            const cont = $("datos");
-            cont.textContent = "";
-            for (const d of DATOS) {
-                  const fila = document.createElement("label");
-                  fila.className = "dato" + (entrega[d.id] ? "" : " off");
-
-                  const chk = document.createElement("input");
-                  chk.type = "checkbox";
-                  chk.id = "dato-" + d.id;
-                  chk.checked = entrega[d.id];
-                  chk.addEventListener("change", () => {
-                        entrega[d.id] = chk.checked;
-                        pintar();
-                        // Volver al inicio: el sentido de tocar un interruptor es
-                        // recorrer de nuevo y ver qué cambió.
-                        irA("celular");
-                  });
-
-                  const nom = document.createElement("span");
-                  nom.className = "nom";
-                  nom.textContent = d.rotulo;
-
-                  const val = document.createElement("span");
-                  val.className = "val";
-                  val.textContent = d.valor;
-
-                  fila.append(chk, nom, val);
-                  cont.appendChild(fila);
-            }
-      }
-
-      function pintarFormulario() {
-            // El celular se resuelve antes (paso 1), así que la pantalla de datos
-            // muestra los otros cinco.
-            const enPantalla = DATOS.filter((d) => d.id !== "celular");
-            const rejilla = $("rejilla");
-            rejilla.textContent = "";
-
-            for (const d of enPantalla) {
-                  const celda = document.createElement("div");
-                  celda.className = "celda" + (d.id === "correo" ? " ancho" : "");
-
-                  const cab = document.createElement("div");
-                  cab.className = "cab";
-                  const lab = document.createElement("label");
-                  lab.textContent = d.rotulo;
-                  const sello = document.createElement("span");
-                  const sabe = entrega[d.id];
-                  sello.className = "sello " + (sabe ? "sabe" : "pide");
-                  sello.textContent = sabe ? "ya lo sabemos" : "lo escribe";
-                  cab.append(lab, sello);
-
-                  const caja = document.createElement("div");
-                  caja.className = "caja" + (sabe ? "" : " vacia");
-                  caja.textContent = sabe ? d.valor : "Pendiente";
-
-                  celda.append(cab, caja);
-                  rejilla.appendChild(celda);
-            }
-
-            // La fecha de expedición se pinta aparte porque nunca llega de la tienda:
-            // cuando el comercio la exige, es siempre un campo a escribir.
-            if (exigeExpedicion) {
-                  const celda = document.createElement("div");
-                  celda.className = "celda ancho";
-                  const cab = document.createElement("div");
-                  cab.className = "cab";
-                  const lab = document.createElement("label");
-                  lab.textContent = "Fecha de expedición del documento";
-                  const sello = document.createElement("span");
-                  sello.className = "sello pide";
-                  sello.textContent = "lo escribe";
-                  cab.append(lab, sello);
-                  const caja = document.createElement("div");
-                  caja.className = "caja vacia";
-                  caja.textContent = "Día / mes / año";
-                  celda.append(cab, caja);
-                  rejilla.appendChild(celda);
-            }
-
-            const faltan = enPantalla.filter((d) => !entrega[d.id]).map((d) => d.rotulo.toLowerCase());
-            if (exigeExpedicion) faltan.push("fecha de expedición");
-
-            $("w-intro").innerHTML = faltan.length === 0
-                  ? "Estos datos vienen de tu compra en <b>Amoblando Pullman</b>. Revisalos y seguí."
-                  : "Estos datos vienen de tu compra en <b>Amoblando Pullman</b>. Nos falta " +
-                    listar(faltan) + " para continuar.";
-
-            $("w-boton").textContent = faltan.length === 0 ? "Confirmar y ver mis opciones" : "Continuar";
-      }
-
-      function listar(xs) {
-            if (xs.length === 1) return "tu " + xs[0];
-            return "tu " + xs.slice(0, -1).join(", tu ") + " y tu " + xs[xs.length - 1];
-      }
-
-      function pintarMarcador() {
-            // Cuántos campos escribe de verdad el comprador: los que la tienda no manda,
-            // más la fecha de expedición si el comercio la exige (esa nunca llega).
-            const n = DATOS.filter((d) => !entrega[d.id]).length + (exigeExpedicion ? 1 : 0);
-            const marcador = $("marcador");
-            marcador.className = "marcador" + (n > 0 ? " hay-friccion" : "");
-            $("cifra").textContent = n === 0 ? "Ni un campo" : (n === 1 ? "1 campo" : n + " campos");
-
-            const identidadFalta = DATOS.some((d) => d.clave && !entrega[d.id]);
-            let glosa;
-            if (n === 0) {
-                  glosa = "El comprador sólo confirma el código que le llega por SMS. Es la experiencia completa.";
-            } else if (identidadFalta) {
-                  glosa = "Los tiene que escribir el comprador. Y sin documento no hay a quién " +
-                          "consultarle el buró, que es lo que destraba la entidad del propio comercio.";
-            } else if (exigeExpedicion && n === 1) {
-                  glosa = "La tienda nos dio todo lo que puede darnos. Lo que queda es el requisito " +
-                          "del comercio, y ése no hay tienda que lo cubra.";
-            } else {
-                  glosa = "Los tiene que escribir el comprador antes de ver sus opciones.";
-            }
-            $("glosa").textContent = glosa;
-      }
-
-      function pintar() {
-            pintarConsola();
-            pintarCelular();
-            pintarFormulario();
-            pintarMarcador();
-      }
-
-      /* ═══ el recorrido ══════════════════════════════════════════════════
-         Cuatro pantallas y tres pasos: el celular y el código son el MISMO
-         paso (validar que el teléfono es suyo), y por eso el riel muestra
-         tres y no cuatro. ─────────────────────────────────────────────── */
-
-      const PANTALLAS = {
-            celular:  { el: "p-celular",  paso: "celular",  n: 1 },
-            codigo:   { el: "p-codigo",   paso: "celular",  n: 1 },
-            datos:    { el: "p-datos",    paso: "datos",    n: 2 },
-            opciones: { el: "p-opciones", paso: "opciones", n: 3 },
-      };
-      const ORDEN = ["celular", "datos", "opciones"];
-      let actual = "celular";
-      let cuentaRegresiva = null;
-
-      function irA(nombre) {
-            actual = nombre;
-            for (const [k, v] of Object.entries(PANTALLAS)) {
-                  $(v.el).hidden = k !== nombre;
-            }
-            const paso = PANTALLAS[nombre].paso;
-            const i = ORDEN.indexOf(paso);
-            document.querySelectorAll(".r-paso").forEach((el) => {
-                  const j = ORDEN.indexOf(el.dataset.r);
-                  el.classList.toggle("activo", j === i);
-                  el.classList.toggle("hecho", j < i);
-            });
-            $("w-paso").textContent = "Paso " + PANTALLAS[nombre].n + " de 3";
-            if (nombre !== "codigo") pararCuenta();
-      }
-
-      // El número que se va a usar: el del pedido, o el que escriba el comprador.
-      function numero() {
-            return entrega.celular ? DATOS.find((d) => d.id === "celular").valor
-                                   : $("in-celular").value.trim();
-      }
-
-      function pintarCelular() {
-            const viene = entrega.celular;
-            $("cel-intro").innerHTML = viene
-                  ? "Vamos a confirmar que este celular es tuyo. Lo trajimos de tu pedido en <b>Amoblando Pullman</b>."
-                  : "Esta tienda no nos manda tu celular, así que necesitamos que lo escribas.";
-            $("cel-sello").className = "sello " + (viene ? "sabe" : "pide");
-            $("cel-sello").textContent = viene ? "ya lo sabemos" : "lo escribe";
-            $("cel-caja").hidden = !viene;
-            $("in-celular").hidden = viene;
-            if (viene) $("cel-caja").textContent = DATOS.find((d) => d.id === "celular").valor;
-      }
-
-      function pararCuenta() {
-            if (cuentaRegresiva) { clearInterval(cuentaRegresiva); cuentaRegresiva = null; }
-      }
-
-      function arrancarCuenta() {
-            pararCuenta();
-            let seg = 30;
-            const b = $("b-reenviar");
-            const pintarB = () => {
-                  if (seg > 0) {
-                        b.disabled = true;
-                        b.textContent = "Reenviar en 0:" + String(seg).padStart(2, "0");
-                  } else {
-                        b.disabled = false;
-                        b.textContent = "Reenviar el código";
-                        pararCuenta();
-                  }
-            };
-            pintarB();
-            cuentaRegresiva = setInterval(() => { seg -= 1; pintarB(); }, 1000);
-      }
-
-      function limpiarCodigo() {
-            for (let i = 1; i <= 4; i++) {
-                  const c = $("otp-" + i);
-                  c.value = "";
-                  c.classList.remove("lleno");
-            }
-            $("b-validar").disabled = true;
-      }
-
-      // "Envía" el código: no hay backend, pero la espera es parte de la experiencia
-      // que se está mostrando — sin ella el paso no se siente.
-      function enviarCodigo() {
-            const tel = numero();
-            if (!entrega.celular && tel.replace(/\D/g, "").length < 10) {
-                  $("in-celular").focus();
-                  $("cel-intro").innerHTML =
-                        "Necesitamos un celular de 10 dígitos para mandarte el código.";
-                  return;
-            }
-            const b = $("b-enviar");
-            b.disabled = true;
-            b.classList.add("cargando");
-            b.textContent = "Enviando…";
-            setTimeout(() => {
-                  b.disabled = false;
-                  b.classList.remove("cargando");
-                  b.textContent = "Enviarme el código";
-                  $("cod-numero").textContent = tel;
-                  limpiarCodigo();
-                  irA("codigo");
-                  arrancarCuenta();
-                  $("otp-1").focus();
-            }, 900);
-      }
-
-      // Las cuatro cajas se comportan como un solo control: avanzan solas, el
-      // borrado retrocede, y pegar un código de 4 dígitos lo reparte.
-      for (let i = 1; i <= 4; i++) {
-            const caja = $("otp-" + i);
-            caja.addEventListener("input", () => {
-                  caja.value = caja.value.replace(/\D/g, "").slice(0, 1);
-                  caja.classList.toggle("lleno", caja.value !== "");
-                  if (caja.value && i < 4) $("otp-" + (i + 1)).focus();
-                  const completo = [1, 2, 3, 4].every((j) => $("otp-" + j).value !== "");
-                  $("b-validar").disabled = !completo;
-            });
-            caja.addEventListener("keydown", (ev) => {
-                  if (ev.key === "Backspace" && caja.value === "" && i > 1) $("otp-" + (i - 1)).focus();
-                  if (ev.key === "Enter" && !$("b-validar").disabled) $("b-validar").click();
-            });
-            caja.addEventListener("paste", (ev) => {
-                  const texto = (ev.clipboardData || window.clipboardData).getData("text").replace(/\D/g, "");
-                  if (texto.length < 2) return;
-                  ev.preventDefault();
-                  for (let j = 0; j < 4; j++) {
-                        const c = $("otp-" + (j + 1));
-                        c.value = texto[j] ?? "";
-                        c.classList.toggle("lleno", c.value !== "");
-                  }
-                  $("b-validar").disabled = texto.length < 4;
-                  $("otp-" + Math.min(texto.length + 1, 4)).focus();
-            });
-      }
-
-      $("b-enviar").addEventListener("click", enviarCodigo);
-      $("in-celular").addEventListener("keydown", (ev) => { if (ev.key === "Enter") enviarCodigo(); });
-
-      $("b-validar").addEventListener("click", () => {
-            pararCuenta();
-            irA("datos");
+  function paintConsole() {
+    const box = $("fields");
+    box.textContent = "";
+    for (const f of FIELDS) {
+      const row = document.createElement("label");
+      row.className = "sdk-field" + (given[f.id] ? "" : " is-off");
+      const check = document.createElement("input");
+      check.type = "checkbox";
+      check.id = "field-" + f.id;
+      check.checked = given[f.id];
+      check.addEventListener("change", () => {
+        given[f.id] = check.checked;
+        paint();
+        // Volver al inicio: el sentido de tocar un interruptor es recorrer de nuevo y ver qué cambió.
+        goTo("phone");
       });
+      const name = document.createElement("span");
+      name.className = "name";
+      name.textContent = f.label;
+      const value = document.createElement("span");
+      value.className = "value";
+      value.textContent = f.value;
+      row.append(check, name, value);
+      box.appendChild(row);
+    }
+  }
 
-      $("b-reenviar").addEventListener("click", () => {
-            limpiarCodigo();
-            arrancarCuenta();
-            $("cod-pista").textContent = "Te reenviamos el código. Es una demostración: cualquier código de 4 dígitos sirve.";
-            $("otp-1").focus();
-      });
+  function cell(label, known, text, wide) {
+    const c = document.createElement("div");
+    c.className = "cell" + (wide ? " is-wide" : "");
+    const head = document.createElement("div");
+    head.className = "cell-head";
+    const lab = document.createElement("label");
+    lab.textContent = label;
+    const stamp = document.createElement("span");
+    stamp.className = "stamp " + (known ? "is-known" : "is-asked");
+    stamp.textContent = known ? "ya lo sabemos" : "lo escribe";
+    head.append(lab, stamp);
+    const box = document.createElement("div");
+    box.className = "box" + (known ? "" : " is-empty");
+    box.textContent = text;
+    c.append(head, box);
+    return c;
+  }
 
-      $("b-otro-numero").addEventListener("click", () => {
-            pararCuenta();
-            irA("celular");
-            if (!entrega.celular) $("in-celular").focus();
-      });
+  function paintForm() {
+    // El celular se resuelve antes (paso 1), así que la pantalla de datos muestra los otros cinco.
+    const onScreen = FIELDS.filter((f) => f.id !== "phone");
+    const grid = $("form-grid");
+    grid.textContent = "";
+    for (const f of onScreen) grid.appendChild(cell(f.label, given[f.id], given[f.id] ? f.value : "Pendiente", f.id === "email"));
+    // La fecha de expedición se pinta aparte porque nunca llega de la tienda.
+    if (requiresIssueDate) grid.appendChild(cell("Fecha de expedición del documento", false, "Día / mes / año", true));
 
-      $("w-boton").addEventListener("click", () => {
-            const faltanCampos = DATOS.some((d) => d.id !== "celular" && !entrega[d.id]) || exigeExpedicion;
-            if (faltanCampos) {
-                  $("w-intro").innerHTML =
-                        "En la versión real, acá el comprador escribe lo que falta. " +
-                        "<b>Es la fricción que estamos midiendo.</b> Seguimos igual para que veas el final.";
-            }
-            $("op-nombre").textContent = entrega.nombres
-                  ? DATOS.find((d) => d.id === "nombres").valor
-                  : "gracias";
-            irA("opciones");
-      });
+    const missing = onScreen.filter((f) => !given[f.id]).map((f) => f.label.toLowerCase());
+    if (requiresIssueDate) missing.push("fecha de expedición");
+    $("data-intro").innerHTML = missing.length === 0
+      ? "Estos datos vienen de tu compra en <b>Amoblando Pullman</b>. Revisalos y seguí."
+      : "Estos datos vienen de tu compra en <b>Amoblando Pullman</b>. Nos falta " + list(missing) + " para continuar.";
+    $("see-offers").textContent = missing.length === 0 ? "Confirmar y ver mis opciones" : "Continuar";
+  }
 
-      $("b-reiniciar").addEventListener("click", () => {
-            limpiarCodigo();
-            irA("celular");
-      });
+  function list(xs) {
+    if (xs.length === 1) return "tu " + xs[0];
+    return "tu " + xs.slice(0, -1).join(", tu ") + " y tu " + xs[xs.length - 1];
+  }
 
-      // Vive fuera de #datos (es otra clase de interruptor), así que pintarConsola
-      // no lo rehace y el listener se engancha una sola vez.
-      $("dato-expedicion").addEventListener("change", (ev) => {
-            exigeExpedicion = ev.target.checked;
-            pintar();
-            irA("celular");
-      });
+  function paintScore() {
+    // Cuántos campos escribe de verdad el comprador: los que la tienda no manda, más la fecha de expedición si el
+    // comercio la exige (esa nunca llega).
+    const n = FIELDS.filter((f) => !given[f.id]).length + (requiresIssueDate ? 1 : 0);
+    $("score").className = "sdk-score" + (n > 0 ? " has-friction" : "");
+    $("count").textContent = n === 0 ? "Ni un campo" : (n === 1 ? "1 campo" : n + " campos");
+    const identityMissing = FIELDS.some((f) => f.key && !given[f.id]);
+    let gloss;
+    if (n === 0) gloss = "El comprador sólo confirma el código que le llega por SMS. Es la experiencia completa.";
+    else if (identityMissing) gloss = "Los tiene que escribir el comprador. Y sin documento no hay a quién consultarle el buró, que es lo que destraba la entidad del propio comercio.";
+    else if (requiresIssueDate && n === 1) gloss = "La tienda nos dio todo lo que puede darnos. Lo que queda es el requisito del comercio, y ése no hay tienda que lo cubra.";
+    else gloss = "Los tiene que escribir el comprador antes de ver sus opciones.";
+    $("gloss").textContent = gloss;
+  }
 
-      pintar();
-      irA("celular");
+  function paint() {
+    paintConsole();
+    paintPhone();
+    paintForm();
+    paintScore();
+  }
+
+  // El recorrido: cuatro pantallas y tres pasos. El celular y el código son el MISMO paso (validar que el teléfono
+  // es suyo), y por eso el riel muestra tres y no cuatro.
+  const SCREENS = {
+    phone:  { el: "screen-phone",  step: "phone",  n: 1 },
+    code:   { el: "screen-code",   step: "phone",  n: 1 },
+    data:   { el: "screen-data",   step: "data",   n: 2 },
+    offers: { el: "screen-offers", step: "offers", n: 3 },
+  };
+  const ORDER = ["phone", "data", "offers"];
+  let countdown = null;
+
+  function goTo(name) {
+    for (const [k, v] of Object.entries(SCREENS)) $(v.el).hidden = k !== name;
+    const i = ORDER.indexOf(SCREENS[name].step);
+    document.querySelectorAll(".rail-step").forEach((el) => {
+      const j = ORDER.indexOf(el.dataset.step);
+      el.classList.toggle("is-active", j === i);
+      el.classList.toggle("is-done", j < i);
+    });
+    $("widget-step").textContent = "Paso " + SCREENS[name].n + " de 3";
+    if (name !== "code") stopCountdown();
+  }
+
+  // El número que se va a usar: el del pedido, o el que escriba el comprador.
+  function number() {
+    return given.phone ? valueOf("phone") : $("phone-input").value.trim();
+  }
+
+  function paintPhone() {
+    const comes = given.phone;
+    $("phone-intro").innerHTML = comes
+      ? "Vamos a confirmar que este celular es tuyo. Lo trajimos de tu pedido en <b>Amoblando Pullman</b>."
+      : "Esta tienda no nos manda tu celular, así que necesitamos que lo escribas.";
+    $("phone-stamp").className = "stamp " + (comes ? "is-known" : "is-asked");
+    $("phone-stamp").textContent = comes ? "ya lo sabemos" : "lo escribe";
+    $("phone-box").hidden = !comes;
+    $("phone-input").hidden = comes;
+    if (comes) $("phone-box").textContent = valueOf("phone");
+  }
+
+  function stopCountdown() {
+    if (countdown) { clearInterval(countdown); countdown = null; }
+  }
+
+  function startCountdown() {
+    stopCountdown();
+    let seconds = 30;
+    const b = $("resend-code");
+    const paintButton = () => {
+      if (seconds > 0) {
+        b.disabled = true;
+        b.textContent = "Reenviar en 0:" + String(seconds).padStart(2, "0");
+      } else {
+        b.disabled = false;
+        b.textContent = "Reenviar el código";
+        stopCountdown();
+      }
+    };
+    paintButton();
+    countdown = setInterval(() => { seconds -= 1; paintButton(); }, 1000);
+  }
+
+  function clearCode() {
+    for (let i = 1; i <= 4; i++) {
+      const c = $("otp-" + i);
+      c.value = "";
+      c.classList.remove("is-filled");
+    }
+    $("confirm-code").disabled = true;
+  }
+
+  // «Envía» el código: no hay backend, pero la espera es parte de la experiencia que se muestra.
+  function sendCode() {
+    const phone = number();
+    if (!given.phone && phone.replace(/\D/g, "").length < 10) {
+      $("phone-input").focus();
+      $("phone-intro").innerHTML = "Necesitamos un celular de 10 dígitos para mandarte el código.";
+      return;
+    }
+    const b = $("send-code");
+    b.disabled = true;
+    b.classList.add("is-loading");
+    b.textContent = "Enviando…";
+    setTimeout(() => {
+      b.disabled = false;
+      b.classList.remove("is-loading");
+      b.textContent = "Enviarme el código";
+      $("code-number").textContent = phone;
+      clearCode();
+      goTo("code");
+      startCountdown();
+      $("otp-1").focus({ preventScroll: true });
+    }, 900);
+  }
+
+  // Las cuatro cajas se comportan como un solo control: avanzan solas, el borrado retrocede y pegar un código de 4
+  // dígitos lo reparte.
+  for (let i = 1; i <= 4; i++) {
+    const box = $("otp-" + i);
+    box.addEventListener("input", () => {
+      box.value = box.value.replace(/\D/g, "").slice(0, 1);
+      box.classList.toggle("is-filled", box.value !== "");
+      if (box.value && i < 4) $("otp-" + (i + 1)).focus();
+      $("confirm-code").disabled = ![1, 2, 3, 4].every((j) => $("otp-" + j).value !== "");
+    });
+    box.addEventListener("keydown", (ev) => {
+      if (ev.key === "Backspace" && box.value === "" && i > 1) $("otp-" + (i - 1)).focus();
+      if (ev.key === "Enter" && !$("confirm-code").disabled) $("confirm-code").click();
+    });
+    box.addEventListener("paste", (ev) => {
+      const text = (ev.clipboardData || window.clipboardData).getData("text").replace(/\D/g, "");
+      if (text.length < 2) return;
+      ev.preventDefault();
+      for (let j = 0; j < 4; j++) {
+        const c = $("otp-" + (j + 1));
+        c.value = text[j] ?? "";
+        c.classList.toggle("is-filled", c.value !== "");
+      }
+      $("confirm-code").disabled = text.length < 4;
+      $("otp-" + Math.min(text.length + 1, 4)).focus();
+    });
+  }
+
+  $("send-code").addEventListener("click", sendCode);
+  $("phone-input").addEventListener("keydown", (ev) => { if (ev.key === "Enter") sendCode(); });
+
+  $("confirm-code").addEventListener("click", () => {
+    stopCountdown();
+    goTo("data");
+  });
+
+  $("resend-code").addEventListener("click", () => {
+    clearCode();
+    startCountdown();
+    $("code-hint").textContent = "Te reenviamos el código. Es una demostración: cualquier código de 4 dígitos sirve.";
+    $("otp-1").focus();
+  });
+
+  $("other-number").addEventListener("click", () => {
+    stopCountdown();
+    goTo("phone");
+    if (!given.phone) $("phone-input").focus();
+  });
+
+  $("see-offers").addEventListener("click", () => {
+    const missingFields = FIELDS.some((f) => f.id !== "phone" && !given[f.id]) || requiresIssueDate;
+    if (missingFields) {
+      $("data-intro").innerHTML = "En la versión real, acá el comprador escribe lo que falta. " +
+        "<b>Es la fricción que estamos midiendo.</b> Seguimos igual para que veas el final.";
+    }
+    $("offer-name").textContent = given.names ? valueOf("names") : "gracias";
+    goTo("offers");
+  });
+
+  $("restart").addEventListener("click", () => {
+    clearCode();
+    goTo("phone");
+  });
+
+  // Vive fuera de #fields (es otra clase de interruptor), así que paintConsole no lo rehace y el listener se engancha
+  // una sola vez.
+  $("field-issue-date").addEventListener("change", (ev) => {
+    requiresIssueDate = ev.target.checked;
+    paint();
+    goTo("phone");
+  });
+
+  paint();
+  goTo("phone");
 })();
 </script>
 </body>

@@ -5,273 +5,396 @@ summary: Estado de Creditop como medio de pago en Shopify al 20 de octubre de 20
 date: 2026-10-20
 kind: presentation
 -->
-<html lang="es">
+<html lang="es" data-format="deck">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Creditop para Shopify</title>
 <link rel="stylesheet" href="http://localhost:8787/ui/theme.css">
 <link rel="stylesheet" href="http://localhost:8787/ui/document.css">
+<link rel="stylesheet" href="http://localhost:8787/ui/formats.css">
 <script src="http://localhost:8787/ui/document.js"></script>
 <style>
-/* Lo que la plantilla no tiene: el nombre de la plataforma resaltado en el título y los subtítulos sueltos dentro de una sección. */
-h1 em { font-style: normal; color: var(--primary) }
-section > h3 { margin-top: var(--doc-space-6) }
+/* Lo que el formato no tiene: el nombre de la plataforma resaltado en el título. */
+.slide h1 em { font-style: normal; color: var(--primary) }
+/* La segunda lámina de una lista de pasos sigue la cuenta de la primera. */
+.doc-steps.is-continued { counter-reset: step 2 }
 </style>
 </head>
 <body>
-<main class="doc">
+<main class="deck">
 
-  <header class="doc-head">
-    <span class="doc-kind">Presentación · Loan Origination · Integraciones ecommerce</span>
+  <section class="slide is-cover">
+    <span class="doc-kind">Presentación</span>
     <h1>Creditop para <em>Shopify</em></h1>
     <p class="doc-summary">Una tienda Shopify ofrece Creditop como medio de pago en su checkout. El comprador solicita su crédito y, si se aprueba, el pedido queda pagado en Shopify y atribuido a la sucursal del comercio.</p>
-    <p class="doc-meta">Estado al 20 de octubre de 2026 · Responsable: Miguel Ochoa</p>
-  </header>
+    <p class="doc-meta">Estado al 20 de octubre de 2026 · Responsable: Miguel Ochoa · Loan Origination · Integraciones ecommerce</p>
+  </section>
 
-  <section id="exigencias">
+  <section class="slide is-statement">
+    <span class="slide-label">Dónde estamos</span>
+    <p>Anda de punta a punta en QA. <em>Publicarla exige que Shopify apruebe a Creditop como Payments Partner.</em></p>
+  </section>
+
+  <section class="slide">
+    <span class="slide-label">Dónde estamos</span>
+    <h2>Funciona de punta a punta en QA</h2>
+    <p>Compra en la tienda de desarrollo de Shopify → solicitud en Creditop → aprobada → pedido «Pagado» en Shopify.</p>
+    <div class="doc-metrics">
+      <div class="doc-metric"><span class="doc-value">7965</span><span class="doc-label">pedido de ecommerce</span></div>
+      <div class="doc-metric"><span class="doc-value">503773</span><span class="doc-label">solicitud</span></div>
+      <div class="doc-metric"><span class="doc-value">362</span><span class="doc-label">comercio de prueba, plataforma Shopify</span></div>
+    </div>
+    <p class="doc-meta">El último caso probado.</p>
+  </section>
+
+  <section class="slide is-section">
+    <span class="slide-number">01</span>
     <h2>Lo que Shopify exige para aprobar una app de pagos</h2>
-    <p>Son los requisitos mínimos de Shopify para cualquier app de pagos, tanto para instalarla por enlace (Hidden) como para que sea pública. La columna de la derecha es nuestra primera lectura de si Creditop puede cumplirlos; lo marcado «por confirmar» necesita una respuesta del área indicada.</p>
+  </section>
+
+  <section class="slide">
+    <span class="slide-label">Lo que exige Shopify</span>
+    <h2>Los requisitos mínimos, y nuestra primera lectura</h2>
+    <ul>
+      <li>Son los mínimos de Shopify para <strong>cualquier</strong> app de pagos: para instalarla por enlace (Hidden) y para que sea pública.</li>
+      <li>Al lado de cada uno, nuestra primera lectura de si Creditop puede cumplirlo.</li>
+      <li>Lo marcado <span class="doc-tag is-warn">Por confirmar</span> necesita la respuesta del área indicada.</li>
+    </ul>
+  </section>
+
+  <section class="slide">
+    <span class="slide-label">Lo que exige Shopify · lo que hoy no cumplimos</span>
+    <h2>Tres que hoy no se cumplen</h2>
     <table>
-        <thead><tr><th>Exigencia de Shopify</th><th>¿Creditop cumple?</th><th>Quién confirma</th></tr></thead>
-        <tbody>
-          <tr><td><strong>Ser Payments Partner</strong><br>Solicitud aprobada por Shopify (por invitación).</td><td><span class="doc-tag is-warn">Por confirmar</span><br>Hay que enviar la solicitud.</td><td>Merchants</td></tr>
-          <tr><td><strong>Acuerdo de reparto de ingresos</strong><br>Porcentaje sobre el volumen total, facturado mensual; sin cobro mientras el mes no supere USD 150.000.</td><td><span class="doc-tag is-warn">Por confirmar</span><br>Decisión de negocio sobre el costo.</td><td>Negocio y legal</td></tr>
-          <tr><td><strong>Liquidar al comercio en máximo 5 días</strong></td><td><span class="doc-tag is-error">Clave</span><br>Depende de cuándo desembolsa la entidad del crédito.</td><td>Negocio y operaciones</td></tr>
-          <tr><td><strong>Reembolsos</strong><br>El comercio debe poder cobrar, reembolsar y hacer pruebas.</td><td><span class="doc-tag is-error">Hoy no</span><br>Falta definir qué es reembolsar un crédito y si el backend lo soporta.</td><td>Negocio e ingeniería</td></tr>
-          <tr><td><strong>Disponibilidad 24/7 del 99,95 %</strong></td><td><span class="doc-tag is-warn">Por confirmar</span></td><td>Infra</td></tr>
-          <tr><td><strong>Respuesta a incidentes en 2 horas</strong> y soporte a todos los comercios</td><td><span class="doc-tag is-warn">Por confirmar</span><br>Hoy hay acompañamiento a comercios aliados.</td><td>Soporte y Merchants</td></tr>
-          <tr><td><strong>Cancelación con 7 días de aviso</strong>, sin penalidad para el comercio</td><td><span class="doc-tag is-warn">Por confirmar</span><br>Revisar los contratos con aliados.</td><td>Legal</td></tr>
-          <tr><td><strong>Precios transparentes</strong>, sin tarifas de entrada que luego suben y sin llamar a ninguna tarifa «de Shopify»</td><td><span class="doc-tag is-warn">Por confirmar</span></td><td>Negocio</td></tr>
-          <tr><td><strong>Gestión de fraude y riesgo</strong>; datos de pago recogidos según la ley</td><td><span class="doc-tag is-warn">Por confirmar</span><br>Creditop evalúa riesgo en cada solicitud y no maneja datos de tarjeta.</td><td>Riesgo y legal</td></tr>
-          <tr><td><strong>mTLS</strong>: verificar el certificado con que Shopify llama a la app</td><td><span class="doc-tag is-error">Hoy no</span><br>Se implementa al alojar en producción.</td><td>Ingeniería e infra</td></tr>
-          <tr><td><strong>Idempotencia y reintentos</strong></td><td><span class="doc-tag">En parte</span><br>Ya no duplica pagos de la misma sesión; falta revisar los reintentos.</td><td>Ingeniería</td></tr>
-          <tr><td><strong>Webhooks de privacidad</strong> obligatorios</td><td><span class="doc-tag is-ok">Cumple</span></td><td>—</td></tr>
-          <tr><td><strong>Sólo permisos de pagos</strong>, sin datos protegidos de clientes ni otras APIs</td><td><span class="doc-tag is-ok">Cumple</span></td><td>—</td></tr>
-          <tr><td><strong>Versión de API soportada</strong> y países y métodos de pago declarados correctamente</td><td><span class="doc-tag is-ok">Cumple</span><br>Colombia, financiación.</td><td>—</td></tr>
-          <tr><td><strong>3-D Secure</strong> donde sea obligatorio</td><td><span class="doc-tag">No aplica</span><br>No es pago con tarjeta.</td><td>—</td></tr>
-        </tbody>
-      </table>
-    <p>Para ser pública en el admin de todos los comercios (Generally Available), Shopify pide además al menos 50 tiendas y más de USD 1.000.000 procesados. Para el modelo de Creditop basta con la instalación por enlace.</p>
+      <thead><tr><th>Exigencia de Shopify</th><th>¿Creditop cumple?</th><th>Quién confirma</th></tr></thead>
+      <tbody>
+        <tr><td><strong>Liquidar al comercio en máximo 5 días</strong></td><td><span class="doc-tag is-error">Clave</span><br>Depende de cuándo desembolsa la entidad del crédito.</td><td>Negocio y operaciones</td></tr>
+        <tr><td><strong>Reembolsos</strong>: el comercio debe poder cobrar, reembolsar y hacer pruebas.</td><td><span class="doc-tag is-error">Hoy no</span><br>Falta definir qué es reembolsar un crédito y si el backend lo soporta.</td><td>Negocio e ingeniería</td></tr>
+        <tr><td><strong>mTLS</strong>: verificar el certificado con que Shopify llama a la app</td><td><span class="doc-tag is-error">Hoy no</span><br>Se implementa al alojar en producción.</td><td>Ingeniería e infra</td></tr>
+      </tbody>
+    </table>
   </section>
 
-  <section id="pregunta-shopify">
-    <div class="doc-note">
-      <h3>Pregunta para Shopify: ¿una app que sólo instalan los comercios aliados de Creditop?</h3>
-      <p>Creditop no es un medio de pago abierto: sólo lo usan comercios con acuerdo vigente, que tienen una sucursal y un token entregados por Creditop. Hay que preguntarle a Shopify si puede habilitarnos como una app que las tiendas instalan por ese acuerdo, con un uso más flexible que el de las apps de pago comunes: por ejemplo, en exigencias como la liquidación en 5 días o los reembolsos, que en un crédito funcionan distinto. La documentación no muestra esta vía, así que la respuesta define cuánto de la tabla de arriba es obligatorio.</p>
+  <section class="slide">
+    <span class="slide-label">Lo que exige Shopify · por confirmar, lo comercial</span>
+    <h2>Por confirmar: el acuerdo y los precios</h2>
+    <table>
+      <thead><tr><th>Exigencia de Shopify</th><th>¿Creditop cumple?</th><th>Quién confirma</th></tr></thead>
+      <tbody>
+        <tr><td><strong>Ser Payments Partner</strong>: solicitud aprobada por Shopify (por invitación).</td><td><span class="doc-tag is-warn">Por confirmar</span><br>Hay que enviar la solicitud.</td><td>Merchants</td></tr>
+        <tr><td><strong>Acuerdo de reparto de ingresos</strong>: porcentaje sobre el volumen total, facturado mensual; sin cobro mientras el mes no supere USD 150.000.</td><td><span class="doc-tag is-warn">Por confirmar</span><br>Decisión de negocio sobre el costo.</td><td>Negocio y legal</td></tr>
+        <tr><td><strong>Precios transparentes</strong>, sin tarifas de entrada que luego suben y sin llamar a ninguna tarifa «de Shopify»</td><td><span class="doc-tag is-warn">Por confirmar</span></td><td>Negocio</td></tr>
+        <tr><td><strong>Cancelación con 7 días de aviso</strong>, sin penalidad para el comercio</td><td><span class="doc-tag is-warn">Por confirmar</span><br>Revisar los contratos con aliados.</td><td>Legal</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <section class="slide">
+    <span class="slide-label">Lo que exige Shopify · por confirmar, la operación</span>
+    <h2>Por confirmar: la operación</h2>
+    <table>
+      <thead><tr><th>Exigencia de Shopify</th><th>¿Creditop cumple?</th><th>Quién confirma</th></tr></thead>
+      <tbody>
+        <tr><td><strong>Disponibilidad 24/7 del 99,95 %</strong></td><td><span class="doc-tag is-warn">Por confirmar</span></td><td>Infra</td></tr>
+        <tr><td><strong>Respuesta a incidentes en 2 horas</strong> y soporte a todos los comercios</td><td><span class="doc-tag is-warn">Por confirmar</span><br>Hoy hay acompañamiento a comercios aliados.</td><td>Soporte y Merchants</td></tr>
+        <tr><td><strong>Gestión de fraude y riesgo</strong>; datos de pago recogidos según la ley</td><td><span class="doc-tag is-warn">Por confirmar</span><br>Creditop evalúa riesgo en cada solicitud y no maneja datos de tarjeta.</td><td>Riesgo y legal</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <section class="slide">
+    <span class="slide-label">Lo que exige Shopify · lo que ya está</span>
+    <h2>Lo que ya se cumple, o no aplica</h2>
+    <table>
+      <thead><tr><th>Exigencia de Shopify</th><th>¿Creditop cumple?</th></tr></thead>
+      <tbody>
+        <tr><td><strong>Idempotencia y reintentos</strong> (confirma Ingeniería)</td><td><span class="doc-tag">En parte</span> Ya no duplica pagos de la misma sesión; falta revisar los reintentos.</td></tr>
+        <tr><td><strong>Webhooks de privacidad</strong> obligatorios</td><td><span class="doc-tag is-ok">Cumple</span></td></tr>
+        <tr><td><strong>Sólo permisos de pagos</strong>, sin datos protegidos de clientes ni otras APIs</td><td><span class="doc-tag is-ok">Cumple</span></td></tr>
+        <tr><td><strong>Versión de API soportada</strong> y países y métodos de pago declarados correctamente</td><td><span class="doc-tag is-ok">Cumple</span> Colombia, financiación.</td></tr>
+        <tr><td><strong>3-D Secure</strong> donde sea obligatorio</td><td><span class="doc-tag">No aplica</span> No es pago con tarjeta.</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <section class="slide">
+    <span class="slide-label">Lo que exige Shopify · ser pública</span>
+    <h2>Para ser pública en el admin de todos los comercios (Generally Available), además</h2>
+    <div class="doc-metrics">
+      <div class="doc-metric"><span class="doc-value">50</span><span class="doc-label">tiendas, al menos</span></div>
+      <div class="doc-metric"><span class="doc-value">USD 1.000.000</span><span class="doc-label">procesados, más de</span></div>
     </div>
+    <p>Para el modelo de Creditop basta con la instalación por enlace.</p>
   </section>
 
-  <section>
-    <div class="doc-note is-ok">
-      <p><strong>Funciona de punta a punta en QA</strong></p>
-      <p>Compra en la tienda de desarrollo de Shopify → solicitud en Creditop → aprobada → pedido «Pagado» en Shopify. Último caso: pedido de ecommerce 7965, solicitud 503773, comercio de prueba 362, plataforma Shopify.</p>
-    </div>
+  <section class="slide">
+    <span class="slide-label">Pregunta para Shopify</span>
+    <h2>¿Una app que sólo instalan los comercios aliados de Creditop?</h2>
+    <ul>
+      <li>Creditop no es un medio de pago abierto: sólo lo usan comercios con acuerdo vigente, con una sucursal y un token entregados por Creditop.</li>
+      <li>Hay que preguntarle a Shopify si puede habilitarnos como una app que las tiendas instalan por ese acuerdo, con un uso más flexible: por ejemplo en la liquidación en 5 días o los reembolsos, que en un crédito funcionan distinto.</li>
+      <li>La documentación no muestra esta vía: la respuesta define cuánto de las exigencias es obligatorio.</li>
+    </ul>
   </section>
 
-  <section>
+  <section class="slide is-section">
+    <span class="slide-number">02</span>
     <h2>Cómo funciona</h2>
-    <p>La app de Shopify es un servidor nuestro. Shopify la llama cuando el comprador elige Creditop, y la app habla con Creditop de servidor a servidor: el token del comercio nunca pasa por el navegador.</p>
-    <pre class="mermaid">
-sequenceDiagram
-  participant C as Comprador
-  participant S as Shopify
-  participant A as App Creditop
-  participant B as Creditop (backend)
-  C->>S: Elige «Creditop» en el checkout
-  S->>A: Sesión de pago
-  A->>B: POST /ecommerce/payment-link (token de la sucursal)
-  B-->>A: URL con ?ref=
-  A-->>S: redirect_url
-  S->>C: Lleva al comprador a Creditop
-  C->>B: Solicita el crédito
-  B->>A: Webhook con el resultado (firmado)
-  A->>S: Resuelve o rechaza el pago
-  S->>C: Pedido pagado / vuelve al checkout
-</pre>
   </section>
 
-  <section>
-    <h2>Lo que ya está hecho</h2>
+  <section class="slide">
+    <span class="slide-label">Cómo funciona · 1 de 2</span>
+    <h2>La app es un servidor nuestro</h2>
+    <p>Shopify la llama cuando el comprador elige Creditop, y la app habla con Creditop de servidor a servidor: el token del comercio nunca pasa por el navegador.</p>
+    <table>
+      <thead><tr><th>De → a</th><th>Qué pasa</th></tr></thead>
+      <tbody>
+        <tr><td>Comprador → Shopify</td><td>Elige «Creditop» en el checkout</td></tr>
+        <tr><td>Shopify → app Creditop</td><td>Sesión de pago</td></tr>
+        <tr><td>App → Creditop</td><td><code>POST /ecommerce/payment-link</code> (token de la sucursal)</td></tr>
+        <tr><td>Creditop → app</td><td>URL con <code>?ref=</code></td></tr>
+        <tr><td>App → Shopify</td><td><code>redirect_url</code></td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <section class="slide">
+    <span class="slide-label">Cómo funciona · 2 de 2</span>
+    <h2>El crédito y el resultado</h2>
+    <table>
+      <thead><tr><th>De → a</th><th>Qué pasa</th></tr></thead>
+      <tbody>
+        <tr><td>Shopify → comprador</td><td>Lo lleva a Creditop</td></tr>
+        <tr><td>Comprador → Creditop</td><td>Solicita el crédito</td></tr>
+        <tr><td>Creditop → app</td><td>Webhook con el resultado (firmado)</td></tr>
+        <tr><td>App → Shopify</td><td>Resuelve o rechaza el pago</td></tr>
+        <tr><td>Shopify → comprador</td><td>Pedido pagado, o vuelve al checkout</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <section class="slide">
+    <span class="slide-label">Lo que ya está hecho · 1 de 2</span>
+    <h2>El pago y el comercio</h2>
     <div class="doc-grid">
       <div class="doc-card"><h3>Pago y resultado</h3><p>Sesión de pago, URL de Creditop por <code>payment-link</code>, webhook firmado por sesión y resolución en Shopify (aprobado, negado, pendiente).</p></div>
       <div class="doc-card"><h3>Una tienda, una sucursal</h3><p>El comercio carga el código de su sucursal y su token en la app. Cada pedido queda con su sucursal y con Shopify como plataforma.</p></div>
       <div class="doc-card"><h3>Pantalla del comercio</h3><p>Configuración dentro del admin con la marca de Creditop, estado de conexión, «token activo» y pasos para activarlo. El medio de pago se llama «Creditop».</p></div>
+    </div>
+  </section>
+
+  <section class="slide">
+    <span class="slide-label">Lo que ya está hecho · 2 de 2</span>
+    <h2>La seguridad, la base y el backend</h2>
+    <div class="doc-grid">
       <div class="doc-card"><h3>Seguridad</h3><p>El token se guarda cifrado y sólo se muestran sus últimos 4 caracteres. El ambiente (pruebas o producción) lo define el despliegue, no la tienda.</p></div>
       <div class="doc-card"><h3>Base de datos</h3><p>La app pasó de SQLite a Postgres, lista para alojarse fuera de un computador.</p></div>
       <div class="doc-card"><h3>Backend</h3><p>Shopify existe como plataforma (id 4) y las credenciales de sucursal pueden marcarse como Shopify. Desplegado en QA (<a href="https://github.com/Creditop-SAS/legacy-backend/pull/1689">legacy-backend#1689</a>).</p></div>
     </div>
   </section>
 
-  <section>
-    <h2>Cómo llega a los comercios aliados</h2>
-    <p>Las apps de pago <strong>no aparecen en la App Store</strong>. Después de la aprobación de Shopify, la app queda en estado <strong>Hidden</strong>: nadie la ve en el admin y sólo la instala quien recibe el enlace de instalación. Es el modelo que buscamos: Creditop comparte el enlace sólo con sus aliados.</p>
-    <p>Sin aprobación, la app sólo funciona en tiendas de desarrollo y en modo prueba, que es como la usamos hoy. No encontramos una vía documentada para cobrar en tiendas reales sin aprobación; conviene preguntárselo a Shopify igual.</p>
+  <section class="slide is-split">
+    <span class="doc-kind">Cómo llega a los comercios aliados</span>
+    <h2>Las apps de pago no aparecen en la App Store</h2>
+    <div class="slide-col">
+      <h3>Con la aprobación de Shopify</h3>
+      <p>La app queda en estado <strong>Hidden</strong>: nadie la ve en el admin y sólo la instala quien recibe el enlace. Es el modelo que buscamos: Creditop comparte el enlace sólo con sus aliados.</p>
+    </div>
+    <div class="slide-col">
+      <h3>Sin aprobación</h3>
+      <p>Sólo funciona en tiendas de desarrollo y en modo prueba, que es como la usamos hoy. No encontramos una vía documentada para cobrar en tiendas reales sin aprobación; conviene preguntárselo a Shopify igual.</p>
+    </div>
   </section>
 
-  <section>
+  <section class="slide is-section">
+    <span class="slide-number">03</span>
     <h2>Proceso de aprobación de Shopify</h2>
+  </section>
+
+  <section class="slide">
+    <span class="slide-label">Aprobación · 1 de 2</span>
+    <h2>Pedir y firmar</h2>
     <ol class="doc-steps">
-      <li><h3>Solicitud de Payments Partner</h3><p>Formulario «Payments Platform Application». Shopify indica que es por invitación. Es un trámite comercial: se puede adelantar ya.</p></li>
-      <li><h3>Acuerdo de reparto de ingresos</h3><p>Si aprueban, envían un acuerdo (revenue share sobre el volumen total, facturado mensual; no se cobra mientras el mes no supere USD 150.000). Hay que firmarlo antes de la revisión.</p></li>
-      <li><h3>Cumplir los requisitos mínimos</h3><p>Reembolsos, mTLS, idempotencia y reintentos, liquidación en 5 días, 99,95 % de disponibilidad, respuesta a incidentes en 2 horas, cancelación con 7 días de aviso, precios transparentes.</p></li>
-      <li><h3>Revisión de la app</h3><p>Con la app desplegada en producción, probada y el acuerdo firmado. Si se envía antes de firmar, la rechazan.</p></li>
-      <li><h3>Hidden: enlace para los aliados</h3><p>Aprobada, se instala por enlace y ya procesa pagos reales.</p></li>
+      <li><strong>Solicitud de Payments Partner.</strong> Formulario «Payments Platform Application». Shopify indica que es por invitación. Es un trámite comercial: se puede adelantar ya.</li>
+      <li><strong>Acuerdo de reparto de ingresos.</strong> Si aprueban, envían un acuerdo (revenue share sobre el volumen total, facturado mensual; no se cobra mientras el mes no supere USD 150.000). Hay que firmarlo antes de la revisión.</li>
     </ol>
   </section>
 
-  <section id="gestion">
+  <section class="slide">
+    <span class="slide-label">Aprobación · 2 de 2</span>
+    <h2>Cumplir, revisar y publicar por enlace</h2>
+    <ol class="doc-steps is-continued" start="3">
+      <li><strong>Cumplir los requisitos mínimos.</strong> Reembolsos, mTLS, idempotencia y reintentos, liquidación en 5 días, 99,95 % de disponibilidad, respuesta a incidentes en 2 horas, cancelación con 7 días de aviso, precios transparentes.</li>
+      <li><strong>Revisión de la app.</strong> Con la app desplegada en producción, probada y el acuerdo firmado. Si se envía antes de firmar, la rechazan.</li>
+      <li><strong>Hidden: enlace para los aliados.</strong> Aprobada, se instala por enlace y ya procesa pagos reales.</li>
+    </ol>
+  </section>
+
+  <section class="slide is-section">
+    <span class="slide-number">04</span>
     <h2>Para el área que gestiona con Shopify</h2>
-    <p>La parte técnica está probada en QA. Lo que sigue es validar con Shopify y dentro de Creditop si el modelo es viable. Hasta tener esa respuesta, los pendientes de tecnología de más abajo quedan en espera.</p>
+  </section>
+
+  <section class="slide is-statement">
+    <span class="slide-label">Para la gestión</span>
+    <p>La parte técnica está probada en QA. <em>Lo que sigue es validar con Shopify y dentro de Creditop si el modelo es viable.</em></p>
+  </section>
+
+  <section class="slide">
+    <span class="slide-label">Para la gestión · 1 de 2</span>
+    <h2>Enviar la solicitud y revisar los términos</h2>
+    <p>Hasta tener la respuesta, los pendientes de tecnología quedan en espera.</p>
     <div class="doc-grid">
       <div class="doc-card"><h3>1. Enviar la solicitud</h3><p><a href="https://www.shopify.com/paymentsplatformapplication">Payments Platform Application</a>: el formulario para ser Payments Partner (botón «Apply now»; pide cuenta de Google). Shopify indica que es por invitación y que postular no garantiza la aprobación.</p></div>
       <div class="doc-card"><h3>2. Revisar los términos</h3><p><a href="https://www.shopify.com/partners/terms">Shopify Partner Program Agreement</a>, sección «Additional Terms Applicable to Payments Developers». Creditop ya tiene la organización «CREDITOP» en Shopify Partners.</p></div>
-      <div class="doc-card"><h3>3. Conocer el proceso</h3><p><a href="https://shopify.dev/docs/apps/build/payments/payments-extension-review">Get approved for payments</a>: los pasos, el acuerdo de reparto de ingresos y los estados (Development, Hidden, Generally Available).</p></div>
-      <div class="doc-card"><h3>4. Validar las exigencias</h3><p><a href="https://shopify.dev/docs/apps/build/payments/requirements">Requirements for payments extensions</a>: la fuente de la tabla del comienzo. Cada «por confirmar» necesita respuesta del área indicada.</p></div>
     </div>
-    <h3>Lo que hay que preguntarle a Shopify</h3>
+  </section>
+
+  <section class="slide">
+    <span class="slide-label">Para la gestión · 2 de 2</span>
+    <h2>Conocer el proceso y validar las exigencias</h2>
+    <div class="doc-grid">
+      <div class="doc-card"><h3>3. Conocer el proceso</h3><p><a href="https://shopify.dev/docs/apps/build/payments/payments-extension-review">Get approved for payments</a>: los pasos, el acuerdo de reparto de ingresos y los estados (Development, Hidden, Generally Available).</p></div>
+      <div class="doc-card"><h3>4. Validar las exigencias</h3><p><a href="https://shopify.dev/docs/apps/build/payments/requirements">Requirements for payments extensions</a>: la fuente de las tablas de exigencias. Cada «por confirmar» necesita respuesta del área indicada.</p></div>
+    </div>
+  </section>
+
+  <section class="slide">
+    <span class="slide-label">Para la gestión</span>
+    <h2>Lo que hay que preguntarle a Shopify</h2>
     <ul>
       <li>Si puede habilitar a Creditop como una app que instalan sólo los comercios con acuerdo vigente, con un uso más flexible que el de las apps de pago comunes.</li>
       <li>Cómo aplican la liquidación en 5 días y los reembolsos a un medio de pago que es un crédito otorgado por entidades aliadas.</li>
       <li>Cómo se aprueba el ícono de pago de Creditop (hoy se muestra uno genérico de financiación).</li>
     </ul>
-    <h3>Reembolsos: lo que hay que definir dentro de Creditop</h3>
-    <p>Hoy Creditop no tiene reembolsos en ningún canal. Una solicitud sólo se puede cancelar antes de quedar autorizada; después, sólo existe la anulación manual de créditos CreditopX desde el administrador, y ninguna entidad tiene integrada una anulación. Shopify, en cambio, exige que el comercio pueda reembolsar desde su tienda (puede resolverse días después; rechazarlo siempre no pasa la revisión).</p>
-    <p>Un precedente de crédito en Shopify es <a href="https://docs.affirm.com/platforms/docs/processing-transactions-in-shopify">Affirm</a>: el comercio reembolsa desde Shopify y la entidad abona al crédito del cliente lo ya pagado y cancela lo pendiente, dentro de 120 días y sin devolver la comisión al comercio. Falta definir para Creditop: créditos CreditopX y de entidades externas, devoluciones parciales, plazos, quién devuelve el dinero y a quién, y qué pasa con intereses y comisiones.</p>
   </section>
 
-  <section id="tecnologia">
-    <h2>Tecnología: en pausa hasta que Shopify apruebe</h2>
-    <p>El siguiente paso de tecnología está definido, pero queda en pausa: si Shopify no aprueba a Creditop, este trabajo no se usaría. Se retoma con la respuesta de la gestión.</p>
-
-    <h3>El plan: dejar todo listo en QA para que producción sea cambiar variables</h3>
-    <ol class="doc-steps">
-      <li><h3>Preparar la app para alojarla</h3><p>Imagen lista para el servidor (usuario no root, imagen base de la empresa), ruta <code>/health</code> para el balanceador, un <code>.env.example</code> con las variables y la verificación mTLS del certificado de Shopify.</p></li>
-      <li><h3>Alojarla en QA con dominio propio</h3><p>Servicio en la cuenta de desarrollo, dominio con HTTPS (por ejemplo <code>shopify.qa.creditop.com</code>), Postgres y los secretos. Apunta al backend de QA. Pruebas completas con la tienda de desarrollo, sin túnel.</p></li>
-      <li><h3>Pasar a producción con la misma imagen</h3><p>Cambian sólo las variables, más un comando para apuntar la extensión de pagos al dominio de producción y publicarla en la app de producción de Shopify.</p></li>
-    </ol>
-
-    <table>
-        <thead><tr><th>Variable</th><th>QA</th><th>Producción</th></tr></thead>
-        <tbody>
-          <tr><td><code>SHOPIFY_APP_URL</code></td><td>dominio de QA</td><td>dominio de producción</td></tr>
-          <tr><td><code>SHOPIFY_API_KEY</code> / <code>SHOPIFY_API_SECRET</code></td><td>app de pruebas</td><td>app de producción</td></tr>
-          <tr><td><code>DATABASE_URL</code></td><td>Postgres de QA</td><td>Postgres de producción</td></tr>
-          <tr><td><code>CREDITOP_ENVIRONMENT</code></td><td><code>develop</code> (backend de QA)</td><td>sin definir (backend de producción)</td></tr>
-          <tr><td><code>CREDITOP_TOKEN_KEY</code></td><td>llave de QA</td><td>llave de producción</td></tr>
-        </tbody>
-      </table>
-
-    <h3>Pendientes</h3>
-    <table>
-        <thead><tr><th>Pendiente</th><th>Quién</th><th>Estado</th></tr></thead>
-        <tbody>
-          <tr><td>Preparar la app para alojarla (imagen, <code>/health</code>, <code>.env.example</code>, mTLS) y revisar los reintentos</td><td>Ingeniería</td><td><span class="doc-tag">En pausa</span></td></tr>
-          <tr><td>Alojar la app en QA con dominio HTTPS y Postgres</td><td>Infra</td><td><span class="doc-tag">En pausa</span></td></tr>
-          <tr><td>Implementar el reembolso según lo que defina el negocio (la app ya recibe la solicitud de Shopify)</td><td>Ingeniería</td><td><span class="doc-tag is-error">Espera definición</span></td></tr>
-          <tr><td>Revisar y mergear la app de Shopify y Shopify como plataforma en <code>main</code></td><td>Ingeniería</td><td><span class="doc-tag">En pausa</span></td></tr>
-          <tr><td>Publicar <code>payment-link</code> y <code>status</code> en el gateway de producción</td><td>Infra</td><td><span class="doc-tag">En pausa</span></td></tr>
-          <tr><td>Crear la app de producción en Shopify, desplegarla en producción con sus variables y enviarla a revisión (con el acuerdo ya firmado)</td><td>Ingeniería e infra</td><td><span class="doc-tag">En pausa</span></td></tr>
-        </tbody>
-      </table>
-  </section>
-
-  <section>
-    <h2>Por qué hace falta un servidor con dominio y base de datos</h2>
-    <div class="doc-grid">
-      <div class="doc-card"><h3>Dominio fijo con HTTPS</h3><p>Shopify llama a la app en cada pago y Creditop le avisa el resultado. Si la URL cambia o se cae, el checkout falla. Hoy pasa con el túnel de pruebas cada vez que se reinicia.</p></div>
-      <div class="doc-card"><h3>Base de datos</h3><p>La app guarda por tienda la sucursal, el token cifrado y el acceso que Shopify le da al instalarse, y por pago la sesión para no duplicar cobros y resolverla cuando llega el resultado. Un archivo dentro del servidor se perdería en cada despliegue.</p></div>
-      <div class="doc-card"><h3>¿Por qué Postgres?</h3><p>Creditop ya opera Postgres para sus microservicios, y la app lo soporta sin cambios. MySQL también serviría: lo importante es que sea una base gestionada y persistente, fuera del servidor de la app.</p></div>
+  <section class="slide is-split">
+    <span class="doc-kind">Reembolsos · lo que hay que definir dentro de Creditop</span>
+    <h2>Shopify los exige; Creditop hoy no los tiene en ningún canal</h2>
+    <div class="slide-col">
+      <h3>Hoy en Creditop</h3>
+      <ul>
+        <li>Una solicitud sólo se puede cancelar antes de quedar autorizada.</li>
+        <li>Después, sólo existe la anulación manual de créditos CreditopX desde el administrador.</li>
+        <li>Ninguna entidad tiene integrada una anulación.</li>
+      </ul>
+    </div>
+    <div class="slide-col">
+      <h3>Lo que pide Shopify</h3>
+      <ul>
+        <li>Que el comercio pueda reembolsar desde su tienda.</li>
+        <li>Puede resolverse días después.</li>
+        <li>Rechazarlo siempre no pasa la revisión.</li>
+      </ul>
     </div>
   </section>
 
-  <footer class="doc-foot">
-  Fuentes de Shopify, leídas el 20 de octubre de 2026:
-  <ul>
-    <li><a href="https://shopify.dev/docs/apps/build/payments">Extensions for payments</a></li>
-    <li><a href="https://shopify.dev/docs/apps/build/payments/payments-extension-review">Get approved for payments</a></li>
-    <li><a href="https://shopify.dev/docs/apps/build/payments/requirements">Requirements for payments extensions</a></li>
-    <li><a href="https://shopify.dev/docs/apps/build/payments/offsite/use-the-cli">Offsite payments extension (reembolsos)</a></li>
-    <li><a href="https://www.shopify.com/paymentsplatformapplication">Payments Platform Application</a></li>
-  </ul>
-  </footer>
-</main>
+  <section class="slide">
+    <span class="slide-label">Reembolsos</span>
+    <h2>Un precedente: <a href="https://docs.affirm.com/platforms/docs/processing-transactions-in-shopify">Affirm</a> en Shopify</h2>
+    <ul>
+      <li>El comercio reembolsa desde Shopify.</li>
+      <li>La entidad abona al crédito del cliente lo ya pagado y cancela lo pendiente.</li>
+      <li>Dentro de 120 días, y sin devolver la comisión al comercio.</li>
+    </ul>
+  </section>
 
-<!--claude-mermaid-runtime-begin:3477-->
-<style>.mermaid-diagram{margin-block:4px}.mermaid-diagram svg{display:block;margin:0 auto;max-width:100%;height:auto}</style>
-<script src="/_runtime/mermaid-11.16.1.min.js"></script>
-<script>(function(){
-var CFG={"palettes":{"light":{"surface":"#f4efe4","text":"#42392e","line":"#8a7f6d","border":"#7a6c52","bg":"#fffdf8"},"dark":{"surface":"#262b34","text":"#f2f3f5","line":"#a8adb8","border":"#9aa4b8","bg":"#1f232b"}}};
-if(typeof mermaid==='undefined')return;
-var pres=Array.prototype.slice.call(document.querySelectorAll('pre.mermaid')).filter(function(p){if(p.hasAttribute('data-claude-mermaid-claimed'))return false;p.setAttribute('data-claude-mermaid-claimed','1');return true;});
-if(!pres.length)return;
-var mq=window.matchMedia?window.matchMedia('(prefers-color-scheme: dark)'):null;
-var root=document.documentElement;
-var items=pres.map(function(pre){
-var mount=document.createElement('div');mount.className='mermaid-diagram';
-return {pre:pre,mount:mount,src:pre.textContent||''};
-});
-var seq=0;
-var renderGen=0;
-var lastKey='';
-function pageBg(fallback){
-var els=[document.body,document.documentElement];
-for(var i=0;i<els.length;i++){
-var c=els[i]&&getComputedStyle(els[i]).backgroundColor;
-if(c&&c!=='transparent'&&c!=='rgba(0, 0, 0, 0)')return c;
-}
-return fallback;
-}
-function render(){
-var theme=root.getAttribute('data-theme');
-var dark=theme==='dark'||(!!(mq&&mq.matches)&&theme!=='light');
-var pal=dark?CFG.palettes.dark:CFG.palettes.light;
-var bg=pageBg(pal.bg);
-var key=(dark?'d':'l')+'|'+bg;
-if(key===lastKey)return;
-lastKey=key;
-var gen=++renderGen;
-var font=getComputedStyle(document.body).fontFamily||'sans-serif';
-var nat={useMaxWidth:false};
-mermaid.initialize({
-startOnLoad:false,securityLevel:'strict',theme:'base',
-flowchart:nat,sequence:nat,er:nat,state:nat,class:nat,pie:nat,
-gantt:nat,journey:nat,timeline:nat,gitGraph:nat,mindmap:nat,xyChart:nat,
-quadrantChart:nat,sankey:nat,c4:nat,requirement:nat,block:nat,
-packet:nat,kanban:nat,architecture:nat,radar:nat,
-themeVariables:{background:bg,mainBkg:pal.surface,primaryColor:pal.surface,
-primaryTextColor:pal.text,lineColor:pal.line,primaryBorderColor:pal.border,
-nodeBorder:pal.border,clusterBorder:pal.border,edgeLabelBackground:bg,
-clusterBkg:'rgba(127,127,127,0.07)',titleColor:pal.text,
-darkMode:dark,rowOdd:bg,rowEven:'rgba(127,127,127,0.07)',
-attributeBackgroundColorOdd:bg,attributeBackgroundColorEven:'rgba(127,127,127,0.07)',
-fontSize:'16px',fontFamily:font},
-themeCSS:'.node rect, .node circle, .node polygon, .node path, .cluster rect { stroke-width: 2px; }'
-});
-items.forEach(function(it){
-var id='claude-mermaid-'+seq++;
-mermaid.render(id,it.src).then(function(r){
-if(gen!==renderGen)return;
-var prev=it.pre.previousElementSibling;
-if(prev&&prev.className==='mermaid-diagram'&&prev!==it.mount)return;
-it.mount.innerHTML=r.svg;
-if(!it.mount.parentNode)it.pre.parentNode.insertBefore(it.mount,it.pre);
-it.pre.style.display='none';
-},function(){
-var scratch=document.getElementById(id);
-if(scratch)scratch.parentNode.removeChild(scratch);
-scratch=document.getElementById('d'+id);
-if(scratch)scratch.parentNode.removeChild(scratch);
-if(gen!==renderGen)return;
-if(it.mount.parentNode)it.mount.parentNode.removeChild(it.mount);
-it.pre.style.display='';
-});
-});
-}
-render();
-if(mq&&mq.addEventListener)mq.addEventListener('change',render);
-if(typeof MutationObserver!=='undefined')new MutationObserver(render).observe(root,{attributes:true,attributeFilter:['data-theme']});
-})();</script>
-<!--claude-mermaid-runtime-end-->
+  <section class="slide">
+    <span class="slide-label">Reembolsos</span>
+    <h2>Lo que falta definir para Creditop</h2>
+    <ul>
+      <li>Créditos CreditopX y de entidades externas.</li>
+      <li>Devoluciones parciales y plazos.</li>
+      <li>Quién devuelve el dinero y a quién.</li>
+      <li>Qué pasa con intereses y comisiones.</li>
+    </ul>
+  </section>
+
+  <section class="slide is-section">
+    <span class="slide-number">05</span>
+    <h2>Tecnología: en pausa hasta que Shopify apruebe</h2>
+  </section>
+
+  <section class="slide is-statement">
+    <span class="slide-label">Tecnología</span>
+    <p>El siguiente paso está definido, pero en pausa: <em>si Shopify no aprueba a Creditop, ese trabajo no se usaría.</em> Se retoma con la respuesta de la gestión.</p>
+  </section>
+
+  <section class="slide">
+    <span class="slide-label">Tecnología · el plan</span>
+    <h2>Dejar todo listo en QA, para que producción sea cambiar variables</h2>
+    <ol class="doc-steps">
+      <li><strong>Preparar la app para alojarla.</strong> Imagen lista para el servidor (usuario no root, imagen base de la empresa), ruta <code>/health</code> para el balanceador, un <code>.env.example</code> con las variables y la verificación mTLS del certificado de Shopify.</li>
+      <li><strong>Alojarla en QA con dominio propio.</strong> Servicio en la cuenta de desarrollo, dominio con HTTPS (por ejemplo <code>shopify.qa.creditop.com</code>), Postgres y los secretos. Apunta al backend de QA. Pruebas completas con la tienda de desarrollo, sin túnel.</li>
+      <li><strong>Pasar a producción con la misma imagen.</strong> Cambian sólo las variables, más un comando para apuntar la extensión de pagos al dominio de producción y publicarla en la app de producción de Shopify.</li>
+    </ol>
+  </section>
+
+  <section class="slide">
+    <span class="slide-label">Tecnología · las variables</span>
+    <h2>Lo único que cambia entre QA y producción</h2>
+    <table>
+      <thead><tr><th>Variable</th><th>QA</th><th>Producción</th></tr></thead>
+      <tbody>
+        <tr><td><code>SHOPIFY_APP_URL</code></td><td>dominio de QA</td><td>dominio de producción</td></tr>
+        <tr><td><code>SHOPIFY_API_KEY</code> / <code>SHOPIFY_API_SECRET</code></td><td>app de pruebas</td><td>app de producción</td></tr>
+        <tr><td><code>DATABASE_URL</code></td><td>Postgres de QA</td><td>Postgres de producción</td></tr>
+        <tr><td><code>CREDITOP_ENVIRONMENT</code></td><td><code>develop</code> (backend de QA)</td><td>sin definir (backend de producción)</td></tr>
+        <tr><td><code>CREDITOP_TOKEN_KEY</code></td><td>llave de QA</td><td>llave de producción</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <section class="slide">
+    <span class="slide-label">Tecnología · pendientes 1 de 2</span>
+    <h2>Pendientes: alojar la app</h2>
+    <table>
+      <thead><tr><th>Pendiente</th><th>Quién</th><th>Estado</th></tr></thead>
+      <tbody>
+        <tr><td>Preparar la app para alojarla (imagen, <code>/health</code>, <code>.env.example</code>, mTLS) y revisar los reintentos</td><td>Ingeniería</td><td><span class="doc-tag">En pausa</span></td></tr>
+        <tr><td>Alojar la app en QA con dominio HTTPS y Postgres</td><td>Infra</td><td><span class="doc-tag">En pausa</span></td></tr>
+        <tr><td>Implementar el reembolso según lo que defina el negocio (la app ya recibe la solicitud de Shopify)</td><td>Ingeniería</td><td><span class="doc-tag is-error">Espera definición</span></td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <section class="slide">
+    <span class="slide-label">Tecnología · pendientes 2 de 2</span>
+    <h2>Pendientes: llevarla a producción</h2>
+    <table>
+      <thead><tr><th>Pendiente</th><th>Quién</th><th>Estado</th></tr></thead>
+      <tbody>
+        <tr><td>Revisar y mergear la app de Shopify y Shopify como plataforma en <code>main</code></td><td>Ingeniería</td><td><span class="doc-tag">En pausa</span></td></tr>
+        <tr><td>Publicar <code>payment-link</code> y <code>status</code> en el gateway de producción</td><td>Infra</td><td><span class="doc-tag">En pausa</span></td></tr>
+        <tr><td>Crear la app de producción en Shopify, desplegarla en producción con sus variables y enviarla a revisión (con el acuerdo ya firmado)</td><td>Ingeniería e infra</td><td><span class="doc-tag">En pausa</span></td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <section class="slide">
+    <span class="slide-label">Tecnología</span>
+    <h2>Por qué hace falta un servidor con dominio y base de datos</h2>
+    <div class="doc-grid">
+      <div class="doc-card"><h3>Dominio fijo con HTTPS</h3><p>Shopify llama a la app en cada pago y Creditop le avisa el resultado. Si la URL cambia o se cae, el checkout falla. Hoy pasa con el túnel de pruebas cada vez que se reinicia.</p></div>
+      <div class="doc-card"><h3>Base de datos</h3><p>Por tienda guarda la sucursal, el token cifrado y el acceso que Shopify le da al instalarse; por pago, la sesión, para no duplicar cobros y resolverla cuando llega el resultado. Un archivo dentro del servidor se perdería en cada despliegue.</p></div>
+      <div class="doc-card"><h3>¿Por qué Postgres?</h3><p>Creditop ya opera Postgres para sus microservicios, y la app lo soporta sin cambios. MySQL también serviría: lo importante es una base gestionada y persistente, fuera del servidor de la app.</p></div>
+    </div>
+  </section>
+
+  <section class="slide">
+    <span class="slide-label">Fuentes</span>
+    <h2>Fuentes de Shopify, leídas el 20 de octubre de 2026</h2>
+    <ul>
+      <li><a href="https://shopify.dev/docs/apps/build/payments">Extensions for payments</a></li>
+      <li><a href="https://shopify.dev/docs/apps/build/payments/payments-extension-review">Get approved for payments</a></li>
+      <li><a href="https://shopify.dev/docs/apps/build/payments/requirements">Requirements for payments extensions</a></li>
+      <li><a href="https://shopify.dev/docs/apps/build/payments/offsite/use-the-cli">Offsite payments extension (reembolsos)</a></li>
+      <li><a href="https://www.shopify.com/paymentsplatformapplication">Payments Platform Application</a></li>
+    </ul>
+  </section>
+
+</main>
 </body>
 </html>

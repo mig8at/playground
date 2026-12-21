@@ -5,187 +5,407 @@ summary: Estado de la integración de Creditop como medio de pago en VTEX al 22 
 date: 2026-10-22
 kind: presentation
 -->
-<html lang="es">
+<html lang="es" data-format="deck">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Creditop para VTEX</title>
 <link rel="stylesheet" href="http://localhost:8787/ui/theme.css">
 <link rel="stylesheet" href="http://localhost:8787/ui/document.css">
+<link rel="stylesheet" href="http://localhost:8787/ui/formats.css">
 <script src="http://localhost:8787/ui/document.js"></script>
 <style>
-/* Lo que la plantilla no tiene: el nombre de la plataforma resaltado en el título. */
-h1 em { font-style: normal; color: var(--primary) }
+/* Lo que el formato no tiene: el nombre de la plataforma resaltado en el título y el número de cada paso del camino. */
+.slide h1 em, .slide h2 em { font-style: normal; color: var(--primary) }
+.step-number { color: var(--primary); font-variant-numeric: tabular-nums }
+.slide .doc-note h3 { margin: 0 0 .3em; font-size: 1em }
+.slide .doc-note p { margin: 0; font-size: .85em }
 </style>
 </head>
 <body>
-<main class="doc">
+<main class="deck">
 
-  <header class="doc-head">
-    <span class="doc-kind">Presentación · Loan Origination · Integraciones ecommerce</span>
+  <section class="slide is-cover">
+    <span class="doc-kind">Presentación</span>
     <h1>Creditop para <em>VTEX</em></h1>
     <p class="doc-summary">Una tienda VTEX ofrece Creditop como medio de pago en su checkout. El comprador solicita su crédito y, si se aprueba, VTEX da el pago por aprobado, lo cobra, y el pedido queda atribuido a la sucursal del comercio.</p>
-    <p class="doc-meta">Estado al 22 de octubre de 2026 · Responsable: Miguel Ochoa</p>
-  </header>
-
-  <section>
-    <div class="doc-note is-ok">
-      <p><strong>Funciona de punta a punta en QA, con la cuenta VTEX real: compra, aprobación y cobro</strong></p>
-      <p>El 22 de octubre se repitió con una segunda compra (pedido VTEX <code>1670710500205-01</code>, $1.211.277,80 COP): aprobada y, al facturar el pedido, VTEX la cobró por la app de Creditop y la transacción quedó <code>Finished</code>.</p>
-      <p>Compra en la tienda VTEX (workspace de desarrollo) → solicitud en Creditop → aprobada → transacción <code>Approved</code> en VTEX. Último caso: pedido VTEX <code>1670270500201-01</code> por $969.023 COP, pedido de ecommerce 7970, solicitud 503824, comercio de prueba 363, plataforma VTEX. Y la <strong>Payment Provider Test Suite pasa 7 de 7</strong>, el requisito técnico de la homologación.</p>
-    </div>
-    <div class="doc-note is-ok">
-      <p><strong>Del lado de Creditop, producción ya está lista</strong></p>
-      <p>Desde el 20 de octubre, Creditop en producción ya hace las tres cosas que la app de VTEX le pide: <strong>crear el enlace de pago</strong> del pedido, <strong>decir si la solicitud quedó aprobada</strong> (para que VTEX apruebe y cobre) y <strong>abrir ese enlace</strong> cuando llega el comprador. Además, esos servicios ya están abiertos hacia afuera: comprobamos que desde internet responden y piden la clave de la tienda, que es lo esperado.</p>
-      <p>Lo que falta ya no es de Creditop, sino de la <strong>app de Creditop dentro de VTEX</strong>: que un compañero revise el código, que VTEX la apruebe (homologación) y publicarla para que las tiendas la puedan instalar.</p>
-    </div>
+    <p class="doc-meta">Estado al 22 de octubre de 2026 · Responsable: Miguel Ochoa · Loan Origination · Integraciones ecommerce</p>
   </section>
 
-  <section>
-    <h2>Salir con un solo comercio</h2>
-    <p>Se puede, y es lo recomendado. Hay dos llaves, y las dos se controlan por comercio:</p>
+  <section class="slide is-statement">
+    <span class="slide-label">Dónde estamos</span>
+    <p>Funciona de punta a punta en QA, con la cuenta VTEX real: <em>compra, aprobación y cobro.</em></p>
+  </section>
+
+  <section class="slide">
+    <span class="slide-label">Dónde estamos</span>
+    <h2>Dos compras reales en QA</h2>
+    <p>Compra en la tienda VTEX (workspace de desarrollo) → solicitud en Creditop → aprobada → transacción <code>Approved</code> en VTEX.</p>
+    <table>
+      <thead><tr><th>Pedido VTEX</th><th class="num">Monto</th><th>Qué pasó</th></tr></thead>
+      <tbody>
+        <tr><td><code>1670270500201-01</code></td><td class="num">$969.023 COP</td><td>Aprobada. Pedido de ecommerce 7970, solicitud 503824, comercio de prueba 363, plataforma VTEX.</td></tr>
+        <tr><td><code>1670710500205-01</code></td><td class="num">$1.211.277,80 COP</td><td>22 de octubre: aprobada y, al facturar el pedido, VTEX la cobró por la app de Creditop. Transacción <code>Finished</code>.</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <section class="slide is-fact">
+    <span class="slide-label">Dónde estamos</span>
+    <span class="fact-value">7 de 7</span>
+    <span class="fact-label">casos de la Payment Provider Test Suite pasan: el requisito técnico de la homologación.</span>
+    <span class="fact-source">Corrida el 20 de octubre desde el admin de la cuenta <code>creditop</code>, contra la app nueva en el workspace <code>migueldev</code>.</span>
+  </section>
+
+  <section class="slide">
+    <span class="slide-label">Dónde estamos</span>
+    <h2>Del lado de Creditop, producción ya está lista</h2>
+    <p>Desde el 20 de octubre, Creditop en producción hace las tres cosas que la app de VTEX le pide:</p>
     <ul>
-      <li><strong>En Creditop:</strong> sólo puede cobrar una tienda a la que le dimos de alta su sucursal VTEX y su token. Sin eso, el conector no consigue el enlace de pago y niega la compra.</li>
-      <li><strong>En VTEX:</strong> si la versión nueva se publica como versión mayor (5.0.0, hoy es la 4), las tiendas que ya tienen la 4 no se actualizan solas: la 5 se instala a mano sólo en la cuenta del comercio piloto.</li>
+      <li><strong>Crear el enlace de pago</strong> del pedido.</li>
+      <li><strong>Decir si la solicitud quedó aprobada</strong>, para que VTEX apruebe y cobre.</li>
+      <li><strong>Abrir ese enlace</strong> cuando llega el comprador.</li>
     </ul>
-    <p>Esto además evita la precaución principal: en la versión nueva cambia lo que la tienda carga como <code>AppToken</code> (pasa a ser el token de la sucursal). Publicarla como 4.0.x llegaría sola a todas las tiendas con la app y les rompería la configuración.</p>
+    <p>Esos servicios ya están abiertos hacia afuera: comprobamos que desde internet responden y piden la clave de la tienda, que es lo esperado.</p>
   </section>
 
-  <section>
-    <h2>Camino a producción, paso a paso</h2>
+  <section class="slide is-statement">
+    <span class="slide-label">Lo que falta</span>
+    <p>Lo que falta ya no es de Creditop: es <em>la app de Creditop dentro de VTEX.</em></p>
+  </section>
+
+  <section class="slide">
+    <span class="slide-label">Lo que falta</span>
+    <h2>Tres pasos de la app en VTEX</h2>
     <ol class="doc-steps">
-        <li><h3>Pruebas de VTEX: hechas <span class="doc-tag is-ok">7 de 7</span></h3>
-          <p>VTEX exige que un medio de pago pase su <strong>Payment Provider Test Suite</strong>: simula pagos aprobados, negados, cancelados, pendientes, boleto y redirect, y revisa cada respuesta. La corrimos el 20 de octubre desde el admin de la cuenta <code>creditop</code>, contra la app nueva instalada en el workspace de desarrollo <code>migueldev</code>, y pasaron los siete casos. Ese mismo día una compra real en ese workspace quedó aprobada en VTEX. La app ya está lista ahí; lo que falta es subirla como versión oficial.</p></li>
-        <li><h3>Dejarla lista para VTEX <span class="doc-tag is-warn">Antes de pedir</span></h3>
-          <p>Cerrar dos cosas que VTEX puede revisar: que el modo de prueba sólo responda a la Test Suite (hoy responde a cualquiera que diga serlo) y qué hacer con cancelaciones y reembolsos (hoy se niegan). Después, revisar y aprobar el código (<a href="https://github.com/Creditop-SAS/vtex/pull/21">vtex#21</a>).</p></li>
-        <li><h3>Subirla como versión 5.0.0</h3>
-          <p>Desde la cuenta <code>creditop</code>, dueña de la app: subir el número a 5.0.0 y publicarla con las herramientas de VTEX IO (<code>vtex publish</code>, y <code>vtex deploy</code> para dejarla estable). Publicar no instala nada: las tiendas con la 4 siguen con la 4.</p></li>
-        <li><h3>Pedirle a VTEX la homologación</h3>
-          <p>Abrir una solicitud de homologación con el soporte de VTEX, con el nombre de la app (<code>creditop.creditop</code>), sus medios de pago y la evidencia de la Test Suite. VTEX la revisa, puede pedir ajustes y, al aprobarla, Creditop queda habilitado como proveedor para que las tiendas lo configuren. Qué datos piden y cuánto tarda está en su <a href="https://developers.vtex.com/docs/guides/payments-integration-payment-provider-homologation">guía de homologación</a>.</p></li>
-        <li><h3>Probar con la tienda piloto</h3>
-          <p>Con la tienda de Mario Hernández: (a) en Creditop, darle de alta su sucursal VTEX y su clave; (b) instalar la versión 5 en su cuenta VTEX; (c) que la tienda cree la afiliación de Creditop con <code>AppKey</code> = el código de su sucursal y <code>AppToken</code> = su clave, y active la condición de pago «Creditop»; (d) hacer una compra real, ver que VTEX la aprueba y que el cobro se confirma al facturar.</p></li>
-        <li><h3>Abrirla a más tiendas</h3>
-          <p>Con el piloto bien, repetir los pasos (a) a (c) en cada tienda nueva. Para las que hoy tienen la 4: avisarles y reconfigurar su clave al pasar a la 5.</p></li>
+      <li>Que un compañero revise el código.</li>
+      <li>Que VTEX la apruebe (homologación).</li>
+      <li>Publicarla para que las tiendas la puedan instalar.</li>
     </ol>
   </section>
 
-  <section>
-    <h2>Cómo se conecta Creditop a VTEX</h2>
-    <table>
-        <tbody>
-          <tr><td><strong>Dónde corre la integración</strong></td><td><strong>Dentro de VTEX</strong> (VTEX IO hospeda la app de Creditop). No hace falta servidor ni base de datos propios.</td></tr>
-          <tr><td><strong>Cómo se prueba</strong></td><td>Un <strong>workspace de desarrollo</strong> en la cuenta <code>creditop</code>: el código de prueba vive ahí y no toca la tienda principal.</td></tr>
-          <tr><td><strong>Cómo se conecta un comercio</strong></td><td>Instala la app y crea una <strong>afiliación</strong> con <code>AppKey</code> = código de su sucursal y <code>AppToken</code> = su token, y una condición de pago «Creditop».</td></tr>
-          <tr><td><strong>Aprobación de VTEX</strong></td><td><strong>Homologación</strong> de la app, que exige pasar la Payment Provider Test Suite.</td></tr>
-          <tr><td><strong>Estado</strong></td><td>De punta a punta en QA dentro de VTEX y Test Suite 7 de 7; falta la homologación.</td></tr>
-        </tbody>
-      </table>
+  <section class="slide is-section">
+    <span class="slide-number">01</span>
+    <h2>Salir con un solo comercio</h2>
   </section>
 
-  <section>
-    <h2>Cómo funciona</h2>
-    <p>El conector es una app de VTEX IO (<code>creditop.creditop</code>). VTEX la llama en cada paso del pago y el conector habla con Creditop de servidor a servidor, con el token de la sucursal.</p>
-    <pre class="mermaid">
-sequenceDiagram
-  participant C as Comprador
-  participant V as VTEX
-  participant K as Conector Creditop
-  participant B as Creditop (backend)
-  C->>V: Elige «Creditop» y compra
-  V->>K: authorize
-  K->>B: POST /ecommerce/payment-link (token de la sucursal)
-  B-->>K: URL con ?ref=
-  K-->>V: redirect
-  V->>C: Lleva al comprador a Creditop
-  C->>B: Solicita el crédito
-  B->>V: Aviso del resultado (callbackUrl)
-  V->>K: authorize (reintento)
-  K->>B: GET /ecommerce/status
-  K-->>V: Aprobado o negado
-  V->>K: settle (cobro)
-  K->>B: GET /ecommerce/status
-  K-->>V: Cobrado si la solicitud quedó autorizada
-</pre>
-  </section>
-
-  <section>
-    <h2>Lo que ya está hecho</h2>
-    <div class="doc-grid">
-      <div class="doc-card"><h3>El enlace de pago</h3><p>El conector pide la URL a <code>payment-link</code> de legacy-backend con el token de la sucursal y redirige al comprador. Niega si la moneda no es COP o si Creditop no responde.</p></div>
-      <div class="doc-card"><h3>Una tienda, una sucursal</h3><p>Cada pedido queda con la sucursal del comercio y con VTEX como plataforma (id 3). La sucursal de prueba se creó por el alta de credenciales del backend.</p></div>
-      <div class="doc-card"><h3>Aprobación y cobro sin el sistema viejo</h3><p>El conector confirma el resultado y el cobro contra el estado del pedido en legacy-backend. Ya no depende de <code>/vtex/settel</code> de application.</p></div>
-      <div class="doc-card"><h3>Test Suite de VTEX: 7 de 7</h3><p>El conector reconoce las llamadas de prueba de VTEX y les responde según la tarjeta de prueba, sin llamar a Creditop. Pasan los siete casos: aprobado, negado, cancelación, asincrónicos, boleto y redirect. Las llamadas reales no cambian.</p></div>
-      <div class="doc-card"><h3>Probado dentro de VTEX</h3><p>Conector subido al workspace <code>migueldev</code>, configurado contra QA, con su afiliación y su condición de pago. Compra real aprobada.</p></div>
-      <div class="doc-card"><h3>Pruebas sin cuenta</h3><p>Una tienda de prueba propia simula a VTEX completo (pagar, recibir el aviso y cobrar), en local y contra QA, para probar cambios sin tocar la cuenta.</p></div>
+  <section class="slide is-split">
+    <span class="doc-kind">Se puede, y es lo recomendado</span>
+    <h2>Dos llaves, las dos por comercio</h2>
+    <div class="slide-col">
+      <h3>En Creditop</h3>
+      <p>Sólo puede cobrar una tienda a la que le dimos de alta su sucursal VTEX y su token. Sin eso, el conector no consigue el enlace de pago y niega la compra.</p>
+    </div>
+    <div class="slide-col">
+      <h3>En VTEX</h3>
+      <p>Si la versión nueva se publica como mayor (5.0.0, hoy es la 4), las tiendas que tienen la 4 no se actualizan solas: la 5 se instala a mano sólo en la cuenta del comercio piloto.</p>
     </div>
   </section>
 
-  <section>
-    <h2>Cómo está la cuenta VTEX <code>creditop</code></h2>
-    <p>Las condiciones de pago y las afiliaciones son de toda la cuenta; el código y su configuración, de cada workspace. Por eso las pruebas se hacen en un workspace propio, pero la condición de pago se comparte.</p>
-    <table>
-        <thead><tr><th>Pieza</th><th>Estado</th></tr></thead>
-        <tbody>
-          <tr><td><strong>Workspace <code>master</code></strong> (la tienda principal)</td><td>Sin cambios. Tiene instalada la versión publicada <code>creditop.creditop</code> 4.0.1 y la Test Suite.</td></tr>
-          <tr><td><strong>Workspace <code>migueldev</code></strong> (desarrollo)</td><td>El conector nuevo, con ambiente <code>develop</code> (backend de QA) configurado sólo ahí.</td></tr>
-          <tr><td><strong>Afiliación «Creditop Miguel (dev)»</strong></td><td>Apunta a <code>migueldev</code> con la sucursal de prueba <code>530aa4f7</code>.</td></tr>
-          <tr><td><strong>Condición de pago «CREDITOP DEV»</strong></td><td><span class="doc-tag is-ok">Activa</span> Es la única de Creditop activa.</td></tr>
-          <tr><td><strong>Condición de pago de Oscar</strong> («Creditop BNPL» → workspace <code>oscarrinc</code>)</td><td><span class="doc-tag">Inactiva</span> Intacta. Para volver atrás: activarla y apagar «CREDITOP DEV».</td></tr>
-          <tr><td><strong>Condición de pago de <code>master</code></strong> («Creditop-test»)</td><td><span class="doc-tag">Inactiva</span> Ya lo estaba; no se tocó.</td></tr>
-        </tbody>
-      </table>
-    <p>La tienda no tiene ventas reales: sus 32 pedidos con Creditop (enero a junio de 2026) son pruebas. Aun así, mientras «CREDITOP DEV» esté activa, una compra con Creditop en la tienda principal también llega a nuestro conector de desarrollo.</p>
+  <section class="slide">
+    <span class="slide-label">Salir con un solo comercio</span>
+    <h2>La versión mayor evita la precaución principal</h2>
+    <div class="doc-note is-warn">
+      <p>En la versión nueva cambia lo que la tienda carga como <code>AppToken</code>: pasa a ser el token de la sucursal.</p>
+    </div>
+    <p>Publicarla como 4.0.x llegaría sola a todas las tiendas con la app y les rompería la configuración.</p>
   </section>
 
-  <section>
+  <section class="slide is-section">
+    <span class="slide-number">02</span>
+    <h2>Camino a producción, paso a paso</h2>
+  </section>
+
+  <section class="slide">
+    <span class="slide-label">Camino a producción</span>
+    <h2>Seis pasos</h2>
+    <ol class="doc-steps">
+      <li>Pruebas de VTEX <span class="doc-tag is-ok">7 de 7</span></li>
+      <li>Dejarla lista para VTEX <span class="doc-tag is-warn">Antes de pedir</span></li>
+      <li>Subirla como versión 5.0.0</li>
+      <li>Pedirle a VTEX la homologación</li>
+      <li>Probar con la tienda piloto</li>
+      <li>Abrirla a más tiendas</li>
+    </ol>
+  </section>
+
+  <section class="slide">
+    <span class="slide-label">Camino a producción</span>
+    <h2><span class="step-number">1</span> · Pruebas de VTEX: hechas <span class="doc-tag is-ok">7 de 7</span></h2>
+    <ul>
+      <li>VTEX exige que un medio de pago pase su <strong>Payment Provider Test Suite</strong>: simula pagos aprobados, negados, cancelados, pendientes, boleto y redirect, y revisa cada respuesta.</li>
+      <li>La corrimos el 20 de octubre desde el admin de la cuenta <code>creditop</code>, contra la app nueva en el workspace <code>migueldev</code>: pasaron los siete casos.</li>
+      <li>Ese mismo día una compra real en ese workspace quedó aprobada en VTEX.</li>
+      <li>La app ya está lista ahí; falta subirla como versión oficial.</li>
+    </ul>
+  </section>
+
+  <section class="slide">
+    <span class="slide-label">Camino a producción</span>
+    <h2><span class="step-number">2</span> · Dejarla lista para VTEX <span class="doc-tag is-warn">Antes de pedir</span></h2>
+    <p>Cerrar dos cosas que VTEX puede revisar:</p>
+    <ul>
+      <li>Que el modo de prueba sólo responda a la Test Suite: hoy responde a cualquiera que diga serlo.</li>
+      <li>Qué hacer con cancelaciones y reembolsos: hoy se niegan.</li>
+    </ul>
+    <p>Después, revisar y aprobar el código (<a href="https://github.com/Creditop-SAS/vtex/pull/21">vtex#21</a>).</p>
+  </section>
+
+  <section class="slide is-split">
+    <span class="doc-kind">Camino a producción</span>
+    <h2>Publicar y pedir la homologación</h2>
+    <div class="slide-col">
+      <h3><span class="step-number">3</span> · Subirla como versión 5.0.0</h3>
+      <p>Desde la cuenta <code>creditop</code>, dueña de la app: subir el número a 5.0.0 y publicarla con VTEX IO (<code>vtex publish</code>, y <code>vtex deploy</code> para dejarla estable). Publicar no instala nada: las tiendas con la 4 siguen con la 4.</p>
+    </div>
+    <div class="slide-col">
+      <h3><span class="step-number">4</span> · Pedirle a VTEX la homologación</h3>
+      <p>Una solicitud al soporte de VTEX con el nombre de la app (<code>creditop.creditop</code>), sus medios de pago y la evidencia de la Test Suite. VTEX la revisa, puede pedir ajustes y, al aprobarla, Creditop queda habilitado como proveedor. Datos y plazos: su <a href="https://developers.vtex.com/docs/guides/payments-integration-payment-provider-homologation">guía de homologación</a>.</p>
+    </div>
+  </section>
+
+  <section class="slide">
+    <span class="slide-label">Camino a producción</span>
+    <h2><span class="step-number">5</span> · Probar con la tienda piloto</h2>
+    <p>Con la tienda de Mario Hernández:</p>
+    <ol type="a">
+      <li>En Creditop, darle de alta su sucursal VTEX y su clave.</li>
+      <li>Instalar la versión 5 en su cuenta VTEX.</li>
+      <li>Que la tienda cree la afiliación de Creditop con <code>AppKey</code> = el código de su sucursal y <code>AppToken</code> = su clave, y active la condición de pago «Creditop».</li>
+      <li>Hacer una compra real, ver que VTEX la aprueba y que el cobro se confirma al facturar.</li>
+    </ol>
+  </section>
+
+  <section class="slide">
+    <span class="slide-label">Camino a producción</span>
+    <h2><span class="step-number">6</span> · Abrirla a más tiendas</h2>
+    <ul>
+      <li>Con el piloto bien, repetir los pasos (a) a (c) en cada tienda nueva.</li>
+      <li>Para las que hoy tienen la 4: avisarles y reconfigurar su clave al pasar a la 5.</li>
+    </ul>
+  </section>
+
+  <section class="slide is-section">
+    <span class="slide-number">03</span>
+    <h2>Cómo funciona</h2>
+  </section>
+
+  <section class="slide">
+    <span class="slide-label">Cómo funciona</span>
+    <h2>Cómo se conecta Creditop a VTEX</h2>
+    <table>
+      <tbody>
+        <tr><td><strong>Dónde corre</strong></td><td><strong>Dentro de VTEX</strong>: VTEX IO hospeda la app de Creditop. No hace falta servidor ni base de datos propios.</td></tr>
+        <tr><td><strong>Cómo se prueba</strong></td><td>Un <strong>workspace de desarrollo</strong> en la cuenta <code>creditop</code>: el código de prueba vive ahí y no toca la tienda principal.</td></tr>
+        <tr><td><strong>Cómo se conecta un comercio</strong></td><td>Instala la app y crea una <strong>afiliación</strong> con <code>AppKey</code> = código de su sucursal y <code>AppToken</code> = su token, y una condición de pago «Creditop».</td></tr>
+        <tr><td><strong>Aprobación de VTEX</strong></td><td><strong>Homologación</strong> de la app, que exige pasar la Payment Provider Test Suite.</td></tr>
+        <tr><td><strong>Estado</strong></td><td>De punta a punta en QA dentro de VTEX y Test Suite 7 de 7; falta la homologación.</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <section class="slide">
+    <span class="slide-label">Cómo funciona · 1 de 2</span>
+    <h2>Del checkout a Creditop</h2>
+    <p>El conector es una app de VTEX IO (<code>creditop.creditop</code>). VTEX la llama en cada paso del pago y el conector habla con Creditop de servidor a servidor, con el token de la sucursal.</p>
+    <table>
+      <thead><tr><th>De → a</th><th>Qué pasa</th></tr></thead>
+      <tbody>
+        <tr><td>Comprador → VTEX</td><td>Elige «Creditop» y compra</td></tr>
+        <tr><td>VTEX → conector</td><td><code>authorize</code></td></tr>
+        <tr><td>Conector → Creditop</td><td><code>POST /ecommerce/payment-link</code> (token de la sucursal)</td></tr>
+        <tr><td>Creditop → conector</td><td>URL con <code>?ref=</code></td></tr>
+        <tr><td>Conector → VTEX</td><td>redirect</td></tr>
+        <tr><td>VTEX → comprador</td><td>Lo lleva a Creditop, donde solicita el crédito</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <section class="slide">
+    <span class="slide-label">Cómo funciona · 2 de 2</span>
+    <h2>Del resultado al cobro</h2>
+    <table>
+      <thead><tr><th>De → a</th><th>Qué pasa</th></tr></thead>
+      <tbody>
+        <tr><td>Creditop → VTEX</td><td>Aviso del resultado (<code>callbackUrl</code>)</td></tr>
+        <tr><td>VTEX → conector</td><td><code>authorize</code> (reintento)</td></tr>
+        <tr><td>Conector → Creditop</td><td><code>GET /ecommerce/status</code></td></tr>
+        <tr><td>Conector → VTEX</td><td>Aprobado o negado</td></tr>
+        <tr><td>VTEX → conector</td><td><code>settle</code> (cobro)</td></tr>
+        <tr><td>Conector → Creditop</td><td><code>GET /ecommerce/status</code></td></tr>
+        <tr><td>Conector → VTEX</td><td>Cobrado si la solicitud quedó autorizada</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <section class="slide">
+    <span class="slide-label">Lo que ya está hecho · 1 de 2</span>
+    <h2>El pago, sin el sistema viejo</h2>
+    <div class="doc-grid">
+      <div class="doc-card"><h3>El enlace de pago</h3><p>El conector pide la URL a <code>payment-link</code> de legacy-backend con el token de la sucursal y redirige al comprador. Niega si la moneda no es COP o si Creditop no responde.</p></div>
+      <div class="doc-card"><h3>Una tienda, una sucursal</h3><p>Cada pedido queda con la sucursal del comercio y con VTEX como plataforma (id 3). La sucursal de prueba se creó por el alta de credenciales del backend.</p></div>
+      <div class="doc-card"><h3>Aprobación y cobro</h3><p>El conector confirma el resultado y el cobro contra el estado del pedido en legacy-backend. Ya no depende de <code>/vtex/settel</code> de application.</p></div>
+    </div>
+  </section>
+
+  <section class="slide">
+    <span class="slide-label">Lo que ya está hecho · 2 de 2</span>
+    <h2>Probado, dentro y fuera de VTEX</h2>
+    <div class="doc-grid">
+      <div class="doc-card"><h3>Test Suite: 7 de 7</h3><p>Reconoce las llamadas de prueba de VTEX y les responde según la tarjeta de prueba, sin llamar a Creditop: aprobado, negado, cancelación, asincrónicos, boleto y redirect. Las llamadas reales no cambian.</p></div>
+      <div class="doc-card"><h3>Probado dentro de VTEX</h3><p>Conector subido al workspace <code>migueldev</code>, configurado contra QA, con su afiliación y su condición de pago. Compra real aprobada.</p></div>
+      <div class="doc-card"><h3>Pruebas sin cuenta</h3><p>Una tienda de prueba propia simula a VTEX completo (pagar, recibir el aviso y cobrar), en local y contra QA, sin tocar la cuenta.</p></div>
+    </div>
+  </section>
+
+  <section class="slide is-section">
+    <span class="slide-number">04</span>
+    <h2>Cómo está la cuenta VTEX <code>creditop</code></h2>
+  </section>
+
+  <section class="slide">
+    <span class="slide-label">La cuenta · 1 de 2</span>
+    <h2>El código, por workspace</h2>
+    <p>Las condiciones de pago y las afiliaciones son de toda la cuenta; el código y su configuración, de cada workspace. Por eso se prueba en un workspace propio, pero la condición de pago se comparte.</p>
+    <table>
+      <thead><tr><th>Pieza</th><th>Estado</th></tr></thead>
+      <tbody>
+        <tr><td><strong><code>master</code></strong> (la tienda principal)</td><td>Sin cambios. Tiene la versión publicada <code>creditop.creditop</code> 4.0.1 y la Test Suite.</td></tr>
+        <tr><td><strong><code>migueldev</code></strong> (desarrollo)</td><td>El conector nuevo, con ambiente <code>develop</code> (backend de QA) configurado sólo ahí.</td></tr>
+        <tr><td><strong>Afiliación «Creditop Miguel (dev)»</strong></td><td>Apunta a <code>migueldev</code> con la sucursal de prueba <code>530aa4f7</code>.</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <section class="slide">
+    <span class="slide-label">La cuenta · 2 de 2</span>
+    <h2>Las condiciones de pago, de toda la cuenta</h2>
+    <table>
+      <thead><tr><th>Condición de pago</th><th>Estado</th></tr></thead>
+      <tbody>
+        <tr><td><strong>«CREDITOP DEV»</strong></td><td><span class="doc-tag is-ok">Activa</span> La única de Creditop activa.</td></tr>
+        <tr><td><strong>La de Oscar</strong> («Creditop BNPL» → workspace <code>oscarrinc</code>)</td><td><span class="doc-tag">Inactiva</span> Intacta. Para volver atrás: activarla y apagar «CREDITOP DEV».</td></tr>
+        <tr><td><strong>La de <code>master</code></strong> («Creditop-test»)</td><td><span class="doc-tag">Inactiva</span> Ya lo estaba; no se tocó.</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <section class="slide is-fact">
+    <span class="slide-label">La cuenta</span>
+    <span class="fact-value">32</span>
+    <span class="fact-label">pedidos con Creditop en la tienda, de enero a junio de 2026: todos son pruebas, no hay ventas reales.</span>
+    <span class="fact-source">Aun así, mientras «CREDITOP DEV» esté activa, una compra con Creditop en la tienda principal también llega a nuestro conector de desarrollo.</span>
+  </section>
+
+  <section class="slide is-section">
+    <span class="slide-number">05</span>
     <h2>Lo que aprendimos en el camino</h2>
-    <div class="doc-note is-warn"><h3>La Test Suite paga en dólares</h3><p>Manda pagos sintéticos en USD con datos de Brasil y tarjetas de prueba; no usa la tienda. El conector negaba todo por la moneda (pasaba 1 de 7). Ahora reconoce las llamadas de prueba.</p></div>
-    <div class="doc-note is-warn"><h3>Lo que la suite exige y el ejemplo de VTEX no trae</h3><p>Cobro y reembolso aprobados en modo prueba, <code>authorizationId</code> en las respuestas pendientes y <code>paymentUrl</code> en redirect. Y el aviso a la suite tiene que salir por el proxy de VTEX IO con <code>http://</code> y más de 1 segundo de espera; si no, se corta y el conector se reinicia.</p></div>
-    <div class="doc-note is-warn"><h3>El aviso de Creditop no alcanza solo</h3><p>Cuando Creditop avisa el resultado, VTEX vuelve a preguntarle al conector. El conector repetía «redirigir» y el pago quedaba en «Authorizing». Ahora consulta el estado del pedido y responde aprobado o negado.</p></div>
+  </section>
+
+  <section class="slide">
+    <span class="slide-label">Lo que aprendimos · 1 de 3</span>
+    <h2>La Test Suite paga en dólares</h2>
+    <p>Manda pagos sintéticos en USD con datos de Brasil y tarjetas de prueba; no usa la tienda.</p>
+    <p>El conector negaba todo por la moneda y pasaba <strong>1 de 7</strong>. Ahora reconoce las llamadas de prueba.</p>
+  </section>
+
+  <section class="slide">
+    <span class="slide-label">Lo que aprendimos · 2 de 3</span>
+    <h2>Lo que la suite exige y el ejemplo de VTEX no trae</h2>
+    <ul>
+      <li>Cobro y reembolso aprobados en modo prueba.</li>
+      <li><code>authorizationId</code> en las respuestas pendientes y <code>paymentUrl</code> en redirect.</li>
+      <li>El aviso a la suite sale por el proxy de VTEX IO con <code>http://</code> y más de 1 segundo de espera; si no, se corta y el conector se reinicia.</li>
+    </ul>
+  </section>
+
+  <section class="slide">
+    <span class="slide-label">Lo que aprendimos · 3 de 3</span>
+    <h2>Tres más, del lado de Creditop</h2>
+    <div class="doc-note is-warn"><h3>El aviso de Creditop no alcanza solo</h3><p>Cuando Creditop avisa el resultado, VTEX vuelve a preguntarle al conector. Repetía «redirigir» y el pago quedaba en «Authorizing». Ahora consulta el estado del pedido y responde aprobado o negado.</p></div>
     <div class="doc-note is-warn"><h3>QA exige direcciones https</h3><p>La dirección de vuelta del comprador tiene que ser <code>https</code>; si no, Creditop rechaza el pago y el conector lo niega.</p></div>
     <div class="doc-note is-warn"><h3>La apertura sin código no está habilitada para la sucursal</h3><p>El enlace <code>?ref=</code> pidió código por SMS porque la sucursal no tiene habilitada la apertura por referencia.</p></div>
   </section>
 
-  <section>
+  <section class="slide is-section">
+    <span class="slide-number">06</span>
     <h2>Pendientes</h2>
-    <table>
-        <thead><tr><th>Pendiente</th><th>Quién</th><th>Estado</th></tr></thead>
-        <tbody>
-          <tr><td>Pasar la Test Suite completa</td><td>Ingeniería</td><td><span class="doc-tag is-ok">7 de 7</span></td></tr>
-          <tr><td>Confirmar el cobro (settle) real, que VTEX hace al facturar el pedido</td><td>Ingeniería</td><td><span class="doc-tag is-ok">Probado</span></td></tr>
-          <tr><td>Subir los últimos cambios del conector y revisar los PRs (<a href="https://github.com/Creditop-SAS/vtex/pull/21">vtex#21</a>, <a href="https://github.com/Creditop-SAS/legacy-backend/pull/1693">legacy-backend#1693</a>)</td><td>Ingeniería</td><td><span class="doc-tag is-warn">Siguiente</span></td></tr>
-          <tr><td>Revisar la seguridad del modo de prueba: hoy cualquier llamada con la marca de Test Suite recibe respuestas de prueba</td><td>Ingeniería</td><td><span class="doc-tag is-warn">Siguiente</span></td></tr>
-          <tr><td>Definir qué es cancelar y reembolsar una compra financiada (hoy el conector niega ambas en llamadas reales)</td><td>Producto</td><td><span class="doc-tag is-error">Espera definición</span></td></tr>
-          <tr><td>Definir cuánto vive el enlace de pago y si se abre sin código (VTEX cancela a las 6 horas)</td><td>Producto</td><td><span class="doc-tag is-error">Espera definición</span></td></tr>
-          <tr><td>Llevar a producción el enlace de pago, el estado del pedido y la apertura por referencia (backend y wizard)</td><td>Ingeniería</td><td><span class="doc-tag is-ok">En producción</span></td></tr>
-          <tr><td>Publicar <code>payment-link</code> y <code>status</code> en el gateway de producción</td><td>Infra</td><td><span class="doc-tag is-ok">Publicado</span></td></tr>
-          <tr><td>Saber qué tiendas VTEX tienen hoy instalada la app (versión 4)</td><td>Oscar y comercial</td><td><span class="doc-tag is-warn">Siguiente</span></td></tr>
-          <tr><td>Alta de la sucursal VTEX de la tienda de Mario Hernández (comercio 350) y su token</td><td>Comercial y operaciones</td><td><span class="doc-tag is-error">Espera datos</span></td></tr>
-          <tr><td>Homologar el conector con VTEX</td><td>Ingeniería</td><td><span class="doc-tag">Al final</span></td></tr>
-          <tr><td>Publicar la versión nueva como mayor (5.0.0) e instalarla sólo en la cuenta del comercio piloto</td><td>Ingeniería</td><td><span class="doc-tag">Al final</span></td></tr>
-          <tr><td>Revocar el token de prueba de la sucursal <code>530aa4f7</code> al terminar (se vio en una captura)</td><td>Ingeniería</td><td><span class="doc-tag">Al final</span></td></tr>
-        </tbody>
-      </table>
   </section>
 
-  <section>
+  <section class="slide">
+    <span class="slide-label">Pendientes · hecho</span>
+    <h2>Lo que ya se cerró</h2>
+    <table>
+      <thead><tr><th>Pendiente</th><th>Quién</th><th>Estado</th></tr></thead>
+      <tbody>
+        <tr><td>Pasar la Test Suite completa</td><td>Ingeniería</td><td><span class="doc-tag is-ok">7 de 7</span></td></tr>
+        <tr><td>Confirmar el cobro (settle) real, que VTEX hace al facturar el pedido</td><td>Ingeniería</td><td><span class="doc-tag is-ok">Probado</span></td></tr>
+        <tr><td>Llevar a producción el enlace de pago, el estado del pedido y la apertura por referencia (backend y wizard)</td><td>Ingeniería</td><td><span class="doc-tag is-ok">En producción</span></td></tr>
+        <tr><td>Publicar <code>payment-link</code> y <code>status</code> en el gateway de producción</td><td>Infra</td><td><span class="doc-tag is-ok">Publicado</span></td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <section class="slide">
+    <span class="slide-label">Pendientes · siguiente</span>
+    <h2>Lo que sigue</h2>
+    <table>
+      <thead><tr><th>Pendiente</th><th>Quién</th><th>Estado</th></tr></thead>
+      <tbody>
+        <tr><td>Subir los últimos cambios del conector y revisar los PRs (<a href="https://github.com/Creditop-SAS/vtex/pull/21">vtex#21</a>, <a href="https://github.com/Creditop-SAS/legacy-backend/pull/1693">legacy-backend#1693</a>)</td><td>Ingeniería</td><td><span class="doc-tag is-warn">Siguiente</span></td></tr>
+        <tr><td>Revisar la seguridad del modo de prueba: hoy cualquier llamada con la marca de Test Suite recibe respuestas de prueba</td><td>Ingeniería</td><td><span class="doc-tag is-warn">Siguiente</span></td></tr>
+        <tr><td>Saber qué tiendas VTEX tienen hoy instalada la app (versión 4)</td><td>Oscar y comercial</td><td><span class="doc-tag is-warn">Siguiente</span></td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <section class="slide">
+    <span class="slide-label">Pendientes · esperan a otros</span>
+    <h2>Lo que espera una definición o un dato</h2>
+    <table>
+      <thead><tr><th>Pendiente</th><th>Quién</th><th>Estado</th></tr></thead>
+      <tbody>
+        <tr><td>Definir qué es cancelar y reembolsar una compra financiada (hoy el conector niega ambas en llamadas reales)</td><td>Producto</td><td><span class="doc-tag is-error">Espera definición</span></td></tr>
+        <tr><td>Definir cuánto vive el enlace de pago y si se abre sin código (VTEX cancela a las 6 horas)</td><td>Producto</td><td><span class="doc-tag is-error">Espera definición</span></td></tr>
+        <tr><td>Alta de la sucursal VTEX de la tienda de Mario Hernández (comercio 350) y su token</td><td>Comercial y operaciones</td><td><span class="doc-tag is-error">Espera datos</span></td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <section class="slide">
+    <span class="slide-label">Pendientes · al final</span>
+    <h2>Lo que va al final</h2>
+    <table>
+      <thead><tr><th>Pendiente</th><th>Quién</th><th>Estado</th></tr></thead>
+      <tbody>
+        <tr><td>Homologar el conector con VTEX</td><td>Ingeniería</td><td><span class="doc-tag">Al final</span></td></tr>
+        <tr><td>Publicar la versión nueva como mayor (5.0.0) e instalarla sólo en la cuenta del comercio piloto</td><td>Ingeniería</td><td><span class="doc-tag">Al final</span></td></tr>
+        <tr><td>Revocar el token de prueba de la sucursal <code>530aa4f7</code> al terminar (se vio en una captura)</td><td>Ingeniería</td><td><span class="doc-tag">Al final</span></td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <section class="slide">
+    <span class="slide-label">Reglas</span>
     <h2>Reglas para trabajar en la cuenta</h2>
     <ul>
-      <li>Todo en el workspace de desarrollo <code>migueldev</code>. Nada en <code>master</code>: no instalar, no cambiar su configuración, no promover workspaces.</li>
+      <li>Todo en el workspace <code>migueldev</code>. Nada en <code>master</code>: no instalar, no cambiar su configuración, no promover workspaces.</li>
       <li>No publicar versiones de la app (<code>release</code>, <code>publish</code>, <code>deploy</code>) hasta la homologación: una versión dentro de la misma mayor llega sola a todas las tiendas que la tienen.</li>
       <li>Afiliaciones y condiciones de pago son de toda la cuenta: cada cambio se acuerda antes y se anota cómo volver atrás.</li>
       <li>Después de <code>vtex login</code>, volver a <code>vtex use migueldev</code>: el login deja en <code>master</code>.</li>
     </ul>
   </section>
 
-  <footer class="doc-foot">
-  Fuentes de VTEX:
-  <ul>
-    <li><a href="https://developers.vtex.com/docs/guides/payments-integration-payment-provider-homologation">Payment Provider homologation</a></li>
-    <li><a href="https://github.com/vtex-apps/payment-provider-example">vtex-apps/payment-provider-example</a> (respuestas de la Test Suite)</li>
-    <li><a href="https://apps.vtex.com/vtex-payment-provider-test-suite/p">Payment Provider Test Suite</a></li>
-  </ul>
-  </footer>
+  <section class="slide">
+    <span class="slide-label">Fuentes</span>
+    <h2>Fuentes de VTEX</h2>
+    <ul>
+      <li><a href="https://developers.vtex.com/docs/guides/payments-integration-payment-provider-homologation">Payment Provider homologation</a></li>
+      <li><a href="https://github.com/vtex-apps/payment-provider-example">vtex-apps/payment-provider-example</a> (respuestas de la Test Suite)</li>
+      <li><a href="https://apps.vtex.com/vtex-payment-provider-test-suite/p">Payment Provider Test Suite</a></li>
+    </ul>
+  </section>
+
 </main>
 </body>
 </html>
