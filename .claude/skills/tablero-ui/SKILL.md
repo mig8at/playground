@@ -109,7 +109,15 @@ ruta como `tasks/<slug>/<archivo>` y se sirve por `/artifacts/` (por eso una sub
 cerrar su pestaña se vuelve al grupo. Una vinculada a un issue que el tablero no trajo (fuera de los 30 días) se abre
 igual por su clave, sin la descripción de Jira; una archivada o un slug que ya no es tarea sale apagado. `GET /api/desk`
 trae cada tarjeta con `groupTasks` (`internal/desk.Group`). La tarjeta puede nombrar el archivo con el que se entra
-(`open`); la de E-commerce ya no lo hace, para entrar al directorio. Las subcarpetas (`media/`) se sirven pero no se listan: ahí van las imágenes de un archivo.
+(`open`); la de E-commerce ya no lo hace, para entrar al directorio. **El escritorio es un ÁRBOL** (Miguel, 2026-12-21: «una agrupación más limpia,
+alineada al negocio»): `parent` pone una carpeta adentro de otra (Entidades › Finandina); el escritorio muestra sólo las
+raíces y, adentro, primero las subcarpetas. El panel derecho lista las tareas de la carpeta y de todo lo que tiene
+adentro. Una tarea en dos carpetas es un **tag**: la fila dice «también en …», sólo con las carpetas de otro lado (no las
+de adentro de la abierta). `knowledge` muestra temas de `knowledge/` como documentos (su `rules.md`, en la sección
+«Conocimiento», servido por `/desk-knowledge/<tema>/rules.md` y nada más). `repo` llena la carpeta con las tareas que
+tienen ramas en ese repo según `data/cache/ramas.json` (marcadas «por sus ramas»): así se llenan los monolitos. La regla
+de reparto: cada tarea va a UNA carpeta de negocio (su casa) y a una de software sólo si el trabajo es sobre esa pieza;
+los tres cajones (Incidencias, Tareas cortas, Sin definir) no van en carpetas. Las subcarpetas (`media/`) se sirven pero no se listan: ahí van las imágenes de un archivo.
 
 ⚠ **Lo que se ve en el escritorio lleva el tema del tablero, y con él la paleta de Cockpit** (Miguel, 2026-12-20). Un
 HTML suelto en un iframe no la hereda (es otro documento, de otro origen), así que lo que se arma para mirar va como

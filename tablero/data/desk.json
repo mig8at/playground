@@ -1,6 +1,171 @@
 {
   "cards": [
     {
+      "id": "credito",
+      "title": "Crédito",
+      "note": "Los conceptos del crédito y las tareas del flujo de originación.",
+      "tasks": [
+        "omitir-buro-cupo-confirmado",
+        "kyc-segundo-apellido-no-coincide",
+        "originacion-delegada-generica",
+        "codeudor-cierre-tras-firma",
+        "diccionario-de-campos",
+        "perfilamiento-roles-comercio",
+        "ajuste-nombres-onboarding-v1-v2",
+        "codigo-de-preaprobado-de-la-app-en-el-wizard",
+        "internacionalizacion-onboarding",
+        "ciudades-de-rd-y-peru-en-produccion"
+      ],
+      "knowledge": [
+        "origination-paths",
+        "user-request-lifecycle",
+        "lender-listing",
+        "creditopx-policy-decision",
+        "creditopx-quota",
+        "creditopx-offer-calculation",
+        "creditopx-credit-states",
+        "kyc-pipeline",
+        "identity-validation",
+        "client-profiling"
+      ],
+      "created": "2026-12-21"
+    },
+    {
+      "id": "entidades",
+      "title": "Entidades",
+      "note": "Las entidades que financian, cada una con sus tareas.",
+      "knowledge": [
+        "lender-integrations",
+        "lender-response-types",
+        "lender-profile-rules",
+        "lender-credential-sources",
+        "pre-approvals-service"
+      ],
+      "created": "2026-12-21"
+    },
+    {
+      "id": "finandina",
+      "title": "Finandina",
+      "tasks": [
+        "finandina-originacion"
+      ],
+      "parent": "entidades",
+      "knowledge": [
+        "finandina-policy"
+      ],
+      "created": "2026-12-21"
+    },
+    {
+      "id": "bancolombia",
+      "title": "Bancolombia",
+      "tasks": [
+        "bancolombia-billing-code"
+      ],
+      "parent": "entidades",
+      "knowledge": [
+        "purchase-code-lifecycle"
+      ],
+      "created": "2026-12-21"
+    },
+    {
+      "id": "meddipay-prami",
+      "title": "Meddipay y Prami",
+      "tasks": [
+        "meddipay-aviso-orden-reemplazada"
+      ],
+      "parent": "entidades",
+      "created": "2026-12-21"
+    },
+    {
+      "id": "credifamilia",
+      "title": "Credifamilia",
+      "tasks": [
+        "credifamilia-ciudad-nacimiento",
+        "credifamilia-ajuste-monto-total"
+      ],
+      "parent": "entidades",
+      "knowledge": [
+        "credifamilia-origination",
+        "credifamilia-financing"
+      ],
+      "created": "2026-12-21"
+    },
+    {
+      "id": "bcp-peru",
+      "title": "BCP Perú",
+      "tasks": [
+        "bcp-peru-estructurar-entidad",
+        "bcp-defectos-del-recorrido-del-asesor"
+      ],
+      "parent": "entidades",
+      "created": "2026-12-21"
+    },
+    {
+      "id": "abaco",
+      "title": "Ábaco",
+      "tasks": [
+        "abaco-lender-requirements"
+      ],
+      "parent": "entidades",
+      "knowledge": [
+        "abaco-requirements"
+      ],
+      "created": "2026-12-21"
+    },
+    {
+      "id": "alta-fleet",
+      "title": "Alta Fleet",
+      "tasks": [
+        "alta-fleet-entidad-renting-con-pep"
+      ],
+      "parent": "entidades",
+      "created": "2026-12-21"
+    },
+    {
+      "id": "comercios",
+      "title": "Comercios",
+      "note": "Los comercios que venden a crédito: su carga, su configuración y lo propio de cada uno.",
+      "tasks": [
+        "carga-de-comercios",
+        "habilitar-boton-recaudo-backoffice",
+        "onvacation"
+      ],
+      "knowledge": [
+        "merchant-onboarding",
+        "backoffice-merchants",
+        "merchant-lender-agreement",
+        "merchant-cashier-transactions"
+      ],
+      "created": "2026-12-21"
+    },
+    {
+      "id": "renting",
+      "title": "Renting (Motai)",
+      "tasks": [
+        "motai-v2",
+        "card-renting-planes"
+      ],
+      "parent": "comercios",
+      "knowledge": [
+        "motai-renting",
+        "renting-plans"
+      ],
+      "created": "2026-12-21"
+    },
+    {
+      "id": "bloqueo-de-equipos",
+      "title": "Bloqueo de equipos",
+      "tasks": [
+        "cambio-imei-garantia"
+      ],
+      "parent": "comercios",
+      "knowledge": [
+        "device-locking",
+        "device-imei-validation"
+      ],
+      "created": "2026-12-21"
+    },
+    {
       "id": "ecommerce",
       "title": "E-commerce",
       "note": "El ownership de la vertical: lo que hay para presentar y entender, más que trabajo de código.",
@@ -18,7 +183,171 @@
         "ecommerce-stateless",
         "sucursal-ecommerce-de-prueba-y-token"
       ],
-      "created": "2026-12-20"
+      "created": "2026-12-20",
+      "knowledge": [
+        "ecommerce-context",
+        "ecommerce-store-api",
+        "ecommerce-platform-connectors"
+      ]
+    },
+    {
+      "id": "software",
+      "title": "Software",
+      "note": "Lo que se construye: servicios, monolitos y seguridad.",
+      "tasks": [
+        "agente-soporte-modificacion-datos"
+      ],
+      "created": "2026-12-21"
+    },
+    {
+      "id": "servicios",
+      "title": "Servicios",
+      "parent": "software",
+      "created": "2026-12-21"
+    },
+    {
+      "id": "mimic",
+      "title": "Mimic",
+      "note": "Los servicios externos simulados fuera de producción.",
+      "tasks": [
+        "mimic-servicios-simulados",
+        "conmutador-centrales",
+        "mocks-de-preaprobados-por-comercio"
+      ],
+      "parent": "servicios",
+      "knowledge": [
+        "mimic-service"
+      ],
+      "created": "2026-12-21"
+    },
+    {
+      "id": "pdf-mapper",
+      "title": "PDF Mapper",
+      "note": "Las plantillas y el mapper de los documentos de firma.",
+      "tasks": [
+        "pdf-mapper",
+        "pdf-mapper-plantillas"
+      ],
+      "parent": "servicios",
+      "knowledge": [
+        "signing-document-generation"
+      ],
+      "created": "2026-12-21"
+    },
+    {
+      "id": "monolitos",
+      "title": "Monolitos",
+      "note": "Cada uno con las tareas que tienen ramas en él, según la última medición.",
+      "parent": "software",
+      "created": "2026-12-21"
+    },
+    {
+      "id": "legacy-backend",
+      "title": "legacy-backend",
+      "tasks": [
+        "legacy-backend"
+      ],
+      "parent": "monolitos",
+      "repo": "legacy-backend",
+      "created": "2026-12-21"
+    },
+    {
+      "id": "frontend-monorepo",
+      "title": "frontend-monorepo",
+      "tasks": [
+        "frontend-monorepo"
+      ],
+      "parent": "monolitos",
+      "repo": "frontend-monorepo",
+      "created": "2026-12-21"
+    },
+    {
+      "id": "legacy-application",
+      "title": "legacy-application",
+      "tasks": [
+        "legacy-application"
+      ],
+      "parent": "monolitos",
+      "repo": "legacy-application",
+      "created": "2026-12-21"
+    },
+    {
+      "id": "seguridad",
+      "title": "Seguridad",
+      "tasks": [
+        "vulnerabilidades",
+        "rutas-backend-sin-autenticacion",
+        "tests-pueden-borrar-la-bd-compartida"
+      ],
+      "parent": "software",
+      "knowledge": [
+        "api-exposure"
+      ],
+      "created": "2026-12-21"
+    },
+    {
+      "id": "notificaciones",
+      "title": "Pantalla de notificaciones",
+      "tasks": [
+        "notification-display",
+        "paneles",
+        "tempo"
+      ],
+      "parent": "software",
+      "created": "2026-12-21"
+    },
+    {
+      "id": "mis-herramientas",
+      "title": "Mis herramientas",
+      "note": "Las herramientas de my-tools: personales, no de la compañía.",
+      "tasks": [
+        "tablero",
+        "harness",
+        "miguel",
+        "chat",
+        "cockpit",
+        "goldfish",
+        "office",
+        "jarvis",
+        "sentinel",
+        "herramienta-ecommerce",
+        "designer",
+        "radar",
+        "keyring",
+        "captura",
+        "correo",
+        "knowledge-flow",
+        "vault",
+        "news",
+        "point",
+        "sabueso",
+        "game",
+        "minutes",
+        "flow",
+        "tempo",
+        "vitrina",
+        "candado",
+        "bo",
+        "repos",
+        "ariete",
+        "replica"
+      ],
+      "created": "2026-12-21"
+    },
+    {
+      "id": "playground",
+      "title": "Playground",
+      "note": "El playground compartido del equipo.",
+      "tasks": [
+        "playground-donde-viven-las-herramientas",
+        "canon",
+        "cuadrilla",
+        "playground",
+        "tracer",
+        "forecast",
+        "paneles"
+      ],
+      "created": "2026-12-21"
     }
   ]
 }

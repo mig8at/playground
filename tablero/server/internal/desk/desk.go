@@ -28,6 +28,16 @@ type Card struct {
 	Note  string   `json:"note,omitempty"`
 	Task  string   `json:"task,omitempty"`
 	Tasks []string `json:"tasks,omitempty"`
+	// EL ÁRBOL (Miguel, 2026-12-21: «una agrupación más limpia, alineada al negocio»). `Parent` es el id de la carpeta
+	// madre: sin él, la tarjeta va en el escritorio; con él, adentro de su madre (Entidades › Finandina). Una tarea en
+	// dos carpetas es un TAG, no una copia: la carpeta sólo la nombra.
+	Parent string `json:"parent,omitempty"`
+	// Knowledge son temas de `knowledge/` que la carpeta muestra como documentos (su `rules.md`), sin copiarlos.
+	Knowledge []string `json:"knowledge,omitempty"`
+	// Repo llena la carpeta sola: suma las tareas que tienen ramas en ese repo según la última medición
+	// (`make task-branches`, `data/cache/ramas.json`). Es lo que usan los monolitos: sale del código, no de una etiqueta
+	// que envejece.
+	Repo string `json:"repo,omitempty"`
 	// Open es el archivo que se abre al entrar a la tarjeta (`frentes.json`); sin él, se ve la lista de archivos.
 	Open    string `json:"open,omitempty"`
 	Created string `json:"created"`
@@ -91,22 +101,75 @@ type TaskInfo struct {
 type GroupTask struct {
 	Slug string `json:"slug"`
 	TaskInfo
-	Missing bool   `json:"missing,omitempty"`
-	Files   []File `json:"files"`
+	Missing bool `json:"missing,omitempty"`
+	// Via dice por qué está una tarea que la tarjeta no nombra: "branches", porque tiene ramas en su `Repo`.
+	Via   string `json:"via,omitempty"`
+	Files []File `json:"files"`
 }
 
-// Group arma las tareas de una tarjeta: `lookup` dice qué es cada slug y `artifactsDir` dónde están sus artifacts.
-func Group(c Card, lookup func(slug string) (TaskInfo, bool), artifactsDir func(slug string) string) []GroupTask {
+// Group arma las tareas de una tarjeta: las que nombra y, después, las que llegan por las ramas de su repo (`derived`;
+// sin repetir, y sin las archivadas, que por las ramas no se buscan). `lookup` dice qué es cada slug y `artifactsDir`
+// dónde están sus artifacts.
+func Group(c Card, derived []string, lookup func(slug string) (TaskInfo, bool), artifactsDir func(slug string) string) []GroupTask {
 	out := []GroupTask{}
-	for _, slug := range c.TaskSlugs() {
+	seen := map[string]bool{}
+	add := func(slug, via string) {
 		info, ok := lookup(slug)
-		task := GroupTask{Slug: slug, TaskInfo: info, Missing: !ok, Files: []File{}}
+		if via != "" && (!ok || info.Archived != "") {
+			return
+		}
+		seen[slug] = true
+		task := GroupTask{Slug: slug, TaskInfo: info, Missing: !ok, Via: via, Files: []File{}}
 		if ok {
 			if files, err := Files(artifactsDir(slug)); err == nil {
 				task.Files = files
 			}
 		}
 		out = append(out, task)
+	}
+	for _, slug := range c.TaskSlugs() {
+		add(slug, "")
+	}
+	for _, slug := range derived {
+		if slug = strings.TrimSpace(slug); slug != "" && !seen[slug] {
+			add(slug, "branches")
+		}
+	}
+	return out
+}
+
+// Topic es un tema de knowledge/ dentro de una carpeta: su nombre y el título de su `rules.md` (la primera línea
+// `# …`). `Missing` marca un tema que no existe, para que un nombre mal escrito se vea en vez de desaparecer.
+type Topic struct {
+	Topic   string `json:"topic"`
+	Title   string `json:"title,omitempty"`
+	Missing bool   `json:"missing,omitempty"`
+}
+
+// TopicFile es el único archivo de un tema que se muestra en el escritorio.
+const TopicFile = "rules.md"
+
+// Topics lee los temas de knowledge de una tarjeta desde la carpeta `knowledgeDir`.
+func Topics(c Card, knowledgeDir string) []Topic {
+	out := []Topic{}
+	for _, name := range c.Knowledge {
+		name = strings.TrimSpace(name)
+		if name == "" {
+			continue
+		}
+		raw, err := os.ReadFile(filepath.Join(knowledgeDir, name, TopicFile))
+		if err != nil {
+			out = append(out, Topic{Topic: name, Missing: true})
+			continue
+		}
+		topic := Topic{Topic: name}
+		for _, line := range strings.SplitN(string(raw), "\n", 20) {
+			if title, ok := strings.CutPrefix(strings.TrimSpace(line), "# "); ok {
+				topic.Title = strings.TrimSpace(title)
+				break
+			}
+		}
+		out = append(out, topic)
 	}
 	return out
 }

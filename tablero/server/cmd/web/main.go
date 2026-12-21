@@ -14,6 +14,7 @@ import (
 	"path/filepath"
 	"regexp"
 	"slices"
+	"sort"
 	"strconv"
 	"strings"
 	"time"
@@ -855,21 +856,43 @@ func main() {
 			}
 			// Cada tarjeta va con sus archivos, leídos de su carpeta en este momento, y con las tareas de su grupo y los
 			// artifacts de cada una (de `tasks/<slug>/artifacts/`, sin moverlos; se sirven por `/artifacts/`).
+			// También sus temas de knowledge (`Topics`) y, si nombra un `repo`, las tareas con ramas ahí según la última
+			// medición (`data/cache/ramas.json`, por id de tarea): no corre git al leer.
 			type cardView struct {
 				desk.Card
 				Files      []desk.File      `json:"files"`
 				GroupTasks []desk.GroupTask `json:"groupTasks"`
+				Topics     []desk.Topic     `json:"topics"`
 			}
 			lay := layout.At(dataDir)
 			bySlug := map[string]desk.TaskInfo{}
+			slugByID := map[string]string{}
 			for _, ref := range a.st.EffortsAll() {
 				bySlug[ref.Slug] = desk.TaskInfo{ID: ref.ID, Title: ref.Title, Stage: ref.Stage, Kind: ref.Class, Archived: ref.Archived}
+				slugByID[strconv.FormatInt(ref.ID, 10)] = ref.Slug
 			}
 			lookup := func(slug string) (desk.TaskInfo, bool) { info, ok := bySlug[slug]; return info, ok }
+			byRepo := map[string][]string{}
+			snap := store.ReadBranchSnapshot(filepath.Join(dataDir, "cache"))
+			ids := make([]string, 0, len(snap.Tasks))
+			for id := range snap.Tasks {
+				ids = append(ids, id)
+			}
+			sort.Slice(ids, func(i, j int) bool { return len(ids[i]) < len(ids[j]) || len(ids[i]) == len(ids[j]) && ids[i] < ids[j] })
+			for _, id := range ids {
+				seen := map[string]bool{}
+				for _, b := range snap.Tasks[id].Branches {
+					if slug := slugByID[id]; slug != "" && !seen[b.Repo] {
+						seen[b.Repo] = true
+						byRepo[b.Repo] = append(byRepo[b.Repo], slug)
+					}
+				}
+			}
 			views := make([]cardView, 0, len(cards))
 			for _, c := range cards {
 				files, _ := desk.Files(lay.DeskCardDir(c.ID))
-				views = append(views, cardView{Card: c, Files: files, GroupTasks: desk.Group(c, lookup, lay.ArtifactsPath)})
+				views = append(views, cardView{Card: c, Files: files, GroupTasks: desk.Group(c, byRepo[c.Repo], lookup, lay.ArtifactsPath),
+					Topics: desk.Topics(c, lay.Knowledge())})
 			}
 			json.NewEncoder(w).Encode(map[string]any{"cards": views})
 		}
@@ -892,6 +915,18 @@ func main() {
 		}
 		w.Header().Set("access-control-allow-origin", "*")
 		http.ServeFile(w, r, filepath.Join(layout.At(dataDir).DeskCardDir(id), filepath.FromSlash(name)))
+	})
+
+	// UN TEMA DE KNOWLEDGE en una carpeta del escritorio: `/desk-knowledge/<tema>/rules.md` sirve sólo ese archivo de
+	// `knowledge/<tema>/`, para leerlo como documento. Nada de subir de nivel ni de servir sus fuentes.
+	mux.HandleFunc("/desk-knowledge/", func(w http.ResponseWriter, r *http.Request) {
+		topic, name, ok := strings.Cut(strings.TrimPrefix(r.URL.Path, "/desk-knowledge/"), "/")
+		if !ok || !layout.ValidSlug(topic) || name != desk.TopicFile {
+			http.NotFound(w, r)
+			return
+		}
+		w.Header().Set("access-control-allow-origin", "*")
+		http.ServeFile(w, r, filepath.Join(layout.At(dataDir).Knowledge(), topic, desk.TopicFile))
 	})
 
 	// LA DAILY: lo que Miguel dice en la daily, ya escrito (internal/daily; lo arma `make daily`, o agendado de lunes a

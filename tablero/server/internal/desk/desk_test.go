@@ -74,7 +74,7 @@ func TestAGroupListsItsTasksWithTheirArtifacts(t *testing.T) {
 	lookup := func(slug string) (TaskInfo, bool) { info, ok := known[slug]; return info, ok }
 
 	card := Card{ID: "ecommerce", Task: "ownership", Tasks: []string{"stateless", "ownership", " ", "borrada"}}
-	got := Group(card, lookup, dir)
+	got := Group(card, nil, lookup, dir)
 	if len(got) != 3 {
 		t.Fatalf("se esperaban 3 tareas (sin repetir ni vacías): %+v", got)
 	}
@@ -86,5 +86,29 @@ func TestAGroupListsItsTasksWithTheirArtifacts(t *testing.T) {
 	}
 	if !got[2].Missing || got[2].Slug != "borrada" {
 		t.Fatalf("un slug que no es tarea tiene que verse como faltante: %+v", got[2])
+	}
+}
+
+// Las tareas que llegan por las ramas del repo van después de las nombradas, marcadas, sin repetir y sin archivadas.
+func TestAGroupAddsTheTasksOfItsRepoAfterTheNamedOnes(t *testing.T) {
+	known := map[string]TaskInfo{"backend": {ID: 127}, "finandina": {ID: 107}, "vieja": {ID: 9, Archived: "2026-10-01"}}
+	lookup := func(slug string) (TaskInfo, bool) { info, ok := known[slug]; return info, ok }
+	none := func(string) string { return filepath.Join(t.TempDir(), "nada") }
+
+	got := Group(Card{Tasks: []string{"backend"}}, []string{"finandina", "backend", "vieja", "borrada"}, lookup, none)
+	if len(got) != 2 || got[0].Slug != "backend" || got[0].Via != "" || got[1].Slug != "finandina" || got[1].Via != "branches" {
+		t.Fatalf("se esperaban la nombrada y una por las ramas, sin la repetida, la archivada ni la borrada: %+v", got)
+	}
+}
+
+// Un tema de knowledge da el título de su rules.md; uno que no existe se ve como faltante.
+func TestATopicReadsItsTitleAndMarksTheMissingOnes(t *testing.T) {
+	root := t.TempDir()
+	os.MkdirAll(filepath.Join(root, "lender-listing"), 0o755)
+	os.WriteFile(filepath.Join(root, "lender-listing", TopicFile), []byte("---\nx: 1\n---\n\n# El listado de entidades\n\ntexto"), 0o644)
+
+	got := Topics(Card{Knowledge: []string{"lender-listing", " ", "no-existe"}}, root)
+	if len(got) != 2 || got[0].Title != "El listado de entidades" || got[0].Missing || !got[1].Missing {
+		t.Fatalf("temas inesperados: %+v", got)
 	}
 }
