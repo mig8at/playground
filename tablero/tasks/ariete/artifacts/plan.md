@@ -120,7 +120,9 @@ source:
 severity: critical          # critical · high · medium · low
 ```
 
-**Sin fuente no hay prueba.** Una regla que nadie escribió ni está en el código es una opinión.
+**Sin fuente no hay prueba.** Y la fuente de la REGLA no es el código: el código dice dónde se cumple, no qué debe
+cumplirse (decisión de Miguel, 2026-12-21; de dónde sale una regla y qué se rebota: `ariete/CLAUDE.md` §«La regla sale
+de lo que el negocio quiere»).
 
 ### 4.2 La preparación
 
@@ -177,7 +179,8 @@ Esto distingue a Ariete de un script: sabe qué hay que proteger. Todo sale de f
    protege (middleware, token, firma). De ahí salen pruebas candidatas.
 3. **Lo medido** son los seis hallazgos de la tarea #160, que se vuelven las primeras seis pruebas (§8, fase 1).
 
-Toda regla nueva se verifica contra `main` antes de entrar al catálogo. El subagente `main-verifier` sirve para eso.
+Toda regla nueva se verifica contra `main` antes de entrar al catálogo: que la superficie exista donde se dice. El
+subagente `main-verifier` sirve para eso. Lo que se verifica en `main` es dónde atacar, no si la regla es la correcta.
 
 ## 6. La vista en vivo
 

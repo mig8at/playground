@@ -1,10 +1,86 @@
 # ariete — el banco de pruebas de seguridad
 
-**Para qué existe:** encontrar fallas de seguridad y de reglas de negocio en el código de Creditop antes que alguien de
-afuera, atacando NUESTRO backend local encerrado. Productiza lo que la tarea #160 «Vulnerabilidades» hizo a mano con
-scripts el 2026-12-20 (Miguel: «simular ataques para encontrar esas fallas que ahorita hacemos creando scripts», que se
-vea cómo se procesa y sin botones). Es la tarea `ariete` (#161, nivel miguel); el plan entero está en
-`tablero/tasks/ariete/artifacts/plan.md`.
+**Para qué existe:** comprobar, atacando, que Creditop cumple lo que DEBE cumplir: que no se filtre lo que es de
+otro, que nadie entre sin permiso, y que la plata no se gaste mal (consultas de Experian de más, SMS que alguien manda
+sin control, cobros dobles, créditos que quedan como desembolsados sin estarlo). Se ataca NUESTRO backend local
+encerrado, antes que alguien de afuera lo haga en producción. Productiza lo que la tarea #160 «Vulnerabilidades» hizo a
+mano con scripts el 2026-12-20 (Miguel: «simular ataques para encontrar esas fallas que ahorita hacemos creando
+scripts», que se vea cómo se procesa y sin botones). Es la tarea `ariete` (#161, nivel miguel); el plan entero está en
+`tablero/tasks/ariete/artifacts/plan.md`, y lo que falta, en sus pendientes.
+
+## ⚠ La regla sale de lo que el negocio quiere, NO de lo que el código hace
+
+Decisión de Miguel (2026-12-21): escribir la regla leyendo el código es contraproducente. Si el código está dañado y la
+regla se copia de él, la prueba «aguanta» sobre el defecto y lo deja bendecido como lo que se debe cumplir. Ariete
+existe para encontrar justamente la diferencia entre lo que el sistema hace y lo que debería hacer; una regla sacada
+del código mide cero diferencia por construcción. **El código dice DÓNDE se cumple la regla** (qué ruta atacar, qué
+middleware la protege, qué medir); **el QUÉ sale de otro lado.**
+
+**De dónde puede salir una regla, de más firme a menos:**
+
+1. **Una decisión de negocio escrita.** `knowledge/` (los temas que citan su porqué, como Prami en
+   `lender-integrations`: «cobra la consulta y rechaza a quien no pasa su corte», CORE-300 y CORE-459),
+   `knowledge/business-context.md` (lo que cuenta Jira: intenciones, no comportamiento comprobado),
+   `knowledge/meetings/` (lo dicho en las reuniones), Confluence (`make confluence`), o una decisión de Miguel con su
+   fecha. Se cita cuál.
+2. **Un daño medido.** Un incidente de producción o una incidencia reportada (#160, #100): alguien ya vio que estaba
+   mal, y el número lo sostiene (las ~6.200 compras de Experian de la ruta de prueba, los 1.372 avisos sin firma de
+   Crédito365).
+3. **Un principio de seguridad que no depende del negocio**: nadie sin identidad llega a datos o a acciones que
+   cuestan; un cliente no ve lo de otro (OWASP API1); un aviso de afuera sin firma no mueve nada; no se guardan claves;
+   no se reconstruyen objetos con lo que manda un desconocido; una ruta pública que cuesta plata tiene tope; dos
+   pedidos iguales a la vez no cobran ni compran dos veces. No hace falta preguntarle al negocio.
+4. **Una intención que el propio sistema declara y otro camino contradice**: un `TODO` de paridad, un respaldo
+   (`agildata ?? mareigua`) que un detalle desarma, el otro monolito haciendo distinto. Es la más débil: puede ser que
+   el defecto sea el otro lado. **Se rebota con Miguel antes de escribir la prueba.**
+
+**Lo que NO es fuente de una regla:** el código diciendo lo que hace hoy. «El servicio junta al final a las entidades
+que no pasan la regla» describe el código; si eso está bien es una pregunta de negocio (F-162: las reglas de grupo
+clasifican y no excluyen, y 1.923 créditos las violaron; que eso sea lo querido no lo dice el código).
+
+**Los números tampoco.** Un tope, un plazo o un monto copiado del código (5 pedidos por minuto, 3 códigos en 15
+minutos) no es la regla: la regla es que haya un tope y frene el abuso. El número va en la medición, salvo que alguien lo
+haya decidido y se pueda citar. Si no, la prueba se rompería el día que alguien lo ajuste con razón.
+
+**Cuando algo no tiene sentido, se rebota con Miguel.** Si el negocio (knowledge, Jira, una reunión) y el código no
+coinciden, si la regla que se lee choca con el sentido común del producto, o si no hay ninguna fuente de los puntos 1
+a 3: no se decide solo y no se escribe la prueba hasta que Miguel conteste. Se le lleva en una línea: qué hace el
+sistema, qué se esperaría y por qué se duda. Lo que conteste es una decisión y se cita con su fecha. **Ariete no se
+autoaprueba reglas.**
+
+**Cómo leer un veredicto con esto en mente:** «aguanta» sólo dice que el código hace lo que dice la regla; vale lo que
+vale la fuente de esa regla. «Rota» con una regla de los puntos 1 a 3 es un hallazgo; con una del punto 4, es una
+pregunta para Miguel antes de ser un hallazgo.
+
+### Las reglas de hoy, por su fuente (revisado el 2026-12-21)
+
+- **Principio de seguridad (3):** las seis de `auth/`, las tres de `ownership/`, las dos de `signature/`,
+  `otp-send-pumping-across-numbers`, `wompi-intent-reused-in-parallel` y `experian-batch-buys-once-in-parallel`.
+- **Daño medido (2):** `experian-batch-requires-auth`, `marketing-route-requires-auth`, `experian-buys-decided-product`,
+  `credito365-webhook-requires-signature`, `experian-credentials-not-stored` (#160), y de #100
+  `continuity-falls-back-to-mareigua`, `merchant-health-forgets-removed-lender`, `merchant-hash-is-unique` y
+  `checkout-order-is-not-unserialized-as-object` (que además es un principio: inyección de objetos, OWASP A08).
+- **En duda, rebotadas con Miguel el 2026-12-21** (siguen corriendo; hasta que conteste, su veredicto es una pregunta):
+  - `prami-bureau-rule-closes-the-check`: lo que vale es que a Prami no se le pague una consulta de quien no pasa su
+    corte (decisión escrita, punto 1). Que el cliente la siga VIENDO en el listado, con «No disponible para tu perfil»,
+    sale del código (la suite lo afirma). ¿Es lo querido por producto, o debería no aparecer?
+  - `authorized-request-cannot-be-cancelled`: sale de la guarda del código (`safeCancel`). Pero un crédito CreditopX sí
+    se cancela con motivo `retracto` u `operativa` desde el admin (`knowledge/creditopx-credit-states`). La regla
+    correcta parece «el cliente o el asesor no deshacen una solicitud autorizada; eso sólo por retracto u operativa,
+    con su motivo». Hay que confirmarlo y reescribirla así.
+  - `auth-contact-burst-is-throttled` y `otp-send-is-capped-per-number`: afirman los números del código (5 por minuto,
+    3 en 15 minutos). ¿Alguien los decidió? Si no, la prueba pasa a afirmar que hay tope y que frena.
+  - `welli-pending-disbursement-is-not-authorized` (de #100): la regla («pendiente de desembolso no es desembolsado») tiene
+    sentido sola, pero su respaldo es el monolito viejo y un `TODO`. Falta la palabra de negocio de qué estado
+    corresponde.
+  - `ecommerce-order-links-once` (de #100): si la tabla es un historial, ¿puede un pedido volver a enlazarse con la misma
+    solicitud con razón (desenlazar y volver a enlazar)? Si no, la regla queda.
+
+**Al escribir una prueba nueva**, el `source` nombra PRIMERO la fuente de la regla (la decisión, el incidente o el
+principio) y DESPUÉS los archivos donde se cumple. El `finding` dice de qué tarea sale. Si la única fuente es el
+código, la prueba no entra: se rebota.
+
+## Cómo se usa
 
 `make ariete` (UI :5284 · API :5285) o la app **Ariete** de Cockpit. Por consola, **`bin/ariete`**:
 

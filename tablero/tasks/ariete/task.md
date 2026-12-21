@@ -12,6 +12,12 @@ jira_title: ""
 
 ## Pendientes
 
+- [ ] Contestar las cinco reglas en duda (`ariete/CLAUDE.md` §«Las reglas de hoy, por su fuente») y reescribir cada
+  prueba según la respuesta: Prami visible o no con la consulta cerrada; la cancelación de una autorizada sólo por
+  retracto u operativa; si los topes de 5 por minuto y 3 en 15 minutos son decididos; a qué estado va
+  «pendiente_desembolso» de Welli; si un pedido puede volver a enlazarse con la misma solicitud. Termina con cada una
+  citando su fuente de negocio, o reescrita. Depende de: Miguel — las respuestas.
+
 - [ ] **Una familia de autenticación con tokens reales de ministack** (Miguel, 2026-12-20). Hoy el gateway simulado
   acepta una identidad de prueba (`ariete:<id>`) y no revisa ningún token, así que ninguna prueba ataca una sesión.
   Con Cognito en ministack (`make harness-cognito A=on`) y identity-service en la Mac (`make harness-identity A=on`)
