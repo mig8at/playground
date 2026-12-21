@@ -102,18 +102,6 @@ func TestAGroupAddsTheTasksOfItsRepoAfterTheNamedOnes(t *testing.T) {
 	}
 }
 
-// Un tema de knowledge da el título de su rules.md; uno que no existe se ve como faltante.
-func TestATopicReadsItsTitleAndMarksTheMissingOnes(t *testing.T) {
-	root := t.TempDir()
-	os.MkdirAll(filepath.Join(root, "lender-listing"), 0o755)
-	os.WriteFile(filepath.Join(root, "lender-listing", TopicFile), []byte("---\nx: 1\n---\n\n# El listado de entidades\n\ntexto"), 0o644)
-
-	got := Topics(Card{Knowledge: []string{"lender-listing", " ", "no-existe"}}, root)
-	if len(got) != 2 || got[0].Title != "El listado de entidades" || got[0].Missing || !got[1].Missing {
-		t.Fatalf("temas inesperados: %+v", got)
-	}
-}
-
 func TestADocumentIsDescribedByItsHeader(t *testing.T) {
 	cases := []struct {
 		name, head, title, summary string

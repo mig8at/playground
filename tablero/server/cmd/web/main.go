@@ -856,13 +856,11 @@ func main() {
 			}
 			// Cada tarjeta va con sus archivos, leídos de su carpeta en este momento, y con las tareas de su grupo y los
 			// artifacts de cada una (de `tasks/<slug>/artifacts/`, sin moverlos; se sirven por `/artifacts/`).
-			// También sus temas de knowledge (`Topics`) y, si nombra un `repo`, las tareas con ramas ahí según la última
-			// medición (`data/cache/ramas.json`, por id de tarea): no corre git al leer.
+			// Si nombra un `repo`, también las tareas con ramas ahí según la última medición (`data/cache/ramas.json`, por id de tarea): no corre git al leer.
 			type cardView struct {
 				desk.Card
 				Files      []desk.File      `json:"files"`
 				GroupTasks []desk.GroupTask `json:"groupTasks"`
-				Topics     []desk.Topic     `json:"topics"`
 			}
 			lay := layout.At(dataDir)
 			bySlug := map[string]desk.TaskInfo{}
@@ -891,8 +889,7 @@ func main() {
 			views := make([]cardView, 0, len(cards))
 			for _, c := range cards {
 				files, _ := desk.Files(lay.DeskCardDir(c.ID))
-				views = append(views, cardView{Card: c, Files: files, GroupTasks: desk.Group(c, byRepo[c.Repo], lookup, lay.ArtifactsPath),
-					Topics: desk.Topics(c, lay.Knowledge())})
+				views = append(views, cardView{Card: c, Files: files, GroupTasks: desk.Group(c, byRepo[c.Repo], lookup, lay.ArtifactsPath)})
 			}
 			json.NewEncoder(w).Encode(map[string]any{"cards": views})
 		}
@@ -915,18 +912,6 @@ func main() {
 		}
 		w.Header().Set("access-control-allow-origin", "*")
 		http.ServeFile(w, r, filepath.Join(layout.At(dataDir).DeskCardDir(id), filepath.FromSlash(name)))
-	})
-
-	// UN TEMA DE KNOWLEDGE en una carpeta del escritorio: `/desk-knowledge/<tema>/rules.md` sirve sólo ese archivo de
-	// `knowledge/<tema>/`, para leerlo como documento. Nada de subir de nivel ni de servir sus fuentes.
-	mux.HandleFunc("/desk-knowledge/", func(w http.ResponseWriter, r *http.Request) {
-		topic, name, ok := strings.Cut(strings.TrimPrefix(r.URL.Path, "/desk-knowledge/"), "/")
-		if !ok || !layout.ValidSlug(topic) || name != desk.TopicFile {
-			http.NotFound(w, r)
-			return
-		}
-		w.Header().Set("access-control-allow-origin", "*")
-		http.ServeFile(w, r, filepath.Join(layout.At(dataDir).Knowledge(), topic, desk.TopicFile))
 	})
 
 	// EL TEMA DE LOS DOCUMENTOS (Miguel, 2026-12-21): un HTML de my-tools enlaza `/ui/theme.css`, `/ui/document.css` y

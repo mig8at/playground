@@ -16,31 +16,12 @@
         "internacionalizacion-onboarding",
         "ciudades-de-rd-y-peru-en-produccion"
       ],
-      "knowledge": [
-        "origination-paths",
-        "user-request-lifecycle",
-        "lender-listing",
-        "creditopx-policy-decision",
-        "creditopx-quota",
-        "creditopx-offer-calculation",
-        "creditopx-credit-states",
-        "kyc-pipeline",
-        "identity-validation",
-        "client-profiling"
-      ],
       "created": "2026-12-21"
     },
     {
       "id": "entidades",
       "title": "Entidades",
       "note": "Las entidades que financian, cada una con sus tareas.",
-      "knowledge": [
-        "lender-integrations",
-        "lender-response-types",
-        "lender-profile-rules",
-        "lender-credential-sources",
-        "pre-approvals-service"
-      ],
       "created": "2026-12-21"
     },
     {
@@ -50,9 +31,6 @@
         "finandina-originacion"
       ],
       "parent": "entidades",
-      "knowledge": [
-        "finandina-policy"
-      ],
       "created": "2026-12-21"
     },
     {
@@ -62,9 +40,6 @@
         "bancolombia-billing-code"
       ],
       "parent": "entidades",
-      "knowledge": [
-        "purchase-code-lifecycle"
-      ],
       "created": "2026-12-21"
     },
     {
@@ -84,10 +59,6 @@
         "credifamilia-ajuste-monto-total"
       ],
       "parent": "entidades",
-      "knowledge": [
-        "credifamilia-origination",
-        "credifamilia-financing"
-      ],
       "created": "2026-12-21"
     },
     {
@@ -107,9 +78,6 @@
         "abaco-lender-requirements"
       ],
       "parent": "entidades",
-      "knowledge": [
-        "abaco-requirements"
-      ],
       "created": "2026-12-21"
     },
     {
@@ -130,12 +98,6 @@
         "habilitar-boton-recaudo-backoffice",
         "onvacation"
       ],
-      "knowledge": [
-        "merchant-onboarding",
-        "backoffice-merchants",
-        "merchant-lender-agreement",
-        "merchant-cashier-transactions"
-      ],
       "created": "2026-12-21"
     },
     {
@@ -146,10 +108,6 @@
         "card-renting-planes"
       ],
       "parent": "comercios",
-      "knowledge": [
-        "motai-renting",
-        "renting-plans"
-      ],
       "created": "2026-12-21"
     },
     {
@@ -159,10 +117,6 @@
         "cambio-imei-garantia"
       ],
       "parent": "comercios",
-      "knowledge": [
-        "device-locking",
-        "device-imei-validation"
-      ],
       "created": "2026-12-21"
     },
     {
@@ -183,12 +137,7 @@
         "ecommerce-stateless",
         "sucursal-ecommerce-de-prueba-y-token"
       ],
-      "created": "2026-12-20",
-      "knowledge": [
-        "ecommerce-context",
-        "ecommerce-store-api",
-        "ecommerce-platform-connectors"
-      ]
+      "created": "2026-12-20"
     },
     {
       "id": "software",
@@ -215,9 +164,6 @@
         "mocks-de-preaprobados-por-comercio"
       ],
       "parent": "servicios",
-      "knowledge": [
-        "mimic-service"
-      ],
       "created": "2026-12-21"
     },
     {
@@ -229,9 +175,6 @@
         "pdf-mapper-plantillas"
       ],
       "parent": "servicios",
-      "knowledge": [
-        "signing-document-generation"
-      ],
       "created": "2026-12-21"
     },
     {
@@ -280,9 +223,6 @@
         "tests-pueden-borrar-la-bd-compartida"
       ],
       "parent": "software",
-      "knowledge": [
-        "api-exposure"
-      ],
       "created": "2026-12-21"
     },
     {

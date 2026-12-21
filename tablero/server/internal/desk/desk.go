@@ -32,8 +32,6 @@ type Card struct {
 	// madre: sin él, la tarjeta va en el escritorio; con él, adentro de su madre (Entidades › Finandina). Una tarea en
 	// dos carpetas es un TAG, no una copia: la carpeta sólo la nombra.
 	Parent string `json:"parent,omitempty"`
-	// Knowledge son temas de `knowledge/` que la carpeta muestra como documentos (su `rules.md`), sin copiarlos.
-	Knowledge []string `json:"knowledge,omitempty"`
 	// Repo llena la carpeta sola: suma las tareas que tienen ramas en ese repo según la última medición
 	// (`make task-branches`, `data/cache/ramas.json`). Es lo que usan los monolitos: sale del código, no de una etiqueta
 	// que envejece.
@@ -363,42 +361,6 @@ func Group(c Card, derived []string, lookup func(slug string) (TaskInfo, bool), 
 		if slug = strings.TrimSpace(slug); slug != "" && !seen[slug] {
 			add(slug, "branches")
 		}
-	}
-	return out
-}
-
-// Topic es un tema de knowledge/ dentro de una carpeta: su nombre y el título de su `rules.md` (la primera línea
-// `# …`). `Missing` marca un tema que no existe, para que un nombre mal escrito se vea en vez de desaparecer.
-type Topic struct {
-	Topic   string `json:"topic"`
-	Title   string `json:"title,omitempty"`
-	Missing bool   `json:"missing,omitempty"`
-}
-
-// TopicFile es el único archivo de un tema que se muestra en el escritorio.
-const TopicFile = "rules.md"
-
-// Topics lee los temas de knowledge de una tarjeta desde la carpeta `knowledgeDir`.
-func Topics(c Card, knowledgeDir string) []Topic {
-	out := []Topic{}
-	for _, name := range c.Knowledge {
-		name = strings.TrimSpace(name)
-		if name == "" {
-			continue
-		}
-		raw, err := os.ReadFile(filepath.Join(knowledgeDir, name, TopicFile))
-		if err != nil {
-			out = append(out, Topic{Topic: name, Missing: true})
-			continue
-		}
-		topic := Topic{Topic: name}
-		for _, line := range strings.SplitN(string(raw), "\n", 20) {
-			if title, ok := strings.CutPrefix(strings.TrimSpace(line), "# "); ok {
-				topic.Title = strings.TrimSpace(title)
-				break
-			}
-		}
-		out = append(out, topic)
 	}
 	return out
 }

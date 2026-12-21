@@ -113,8 +113,9 @@ trae cada tarjeta con `groupTasks` (`internal/desk.Group`). La tarjeta puede nom
 alineada al negocio»): `parent` pone una carpeta adentro de otra (Entidades › Finandina); el escritorio muestra sólo las
 raíces y, adentro, primero las subcarpetas. El panel derecho lista las tareas de la carpeta y de todo lo que tiene
 adentro. Una tarea en dos carpetas es un **tag**: la fila dice «también en …», sólo con las carpetas de otro lado (no las
-de adentro de la abierta). `knowledge` muestra temas de `knowledge/` como documentos (su `rules.md`, en la sección
-«Conocimiento», servido por `/desk-knowledge/<tema>/rules.md` y nada más). `repo` llena la carpeta con las tareas que
+de adentro de la abierta). Las carpetas NO muestran temas de `knowledge/` (Miguel, 2026-12-21: es texto técnico para
+leer, no algo para mirar; la sección «Conocimiento», su campo `knowledge` en `desk.json` y `/desk-knowledge/` se
+borraron ese día): el conocimiento se lee con `make knowledge-read` o desde la tarea. `repo` llena la carpeta con las tareas que
 tienen ramas en ese repo según `data/cache/ramas.json` (marcadas «por sus ramas»): así se llenan los monolitos. La regla
 de reparto: cada tarea va a UNA carpeta de negocio (su casa) y a una de software sólo si el trabajo es sobre esa pieza;
 los tres cajones (Incidencias, Tareas cortas, Sin definir) no van en carpetas. **De los artifacts de una tarea, la carpeta muestra sólo HTML**

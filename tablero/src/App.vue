@@ -1639,16 +1639,10 @@ function goHome() { active.value = null; closeDeskCard(); }
 // donde vive (`/artifacts/<slug>/<archivo>`); por eso una subcarpeta propia de la tarjeta no puede llamarse `tasks`.
 const TASK_FILE_PREFIX = 'tasks/';
 const taskFileName = (slug, name) => `${TASK_FILE_PREFIX}${slug}/${name}`;
-// Un tema de knowledge se nombra igual, `knowledge/<tema>/rules.md`, y se sirve por `/desk-knowledge/`: sólo su rules.md.
-const TOPIC_FILE_PREFIX = 'knowledge/';
-const topicFileName = (topic) => `${TOPIC_FILE_PREFIX}${topic}/rules.md`;
 const deskFileUrl = (card, name) => {
   if (name.startsWith(TASK_FILE_PREFIX)) {
     const [slug, ...rest] = name.slice(TASK_FILE_PREFIX.length).split('/');
     return `${SERVER}/artifacts/${encodeURIComponent(slug)}/${rest.map(encodeURIComponent).join('/')}`;
-  }
-  if (name.startsWith(TOPIC_FILE_PREFIX)) {
-    return `${SERVER}/desk-knowledge/${encodeURIComponent(name.slice(TOPIC_FILE_PREFIX.length).split('/')[0])}/rules.md`;
   }
   return `${SERVER}/desk/${encodeURIComponent(card)}/${name.split('/').map(encodeURIComponent).join('/')}`;
 };
@@ -1694,7 +1688,7 @@ function deskCardCount(card) {
   const parts = [];
   const children = deskChildren(card.id).length;
   const tasks = deskTreeTasks(card.id).length;
-  const files = card.files.length + (card.topics || []).length + (card.groupTasks || []).reduce((n, t) => n + deskDocuments(t).length, 0);
+  const files = card.files.length + (card.groupTasks || []).reduce((n, t) => n + deskDocuments(t).length, 0);
   if (children) parts.push(countLabel(children, 'carpeta', 'carpetas'));
   if (tasks) parts.push(countLabel(tasks, 'tarea', 'tareas'));
   if (files || !parts.length) parts.push(countLabel(files, 'archivo', 'archivos'));
@@ -1706,15 +1700,8 @@ const deskFileTask = computed(() => {
   const slug = deskFile.value.slice(TASK_FILE_PREFIX.length).split('/')[0];
   return deskCard.value?.groupTasks?.find((task) => task.slug === slug) || { slug, title: slug };
 });
-// Cómo se nombra el archivo abierto: un tema, por su título (su archivo es siempre rules.md); lo demás, por su nombre.
-const deskFileLabel = computed(() => {
-  if (!deskFile.value) return '';
-  if (deskFile.value.startsWith(TOPIC_FILE_PREFIX)) {
-    const name = deskFile.value.slice(TOPIC_FILE_PREFIX.length).split('/')[0];
-    return deskCard.value?.topics?.find((topic) => topic.topic === name)?.title || name;
-  }
-  return fileBase(deskFile.value);
-});
+// Cómo se nombra el archivo abierto: por su nombre, sin carpeta ni extensión.
+const deskFileLabel = computed(() => (deskFile.value ? fileBase(deskFile.value) : ''));
 // Las tareas del grupo que tienen artifacts: son las subcarpetas del directorio. Las que no tienen igual están a la
 // derecha, en la lista del grupo.
 const deskTaskFolders = computed(() => (deskCard.value?.groupTasks || []).filter((task) => deskDocuments(task).length));
@@ -2573,22 +2560,6 @@ function documentAction(id) {
                 <p v-if="file.summary" class="desk-note">{{ file.summary }}</p>
             </button>
           </div>
-          <!-- EL CONOCIMIENTO: los temas de knowledge/ que nombra la carpeta, cada uno su rules.md, leído como documento. -->
-          <section v-if="deskCard?.topics?.length" class="desk-folder" aria-label="Conocimiento">
-            <h3 class="desk-folder-head">
-              <span class="ui-icon" data-icon="paper" aria-hidden="true"></span>
-              <span class="desk-folder-name">Conocimiento</span>
-              <span class="count">{{ deskCard.topics.length }}</span>
-            </h3>
-            <div class="desk-grid">
-              <button v-for="topic in deskCard.topics" :key="topic.topic" type="button" class="desk-card desk-file"
-                      :class="{ off: topic.missing }" :disabled="topic.missing"
-                      :title="topic.missing ? `knowledge/${topic.topic} no existe` : topic.topic" @click="deskFile = topicFileName(topic.topic)">
-                <span class="badge badge-outline badge-xs desk-ext">MD</span>
-                <h3 class="desk-title">{{ topic.title || topic.topic }}</h3>
-              </button>
-            </div>
-          </section>
           <!-- LAS SUBCARPETAS: los artifacts de cada tarea del grupo, leídos de donde viven (no se mueven). Sólo las tareas
                que tienen alguno; la lista completa del grupo está en el panel derecho. -->
           <section v-for="task in deskTaskFolders" :key="task.slug" class="desk-folder" :aria-label="task.title">
@@ -2611,7 +2582,7 @@ function documentAction(id) {
               {{ countLabel(deskHiddenCount(task), 'archivo más', 'archivos más') }} en la tarea →
             </button>
           </section>
-          <p v-if="deskCard && !deskCard.files.length && !deskTaskFolders.length && !deskCard.topics?.length && !deskChildren(deskCard.id).length" class="msg">Todavía no hay archivos en esta tarjeta.</p>
+          <p v-if="deskCard && !deskCard.files.length && !deskTaskFolders.length && !deskChildren(deskCard.id).length" class="msg">Todavía no hay archivos en esta tarjeta.</p>
         </div>
       </div>
 
