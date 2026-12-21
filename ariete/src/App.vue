@@ -47,7 +47,7 @@ async function loadActivity() {
 }
 
 // ---- el candado ----
-const CHECK_ICON = { target: 'local', sink: 'shield', backend: 'server', mimic: 'box', database: 'folder' }
+const CHECK_ICON = { target: 'local', sink: 'shield', backend: 'server', mimic: 'box', database: 'database' }
 const okCount = computed(() => (lock.value?.checks || []).filter((c) => c.ok).length)
 const ageSeconds = computed(() => (lock.value ? Math.max(0, Math.round((now.value - Date.parse(lock.value.at)) / 1000)) : null))
 // Se mide cada 3 s: si la última medición tiene más de 15, el servidor dejó de medir y lo que se ve puede ser viejo.
@@ -61,12 +61,13 @@ const arenaFailing = computed(() => (arena.value?.checks || []).filter((c) => !c
 const arenaTone = computed(() => (!arena.value ? 'quiet' : arena.value.sealed ? 'ok' : arena.value.up ? 'bad' : 'quiet'))
 
 // ---- la campaña ----
+// El veredicto se lee por el ícono y su color: un chulito verde aguanta, una X roja se rompió.
 const PROBE = {
-  broken: { mark: '✗', label: 'rota', tone: 'bad' },
-  holds: { mark: '✓', label: 'aguanta', tone: 'ok' },
-  inconclusive: { mark: '⚠', label: 'sin decidir', tone: 'warn' },
-  running: { mark: '…', label: 'corriendo', tone: 'run' },
-  pending: { mark: '·', label: 'en fila', tone: 'quiet' },
+  broken: { icon: 'close', label: 'rota', tone: 'bad' },
+  holds: { icon: 'check', label: 'aguanta', tone: 'ok' },
+  inconclusive: { icon: 'alert', label: 'sin decidir', tone: 'warn' },
+  running: { icon: 'refresh', label: 'corriendo', tone: 'run' },
+  pending: { icon: 'pending', label: 'en fila', tone: 'quiet' },
 }
 const PHASE = { setup: 'preparando', attempt: 'atacando', measure: 'midiendo', cleanup: 'limpiando' }
 const SEVERITY = { critical: 'crítica', high: 'alta', medium: 'media', low: 'baja' }
@@ -126,7 +127,7 @@ async function loadRule(id) {
 const FAMILY_ORDER = ['auth', 'idempotency', 'signature', 'hard-rules', 'states', 'limits', 'money', 'secrets']
 const SEVERITY_ORDER = { critical: 0, high: 1, medium: 2, low: 3 }
 const VERDICT_ORDER = { broken: 0, inconclusive: 1, holds: 2 }
-const NEVER = { mark: '○', label: 'sin correr', tone: 'quiet' }
+const NEVER = { icon: 'pending', label: 'sin correr', tone: 'quiet' }
 const familyName = (f) => { const t = FAMILY[f] || f; return t.charAt(0).toUpperCase() + t.slice(1) }
 const lastMark = (r) => (r.last ? PROBE[r.last.verdict] : NEVER)
 const CHANGE = { fixed: 'arreglada', broke: 'se rompió', changed: 'cambió' }
@@ -202,10 +203,10 @@ const hideTip = () => { tip.value = null }
 
 // ---- el sumidero ----
 const VERDICT = {
-  blocked: { mark: '✗', label: 'atajado', tone: 'bad' },
-  new: { mark: '⚠', label: 'nuevo', tone: 'warn' },
-  known: { mark: '✓', label: 'conocido', tone: 'ok' },
-  lookup: { mark: '·', label: 'sólo consulta', tone: 'quiet' },
+  blocked: { icon: 'close', label: 'atajado', tone: 'bad' },
+  new: { icon: 'alert', label: 'nuevo', tone: 'warn' },
+  known: { icon: 'check', label: 'conocido', tone: 'ok' },
+  lookup: { icon: 'search', label: 'sólo consulta', tone: 'quiet' },
 }
 const destinations = computed(() => egress.value?.destinations || [])
 const outbound = computed(() => destinations.value.filter((d) => d.verdict !== 'lookup'))
@@ -321,9 +322,9 @@ onBeforeUnmount(() => {
           <div class="aux-section">Familias</div>
           <div v-for="f in families" :key="f.family" class="row family-row" :class="familyMark(f).tone" :aria-selected="view === 'rules' && family === f.family"
             role="link" tabindex="0" @click="pickFamily(f.family)" @keydown.enter="pickFamily(f.family)">
-            <b class="rule-mark" :aria-label="familyMark(f).label">{{ familyMark(f).mark }}</b>
+            <span class="ui-icon verdict-icon" :data-icon="familyMark(f).icon" role="img" :aria-label="familyMark(f).label"></span>
             <span>{{ familyName(f.family) }}</span>
-            <span class="row-meta">{{ f.broken ? `${f.broken} de ${f.total} ${f.broken === 1 ? 'rota' : 'rotas'}` : f.total }}</span>
+            <span class="row-meta" :class="{ 'family-broken': f.broken }" :title="f.broken ? `${f.broken} de ${f.total} ${f.broken === 1 ? 'regla rota' : 'reglas rotas'}` : `${f.total} ${f.total === 1 ? 'regla' : 'reglas'}`">{{ f.broken ? `${f.broken}/${f.total}` : f.total }}</span>
           </div>
         </template>
       </div>
@@ -356,7 +357,7 @@ onBeforeUnmount(() => {
           <tbody>
             <tr v-for="r in tableRules" :key="r.id" :class="lastMark(r).tone" :aria-selected="selected === r.id" tabindex="0"
               @click="pick(r.id)" @keydown.enter="pick(r.id)">
-              <td class="col-mark"><b class="rule-mark" :aria-label="lastMark(r).label">{{ lastMark(r).mark }}</b></td>
+              <td class="col-mark"><span class="ui-icon verdict-icon" :data-icon="lastMark(r).icon" role="img" :aria-label="lastMark(r).label"></span></td>
               <td class="col-rule"><div class="rule-cell-title">{{ r.title }}</div><div class="rule-cell-why">{{ r.last?.why || 'todavía no corrió' }}</div></td>
               <td v-if="!family" class="nowrap">{{ familyName(r.family) }}</td>
               <td class="nowrap">{{ SEVERITY[r.severity] || r.severity }}</td>
@@ -396,7 +397,7 @@ onBeforeUnmount(() => {
             <li v-for="p in probes" :key="p.id" class="probe pickable" :class="PROBE[p.verdict]?.tone" :aria-selected="selected === p.id"
               tabindex="0" @click="pick(p.id)" @keydown.enter="pick(p.id)">
               <div class="probe-top">
-                <span class="probe-mark" aria-hidden="true">{{ PROBE[p.verdict]?.mark }}</span>
+                <span class="ui-icon verdict-icon" :data-icon="PROBE[p.verdict]?.icon" aria-hidden="true"></span>
                 <span class="probe-verdict">{{ p.verdict === 'running' && p.phase ? PHASE[p.phase] : PROBE[p.verdict]?.label }}</span>
                 <span class="probe-title">{{ p.title }}</span>
                 <span class="probe-tags">{{ FAMILY[p.family] || p.family }} · {{ SEVERITY[p.severity] || p.severity }} · contra {{ target(p) }}<template v-if="p.ms"> · {{ seconds(p.ms) }}</template></span>
@@ -455,7 +456,7 @@ onBeforeUnmount(() => {
             <div v-if="!history.length" class="empty-note">Todavía no corrió. Cuando Claude la corra, queda acá con su evidencia.</div>
             <section v-else class="detail-last" :class="PROBE[history[0].verdict]?.tone">
               <div class="probe-top">
-                <span class="probe-mark" aria-hidden="true">{{ PROBE[history[0].verdict]?.mark }}</span>
+                <span class="ui-icon verdict-icon" :data-icon="PROBE[history[0].verdict]?.icon" aria-hidden="true"></span>
                 <span class="probe-verdict">{{ PROBE[history[0].verdict]?.label }}</span>
                 <span v-if="CHANGE[history[0].change]" class="badge badge-xs" :class="history[0].change === 'broke' ? 'badge-destructive' : 'badge-outline'">{{ CHANGE[history[0].change] }}</span>
                 <span class="probe-tags">{{ when(history[0].at) }}<template v-if="history[0].ms"> · {{ seconds(history[0].ms) }}</template></span>
@@ -473,7 +474,7 @@ onBeforeUnmount(() => {
             <div class="aux-section">Historia <span class="count">{{ history.length || '' }}</span></div>
             <ol class="runs">
               <li v-for="h in history" :key="h.campaign" class="run-row" :class="PROBE[h.verdict]?.tone" :title="h.why">
-                <span class="rule-mark" aria-hidden="true">{{ PROBE[h.verdict]?.mark }}</span>
+                <span class="ui-icon verdict-icon" :data-icon="PROBE[h.verdict]?.icon" aria-hidden="true"></span>
                 <span class="run-when">{{ when(h.at) }}</span>
                 <span class="run-what">{{ PROBE[h.verdict]?.label }}</span>
                 <span v-if="CHANGE[h.change]" class="badge badge-xs" :class="h.change === 'broke' ? 'badge-destructive' : 'badge-outline'">{{ CHANGE[h.change] }}</span>
@@ -497,7 +498,7 @@ onBeforeUnmount(() => {
             <div v-if="!outbound.length" class="empty-note">Nada intentó salir de la Mac en la última hora.</div>
             <ul class="dests">
               <li v-for="d in destinations" :key="d.host" class="dest" :class="VERDICT[d.verdict]?.tone">
-                <span class="dest-mark" aria-hidden="true">{{ VERDICT[d.verdict]?.mark }}</span>
+                <span class="ui-icon verdict-icon" :data-icon="VERDICT[d.verdict]?.icon" aria-hidden="true"></span>
                 <div class="dest-text">
                   <div class="dest-host">{{ d.host }}</div>
                   <div class="dest-meta">

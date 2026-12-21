@@ -157,6 +157,9 @@ escribe la consola, y lo transmite por SSE (`/api/events`); la pantalla lo pinta
   medición tiene más de 15 s), sus cinco condiciones y la arena—. Al pasar el mouse o enfocarlo con el teclado sale un
   globo con lo que dijo la medición y, si falla, con qué se arregla. El globo vive fuera del pie (el pie recorta lo que
   se sale).
+- **los veredictos se leen por el ícono y su color** (Miguel, 2026-12-20: «más limpio, intuitivo, minimalista»): el
+  chulito verde aguanta, la X roja se rompió, la alerta ámbar no decidió y el círculo punteado no corrió; en las
+  familias, si hay rotas, cuántas de cuántas en rojo (`2/3`). Los íconos salen de la base (Lucide), no son caracteres.
 - **arriba de todo, la franja**: sólo aparece si el candado se abre (con lo que falla) o deja de medirse.
 - Lo que se mira vive en la URL: `#/` la campaña, `#/rules` todas, `#/rules/<familia>` una familia, `?rule=<id>` la
   regla abierta. Tocar NO corre nada.
