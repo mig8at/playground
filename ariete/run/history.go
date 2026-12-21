@@ -79,12 +79,16 @@ func Rules(root string, cat Catalog) []Rule {
 					continue
 				}
 				r.Runs++
+				if r.Runs == 2 {
+					// la anterior a la última: dice si la última arregló o rompió algo
+					r.Last.Change = changeOf(cp.Verdict, r.Last.Verdict)
+				}
 				if r.Last == nil {
 					at := c.Started
 					if cp.Started != nil {
 						at = *cp.Started
 					}
-					r.Last = &Run{Campaign: c.ID, Selection: c.Selection, At: at, Verdict: cp.Verdict, Why: cp.Why}
+					r.Last = &Run{Campaign: c.ID, Selection: c.Selection, At: at, Verdict: cp.Verdict, Why: cp.Why, Change: "first"}
 				}
 			}
 		}

@@ -132,16 +132,23 @@ entorno: a diferencia del harness, que tiene `HARNESS_EGRESS=0`.
 Sin botones de trabajo. El servidor mide el candado cada 3 s y la arena cada 5, sigue la campaña y la actividad que
 escribe la consola, y lo transmite por SSE (`/api/events`); la pantalla lo pinta:
 
-- **a la izquierda, las reglas** de negocio que se ponen a prueba: el catálogo por familia, cada una con la marca de su
-  último veredicto (✗ rota · ✓ aguanta · ⚠ sin decidir · ○ sin correr), primero las rotas. Tocar una NO corre nada:
-  el centro pasa a su historia (`#/rule/<id>`): la regla, sus fuentes y cada corrida, la más nueva arriba, con
-  «arreglada» o «se rompió» cuando cambió respecto de la anterior. «Última campaña» (o la ✕) vuelve.
-- **al centro, la campaña**: cada prueba con su regla, su fase mientras corre (preparando · atacando · midiendo ·
-  limpiando) y al terminar su veredicto, la evidencia, lo que respondió y sus fuentes.
-- **a la derecha, el laboratorio**: el candado en corto (si falla algo, sólo lo que falla; si la última medición tiene
-  más de 15 s, avisa que puede estar vieja), la arena, y las salidas: lo que el sumidero anotó en la última hora (`harness/bin/egress report`), con los mismos
-  veredictos: ✗ atajado · ⚠ nuevo · ✓ conocido · · sólo consulta (MX, TXT). Se relee cuando cambia
-  `harness/.runs/egress/egress.jsonl` y cada minuto.
+- **a la izquierda, qué se mira**: «Última campaña», «Todas las reglas» y cada familia (autenticación, idempotencia,
+  firma…), con la marca de su peor regla (✗ si alguna está rota) y cuántas están rotas.
+- **al centro**, según lo elegido: la **campaña** (cada prueba con su regla, su fase mientras corre —preparando ·
+  atacando · midiendo · limpiando— y al terminar su veredicto, la evidencia, lo que respondió y sus fuentes) o la
+  **tabla de reglas** de la familia (o de todas): veredicto, la regla con su última evidencia, severidad, contra qué
+  corre, cuándo corrió por última vez y si esa corrida la arregló o la rompió; primero las rotas.
+- **a la derecha, dos vistas apiladas.** Arriba **Regla**: al tocar una fila de la tabla o una tarjeta de la campaña,
+  su detalle (qué exige, la última corrida con su evidencia y lo que respondió, de dónde sale y la historia de todas
+  sus corridas). Abajo **Laboratorio**: el candado en corto (si falla algo, sólo lo que falla; si la última medición
+  tiene más de 15 s, avisa que puede estar vieja), la arena y las salidas: lo que el sumidero anotó en la última hora
+  (`harness/bin/egress report`), con los mismos veredictos: ✗ atajado · ⚠ nuevo · ✓ conocido · · sólo consulta (MX,
+  TXT); se relee cuando cambia `harness/.runs/egress/egress.jsonl` y cada minuto. Abiertas las dos se reparten el alto;
+  el laboratorio se puede plegar y su cabecera sigue diciendo «cerrado · 5 de 5» o «abierto».
+- **arriba de todo, la franja**: sólo aparece si el candado se abre (con lo que falla) o deja de medirse, aunque el
+  laboratorio esté plegado.
+- Lo que se mira vive en la URL: `#/` la campaña, `#/rules` todas, `#/rules/<familia>` una familia, `?rule=<id>` la
+  regla abierta. Tocar NO corre nada.
 - **abajo, la actividad**: lo que CAMBIÓ desde que arrancó el servidor (una condición que se cayó o volvió, un destino
   nuevo o atajado de nuevo). Una medición igual a la anterior no deja renglón. Vive en memoria, los últimos 200.
 
@@ -154,6 +161,9 @@ reconectar no depende de no haber perdido nada. La API sólo contesta con `Host`
 
 ## Cómo se comprobó (2026-12-20)
 
+- La pantalla en tres regiones: capturas de la campaña con una regla abierta, de una familia con el clic en su fila y
+  de todas las reglas con el candado abierto a propósito (`make harness-egress CMD=allow HOST=ariete-probe.invalid`,
+  un dominio que no existe): salió la franja roja y el laboratorio en rojo con la causa; al sacarla, volvió a cerrado.
 - Fase 1: `bin/ariete run --all` dio cinco rotas y una que aguanta, con la evidencia de la tabla de arriba, en 30 s;
   el webhook con su secreto cargado dio «aguanta» y sin él volvió a «rota». Después de cada corrida, la copia quedó
   como antes (sin transacciones `ARIETE-…`, las compras recientes iguales a las de la original) y la base original

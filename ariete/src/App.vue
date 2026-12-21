@@ -83,20 +83,35 @@ const statuses = (p) => {
 }
 const target = (p) => (p.target === 'app' ? 'la arena' : 'el backend local')
 
-// ---- las reglas: el catálogo a la izquierda y la historia de una al centro ----
-// La regla elegida vive en la URL (#/rule/<id>): atrás vuelve a la anterior o a la campaña.
+// ---- las reglas: las familias a la izquierda, la tabla al centro y el detalle a la derecha ----
+// Lo que se mira vive en la URL: `#/` la campaña, `#/rules` todas las reglas, `#/rules/<familia>` una familia, y
+// `?rule=<id>` la regla abierta en la derecha (en cualquiera de las tres). Atrás vuelve a lo anterior.
+const view = ref('campaign') // campaign · rules
+const family = ref('') // '' = todas
 const selected = ref(null)
 const ruleDetail = ref(null)
 const ruleError = ref('')
 function readRoute() {
-  const { parts } = readHashRoute()
-  selected.value = parts[0] === 'rule' && parts[1] ? parts[1] : null
-  if (selected.value) loadRule(selected.value)
-  else ruleDetail.value = null
+  const { parts, params } = readHashRoute()
+  if (parts[0] === 'rule' && parts[1]) { // el enlace de antes: #/rule/<id>
+    view.value = 'rules'; family.value = ''; selected.value = parts[1]
+  } else if (parts[0] === 'rules') {
+    view.value = 'rules'; family.value = parts[1] || ''; selected.value = params.get('rule') || null
+  } else {
+    view.value = 'campaign'; family.value = ''; selected.value = params.get('rule') || null
+  }
+  if (selected.value) { ruleOpen.value = true; loadRule(selected.value) } else ruleDetail.value = null
 }
-function pick(id) {
-  setRoute(id ? hashRoute(['rule', id]) : hashRoute([]), { push: true })
+function go({ v = view.value, f = family.value, rule = selected.value } = {}) {
+  const url = v === 'rules' ? hashRoute(['rules', f], { rule }) : hashRoute([], { rule })
+  setRoute(url, { push: true })
   readRoute()
+}
+const pick = (id) => go({ rule: id })
+// Al cambiar de familia, la regla abierta se queda sólo si es de esa familia.
+const pickFamily = (f) => {
+  const keep = selected.value && (!f || ruleById.value[selected.value]?.family === f) ? selected.value : null
+  go({ v: 'rules', f, rule: keep })
 }
 async function loadRule(id) {
   try {
@@ -109,34 +124,37 @@ async function loadRule(id) {
     ruleError.value = 'sin conexión con el servidor'
   }
 }
-// Por familia, en el orden del plan; dentro de cada una, primero las rotas y después por severidad.
 const FAMILY_ORDER = ['auth', 'idempotency', 'signature', 'hard-rules', 'states', 'limits', 'money', 'secrets']
 const SEVERITY_ORDER = { critical: 0, high: 1, medium: 2, low: 3 }
 const VERDICT_ORDER = { broken: 0, inconclusive: 1, holds: 2 }
-const ruleGroups = computed(() => {
-  const by = {}
-  for (const r of rules.value?.rules || []) (by[r.family] ||= []).push(r)
-  const fams = Object.keys(by).sort((a, b) => (FAMILY_ORDER.indexOf(a) + 1 || 99) - (FAMILY_ORDER.indexOf(b) + 1 || 99))
-  return fams.map((f) => ({
-    family: f,
-    rules: by[f].sort((a, b) => (VERDICT_ORDER[a.last?.verdict] ?? 3) - (VERDICT_ORDER[b.last?.verdict] ?? 3)
-      || (SEVERITY_ORDER[a.severity] ?? 9) - (SEVERITY_ORDER[b.severity] ?? 9) || a.title.localeCompare(b.title)),
-  }))
-})
-const ruleCounts = computed(() => {
-  const n = { broken: 0, holds: 0, never: 0 }
-  for (const r of rules.value?.rules || []) {
-    if (!r.last) n.never++
-    else if (r.last.verdict === 'broken') n.broken++
-    else if (r.last.verdict === 'holds') n.holds++
-  }
-  return n
-})
-const lastMark = (r) => (r.last ? PROBE[r.last.verdict] : NEVER)
 const NEVER = { mark: '○', label: 'sin correr', tone: 'quiet' }
+const familyName = (f) => { const t = FAMILY[f] || f; return t.charAt(0).toUpperCase() + t.slice(1) }
+const lastMark = (r) => (r.last ? PROBE[r.last.verdict] : NEVER)
 const CHANGE = { fixed: 'arreglada', broke: 'se rompió', changed: 'cambió' }
+const allRules = computed(() => rules.value?.rules || [])
+const ruleById = computed(() => Object.fromEntries(allRules.value.map((r) => [r.id, r])))
+const countOf = (list) => {
+  const n = { total: list.length, broken: 0, holds: 0, inconclusive: 0, never: 0 }
+  for (const r of list) n[r.last ? r.last.verdict : 'never'] = (n[r.last ? r.last.verdict : 'never'] || 0) + 1
+  return n
+}
+const ruleCounts = computed(() => countOf(allRules.value))
+// La marca de una familia es la de su peor regla: una rota la pinta rota.
+const familyMark = (n) => (n.broken ? PROBE.broken : n.inconclusive ? PROBE.inconclusive : n.holds ? PROBE.holds : NEVER)
+const families = computed(() => {
+  const by = {}
+  for (const r of allRules.value) (by[r.family] ||= []).push(r)
+  return Object.keys(by)
+    .sort((a, b) => (FAMILY_ORDER.indexOf(a) + 1 || 99) - (FAMILY_ORDER.indexOf(b) + 1 || 99))
+    .map((f) => ({ family: f, ...countOf(by[f]) }))
+})
+// La tabla: primero las rotas, después por severidad.
+const tableRules = computed(() => allRules.value
+  .filter((r) => !family.value || r.family === family.value)
+  .sort((a, b) => (VERDICT_ORDER[a.last?.verdict] ?? 3) - (VERDICT_ORDER[b.last?.verdict] ?? 3)
+    || (SEVERITY_ORDER[a.severity] ?? 9) - (SEVERITY_ORDER[b.severity] ?? 9) || a.title.localeCompare(b.title)))
+const tableCounts = computed(() => countOf(tableRules.value))
 const history = computed(() => ruleDetail.value?.history || [])
-const runStatuses = (r) => statuses(r)
 
 // ---- el sumidero ----
 const VERDICT = {
@@ -156,7 +174,7 @@ const clock = (iso) => new Date(iso).toLocaleTimeString('es-CO', { hour: '2-digi
 // ---- la forma ----
 const viewportW = ref(window.innerWidth)
 const auxOpen = ref(readSize('ariete.aux-open', 1) !== 0)
-const auxW = ref(readSize('ariete.aux-w', 360))
+const auxW = ref(readSize('ariete.aux-w', 380))
 const shown = computed(() => {
   // En orden de sacrificio: si la ventana no alcanza, se pliega primero el laboratorio y después las reglas.
   const [aux, side] = fitRegions(viewportW.value - cssSize('--editor-min', 420), [
@@ -165,10 +183,15 @@ const shown = computed(() => {
   ])
   return { aux, side }
 })
+// La derecha tiene dos vistas apiladas: la regla abierta arriba y el laboratorio abajo. Abiertas las dos, se reparten
+// el alto; el laboratorio plegado cuesta una fila y su cabecera sigue diciendo cómo está el candado.
+const ruleOpen = ref(true)
+const labOpen = ref(readSize('ariete.lab-open', 1) !== 0)
+const toggleLab = () => { labOpen.value = !labOpen.value; saveSize('ariete.lab-open', labOpen.value ? 1 : 0) }
 const sideOpen = ref(readSize('ariete.side-open', 1) !== 0)
 const sideW = ref(readSize('ariete.side-w', 300))
 const auxResize = {
-  label: 'Ancho del laboratorio', sign: -1, defaultValue: 360,
+  label: 'Ancho del detalle y el laboratorio', sign: -1, defaultValue: 380,
   min: () => cssSize('--sidebar-min', 220), max: () => viewportW.value - cssSize('--editor-min', 420) - shown.value.side,
   get: () => shown.value.aux,
   set: (v) => { if (!v) auxOpen.value = false; else { auxOpen.value = true; auxW.value = v } },
@@ -223,6 +246,13 @@ onBeforeUnmount(() => {
 
 <template>
   <div class="workbench" :style="layoutVars">
+    <div v-if="lock && (!lock.sealed || stale)" class="banner lock-banner" :class="!lock.sealed ? 'bad' : 'warn'" role="alert">
+      <span class="ui-icon" :data-icon="lock.sealed ? 'clock' : 'unlock'" aria-hidden="true"></span>
+      <b v-if="!lock.sealed">El candado está abierto: no corre ninguna prueba, y una en curso se detiene.</b>
+      <b v-else>La última medición del candado es de {{ ago(ageSeconds) }}: lo que se ve puede estar viejo.</b>
+      <span v-if="!lock.sealed" class="lock-banner-why">Falla: {{ failing.map((c) => c.name).join(' · ') }}</span>
+    </div>
+
     <nav v-show="shown.side" class="sidebar" aria-label="Las reglas">
       <div class="rsz rsz-edge-right" v-resize="sideResize"></div>
       <div class="region-head">
@@ -233,60 +263,65 @@ onBeforeUnmount(() => {
         </span>
       </div>
       <div class="region-body">
-        <div class="row" :aria-selected="!selected" role="link" tabindex="0" @click="pick(null)" @keydown.enter="pick(null)">
+        <div class="row" :aria-selected="view === 'campaign'" role="link" tabindex="0" @click="go({ v: 'campaign' })" @keydown.enter="go({ v: 'campaign' })">
           <span class="ui-icon" data-icon="play" aria-hidden="true"></span><span>Última campaña</span>
           <span v-if="campaign" class="row-meta">{{ when(campaign.started) }}</span>
         </div>
         <div v-if="!rules" class="empty-note">Leyendo el catálogo…</div>
         <div v-else-if="rules.error" class="empty-note bad-text">El catálogo no carga: {{ rules.error }}</div>
         <template v-else>
-          <section v-for="g in ruleGroups" :key="g.family" class="rule-group">
-            <div class="aux-section">{{ FAMILY[g.family] || g.family }} <span class="count">{{ g.rules.length }}</span></div>
-            <div v-for="r in g.rules" :key="r.id" class="row rule-row" :class="lastMark(r).tone" :aria-selected="selected === r.id"
-              role="link" tabindex="0" :title="r.rule" @click="pick(r.id)" @keydown.enter="pick(r.id)">
-              <b class="rule-mark" :aria-label="lastMark(r).label">{{ lastMark(r).mark }}</b>
-              <span class="rule-name">{{ r.title }}</span>
-            </div>
-          </section>
+          <div class="row" :aria-selected="view === 'rules' && !family" role="link" tabindex="0" @click="pickFamily('')" @keydown.enter="pickFamily('')">
+            <span class="ui-icon" data-icon="shield" aria-hidden="true"></span><span>Todas las reglas</span>
+            <span class="row-meta">{{ ruleCounts.total }}</span>
+          </div>
+          <div class="aux-section">Familias</div>
+          <div v-for="f in families" :key="f.family" class="row family-row" :class="familyMark(f).tone" :aria-selected="view === 'rules' && family === f.family"
+            role="link" tabindex="0" @click="pickFamily(f.family)" @keydown.enter="pickFamily(f.family)">
+            <b class="rule-mark" :aria-label="familyMark(f).label">{{ familyMark(f).mark }}</b>
+            <span>{{ familyName(f.family) }}</span>
+            <span class="row-meta">{{ f.broken ? `${f.broken} de ${f.total} ${f.broken === 1 ? 'rota' : 'rotas'}` : f.total }}</span>
+          </div>
         </template>
       </div>
     </nav>
 
-    <main v-if="selected" class="editor" aria-label="La historia de una regla">
+    <main v-if="view === 'rules'" class="editor" aria-label="Las reglas de una familia">
       <div class="region-head">
-        <span>Regla · {{ ruleDetail?.rule?.id || selected }}</span>
-        <button type="button" class="region-action" title="Volver a la campaña" aria-label="Volver a la campaña" @click="pick(null)"><span class="ui-icon" data-icon="close" aria-hidden="true"></span></button>
+        <span>{{ family ? familyName(family) : 'Todas las reglas' }}</span>
+        <span v-if="rules" class="summary">
+          <span v-if="tableCounts.broken" class="badge badge-xs badge-destructive">{{ tableCounts.broken }} {{ tableCounts.broken === 1 ? 'rota' : 'rotas' }}</span>
+          <span v-if="tableCounts.holds" class="badge badge-xs badge-outline">{{ tableCounts.holds }} {{ tableCounts.holds === 1 ? 'aguanta' : 'aguantan' }}</span>
+          <span v-if="tableCounts.never" class="badge badge-xs badge-secondary">{{ tableCounts.never }} sin correr</span>
+        </span>
       </div>
       <div class="region-body">
-        <div v-if="ruleError" class="empty-note bad-text">{{ ruleError }}</div>
-        <div v-else-if="!ruleDetail" class="empty-note">Leyendo la regla…</div>
-        <template v-else>
-          <section class="campaign-head rule-head">
-            <div class="rule-title">{{ ruleDetail.rule.title }}</div>
-            <div class="probe-tags">{{ FAMILY[ruleDetail.rule.family] || ruleDetail.rule.family }} · {{ SEVERITY[ruleDetail.rule.severity] || ruleDetail.rule.severity }} · contra {{ target(ruleDetail.rule) }}<template v-if="ruleDetail.rule.finding"> · {{ ruleDetail.rule.finding }}</template></div>
-            <div class="rule-text">{{ ruleDetail.rule.rule }}</div>
-            <ul class="probe-sources">
-              <li v-for="src in ruleDetail.rule.source" :key="src">{{ src }}</li>
-            </ul>
-            <div class="campaign-refs"><span>{{ ruleDetail.rule.file }}</span></div>
-          </section>
-          <div class="aux-section">Historia <span class="count">{{ history.length || '' }}</span></div>
-          <div v-if="!history.length" class="empty-note">Todavía no corrió. Cuando Claude la corra, cada corrida queda acá con su veredicto.</div>
-          <ol v-else class="probes">
-            <li v-for="h in history" :key="h.campaign" class="probe" :class="PROBE[h.verdict]?.tone">
-              <div class="probe-top">
-                <span class="probe-mark" aria-hidden="true">{{ PROBE[h.verdict]?.mark }}</span>
-                <span class="probe-verdict">{{ PROBE[h.verdict]?.label }}</span>
-                <span v-if="CHANGE[h.change]" class="badge badge-xs" :class="h.change === 'broke' ? 'badge-destructive' : 'badge-outline'">{{ CHANGE[h.change] }}</span>
-                <span class="probe-title">{{ when(h.at) }}</span>
-                <span class="probe-tags">campaña {{ h.campaign }} · {{ h.selection }}<template v-if="h.ms"> · {{ seconds(h.ms) }}</template><template v-if="h.ref"> · {{ h.ref }}</template></span>
-              </div>
-              <div v-if="h.why" class="probe-why">{{ h.why }}</div>
-              <div v-if="h.attempts?.length && h.attempts[0].body" class="probe-body"><span class="probe-label">respondió {{ runStatuses(h) }}:</span> {{ h.attempts[0].body }}</div>
-              <div v-if="h.cleanup && h.cleanup !== 'ok'" class="probe-cleanup">Limpieza: {{ h.cleanup }}</div>
-            </li>
-          </ol>
-        </template>
+        <div v-if="!rules" class="empty-note">Leyendo el catálogo…</div>
+        <div v-else-if="!tableRules.length" class="empty-note">No hay reglas en esta familia.</div>
+        <table v-else class="table rules-table">
+          <thead>
+            <tr>
+              <th class="col-mark"><span class="sr-only">Veredicto</span></th>
+              <th>Regla</th>
+              <th v-if="!family">Familia</th>
+              <th>Severidad</th>
+              <th>Contra</th>
+              <th>Última corrida</th>
+              <th>Cambio</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr v-for="r in tableRules" :key="r.id" :class="lastMark(r).tone" :aria-selected="selected === r.id" tabindex="0"
+              @click="pick(r.id)" @keydown.enter="pick(r.id)">
+              <td class="col-mark"><b class="rule-mark" :aria-label="lastMark(r).label">{{ lastMark(r).mark }}</b></td>
+              <td class="col-rule"><div class="rule-cell-title">{{ r.title }}</div><div class="rule-cell-why">{{ r.last?.why || 'todavía no corrió' }}</div></td>
+              <td v-if="!family" class="nowrap">{{ familyName(r.family) }}</td>
+              <td class="nowrap">{{ SEVERITY[r.severity] || r.severity }}</td>
+              <td class="nowrap">{{ r.target === 'app' ? 'la arena' : 'el backend' }}</td>
+              <td class="num">{{ r.last ? when(r.last.at) : '—' }}</td>
+              <td><span v-if="CHANGE[r.last?.change]" class="badge badge-xs" :class="r.last.change === 'broke' ? 'badge-destructive' : 'badge-outline'">{{ CHANGE[r.last.change] }}</span></td>
+            </tr>
+          </tbody>
+        </table>
       </div>
     </main>
 
@@ -314,7 +349,8 @@ onBeforeUnmount(() => {
             <div v-if="campaign.stopped" class="campaign-stopped">Se frenó: {{ campaign.stopped }}</div>
           </section>
           <ol class="probes">
-            <li v-for="p in probes" :key="p.id" class="probe" :class="PROBE[p.verdict]?.tone">
+            <li v-for="p in probes" :key="p.id" class="probe pickable" :class="PROBE[p.verdict]?.tone" :aria-selected="selected === p.id"
+              tabindex="0" @click="pick(p.id)" @keydown.enter="pick(p.id)">
               <div class="probe-top">
                 <span class="probe-mark" aria-hidden="true">{{ PROBE[p.verdict]?.mark }}</span>
                 <span class="probe-verdict">{{ p.verdict === 'running' && p.phase ? PHASE[p.phase] : PROBE[p.verdict]?.label }}</span>
@@ -352,73 +388,126 @@ onBeforeUnmount(() => {
       </div>
     </section>
 
-    <aside v-show="shown.aux" class="auxiliarybar" aria-label="El laboratorio">
+    <aside v-show="shown.aux" class="auxiliarybar" aria-label="El detalle y el laboratorio">
       <div class="rsz rsz-edge-left" v-resize="auxResize"></div>
-      <div class="region-head">
-        <span>Candado</span>
-        <span v-if="lock" class="badge badge-xs" :class="lock.sealed ? 'badge-outline' : 'badge-destructive'">{{ okCount }} de {{ lock.checks.length }}</span>
-      </div>
-      <div class="region-body aux-body">
-        <div v-if="!lock" class="empty-note">Midiendo el laboratorio…</div>
-        <section v-else class="lock-hero" :class="stale ? 'warn' : lock.sealed ? 'ok' : 'bad'">
-          <span class="ui-icon lock-icon" :data-icon="lock.sealed ? 'lock' : 'unlock'" aria-hidden="true"></span>
-          <div>
-            <div class="lock-title">{{ lock.sealed ? 'Cerrado' : 'Abierto: no corre nada' }}</div>
-            <div class="lock-sub">
-              <template v-if="stale">La última medición es de {{ ago(ageSeconds) }}: puede estar vieja.</template>
-              <template v-else-if="lock.sealed">Nada del backend local puede salir de la Mac. Medido {{ ago(ageSeconds) }}.</template>
-              <template v-else>Ninguna prueba arranca y una en curso se detiene. Medido {{ ago(ageSeconds) }}.</template>
+      <section class="view" :class="{ open: !!selected && ruleOpen }">
+        <div class="region-head">
+          <button type="button" class="view-tog" :aria-expanded="!!selected && ruleOpen" :disabled="!selected" @click="ruleOpen = !ruleOpen">
+            <span class="ui-icon" data-icon="chevron" aria-hidden="true"></span>
+            <span>Regla<template v-if="!selected"> · tocá una para verla</template></span>
+          </button>
+          <button v-if="selected" type="button" class="region-action" title="Cerrar la regla" aria-label="Cerrar la regla" @click="go({ rule: null })"><span class="ui-icon" data-icon="close" aria-hidden="true"></span></button>
+        </div>
+        <div v-if="selected && ruleOpen" class="region-body detail-body">
+          <div v-if="ruleError" class="empty-note bad-text">{{ ruleError }}</div>
+          <div v-else-if="!ruleDetail" class="empty-note">Leyendo la regla…</div>
+          <template v-else>
+            <section class="detail-head">
+              <div class="rule-title">{{ ruleDetail.rule.title }}</div>
+              <div class="probe-tags">{{ FAMILY[ruleDetail.rule.family] || ruleDetail.rule.family }} · {{ SEVERITY[ruleDetail.rule.severity] || ruleDetail.rule.severity }} · contra {{ target(ruleDetail.rule) }}<template v-if="ruleDetail.rule.finding"> · {{ ruleDetail.rule.finding }}</template></div>
+              <div class="rule-text">{{ ruleDetail.rule.rule }}</div>
+            </section>
+            <div class="aux-section">Última corrida</div>
+            <div v-if="!history.length" class="empty-note">Todavía no corrió. Cuando Claude la corra, queda acá con su evidencia.</div>
+            <section v-else class="detail-last" :class="PROBE[history[0].verdict]?.tone">
+              <div class="probe-top">
+                <span class="probe-mark" aria-hidden="true">{{ PROBE[history[0].verdict]?.mark }}</span>
+                <span class="probe-verdict">{{ PROBE[history[0].verdict]?.label }}</span>
+                <span v-if="CHANGE[history[0].change]" class="badge badge-xs" :class="history[0].change === 'broke' ? 'badge-destructive' : 'badge-outline'">{{ CHANGE[history[0].change] }}</span>
+                <span class="probe-tags">{{ when(history[0].at) }}<template v-if="history[0].ms"> · {{ seconds(history[0].ms) }}</template></span>
+              </div>
+              <div v-if="history[0].why" class="probe-why">{{ history[0].why }}</div>
+              <div v-if="history[0].attempts?.length && history[0].attempts[0].body" class="probe-body"><span class="probe-label">respondió {{ statuses(history[0]) }}:</span> {{ history[0].attempts[0].body }}</div>
+              <div v-if="history[0].cleanup && history[0].cleanup !== 'ok'" class="probe-cleanup">Limpieza: {{ history[0].cleanup }}</div>
+              <div v-if="history[0].ref" class="probe-tags">contra {{ history[0].ref }}</div>
+            </section>
+            <div class="aux-section">De dónde sale</div>
+            <ul class="probe-sources detail-pad">
+              <li v-for="src in ruleDetail.rule.source" :key="src">{{ src }}</li>
+              <li>{{ ruleDetail.rule.file }}</li>
+            </ul>
+            <div class="aux-section">Historia <span class="count">{{ history.length || '' }}</span></div>
+            <ol class="runs">
+              <li v-for="h in history" :key="h.campaign" class="run-row" :class="PROBE[h.verdict]?.tone" :title="h.why">
+                <span class="rule-mark" aria-hidden="true">{{ PROBE[h.verdict]?.mark }}</span>
+                <span class="run-when">{{ when(h.at) }}</span>
+                <span class="run-what">{{ PROBE[h.verdict]?.label }}</span>
+                <span v-if="CHANGE[h.change]" class="badge badge-xs" :class="h.change === 'broke' ? 'badge-destructive' : 'badge-outline'">{{ CHANGE[h.change] }}</span>
+              </li>
+            </ol>
+          </template>
+        </div>
+      </section>
+      <section class="view" :class="{ open: labOpen }">
+        <div class="region-head">
+          <button type="button" class="view-tog" :aria-expanded="labOpen" @click="toggleLab">
+            <span class="ui-icon" data-icon="chevron" aria-hidden="true"></span>
+            <span>Laboratorio</span>
+          </button>
+          <span v-if="lock" class="badge badge-xs" :class="lock.sealed ? 'badge-outline' : 'badge-destructive'">{{ lock.sealed ? 'cerrado' : 'abierto' }} · {{ okCount }} de {{ lock.checks.length }}</span>
+        </div>
+        <div v-if="labOpen" class="region-body aux-body">
+          <div v-if="!lock" class="empty-note">Midiendo el laboratorio…</div>
+          <section v-else class="lock-hero" :class="stale ? 'warn' : lock.sealed ? 'ok' : 'bad'">
+            <span class="ui-icon lock-icon" :data-icon="lock.sealed ? 'lock' : 'unlock'" aria-hidden="true"></span>
+            <div>
+              <div class="lock-title">{{ lock.sealed ? 'Cerrado' : 'Abierto: no corre nada' }}</div>
+              <div class="lock-sub">
+                <template v-if="stale">La última medición es de {{ ago(ageSeconds) }}: puede estar vieja.</template>
+                <template v-else-if="lock.sealed">Nada del backend local puede salir de la Mac. Medido {{ ago(ageSeconds) }}.</template>
+                <template v-else>Ninguna prueba arranca y una en curso se detiene. Medido {{ ago(ageSeconds) }}.</template>
+              </div>
             </div>
-          </div>
-        </section>
-        <ol v-if="failing.length" class="checks">
-          <li v-for="c in failing" :key="c.id" class="check bad">
-            <span class="check-mark" aria-label="falla">✗</span>
-            <div class="check-text">
-              <div class="check-name">{{ c.name }}</div>
-              <div class="check-detail">{{ c.detail }}</div>
-            </div>
-          </li>
-        </ol>
-        <ul v-else-if="lock" class="lock-list">
-          <li v-for="c in lock.checks" :key="c.id" :title="c.detail"><span class="ui-icon check-icon" :data-icon="CHECK_ICON[c.id] || 'shield'" aria-hidden="true"></span>{{ c.name }}</li>
-        </ul>
-
-        <div class="aux-section">Arena</div>
-        <div v-if="!arena" class="empty-note">Mirando la arena…</div>
-        <section v-else class="arena" :class="arenaTone">
-          <div class="arena-title"><span class="dot" aria-hidden="true"></span>{{ arena.sealed ? 'Arriba y sellada' : arena.up ? 'Arriba pero abierta' : 'Abajo' }}</div>
-          <div class="arena-sub">
-            <template v-if="arena.up">legacy-application de main {{ arena.ref }}, modo {{ arena.app_env }}, contra una copia de la base local, sin salida a internet.</template>
-            <template v-else>Las pruebas contra legacy-application no corren hasta que se levante.</template>
-          </div>
-          <ol v-if="arena.up && arenaFailing.length" class="checks">
-            <li v-for="c in arenaFailing" :key="c.id" class="check bad">
+          </section>
+          <ol v-if="failing.length" class="checks">
+            <li v-for="c in failing" :key="c.id" class="check bad">
               <span class="check-mark" aria-label="falla">✗</span>
-              <div class="check-text"><div class="check-name">{{ c.name }}</div><div class="check-detail">{{ c.detail }}</div></div>
-            </li>
-          </ol>
-        </section>
-
-        <div class="aux-section">Salidas · última hora <span class="count">{{ outbound.length || '' }}</span></div>
-        <div v-if="!egress" class="empty-note">Leyendo el sumidero…</div>
-        <div v-else-if="egress.error" class="empty-note bad-text">{{ egress.error }}</div>
-        <template v-else>
-          <div v-if="!outbound.length" class="empty-note">Nada intentó salir de la Mac en la última hora.</div>
-          <ul class="dests">
-            <li v-for="d in destinations" :key="d.host" class="dest" :class="VERDICT[d.verdict]?.tone">
-              <span class="dest-mark" aria-hidden="true">{{ VERDICT[d.verdict]?.mark }}</span>
-              <div class="dest-text">
-                <div class="dest-host">{{ d.host }}</div>
-                <div class="dest-meta">
-                  {{ VERDICT[d.verdict]?.label }} · {{ d.count }} {{ d.count === 1 ? 'vez' : 'veces' }}<template v-if="d.trapped"> · {{ d.trapped }} {{ d.trapped === 1 ? 'conexión cortada' : 'conexiones cortadas' }}</template>
-                </div>
-                <div v-if="d.why" class="dest-why">{{ d.why }}</div>
+              <div class="check-text">
+                <div class="check-name">{{ c.name }}</div>
+                <div class="check-detail">{{ c.detail }}</div>
               </div>
             </li>
+          </ol>
+          <ul v-else-if="lock" class="lock-list">
+            <li v-for="c in lock.checks" :key="c.id" :title="c.detail"><span class="ui-icon check-icon" :data-icon="CHECK_ICON[c.id] || 'shield'" aria-hidden="true"></span>{{ c.name }}</li>
           </ul>
-        </template>
-      </div>
+
+          <div class="aux-section">Arena</div>
+          <div v-if="!arena" class="empty-note">Mirando la arena…</div>
+          <section v-else class="arena" :class="arenaTone">
+            <div class="arena-title"><span class="dot" aria-hidden="true"></span>{{ arena.sealed ? 'Arriba y sellada' : arena.up ? 'Arriba pero abierta' : 'Abajo' }}</div>
+            <div class="arena-sub">
+              <template v-if="arena.up">legacy-application de main {{ arena.ref }}, modo {{ arena.app_env }}, contra una copia de la base local, sin salida a internet.</template>
+              <template v-else>Las pruebas contra legacy-application no corren hasta que se levante.</template>
+            </div>
+            <ol v-if="arena.up && arenaFailing.length" class="checks">
+              <li v-for="c in arenaFailing" :key="c.id" class="check bad">
+                <span class="check-mark" aria-label="falla">✗</span>
+                <div class="check-text"><div class="check-name">{{ c.name }}</div><div class="check-detail">{{ c.detail }}</div></div>
+              </li>
+            </ol>
+          </section>
+
+          <div class="aux-section">Salidas · última hora <span class="count">{{ outbound.length || '' }}</span></div>
+          <div v-if="!egress" class="empty-note">Leyendo el sumidero…</div>
+          <div v-else-if="egress.error" class="empty-note bad-text">{{ egress.error }}</div>
+          <template v-else>
+            <div v-if="!outbound.length" class="empty-note">Nada intentó salir de la Mac en la última hora.</div>
+            <ul class="dests">
+              <li v-for="d in destinations" :key="d.host" class="dest" :class="VERDICT[d.verdict]?.tone">
+                <span class="dest-mark" aria-hidden="true">{{ VERDICT[d.verdict]?.mark }}</span>
+                <div class="dest-text">
+                  <div class="dest-host">{{ d.host }}</div>
+                  <div class="dest-meta">
+                    {{ VERDICT[d.verdict]?.label }} · {{ d.count }} {{ d.count === 1 ? 'vez' : 'veces' }}<template v-if="d.trapped"> · {{ d.trapped }} {{ d.trapped === 1 ? 'conexión cortada' : 'conexiones cortadas' }}</template>
+                  </div>
+                  <div v-if="d.why" class="dest-why">{{ d.why }}</div>
+                </div>
+              </li>
+            </ul>
+          </template>
+        </div>
+      </section>
     </aside>
 
     <footer class="statusbar">
