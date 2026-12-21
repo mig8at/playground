@@ -91,6 +91,8 @@ Cuáles cierran y cuáles se pueden retomar: [user-request-lifecycle#que-estados
   - [client-code-redemption](knowledge/client-code-redemption/rules.md): el código de preaprobado.
   - [purchase-code-lifecycle](knowledge/purchase-code-lifecycle/rules.md): el PIN de compra y la conciliación.
   - [merchant-cashier-transactions](knowledge/merchant-cashier-transactions/rules.md): la API de caja del comercio.
+    El contrato de Cencosud (Confluence) y sus puntos abiertos: `#el-contrato-de-cencosud-pide-el-proceso-de-la-entidad-antes-del-codigo`;
+    lo que `main` todavía no cumple: `#donde-main-se-aparta-del-contrato-de-cencosud`.
 - [creditop-mobile](knowledge/creditop-mobile/rules.md): la app del cliente final.
 
 ### 2. OTP y datos personales

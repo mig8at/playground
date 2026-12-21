@@ -1,9 +1,29 @@
 {
   "version": 1,
   "title": "Transacciones de caja del comercio",
-  "summary": "API servidor a servidor de la caja del comercio (MerchantTransactionsV1): token del aliado, códigos de caja del servicio de códigos, consulta y confirmación, cancelaciones, entidad sin llamar y simulación con su perilla.",
-  "reviewedAt": "2026-12-16T01:19:34+00:00",
+  "summary": "API servidor a servidor de la caja del comercio (MerchantTransactionsV1): token del aliado, códigos de caja del servicio de códigos, consulta y confirmación, cancelaciones, entidad sin llamar, simulación con su perilla, y el contrato de Cencosud (Confluence) con lo que main todavía no cumple.",
+  "reviewedAt": "2026-12-21T12:30:00-05:00",
   "sources": [
+    {
+      "repo": "legacy-backend",
+      "path": "Modules/MerchantTransactionsV1/README.md",
+      "commit": "c788969e808f802751fe96b2460fdebdab36ea19",
+      "blob": "930dda5a38eb56516bf165c41a29a5547585fe3a",
+      "sections": [
+        "el-contrato-de-cencosud-pide-el-proceso-de-la-entidad-antes-del-codigo",
+        "donde-main-se-aparta-del-contrato-de-cencosud"
+      ]
+    },
+    {
+      "repo": "legacy-backend",
+      "path": "Modules/MerchantTransactionsV1/openapi.yaml",
+      "commit": "c788969e808f802751fe96b2460fdebdab36ea19",
+      "blob": "5bf1beecd2483b2cc6d459f64dbe2aff5fc5343e",
+      "sections": [
+        "el-contrato-de-cencosud-pide-el-proceso-de-la-entidad-antes-del-codigo",
+        "donde-main-se-aparta-del-contrato-de-cencosud"
+      ]
+    },
     {
       "repo": "legacy-backend",
       "path": "Modules/MerchantTransactionsV1/routes/api.php",
@@ -90,7 +110,8 @@
         "que-escribe-confirmar-en-cada-resultado",
         "cancelar-exige-una-compra-completada-y-se-aplica-despues-de-responder",
         "ninguna-entidad-se-llama-y-la-transaccion-la-crean-la-simulacion-y-la-emision-de-autogestion",
-        "la-simulacion-escribe-filas-reales-y-su-perilla-depende-de-app-env"
+        "la-simulacion-escribe-filas-reales-y-su-perilla-depende-de-app-env",
+        "donde-main-se-aparta-del-contrato-de-cencosud"
       ]
     },
     {
@@ -129,7 +150,8 @@
       "blob": "cd2feb82826bef92cc6a065b4d8e72f82317d9f0",
       "sections": [
         "los-codigos-de-caja-los-emite-el-servicio-de-codigos",
-        "consultar-no-gasta-el-codigo-y-confirmar-lo-consume-antes-de-escribir"
+        "consultar-no-gasta-el-codigo-y-confirmar-lo-consume-antes-de-escribir",
+        "donde-main-se-aparta-del-contrato-de-cencosud"
       ]
     },
     {
@@ -139,7 +161,8 @@
       "blob": "34e3eef667e75f3156143755fef4b2c64f37dbe7",
       "sections": [
         "los-codigos-de-caja-los-emite-el-servicio-de-codigos",
-        "cancelar-exige-una-compra-completada-y-se-aplica-despues-de-responder"
+        "cancelar-exige-una-compra-completada-y-se-aplica-despues-de-responder",
+        "donde-main-se-aparta-del-contrato-de-cencosud"
       ]
     },
     {
@@ -149,7 +172,8 @@
       "blob": "cd3476de80610128402b0490adec835294b410c7",
       "sections": [
         "consultar-no-gasta-el-codigo-y-confirmar-lo-consume-antes-de-escribir",
-        "los-codigos-de-caja-los-emite-el-servicio-de-codigos"
+        "los-codigos-de-caja-los-emite-el-servicio-de-codigos",
+        "donde-main-se-aparta-del-contrato-de-cencosud"
       ]
     },
     {
@@ -160,7 +184,8 @@
       "sections": [
         "consultar-no-gasta-el-codigo-y-confirmar-lo-consume-antes-de-escribir",
         "que-escribe-confirmar-en-cada-resultado",
-        "ninguna-entidad-se-llama-y-la-transaccion-la-crean-la-simulacion-y-la-emision-de-autogestion"
+        "ninguna-entidad-se-llama-y-la-transaccion-la-crean-la-simulacion-y-la-emision-de-autogestion",
+        "donde-main-se-aparta-del-contrato-de-cencosud"
       ]
     },
     {
@@ -192,7 +217,8 @@
       "blob": "f2317bf3d5222e2ae1e86b4de5e438c0562057f1",
       "sections": [
         "consultar-no-gasta-el-codigo-y-confirmar-lo-consume-antes-de-escribir",
-        "que-escribe-confirmar-en-cada-resultado"
+        "que-escribe-confirmar-en-cada-resultado",
+        "donde-main-se-aparta-del-contrato-de-cencosud"
       ]
     },
     {
@@ -220,7 +246,8 @@
       "blob": "898992a2af6eca3b6733c8a8d7d024a5267b0e8a",
       "sections": [
         "cancelar-exige-una-compra-completada-y-se-aplica-despues-de-responder",
-        "ninguna-entidad-se-llama-y-la-transaccion-la-crean-la-simulacion-y-la-emision-de-autogestion"
+        "ninguna-entidad-se-llama-y-la-transaccion-la-crean-la-simulacion-y-la-emision-de-autogestion",
+        "donde-main-se-aparta-del-contrato-de-cencosud"
       ]
     },
     {
@@ -259,7 +286,8 @@
       "sections": [
         "consultar-no-gasta-el-codigo-y-confirmar-lo-consume-antes-de-escribir",
         "cancelar-exige-una-compra-completada-y-se-aplica-despues-de-responder",
-        "ninguna-entidad-se-llama-y-la-transaccion-la-crean-la-simulacion-y-la-emision-de-autogestion"
+        "ninguna-entidad-se-llama-y-la-transaccion-la-crean-la-simulacion-y-la-emision-de-autogestion",
+        "donde-main-se-aparta-del-contrato-de-cencosud"
       ]
     },
     {
@@ -296,7 +324,8 @@
       "commit": "df3e36bacd1428c45f3f43955b300758bba31f1c",
       "blob": "b95568a05233213f4edb876d3c0be4fd22af64b8",
       "sections": [
-        "la-simulacion-escribe-filas-reales-y-su-perilla-depende-de-app-env"
+        "la-simulacion-escribe-filas-reales-y-su-perilla-depende-de-app-env",
+        "donde-main-se-aparta-del-contrato-de-cencosud"
       ]
     },
     {

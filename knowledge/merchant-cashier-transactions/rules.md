@@ -182,3 +182,65 @@ la respuesta trae el código, `image_base64` e `image_url`; esta última es null
 (`MERCHANT_TRANSACTIONS_CODE_IMAGE_BASE_URL`, sin valor por defecto) está vacía.
 
 Una simulación confirmada como `completed` es una solicitud «Autorizada» como cualquier otra para lo que lea `user_requests`.
+
+## El contrato de Cencosud pide el proceso de la entidad antes del código
+
+El módulo dice implementar un contrato externo: su `README.md` y su `openapi.yaml` (`version: 1.1.0-qa`) citan el contrato
+**Cencosud – Creditop, OpenAPI v1.1.0**, que vive en Confluence, espacio `Cencosud`: la página «Cencosud - Creditop»
+(id 232259596, v12 del 2026-10-01) y su hija «Cencosud - Creditop · OpenAPI 3.0.3 (v1.1.0)» (id 663781390, v1 del
+2026-09-07). Lo que sigue en esta sección es **documental**: lo que el contrato pide, leído el 2026-12-21; no está
+verificado contra Cencosud ni contra un despliegue.
+
+El recorrido que el contrato describe para la autogestión en tienda: el cliente escanea un QR en la tienda, entra con su
+celular y una OTP de 4 dígitos (WhatsApp y SMS), se registra si es nuevo, ve la oferta de entidades, elige una y ve las
+categorías habilitadas para ella (sección, sector y familia); **al completar el proceso interno de la entidad elegida**
+se le muestra el código, con el que la caja consulta cliente, entidad y cupo. La caja factura y confirma con los valores
+finales y el número de factura, y Creditop «valida en línea para formalizar el desembolso». Las novedades posteriores
+(reverso, cancelación total o parcial) van por una sola ruta que se valida sincrónicamente y se procesa después.
+
+Sobre el código, el contrato recomienda código de barras (lectura más robusta, sin dependencia de terceros) y deja a
+Cencosud elegir entre `ean_13`, `code_128` y `qr_code`, con una vigencia que fija Cencosud y que por lo general es de un
+día. Lista tres servidores: producción (`api.creditop.com`), staging y una instancia de qa.
+
+La v1.1.0 deja cuatro puntos abiertos, todos pendientes de acuerdo entre Cencosud y Creditop:
+
+- `lender_cancellation_id`: opcional y nulable en el 201 de la cancelación, porque la entidad podría no haberlo emitido
+  todavía; falta decidir si viaja siempre o llega después (consulta o callback).
+- `sector.seccion`: el único campo en español del contrato; renombrarlo a `section` antes de congelar.
+- Los valores de `status` de la confirmación (`completed`, `failed`, `cancelled` son «sugeridos»).
+- El formato del código: falta la elección de Cencosud.
+
+## Dónde main se aparta del contrato de Cencosud
+
+Contra `main` de legacy-backend (2026-12-21), el módulo cubre las tres rutas de la caja con los mismos nombres de
+campos, los mismos tres formatos de código, los mismos tres `status` y los mismos cinco `code` de conflicto de la
+cancelación. Se aparta en esto:
+
+- **Cuándo nace el código.** El contrato lo muestra después del proceso de la entidad, con el cupo que ella apruebe. En
+  `main` la emisión de autogestión lo pide al elegir la entidad y emite como cupo el monto que pidió el cliente
+  (`MTV1TD007`), y confirmar y cancelar no llaman a ninguna entidad (`MTV1TD005`). Las dos deudas figuran en
+  `TECHNICAL_DEBT.md` como «Alta (bloquea producción)». El paso de categorías (sección, sector, familia) tampoco existe
+  en el módulo.
+- **Los identificadores «de la entidad».** El contrato dice que `lender_approval_id` lo emite la entidad; en `main` es
+  `APPR-` más diez caracteres generados en el monolito. `lender_cancellation_id` está abierto en el contrato (nulable);
+  en `main` siempre viaja, como un UUIDv4 generado acá, y el `openapi.yaml` del módulo lo declara `uuid` sin `nullable`.
+- **`sector`.** El contrato lo trae opcional en la consulta; `TransactionData` y la respuesta de
+  `GetTransactionService` no lo arman.
+- **`lending_product_id`.** El contrato lo define como UUID. `main` devuelve el código que el comercio le da a la entidad
+  (`lenders_by_allieds.merchant_lender_code`, el «ID de submedio» de Cencosud según el `README.md`) y sólo sin él un
+  UUIDv5; `ConfirmTransactionRequest` acepta de 1 a 36 caracteres `[0-9A-Za-z_-]`.
+- **Respuestas que el contrato no lista.** La confirmación de `main` responde 409 (`MTV12002`) con un código usado,
+  vencido o confirmado en paralelo; el contrato sólo le da 200, 401, 403, 404 y 422. La cancelación responde 422
+  (`MTV13009`) si la factura no es la confirmada, y el reverso sólo se acepta el mismo día calendario de la
+  confirmación en `America/Bogota` y sin cancelaciones previas (si no, `not_reversible`): ninguna de las dos reglas está
+  en el contrato.
+- **Mensajes de ejemplo.** El 404 del contrato es el texto de Laravel «No query results for model
+  [App\Models\UserRequestAdditionalInformation]»; `main` responde `Transaction not found.`. Los ejemplos de 422 nombran
+  `verification_token` y `token_type`, campos que ninguna de las tres rutas recibe.
+- **El ejemplo de código.** `HA3T-E0BT-GUZD-IMBQ`, el `code_id` de ejemplo del contrato, lleva un `0`, que no es del
+  alfabeto Base32 que el mismo contrato fija (`A-Z` y `2-7`): `normalizeCodeId` le quita los guiones y
+  `isValidCodeId` lo rechaza con 422.
+- **`invoice_number` de la cancelación.** La prosa del contrato lo da como entero y su OpenAPI como texto;
+  `CreateCancellationRequest` acepta los dos y compara como texto.
+- **Vigencia.** El contrato la deja a Cencosud; en `main` es `merchanttransactionsv1.code.ttl_seconds` (86400 por
+  defecto), una perilla del ambiente, no del comercio.
