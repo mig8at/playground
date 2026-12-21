@@ -98,8 +98,10 @@ verifica las llamadas firmadas de identity), `AWS_ENDPOINT_URL_SQS` y `ONBOARDIN
 de Onboarding el permiso de registro no pasa de un pedido al siguiente y el registro dice «Ya tienes una cuenta»).
 Corre con credenciales de AWS de mentira y un proxy muerto para todo lo que no sea la Mac. Medido: un celular inventado
 cerró en MOBA3001 con tokens, el cliente quedó en el pool de ministack y en `users` con su `cognito_id`, y nada salió.
-⚠ identity no lee sus colas en local (exige una URL de SQS con forma de AWS): el aviso que publica el backend queda
-en la cola de ministack.
+`IDENTITY_REF=<rama>` compila esa rama del clon de trabajo (lo commiteado) en vez de main. ⚠ identity de main no lee
+sus colas en local (exige una URL de SQS con forma de AWS) y el aviso que publica el backend queda en la cola de
+ministack; lo arregla la rama `feat/local-sqs-queue-url` (sin publicar): con ella, el aviso del registro se procesó y
+dejó el perfil del cliente en `auth_accounts-dev`.
 
 **Los ÚNICOS mocks locales que quedan, y por qué** (el launcher es `bin/<nombre>`; la lista de verdad es
 `pkg/mock-registry.ts`):

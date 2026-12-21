@@ -29,6 +29,9 @@
 # ministack. El registro no depende de eso. Los tokens los firma ministack: las rutas que validan un
 # token de cliente lo rechazan (esperan el emisor de AWS). messaging-service y otp-service no se levantan.
 #
+# `IDENTITY_REF=<rama>` compila esa rama del clon de trabajo (lo commiteado, sin cambiarle la rama) en vez de main;
+# el siguiente `on` sin la variable vuelve a main.
+#
 # USO:  bin/identity-local on | off | status | logs
 #   env: LEGACY_BACKEND_DIR · E2E_BACKEND_CONTAINER · MINISTACK_URL · IDENTITY_MAIN_CLONE
 set -euo pipefail
@@ -41,6 +44,7 @@ C="${E2E_BACKEND_CONTAINER:-legacy-backend-laravel.test-1}"
 MYSQL_C=legacy-backend-mysql-1
 MS="${MINISTACK_URL:-http://localhost:4566}"
 CLONE="${IDENTITY_MAIN_CLONE:-$HOME/Desktop/CREDITOP/main-clones/identity-service}"
+WORK_CLONE="${IDENTITY_WORK_CLONE:-$HOME/Desktop/CREDITOP/github/identity-service}"
 PORT=8087
 FROM_BACKEND="http://host.docker.internal:$PORT"
 STATE="$RUN/backend-env.json"
@@ -94,16 +98,27 @@ PY
 secret() { python3 -c "import json,sys; print(json.load(open(sys.argv[1]))[sys.argv[2]])" "$RUN/secrets.json" "$1"; }
 
 build() {
-  git -C "$CLONE" fetch -q origin main 2>/dev/null || echo "▲ no pude traer main de identity-service: uso el que hay"
-  commit=$(git -C "$CLONE" rev-parse --short origin/main)
+  local repo=$CLONE ref=origin/main label=main
+  if [ -n "${IDENTITY_REF:-}" ]; then
+    # Una rama del clon de trabajo, lo commiteado (como MIMIC_REF con Mimic): para probar un cambio antes de main.
+    repo=$WORK_CLONE ref=$IDENTITY_REF label=$IDENTITY_REF
+    git -C "$repo" rev-parse -q --verify "$ref^{commit}" >/dev/null || { echo "✗ $ref no existe en $repo"; exit 2; }
+  else
+    # Por https con la sesión de gh: el SSH de la Mac no ve los repos de Creditop y no trae nada sin avisar.
+    git -C "$repo" -c credential.helper= -c credential.helper='!gh auth git-credential' fetch -q \
+      https://github.com/creditop-sas/identity-service.git +refs/heads/main:refs/remotes/origin/main 2>/dev/null \
+      || echo "▲ no pude traer main de identity-service: uso el que hay ($(git -C "$repo" log -1 --format=%cs origin/main))"
+  fi
+  commit=$(git -C "$repo" rev-parse --short "$ref")
   BIN="$RUN/bin/identity-service-$commit"
   SRC="$RUN/src-$commit"
   if [ ! -x "$BIN" ]; then
     rm -rf "$SRC"; mkdir -p "$SRC" "$RUN/bin"
-    git -C "$CLONE" archive origin/main | tar -x -C "$SRC"
-    echo "· compilando identity-service de main ($commit)…"
+    git -C "$repo" archive "$ref" | tar -x -C "$SRC"
+    echo "· compilando identity-service de $label ($commit)…"
     (cd "$SRC" && GOFLAGS=-mod=readonly go build -o "$BIN" ./cmd/http-server)
   fi
+  commit="$label $commit"
 }
 
 postgres_up() {
