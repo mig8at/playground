@@ -53,6 +53,20 @@ type File struct {
 	// (ver Describe). Vacíos en lo que no es Markdown ni HTML.
 	Title   string `json:"title,omitempty"`
 	Summary string `json:"summary,omitempty"`
+	// Kind clasifica el documento (prototype, presentation, guide, report, map); sale de su encabezado.
+	Kind string `json:"kind,omitempty"`
+}
+
+// Kinds son las clases de documento que acepta el encabezado; otra se ignora (no se inventa una por tipeo).
+var Kinds = []string{"prototype", "presentation", "guide", "report", "map"}
+
+func validKind(kind string) string {
+	for _, k := range Kinds {
+		if k == kind {
+			return kind
+		}
+	}
+	return ""
 }
 
 // describeLimit es cuánto se lee del principio de un documento para describirlo: el encabezado va arriba.
@@ -82,7 +96,7 @@ func Files(dir string) ([]File, error) {
 		file := File{Name: e.Name(), Size: info.Size(), Modified: info.ModTime().Format(time.RFC3339)}
 		if isDocument(file.Name) {
 			if head, err := readHead(filepath.Join(dir, file.Name)); err == nil {
-				file.Title, file.Summary = Describe(file.Name, head)
+				file.Title, file.Summary, file.Kind = Describe(file.Name, head)
 			}
 		}
 		files = append(files, file)
@@ -94,6 +108,7 @@ var (
 	markdownName  = regexp.MustCompile(`(?i)\.(md|markdown)$`)
 	htmlName      = regexp.MustCompile(`(?i)\.html?$`)
 	htmlTitle     = regexp.MustCompile(`(?is)<title[^>]*>(.*?)</title>`)
+	htmlComment   = regexp.MustCompile(`(?s)<!--(.*?)-->`)
 	htmlMeta      = regexp.MustCompile(`(?is)<meta\s[^>]*name=["']description["'][^>]*>`)
 	htmlContent   = regexp.MustCompile(`(?is)content=["']([^"']*)["']`)
 	htmlTag       = regexp.MustCompile(`<[^>]+>`)
@@ -133,15 +148,25 @@ func readHead(path string) (string, error) {
 //	---
 //
 // Sin encabezado (lo de antes, o lo que se pega en otro lado, como la descripción de un PR), el título es el primer
-// `# ` y el resumen, el primer párrafo de prosa, recortado. Un HTML se describe con su <title> y su
-// <meta name="description">.
-func Describe(name, head string) (title, summary string) {
+// `# ` y el resumen, el primer párrafo de prosa, recortado.
+//
+// Un HTML lleva el MISMO encabezado en un comentario, justo después de `<!DOCTYPE html>` (la plantilla es
+// tools/ui/document-template.html); sin él, se describe con su <title>, su <meta name="description"> o su primer
+// párrafo. `kind` (ver Kinds) lo clasifica, en los dos.
+func Describe(name, head string) (title, summary, kind string) {
 	head = strings.ReplaceAll(head, "\r\n", "\n")
 	if htmlName.MatchString(name) {
-		if m := htmlTitle.FindStringSubmatch(head); m != nil {
+		if m := htmlComment.FindStringSubmatch(head); m != nil {
+			fields := headerFields(m[1])
+			title, summary, kind = fields["title"], fields["summary"], validKind(fields["kind"])
+		}
+		if title != "" && summary != "" {
+			return title, summary, kind
+		}
+		if m := htmlTitle.FindStringSubmatch(head); title == "" && m != nil {
 			title = clean(htmlTag.ReplaceAllString(m[1], ""))
 		}
-		if meta := htmlMeta.FindString(head); meta != "" {
+		if meta := htmlMeta.FindString(head); summary == "" && meta != "" {
 			if m := htmlContent.FindStringSubmatch(meta); m != nil {
 				summary = clean(m[1])
 			}
@@ -152,29 +177,18 @@ func Describe(name, head string) (title, summary string) {
 				summary = shorten(spacePunct.ReplaceAllString(clean(htmlTag.ReplaceAllString(p, " ")), "$1"))
 			}
 		}
-		return title, summary
+		return title, summary, kind
 	}
 	body := head
 	if strings.HasPrefix(head, "---\n") {
 		if end := strings.Index(head[4:], "\n---"); end >= 0 {
-			for _, line := range strings.Split(head[4:4+end], "\n") {
-				key, value, ok := strings.Cut(line, ":")
-				if !ok {
-					continue
-				}
-				value = strings.Trim(strings.TrimSpace(value), `"'`)
-				switch strings.TrimSpace(key) {
-				case "title":
-					title = value
-				case "summary":
-					summary = value
-				}
-			}
+			fields := headerFields(head[4 : 4+end])
+			title, summary, kind = fields["title"], fields["summary"], validKind(fields["kind"])
 			body = head[4+end+4:]
 		}
 	}
 	if title != "" && summary != "" {
-		return title, summary
+		return title, summary, kind
 	}
 	fallbackTitle, fallbackSummary := firstHeadingAndParagraph(body)
 	if title == "" {
@@ -183,7 +197,23 @@ func Describe(name, head string) (title, summary string) {
 	if summary == "" {
 		summary = fallbackSummary
 	}
-	return title, summary
+	return title, summary, kind
+}
+
+// headerFields lee las líneas `clave: valor` de un encabezado (sin comillas alrededor del valor).
+func headerFields(text string) map[string]string {
+	fields := map[string]string{}
+	for _, line := range strings.Split(text, "\n") {
+		key, value, ok := strings.Cut(line, ":")
+		if !ok {
+			continue
+		}
+		key = strings.TrimSpace(key)
+		if _, seen := fields[key]; !seen {
+			fields[key] = strings.Trim(strings.TrimSpace(value), `"'`)
+		}
+	}
+	return fields
 }
 
 // firstHeadingAndParagraph lee el primer `# ` y el primer párrafo de prosa: no un subtítulo, una lista, una tabla,

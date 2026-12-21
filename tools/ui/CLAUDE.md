@@ -27,6 +27,16 @@ en Cockpit (Configuración → Apariencia) y Cockpit la reparte como el tema (`p
 `make style-contrast THEME=… PALETTE=…`: las doce combinaciones pasan AA en el tablero y ecommerce. Para sumar una:
 su bloque en `theme.css`, su entrada en `PALETTES` y su muestra en el modal de `cockpit/shell`.
 
+## Los documentos HTML también van con el tema (2026-12-21)
+
+Decisión de Miguel: un HTML que se escribe para mirar (un prototipo, una guía, un reporte en los artifacts de una
+tarea) no trae su propio estilo. Sale de **`document-template.html`** y enlaza **`theme.css`** (el mismo de las apps),
+**`document.css`** (la estructura de un documento: cabecera, secciones, cifras, barras, tarjetas, tabla, apartes,
+pasos, con las siete reglas de separación de abajo) y **`document.js`** (el claro u oscuro y la paleta: los toma del
+mensaje `theme`/`palette` que le manda quien lo muestra, igual que Cockpit a cada app, o del sistema). Los sirve el
+tablero en `http://localhost:8787/ui/` directo de esta carpeta, así que no hay copias que sincronizar. El encabezado del
+comentario y las clases de documento: `tablero/CLAUDE.md` §«Avances y artifacts».
+
 ## Las apps de la base comparten UN tema, y es un archivo
 
 **Cuáles son lo dice UN registro: `cockpit/apps.json`** (2026-12-12; el mismo del que Cockpit arma su barra). Hasta ese

@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<!--
+title: Cómo se ve un documento de my-tools
+summary: La plantilla de un HTML para el tablero: el encabezado que lo clasifica y todas las piezas con el tema de Cockpit.
+date: 2026-12-21
+kind: guide
+-->
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cómo se ve un documento de my-tools</title>
+<!-- El tema y la estructura de Cockpit, servidos por el tablero (tools/ui). No se copian adentro. -->
+<link rel="stylesheet" href="http://localhost:8787/ui/theme.css">
+<link rel="stylesheet" href="http://localhost:8787/ui/document.css">
+<script src="http://localhost:8787/ui/document.js"></script>
+</head>
+<body>
+<main class="doc">
+
+  <header class="doc-head">
+    <span class="doc-kind">Guía</span>
+    <h1>Cómo se ve un documento de my-tools</h1>
+    <p class="doc-summary">La plantilla de un HTML para el tablero: el encabezado que lo clasifica y todas las piezas con
+      el tema de Cockpit. Se copia, se borra lo que no se usa y se escribe encima.</p>
+    <p class="doc-meta">21 de diciembre de 2026 · tarea #84</p>
+  </header>
+
+  <section>
+    <h2>Las cifras</h2>
+    <p class="doc-lede">Un párrafo que abre la sección y dice qué se va a ver.</p>
+    <div class="doc-metrics">
+      <div class="doc-metric"><span class="doc-value">126</span><span class="doc-label">documentos con resumen</span></div>
+      <div class="doc-metric"><span class="doc-value">95 %</span><span class="doc-label">del total</span><span class="doc-hint">medido en el escritorio</span></div>
+      <div class="doc-metric"><span class="doc-value">7</span><span class="doc-label">sin resumen</span></div>
+    </div>
+    <div class="doc-bars">
+      <div class="doc-bar is-focus" style="--value: 100"><span class="doc-bar-label">Markdown</span><span class="doc-bar-value">104</span></div>
+      <div class="doc-bar" style="--value: 28"><span class="doc-bar-label">HTML</span><span class="doc-bar-value">29</span></div>
+    </div>
+  </section>
+
+  <section>
+    <h2>Las tarjetas</h2>
+    <div class="doc-grid">
+      <div class="doc-card"><h3>Prototipo</h3><p>Cómo se vería algo que todavía no existe.</p></div>
+      <div class="doc-card"><h3>Reporte</h3><p>Lo que se midió, con su fuente.</p></div>
+      <div class="doc-card"><h3>Guía</h3><p>Paso a paso para que otro lo haga.</p></div>
+    </div>
+  </section>
+
+  <section>
+    <h2>Una tabla</h2>
+    <table>
+      <thead><tr><th>Clase</th><th>Para qué</th><th class="num">Hoy</th></tr></thead>
+      <tbody>
+        <tr><td>prototype</td><td>cómo se vería <span class="doc-tag is-warn">propuesta</span></td><td class="num">12</td></tr>
+        <tr><td>report</td><td>lo medido <span class="doc-tag is-ok">vigente</span></td><td class="num">8</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <section>
+    <h2>Los pasos</h2>
+    <ol class="doc-steps">
+      <li><strong>Copiar la plantilla</strong> a los artifacts de la tarea.</li>
+      <li><strong>Llenar el encabezado</strong>: title, summary, date y kind.</li>
+      <li><strong>Escribir encima</strong> y borrar las piezas que no se usan.</li>
+    </ol>
+    <div class="doc-note is-warn"><p><strong>Ojo:</strong> un aparte para lo que no se puede pasar por alto.</p></div>
+    <pre><code>make tablero</code></pre>
+  </section>
+
+  <footer class="doc-foot">Los números de este ejemplo son de mentira.</footer>
+</main>
+</body>
+</html>

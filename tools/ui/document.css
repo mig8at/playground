@@ -1,0 +1,154 @@
+/* EL DOCUMENTO — la estructura estándar de un HTML de my-tools que se ve en el tablero (un prototipo, una guía, un
+ * reporte, una presentación, un mapa). Decisión de Miguel (2026-12-21): que todos se vean con el tema de Cockpit en
+ * vez de cada uno con su estilo.
+ *
+ * Va DESPUÉS de `theme.css` (de ahí salen los colores, la tipografía y el radio, con sus paletas y el oscuro) y la
+ * sirve el tablero en http://localhost:8787/ui/document.css. La plantilla, con todas las piezas, es
+ * `document-template.html`; el tema claro u oscuro lo pone `document.js`. Las piezas:
+ *
+ *   header.doc-head     .doc-kind (la clase) · h1 · .doc-summary (una o dos frases) · .doc-meta (fecha, autor)
+ *   section             h2 y lo de adentro; .doc-lede, el párrafo que abre
+ *   .doc-grid           tarjetas en grilla: .doc-card (h3 y texto)
+ *   .doc-metrics        cifras: .doc-metric con .doc-value y .doc-label (y .doc-hint)
+ *   .doc-bars           barras horizontales: .doc-bar con --value (0 a 100), .doc-bar-label, .doc-bar-value; .is-focus
+ *   table               tabla de datos, con thead
+ *   .doc-note           un aparte; .is-warn, .is-ok, .is-error
+ *   .doc-tag            una etiqueta corta; .is-ok, .is-warn, .is-error
+ *   .doc-steps          una lista ordenada de pasos (ol)
+ *   figure              una imagen o un dibujo, con figcaption
+ *   footer.doc-foot     de dónde salen los datos
+ *
+ * Sigue las siete reglas de separación de tools/ui/CLAUDE.md: una tarjeta se separa por el escalón de fondo y no por
+ * un marco; un aparte es una barra a la izquierda y un tinte, cuadrado; una tabla lleva líneas por fila; una
+ * etiqueta es contorno, no contorno y relleno. */
+
+:root {
+  --doc-space-1: 4px;
+  --doc-space-2: 8px;
+  --doc-space-3: 12px;
+  --doc-space-4: 16px;
+  --doc-space-6: 24px;
+  --doc-space-8: 40px;
+  --doc-text-xs: 12px;
+  --doc-text-sm: 13px;
+  --doc-text-body: 15px;
+  --doc-text-h2: 18px;
+  --doc-text-h1: 26px;
+  --doc-muted: var(--muted-foreground);
+  --doc-line: var(--border);
+  --doc-surface: color-mix(in oklab, var(--card) 92%, var(--foreground));
+  --doc-ok: oklch(0.62 0.13 150);
+  --doc-warn: oklch(0.72 0.14 75);
+  --doc-error: var(--destructive);
+}
+
+* { box-sizing: border-box }
+
+html { color-scheme: light }
+html.dark { color-scheme: dark }
+
+body {
+  margin: 0;
+  background: var(--background);
+  color: var(--foreground);
+  font-family: var(--font-sans);
+  font-size: var(--doc-text-body);
+  line-height: 1.55;
+  -webkit-font-smoothing: antialiased;
+}
+
+main.doc { max-width: 960px; margin: 0 auto; padding: var(--doc-space-8) var(--doc-space-6) var(--doc-space-8) }
+
+/* La cabecera: qué es, cómo se llama y de qué trata, antes que nada. */
+.doc-head { margin-bottom: var(--doc-space-8); padding-bottom: var(--doc-space-6); border-bottom: 1px solid var(--doc-line) }
+.doc-kind {
+  display: inline-block; margin-bottom: var(--doc-space-3); font-size: var(--doc-text-xs); font-weight: 600;
+  letter-spacing: .06em; text-transform: uppercase; color: var(--primary);
+}
+h1 { margin: 0 0 var(--doc-space-3); font-size: var(--doc-text-h1); line-height: 1.2; font-weight: 650; letter-spacing: -.01em }
+.doc-summary { margin: 0; max-width: 70ch; font-size: 16px; color: var(--doc-muted) }
+.doc-meta { margin: var(--doc-space-4) 0 0; font-size: var(--doc-text-xs); color: var(--doc-muted) }
+
+section { margin: 0 0 var(--doc-space-8) }
+h2 { margin: 0 0 var(--doc-space-4); font-size: var(--doc-text-h2); line-height: 1.3; font-weight: 600 }
+h3 { margin: 0 0 var(--doc-space-2); font-size: var(--doc-text-body); font-weight: 600 }
+p { margin: 0 0 var(--doc-space-3); max-width: 75ch }
+.doc-lede { font-size: 16px }
+a { color: var(--primary) }
+strong { font-weight: 600 }
+ul, ol { margin: 0 0 var(--doc-space-4); padding-left: 1.3em }
+li { margin-bottom: var(--doc-space-1) }
+hr { margin: var(--doc-space-8) 0; border: 0; border-top: 1px solid var(--doc-line) }
+
+code { font-family: var(--font-mono); font-size: .9em; padding: 1px 5px; border-radius: 4px; background: var(--doc-surface) }
+pre {
+  margin: 0 0 var(--doc-space-4); padding: var(--doc-space-3) var(--doc-space-4); overflow-x: auto;
+  border-radius: calc(var(--radius) - 2px); background: var(--doc-surface);
+  font-size: var(--doc-text-sm); line-height: 1.5;
+}
+pre code { padding: 0; background: none }
+
+/* Tarjetas en grilla. */
+.doc-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: var(--doc-space-4); margin-bottom: var(--doc-space-4) }
+.doc-card { padding: var(--doc-space-4); border-radius: var(--radius); background: var(--doc-surface); color: var(--foreground) }
+.doc-card p { margin: 0; font-size: var(--doc-text-sm); color: var(--doc-muted) }
+
+/* Cifras: el número grande, qué es abajo. */
+.doc-metrics { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: var(--doc-space-4); margin-bottom: var(--doc-space-4) }
+.doc-metric { padding: var(--doc-space-4); border-radius: var(--radius); background: var(--doc-surface) }
+.doc-value { display: block; font-size: 28px; font-weight: 650; line-height: 1.1; font-variant-numeric: tabular-nums }
+.doc-label { display: block; margin-top: var(--doc-space-1); font-size: var(--doc-text-sm); color: var(--doc-muted) }
+.doc-hint { display: block; margin-top: var(--doc-space-2); font-size: var(--doc-text-xs); color: var(--doc-muted) }
+
+/* Barras horizontales de una serie: la que importa (.is-focus) en el color de acento, las demás en gris. */
+.doc-bars { display: grid; gap: var(--doc-space-2); margin-bottom: var(--doc-space-4) }
+.doc-bar { display: grid; grid-template-columns: minmax(120px, 28%) 1fr auto; align-items: center; gap: var(--doc-space-3); font-size: var(--doc-text-sm) }
+.doc-bar::after {
+  content: ""; grid-column: 2; grid-row: 1; height: 10px; width: calc(var(--value, 0) * 1%); min-width: 2px;
+  border-radius: 999px; background: color-mix(in oklab, var(--foreground) 28%, var(--background));
+}
+.doc-bar.is-focus::after { background: var(--primary) }
+.doc-bar-label { grid-column: 1; color: var(--foreground) }
+.doc-bar-value { grid-column: 3; font-variant-numeric: tabular-nums; color: var(--foreground) }
+
+/* Tabla de datos. */
+table { width: 100%; margin-bottom: var(--doc-space-4); border-collapse: collapse; font-size: var(--doc-text-sm) }
+th, td { padding: var(--doc-space-2) var(--doc-space-3); border-bottom: 1px solid var(--doc-line); text-align: left; vertical-align: top }
+th { font-weight: 600; color: var(--doc-muted); font-size: var(--doc-text-xs); text-transform: uppercase; letter-spacing: .04em }
+td.num, th.num { text-align: right; font-variant-numeric: tabular-nums }
+tbody tr:hover { background: var(--doc-surface) }
+
+/* Un aparte: una advertencia, una conclusión, algo que no se puede pasar por alto. */
+.doc-note { margin: 0 0 var(--doc-space-4); padding: var(--doc-space-3) var(--doc-space-4); border-left: 3px solid var(--primary); background: var(--doc-surface) }
+.doc-note > :last-child { margin-bottom: 0 }
+.doc-note.is-ok { border-left-color: var(--doc-ok) }
+.doc-note.is-warn { border-left-color: var(--doc-warn) }
+.doc-note.is-error { border-left-color: var(--doc-error) }
+
+.doc-tag {
+  display: inline-block; padding: 1px 8px; border: 1px solid var(--doc-line); border-radius: 999px;
+  font-size: var(--doc-text-xs); line-height: 1.6; color: var(--doc-muted); white-space: nowrap;
+}
+.doc-tag.is-ok { border-color: var(--doc-ok); color: var(--doc-ok) }
+.doc-tag.is-warn { border-color: var(--doc-warn); color: var(--doc-warn) }
+.doc-tag.is-error { border-color: var(--doc-error); color: var(--doc-error) }
+
+/* Pasos numerados, con el número en un círculo. */
+.doc-steps { list-style: none; padding: 0; counter-reset: step }
+.doc-steps > li { position: relative; margin-bottom: var(--doc-space-4); padding-left: 40px; counter-increment: step }
+.doc-steps > li::before {
+  content: counter(step); position: absolute; left: 0; top: 0; display: grid; place-items: center; width: 26px; height: 26px;
+  border-radius: 50%; background: var(--primary); color: var(--primary-foreground); font-size: var(--doc-text-xs); font-weight: 600;
+}
+
+figure { margin: 0 0 var(--doc-space-6) }
+figure img, figure svg { display: block; max-width: 100%; height: auto; border: 1px solid var(--doc-line); border-radius: var(--radius) }
+figcaption { margin-top: var(--doc-space-2); font-size: var(--doc-text-xs); color: var(--doc-muted) }
+
+.doc-foot { margin-top: var(--doc-space-8); padding-top: var(--doc-space-4); border-top: 1px solid var(--doc-line); font-size: var(--doc-text-xs); color: var(--doc-muted) }
+
+@media (max-width: 640px) {
+  main.doc { padding: var(--doc-space-6) var(--doc-space-4) }
+  .doc-bar { grid-template-columns: 1fr auto }
+  .doc-bar::after { grid-column: 1 / -1; grid-row: 2 }
+}

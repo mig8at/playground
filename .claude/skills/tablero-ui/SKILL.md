@@ -122,7 +122,9 @@ Markdown** (Miguel, 2026-12-21): lo demás (consultas, scripts, JSON, imágenes)
 carpeta dice «N archivos más en la tarea →», que la abre ahí. Un `.txt` que es un documento se pasa a `.md`; los
 archivos propios de la tarjeta (`data/desk/<tarjeta>/`) se muestran todos. **Cada documento dice de qué trata en su tarjeta**: título y resumen
 salen de su encabezado (`title` y `summary` en el `---` de un `.md`; `<title>` y `<meta name="description">` en un
-HTML) y, sin encabezado, del primer `# ` y el primer párrafo (`desk.Describe`). `renderMarkdown` no pinta el `---`. Las subcarpetas (`media/`) se sirven pero no se listan: ahí van las imágenes de un archivo.
+HTML) y, sin encabezado, del primer `# ` y el primer párrafo (`desk.Describe`). `renderMarkdown` no pinta el `---`. Un HTML con el comentario de cabecera también se clasifica (`kind`: la
+etiqueta de la tarjeta dice «Guía», «Prototipo»…), y a todo HTML que abre (escritorio, pestaña Artifacts) el tablero le
+manda su tema y su paleta por postMessage cuando avisa `document-ready` y cada vez que cambian (`tools/ui/document.js`). Las subcarpetas (`media/`) se sirven pero no se listan: ahí van las imágenes de un archivo.
 
 ⚠ **Lo que se ve en el escritorio lleva el tema del tablero, y con él la paleta de Cockpit** (Miguel, 2026-12-20). Un
 HTML suelto en un iframe no la hereda (es otro documento, de otro origen), así que lo que se arma para mirar va como

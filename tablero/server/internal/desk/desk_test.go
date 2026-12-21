@@ -129,13 +129,27 @@ func TestADocumentIsDescribedByItsHeader(t *testing.T) {
 		{"sin-meta.html", "<title>Demo</title><body><h1>Demo</h1><p class=\"lede\">La demo del <b>sprint</b>.</p>", "Demo", "La demo del sprint."},
 	}
 	for _, c := range cases {
-		title, summary := Describe(c.name, c.head)
+		title, summary, _ := Describe(c.name, c.head)
 		if title != c.title || summary != c.summary {
 			t.Errorf("%s: dio (%q, %q), se esperaba (%q, %q)", c.name, title, summary, c.title, c.summary)
 		}
 	}
 	long := "# T\n\n" + strings.Repeat("palabra ", 80)
-	if _, summary := Describe("largo.md", long); len([]rune(summary)) > summaryMax+1 || !strings.HasSuffix(summary, "…") {
+	if _, summary, _ := Describe("largo.md", long); len([]rune(summary)) > summaryMax+1 || !strings.HasSuffix(summary, "…") {
 		t.Errorf("un párrafo largo se recorta con «…»: dio %d runas", len([]rune(summary)))
+	}
+}
+
+func TestAnHTMLIsClassifiedByItsHeaderComment(t *testing.T) {
+	head := "<!DOCTYPE html>\n<!--\ntitle: Checkout firmado\nsummary: Cómo entra a Creditop un comprador de la tienda.\ndate: 2026-12-21\nkind: prototype\n-->\n<html><head><title>Otro</title>"
+	title, summary, kind := Describe("checkout.html", head)
+	if title != "Checkout firmado" || summary != "Cómo entra a Creditop un comprador de la tienda." || kind != "prototype" {
+		t.Errorf("dio (%q, %q, %q)", title, summary, kind)
+	}
+	if _, _, kind := Describe("raro.md", "---\ntitle: T\nsummary: S\nkind: borrador\n---\n"); kind != "" {
+		t.Errorf("una clase que no existe se ignora; dio %q", kind)
+	}
+	if _, _, kind := Describe("guia.md", "---\ntitle: T\nsummary: S\nkind: guide\n---\n"); kind != "guide" {
+		t.Errorf("un .md también se clasifica; dio %q", kind)
 	}
 }

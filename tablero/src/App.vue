@@ -1250,6 +1250,31 @@ function updateLayout() {
   applyWidths();
 }
 onMounted(() => { updateLayout(); window.addEventListener('resize', updateLayout); });
+/* EL TEMA DE LOS DOCUMENTOS (Miguel, 2026-12-21): un HTML que se abre acá (el escritorio, la pestaña Artifacts) y
+   enlaza `document.js` (tools/ui) se pinta con el tema y la paleta del tablero, que son los de Cockpit. Se le mandan
+   con el mismo mensaje que Cockpit le manda a cada herramienta: cuando avisa que está listo y cada vez que cambian. */
+function themeMessages() {
+  const root = document.documentElement;
+  return [
+    { cockpit: true, type: 'theme', theme: root.classList.contains('dark') ? 'dark' : 'light' },
+    { cockpit: true, type: 'palette', palette: root.getAttribute('data-palette') || 'default' },
+  ];
+}
+function sendTheme(target) {
+  for (const message of themeMessages()) { try { target.postMessage(message, '*'); } catch { /* el marco ya no está */ } }
+}
+function onDocumentReady(e) {
+  if (e.data?.cockpit === true && e.data.type === 'document-ready' && e.source) sendTheme(e.source);
+}
+let themeWatcher = null;
+onMounted(() => {
+  window.addEventListener('message', onDocumentReady);
+  themeWatcher = new MutationObserver(() => {
+    for (const frame of document.querySelectorAll('iframe')) if (frame.contentWindow) sendTheme(frame.contentWindow);
+  });
+  themeWatcher.observe(document.documentElement, { attributes: true, attributeFilter: ['class', 'data-palette'] });
+});
+onUnmounted(() => { window.removeEventListener('message', onDocumentReady); themeWatcher?.disconnect(); });
 onUnmounted(() => window.removeEventListener('resize', updateLayout));
 watch([() => !!active.value, showAux, sidebarVisible], () => nextTick(applyWidths));
 watch(auxVisible, (v) => savePreference('aux-visible', v));
@@ -1721,6 +1746,10 @@ const fileExt = (name) => (name.match(/\.([^.]+)$/)?.[1] || '').toUpperCase();
 // carpeta dice cuántos quedan y lleva ahí. Los archivos propios de la tarjeta (`data/desk/<tarjeta>/`) se muestran
 // todos, porque se ponen ahí para verse.
 const DESK_DOCUMENT = /\.(html?|md|markdown)$/i;
+// La CLASE de un documento (`kind` en su encabezado; desk.Kinds en el servidor) va en la etiqueta de su tarjeta, en
+// lugar de la extensión.
+const DOCUMENT_KINDS = { prototype: 'Prototipo', presentation: 'Presentación', guide: 'Guía', report: 'Reporte', map: 'Mapa' };
+const fileBadge = (file) => DOCUMENT_KINDS[file.kind] || fileExt(file.name);
 const deskDocuments = (task) => (task.files || []).filter((file) => DESK_DOCUMENT.test(file.name));
 const deskHiddenCount = (task) => (task.files || []).length - deskDocuments(task).length;
 const deskDraft = ref(null); // null = cerrada; si no, el título que se está escribiendo
@@ -2527,7 +2556,7 @@ function documentAction(id) {
           <div v-if="deskCard?.files.length" class="desk-grid">
             <button v-for="file in deskCard.files" :key="file.name" type="button" class="desk-card desk-file"
                     :title="file.name" @click="deskFile = file.name">
-              <span class="badge badge-outline badge-xs desk-ext">{{ fileExt(file.name) }}</span>
+              <span class="badge badge-outline badge-xs desk-ext">{{ fileBadge(file) }}</span>
               <h3 class="desk-title">{{ file.title || fileBase(file.name) }}</h3>
                 <p v-if="file.summary" class="desk-note">{{ file.summary }}</p>
             </button>
@@ -2559,7 +2588,7 @@ function documentAction(id) {
             <div class="desk-grid">
               <button v-for="file in deskDocuments(task)" :key="file.name" type="button" class="desk-card desk-file"
                       :title="file.name" @click="deskFile = taskFileName(task.slug, file.name)">
-                <span class="badge badge-outline badge-xs desk-ext">{{ fileExt(file.name) }}</span>
+                <span class="badge badge-outline badge-xs desk-ext">{{ fileBadge(file) }}</span>
                 <h3 class="desk-title">{{ file.title || fileBase(file.name) }}</h3>
                 <p v-if="file.summary" class="desk-note">{{ file.summary }}</p>
               </button>

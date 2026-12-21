@@ -264,8 +264,9 @@ citados, está viejo. Las exploraciones de Miguel (`flow`, `engine`, `plantillas
 
 1. **La TAREA vive en `tablero/tasks/<slug>/`** (`task.md`, su pila `context.jsonl`, sus `artifacts/`).
    **Buscá la que ya cubre esto antes de crear una: `make tasks ALL=1`.** Un `.md` nuevo en sus `artifacts/` empieza
-   con su encabezado (`---` con `title`, `summary` y `date`), que es lo que muestra la tarjeta del escritorio:
-   [`tablero/CLAUDE.md`](tablero/CLAUDE.md) §«Avances y artifacts». Una con `id: 0` no aparece
+   con su encabezado (`---` con `title`, `summary`, `date` y `kind`), que es lo que muestra la tarjeta del escritorio, y
+   un HTML nuevo sale de la plantilla `tools/ui/document-template.html` (el mismo encabezado en un comentario y el tema
+   de Cockpit): [`tablero/CLAUDE.md`](tablero/CLAUDE.md) §«Avances y artifacts». Una con `id: 0` no aparece
    en el tablero. Al cerrar la sesión, `make closeout` chequea las tres piezas —el bloque del día, `ramas:`
    medidas y la bitácora con minutos MEDIDOS— y el hook de `Stop` lo corre solo.
    **Si lo que se hace no es de ninguna tarea abierta, va a #157 «Sin definir»** (bloque y bitácora, como cualquier

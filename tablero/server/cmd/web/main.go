@@ -929,6 +929,22 @@ func main() {
 		http.ServeFile(w, r, filepath.Join(layout.At(dataDir).Knowledge(), topic, desk.TopicFile))
 	})
 
+	// EL TEMA DE LOS DOCUMENTOS (Miguel, 2026-12-21): un HTML de my-tools enlaza `/ui/theme.css`, `/ui/document.css` y
+	// `/ui/document.js` para verse con el tema de Cockpit. Se sirven de la fuente canónica (tools/ui), sólo esos tres.
+	documentAssets := map[string]string{"theme.css": "text/css", "document.css": "text/css", "document.js": "text/javascript"}
+	mux.HandleFunc("/ui/", func(w http.ResponseWriter, r *http.Request) {
+		name := strings.TrimPrefix(r.URL.Path, "/ui/")
+		kind, ok := documentAssets[name]
+		if !ok {
+			http.NotFound(w, r)
+			return
+		}
+		w.Header().Set("access-control-allow-origin", "*")
+		w.Header().Set("content-type", kind+"; charset=utf-8")
+		w.Header().Set("cache-control", "no-cache")
+		http.ServeFile(w, r, filepath.Join(layout.At(dataDir).Tools(), "ui", name))
+	})
+
 	// LA DAILY: lo que Miguel dice en la daily, ya escrito (internal/daily; lo arma `make daily`, o agendado de lunes a
 	// viernes a las 7:30). El home la pone arriba. Sólo lee lo guardado: armarla le pregunta al modelo y no se hace al abrir.
 	mux.HandleFunc("/api/daily", func(w http.ResponseWriter, r *http.Request) {
