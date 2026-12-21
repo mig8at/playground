@@ -1,0 +1,231 @@
+/* LOS FORMATOS — la forma de un HTML de my-tools que se ve en el editor del tablero. Decisión de Miguel (2026-12-21):
+ * así como `workbench.css` dice qué región es cada cosa en una app, esto dice qué FORMA tiene un documento. Son tres
+ * capas, cada una con su trabajo:
+ *
+ *   theme.css      de qué color es cada cosa (el tema de Cockpit, con su claro u oscuro y sus paletas)
+ *   document.css   las piezas: cabecera, cifras, barras, tarjetas, tabla, apartes, pasos (sirven en cualquier formato)
+ *   formats.css    la forma del archivo entero, según `<html data-format="…">`
+ *
+ * Va después de las otras dos y la sirve el tablero en http://localhost:8787/ui/formats.css. Los cuatro formatos:
+ *
+ *   (sin data-format)        DOCUMENTO: se lee bajando, `main.doc`. Guías, reportes, mapas, registros.
+ *   data-format="deck"       PRESENTACIÓN: `main.deck` con una `section.slide` por lámina, que LLENA el editor (Miguel,
+ *                            2026-12-21: no 16:9 escalado). Se pasa con las flechas (document.js). Los diseños de lámina,
+ *                            como clases de la sección: .is-cover · .is-section · .is-statement · .is-fact · .is-split ·
+ *                            .is-media (.is-reverse) · .is-quote · .is-full; sin clase, título y contenido.
+ *   data-format="dashboard"  TABLERO DE CIFRAS: `main.board`, filas (.board-row) de tarjetas (.board-card) que reparten
+ *                            el alto del editor; `--span` ensancha una tarjeta y `--grow` agranda una fila.
+ *   data-format="playground" BANCO DE PRUEBAS: `main.bench` con el lienzo (.bench-stage), los controles al costado
+ *                            (.bench-controls, con .bench-field) y lo que pasó abajo (.bench-log). Los mismos lugares
+ *                            que el editor, el sidebar secundario y la consola de una app.
+ *
+ * La vara del tamaño es el editor: el documento corre en un iframe que lo llena, así que `vw`, `vh` y las media
+ * queries miden el editor, no la ventana. Cuando el editor se angosta, la presentación achica la letra y los otros dos
+ * dejan de repartir el alto y pasan a leerse bajando. */
+
+/* ── Lo común: los controles de un formato interactivo (son objetos, llevan su marco) ───────────────────────────── */
+
+:root { --fmt-gap: 16px }
+
+.doc-button, [data-format] button {
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 30px; padding: 0 12px;
+  border: 1px solid var(--border); border-radius: calc(var(--radius) - 2px); background: var(--background);
+  color: var(--foreground); font: inherit; font-size: var(--doc-text-sm); cursor: pointer;
+}
+.doc-button:hover, [data-format] button:hover { background: var(--doc-surface) }
+.doc-button.is-primary, [data-format] button.is-primary { border-color: var(--primary); background: var(--primary); color: var(--primary-foreground) }
+.doc-button:focus-visible, [data-format] button:focus-visible, [data-format] input:focus-visible, [data-format] select:focus-visible {
+  outline: 2px solid var(--ring); outline-offset: 1px;
+}
+[data-format] input:not([type]), [data-format] input[type="text"], [data-format] input[type="number"], [data-format] select, [data-format] textarea {
+  width: 100%; min-height: 30px; padding: 4px 8px; border: 1px solid var(--border); border-radius: calc(var(--radius) - 2px);
+  background: var(--background); color: var(--foreground); font: inherit; font-size: var(--doc-text-sm);
+}
+[data-format] input[type="range"] { width: 100%; accent-color: var(--primary) }
+[data-format] input[type="checkbox"], [data-format] input[type="radio"] { accent-color: var(--primary) }
+
+/* ── PRESENTACIÓN ─────────────────────────────────────────────────────────────────────────────────────────────── */
+
+/* `--u` es la unidad de la lámina: un centésimo del lado que manda. En un editor ancho y bajo manda el alto; en uno
+   angosto, el ancho. Así una lámina llena cualquier editor sin que el texto se salga. */
+html[data-format="deck"] { --u: min(1vw, 1.75vh); height: 100% }
+html[data-format="deck"] body { height: 100%; overflow: hidden }
+
+.deck {
+  height: 100vh; overflow-y: auto; overscroll-behavior: contain;
+  scroll-snap-type: y mandatory; scroll-behavior: smooth; scrollbar-width: none;
+}
+.deck::-webkit-scrollbar { display: none }
+
+.slide {
+  position: relative; display: flex; flex-direction: column; justify-content: center; gap: calc(var(--u) * 2.4);
+  height: 100vh; margin: 0; padding: calc(var(--u) * 6) calc(var(--u) * 7) calc(var(--u) * 7);
+  scroll-snap-align: start; scroll-snap-stop: always; overflow: hidden;
+  font-size: clamp(14px, calc(var(--u) * 2.2), 26px);
+}
+.slide > * { margin: 0; max-width: 100% }
+.slide h1 { font-size: clamp(26px, calc(var(--u) * 6), 76px); line-height: 1.08; letter-spacing: -.02em }
+.slide h2 { font-size: clamp(20px, calc(var(--u) * 4), 52px); line-height: 1.12; letter-spacing: -.015em; font-weight: 650 }
+.slide h3 { font-size: clamp(15px, calc(var(--u) * 2.4), 30px) }
+.slide p, .slide li { max-width: 62ch; line-height: 1.45 }
+.slide ul, .slide ol { padding-left: 1.2em }
+.slide li + li { margin-top: .4em }
+.slide .doc-kind { font-size: clamp(11px, calc(var(--u) * 1.3), 15px); margin: 0 }
+.slide .doc-summary { font-size: 1.15em; max-width: 46ch }
+.slide .doc-meta { font-size: clamp(11px, calc(var(--u) * 1.3), 15px) }
+.slide .doc-metrics, .slide .doc-grid, .slide .doc-bars, .slide table { margin: 0 }
+.slide .doc-value { font-size: clamp(24px, calc(var(--u) * 5), 64px) }
+.slide .doc-label { font-size: .8em }
+.slide .doc-card p, .slide table { font-size: .8em }
+
+/* El rótulo de la lámina (lo que se está contando), arriba a la izquierda. */
+.slide-label {
+  position: absolute; top: calc(var(--u) * 3); left: calc(var(--u) * 7);
+  font-size: clamp(11px, calc(var(--u) * 1.3), 15px); color: var(--doc-muted);
+}
+
+/* Portada: el título grande abajo a la izquierda, como la tapa de un informe. */
+.slide.is-cover { justify-content: flex-end }
+.slide.is-cover h1 { font-size: clamp(30px, calc(var(--u) * 7.5), 96px); max-width: 18ch }
+
+/* Separador de sección: el número y el nombre del capítulo, nada más. */
+.slide.is-section { justify-content: center }
+.slide.is-section .slide-number { font-size: clamp(40px, calc(var(--u) * 12), 160px); font-weight: 650; line-height: 1; color: var(--primary); font-variant-numeric: tabular-nums }
+.slide.is-section h2 { font-size: clamp(24px, calc(var(--u) * 5.5), 72px); max-width: 20ch }
+
+/* Una frase: la idea que se tiene que quedar. */
+.slide.is-statement { align-items: flex-start }
+.slide.is-statement p { font-size: clamp(22px, calc(var(--u) * 4.6), 60px); line-height: 1.18; font-weight: 600; letter-spacing: -.015em; max-width: 24ch }
+.slide.is-statement p em { font-style: normal; color: var(--primary) }
+
+/* Una cifra: el número enorme y qué es. */
+.slide.is-fact { align-items: flex-start }
+.slide.is-fact .fact-value { font-size: clamp(56px, calc(var(--u) * 16), 220px); font-weight: 650; line-height: .95; letter-spacing: -.03em; color: var(--primary); font-variant-numeric: tabular-nums }
+.slide.is-fact .fact-label { font-size: clamp(18px, calc(var(--u) * 3), 40px); max-width: 30ch }
+.slide.is-fact .fact-source { font-size: clamp(11px, calc(var(--u) * 1.3), 15px); color: var(--doc-muted) }
+
+/* Dos columnas: comparar, o la idea y su prueba. El título (si hay) ocupa las dos. */
+.slide.is-split { display: grid; grid-template-columns: 1fr 1fr; align-content: center; column-gap: calc(var(--u) * 5); row-gap: calc(var(--u) * 2.4) }
+.slide.is-split > h2, .slide.is-split > .doc-kind { grid-column: 1 / -1 }
+.slide.is-split > .slide-col { display: flex; flex-direction: column; gap: calc(var(--u) * 1.6); min-width: 0 }
+
+/* Imagen y texto: la imagen a la izquierda (.is-reverse la pasa a la derecha) a sangre, el texto al lado. */
+.slide.is-media { display: grid; grid-template-columns: 1fr 1fr; padding: 0 }
+.slide.is-media > .slide-figure { position: relative; min-height: 0; background: var(--doc-surface); display: grid; place-items: center; overflow: hidden }
+.slide.is-media > .slide-figure > img, .slide.is-media > .slide-figure > svg { width: 100%; height: 100%; object-fit: cover; border: 0; border-radius: 0 }
+.slide.is-media > .slide-text { display: flex; flex-direction: column; justify-content: center; gap: calc(var(--u) * 2.2); padding: calc(var(--u) * 6) }
+.slide.is-media.is-reverse > .slide-figure { order: 2 }
+
+/* Cita: lo que dijo alguien, con su nombre. */
+.slide.is-quote blockquote { margin: 0; font-size: clamp(22px, calc(var(--u) * 4.2), 54px); line-height: 1.22; letter-spacing: -.01em; max-width: 26ch }
+.slide.is-quote blockquote::before { content: "“"; display: block; height: .55em; font-size: 2.2em; line-height: 1; color: var(--primary) }
+.slide.is-quote cite { font-style: normal; color: var(--doc-muted) }
+
+/* Lámina libre: el contenido a sangre, sin márgenes (un diagrama, un iframe, una tabla grande). */
+.slide.is-full { padding: 0; justify-content: stretch }
+.slide.is-full > * { flex: 1; min-height: 0 }
+
+/* Los controles los pone document.js: anterior, «3 / 12», siguiente, y la línea del avance abajo. */
+.deck-nav {
+  position: fixed; right: 12px; bottom: 12px; z-index: 2; display: flex; align-items: center; gap: 2px; padding: 2px;
+  border-radius: 999px; background: var(--doc-surface); font-size: var(--doc-text-xs); color: var(--doc-muted);
+  font-variant-numeric: tabular-nums;
+}
+.deck-nav button { min-height: 26px; width: 26px; padding: 0; border: 0; border-radius: 50%; background: transparent; color: var(--foreground) }
+.deck-nav button:hover { background: var(--background) }
+.deck-nav span { min-width: 44px; text-align: center }
+.deck-progress { position: fixed; left: 0; bottom: 0; z-index: 2; height: 2px; width: calc(var(--deck-progress, 0) * 100%); background: var(--primary); transition: width .2s }
+
+@media (max-width: 620px) {
+  .slide { padding: 48px 24px 56px }
+  .slide-label { left: 24px; top: 16px }
+  .slide.is-split, .slide.is-media { grid-template-columns: 1fr }
+  .slide.is-media > .slide-figure { max-height: 40vh }
+  .slide.is-media.is-reverse > .slide-figure { order: 0 }
+}
+
+@media print {
+  html[data-format="deck"] body, .deck { height: auto; overflow: visible }
+  .slide { height: 100vh; break-after: page }
+  .deck-nav, .deck-progress { display: none }
+}
+
+/* ── TABLERO DE CIFRAS ────────────────────────────────────────────────────────────────────────────────────────── */
+
+html[data-format="dashboard"], html[data-format="dashboard"] body { height: 100% }
+
+.board { display: flex; flex-direction: column; gap: var(--fmt-gap); height: 100vh; padding: var(--doc-space-6) }
+/* La cabecera de un tablero va en UNA franja: el título a la izquierda, la fecha a la derecha. */
+.board-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px var(--doc-space-4); padding-bottom: var(--doc-space-3); border-bottom: 1px solid var(--doc-line) }
+.board-head .doc-kind { margin: 0 }
+.board-head h1 { margin: 0; font-size: 20px }
+.board-head .doc-summary { flex-basis: 100%; font-size: var(--doc-text-sm) }
+.board-head .doc-meta { margin: 0 0 0 auto }
+.board > .doc-metrics { margin: 0; flex: none }
+
+.board-row { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: var(--fmt-gap); flex: var(--grow, 1) 1 0; min-height: 0 }
+.board-card {
+  display: flex; flex-direction: column; min-width: 0; min-height: 0; grid-column: span var(--span, 1);
+  margin: 0; border-radius: var(--radius); background: var(--doc-surface);
+}
+.board-card > h3 { flex: none; margin: 0; padding: var(--doc-space-3) var(--doc-space-4) 0; font-size: var(--doc-text-sm); color: var(--doc-muted); font-weight: 600 }
+.board-card > .board-body { flex: 1; min-height: 0; overflow: auto; padding: var(--doc-space-3) var(--doc-space-4) var(--doc-space-4) }
+.board-card .doc-bars, .board-card table, .board-card .doc-metrics { margin: 0 }
+.board-card tbody tr:hover { background: var(--background) }
+.board-foot { flex: none; font-size: var(--doc-text-xs); color: var(--doc-muted) }
+
+@media (max-width: 760px) {
+  .board { height: auto; padding: var(--doc-space-4) }
+  /* Angosto ya no se reparte el alto: cada fila mide lo que tiene, o se encimarían. */
+  .board-row { flex: none; grid-auto-flow: row; grid-auto-columns: auto; grid-template-columns: 1fr }
+  .board-card { grid-column: auto }
+  .board-card > .board-body { overflow: visible }
+}
+
+/* ── BANCO DE PRUEBAS ─────────────────────────────────────────────────────────────────────────────────────────── */
+
+html[data-format="playground"], html[data-format="playground"] body { height: 100% }
+
+.bench {
+  display: grid; height: 100vh;
+  grid-template-columns: minmax(0, 1fr) minmax(240px, 300px);
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  grid-template-areas: "head head" "stage controls" "log controls";
+}
+.bench-head { grid-area: head; display: flex; align-items: center; gap: var(--doc-space-3); min-height: 40px; padding: 6px var(--doc-space-4); border-bottom: 1px solid var(--doc-line) }
+.bench-head .doc-kind { margin: 0 }
+.bench-head h1 { margin: 0; font-size: 15px; font-weight: 600 }
+.bench-head .bench-actions { display: flex; gap: 6px; margin-left: auto }
+
+/* El lienzo: lo que se prueba, centrado sobre el fondo del documento. */
+.bench-stage { grid-area: stage; display: grid; place-items: center; min-height: 0; overflow: auto; padding: var(--doc-space-6) }
+
+/* Los controles: un escalón de fondo y una línea, como un sidebar de la base. */
+.bench-controls { grid-area: controls; min-height: 0; overflow: auto; border-left: 1px solid var(--doc-line); background: var(--doc-surface) }
+.bench-group { margin: 0; padding: var(--doc-space-3) var(--doc-space-4); border-bottom: 1px solid var(--doc-line) }
+.bench-group > h2 { margin: 0 0 var(--doc-space-3); font-size: var(--doc-text-xs); font-weight: 600; color: var(--doc-muted) }
+.bench-field { display: grid; gap: 4px; margin-bottom: var(--doc-space-3); font-size: var(--doc-text-sm) }
+.bench-field:last-child { margin-bottom: 0 }
+.bench-field > label, .bench-field > .bench-field-label { display: flex; justify-content: space-between; gap: 8px; color: var(--foreground) }
+.bench-field output { color: var(--doc-muted); font-variant-numeric: tabular-nums }
+/* Opciones excluyentes en una fila: la elegida, rellena; las demás, contorno. */
+.bench-segments { display: flex; flex-wrap: wrap; gap: 4px }
+.bench-segments button { min-height: 26px; padding: 0 10px }
+.bench-segments button[aria-pressed="true"] { border-color: var(--primary); background: var(--primary); color: var(--primary-foreground) }
+
+/* Lo que pasó: una consola corta, la última línea abajo. */
+.bench-log {
+  grid-area: log; max-height: 32vh; overflow: auto; margin: 0; padding: var(--doc-space-2) var(--doc-space-4);
+  border-top: 1px solid var(--doc-line); font-family: var(--font-mono); font-size: var(--doc-text-xs); line-height: 1.6; color: var(--doc-muted);
+}
+.bench-log:empty::before { content: "Todavía no pasó nada." }
+.bench-log > div { white-space: pre-wrap }
+.bench-log time { color: var(--doc-muted); margin-right: 8px }
+.bench-log .is-ok { color: var(--doc-ok) }
+.bench-log .is-error { color: var(--doc-error) }
+
+@media (max-width: 760px) {
+  .bench { height: auto; grid-template-columns: 1fr; grid-template-rows: auto auto auto auto; grid-template-areas: "head" "stage" "controls" "log" }
+  .bench-controls { border-left: 0; border-top: 1px solid var(--doc-line) }
+  .bench-log { max-height: none }
+}

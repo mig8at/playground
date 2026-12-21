@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<!--
+title: Cuatro formatos para lo que se mira
+summary: La muestra del formato presentación: una lámina por pantalla que llena el editor, con cada diseño de lámina, contando los cuatro formatos de los HTML del escritorio.
+date: 2026-12-21
+kind: presentation
+-->
+<html lang="es" data-format="deck">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cuatro formatos para lo que se mira</title>
+<!-- El tema, las piezas y la forma, servidos por el tablero (tools/ui). No se copian adentro. -->
+<link rel="stylesheet" href="http://localhost:8787/ui/theme.css">
+<link rel="stylesheet" href="http://localhost:8787/ui/document.css">
+<link rel="stylesheet" href="http://localhost:8787/ui/formats.css">
+<script src="http://localhost:8787/ui/document.js"></script>
+</head>
+<body>
+<main class="deck">
+
+  <!-- Portada -->
+  <section class="slide is-cover">
+    <span class="doc-kind">Presentación</span>
+    <h1>Cuatro formatos para lo que se mira</h1>
+    <p class="doc-summary">Cada HTML del escritorio dice qué forma tiene, y el tema de Cockpit hace el resto.</p>
+    <p class="doc-meta">21 de diciembre de 2026 · tablero</p>
+  </section>
+
+  <!-- Una frase -->
+  <section class="slide is-statement">
+    <span class="slide-label">La idea</span>
+    <p>El color lo pone el tema. <em>La forma la elige el archivo.</em></p>
+  </section>
+
+  <!-- Una cifra -->
+  <section class="slide is-fact">
+    <span class="slide-label">Hoy</span>
+    <span class="fact-value">28</span>
+    <span class="fact-label">HTML para mirar en las 25 carpetas del escritorio</span>
+    <span class="fact-source">Contados en el escritorio el 21 de diciembre, sin herramientas ni registros.</span>
+  </section>
+
+  <!-- Separador de sección -->
+  <section class="slide is-section">
+    <span class="slide-number">01</span>
+    <h2>Los formatos</h2>
+  </section>
+
+  <!-- Título y contenido -->
+  <section class="slide">
+    <span class="slide-label">Los formatos</span>
+    <h2>Uno por cada manera de mirar</h2>
+    <div class="doc-grid">
+      <div class="doc-card"><h3>Documento</h3><p>Se lee bajando. Guías, reportes y mapas.</p></div>
+      <div class="doc-card"><h3>Presentación</h3><p>Una lámina por pantalla. Esta.</p></div>
+      <div class="doc-card"><h3>Tablero de cifras</h3><p>Filas de tarjetas que reparten el editor.</p></div>
+      <div class="doc-card"><h3>Banco de pruebas</h3><p>Lienzo, controles y lo que pasó.</p></div>
+    </div>
+  </section>
+
+  <!-- Dos columnas -->
+  <section class="slide is-split">
+    <span class="doc-kind">Antes y ahora</span>
+    <h2>Lo mismo, sin estilos sueltos</h2>
+    <div class="slide-col">
+      <h3>Antes</h3>
+      <ul>
+        <li>Cada HTML traía sus colores y su letra.</li>
+        <li>Una presentación era un documento largo.</li>
+        <li>El tema oscuro dependía de cada archivo.</li>
+      </ul>
+    </div>
+    <div class="slide-col">
+      <h3>Ahora</h3>
+      <ul>
+        <li>Una línea: <code>data-format="deck"</code>.</li>
+        <li>Los diseños de lámina ya están hechos.</li>
+        <li>Claro, oscuro y paleta los manda el tablero.</li>
+      </ul>
+    </div>
+  </section>
+
+  <!-- Imagen y texto -->
+  <section class="slide is-media">
+    <div class="slide-figure">
+      <svg viewBox="0 0 400 300" preserveAspectRatio="xMidYMid slice" role="img" aria-label="El editor del tablero con una lámina que lo llena">
+        <rect x="0" y="0" width="400" height="300" fill="var(--card)"/>
+        <rect x="16" y="16" width="80" height="268" rx="6" fill="var(--muted)"/>
+        <rect x="108" y="16" width="276" height="268" rx="6" fill="var(--background)" stroke="var(--primary)" stroke-width="2"/>
+        <rect x="128" y="190" width="170" height="18" rx="3" fill="var(--primary)"/>
+        <rect x="128" y="218" width="120" height="10" rx="3" fill="var(--muted-foreground)"/>
+      </svg>
+    </div>
+    <div class="slide-text">
+      <span class="doc-kind">Llena el editor</span>
+      <h2>La lámina mide lo que mide el editor</h2>
+      <p>Si arrastrás un panel de los costados, la letra se acomoda al lado que manda. No hay franjas vacías.</p>
+    </div>
+  </section>
+
+  <!-- Cita -->
+  <section class="slide is-quote">
+    <blockquote>Que llene el editor.</blockquote>
+    <cite>Miguel, al elegir cómo se ve una lámina</cite>
+  </section>
+
+  <!-- Lámina libre -->
+  <section class="slide is-full">
+    <div style="display: flex; flex-direction: column; justify-content: center; padding: calc(var(--u) * 6) calc(var(--u) * 7)">
+      <h2 style="margin-bottom: calc(var(--u) * 3)">Qué formato le toca a lo que ya hay</h2>
+      <table>
+        <thead><tr><th>Formato</th><th>Clases de hoy</th><th class="num">HTML</th></tr></thead>
+        <tbody>
+          <tr><td>Documento</td><td>guide · report · map</td><td class="num">9</td></tr>
+          <tr><td>Presentación</td><td>presentation</td><td class="num">11</td></tr>
+          <tr><td>Tablero de cifras</td><td>algunos report <span class="doc-tag is-warn">por ver</span></td><td class="num">—</td></tr>
+          <tr><td>Banco de pruebas</td><td>prototype</td><td class="num">8</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+</main>
+</body>
+</html>

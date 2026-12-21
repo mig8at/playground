@@ -914,9 +914,10 @@ func main() {
 		http.ServeFile(w, r, filepath.Join(layout.At(dataDir).DeskCardDir(id), filepath.FromSlash(name)))
 	})
 
-	// EL TEMA DE LOS DOCUMENTOS (Miguel, 2026-12-21): un HTML de my-tools enlaza `/ui/theme.css`, `/ui/document.css` y
-	// `/ui/document.js` para verse con el tema de Cockpit. Se sirven de la fuente canónica (tools/ui), sólo esos tres.
-	documentAssets := map[string]string{"theme.css": "text/css", "document.css": "text/css", "document.js": "text/javascript"}
+	// EL TEMA DE LOS DOCUMENTOS (Miguel, 2026-12-21): un HTML de my-tools enlaza `/ui/theme.css`, `/ui/document.css`,
+	// `/ui/formats.css` (su forma: documento, presentación, tablero de cifras o banco de pruebas) y `/ui/document.js`
+	// para verse con el tema de Cockpit. Se sirven de la fuente canónica (tools/ui), sólo esos cuatro.
+	documentAssets := map[string]string{"theme.css": "text/css", "document.css": "text/css", "formats.css": "text/css", "document.js": "text/javascript"}
 	mux.HandleFunc("/ui/", func(w http.ResponseWriter, r *http.Request) {
 		name := strings.TrimPrefix(r.URL.Path, "/ui/")
 		kind, ok := documentAssets[name]

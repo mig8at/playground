@@ -213,6 +213,11 @@ le pasa al sistema) vive en `knowledge/traps/traps.md` y se entra por su síntom
   tema (`var(--primary)`, `var(--border)`…), nunca con colores sueltos. Abierto sin el tablero corriendo se ve sin
   estilos. Los HTML viejos se pasaron el 2026-12-21: todos con encabezado, y los documentos para leer al tema; los
   prototipos y lo que se manda afuera (una guía para una tienda) conservan su estilo.
+- **Su FORMA la elige el archivo** (decisión de Miguel, 2026-12-21) con `<html data-format="…">` y `formats.css`:
+  documento (sin el atributo, se lee bajando), presentación (`deck`, una lámina por pantalla que llena el editor),
+  tablero de cifras (`dashboard`) o banco de pruebas (`playground`, lo interactivo). Las piezas y las clases:
+  `tools/ui/CLAUDE.md` §«Los documentos HTML también van con el tema»; una muestra de cada uno en
+  `tasks/tablero/artifacts/formato-*.html`.
 - **`ramas:`** en el frontmatter declara sólo los PATRONES; dónde vive cada rama lo mide `make
   task-branches N=<id|slug>` (segundos; sin `N`, todas) o `bin/pg task branches` (skill `tablero-delivery`). Si el trabajo no tiene rama propia, no inventes un patrón.
   Un patrón es una subcadena del nombre de la rama en TODOS los repos; con `repo:subcadena`

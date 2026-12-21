@@ -37,6 +37,31 @@ mensaje `theme`/`palette` que le manda quien lo muestra, igual que Cockpit a cad
 tablero en `http://localhost:8787/ui/` directo de esta carpeta, así que no hay copias que sincronizar. El encabezado del
 comentario y las clases de documento: `tablero/CLAUDE.md` §«Avances y artifacts».
 
+**Y la FORMA del archivo la dice `formats.css`** (decisión de Miguel, 2026-12-21), como `workbench.css` dice qué región
+es cada cosa en una app: el tema pone el color, `document.css` las piezas y `formats.css` la forma, según
+`<html data-format="…">`. Son cuatro, tomados de cómo lo resuelven Slidev, los dashboards de Quarto y Storybook:
+
+| formato | `data-format` | para qué | cómo se arma |
+|---|---|---|---|
+| documento | (ninguno) | guías, reportes, mapas: se lee bajando | `main.doc`, como siempre |
+| presentación | `deck` | mostrar, una lámina por pantalla | `main.deck` > `section.slide`, con un diseño por clase: `is-cover`, `is-section`, `is-statement`, `is-fact`, `is-split`, `is-media` (`is-reverse`), `is-quote`, `is-full`, o ninguno (título y contenido) |
+| tablero de cifras | `dashboard` | cifras que se miran juntas | `main.board` > `.board-row` (`--grow`) > `.board-card` (`--span`) con `h3` y `.board-body` |
+| banco de pruebas | `playground` | lo interactivo: un prototipo, un simulador | `main.bench`: `.bench-head`, `.bench-stage` (el lienzo), `.bench-controls` (`.bench-group` > `.bench-field`, `.bench-segments`) y `.bench-log` (`bench.log(texto, 'ok'\|'error')`) |
+
+- ⚠ **La lámina LLENA el editor, no es 16:9 escalada** (Miguel eligió): mide lo que mide el iframe, y la letra sale de
+  `--u: min(1vw, 1.75vh)`, un centésimo del lado que manda. Arrastrar un panel del tablero la reacomoda.
+- **El documento corre en un iframe que llena el editor**, así que `vw`, `vh` y las media queries miden el EDITOR.
+  Por debajo de 760 px el tablero de cifras y el banco dejan de repartir el alto y se leen bajando; por debajo de 620
+  la lámina pasa a una columna.
+- `document.js` mueve las láminas (flechas, espacio, RePág/AvPág, Inicio, Fin; `{cockpit:true, type:'deck',
+  action:'next'|'prev'}` desde el tablero) y el banco (las opciones excluyentes y `bench.log`).
+- Una muestra de cada uno, con datos reales del escritorio: `tablero/tasks/tablero/artifacts/formato-*.html`.
+- ⚠ Al probarlo: el navegador del panel de Claude bloquea un iframe de otro puerto, así que el escritorio lo muestra en
+  blanco (le pasa a todos los HTML, no al formato). Se mira con `make ui-shot APP=tablero ROUTE='#/escritorio/…'` o
+  abriendo `http://localhost:8787/artifacts/<tarea>/<archivo>` directo.
+- ⚠ Una `<section>` lleva el margen de abajo de `document.css`: el formato se lo saca a sus piezas (`.slide`,
+  `.board-card`, `.bench-group`). Una pieza nueva que sea `section` también.
+
 ## Las apps de la base comparten UN tema, y es un archivo
 
 **Cuáles son lo dice UN registro: `cockpit/apps.json`** (2026-12-12; el mismo del que Cockpit arma su barra). Hasta ese

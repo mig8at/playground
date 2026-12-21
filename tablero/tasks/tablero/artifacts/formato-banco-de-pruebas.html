@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<!--
+title: La unidad de la lámina
+summary: La muestra del formato banco de pruebas: se cambia el tamaño del editor con los controles y se ve cómo se acomoda una lámina, con el registro de cada cambio.
+date: 2026-12-21
+kind: prototype
+-->
+<html lang="es" data-format="playground">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>La unidad de la lámina</title>
+<link rel="stylesheet" href="http://localhost:8787/ui/theme.css">
+<link rel="stylesheet" href="http://localhost:8787/ui/document.css">
+<link rel="stylesheet" href="http://localhost:8787/ui/formats.css">
+<script src="http://localhost:8787/ui/document.js"></script>
+<style>
+  /* Lo propio de esta muestra: la lámina en miniatura, con los tokens del tema. */
+  .mini { position: relative; display: flex; flex-direction: column; justify-content: flex-end; gap: 10px; overflow: hidden;
+          border: 1px solid var(--border); border-radius: var(--radius); background: var(--background); transform-origin: center }
+  .mini-title { margin: 0; font-weight: 650; line-height: 1.08; letter-spacing: -.02em }
+  .mini-text { margin: 0; color: var(--muted-foreground) }
+  .mini-size { position: absolute; top: 8px; right: 10px; font-size: 12px; color: var(--muted-foreground) }
+</style>
+</head>
+<body>
+<main class="bench">
+
+  <header class="bench-head">
+    <span class="doc-kind">Prototipo</span>
+    <h1>La unidad de la lámina</h1>
+    <div class="bench-actions">
+      <button type="button" id="reset">Volver al de hoy</button>
+    </div>
+  </header>
+
+  <div class="bench-stage" id="stage">
+    <div class="mini" id="mini">
+      <span class="mini-size" id="size"></span>
+      <p class="mini-title" id="title">Cuatro formatos para lo que se mira</p>
+      <p class="mini-text" id="text">El color lo pone el tema; la forma, el archivo.</p>
+    </div>
+  </div>
+
+  <aside class="bench-controls">
+    <div class="bench-group">
+      <h2>El editor</h2>
+      <div class="bench-field">
+        <label for="width">Ancho <output id="width-out"></output></label>
+        <input type="range" id="width" min="360" max="1800" step="10" value="1100">
+      </div>
+      <div class="bench-field">
+        <label for="height">Alto <output id="height-out"></output></label>
+        <input type="range" id="height" min="320" max="1100" step="10" value="760">
+      </div>
+    </div>
+    <div class="bench-group">
+      <h2>La lámina</h2>
+      <div class="bench-field">
+        <span class="bench-field-label">Diseño</span>
+        <div class="bench-segments" id="layout">
+          <button type="button" aria-pressed="true" data-scale="7.5">Portada</button>
+          <button type="button" aria-pressed="false" data-scale="4">Título</button>
+          <button type="button" aria-pressed="false" data-scale="16">Cifra</button>
+        </div>
+      </div>
+    </div>
+    <div class="bench-group">
+      <h2>Qué sale</h2>
+      <div class="doc-metrics" style="grid-template-columns: 1fr 1fr; gap: 8px; margin: 0">
+        <div class="doc-metric" style="padding: 10px"><span class="doc-value" id="unit" style="font-size: 20px"></span><span class="doc-label">la unidad</span></div>
+        <div class="doc-metric" style="padding: 10px"><span class="doc-value" id="font" style="font-size: 20px"></span><span class="doc-label">el título</span></div>
+      </div>
+    </div>
+  </aside>
+
+  <div class="bench-log" id="log"></div>
+</main>
+<script>
+  // La misma cuenta que formats.css: la unidad es un centésimo del lado que manda, min(1vw, 1.75vh), y el título va
+  // entre un piso y un techo. Acá se hace a mano para ver qué daría en un editor de otro tamaño.
+  var $ = function (id) { return document.getElementById(id); };
+  var CLAMP = { '7.5': [30, 96], '4': [20, 52], '16': [56, 220] };
+  var TEXT = { '7.5': 'Cuatro formatos para lo que se mira', '4': 'Uno por cada manera de mirar', '16': '28' };
+  var scale = '7.5';
+  var timer;
+  function draw(note) {
+    var w = +$('width').value, h = +$('height').value;
+    var u = Math.min(w / 100, h * 1.75 / 100);
+    var range = CLAMP[scale];
+    var font = Math.max(range[0], Math.min(range[1], u * +scale));
+    $('width-out').textContent = w + ' px';
+    $('height-out').textContent = h + ' px';
+    $('unit').textContent = u.toFixed(1).replace('.', ',') + ' px';
+    $('font').textContent = Math.round(font) + ' px';
+    $('size').textContent = w + ' × ' + h;
+    $('title').textContent = TEXT[scale];
+    $('title').style.fontSize = font + 'px';
+    $('text').style.fontSize = Math.max(14, Math.min(26, u * 2.2)) + 'px';
+    var mini = $('mini'), stage = $('stage');
+    mini.style.width = w + 'px';
+    mini.style.height = h + 'px';
+    mini.style.padding = (u * 6) + 'px ' + (u * 7) + 'px';
+    var fit = Math.min((stage.clientWidth - 48) / w, (stage.clientHeight - 48) / h, 1);
+    mini.style.transform = 'scale(' + fit + ')';
+    mini.style.margin = (-(h * (1 - fit)) / 2) + 'px ' + (-(w * (1 - fit)) / 2) + 'px';
+    clearTimeout(timer);
+    timer = setTimeout(function () {
+      bench.log(note || (w + ' × ' + h + ' → unidad ' + u.toFixed(1) + ' px, título ' + Math.round(font) + ' px' + (u === w / 100 ? ' (manda el ancho)' : ' (manda el alto)')));
+    }, 250);
+  }
+  $('width').addEventListener('input', function () { draw(); });
+  $('height').addEventListener('input', function () { draw(); });
+  $('layout').addEventListener('click', function (e) {
+    var b = e.target.closest('button');
+    if (!b) return;
+    scale = b.getAttribute('data-scale');
+    draw();
+  });
+  $('reset').addEventListener('click', function () {
+    $('width').value = 1100; $('height').value = 760;
+    draw('Volvió al editor de hoy: 1100 × 760.');
+  });
+  addEventListener('resize', function () { draw(); });
+  draw('Listo. Mové el ancho y el alto del editor.');
+</script>
+</body>
+</html>

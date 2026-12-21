@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<!--
+title: El escritorio en cifras
+summary: La muestra del formato tablero de cifras: filas de tarjetas que reparten el alto del editor, con lo que hay hoy en las carpetas del escritorio.
+date: 2026-12-21
+kind: report
+-->
+<html lang="es" data-format="dashboard">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>El escritorio en cifras</title>
+<link rel="stylesheet" href="http://localhost:8787/ui/theme.css">
+<link rel="stylesheet" href="http://localhost:8787/ui/document.css">
+<link rel="stylesheet" href="http://localhost:8787/ui/formats.css">
+<script src="http://localhost:8787/ui/document.js"></script>
+</head>
+<body>
+<main class="board">
+
+  <header class="board-head">
+    <span class="doc-kind">Reporte</span>
+    <h1>El escritorio en cifras</h1>
+    <p class="doc-meta">21 de diciembre de 2026</p>
+    <p class="doc-summary">Lo que se ve hoy en las carpetas del escritorio y qué formato le tocaría a cada HTML.</p>
+  </header>
+
+  <div class="doc-metrics">
+    <div class="doc-metric"><span class="doc-value">25</span><span class="doc-label">carpetas</span><span class="doc-hint">7 en la raíz</span></div>
+    <div class="doc-metric"><span class="doc-value">28</span><span class="doc-label">HTML para mirar</span></div>
+    <div class="doc-metric"><span class="doc-value">4</span><span class="doc-label">formatos</span></div>
+    <div class="doc-metric"><span class="doc-value">0</span><span class="doc-label">ya en su formato</span><span class="doc-hint">fuera de estas muestras</span></div>
+  </div>
+
+  <div class="board-row">
+    <section class="board-card" style="--span: 2">
+      <h3>HTML por clase</h3>
+      <div class="board-body">
+        <div class="doc-bars">
+          <div class="doc-bar is-focus" style="--value: 100"><span class="doc-bar-label">Presentación</span><span class="doc-bar-value">11</span></div>
+          <div class="doc-bar" style="--value: 73"><span class="doc-bar-label">Prototipo</span><span class="doc-bar-value">8</span></div>
+          <div class="doc-bar" style="--value: 45"><span class="doc-bar-label">Reporte</span><span class="doc-bar-value">5</span></div>
+          <div class="doc-bar" style="--value: 27"><span class="doc-bar-label">Guía</span><span class="doc-bar-value">3</span></div>
+          <div class="doc-bar" style="--value: 9"><span class="doc-bar-label">Mapa</span><span class="doc-bar-value">1</span></div>
+        </div>
+      </div>
+    </section>
+    <section class="board-card">
+      <h3>Qué formato le toca</h3>
+      <div class="board-body">
+        <table>
+          <thead><tr><th>Formato</th><th class="num">HTML</th></tr></thead>
+          <tbody>
+            <tr><td>Documento</td><td class="num">9</td></tr>
+            <tr><td>Presentación</td><td class="num">11</td></tr>
+            <tr><td>Banco de pruebas</td><td class="num">8</td></tr>
+            <tr><td>Tablero de cifras</td><td class="num">—</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </div>
+
+  <div class="board-row">
+    <section class="board-card">
+      <h3>Lo que falta</h3>
+      <div class="board-body">
+        <ol class="doc-steps">
+          <li>Pasar las 11 presentaciones a láminas.</li>
+          <li>Ver qué reportes son un tablero de cifras.</li>
+          <li>Pasar los prototipos interactivos al banco.</li>
+        </ol>
+      </div>
+    </section>
+    <section class="board-card">
+      <h3>Cómo se mide</h3>
+      <div class="board-body">
+        <div class="doc-note"><p>Las cifras salen de lo que el escritorio lista, sin las clases que esconde (herramientas y registros). Un HTML en dos carpetas cuenta una vez.</p></div>
+      </div>
+    </section>
+  </div>
+
+  <p class="board-foot">Contado en el escritorio del tablero el 21 de diciembre de 2026.</p>
+</main>
+</body>
+</html>
