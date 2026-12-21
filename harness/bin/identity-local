@@ -24,9 +24,10 @@
 # (`HTTPS_PROXY`/`HTTP_PROXY` → 127.0.0.1:9) para todo lo que no sea la Mac: un pedido HTTP a internet (Cloudflare
 # Turnstile, el JWKS de Cognito) falla en vez de salir. Lo que no ve: una conexión que no sea HTTP.
 #
-# ⚠ Lo que NO hace: identity no lee sus colas (exige una URL de SQS con forma de AWS y ministack da
+# ⚠ Lo que NO hace: identity de main no lee sus colas (exige una URL de SQS con forma de AWS y ministack da
 # `http://localhost:4566/…`: avisa `queue receive failed … invalid_response` cada 30 s); el backend sí publica en
-# ministack. El registro no depende de eso. Los tokens los firma ministack: las rutas que validan un
+# ministack. El registro no depende de eso, y la rama `feat/local-sqs-queue-url` de identity-service lo arregla
+# (`IDENTITY_REF=feat/local-sqs-queue-url`). Los tokens los firma ministack: las rutas que validan un
 # token de cliente lo rechazan (esperan el emisor de AWS). messaging-service y otp-service no se levantan.
 #
 # `IDENTITY_REF=<rama>` compila esa rama del clon de trabajo (lo commiteado, sin cambiarle la rama) en vez de main;
