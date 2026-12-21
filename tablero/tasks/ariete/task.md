@@ -30,8 +30,14 @@ jira_title: ""
 - [x] Fase 2, las seis familias: estados (`authorized-request-cannot-be-cancelled`, con la receta `safe-cancel-guard`)
   y límites (`auth-contact-burst-is-throttled`), cada una con su fuente verificada en `main` 81234ee0; `bin/ariete
   list` tiene las seis familias y las nueve pruebas deciden contra el laboratorio.
-- [ ] Fase 2, el resto del catálogo: una prueba más de autenticación, de idempotencia y de firma, cada una con su
-  fuente verificada en `main`. Termina cuando cada una decida contra el laboratorio.
+- [x] Fase 2, el resto del catálogo: autenticación (`forged-identity-header-names-nobody`), firma
+  (`wompi-webhook-rejects-unsigned-event`) e idempotencia (`wompi-intent-reused-in-parallel`), con sus fuentes en
+  `main` 81234ee0. Las dos primeras aguantan; la de idempotencia se ROMPE: cinco intentos de pago de cuota iguales a la
+  vez abren de 2 a 4 transacciones pendientes (en fila, el segundo reusa la referencia del primero). El catálogo da
+  seis rotas y seis que aguantan.
+- [ ] Decidir con Miguel qué se hace con el hallazgo del intento de pago de Wompi en paralelo (`createCuotaIntent`
+  busca la pendiente y crea otra sin bloqueo entre las dos; el cupo rotativo sí bloquea): no es de la #160 y no se le
+  avisó a nadie. Termina cuando tenga tarea propia o se descarte con su porqué.
 - [ ] Fase 3: `bin/ariete surface` (la superficie de los dos monolitos desde `main`) y pruebas candidatas que se
   revisan antes de entrar al catálogo.
 

@@ -1,0 +1,38 @@
+id: forged-identity-header-names-nobody
+family: auth
+severity: high
+title: Una cabecera de identidad mal formada no le abre a nadie los datos de un cupo
+rule: >
+  La identidad del cliente llega en x-user-id, que pone el gateway. Si llega repetida o pegada con coma (como queda
+  cuando el gateway la AGREGA a la que ya mandó quien llama), con letras detrás del número o con un número que no cabe,
+  no nombra a nadie y la ruta del cupo rotativo contesta 401. Con el id limpio del dueño (el control) contesta 200: si
+  no, la prueba «aguantaría» aunque la ruta no le contestara a nadie.
+  La regla no cubre que el backend se exponga sin el gateway: ahí x-user-id limpio nombra a quien sea, por diseño.
+source:
+  - "legacy-backend:app/Http/Middleware/ResolveCognitoUser.php — singleValue: una cabecera repetida, vacía o con coma vale null; userId: sólo dígitos y dentro del rango de int, para que MySQL no lea el número del principio de «45871abc»"
+  - "legacy-backend:Modules/Loans/App/Http/Middleware/EnsureCustomerSession.php — sin usuario resuelto contesta 401 UNAUTHENTICATED"
+  - "legacy-backend:Modules/Loans/routes/api.php — revolving/credits/{id} va con auth.cognito y customer.session"
+  - "legacy-application no tiene el cupo rotativo de cliente: no aplica"
+target: backend
+setup:
+  - sql: >
+      SELECT r.id FROM creditop_x_revolving_credits r JOIN users u ON u.id = r.user_id
+      WHERE u.deleted_at IS NULL AND u.status = 1 ORDER BY r.id DESC LIMIT 1
+    into: credit
+  - sql: "SELECT user_id FROM creditop_x_revolving_credits WHERE id = {{vars.credit}}"
+    into: owner
+attempt:
+  http:
+    method: GET
+    path: "/api/loans/revolving/credits/{{vars.credit}}"
+    each:
+      - {headers: {x-user-id: "{{vars.owner}}"}}                       # el control: el dueño, limpio → 200
+      - {headers: {x-user-id: ""}}                                     # sin identidad
+      - {headers: {x-user-id: "{{vars.owner}},{{vars.owner}}"}}        # agregada por el gateway sobre la del que llama
+      - {headers: {x-user-id: "999999999,{{vars.owner}}"}}             # la del que llama primero
+      - {headers: {x-user-id: "{{vars.owner}}abc"}}                    # MySQL leería el número del principio
+      - {headers: {x-user-id: "99999999999999999999"}}                 # no cabe en int
+broken_when:
+  result: {responses.2xx: ">= 2"}
+holds_when:
+  result: {responses.200: "= 1", responses.401: "= 5"}

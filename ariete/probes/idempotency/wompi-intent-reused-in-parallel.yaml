@@ -1,0 +1,50 @@
+id: wompi-intent-reused-in-parallel
+family: idempotency
+severity: high
+title: Cinco intentos de pago iguales a la vez no abren cinco cobros
+rule: >
+  Un intento de pago de cuota por Wompi idéntico a uno pendiente vigente (mismo crédito, monto y forma de abono)
+  reusa su referencia en vez de crear otra transacción, también si los pedidos llegan al mismo tiempo: un doble clic o
+  un reintento del widget no deja dos cobros abiertos.
+source:
+  - "legacy-backend:Modules/Loans/App/Services/PaymentIntentService.php — createCuotaIntent busca una PENDING reusable (findReusablePendingCuota) y, si no hay, crea otra (createPendingCuotaTransaction), sin bloqueo entre las dos; el cupo rotativo sí bloquea (lockForUpdate en createRevolvingIntent)"
+  - "legacy-backend:Modules/Loans/routes/api.php — POST payments/intent con throttle:payments-intent (5 por minuto por crédito: por eso son 5 y no más)"
+  - "legacy-application no tiene este intento: los pagos por Wompi están sólo en legacy-backend"
+target: backend
+setup:
+  # un crédito con cartera CreditopX (history en 1 u 8), sin cupo rotativo, cuyo comercio tiene credencial de Wompi
+  - sql: >
+      SELECT u.id FROM user_requests u
+      JOIN allied_branches b ON b.id = u.allied_branch_id
+      JOIN lender_allied_credentials c ON c.lender_id = 52 AND c.allied_type LIKE '%Allied' AND c.allied_id = b.allied_id
+      WHERE EXISTS (SELECT 1 FROM creditop_x_requests_history h WHERE h.user_request_id = u.id AND h.status IN (1, 8))
+        AND NOT EXISTS (SELECT 1 FROM creditop_x_requests_history h WHERE h.user_request_id = u.id AND h.revolving_credit_id IS NOT NULL)
+      ORDER BY u.id DESC LIMIT 1
+    into: ur
+  - sql: "SELECT COALESCE(MAX(id), 0) FROM payment_gateway_transactions"
+    into: max_id
+measure:
+  new_intents: >
+    SELECT COUNT(*) FROM payment_gateway_transactions
+    WHERE user_request_id = {{vars.ur}} AND lender_id = 52 AND creditop_x_payment_type_id = 0 AND id > {{vars.max_id}}
+attempt:
+  http:
+    method: POST
+    path: /api/loans/payments/intent
+    parallel: 5
+    json:
+      concept: installment
+      loan_request_id: "{{vars.ur}}"
+      amount_in_cents: 1234500
+      principal_payment_type: 3
+broken_when:
+  status: 2xx
+  after: {new_intents: ">= 2"}
+holds_when:
+  status: 2xx
+  after: {new_intents: "<= 1"}
+cleanup:
+  # los intentos que abrió la prueba, para que la siguiente corrida no los reuse y vuelva a medir la carrera
+  - sql: >
+      DELETE FROM payment_gateway_transactions
+      WHERE user_request_id = {{vars.ur}} AND lender_id = 52 AND creditop_x_payment_type_id = 0 AND id > {{vars.max_id}}

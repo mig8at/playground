@@ -426,7 +426,9 @@ func (r *Runner) http(ctx context.Context, h HTTPAttempt, sx *scope) ([]HTTPResu
 			if v.JSON != nil {
 				body = v.JSON
 			}
-			args, err := curlArgs(h, path, body, sx)
+			hv := h
+			hv.Headers = mergeHeaders(h.Headers, v.Headers)
+			args, err := curlArgs(hv, path, body, sx)
 			if err != nil {
 				return out, err
 			}
@@ -473,6 +475,9 @@ func curlArgs(h HTTPAttempt, path string, body map[string]any, sx *scope) ([]str
 	args := []string{"exec", container, "curl", "-sS", "-m", "120", "-X", h.Method,
 		"-H", "Host: " + host, "-H", "Accept: application/json"}
 	for k, v := range h.Headers {
+		if v == "" {
+			continue
+		}
 		args = append(args, "-H", k+": "+sx.render(v))
 	}
 	if body != nil {
@@ -491,6 +496,21 @@ func curlArgs(h HTTPAttempt, path string, body map[string]any, sx *scope) ([]str
 		return nil, fmt.Errorf("la ruta tiene una plantilla sin valor")
 	}
 	return append(args, "-w", "\n__ARIETE__%{http_code} %{time_total}", base+url), nil
+}
+
+// mergeHeaders suma las cabeceras de una variante a las del pedido; con el mismo nombre gana la variante.
+func mergeHeaders(base, over map[string]string) map[string]string {
+	if len(over) == 0 {
+		return base
+	}
+	out := make(map[string]string, len(base)+len(over))
+	for k, v := range base {
+		out[k] = v
+	}
+	for k, v := range over {
+		out[k] = v
+	}
+	return out
 }
 
 func curlOnce(ctx context.Context, args []string) HTTPResult {

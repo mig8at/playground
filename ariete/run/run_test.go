@@ -166,3 +166,14 @@ func TestResponseCounts(t *testing.T) {
 		t.Fatalf("responseCounts: %v", out)
 	}
 }
+
+func TestMergeHeadersLetsTheVariantWin(t *testing.T) {
+	got := mergeHeaders(map[string]string{"x-user-id": "7", "x-a": "1"}, map[string]string{"x-user-id": "7,7"})
+	if got["x-user-id"] != "7,7" || got["x-a"] != "1" || len(got) != 2 {
+		t.Fatalf("mergeHeaders = %v", got)
+	}
+	base := map[string]string{"x-a": "1"}
+	if out := mergeHeaders(base, nil); len(out) != 1 || out["x-a"] != "1" {
+		t.Fatalf("sin variante = %v", out)
+	}
+}

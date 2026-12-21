@@ -84,10 +84,12 @@ type HTTPAttempt struct {
 	Each []HTTPVariant `yaml:"each"`
 }
 
-// HTTPVariant es un pedido de una ráfaga: lo que no dice, lo toma del pedido de arriba.
+// HTTPVariant es un pedido de una ráfaga: lo que no dice, lo toma del pedido de arriba. Sus cabeceras se suman a las
+// de arriba y, con el mismo nombre, les ganan; una cabecera con valor vacío no se manda (para probar sin identidad).
 type HTTPVariant struct {
-	Path string         `yaml:"path"`
-	JSON map[string]any `yaml:"json"`
+	Path    string            `yaml:"path"`
+	JSON    map[string]any    `yaml:"json"`
+	Headers map[string]string `yaml:"headers"`
 }
 
 type RecipeAttempt struct {

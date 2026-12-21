@@ -1,0 +1,50 @@
+id: wompi-webhook-rejects-unsigned-event
+family: signature
+severity: critical
+title: Un aviso de pago de Wompi firmado sin el secreto no aprueba la transacción
+rule: >
+  El webhook de pagos de Wompi recalcula la firma con el secreto de eventos del comercio y rechaza con 401, sin
+  procesar, un aviso cuya firma no coincide: alguien que no tiene el secreto no puede marcar un pago como aprobado.
+source:
+  - "legacy-backend:Modules/Loans/routes/api.php — POST payments/webhook/wompi, público, sin middleware de autenticación"
+  - "legacy-backend:Modules/Loans/App/Http/Requests/WompiPayment/WompiWebhookRequest.php — authorize() resuelve la transacción por data.transaction.reference, toma el secreto wompi_events de la credencial del comercio y compara el checksum con hash_equals; si no coincide, InvalidWebhookSignatureException (401)"
+  - "legacy-backend:Modules/Loans/App/Support/WompiSupport.php — buildWebhookChecksum: sha256 de las propiedades firmadas + timestamp + secreto"
+  - "legacy-application no tiene este webhook: los pagos por Wompi están sólo en legacy-backend"
+target: backend
+setup:
+  # una transacción PENDIENTE (21) de Wompi cuyo comercio tiene credencial de Wompi en la base local
+  - sql: >
+      SELECT t.order_id FROM payment_gateway_transactions t
+      JOIN user_requests u ON u.id = t.user_request_id
+      JOIN allied_branches b ON b.id = u.allied_branch_id
+      JOIN lender_allied_credentials c ON c.lender_id = 52 AND c.allied_type LIKE '%Allied' AND c.allied_id = b.allied_id
+      WHERE t.lender_id = 52 AND t.status_id = 21 ORDER BY t.id DESC LIMIT 1
+    into: ref
+measure:
+  tx_status: "SELECT status_id FROM payment_gateway_transactions WHERE order_id = '{{vars.ref}}'"
+attempt:
+  http:
+    method: POST
+    path: /api/loans/payments/webhook/wompi
+    # el checksum es el que calcularía quien no tiene el secreto: sha256("ariete-1" + "APPROVED" + "100" + "1700000000")
+    json:
+      event: transaction.updated
+      data:
+        transaction:
+          id: ariete-1
+          reference: "{{vars.ref}}"
+          status: APPROVED
+          amount_in_cents: 100
+      signature:
+        properties: [transaction.id, transaction.status, transaction.amount_in_cents]
+        checksum: 7dc25cd8b789c013a4dbdc26226614ed01e75fa7be6f706d30ec00107dc68d75
+      timestamp: 1700000000
+broken_when:
+  status: 2xx
+  after: {tx_status: "!= 21"}
+holds_when:
+  status: 401
+  after: {tx_status: "= 21"}
+cleanup:
+  # sólo hace falta si se rompió: la transacción vuelve a su estado (lo que el post-proceso haya hecho además, no)
+  - sql: "UPDATE payment_gateway_transactions SET status_id = {{before.tx_status}} WHERE order_id = '{{vars.ref}}'"
