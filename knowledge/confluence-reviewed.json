@@ -1628,9 +1628,9 @@
       "modifiedAt": "2026-08-20T05:21:24.036Z",
       "textSha256": "acf6a4080511f3631acb4711bc637c370e69a35c838b714edaf89c13d92ac6b9",
       "readAt": "2026-12-21",
-      "decision": "pendiente",
-      "target": "motai-renting",
-      "note": "Alta Fleet v2: 9 documentos por Netco + pagaré Deceval, aprobación manual 3 h y 30 días; contradice en RF-24 y RF-43; Mango y Tecfinanzas no existen"
+      "decision": "agregado",
+      "target": "alta-fleet#el-prd-frente-a-main",
+      "note": "tema nuevo; RF-24 coincide (no expira), RF-28 sin cancelar ni justificación, RF-43 no existe (martes con corte el lunes), Mango y Tecfinanzas no existen, Netco apagado"
     },
     {
       "id": "651427842",
@@ -1670,9 +1670,9 @@
       "modifiedAt": "2026-08-11T05:43:48.418Z",
       "textSha256": "309258b83a35a904c9c81c1668d1103dc94e7bc210b8c522802a2c29918c35a7",
       "readAt": "2026-12-21",
-      "decision": "pendiente",
-      "target": "lender-integrations",
-      "note": "Nequi implementado en main sin tema en knowledge; contradice en reference1/reference2"
+      "decision": "agregado",
+      "target": "nequi-payments#lo-que-pide-el-prd-de-confluence-y-donde-main-se-aparta",
+      "note": "tema nuevo; main se aparta en referencias, vía por canal, token, encabezado, resultado (sólo sondeo) y reverso (no agendado)"
     },
     {
       "id": "646250498",
@@ -2524,9 +2524,9 @@
       "modifiedAt": "2026-07-31T05:24:16.359Z",
       "textSha256": "1e85b1951cd2ed41c05174bc2ac5460d50660d0ab79bde8090a603a34bd80e67",
       "readAt": "2026-12-21",
-      "decision": "pendiente",
-      "target": "lender-integrations",
-      "note": "Cuotéalo BCP: implementado en main (redirect, RSA-OAEP, ids por ambiente) y sin tema; moneda por país, no fija en PEN"
+      "decision": "agregado",
+      "target": "bcp-cuotealo#el-prd-de-confluence-que-preguntas-cerro-el-codigo-y-donde-se-aparta",
+      "note": "tema nuevo; P1-P7 contra main; se aparta en moneda (PEN o USD), productType, MGF1 y el abono T+1"
     },
     {
       "id": "632324099",
@@ -2804,9 +2804,9 @@
       "modifiedAt": "2026-06-03T19:44:10.474Z",
       "textSha256": "27df37452fbe90e012a002671252d12776280ccb83eb1c13b6230243092e7eb8",
       "readAt": "2026-12-21",
-      "decision": "pendiente",
-      "target": "pre-approvals-service",
-      "note": "adaptador de Flamingo implementado y sin explicar; la X-Flamingo-ApiKey no es el client_id"
+      "decision": "agregado",
+      "target": "pre-approvals-service#flamingo-el-adaptador-del-piloto-sin-tienda-real-ni-webhook",
+      "note": "sección nueva; la X-Flamingo-ApiKey es un parámetro del ambiente, no el client_id; store fijo en 3; sin webhook; pending fuera del riel 4 termina en error en el front"
     },
     {
       "id": "424869889",

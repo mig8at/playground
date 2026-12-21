@@ -12,7 +12,8 @@ de legacy-backend para CreditopX) y traduce la respuesta a un formato común. De
 
 - **Continuar una sesión o reenviar contexto previo:** si hay una fila previa (sin filtrar por estado al leer), copia
   `RawResponse`, `RequestedAmount`, `CheckedAt`, `TransactionID` y `LenderSessionID` al `PreApprovalRequest`. Si la
-  última fila estaba `pending` (hoy sólo la emite Credifamilia), conserva el id y la fecha de creación, reemplaza la
+  última fila estaba `pending` (la emiten Credifamilia y Flamingo, aunque el comentario del caso de uso dice que sólo
+  Credifamilia), conserva el id y la fecha de creación, reemplaza la
   fila y suma la latencia hasta que la sesión llega a aprobada o rechazada.
 - **Las entidades manuales (BCP consumo y vehicular):** si el pedido no trae una decisión nueva (`lender_decision`) y hay
   una fila previa con `Status != StatusError`, devuelve esa fila sin llamar a nadie. Es el único caso en que reusa.
@@ -107,6 +108,55 @@ comercio (Credito365 también, con un comentario que dice que el alcance está p
 Sistecrédito, Welli, Prami, Credifamilia y Flamingo, de sucursal. Brilla, además, saca de la credencial la URL del
 distribuidor, el token y el ciiu (el `saleType` sale del canal de venta de la consulta, no de la credencial). No la piden CreditopX, BCP consumo y BCP vehicular. Una entidad que
 pasa a consultarse por pre-approvals empieza a exigir la credencial: el síntoma, en [F-250](../traps/traps.md#f-250).
+
+## Flamingo: el adaptador del piloto, sin tienda real ni webhook
+
+La clave `flamingo` (`internal/infra/lending_products/flamingo/`) es la consulta de crédito del hub de Grupo Flamingo.
+Pide credencial de **sucursal** (`CredentialScopeBranch`, con el hash de la sucursal obligatorio:
+`lendersRequiringAlliedBranchHash`), no exige monto ni tiene mínimo. Son dos llamadas, con las URL y el timeout de
+`lending_products.flamingo` en la configuración del servicio:
+
+- **El token** (`OAuth2Strategy`): `POST token_url` con un JSON (no un formulario) `grant_type = client_credentials`,
+  `client_id` y `client_secret`, que salen de la credencial de la sucursal; si falta alguno, la consulta corta en la
+  etapa de autenticación sin llamar. Lleva además el encabezado `X-Flamingo-ApiKey`, que **no** es el `client_id`: es
+  un parámetro del ambiente (`lending_products.flamingo.api_key`), el mismo para todos los comercios, que la estrategia
+  pasa al cliente en los `Metadata` del token. El token llega en `data.token` y se le pone `ExpiresAt` a 3 minutos
+  (`tokenTTL`), pero no se reusa: `PreApprovalWorkflow` se autentica en cada consulta.
+- **La consulta** (`FlamingoClient`): `POST api_url` (`/credito/consulta`) con el token y la misma `X-Flamingo-ApiKey`.
+  El cuerpo lleva tipo y número de documento, el nombre partido en primer y segundo nombre y apellido (sólo las dos
+  primeras palabras de cada uno: una tercera se pierde), la fecha de nacimiento normalizada a `AAAA-MM-DD`, teléfono y
+  correo, y dos valores fijos del piloto: `accepted_habeas_data: true` (Flamingo contesta 401 si va en falso; el
+  consentimiento real queda como pendiente, CORE-10) y `store: 3` (`flamingoStore`), porque el servicio de
+  credenciales no trae la tienda. El comentario de `config.example.yaml` dice que la tienda sale de la credencial: el
+  código no la lee. El cuerpo, con datos personales, no se loguea.
+
+`FlamingoAdapter` lee `data.credits`, ofertas agrupadas por entidad con `min_amount`, `max_amount` y `max_term_months`,
+y decide así (`resolveOutcome`):
+
+- **aprobada** si alguna oferta, de cualquier entidad, trae `max_amount` mayor que 0; el monto aprobado es el mayor
+  `max_amount`. El mínimo y el plazo no entran en el veredicto;
+- **pendiente** si no hay ofertas pero viene `data.url`, la URL de autogestión de un cliente nuevo;
+- **rechazada** en cualquier otro caso.
+
+`transaction_data` guarda `credits` y `url` y deja afuera `data.client` (los datos del prospecto). La fila sale con
+`expires_at` a 30 días (`preApprovalTTLDays`), que como en las demás no decide una nueva consulta. La forma de la
+respuesta está marcada como provisional en el código (CORE-10) y se lee con tolerancia: un campo desconocido se ignora.
+Un 5xx o un fallo de red se marca reintentable; un 4xx, no.
+
+**Lo que no hay.** El adaptador dice que el asistente hace polling de la pendiente, pero el asistente sólo vuelve a
+preguntar a las entidades del riel de originación delegada (`supportsDynamicPaymentPlan`, tipo 4, en
+`fetch-lender-preapproval.ts`); a cualquier otra, un `pending` le llega como error `unexpected_processing` y la tarjeta
+queda inerte. No hay webhook de estados: el servicio no expone ninguno, y ni legacy-backend ni legacy-application
+nombran a Flamingo, así que tampoco hay formalización. En producción no había el 2026-12-21 ninguna entidad con
+«flamingo» en el slug o el nombre (`bin/pg sql`); dev y qa no se midieron.
+
+**Lo que dice Confluence (documental).** El «PRD — Conexión Crédito Flamingo (Piloto de Integración)» (id 579731458,
+v3 del 2026-06-03, borrador) coincide en el token de 3 minutos, los campos del cuerpo y la respuesta no binaria por
+entidad con URL de autogestión. Difiere del código en cuatro puntos: dice que `X-Flamingo-ApiKey` es el `client_id`
+(de la colección de Postman), y el código manda un parámetro aparte, así que para que coincidan el valor del ambiente
+tiene que ser ese `client_id`; trata `store` como la tienda o el comercio real, y el código manda siempre 3; pide
+capturar el habeas data en el punto de venta, y el código lo fija en verdadero; y pone en el alcance un webhook de
+cambios de estado, que el mismo PRD deja sin contrato y `main` no tiene.
 
 ## La auditoría por pata es de mejor esfuerzo
 

@@ -7,7 +7,8 @@ mecanismo general de calculadora, planes y selección de builder está en `renti
 codeudor en `cosigner-signature`. Lo que
 siembran las migraciones es el punto de partida: qué filas siguen activas y con qué valores en un
 ambiente es dato de la base. Los ids de las entidades cambian entre ambientes; las migraciones
-resuelven el RTO por slug.
+resuelven el RTO por slug. Alta Fleet, que heredó filas de este clon y firma otros documentos, tiene
+su propio tema: [alta-fleet](knowledge:alta-fleet).
 
 ## La tarifa del renting
 

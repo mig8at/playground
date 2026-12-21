@@ -1,0 +1,197 @@
+{
+  "version": 1,
+  "title": "Cuotéalo de BCP (Perú)",
+  "summary": "Cuotéalo de BCP en main: checkout por redirect (POST de página completa con un campo data) sin token ni preaprobado, operationId = order_id, ids de consumo y vehicular por configuración (206/207 por defecto), dos e-commerce con su credencial y llave, el vehicular armado desde los formularios de form-service, moneda PEN/USD del país del comercio, cifrado RSA-OAEP campo por campo, URLs de vuelta, la vuelta donde manda el canal y sólo APPROVE aprueba, y qué preguntas del PRD de Confluence resolvió el código.",
+  "reviewedAt": "2026-12-21T13:30:00-05:00",
+  "sources": [
+    {
+      "repo": "legacy-backend",
+      "path": "app/Actions/Lenders/Bcp/Bcp.php",
+      "commit": "f2d735a54af94fca5f02ee635c4a8fc8d458670f",
+      "blob": "090c51f8bc593420047678ad9d3ce2a355cc284a",
+      "sections": [
+        "un-checkout-por-redirect-no-una-api",
+        "el-id-de-la-entidad-sale-de-la-configuracion",
+        "consumo-y-vehicular-son-dos-comercios-ante-bcp"
+      ]
+    },
+    {
+      "repo": "legacy-backend",
+      "path": "app/Actions/Lenders/Bcp/BcpVehicular.php",
+      "commit": "f0d512f133b147a53fe8bd6910220374fbe7713f",
+      "blob": "5fbd2a3a4e5bc7607c7ba4df9adf652ec0f2e0be",
+      "sections": [
+        "el-id-de-la-entidad-sale-de-la-configuracion",
+        "consumo-y-vehicular-son-dos-comercios-ante-bcp",
+        "el-prd-de-confluence-que-preguntas-cerro-el-codigo-y-donde-se-aparta"
+      ]
+    },
+    {
+      "repo": "legacy-backend",
+      "path": "app/Actions/Lenders/Bcp/CuotealoCheckoutPayload.php",
+      "commit": "fdcd1ed63f1ae921769f96fc1ed24d590374e511",
+      "blob": "c3d3f33972d38b27e710fd762ed38b34d3013f20",
+      "sections": [
+        "un-checkout-por-redirect-no-una-api",
+        "el-sobre-de-ida-moneda-comercio-cifrado-y-urls-de-vuelta",
+        "el-prd-de-confluence-que-preguntas-cerro-el-codigo-y-donde-se-aparta"
+      ]
+    },
+    {
+      "repo": "legacy-backend",
+      "path": "app/Actions/Lenders/Bcp/CheckoutPayload.php",
+      "commit": "1a59623f9a42b5c64706bca94ae31715581ba34b",
+      "blob": "1fe48a38ee0c97e756a5d0c4c38cc407035e41b5",
+      "sections": [
+        "consumo-y-vehicular-son-dos-comercios-ante-bcp",
+        "el-prd-de-confluence-que-preguntas-cerro-el-codigo-y-donde-se-aparta"
+      ]
+    },
+    {
+      "repo": "legacy-backend",
+      "path": "app/Actions/Lenders/Bcp/VehicularCheckoutPayload.php",
+      "commit": "fdcd1ed63f1ae921769f96fc1ed24d590374e511",
+      "blob": "0c1a182ac76a4b4ea1c14f02680abdfc9a4b65b8",
+      "sections": [
+        "consumo-y-vehicular-son-dos-comercios-ante-bcp",
+        "el-sobre-de-ida-moneda-comercio-cifrado-y-urls-de-vuelta",
+        "el-prd-de-confluence-que-preguntas-cerro-el-codigo-y-donde-se-aparta"
+      ]
+    },
+    {
+      "repo": "legacy-backend",
+      "path": "app/Support/Cuotealo/CuotealoFieldEncryption.php",
+      "commit": "3d808620de4b619ac42a209377b3989dc40ae838",
+      "blob": "36e5e017e777b3b13599ada22c8af1d056558206",
+      "sections": [
+        "el-sobre-de-ida-moneda-comercio-cifrado-y-urls-de-vuelta",
+        "el-prd-de-confluence-que-preguntas-cerro-el-codigo-y-donde-se-aparta"
+      ]
+    },
+    {
+      "repo": "legacy-backend",
+      "path": "app/Support/Cuotealo/CuotealoEncrypter.php",
+      "commit": "62b35274865e27dbfccc496b9a2216e6eaff3e46",
+      "blob": "ec81735f1bc5213596a8f1cf236659abe0535788",
+      "sections": [
+        "el-sobre-de-ida-moneda-comercio-cifrado-y-urls-de-vuelta",
+        "el-prd-de-confluence-que-preguntas-cerro-el-codigo-y-donde-se-aparta"
+      ]
+    },
+    {
+      "repo": "legacy-backend",
+      "path": "app/Support/Cuotealo/CuotealoReturnResolver.php",
+      "commit": "b07d02a8acf488e9919780b1a3b098ee636c4190",
+      "blob": "096750175903ba711319185e46c2fe81d419226d",
+      "sections": [
+        "la-vuelta-el-canal-manda-y-solo-approve-aprueba",
+        "el-prd-de-confluence-que-preguntas-cerro-el-codigo-y-donde-se-aparta"
+      ]
+    },
+    {
+      "repo": "legacy-backend",
+      "path": "app/Http/Controllers/Api/CuotealoReturnController.php",
+      "commit": "a0e7783905519cee23d16b63c1c2390f1b215b7e",
+      "blob": "1d610ea027fa9bf1a659479e280d6af39d0e8db1",
+      "sections": [
+        "la-vuelta-el-canal-manda-y-solo-approve-aprueba"
+      ]
+    },
+    {
+      "repo": "legacy-backend",
+      "path": "Modules/Onboarding/routes/webhooks.php",
+      "commit": "cf06cd3d7ef94bf56a8950e9cfde5697e7e32de4",
+      "blob": "b79bedef1653aca5dda60304888692dcb9e25cc4",
+      "sections": [
+        "la-vuelta-el-canal-manda-y-solo-approve-aprueba"
+      ]
+    },
+    {
+      "repo": "legacy-backend",
+      "path": "app/Http/Controllers/Api/AlternateFlowRejectionController.php",
+      "commit": "0093614face725a8117c3031667e19635b1fba29",
+      "blob": "e4656cc4c75b1c41d185ff2030f97f575d958307",
+      "sections": [
+        "la-vuelta-el-canal-manda-y-solo-approve-aprueba",
+        "el-prd-de-confluence-que-preguntas-cerro-el-codigo-y-donde-se-aparta"
+      ]
+    },
+    {
+      "repo": "legacy-backend",
+      "path": "Modules/Onboarding/App/Services/lenders/Bcp/BcpService.php",
+      "commit": "d4e9517463e42cfffaeb571e71d9b43c8b0e316e",
+      "blob": "dc0f6ccc1e5566904f3a790bca2276206fa3240a",
+      "sections": [
+        "un-checkout-por-redirect-no-una-api"
+      ]
+    },
+    {
+      "repo": "legacy-backend",
+      "path": "Modules/Onboarding/App/Http/Controllers/LenderPostRedirectController.php",
+      "commit": "f2d735a54af94fca5f02ee635c4a8fc8d458670f",
+      "blob": "4fca036bab0fbd1ff6445d3d56b32858097ce8ac",
+      "sections": [
+        "un-checkout-por-redirect-no-una-api"
+      ]
+    },
+    {
+      "repo": "legacy-backend",
+      "path": "database/migrations/2026_11_17_120100_seed_bcp_lender_simulators.php",
+      "commit": "20927f7b8f0620a981b5096cada97019fce6d9a4",
+      "blob": "7d87be25565d946b62e9088f74ce4f273ae0ec4e",
+      "sections": [
+        "el-id-de-la-entidad-sale-de-la-configuracion",
+        "el-prd-de-confluence-que-preguntas-cerro-el-codigo-y-donde-se-aparta"
+      ]
+    },
+    {
+      "repo": "legacy-backend",
+      "path": "config/services.php",
+      "commit": "53bb9615ddd356572516e4c0aa1496446eb61fc0",
+      "blob": "8d5906ac1734a4ec365c667665a65aedb9c6a243",
+      "sections": [
+        "un-checkout-por-redirect-no-una-api",
+        "el-id-de-la-entidad-sale-de-la-configuracion",
+        "el-sobre-de-ida-moneda-comercio-cifrado-y-urls-de-vuelta",
+        "el-prd-de-confluence-que-preguntas-cerro-el-codigo-y-donde-se-aparta"
+      ]
+    },
+    {
+      "repo": "legacy-application",
+      "path": "app/Services/Profiling/RequestDynamicFormsService.php",
+      "commit": "ef68b7ff96928aa9267541685b8d5dbdf280291a",
+      "blob": "fc9f79b65c17e67ed510092cb9b3064f7e680b8e",
+      "sections": [
+        "un-checkout-por-redirect-no-una-api"
+      ]
+    },
+    {
+      "repo": "legacy-application",
+      "path": "app/Support/Users/UserDisableGuard.php",
+      "commit": "6cf3df1c3a0b7415efb939028edfe9f89de24971",
+      "blob": "fc2c6800b0da1c68c1cef0e09a1cb1d2c959b27e",
+      "sections": [
+        "un-checkout-por-redirect-no-una-api"
+      ]
+    },
+    {
+      "repo": "frontend-monorepo",
+      "path": "apps/loan-request-wizard/app/routes/entidad/simulador.tsx",
+      "commit": "5b1131297a86cc582eb2bf801abb553c710b1f83",
+      "blob": "1ab087c4a6608487688b0e2816ce2a06cdcba158",
+      "sections": [
+        "el-prd-de-confluence-que-preguntas-cerro-el-codigo-y-donde-se-aparta"
+      ]
+    },
+    {
+      "repo": "frontend-monorepo",
+      "path": "apps/loan-request-wizard/app/routes/lenders-marketplace/lender-redirect.tsx",
+      "commit": "9ef228be8d047b827091c9481a60ac537301a2e9",
+      "blob": "b18775a1a7e681f6e8e57ebc65142cff9447a888",
+      "sections": [
+        "un-checkout-por-redirect-no-una-api",
+        "el-prd-de-confluence-que-preguntas-cerro-el-codigo-y-donde-se-aparta"
+      ]
+    }
+  ]
+}

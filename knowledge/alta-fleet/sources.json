@@ -1,0 +1,145 @@
+{
+  "version": 1,
+  "title": "Alta Fleet: firma, aprobación manual y calendario",
+  "summary": "Alta Fleet (renting de motos de Alta Financiera): el slug unificado, el catálogo de firma con nueve documentos Blade y el pagaré por Deceval sin rama de codeudor, el juego de Netco sembrado pero apagado, la aprobación manual (link de 3 horas, 30 días que no vencen la solicitud, sólo aprobar o rechazar), el corte semanal de martes y lo que el PRD v2 de Confluence pide y main no tiene (pagos los lunes, Tecfinanzas, Mango).",
+  "reviewedAt": "2026-12-21T16:30:00-05:00",
+  "sources": [
+    {
+      "repo": "legacy-backend",
+      "path": "database/migrations/2026_10_26_120000_normalize_alta_fleet_lender_slug.php",
+      "commit": "2193c8c77b1f9d4637dc0dbf9c5ec498dcbb28f7",
+      "blob": "4cf5b0ee561cdcd02df6ee8a7d73723473ee8d7f",
+      "sections": [
+        "la-entidad-un-slug-para-todos-los-ambientes"
+      ]
+    },
+    {
+      "repo": "legacy-backend",
+      "path": "Modules/Loans/App/Services/DocumentGeneration/CatalogDocumentPayloadResolver.php",
+      "commit": "57964877af5f9b04dff964f6eb15052cbc492aff",
+      "blob": "6a23c88f6337fb8ffc4491f32f31829fc00fd150",
+      "sections": [
+        "la-entidad-un-slug-para-todos-los-ambientes"
+      ]
+    },
+    {
+      "repo": "legacy-backend",
+      "path": "database/migrations/2026_10_26_120100_align_alta_fleet_signing_configuration.php",
+      "commit": "2193c8c77b1f9d4637dc0dbf9c5ec498dcbb28f7",
+      "blob": "fe31a73400839baed7c07c3da8cab74055d7b90b",
+      "sections": [
+        "la-entidad-un-slug-para-todos-los-ambientes",
+        "la-firma-nueve-documentos-y-el-pagare-por-deceval",
+        "netco-queda-configurado-pero-apagado",
+        "el-prd-frente-a-main"
+      ]
+    },
+    {
+      "repo": "legacy-backend",
+      "path": "Modules/Loans/App/Services/DocumentGeneration/Payload/AltaPayloadBuilder.php",
+      "commit": "339ec49729bd579bc82bdee66603a5042167d5dd",
+      "blob": "3f0e29311ea0752ac21f2f24f9e94aeac603e576",
+      "sections": [
+        "la-entidad-un-slug-para-todos-los-ambientes",
+        "la-firma-nueve-documentos-y-el-pagare-por-deceval",
+        "el-calendario-martes-con-corte-el-lunes"
+      ]
+    },
+    {
+      "repo": "legacy-backend",
+      "path": "database/migrations/2026_10_01_120000_add_deceval_promissory_note_to_altax_signing_documents.php",
+      "commit": "278f548b9d94d9208f9bedb7900306076c2e2ae0",
+      "blob": "2f44b9681d9b350afe8d213d73e68e17f520bc2d",
+      "sections": [
+        "la-entidad-un-slug-para-todos-los-ambientes",
+        "la-firma-nueve-documentos-y-el-pagare-por-deceval"
+      ]
+    },
+    {
+      "repo": "legacy-backend",
+      "path": "database/migrations/2025_01_02_000000_create_promissory_types_table.php",
+      "commit": "278f548b9d94d9208f9bedb7900306076c2e2ae0",
+      "blob": "6245ac83a17bca4d352191306675dc97c1eaa05d",
+      "sections": [
+        "la-firma-nueve-documentos-y-el-pagare-por-deceval"
+      ]
+    },
+    {
+      "repo": "legacy-backend",
+      "path": "Modules/SigningV1/App/Repositories/NetcoLenderConfigRepository.php",
+      "commit": "8c7956157a0c94c1b878b3dd722a9b78b572b00d",
+      "blob": "ba2375414a356c08c87b3dfc9877fc92d735afe3",
+      "sections": [
+        "netco-queda-configurado-pero-apagado",
+        "el-prd-frente-a-main"
+      ]
+    },
+    {
+      "repo": "legacy-backend",
+      "path": "Modules/SigningV1/App/Support/NetcoLenderSetupLoader.php",
+      "commit": "8c7956157a0c94c1b878b3dd722a9b78b572b00d",
+      "blob": "71ad30dbf927afd2e7adc2aa9cb0a929d5149835",
+      "sections": [
+        "netco-queda-configurado-pero-apagado"
+      ]
+    },
+    {
+      "repo": "legacy-backend",
+      "path": "Modules/SigningV1/App/Constants/CheckNetcoLenderConfigServiceConstants.php",
+      "commit": "d40cc2e33615fdb5f64218fbeda1a3ede948ae6b",
+      "blob": "b3351d08be5d1375ac77415a81f3cc69cbb057a2",
+      "sections": [
+        "netco-queda-configurado-pero-apagado"
+      ]
+    },
+    {
+      "repo": "legacy-application",
+      "path": "app/Services/ManualApproval/ManualApprovalService.php",
+      "commit": "8db6cff9f0c0eae07fea6fde2fb3a83b9efa1f65",
+      "blob": "d0c63811fa4fd49c177fdad6e886b69e7aef6785",
+      "sections": [
+        "la-aprobacion-manual-el-link-de-3-horas-y-la-edad-de-30-dias",
+        "el-prd-frente-a-main"
+      ]
+    },
+    {
+      "repo": "legacy-application",
+      "path": "app/Http/Requests/Admin/ManualApproval/StoreRequest.php",
+      "commit": "dfe4d4c7e1b13ae8d27dece70551b9dbba041dd5",
+      "blob": "91acfad926451a74aed6b9f5484a348af9008889",
+      "sections": [
+        "la-aprobacion-manual-el-link-de-3-horas-y-la-edad-de-30-dias",
+        "el-prd-frente-a-main"
+      ]
+    },
+    {
+      "repo": "legacy-backend",
+      "path": "Modules/Loans/App/Support/CutoffCalendar.php",
+      "commit": "60f773a3223dbec41cad7d7583332d33050c205a",
+      "blob": "142c9f206e2c886b077e2be9dd65276888609f74",
+      "sections": [
+        "el-calendario-martes-con-corte-el-lunes",
+        "el-prd-frente-a-main"
+      ]
+    },
+    {
+      "repo": "legacy-application",
+      "path": "app/Helpers/CutoffCalendar.php",
+      "commit": "a6622954fcb30fae586b3872aca7df6df44ba5ae",
+      "blob": "bd82337ebb4c19317163ebf22e16cea4b4a6ed33",
+      "sections": [
+        "el-calendario-martes-con-corte-el-lunes",
+        "el-prd-frente-a-main"
+      ]
+    },
+    {
+      "repo": "legacy-backend",
+      "path": "Modules/Loans/App/Services/CreditopXRequestHistoryService.php",
+      "commit": "06729c86ef856073c2479b575674f70402a4a1ec",
+      "blob": "a8c4274eaf9fd0bc3167818d6782c18cb9c308cb",
+      "sections": [
+        "el-calendario-martes-con-corte-el-lunes"
+      ]
+    }
+  ]
+}

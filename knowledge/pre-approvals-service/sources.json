@@ -1,8 +1,8 @@
 {
   "version": 1,
   "title": "Servicio de preaprobaciones: una puerta para todas las entidades",
-  "summary": "Qué hace pre-approvals-service y qué hace el asistente con su respuesta: el servicio no decide ni guarda la preaprobación (cada consulta vuelve a la entidad), guarda historia en DynamoDB y credenciales en memoria; el asistente veta, resuelve, oculta y ordena cada tarjeta según la respuesta.",
-  "reviewedAt": "2026-12-17T22:54:01+00:00",
+  "summary": "Qué hace pre-approvals-service y qué hace el asistente con su respuesta: el servicio no decide ni guarda la preaprobación (cada consulta vuelve a la entidad), guarda historia en DynamoDB y credenciales en memoria; el asistente veta, resuelve, oculta y ordena cada tarjeta según la respuesta. Incluye cómo consulta el adaptador de Flamingo: token por consulta, tienda y habeas data fijos, ofertas por entidad y sin webhook.",
+  "reviewedAt": "2026-12-21T16:45:00-05:00",
   "sources": [
     {
       "repo": "pre-approvals-service",
@@ -30,7 +30,8 @@
       "commit": "16096d62db27f71b5fcefc10c2fcbdf38817c839",
       "blob": "af0751f8ca91c894ed1af4c6a6a1a3a47e753e46",
       "sections": [
-        "el-flujo-de-cada-entidad-credenciales-autenticacion-llamada-y-adaptacion"
+        "el-flujo-de-cada-entidad-credenciales-autenticacion-llamada-y-adaptacion",
+        "flamingo-el-adaptador-del-piloto-sin-tienda-real-ni-webhook"
       ]
     },
     {
@@ -39,7 +40,8 @@
       "commit": "1c7e2d6bd3c1c44f2711f699eeac7b2dc1957ad1",
       "blob": "f878aa2d8f7ec5a7b32661b1a2df0aa184f89719",
       "sections": [
-        "el-flujo-de-cada-entidad-credenciales-autenticacion-llamada-y-adaptacion"
+        "el-flujo-de-cada-entidad-credenciales-autenticacion-llamada-y-adaptacion",
+        "flamingo-el-adaptador-del-piloto-sin-tienda-real-ni-webhook"
       ]
     },
     {
@@ -48,7 +50,8 @@
       "commit": "1c7e2d6bd3c1c44f2711f699eeac7b2dc1957ad1",
       "blob": "94894e740443c3bfdbabf0fa8b4d23ef8e10e4d6",
       "sections": [
-        "el-flujo-de-cada-entidad-credenciales-autenticacion-llamada-y-adaptacion"
+        "el-flujo-de-cada-entidad-credenciales-autenticacion-llamada-y-adaptacion",
+        "flamingo-el-adaptador-del-piloto-sin-tienda-real-ni-webhook"
       ]
     },
     {
@@ -94,7 +97,8 @@
       "blob": "63d1855b5260e869e6dca405b7a67ad1993dee1a",
       "sections": [
         "el-flujo-de-cada-entidad-credenciales-autenticacion-llamada-y-adaptacion",
-        "lo-que-guarda-historia-en-dynamodb-y-credenciales-en-memoria"
+        "lo-que-guarda-historia-en-dynamodb-y-credenciales-en-memoria",
+        "flamingo-el-adaptador-del-piloto-sin-tienda-real-ni-webhook"
       ]
     },
     {
@@ -103,7 +107,8 @@
       "commit": "f70415baf46d83a1550b590c6a1e6015969c0d41",
       "blob": "45524e74e186b6040cd99082839c125d626d55fd",
       "sections": [
-        "lo-que-hace-el-asistente-con-cada-respuesta-el-estado-de-la-tarjeta"
+        "lo-que-hace-el-asistente-con-cada-respuesta-el-estado-de-la-tarjeta",
+        "flamingo-el-adaptador-del-piloto-sin-tienda-real-ni-webhook"
       ]
     },
     {
@@ -248,6 +253,52 @@
       "blob": "2acc2a878e6c506e33444534b6ea22a8a201f67c",
       "sections": [
         "la-auditoria-por-pata-es-de-mejor-esfuerzo"
+      ]
+    },
+    {
+      "repo": "pre-approvals-service",
+      "path": "internal/infra/lending_products/flamingo/oauth2_strategy.go",
+      "commit": "b006678863132fa558435e6a95199e296e5bdb1f",
+      "blob": "d923058ffb979894bee7e921f6494dc21681868c",
+      "sections": [
+        "flamingo-el-adaptador-del-piloto-sin-tienda-real-ni-webhook"
+      ]
+    },
+    {
+      "repo": "pre-approvals-service",
+      "path": "internal/infra/lending_products/flamingo/client.go",
+      "commit": "4015daa0d78ba1685aa598e50209e925a266599a",
+      "blob": "27160749484aebaa6944c2002e8dd29bb798d08a",
+      "sections": [
+        "flamingo-el-adaptador-del-piloto-sin-tienda-real-ni-webhook"
+      ]
+    },
+    {
+      "repo": "pre-approvals-service",
+      "path": "internal/infra/lending_products/flamingo/adapter.go",
+      "commit": "4015daa0d78ba1685aa598e50209e925a266599a",
+      "blob": "07aa046144b54691069659e33348c232c28acd1c",
+      "sections": [
+        "cada-consulta-vuelve-a-la-entidad-no-hay-cache-de-preaprobaciones",
+        "flamingo-el-adaptador-del-piloto-sin-tienda-real-ni-webhook"
+      ]
+    },
+    {
+      "repo": "pre-approvals-service",
+      "path": "internal/infra/lending_products/flamingo/error_adapter.go",
+      "commit": "4015daa0d78ba1685aa598e50209e925a266599a",
+      "blob": "812f0f7efcd0d3a59c864b6e73994ca2408587af",
+      "sections": [
+        "flamingo-el-adaptador-del-piloto-sin-tienda-real-ni-webhook"
+      ]
+    },
+    {
+      "repo": "frontend-monorepo",
+      "path": "modules/loan-request-wizard/lenders-marketplace/src/lib/domain/constants/lender.constants.ts",
+      "commit": "8cfc6e30d9f9808f40f531331ce5c7105dd9fd7c",
+      "blob": "2a36e125af1b0f2dc4f772d428d3bdb328dee8fa",
+      "sections": [
+        "flamingo-el-adaptador-del-piloto-sin-tienda-real-ni-webhook"
       ]
     }
   ]
