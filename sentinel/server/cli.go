@@ -645,10 +645,14 @@ func (r *DayReport) Text() string {
 		b.WriteString("  (su rechazo: bin/sentinel signal reject:<id de la entidad>)\n\n")
 	}
 	if len(r.Notices) > 0 {
-		b.WriteString("Avisos que salieron:\n")
+		b.WriteString("Avisos (los «sin aviso» quedaron en Sentinel, no llegaron a Cockpit):\n")
 		for _, x := range r.Notices {
 			t, _ := time.Parse(time.RFC3339, x.At)
-			fmt.Fprintf(&b, "  %s %s · %s\n", t.In(bogota).Format("15:04"), x.Name, x.Text)
+			quiet := ""
+			if x.Quiet != "" {
+				quiet = " (sin aviso: " + x.Quiet + ")"
+			}
+			fmt.Fprintf(&b, "  %s %s%s · %s\n", t.In(bogota).Format("15:04"), x.Name, quiet, x.Text)
 		}
 		b.WriteString("\n")
 	}

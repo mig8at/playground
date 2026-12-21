@@ -253,7 +253,8 @@ cambio de política cerca, otra señal que se movió a la vez, una regla que rec
 consola). Sin semáforo, sin títulos ni viñetas. MÁXIMO TRES ORACIONES (unas 60 palabras): se lee en un aviso. NO podés
 pedir comandos: usá sólo lo que está abajo y no inventes números.`
 
-// explainAlert: el porqué de una alerta, aparte de la pasada. Lo guarda en el episodio y lo manda como segundo aviso.
+// explainAlert: el porqué de una alerta, aparte de la pasada. Lo guarda en el episodio: se pide al pasar a alerta, y el
+// aviso (que espera la confirmación, alerts.go) lo lleva adentro. Ya no es un segundo aviso: eran 45 en 14 días.
 func (s *sentinel) explainAlert(subj Subject, rules Rules) {
 	day := time.Now().In(bogota).Format("2006-01-02")
 	st := &s.verdicts
@@ -276,7 +277,7 @@ func (s *sentinel) explainAlert(subj Subject, rules Rules) {
 	}
 	if s.notifier != nil {
 		s.notifier.explained(subj.Signal, text)
-		s.notifier.tell(Notice{Signal: subj.Signal, Name: subj.Name, Level: "why", Text: text}, "Sentinel · por qué: "+subj.Name, false)
+		s.notifier.keep(Notice{Signal: subj.Signal, Name: subj.Name, Level: "why", Text: text}, "va en el aviso de la alerta")
 	}
 }
 

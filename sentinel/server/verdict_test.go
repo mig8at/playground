@@ -11,7 +11,7 @@ func TestAlertedIsTakenOnce(t *testing.T) {
 	n := &notifier{dry: true, Episodes: map[Signal]*episode{},
 		deliver: func(string, string, string, bool) (string, error) { return "prueba", nil }}
 	now := time.Date(2026, 11, 18, 10, 0, 0, 0, bogota)
-	o := &Overview{Rules: defaultRules(),
+	o := &Overview{Rules: immediate(defaultRules()),
 		All:      Subject{Signal: "all:production", State: "ok"},
 		Services: []Subject{{Signal: "service:otp-service", Name: "otp-service · errores", State: "alert", Why: "130 contra 0"}},
 		Lenders:  []Subject{{Signal: "lender:24", Name: "Credifamilia", State: "warn", Why: "pocas"}}}

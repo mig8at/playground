@@ -8,7 +8,10 @@ package main
 // Se calculan (no se escriben a mano por año): los de fecha fija, los que la Ley 51 de 1983 («Emiliani») mueve al lunes
 // siguiente, y los que dependen de la Pascua.
 
-import "time"
+import (
+	"sync"
+	"time"
+)
 
 // restDay: un sábado, un domingo o un festivo de Colombia.
 func restDay(t time.Time) bool {
@@ -19,17 +22,24 @@ func restDay(t time.Time) bool {
 	return dayOff(t)
 }
 
-var dayOffCache = map[int]map[string]bool{}
+// dayOffCache: los festivos de cada año ya calculados. Con candado: el backtest evalúa las señales en paralelo y el
+// primer año se calculaba desde varias a la vez («concurrent map read and map write», 2026-12-21).
+var (
+	dayOffMu    sync.Mutex
+	dayOffCache = map[int]map[string]bool{}
+)
 
 // dayOff: si la fecha (en Bogotá) es festivo en Colombia.
 func dayOff(t time.Time) bool {
 	t = t.In(bogota)
 	y := t.Year()
+	dayOffMu.Lock()
 	days, ok := dayOffCache[y]
 	if !ok {
 		days = colombianDaysOff(y)
 		dayOffCache[y] = days
 	}
+	dayOffMu.Unlock()
 	return days[t.Format("2006-01-02")]
 }
 

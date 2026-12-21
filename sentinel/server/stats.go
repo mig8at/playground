@@ -85,7 +85,10 @@ func defaultRules() Rules {
 		Errors:           Thresholds{MinMedian: 3, WarnZ: 3, AlertZ: 4.5, Ratio: 1.5, Ceiling: 0.99, CeilingAlert: 2, MinNow: 10},
 		Liveness:         Thresholds{MinMedian: 20, WarnZ: -2.5, AlertZ: -3.5, Ratio: 0.1},
 		AfterDeployHours: 2, AfterDeployFactor: 0.75,
-		Notify:          NotifyRules{Level: "alert", ClearMinutes: 30, StaleMinutes: 30, Recovered: true, Merchants: "following"},
+		// Lo que vale un aviso (alerts.go, 2026-12-21): medido contra los avisos de los 14 días anteriores, de 18 por día a ~2.
+		Notify: NotifyRules{Level: "alert", ClearMinutes: 30, StaleMinutes: 30, Merchants: "following",
+			MinStake: 0.05, ConfirmMinutes: 30, UrgentStake: 0.25, RenotifyHours: 24, QuietHours: "21-7", SpacingMinutes: 30,
+			NewMessageMin: 25},
 		Signals:         map[Signal]Override{},
 		FollowedWindows: []int{180, 360, 1440},
 	}
@@ -189,6 +192,23 @@ func comparable(t time.Time, history int, have map[string]bool) []time.Time {
 	for d := 1; d <= history; d++ {
 		past := t.AddDate(0, 0, -d)
 		if restDay(past) == restDay(t) && have[past.Format("2006-01-02")] {
+			out = append(out, past)
+		}
+	}
+	return out
+}
+
+// comparableSpan: como comparable, para una ventana de `minutes` que termina en t: además del tipo del día de t, el
+// tipo del día en que EMPIEZA la ventana tiene que coincidir. Una ventana de 24 horas del lunes a las 7 empieza el
+// domingo; contra las de martes a viernes (todas hábiles) se veía siempre como caída: Sonría, Motai y Welli avisaron
+// los lunes y el día después del festivo del 8/12/2026 a las 7 (backtest del 2026-12-21). Si no alcanzan para
+// comparar (los lunes son uno por semana), queda en «poca historia»: mirar 28 días atrás mezclaba la época en que un
+// comercio vendía más y daba caídas que no eran de hoy (los comercios 283 y 81: 13 alertas nuevas en el backtest).
+func comparableSpan(t time.Time, minutes, history int, have map[string]bool) []time.Time {
+	start := t.Add(-time.Duration(minutes) * time.Minute)
+	var out []time.Time
+	for _, past := range comparable(t, history, have) {
+		if restDay(past.Add(-time.Duration(minutes)*time.Minute)) == restDay(start) {
 			out = append(out, past)
 		}
 	}
@@ -382,7 +402,11 @@ func (e evaluator) eval(sig Signal, t time.Time) Eval {
 	measure := func(minutes int) {
 		ev.Minutes, ev.Samples, ev.Dates = minutes, nil, nil
 		ev.Now = window(se.total, t, minutes)
-		for _, past := range comparable(t, e.rules.BaselineDays, e.have) {
+		days := comparable(t, e.rules.BaselineDays, e.have)
+		if minutes > e.rules.WindowMinutes {
+			days = comparableSpan(t, minutes, e.rules.BaselineDays, e.have)
+		}
+		for _, past := range days {
 			ev.Samples = append(ev.Samples, float64(window(se.total, past, minutes)))
 			ev.Dates = append(ev.Dates, past.Format("2006-01-02"))
 		}

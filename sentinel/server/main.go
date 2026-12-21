@@ -1335,15 +1335,32 @@ func printBacktest(s *sentinel, days int, patterns []string) {
 	for _, sig := range sigs {
 		fmt.Printf("  %-26s %3d alertas · %3d para mirar\n", sig, bySignal[sig][0], bySignal[sig][1])
 	}
-	notices := noticesOf(rules, replayed, s.follow.has)
-	byLevel := map[string]int{}
+	notices := noticesOf(rules, replayed, s.follow.has, s.stakeList.forSignal)
+	byLevel, quiet, sends := map[string]int{}, map[string]int{}, map[string]bool{}
 	for _, x := range notices {
+		if x.Quiet != "" {
+			reason, _, _ := strings.Cut(x.Quiet, " (")
+			switch {
+			case strings.HasPrefix(reason, "ya avisó"):
+				reason = "ya avisó en las últimas horas"
+			case strings.HasPrefix(reason, "mueve"):
+				reason = "mueve menos de " + pct(rules.Notify.MinStake) + " de lo desembolsado"
+			}
+			quiet[reason]++
+			continue
+		}
 		byLevel[x.Level]++
+		sends[x.At] = true // lo que confirma en la misma pasada sale en UN aviso
 	}
-	fmt.Printf("los avisos que habrían salido (notify.level=%s, comercios=%s, %d seguidos): %d de alerta, %d de «para mirar», %d de «volvió a lo normal»\n",
-		rules.Notify.Level, rules.Notify.Merchants, len(s.follow.all()), byLevel["alert"], byLevel["warn"], byLevel["recovered"])
+	fmt.Printf("los avisos que habrían llegado a Cockpit (notify.level=%s, comercios=%s, %d seguidos): %d avisos con %d alertas y %d «para mirar»\n",
+		rules.Notify.Level, rules.Notify.Merchants, len(s.follow.all()), len(sends), byLevel["alert"], byLevel["warn"])
+	for reason, c := range quiet {
+		fmt.Printf("  sólo en Sentinel: %3d  %s\n", c, reason)
+	}
 	for _, x := range notices {
-		fmt.Printf("  aviso %s  %-9s %-26s\n", x.At[:16], x.Level, x.Signal)
+		if x.Quiet == "" {
+			fmt.Printf("  aviso %s  %-9s %-26s\n", x.At[:16], x.Level, x.Signal)
+		}
 	}
 	fmt.Println("las alertas:")
 	for _, e := range eps {

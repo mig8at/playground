@@ -180,7 +180,8 @@ contexto completo, y aprovechar su ventana de cientos de miles de tokens con dat
   Chrome y Jarvis. **Todos los días desde las 8:30** lo arma la API: el barrido de ayer y lo que va de hoy (fines de
   semana incluidos; si falla, reintenta a las 3 horas), o a pedido con `bin/sentinel report`. Diario y a las 8:30 por
   decisión de Miguel (2026-11-26: a las 6 va en camino, sin red); lo demás sigue igual, cada 5 minutos. El foco es lo que
-  cambió desde el informe anterior, con los 28 días como memoria. El aviso de macOS trae el titular.
+  cambió desde el informe anterior, con los 28 días como memoria. El titular queda en la lista de avisos de Sentinel; a
+  Cockpit va sólo con `notify.report` (el dictamen de la mañana ya avisa).
 - **Arranca desde donde quedó el anterior** (`reportSince`): cada informe anota en su primera línea qué tramo cubrió
   («cubre: A → B») y el siguiente cubre desde B hasta ahora, así que si la Mac estuvo apagada o no salió varios días, el
   próximo recorre todo el tramo (como Knowledge con main). El código del paquete cubre todo el período (al menos 7 días,
@@ -340,11 +341,12 @@ por la web de AI Studio por defecto desde el 2026-11-24, o el elegido en Cockpit
   (`signalKeys`): sin ella sugería `bin/sentinel signal reject:<id>`, un comando que no se puede correr. Queda en
   `.data/verdicts/<día>.md`, arriba de «Para mirar» en la interfaz (la primera línea a la vista, el resto plegado), y
   con un aviso (con sonido si es 🔴). Un intento fallido se reintenta a los 30 min.
-- **El porqué de una alerta**: cuando una señal pasa a alerta y se avisa, una pregunta aparte con esa señal hora por
-  hora, lo demás que está fuera de lo normal, el día (despliegues, cambios de política) y, si es de una entidad, qué
-  regla dura rechaza (una consulta a producción, sólo lectura). Contesta en tres oraciones, como HIPÓTESIS; llega como
-  un segundo aviso («Sentinel · por qué: …»), queda en el episodio (`alerts.json`) y se ve debajo de la alerta y en su
-  detalle. Uno por episodio y como mucho 8 por día (`explainPerDay`). El backtest no explica nada.
+- **El porqué de una alerta**: cuando una señal que vale la pena pasa a alerta (antes de confirmarse), una pregunta
+  aparte con esa señal hora por hora, lo demás que está fuera de lo normal, el día (despliegues, cambios de política)
+  y, si es de una entidad, qué regla dura rechaza (una consulta a producción, sólo lectura). Contesta en tres
+  oraciones, como HIPÓTESIS; va adentro del aviso de la alerta si llegó antes de la confirmación (desde el 2026-12-21
+  no es un segundo aviso), queda en el episodio (`alerts.json`) y se ve debajo de la alerta y en su detalle. Uno por
+  episodio y como mucho 8 por día (`explainPerDay`). El backtest no explica nada.
 - **Cómo leer Sentinel lo dicen las notas de Noctowl** (`wally/agents/noctowl.md`), que se leen en cada pregunta sin «Cómo
   trabajás»: un error de lectura se corrige en UN lugar para Wally, el dictamen y el porqué.
 
@@ -400,8 +402,37 @@ comercio chico mira 3, 6 o 24 horas. Avisan las del wizard entero y las de los c
 
 ## Cómo avisa (`server/alerts.go`)
 
-- **Un aviso de macOS cuando una señal pasa a alerta** (el estado sostenido, el mismo que muestra la interfaz), con
-  sonido. Tocarlo abre Cockpit en esa señal (`cockpit://sentinel/#/lender/6`). Sale por `lib/notice`, como todos los avisos
+**Sólo lo que vale la pena** (2026-12-21, Miguel: «el sistema de notificaciones de Cockpit está lleno de cosas de
+Sentinel… es tanto lo que hay que no se le pone prioridad a nada»). En los 14 días anteriores Sentinel mandó 258 avisos
+(18 por día, la mitad de la campana de Cockpit); sólo 84 eran alertas, el resto porqués, «volvió a lo normal», «no
+miró» y resúmenes. Desde entonces, a Cockpit llega:
+
+- **Una alerta, si vale la pena** (`worth`) **y se confirma** (`due`), todo en `rules.json` → `notify` (0 o vacío apaga
+  cada filtro):
+  - `minStake` 0,05: lo de UN comercio o UNA entidad que mueve menos del 5 % de lo desembolsado no avisa (Crediteame,
+    1 %, avisó 7 veces). Lo de todo el flujo pesa 100 %; un servicio no tiene plata y pasa.
+  - `confirmMinutes` 30: sigue en alerta media hora más antes de avisar (13 de las del backtest volvían antes). En ese
+    tiempo el modelo escribe el porqué, que va **en el mismo aviso** («Por qué (hipótesis): …»): ya no es un segundo
+    aviso. `urgentStake` 0,25: lo que mueve al menos un cuarto (o todo el flujo) no espera.
+  - `renotifyHours` 24: una señal que ya avisó no vuelve a avisar en 24 h aunque su episodio se cierre y se abra
+    (Tripleten avisó 4 veces en una noche).
+  - `quietHours` «21-7»: de noche no avisa; lo que a las 7 sigue en alerta avisa entonces, lo que se cerró antes queda en
+    Sentinel y en el dictamen.
+  - `spacingMinutes` 30: lo que confirma junto sale en UN aviso («Sentinel · 3 alertas: …»), y entre dos avisos de
+    alerta pasa media hora (el despliegue del 10/12/2026 dio 20 avisos en dos horas).
+  - `newMessageMin` 25: un error que no estaba avisa desde 25 veces (en la interfaz es alerta desde 10).
+  - La etapa «Administración» no avisa (`quietStages`): no es de la originación.
+- **El dictamen** (7:30, hábiles), como antes. **«Sentinel no está mirando»**, como antes.
+- **Lo demás queda en Sentinel, no en Cockpit**: el porqué, «volvió a lo normal» (`recovered`), «no miró N horas»
+  (`gaps`), el informe del día (`report`) y cada alerta que no pasó un filtro. Se anota en `notices.jsonl` con `quiet`
+  (el motivo); la interfaz la lista como «sin aviso» y `bin/sentinel day` dice «(sin aviso: …)». `recovered`, `gaps` y
+  `report` en `true` los devuelven a Cockpit.
+- **Medido con `-backtest 14` el 2026-12-21**: 16 avisos en 14 días (antes, 258 reales), sin perder el despliegue del
+  10/12, Mareigua del 17/12, el cambio de monto de Sonría ni la caída del registro. El backtest no ve los errores nuevos
+  (`newmsg:`) ni que el Mac duerme.
+
+- **Un aviso de macOS cuando una señal pasa a alerta y vale la pena** (el estado sostenido, el mismo que muestra la
+  interfaz), con sonido. Tocarlo abre Cockpit en esa señal (`cockpit://sentinel/#/lender/6`). Sale por `lib/notice`, como todos los avisos
   desde el 2026-11-21: Cockpit aplica el silencio (una alerta es importante) y lo guarda en su campana
   (`cockpit/CLAUDE.md` §«Los avisos»); el avisador es el de Cockpit y, sin permiso, osascript, que avisa pero no abre
   nada al tocarlo. El aviso guarda por dónde salió (`via`); uno que Cockpit calló dice «callado: …» y no queda pendiente.
@@ -411,12 +442,12 @@ comercio chico mira 3, 6 o 24 horas. Avisan las del wizard entero y las de los c
   respaldo y 1 si no llegó. «Volvió a lo normal» no se guarda: atrasado no sirve.
 - **Uno por episodio.** El episodio sigue abierto hasta que la señal pasa `clearMinutes` (30) en lo normal: una que va y
   viene entre alerta y «para mirar» no avisa cada 5 minutos. Avisa otra vez sólo si empeora. Al cerrarse, «volvió a lo
-  normal», sin sonido.
+  normal» queda en Sentinel (con `recovered`, también en Cockpit, sin sonido).
 - **Si no puede leer producción 30 min** (la VPN caída), avisa una vez «Sentinel no está mirando», y otra cuando vuelve.
 - **El hueco se mide por reloj** (`gapSince`, en `main.go`): si lo guardado llegaba hasta hace más de `staleMinutes`
   (el Mac dormido, la API apagada: no hay pasadas que fallen), la primera pasada al volver repasa el tramo ya relleno
-  (hasta 72 h) y manda UN aviso: «No miró 2 días, de … a …. En ese tramo pasaron a alerta 2: …», con sonido sólo si hubo
-  alertas. Queda en `gaps.jsonl` y la curva de hoy sombrea el tramo.
+  (hasta 72 h) y anota UNO: «No miró 2 días, de … a …. En ese tramo pasaron a alerta 2: …» (en Cockpit sólo con
+  `notify.gaps`: lo que sigue abierto avisa solo en la pasada). Queda en `gaps.jsonl` y la curva de hoy sombrea el tramo.
 - **El porqué nombra el despliegue** que lo volvió más sensible («· más sensible tras el despliegue de legacy-backend
   v0.6.53 a las 17:02»), y «volvió a lo normal» lo corta.
 - **Si una pasada se cuelga** (no devuelve nunca, así que tampoco falla), avisa el perro guardián (`watch`, en
@@ -434,7 +465,8 @@ comercio chico mira 3, 6 o 24 horas. Avisan las del wizard entero y las de los c
   Lo que se sigue vive en el servidor, `sentinel/.data/following.json` (`server/following.go`; `POST /api/following
   {"signal":"merchant:94"}`, `DELETE /api/following?signal=…`), no en el navegador: por eso decide los avisos de fondo.
 - Se ajusta en `rules.json`, bajo `notify`: `level` (`alert` por defecto, `warn` para avisar también «para mirar»,
-  `off`), `clearMinutes`, `staleMinutes`, `recovered`. **El `-backtest` dice qué avisos habrían salido**. `-notify-test` manda uno de prueba.
+  `off`), `clearMinutes`, `staleMinutes`, `recovered`, `gaps`, `report` y los filtros de arriba. **El `-backtest` dice
+  qué avisos habrían llegado a Cockpit y por qué quedó cada uno en Sentinel**. `-notify-test` manda uno de prueba.
 
 ## Cómo decide (`server/stats.go`)
 
@@ -465,6 +497,12 @@ comercio chico mira 3, 6 o 24 horas. Avisan las del wizard entero y las de los c
   mañana). La de 24 horas MÓVILES es para lo muy chico: Credifamilia entra ~9 por día y en 6 horas lo normal es 2. Ojo:
   con tan poco, la dispersión es ancha (casi siempre entre 1 y 14 por día) y ni un día en cero llega a alerta; ahí sirve
   la curva, no el aviso. Sólo para el volumen de lo que se sigue: lo demás sigue en una hora y su backtest no cambia.
+- **Una ventana larga se compara con ventanas de la misma mezcla** (`comparableSpan`, 2026-12-21): además del tipo del
+  día en que termina, el del día en que EMPIEZA. Las 24 horas del lunes a las 7 empiezan el domingo, y contra las de
+  martes a viernes se veían siempre como caída: Sonría, Motai, Welli y Tripleten avisaban los lunes y el día después del
+  festivo del 8/12 a las 7. Si en los 14 días no hay 4 ventanas así, «poca historia»: mirar los 28 días mezclaba la
+  época en que un comercio vendía más (los comercios 283 y 81 daban 13 alertas nuevas). Backtest de 14 días: de 115 a
+  100 alertas, sin ninguna nueva salvo una del comercio 81.
 - **Las negadas** se muestran pero no alertan: lo de hoy todavía no terminó de avanzar y se compara con días asentados.
 - Todo se puede ajustar sin tocar código en `sentinel/rules.json` (opcional; lo que no dice queda por defecto), con
   `signals` para ignorar una señal o subirle el mínimo. Antes de cambiar algo, corré el `-backtest`.

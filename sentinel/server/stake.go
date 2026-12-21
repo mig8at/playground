@@ -19,6 +19,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"strconv"
 	"strings"
 )
 
@@ -138,6 +139,17 @@ func stakeText(st *Stake) string {
 		share = "menos del 1 %"
 	}
 	return fmt.Sprintf("mueve %s de lo desembolsado (~%s por día)", share, moneyText(st.PerDay))
+}
+
+// forSignal: la plata de una señal por su clave (lo que hace subject, para el backtest del avisador).
+func (s Stakes) forSignal(sig Signal) *Stake {
+	kind := kindOf(sig)
+	key := sig[len(kind)+1:]
+	if kind == "step" {
+		_, key = stepParts(sig)
+	}
+	id, _ := strconv.Atoi(key)
+	return s.stakeOf(kind, id, sig)
 }
 
 func stakeShare(st *Stake) float64 {

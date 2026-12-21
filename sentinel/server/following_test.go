@@ -14,7 +14,7 @@ func TestMerchantNoticesOnlyWhenFollowed(t *testing.T) {
 	if err := f.add("service:legacy-backend"); err == nil {
 		t.Fatal("un servicio no se sigue: ya está siempre a la vista")
 	}
-	rules := defaultRules()
+	rules := immediate(defaultRules())
 	o := &Overview{Rules: rules, Merchants: []Subject{
 		{Signal: "merchant:12", Kind: "merchant", Name: "Seguido", State: "alert"},
 		{Signal: "merchant:99", Kind: "merchant", Name: "Otro", State: "alert"},
@@ -117,7 +117,7 @@ func TestAppsKeepTheirOwnSignals(t *testing.T) {
 func TestQuietDoesNotCloseAnEpisode(t *testing.T) {
 	rules := defaultRules()
 	n := &notifier{dry: true, Episodes: map[Signal]*episode{}}
-	at := time.Now()
+	at := time.Date(2026, 12, 21, 10, 0, 0, 0, bogota) // de día: de noche no avisa (quietHours)
 	see := func(state string) {
 		n.observe(&Overview{Rules: rules, Liveness: []Subject{{Signal: "logs:x", Kind: "logs", Name: "x", State: state}}}, at)
 		at = at.Add(10 * time.Minute)

@@ -755,7 +755,12 @@ func (s *sentinel) maybeMemory(rules Rules) {
 			if v, err := s.latestReport(); err == nil && v.View != nil && v.View.Headline != "" {
 				headline = v.View.Headline
 			}
-			s.notifier.tell(Notice{Signal: "report", Name: "Informe del día", Level: "verdict", Text: headline}, "Sentinel · informe del día", false)
+			x := Notice{Signal: "report", Name: "Informe del día", Level: "verdict", Text: headline}
+			if rules.Notify.Report {
+				s.notifier.tell(x, "Sentinel · informe del día", false)
+			} else { // el dictamen de la mañana ya avisa; el informe se lee en Sentinel (#/report)
+				s.notifier.keep(x, "sólo en Sentinel")
+			}
 		}
 	}()
 }

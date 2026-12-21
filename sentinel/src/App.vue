@@ -914,7 +914,7 @@ onBeforeUnmount(() => {
               </g>
               <g v-for="n in timeline.notices" :key="`tn-${n.at}-${n.signal}`" class="notice-mark">
                 <circle :cx="n.x" cy="8" r="3" :class="`is-${NOTICE_DOT[n.level] || 'warn'}`" />
-                <title>{{ NOTICE_LABEL[n.level] || n.level }} · {{ n.name }} · {{ dayClock(n.at) }}{{ n.sent ? '' : ' · no salió' }}</title>
+                <title>{{ NOTICE_LABEL[n.level] || n.level }} · {{ n.name }} · {{ dayClock(n.at) }}{{ n.quiet ? ` · sin aviso: ${n.quiet}` : n.sent ? '' : ' · no salió' }}</title>
               </g>
             </svg>
             <p v-if="timeline.more" class="chart-note">Y {{ timeline.more }} tramos más: <code>bin/sentinel day</code> los lista todos.</p>
@@ -1270,9 +1270,9 @@ onBeforeUnmount(() => {
         </div>
 
         <div class="region-head group"><span>Avisos</span><span class="count">{{ data?.notices?.length || 0 }}</span></div>
-        <p v-if="data && !data.notices?.length" class="none">Ninguno todavía. Avisa macOS cuando algo pasa a alerta, una vez por episodio, y cuando vuelve.</p>
-        <button v-for="n in data?.notices || []" :key="`${n.at}-${n.signal}`" type="button" class="row stacked" :class="{ unsent: !n.sent }" :title="n.via ? `${n.text}\nSalió por ${n.via}` : n.text" @click="pickSignal(n.signal)">
-          <span><i class="dot" :class="`is-${NOTICE_DOT[n.level] || 'warn'}`" aria-hidden="true"></i>{{ NOTICE_LABEL[n.level] || n.level }} · {{ n.name }}<b v-if="!n.sent" class="unsent-tag">no salió</b></span>
+        <p v-if="data && !data.notices?.length" class="none">Ninguno todavía. A Cockpit llega sólo la alerta que vale la pena: mueve plata, dura media hora, no se repite en el día y de noche espera a la mañana. Lo demás queda acá, «sin aviso».</p>
+        <button v-for="n in data?.notices || []" :key="`${n.at}-${n.signal}`" type="button" class="row stacked" :class="{ unsent: !n.sent && !n.quiet, quiet: n.quiet }" :title="n.quiet ? `${n.text}\nSin aviso: ${n.quiet}` : n.via ? `${n.text}\nSalió por ${n.via}` : n.text" @click="pickSignal(n.signal)">
+          <span><i class="dot" :class="`is-${NOTICE_DOT[n.level] || 'warn'}`" aria-hidden="true"></i>{{ NOTICE_LABEL[n.level] || n.level }} · {{ n.name }}<b v-if="n.quiet" class="quiet-tag" :title="n.quiet">sin aviso</b><b v-else-if="!n.sent" class="unsent-tag">no salió</b></span>
           <small class="row-desc">{{ dayClock(n.at) }} · {{ n.text }}</small>
         </button>
 
@@ -1320,6 +1320,9 @@ onBeforeUnmount(() => {
 .source-note .row-desc { display: block; margin-top: var(--space-1) }
 .row.unsent .unsent-tag { margin-left: var(--space-2); padding: 0 var(--space-1); border-radius: var(--radius-sm, 3px); font-size: var(--text-sm); font-weight: 600;
   color: var(--foreground); background: color-mix(in oklab, var(--status-bad) 35%, transparent) }
+.row.quiet { opacity: .7 }
+.row.quiet .quiet-tag { margin-left: var(--space-2); padding: 0 var(--space-1); border-radius: var(--radius-sm, 3px); font-size: var(--text-sm); font-weight: 500;
+  color: var(--fg-2); background: var(--bg-2, color-mix(in oklab, var(--fg-3) 18%, transparent)) }
 .dot { display: inline-block; flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--fg-3); margin-right: 6px; vertical-align: 1px }
 .dot.is-alert { background: var(--status-bad) }
 .dot.is-warn { background: var(--status-warn) }

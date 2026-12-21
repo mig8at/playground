@@ -8,6 +8,13 @@ package main
 //
 // El estado de cada episodio se guarda en `sentinel/.data/alerts.json`, para que un reinicio no repita avisos; cada aviso
 // mandado queda en `sentinel/.data/notices.jsonl` (lo que se avisó y cuándo). Sólo avisa la API que escucha.
+//
+// SÓLO LO QUE VALE LA PENA (2026-12-21, Miguel: «el sistema de notificaciones de Cockpit está lleno de cosas de Sentinel
+// y no se le pone prioridad a nada»). En los 14 días anteriores Sentinel mandó 258 avisos, 18 por día y la mitad de la
+// campana de Cockpit; sólo 84 eran alertas. Desde entonces a Cockpit llega una alerta sólo si pasa `worth` y se confirma
+// (`due`): mueve plata (`minStake`), dura (`confirmMinutes`), no repite lo avisado (`renotifyHours`), no es de noche
+// (`quietHours`) y lo que confirma junto sale en UN aviso (`spacingMinutes`). El porqué, «volvió a lo normal», «no miró»
+// y el informe del día quedan en Sentinel (notices.jsonl con `quiet`), no en Cockpit. Con lo guardado, ~2 por día.
 
 import (
 	"bufio"
@@ -33,6 +40,31 @@ type NotifyRules struct {
 	// Merchants: de qué comercios se avisa. «following» (por defecto): sólo de los que se siguen (following.go); «all»:
 	// de todos. Entidades, servicios y la cola avisan siempre.
 	Merchants string `json:"merchants"`
+
+	// Lo que vale la pena (2026-12-21). Cada uno en 0 (o vacío) apaga ese filtro.
+	// MinStake: lo de UN comercio o UNA entidad que mueve menos que esto de lo desembolsado no avisa (Crediteame, 1 %,
+	// avisó 7 veces en 14 días). Lo de todo el flujo pesa 1; un servicio no tiene plata y pasa.
+	MinStake float64 `json:"minStake"`
+	// ConfirmMinutes: la alerta tiene que seguir en alerta este tiempo antes de avisar (encima de las lecturas
+	// sostenidas). 7 de cada 49 volvían antes; en ese tiempo el modelo escribe el porqué y va en el mismo aviso.
+	ConfirmMinutes int `json:"confirmMinutes"`
+	// UrgentStake: lo que mueve al menos esto (o todo el flujo) no espera la confirmación.
+	UrgentStake float64 `json:"urgentStake"`
+	// RenotifyHours: una señal que ya avisó no vuelve a avisar en este tiempo aunque su episodio se cierre y se abra
+	// (Tripleten avisó 4 veces en una noche; el rechazo de Crédito Directo X LB, tres días seguidos).
+	RenotifyHours int `json:"renotifyHours"`
+	// QuietHours: «21-7», de noche no se avisa; lo que a esa hora de la mañana sigue en alerta, avisa entonces. Lo que se
+	// cerró antes queda en Sentinel y en el dictamen.
+	QuietHours string `json:"quietHours"`
+	// SpacingMinutes: lo menos entre dos avisos de alerta; lo que confirma en medio sale junto en el siguiente (el
+	// despliegue del 10/12/2026 dio 20 avisos en dos horas).
+	SpacingMinutes int `json:"spacingMinutes"`
+	// NewMessageMin: un error que no estaba avisa desde estas veces (la interfaz lo muestra en alerta desde 10).
+	NewMessageMin int `json:"newMessageMin"`
+	// Gaps: avisar en Cockpit «no miró N horas» (el Mac dormido: 3 por día). Sin él, queda en Sentinel.
+	Gaps bool `json:"gaps"`
+	// Report: avisar en Cockpit el informe del día (8:30). El dictamen (7:30, hábiles) avisa siempre.
+	Report bool `json:"report"`
 }
 
 // Notice es un aviso mandado.
@@ -45,6 +77,9 @@ type Notice struct {
 	Sent   bool   `json:"sent"` // si macOS lo aceptó
 	// Via: por dónde salió («avisador de Cockpit», «osascript», «notify-send», o «callado: …» si Cockpit lo silenció); si salió por el respaldo, dice por qué.
 	Via string `json:"via,omitempty"`
+	// Quiet: no fue a Cockpit A PROPÓSITO, y por qué («mueve 1 % de lo desembolsado», «volvió antes de confirmarse»).
+	// Queda en Sentinel (la lista de avisos, el día). No es un aviso que no salió: ése no lleva Quiet.
+	Quiet string `json:"quiet,omitempty"`
 }
 
 // Unsent: los avisos que no salieron y esperan la próxima pasada para salir juntos.
@@ -67,6 +102,11 @@ type episode struct {
 	AckedAt string `json:"ackedAt,omitempty"`
 	// Explain: el porqué que escribió el modelo de segundo plano al pasar a alerta (verdict.go), como hipótesis.
 	Explain string `json:"explain,omitempty"`
+	// AlertSince: desde cuándo está en alerta sin avisar todavía (esperando la confirmación, la mañana o el espacio
+	// entre avisos). Se borra si baja de alerta antes de avisar.
+	AlertSince string `json:"alertSince,omitempty"`
+	// Held: por qué no avisó (ya anotado en notices.jsonl una vez por episodio).
+	Held string `json:"held,omitempty"`
 }
 
 // Gap: un tramo en que Sentinel no miró (el Mac dormido, la VPN caída, la API apagada). Se mide por reloj: lo guardado
@@ -95,7 +135,11 @@ type notifier struct {
 	// mudo del 14 al 18/11/2026: macOS le quitó el permiso al avisador del chat.
 	Pending   []Notice `json:"pending,omitempty"`
 	LastError string   `json:"lastError,omitempty"`
-	notices   []Notice
+	// LastNotified: cuándo avisó cada señal por última vez (para `renotifyHours`: sobrevive al cierre del episodio).
+	LastNotified map[Signal]string `json:"lastNotified,omitempty"`
+	// LastAlertAt: el último aviso de alerta, para `spacingMinutes`.
+	LastAlertAt string `json:"lastAlertAt,omitempty"`
+	notices     []Notice
 	// alerted: lo que pasó a alerta y se avisó en la última observación; la API lo toma para explicarlo (verdict.go).
 	alerted []Subject
 	dry     bool // la prueba contra la historia: no manda ni escribe nada
@@ -176,6 +220,9 @@ func (n *notifier) observe(o *Overview, now time.Time) {
 		threshold = 99
 	}
 	n.flush(now)
+	if n.LastNotified == nil {
+		n.LastNotified = map[Signal]string{}
+	}
 	if n.FailingSince != "" && n.StaleNotified {
 		n.send(Notice{Signal: "sentinel", Name: "Sentinel", Level: "recovered", Text: "Volvió a leer producción."}, now, "", false)
 	}
@@ -198,6 +245,7 @@ func (n *notifier) observe(o *Overview, now time.Time) {
 	all = append(all, o.Funnel...)
 	all = append(all, o.NewMessages...)
 	seen := map[Signal]bool{}
+	var due []Subject
 	for _, subj := range all {
 		seen[subj.Signal] = true
 		lvl := rank(subj.State)
@@ -214,14 +262,30 @@ func (n *notifier) observe(o *Overview, now time.Time) {
 			if ep.Acked != "" && lvl > rank(ep.Acked) { // empeoró: lo reconocido ya no alcanza
 				ep.Acked, ep.AckedAt = "", ""
 			}
-			// Se avisa al llegar al umbral, y otra vez sólo si empeora (de «para mirar» avisado a alerta).
-			if lvl >= threshold && lvl > rank(ep.Notified) && !n.silenced(subj.Signal, rules) {
-				ep.Notified = subj.State
-				title := "Sentinel · " + map[string]string{"alert": "alerta", "warn": "para mirar"}[subj.State]
-				n.send(Notice{Signal: subj.Signal, Name: subj.Name, Level: subj.State, Text: subj.Why}, now, title, lvl == levelAlert)
+			// Se avisa al llegar al umbral, y otra vez sólo si empeora (de «para mirar» avisado a alerta). Antes de
+			// avisar, tiene que valer la pena (worth) y confirmarse (due).
+			if lvl < threshold || lvl <= rank(ep.Notified) || n.silenced(subj.Signal, rules) {
+				if ep.Notified == "" {
+					ep.AlertSince = "" // bajó antes de avisar: la confirmación vuelve a empezar
+				}
+				continue
+			}
+			if why := n.worth(subj, rules, now); why != "" {
+				if ep.Held != why {
+					ep.Held = why
+					n.note(Notice{Signal: subj.Signal, Name: subj.Name, Level: subj.State, Text: subj.Why}, why, now)
+				}
+				continue
+			}
+			if ep.AlertSince == "" {
+				ep.AlertSince = now.Format(time.RFC3339)
+				// El porqué se pide ya, mientras se confirma: así va en el mismo aviso.
 				if lvl == levelAlert && !(n.dry && n.deliver == nil) { // en el backtest no se explica nada
 					n.alerted = append(n.alerted, subj)
 				}
+			}
+			if n.due(subj, ep, rules, now) {
+				due = append(due, subj)
 			}
 			continue
 		}
@@ -245,9 +309,17 @@ func (n *notifier) observe(o *Overview, now time.Time) {
 		from, _ := time.Parse(time.RFC3339, ep.NormalFrom)
 		if now.Sub(from) >= time.Duration(rules.ClearMinutes)*time.Minute {
 			// Un mensaje nuevo no «vuelve a lo normal»: deja de ser nuevo (se va de la lista y el episodio se olvida).
-			if ep.Notified != "" && rules.Recovered && !strings.HasPrefix(subj.Signal, "newmsg:") {
+			if ep.Notified != "" && ep.Held == "" && !strings.HasPrefix(subj.Signal, "newmsg:") {
 				why, _, _ := strings.Cut(subj.Why, afterDeployNote)
-				n.send(Notice{Signal: subj.Signal, Name: subj.Name, Level: "recovered", Text: "Volvió a lo normal: " + why}, now, "Sentinel · volvió a lo normal", false)
+				x := Notice{Signal: subj.Signal, Name: subj.Name, Level: "recovered", Text: "Volvió a lo normal: " + why}
+				if rules.Recovered {
+					n.send(x, now, "Sentinel · volvió a lo normal", false)
+				} else {
+					n.note(x, "sólo en Sentinel", now)
+				}
+			}
+			if ep.Notified == "" && ep.AlertSince != "" { // estuvo en alerta, pero volvió antes de avisar
+				n.note(Notice{Signal: subj.Signal, Name: subj.Name, Level: "alert", Text: "Volvió a lo normal antes de avisar: " + subj.Why}, "volvió antes de confirmarse", now)
 			}
 			delete(n.Episodes, subj.Signal)
 		}
@@ -257,7 +329,156 @@ func (n *notifier) observe(o *Overview, now time.Time) {
 			delete(n.Episodes, sig)
 		}
 	}
+	n.sendDue(due, now)
 	n.save()
+}
+
+// singleStake: si la señal es de UN comercio o UNA entidad (su plata es una parte de lo desembolsado).
+func singleStake(subj Subject) bool { return subj.Stake != nil && subj.Stake.Share < 1 }
+
+// worth: por qué esta alerta NO vale un aviso, o «» si lo vale. Se mira en cada pasada: un error nuevo que llega a
+// `newMessageMin` o una señal que ya pasó `renotifyHours` avisan después, en el mismo episodio.
+func (n *notifier) worth(subj Subject, rules NotifyRules, now time.Time) string {
+	if strings.HasPrefix(subj.Signal, "stage:") && quietStages[strings.TrimPrefix(subj.Signal, "stage:")] {
+		return "no es de la originación"
+	}
+	if rules.MinStake > 0 && singleStake(subj) && subj.Stake.Share < rules.MinStake {
+		return fmt.Sprintf("mueve %s de lo desembolsado (avisa desde %s)", pct(subj.Stake.Share), pct(rules.MinStake))
+	}
+	if rules.NewMessageMin > 0 && strings.HasPrefix(subj.Signal, "newmsg:") && subj.Now.Total < rules.NewMessageMin {
+		return fmt.Sprintf("%d veces (avisa desde %d)", subj.Now.Total, rules.NewMessageMin)
+	}
+	if rules.RenotifyHours > 0 {
+		if last, err := time.Parse(time.RFC3339, n.LastNotified[subj.Signal]); err == nil && now.Sub(last) < time.Duration(rules.RenotifyHours)*time.Hour {
+			return "ya avisó el " + last.In(bogota).Format("02/01 a las 15:04")
+		}
+	}
+	return ""
+}
+
+// pct: «1 %», «0,5 %» (con coma, como el resto de la interfaz).
+func pct(x float64) string {
+	if x < 0.1 {
+		return strings.Replace(strings.Replace(fmt.Sprintf("%.1f %%", x*100), ".0 %", " %", 1), ".", ",", 1)
+	}
+	return fmt.Sprintf("%.0f %%", x*100)
+}
+
+// quietStages: las etapas que se ven y entran al dictamen, pero no avisan porque no son de la originación (el panel
+// de administración avisó 2 veces en 14 días sin tocar una solicitud). Las que no avisan porque no son una falla
+// están en silentStages (stages.go).
+var quietStages = map[string]bool{"admin": true}
+
+// due: si una alerta que vale la pena ya puede salir: confirmada (o urgente), de día y lejos del último aviso.
+func (n *notifier) due(subj Subject, ep *episode, rules NotifyRules, now time.Time) bool {
+	since, _ := time.Parse(time.RFC3339, ep.AlertSince)
+	urgent := rules.UrgentStake > 0 && subj.Stake != nil && subj.Stake.Share >= rules.UrgentStake
+	if !urgent && now.Sub(since) < time.Duration(rules.ConfirmMinutes)*time.Minute {
+		return false
+	}
+	if quietHour(rules.QuietHours, now) {
+		return false
+	}
+	if last, err := time.Parse(time.RFC3339, n.LastAlertAt); err == nil && now.Sub(last) < time.Duration(rules.SpacingMinutes)*time.Minute {
+		return false
+	}
+	return true
+}
+
+// quietHour: si la hora de Bogotá cae en «21-7» (de 21:00 a 6:59). «» o mal escrito: nunca.
+func quietHour(spec string, now time.Time) bool {
+	a, b, ok := strings.Cut(spec, "-")
+	var from, to int
+	if !ok {
+		return false
+	}
+	if _, err := fmt.Sscan(a, &from); err != nil {
+		return false
+	}
+	if _, err := fmt.Sscan(b, &to); err != nil {
+		return false
+	}
+	h := now.In(bogota).Hour()
+	if from <= to {
+		return h >= from && h < to
+	}
+	return h >= from || h < to
+}
+
+// sendDue: lo que ya puede salir, en UN aviso. De a una, con su porqué si el modelo ya lo escribió; varias, la lista y
+// el porqué de la que más plata mueve. Cada una queda anotada aparte en notices.jsonl (la interfaz las lista así).
+func (n *notifier) sendDue(due []Subject, now time.Time) {
+	if len(due) == 0 {
+		return
+	}
+	sort.SliceStable(due, func(i, j int) bool { return stakeShare(due[i].Stake) > stakeShare(due[j].Stake) })
+	alert := false
+	for _, s := range due {
+		alert = alert || s.State == "alert"
+	}
+	label := map[bool]string{true: "alerta", false: "para mirar"}[alert]
+	first := due[0]
+	body := first.Name + ": " + first.Why
+	if ep := n.Episodes[first.Signal]; ep != nil && ep.Explain != "" {
+		body += "\nPor qué (hipótesis): " + ep.Explain
+	}
+	title, route := "Sentinel · "+label, routeOf(first.Signal)
+	if len(due) > 1 {
+		names := make([]string, len(due))
+		for i, s := range due {
+			names[i] = s.Name
+		}
+		title = fmt.Sprintf("Sentinel · %d %s", len(due), map[bool]string{true: "alertas", false: "para mirar"}[alert])
+		body = strings.Join(names[:len(names)-1], ", ") + " y " + names[len(names)-1] + ". " + body
+		route = ""
+	}
+	var via string
+	var err error
+	if !(n.dry && n.deliver == nil) {
+		via, err = n.push(title, body, route, alert)
+	}
+	stamp := now.Format(time.RFC3339)
+	for _, s := range due {
+		x := Notice{At: stamp, Signal: s.Signal, Name: s.Name, Level: s.State, Text: s.Why}
+		if ep := n.Episodes[s.Signal]; ep != nil {
+			ep.Notified, ep.AlertSince, ep.Held = s.State, "", ""
+		}
+		n.LastNotified[s.Signal] = stamp
+		switch {
+		case n.dry && n.deliver == nil:
+			n.notices = append(n.notices, x)
+			continue
+		case err != nil:
+			n.LastError = err.Error()
+			if len(n.Pending) < maxPending {
+				n.Pending = append(n.Pending, x)
+			}
+		default:
+			x.Sent, x.Via, n.LastError = true, via, ""
+		}
+		n.record(x)
+	}
+	if err != nil {
+		log.Printf("sentinel: el aviso no salió: %v", err)
+	}
+	n.LastAlertAt = stamp
+}
+
+// note anota en Sentinel algo que a propósito no va a Cockpit, con el motivo. Con n.mu tomado.
+func (n *notifier) note(x Notice, why string, now time.Time) {
+	x.At, x.Quiet = now.Format(time.RFC3339), why
+	if n.dry && n.deliver == nil {
+		n.notices = append(n.notices, x)
+		return
+	}
+	n.record(x)
+}
+
+// keep: como tell, pero sólo en Sentinel (el informe del día cuando `notify.report` está apagado).
+func (n *notifier) keep(x Notice, why string) {
+	n.mu.Lock()
+	defer n.mu.Unlock()
+	n.note(x, why, time.Now())
 }
 
 // ack: «ya lo sé». Reconoce el episodio abierto de una señal en su nivel de ahora. Error si no hay episodio.
@@ -324,7 +545,13 @@ func (n *notifier) gap(g Gap, alerts []GapAlert, rules NotifyRules, capped bool,
 		text += fmt.Sprintf("En ese tramo pasaron a alerta %d: %s.", len(names), strings.Join(names, ", "))
 	}
 	n.FailingSince, n.StaleNotified = "", false
-	n.send(Notice{Signal: "sentinel", Name: "Sentinel", Level: "gap", Text: text}, now, "Sentinel · no estuvo mirando", len(names) > 0)
+	// Lo que pasó a alerta en el tramo y sigue abierto avisa solo en la pasada (observe); lo que ya se cerró queda
+	// en el dictamen. Por eso, salvo `notify.gaps`, el hueco queda en Sentinel: era el primer aviso de cada mañana.
+	if rules.Gaps {
+		n.send(Notice{Signal: "sentinel", Name: "Sentinel", Level: "gap", Text: text}, now, "Sentinel · no estuvo mirando", len(names) > 0)
+	} else {
+		n.note(Notice{Signal: "sentinel", Name: "Sentinel", Level: "gap", Text: text}, "sólo en Sentinel", now)
+	}
 	if !n.dry {
 		if f, err := os.OpenFile(filepath.Join(n.dir, "gaps.jsonl"), os.O_CREATE|os.O_APPEND|os.O_WRONLY, 0o644); err == nil {
 			raw, _ := json.Marshal(g)
@@ -430,7 +657,11 @@ func (n *notifier) push(title, body, route string, sound bool) (string, error) {
 
 // record anota un aviso (mandado o no) en la memoria y en notices.jsonl.
 func (n *notifier) record(x Notice) {
-	log.Printf("sentinel: aviso %s · %s · %s", x.Level, x.Name, x.Text)
+	if x.Quiet != "" {
+		log.Printf("sentinel: sin aviso (%s) %s · %s · %s", x.Quiet, x.Level, x.Name, x.Text)
+	} else {
+		log.Printf("sentinel: aviso %s · %s · %s", x.Level, x.Name, x.Text)
+	}
 	n.notices = append(n.notices, x)
 	if n.dry {
 		return
@@ -520,11 +751,12 @@ func systemNotice(title, body, route string, sound bool) (string, error) {
 // es la vara antes de cambiar `notify` en rules.json. Las señales se evalúan en paralelo (replay) y el avisador se
 // repasa después, en orden, paso por paso.
 func replayNotices(e evaluator, days int, now time.Time, follows func(Signal) bool) []Notice {
-	return noticesOf(e.rules, e.replay(days, now), follows)
+	return noticesOf(e.rules, e.replay(days, now), follows, nil)
 }
 
 // noticesOf: los avisos que habrían salido de una historia ya evaluada (replay), repasando el avisador paso por paso.
-func noticesOf(rules Rules, steps map[Signal][]replayStep, follows func(Signal) bool) []Notice {
+// stakeOf (puede ser nil) da la plata de cada señal, para que el backtest aplique `minStake` y `urgentStake`.
+func noticesOf(rules Rules, steps map[Signal][]replayStep, follows func(Signal) bool, stakeOf func(Signal) *Stake) []Notice {
 	n := &notifier{dry: true, Episodes: map[Signal]*episode{}, follows: follows}
 	count := 0
 	for _, s := range steps {
@@ -539,12 +771,16 @@ func noticesOf(rules Rules, steps map[Signal][]replayStep, follows func(Signal) 
 		o := &Overview{Rules: rules}
 		var at time.Time
 		for _, sig := range sigs {
-			if i >= len(steps[sig]) {
-				continue
+			if i >= len(steps[sig]) || (strings.HasPrefix(sig, "stage:") && silentStages[strings.TrimPrefix(sig, "stage:")]) {
+				continue // como en observe: «Sin etapa» y los pedidos HTTP rechazados no avisan
 			}
 			st := steps[sig][i]
 			at = st.At
-			o.Lenders = append(o.Lenders, Subject{Signal: sig, Name: sig, State: levelName(st.Level), Why: st.Why, Now: Window{Total: st.Now}})
+			subj := Subject{Signal: sig, Name: sig, State: levelName(st.Level), Why: st.Why, Now: Window{Total: st.Now}}
+			if stakeOf != nil {
+				subj.Stake = stakeOf(sig)
+			}
+			o.Lenders = append(o.Lenders, subj)
 		}
 		n.observe(o, at)
 	}
