@@ -21,18 +21,26 @@ en `providers/*.json`, un archivo por proveedor con su `kind`:
 | `lender` | Crédito 365, Credifamilia, Meddipay, Welli, Prami, Bancolombia (BNPL y Consumo), Brilla, Flamingo, Sistecrédito |
 | `formalization` | Netco (firma) y Deceval (pagaré) |
 
+Además hay proveedores que no son una central ni una entidad que preaprueba: Nequi, que **cobra** (notificación push al
+celular o QR, con su `token`, `status`, `cancel` y `reverse`), y las tiendas de prueba `ecommerce` y `ecommerce-v2`
+(`kind: page`, con su `page` en la UI).
+
 Cada ruta trae **un solo happy path**; lo particular de una prueba se dicta. Una ruta puede tener además una guarda (lo
 que la API real rechaza siempre, como un pedido sin `Authorization`), `scenarios` con nombre (el rechazo de preaprobación
-de cada entidad, que sólo sale si se dicta) y `value_response` (el código del OTP). La respuesta se elige en este orden, y
+de cada entidad, que sólo sale si se dicta) y `value_response` (el código del OTP). Una ruta con `keep` guarda sus
+pedidos aparte, con su propio plazo (el aviso `notify` de la tienda, una semana). La respuesta se elige en este orden, y
 el encabezado `X-Mock-Answered` dice cuál ganó: la guarda → lo dictado para la cédula del pedido (para esa ruta o, sin
 ruta, para todas las rutas de su `group`) → lo dictado para cualquier pedido (`*`, en las rutas que no sacan cédula) → el
 happy path.
 
 - **Lo dictado es común a todos los espacios** (dev, qa y staging comparten la base, y la cédula es única en `users`): un
-  dictado hecho para qa contesta igual en staging o en local.
+  dictado hecho para qa contesta igual en staging o en local. Incluye lo dictado para cualquier pedido (`*`): el de la
+  ruta `qr` de Nequi vale para todos los QR de todos los espacios hasta que vence.
 - Vence a las 24 h por defecto, con tope de 7 días. `DELETE /api/dictations` y `POST /{espacio}/mockoon-admin/state/purge`
   borran **todo** lo dictado, de todos.
-- La llave es la cédula que cada ruta saca de su pedido (`document` en el catálogo); el OTP se dicta por celular.
+- La llave es la cédula que cada ruta saca de su pedido (`document` en el catálogo). Las excepciones son las rutas cuyo
+  pedido no la trae: el OTP y `push` de Nequi se dictan por celular, y `qr` de Nequi, que no trae ni celular ni cédula,
+  se dicta para cualquier pedido a la ruta.
 - La API se describe sola en `{url}/api/openapi.json`; `GET {url}/api/spaces/{espacio}` devuelve las variables de
   entorno que Mimic propone para cada servicio (lo que propone, no lo que el ambiente tiene puesto).
 
@@ -60,6 +68,12 @@ tiene perillas de edad ni de género: para cambiarlas se dicta la respuesta ente
   con `{"request": {el ancla}, "response": {…}}`, que es estricta y rechaza un campo que no existe.
 - **Un escenario** con nombre: `{"route": "run-risk", "scenario": "rejected"}` (los de cada entidad, en
   `GET {url}/api/providers/{id}`).
+- **Una ruta que no saca la cédula**: el PUT genérico no puede dictarle por cédula (400), salvo con `*`. Nequi `push` se
+  dicta por **celular** (`PUT {url}/api/dictations/nequi/{celular}` con `{"route":"push","scenario":"rejected","ttl":"2h"}`).
+  `qr` de Nequi, que no trae ni celular ni cédula, se dicta para **cualquier pedido** a la ruta
+  (`POST {url}/api/providers/nequi/routes/qr/dictations` con `{"request":{},"scenario":"pending","ttl":"15m"}`) y se borra
+  con `DELETE {url}/api/providers/nequi/routes/qr/dictations`. Ese dictado vale para todos los QR de todos los espacios
+  hasta que vence: conviene un `ttl` corto.
 - **El perfil** de una cédula: `PUT {url}/api/profiles/{cédula}`, o la URL `{url}/{espacio}/profile?document=…&income=…`.
   No elige la respuesta: lo leen las plantillas del happy path de Ágil Data y Experian (HDC+, Quanto y Acierta+Quanto).
   Lo que no se manda queda como en el happy path, y un dictado entero (`agildata`, `experian`) le gana. Sus campos:

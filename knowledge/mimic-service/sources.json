@@ -2,13 +2,13 @@
   "version": 1,
   "title": "Mimic: los proveedores externos simulados, y cómo probar la cascada con ellos",
   "summary": "Qué es Mimic (los proveedores externos simulados fuera de producción), cómo se le dicta por cédula y por perfil, cómo elige legacy-backend entre Mimic, su fixture, el conmutador de centrales y el proveedor real, qué dictar para recorrer cada rama de la cascada (Ágil Data, Mareigua, TusDatos, Experian) y qué dato de cada central mueve las reglas duras y los criterios del motor de perfiles.",
-  "reviewedAt": "2026-12-18T19:05:35+00:00",
+  "reviewedAt": "2026-12-21T14:04:12+00:00",
   "sources": [
     {
       "repo": "mimic-service",
       "path": "README.md",
-      "commit": "6ca0cacf6dd56324daa7fe6da863c68cbd4ab816",
-      "blob": "64fd8ce95c8459fc2f3e44030e3f33a4b0e0d3bf",
+      "commit": "30323025d0c0bd7f7af17177d1cc98db2e528265",
+      "blob": "fdd898633e5aab180fc52c74ebc2bb569dbcbc38",
       "sections": [
         "que-es-mimic-y-que-contesta",
         "la-persona-por-defecto",
@@ -29,8 +29,8 @@
     {
       "repo": "mimic-service",
       "path": "internal/handlers/api.go",
-      "commit": "24b9f99e3d59404f8c03612ac85be904ec3ccf32",
-      "blob": "26a513d27086bb7963777d422b07dcf8930e7359",
+      "commit": "30323025d0c0bd7f7af17177d1cc98db2e528265",
+      "blob": "0bd62bd27e791fb82e9ba9fe57d4dea95c657267",
       "sections": [
         "que-es-mimic-y-que-contesta",
         "dictar-la-respuesta-entera-o-el-perfil"

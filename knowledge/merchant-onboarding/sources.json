@@ -2,7 +2,7 @@
   "version": 1,
   "title": "Alta y baja de comercios",
   "summary": "Las dos entradas de alta, sus efectos y diferencias, los hashes que se repiten, la clave del asesor de prueba y la baja y reactivación en la base.",
-  "reviewedAt": "2026-12-16T01:32:52+00:00",
+  "reviewedAt": "2026-12-21T14:04:12+00:00",
   "sources": [
     {
       "repo": "legacy-application",
@@ -98,8 +98,8 @@
     {
       "repo": "legacy-application",
       "path": "config/services.php",
-      "commit": "cb3e2f5418bfca5bdd40bbb221a02df098f2ba1a",
-      "blob": "8f5302921d5bdaa9083b2699211c67d169b9b4c8",
+      "commit": "35cfc4f080960cd36c8d3d2dcc4deffd4e1062a9",
+      "blob": "6c335e75d6a511cea760dc063565726e2e0c96f7",
       "sections": [
         "la-clave-del-asesor-de-prueba-puede-ser-compartida-por-el-ambiente"
       ]

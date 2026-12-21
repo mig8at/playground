@@ -122,6 +122,14 @@ para mandar al registro a quien quedó temporal con el flag prendido.
 El home lista los comercios CreditopX de merchant-api con sus industrias como filtro. Cada comercio
 trae sus opciones de financiación: `creditop_x` o un agregador (por ejemplo, el BNPL de Bancolombia).
 
+El catálogo se pide con la ubicación aproximada de la persona (`lat` y `lng` redondeados a 2 decimales, siempre
+juntos) sólo si el permiso del sistema ya está concedido: `MerchantsOverviewNotifier` lo lee sin pedirlo y usa la
+última posición conocida reciente o una nueva con un límite duro de 5 segundos. Con coordenadas el backend puede
+devolver menos comercios. Sin permiso, sin posición a tiempo o ante cualquier falla, sale sin coordenadas y esa
+lista no se reemplaza después. Si merchant-api responde 400 `MER1004` (coordenadas inválidas o incompletas),
+`HomeGatewayImpl` repite la llamada una vez sin ellas. Si la persona concede el permiso desde el pre-permiso del
+home, `endLocationAsk` recarga el catálogo con las coordenadas detrás del esqueleto de carga.
+
 La preaprobación se pregunta a pre-approvals-service (`POST /preapprovals/me/check`, con la clave del
 producto, la entidad, el comercio y el monto opcional) y contesta `approved` (con o sin monto) o
 `rejected`. CreditopX se consulta desde el home, por lotes de cuatro comercios a medida que se
@@ -301,7 +309,9 @@ cada flag de sesión se fija en su primera lectura (`evaluate`), de modo que los
 del primer `refresh` toman en esa misma sesión el valor descargado. Si un `refresh` falla y en la
 sesión todavía no hubo ninguna descarga exitosa, reintenta en segundo plano tras esperas progresivas
 (`retryDelays`: 5, 15, 30, 60 y 120 s); las descargas esperan además a que termine la configuración
-del arranque antes de ejecutarse, y los fallos de red o `internal` quedan sólo en el log. Además de
+del arranque antes de ejecutarse. Los fallos de red, el `internal` de los plugins nativos y los
+errores del servidor de Remote Config (`remote-config-server-error`) quedan sólo en el log
+(`_staysInLog`); otros códigos (`forbidden`, `unknown`) dejan un non-fatal por sesión. Además de
 la campaña hay dos de versión:
 
 - `ff_min_app_version` (en vivo, un valor por plataforma): con la versión instalada por debajo, toda

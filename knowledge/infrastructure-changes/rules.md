@@ -99,8 +99,8 @@ legacy-backend para ecommerce, mobile-onboarding y `debt-summary` están en `rou
 server-to-server de ecommerce; `customer-authorizer` o `backoffice-authorizer` cuando la hace Cognito) y
 `request_parameters` con dos sobrescrituras: `overwrite:header.host` (el servicio interno que contesta, por el ALB
 interno) y `overwrite:path` (la ruta en ese servicio, para legacy-backend con `/api/…`). Un parámetro de ruta seguido
-de más segmentos se escribe con el `local` del archivo (por ejemplo `${local.order_key_var}`, `${local.placement_var}`
-o `${local.user_request_id_var}`), porque API Gateway ignora la forma sin llaves.
+de más segmentos se escribe con el `local` del archivo (por ejemplo `${local.order_key_var}`, `${local.placement_var}`,
+`${local.user_request_id_var}` o, en prod, `${local.document_var}`), porque API Gateway ignora la forma sin llaves.
 
 El backoffice de legacy-backend no se publica ruta por ruta: en las dos unidades `api-gateway-backoffice`,
 `routes_backoffice_legacy` lleva una sola ruta comodín por método (`GET`, `POST`, `PUT`, `PATCH` y `DELETE` sobre
@@ -144,11 +144,18 @@ que lo use (las de la propia ruta ganan), y las dos unidades `api-gateway-backof
 en la ruta las otras tres.
 
 En `environments/prod`, las rutas de cliente bajo `/legacy-api/loans/customer/…` (consumer, revolving —incluida
-`GET …/revolving/credits/{revolving_credit_id}/payment-info`— y `customer/payments/{reference}` con su `/receipt`),
-`GET /legacy-api/loans/debt-summary` y `GET /legacy-api/loans/requests/{user_request_id}/documents` pasan esas
-mismas dos cabeceras con `overwrite:header.x-user-id` y `overwrite:header.x-cognito-identity-id`, igual que
-`v1/mobile-onboarding`, `v1/mobile/ecommerce/store-link` y las rutas protegidas de `identity` (salvo
-`GET …/account` y `…/verifications…`). Las de `messaging-service` (`/api/v1/push/…` y `/v1/devices/push-tokens…`)
+`GET …/revolving/credits/{revolving_credit_id}/payment-info`—, `customer/payments/{reference}` con su `/receipt` y
+las de originación bajo `customer/requests/…`), `GET /legacy-api/loans/debt-summary` y
+`GET /legacy-api/loans/requests/{user_request_id}/documents` pasan esas mismas dos cabeceras con
+`overwrite:header.x-user-id` y `overwrite:header.x-cognito-identity-id`, igual que `v1/mobile-onboarding`,
+`v1/mobile/ecommerce/store-link` y las rutas protegidas de `identity` (salvo `GET …/account` y `…/verifications…`).
+Las de originación son `GET …/customer/requests/active`, `GET …/customer/requests/{user_request_id}/next-step` y las
+`…/customer/requests/{user_request_id}/origination/…`: `advance`, `confirm-amount`, `confirm-payment-schedule`,
+`payment-date-options`, `confirm-payment-date`, `payment-schedule`, `documents`, `documents/{document}`, `signature`,
+`otp/send`, `otp/resend`, `otp/verify` y `authorize`. A diferencia de consumer y revolving, que reescriben el path a
+`/api/loans/consumer/…` y `/api/loans/revolving/…`, estas conservan el path con `customer/` (`/api/loans/customer/requests/…`);
+usan `${local.user_request_id_var}` y, en `documents/{document}`, también `${local.document_var}`.
+Las de `messaging-service` (`/api/v1/push/…` y `/v1/devices/push-tokens…`)
 pasan sólo `overwrite:header.x-user-id`. Las demás rutas de cliente de `routes` y `routes_customers` que pasan
 identidad (`onboarding/mobile/user-data`, `delete-user`, `identity` `account` y `verifications…`, financial-health,
 entitlement, `merchant-api-service/…/storefronts` y `…/creditop-x`, preapprovals, self-manager-api, form-service) usan
