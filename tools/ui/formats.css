@@ -64,6 +64,10 @@ html[data-format="deck"] body { height: 100%; overflow: hidden }
   font-size: clamp(14px, calc(var(--u) * 2.2), 26px);
 }
 .slide > * { margin: 0; max-width: 100% }
+/* Una gráfica, un mapa o un diagrama de Mermaid toma lo que queda de la lámina; el diagrama se achica para entrar. */
+.slide > .doc-chart, .slide > .mermaid { flex: 1 1 0; min-height: 0; height: auto; width: 100% }
+.slide > .mermaid { display: flex; align-items: center; justify-content: center }
+.slide > .mermaid svg { max-width: 100%; max-height: 100%; height: 100% }
 .slide h1 { font-size: clamp(26px, calc(var(--u) * 6), 76px); line-height: 1.08; letter-spacing: -.02em }
 .slide h2 { font-size: clamp(20px, calc(var(--u) * 4), 52px); line-height: 1.12; letter-spacing: -.015em; font-weight: 650 }
 .slide h3 { font-size: clamp(15px, calc(var(--u) * 2.4), 30px) }
@@ -144,6 +148,9 @@ html[data-format="deck"] body { height: 100%; overflow: hidden }
   .slide.is-split, .slide.is-media { grid-template-columns: 1fr }
   .slide.is-media > .slide-figure { max-height: 40vh }
   .slide.is-media.is-reverse > .slide-figure { order: 0 }
+  /* Un diagrama achicado al ancho de un celular no se lee: conserva un ancho legible y se desliza de lado. */
+  .slide > .mermaid { overflow-x: auto; justify-content: flex-start }
+  .slide > .mermaid svg { min-width: 600px; height: auto; max-height: none }
 }
 
 @media print {
@@ -173,6 +180,7 @@ html[data-format="dashboard"], html[data-format="dashboard"] body { height: 100%
 .board-card > h3 { flex: none; margin: 0; padding: var(--doc-space-3) var(--doc-space-4) 0; font-size: var(--doc-text-sm); color: var(--doc-muted); font-weight: 600 }
 .board-card > .board-body { flex: 1; min-height: 0; overflow: auto; padding: var(--doc-space-3) var(--doc-space-4) var(--doc-space-4) }
 .board-card .doc-bars, .board-card table, .board-card .doc-metrics { margin: 0 }
+.board-body > .doc-chart { height: 100%; min-height: 100px; margin: 0 }
 .board-card tbody tr:hover { background: var(--background) }
 .board-foot { flex: none; font-size: var(--doc-text-xs); color: var(--doc-muted) }
 
@@ -182,6 +190,7 @@ html[data-format="dashboard"], html[data-format="dashboard"] body { height: 100%
   .board-row { flex: none; grid-auto-flow: row; grid-auto-columns: auto; grid-template-columns: 1fr }
   .board-card { grid-column: auto }
   .board-card > .board-body { overflow: visible }
+  .board-body > .doc-chart { height: 280px }
 }
 
 /* ── BANCO DE PRUEBAS ─────────────────────────────────────────────────────────────────────────────────────────── */

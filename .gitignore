@@ -10,6 +10,8 @@ build/
 
 # Go (binarios compilados; NO usar *-e2e — colisiona con las carpetas backend-e2e/harness)
 vendor/
+# Menos las librerías de los HTML (ECharts, Mermaid, D3, Leaflet): viven en el repo a propósito, sin CDN (tools/ui/vendor/README.md).
+!tools/ui/vendor/
 /backend-e2e/woocommerce-e2e
 /backend-e2e/motai-e2e
 /backend-mcp/creditop-mcp

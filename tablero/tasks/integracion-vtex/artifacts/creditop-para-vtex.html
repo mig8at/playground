@@ -14,6 +14,8 @@ kind: presentation
 <link rel="stylesheet" href="http://localhost:8787/ui/document.css">
 <link rel="stylesheet" href="http://localhost:8787/ui/formats.css">
 <script src="http://localhost:8787/ui/document.js"></script>
+<script src="http://localhost:8787/ui/vendor/mermaid.min.js"></script>
+<script src="http://localhost:8787/ui/charts.js"></script>
 <style>
 /* Lo que el formato no tiene: el nombre de la plataforma resaltado en el título y el número de cada paso del camino. */
 .slide h1 em, .slide h2 em { font-style: normal; color: var(--primary) }
@@ -208,34 +210,39 @@ kind: presentation
     <span class="slide-label">Cómo funciona · 1 de 2</span>
     <h2>Del checkout a Creditop</h2>
     <p>El conector es una app de VTEX IO (<code>creditop.creditop</code>). VTEX la llama en cada paso del pago y el conector habla con Creditop de servidor a servidor, con el token de la sucursal.</p>
-    <table>
-      <thead><tr><th>De → a</th><th>Qué pasa</th></tr></thead>
-      <tbody>
-        <tr><td>Comprador → VTEX</td><td>Elige «Creditop» y compra</td></tr>
-        <tr><td>VTEX → conector</td><td><code>authorize</code></td></tr>
-        <tr><td>Conector → Creditop</td><td><code>POST /ecommerce/payment-link</code> (token de la sucursal)</td></tr>
-        <tr><td>Creditop → conector</td><td>URL con <code>?ref=</code></td></tr>
-        <tr><td>Conector → VTEX</td><td>redirect</td></tr>
-        <tr><td>VTEX → comprador</td><td>Lo lleva a Creditop, donde solicita el crédito</td></tr>
-      </tbody>
-    </table>
+    <div class="mermaid">
+sequenceDiagram
+  participant C as Comprador
+  participant V as VTEX
+  participant K as Conector Creditop
+  participant B as Creditop (backend)
+  C->>V: Elige «Creditop» y compra
+  V->>K: authorize
+  K->>B: POST /ecommerce/payment-link (token de la sucursal)
+  B-->>K: URL con ?ref=
+  K-->>V: redirect
+  V->>C: Lleva al comprador a Creditop
+  C->>B: Solicita el crédito
+    </div>
   </section>
 
   <section class="slide">
     <span class="slide-label">Cómo funciona · 2 de 2</span>
     <h2>Del resultado al cobro</h2>
-    <table>
-      <thead><tr><th>De → a</th><th>Qué pasa</th></tr></thead>
-      <tbody>
-        <tr><td>Creditop → VTEX</td><td>Aviso del resultado (<code>callbackUrl</code>)</td></tr>
-        <tr><td>VTEX → conector</td><td><code>authorize</code> (reintento)</td></tr>
-        <tr><td>Conector → Creditop</td><td><code>GET /ecommerce/status</code></td></tr>
-        <tr><td>Conector → VTEX</td><td>Aprobado o negado</td></tr>
-        <tr><td>VTEX → conector</td><td><code>settle</code> (cobro)</td></tr>
-        <tr><td>Conector → Creditop</td><td><code>GET /ecommerce/status</code></td></tr>
-        <tr><td>Conector → VTEX</td><td>Cobrado si la solicitud quedó autorizada</td></tr>
-      </tbody>
-    </table>
+    <div class="mermaid">
+sequenceDiagram
+  participant C as Comprador
+  participant V as VTEX
+  participant K as Conector Creditop
+  participant B as Creditop (backend)
+  B->>V: Aviso del resultado (callbackUrl)
+  V->>K: authorize (reintento)
+  K->>B: GET /ecommerce/status
+  K-->>V: Aprobado o negado
+  V->>K: settle (cobro)
+  K->>B: GET /ecommerce/status
+  K-->>V: Cobrado si la solicitud quedó autorizada
+    </div>
   </section>
 
   <section class="slide">
@@ -407,5 +414,6 @@ kind: presentation
   </section>
 
 </main>
+<script>charts.mermaid();</script>
 </body>
 </html>

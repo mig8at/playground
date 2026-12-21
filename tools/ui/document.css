@@ -105,6 +105,17 @@ pre code { padding: 0; background: none }
 
 /* Barras horizontales de una serie: la que importa (.is-focus) en el color de acento, las demás en gris. */
 .doc-bars { display: grid; gap: var(--doc-space-2); margin-bottom: var(--doc-space-4) }
+/* Una gráfica de las librerías (charts.js): el lienzo. En un documento mide un alto fijo; formats.css la estira en una
+   tarjeta del tablero de cifras y en una lámina. */
+.doc-chart { width: 100%; height: 320px; margin-bottom: var(--doc-space-4) }
+.doc-chart svg { display: block }
+/* Un mapa de Leaflet en el oscuro: las teselas de OpenStreetMap son claras, así que se invierten (y se les devuelve el
+   tono); los marcadores y las etiquetas no se tocan. */
+.dark .doc-chart .leaflet-tile-pane { filter: invert(1) hue-rotate(180deg) brightness(.85) contrast(.9) }
+.doc-chart.leaflet-container { background: var(--doc-surface); font: inherit }
+.doc-chart .leaflet-tooltip { background: var(--card); color: var(--foreground); border-color: var(--border); box-shadow: none }
+.doc-chart .leaflet-tooltip-left::before { border-left-color: var(--border) }
+.doc-chart .leaflet-tooltip-right::before { border-right-color: var(--border) }
 .doc-bar { display: grid; grid-template-columns: minmax(120px, 28%) 1fr auto; align-items: center; gap: var(--doc-space-3); font-size: var(--doc-text-sm) }
 .doc-bar::after {
   content: ""; grid-column: 2; grid-row: 1; height: 10px; width: calc(var(--value, 0) * 1%); min-width: 2px;

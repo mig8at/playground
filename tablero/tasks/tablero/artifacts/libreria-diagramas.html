@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<!--
+title: Gráficas, diagramas y mapas en los HTML
+summary: La muestra de las librerías que puede enlazar un HTML del escritorio —ECharts, Mermaid, D3 y Leaflet—, cada una en una lámina con datos reales, y cómo se enlazan para que tomen el tema de Cockpit.
+date: 2026-12-21
+kind: presentation
+-->
+<html lang="es" data-format="deck">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Gráficas, diagramas y mapas en los HTML</title>
+<link rel="stylesheet" href="http://localhost:8787/ui/theme.css">
+<link rel="stylesheet" href="http://localhost:8787/ui/document.css">
+<link rel="stylesheet" href="http://localhost:8787/ui/formats.css">
+<link rel="stylesheet" href="http://localhost:8787/ui/vendor/leaflet/leaflet.css">
+<script src="http://localhost:8787/ui/document.js"></script>
+<script src="http://localhost:8787/ui/vendor/mermaid.min.js"></script>
+<script src="http://localhost:8787/ui/vendor/d3.min.js"></script>
+<script src="http://localhost:8787/ui/vendor/leaflet/leaflet.js"></script>
+<script src="http://localhost:8787/ui/charts.js"></script>
+<style>
+  .legend { display: flex; flex-wrap: wrap; gap: 4px 18px; font-size: var(--doc-text-sm); color: var(--doc-muted) }
+  .legend i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 6px; vertical-align: -1px }
+  .treemap text { pointer-events: none }
+  .place { font: inherit; font-weight: 600 }
+</style>
+</head>
+<body>
+<main class="deck">
+
+  <section class="slide is-cover">
+    <span class="slide-label">Presentación</span>
+    <h1>Gráficas, diagramas y mapas en los HTML</h1>
+    <p class="doc-summary">Cuatro librerías guardadas en el repo, que cualquier HTML del escritorio puede enlazar y que se pintan con el tema de Cockpit.</p>
+    <p class="doc-meta">21 de diciembre de 2026</p>
+  </section>
+
+  <section class="slide">
+    <span class="slide-label">Qué hay</span>
+    <h2>Una librería por necesidad</h2>
+    <table>
+      <thead><tr><th>Para</th><th>Librería</th><th>Pesa</th></tr></thead>
+      <tbody>
+        <tr><td>Gráficas: barras, líneas, tortas, embudos, sankey, medidores</td><td>ECharts 6.1</td><td>1,1 MB</td></tr>
+        <tr><td>Diagramas escritos como texto: secuencias, flujos, estados</td><td>Mermaid 13.0</td><td>2,7 MB</td></tr>
+        <tr><td>Lo que ninguna gráfica hecha trae</td><td>D3 7.9</td><td>0,3 MB</td></tr>
+        <tr><td>Mapas</td><td>Leaflet 1.9</td><td>0,15 MB</td></tr>
+      </tbody>
+    </table>
+    <p>Todas viven en <code>tools/ui/vendor</code> y el tablero las sirve en <code>/ui/vendor/</code>: andan sin red y sin depender de un CDN.</p>
+  </section>
+
+  <section class="slide is-statement">
+    <span class="slide-label">La regla</span>
+    <h2>Cada HTML enlaza <em>sólo</em> lo que usa, y después <code>charts.js</code>, que le pone el tema.</h2>
+  </section>
+
+  <section class="slide">
+    <span class="slide-label">Mermaid</span>
+    <h2>Cómo le llega el tema a una gráfica</h2>
+    <div class="mermaid">
+sequenceDiagram
+  participant M as Miguel
+  participant T as Tablero
+  participant H as El HTML (iframe)
+  participant C as charts.js
+  M->>T: Abre una carpeta y elige un HTML
+  T->>H: Lo carga desde /artifacts/
+  H->>T: Pide theme.css, la librería y charts.js a /ui/
+  T-->>H: Le manda el tema y la paleta
+  H->>C: document.js cambia la clase dark o data-palette
+  C->>C: Lee los colores del tema
+  C-->>H: Vuelve a pintar cada gráfica
+    </div>
+  </section>
+
+  <section class="slide">
+    <span class="slide-label">Mermaid</span>
+    <h2>Tres hojas y un puente</h2>
+    <div class="mermaid">
+flowchart LR
+  theme["theme.css · el color"] --> doc["document.css · las piezas"]
+  doc --> formats["formats.css · la forma"]
+  theme --> charts["charts.js · el puente"]
+  charts --> echarts["ECharts"]
+  charts --> mermaid["Mermaid"]
+  charts --> d3["D3"]
+  charts --> leaflet["Leaflet"]
+    </div>
+  </section>
+
+  <section class="slide">
+    <span class="slide-label">D3</span>
+    <h2>Los 41 HTML, por tarea y por formato</h2>
+    <div class="legend" id="treemap-legend"></div>
+    <div class="doc-chart treemap" id="treemap"></div>
+  </section>
+
+  <section class="slide">
+    <span class="slide-label">Leaflet</span>
+    <h2>Dónde opera y adónde se mira</h2>
+    <p>El mapa de fondo viene de OpenStreetMap: es lo único de estas librerías que pide internet.</p>
+    <div class="doc-chart" id="map"></div>
+  </section>
+
+  <section class="slide">
+    <span class="slide-label">Cómo se usa</span>
+    <h2>Tres líneas para una gráfica</h2>
+<pre><code>&lt;script src="http://localhost:8787/ui/vendor/echarts.min.js"&gt;&lt;/script&gt;
+&lt;script src="http://localhost:8787/ui/charts.js"&gt;&lt;/script&gt;
+
+&lt;div class="doc-chart" id="ventas"&gt;&lt;/div&gt;
+&lt;script&gt;
+  charts.echarts(document.getElementById('ventas'), function (c) {
+    return { xAxis: { type: 'category', data: ['Oct', 'Nov', 'Dic'] }, yAxis: {},
+             series: [{ type: 'bar', data: [8, 14, 9], itemStyle: { color: c.primary } }] };
+  });
+&lt;/script&gt;</code></pre>
+    <p>Mermaid: <code>&lt;div class="mermaid"&gt;</code> con el diagrama y <code>charts.mermaid()</code>. D3 o lo dibujado a mano: <code>charts.onTheme(fn)</code>.</p>
+  </section>
+
+  <section class="slide">
+    <span class="slide-label">Los colores</span>
+    <h2>Una serie va en el acento; varias, en una paleta probada para daltonismo</h2>
+    <div class="doc-grid">
+      <div class="doc-card"><h3>Una serie</h3><p>En <code>c.primary</code>, el acento de la paleta de Cockpit, como las barras de <code>document.css</code>. Lo que no importa, en <code>c.rest</code>.</p></div>
+      <div class="doc-card"><h3>Varias series</h3><p>Ocho tonos en un orden fijo (<code>c.series</code>), con su paso para el oscuro. Los cinco <code>--chart-*</code> del tema no se distinguen entre sí.</p></div>
+      <div class="doc-card"><h3>El claro</h3><p>Cuatro de los ocho quedan debajo de 3:1 contra el blanco: una gráfica de varias series escribe sus valores al lado.</p></div>
+    </div>
+  </section>
+
+</main>
+
+<script>
+  charts.mermaid();
+
+  // D3: el treemap de los HTML de cada tarea, medido el 2026-12-21 en tablero/tasks/*/artifacts/*.html.
+  var FORMATS = [['document', 'Documento'], ['deck', 'Láminas'], ['dashboard', 'Tablero de cifras'], ['playground', 'Banco de pruebas']];
+  var TASKS = [
+    ['Finandina', { document: 3, deck: 2 }], ['Pantalla de avisos', { document: 4 }], ['Auto-ecommerce', { document: 3 }],
+    ['VTEX', { document: 2, deck: 1 }], ['Miguel', { deck: 2, document: 1 }], ['Agente de soporte', { document: 3 }],
+    ['Tablero', { deck: 2, dashboard: 2, playground: 1 }], ['Sucursal de prueba', { document: 2 }], ['Mimic', { document: 1 }],
+    ['Shopify', { deck: 1 }], ['my-tools', { document: 1 }], ['Sabueso', { document: 1 }], ['Cambio de IMEI', { document: 1 }],
+    ['Diccionario de campos', { deck: 1 }], ['Playground', { document: 1 }], ['Botón de recaudo', { document: 1 }],
+    ['Ariete', { deck: 1 }], ['KYC segundo apellido', { document: 1 }], ['Internacionalización', { document: 1 }],
+    ['Código de preaprobado', { document: 1 }], ['E-commerce', { deck: 1 }]
+  ];
+  var treemap = document.getElementById('treemap');
+  function drawTreemap(c) {
+    var color = {};
+    FORMATS.forEach(function (f, i) { color[f[0]] = c.series[i]; });
+    document.getElementById('treemap-legend').innerHTML = FORMATS.map(function (f) {
+      return '<span><i style="background:' + color[f[0]] + '"></i>' + f[1] + '</span>';
+    }).join('');
+    var w = treemap.clientWidth, h = treemap.clientHeight;
+    if (!w || !h) return;
+    var root = d3.hierarchy({ children: TASKS.map(function (t) {
+      return { name: t[0], children: Object.keys(t[1]).map(function (k) { return { name: t[0], format: k, value: t[1][k] }; }) };
+    }) }).sum(function (d) { return d.value || 0; }).sort(function (a, b) { return b.value - a.value; });
+    d3.treemap().size([w, h]).paddingInner(2).paddingOuter(0).round(true)(root);
+    var svg = d3.select(treemap).selectAll('svg').data([0]).join('svg').attr('width', w).attr('height', h);
+    var cell = svg.selectAll('g').data(root.leaves()).join('g').attr('transform', function (d) { return 'translate(' + d.x0 + ',' + d.y0 + ')'; });
+    cell.selectAll('rect').data(function (d) { return [d]; }).join('rect')
+      .attr('width', function (d) { return d.x1 - d.x0; }).attr('height', function (d) { return d.y1 - d.y0; })
+      .attr('rx', 4).attr('fill', function (d) { return color[d.data.format]; })
+      .selectAll('title').data(function (d) { return [d]; }).join('title')
+      .text(function (d) { return d.data.name + ' · ' + FORMATS.find(function (f) { return f[0] === d.data.format; })[1] + ': ' + d.value; });
+    // El nombre sólo donde entra; el resto lo dice el tooltip. Va en tinta casi negra en los dos temas: los ocho tonos
+    // son claros o medios, y sobre ellos el blanco no llega a 3:1.
+    var ink = document.documentElement.classList.contains('dark') ? c.background : c.text;
+    cell.selectAll('text').data(function (d) { return (d.x1 - d.x0) > 70 && (d.y1 - d.y0) > 34 ? [d] : []; }).join('text')
+      .attr('x', 8).attr('y', 20).attr('fill', ink).attr('font-size', 13).attr('font-weight', 600)
+      .text(function (d) { return d.data.name + ' · ' + d.value; })
+      .each(function (d) {
+        // Si no entra en su celda, se recorta con «…»: el nombre entero sigue en el tooltip.
+        var room = d.x1 - d.x0 - 14, text = this.textContent;
+        while (text.length > 3 && this.getComputedTextLength() > room) { text = text.slice(0, -1); this.textContent = text.trim() + '…'; }
+      });
+  }
+  charts.onTheme(drawTreemap);
+  new ResizeObserver(function () { drawTreemap(charts.colors()); }).observe(treemap);
+
+  // Leaflet: las dos capitales, con un punto en el acento.
+  var map = charts.map(document.getElementById('map'), { center: [0, -75], zoom: 4 });
+  var places = [
+    [[4.711, -74.072], 'Colombia', 'Donde opera Creditop'],
+    [[-12.046, -77.043], 'Perú', 'Lo que falta para operar']
+  ];
+  var dots = places.map(function (p) {
+    return L.circleMarker(p[0], { radius: 9, weight: 2 }).addTo(map)
+      .bindTooltip('<span class="place">' + p[1] + '</span><br>' + p[2], { permanent: true, direction: 'auto', offset: [10, 0] });
+  });
+  charts.onTheme(function (c) { dots.forEach(function (d) { d.setStyle({ color: c.background, fillColor: c.primary, fillOpacity: 1 }); }); });
+  map.fitBounds(places.map(function (p) { return p[0]; }), { padding: [60, 60] });
+</script>
+</body>
+</html>

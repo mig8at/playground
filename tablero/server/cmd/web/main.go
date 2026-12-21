@@ -11,6 +11,7 @@ import (
 	"log"
 	"net/http"
 	"os"
+	"path"
 	"path/filepath"
 	"regexp"
 	"slices"
@@ -917,18 +918,31 @@ func main() {
 	// EL TEMA DE LOS DOCUMENTOS (Miguel, 2026-12-21): un HTML de my-tools enlaza `/ui/theme.css`, `/ui/document.css`,
 	// `/ui/formats.css` (su forma: documento, presentación, tablero de cifras o banco de pruebas) y `/ui/document.js`
 	// para verse con el tema de Cockpit. Se sirven de la fuente canónica (tools/ui), sólo esos cuatro.
-	documentAssets := map[string]string{"theme.css": "text/css", "document.css": "text/css", "formats.css": "text/css", "document.js": "text/javascript"}
+	// Y LAS LIBRERÍAS (Miguel, 2026-12-21): `/ui/vendor/…` sirve las de `tools/ui/vendor` (ECharts, Mermaid, D3, Leaflet),
+	// guardadas en el repo para no depender de un CDN; `/ui/charts.js` las pinta con el tema. Sólo .js, .css y .png, y
+	// nada que salga de esa carpeta.
+	documentAssets := map[string]string{"theme.css": "text/css", "document.css": "text/css", "formats.css": "text/css",
+		"document.js": "text/javascript", "charts.js": "text/javascript"}
+	vendorTypes := map[string]string{".js": "text/javascript", ".css": "text/css", ".png": "image/png"}
 	mux.HandleFunc("/ui/", func(w http.ResponseWriter, r *http.Request) {
 		name := strings.TrimPrefix(r.URL.Path, "/ui/")
 		kind, ok := documentAssets[name]
+		cache := "no-cache"
+		if !ok && strings.HasPrefix(name, "vendor/") && path.Clean(name) == name && !strings.Contains(name, "..") {
+			kind, ok = vendorTypes[path.Ext(name)]
+			cache = "max-age=86400" // una librería no cambia sin cambiarle el nombre al archivo
+		}
 		if !ok {
 			http.NotFound(w, r)
 			return
 		}
 		w.Header().Set("access-control-allow-origin", "*")
-		w.Header().Set("content-type", kind+"; charset=utf-8")
-		w.Header().Set("cache-control", "no-cache")
-		http.ServeFile(w, r, filepath.Join(layout.At(dataDir).Tools(), "ui", name))
+		if strings.HasPrefix(kind, "text/") {
+			kind += "; charset=utf-8"
+		}
+		w.Header().Set("content-type", kind)
+		w.Header().Set("cache-control", cache)
+		http.ServeFile(w, r, filepath.Join(layout.At(dataDir).Tools(), "ui", filepath.FromSlash(name)))
 	})
 
 	// LA DAILY: lo que Miguel dice en la daily, ya escrito (internal/daily; lo arma `make daily`, o agendado de lunes a

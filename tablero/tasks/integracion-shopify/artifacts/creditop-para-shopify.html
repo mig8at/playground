@@ -14,6 +14,8 @@ kind: presentation
 <link rel="stylesheet" href="http://localhost:8787/ui/document.css">
 <link rel="stylesheet" href="http://localhost:8787/ui/formats.css">
 <script src="http://localhost:8787/ui/document.js"></script>
+<script src="http://localhost:8787/ui/vendor/mermaid.min.js"></script>
+<script src="http://localhost:8787/ui/charts.js"></script>
 <style>
 /* Lo que el formato no tiene: el nombre de la plataforma resaltado en el título. */
 .slide h1 em { font-style: normal; color: var(--primary) }
@@ -147,31 +149,35 @@ kind: presentation
     <span class="slide-label">Cómo funciona · 1 de 2</span>
     <h2>La app es un servidor nuestro</h2>
     <p>Shopify la llama cuando el comprador elige Creditop, y la app habla con Creditop de servidor a servidor: el token del comercio nunca pasa por el navegador.</p>
-    <table>
-      <thead><tr><th>De → a</th><th>Qué pasa</th></tr></thead>
-      <tbody>
-        <tr><td>Comprador → Shopify</td><td>Elige «Creditop» en el checkout</td></tr>
-        <tr><td>Shopify → app Creditop</td><td>Sesión de pago</td></tr>
-        <tr><td>App → Creditop</td><td><code>POST /ecommerce/payment-link</code> (token de la sucursal)</td></tr>
-        <tr><td>Creditop → app</td><td>URL con <code>?ref=</code></td></tr>
-        <tr><td>App → Shopify</td><td><code>redirect_url</code></td></tr>
-      </tbody>
-    </table>
+    <div class="mermaid">
+sequenceDiagram
+  participant C as Comprador
+  participant S as Shopify
+  participant A as App Creditop
+  participant B as Creditop (backend)
+  C->>S: Elige «Creditop» en el checkout
+  S->>A: Sesión de pago
+  A->>B: POST /ecommerce/payment-link (token de la sucursal)
+  B-->>A: URL con ?ref=
+  A-->>S: redirect_url
+    </div>
   </section>
 
   <section class="slide">
     <span class="slide-label">Cómo funciona · 2 de 2</span>
     <h2>El crédito y el resultado</h2>
-    <table>
-      <thead><tr><th>De → a</th><th>Qué pasa</th></tr></thead>
-      <tbody>
-        <tr><td>Shopify → comprador</td><td>Lo lleva a Creditop</td></tr>
-        <tr><td>Comprador → Creditop</td><td>Solicita el crédito</td></tr>
-        <tr><td>Creditop → app</td><td>Webhook con el resultado (firmado)</td></tr>
-        <tr><td>App → Shopify</td><td>Resuelve o rechaza el pago</td></tr>
-        <tr><td>Shopify → comprador</td><td>Pedido pagado, o vuelve al checkout</td></tr>
-      </tbody>
-    </table>
+    <div class="mermaid">
+sequenceDiagram
+  participant C as Comprador
+  participant S as Shopify
+  participant A as App Creditop
+  participant B as Creditop (backend)
+  S->>C: Lleva al comprador a Creditop
+  C->>B: Solicita el crédito
+  B->>A: Webhook con el resultado (firmado)
+  A->>S: Resuelve o rechaza el pago
+  S->>C: Pedido pagado, o vuelve al checkout
+    </div>
   </section>
 
   <section class="slide">
@@ -396,5 +402,6 @@ kind: presentation
   </section>
 
 </main>
+<script>charts.mermaid();</script>
 </body>
 </html>

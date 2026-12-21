@@ -67,6 +67,31 @@ es cada cosa en una app: el tema pone el color, `document.css` las piezas y `for
 - ⚠ Una `<section>` lleva el margen de abajo de `document.css`: el formato se lo saca a sus piezas (`.slide`,
   `.board-card`, `.bench-group`). Una pieza nueva que sea `section` también.
 
+## Las librerías: gráficas, diagramas y mapas (2026-12-21)
+
+Decisión de Miguel: los HTML pueden usar **ECharts** (gráficas), **Mermaid** (diagramas como texto), **D3** (lo dibujado a
+medida) y **Leaflet** (mapas), guardadas en **`vendor/`** (versiones, licencias y cómo se actualizan:
+[`vendor/README.md`](vendor/README.md)) y servidas por el tablero en `/ui/vendor/`. Una por necesidad, sin CDN.
+
+- **Cada HTML enlaza sólo la que usa, y después `charts.js`**, el puente al tema: `charts.echarts(el, opciones)`,
+  `charts.mermaid()` (cada `<div class="mermaid">`), `charts.map(el, opciones)` (Leaflet con OpenStreetMap) y
+  `charts.onTheme(fn)` para D3 o lo dibujado a mano. Las opciones pueden ser una función de los colores, y todo se vuelve a
+  pintar al cambiar el claro u oscuro o la paleta, como el resto del documento.
+- **El lienzo es `.doc-chart`** (`document.css`): 320 px en un documento; `formats.css` lo estira a la tarjeta del tablero
+  de cifras y a lo que queda de una lámina. Un `.mermaid` en una lámina se achica para entrar y, debajo de 620 px, se
+  desliza de lado con un ancho legible.
+- ⚠ **Los colores de varias series NO son los `--chart-1…5` del tema**: dos son grises casi iguales, uno es el mismo
+  naranja del acento y otro un amarillo pálido; como serie no se distinguen. Una serie (o la que importa) va en
+  `c.primary` y lo demás en `c.rest`, como las barras de `document.css`; varias series, en `c.series`: ocho tonos en un
+  orden validado para daltonismo, con su paso para el oscuro (validado el 2026-12-21 contra el blanco y contra el fondo
+  oscuro de Cockpit). En claro cuatro quedan debajo de 3:1: una gráfica de varias series escribe sus valores.
+- ⚠ **Sin HTML adentro de un diagrama de Mermaid**: el navegador lee un `<br/>` como etiqueta antes que Mermaid y el
+  rótulo lo pierde («theme.cssel color»). Dos partes van con « · ».
+- ⚠ **Leaflet es lo único que pide internet**: las teselas de OpenStreetMap, con su atribución (la exige la licencia).
+  En el oscuro se invierten con un filtro.
+- Las muestras: `tablero/tasks/tablero/artifacts/libreria-graficas.html` (tablero de cifras con ECharts) y
+  `libreria-diagramas.html` (presentación con Mermaid, D3 y Leaflet). Las secuencias de Shopify y VTEX ya se dibujan.
+
 ## Las apps de la base comparten UN tema, y es un archivo
 
 **Cuáles son lo dice UN registro: `cockpit/apps.json`** (2026-12-12; el mismo del que Cockpit arma su barra). Hasta ese

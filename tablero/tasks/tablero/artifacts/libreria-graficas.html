@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<!--
+title: Los HTML del escritorio, en gráficas
+summary: La muestra de las gráficas de ECharts con el tema de Cockpit: cuántos HTML hay por clase, cómo pasa cada clase a su formato, cuántos llegan por mes y cuántas láminas tiene cada presentación.
+date: 2026-12-21
+kind: report
+-->
+<html lang="es" data-format="dashboard">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Los HTML del escritorio, en gráficas</title>
+<link rel="stylesheet" href="http://localhost:8787/ui/theme.css">
+<link rel="stylesheet" href="http://localhost:8787/ui/document.css">
+<link rel="stylesheet" href="http://localhost:8787/ui/formats.css">
+<script src="http://localhost:8787/ui/document.js"></script>
+<script src="http://localhost:8787/ui/vendor/echarts.min.js"></script>
+<script src="http://localhost:8787/ui/charts.js"></script>
+</head>
+<body>
+<main class="board">
+
+  <header class="board-head">
+    <span class="doc-kind">Reporte</span>
+    <h1>Los HTML del escritorio, en gráficas</h1>
+    <p class="doc-meta">21 de diciembre de 2026 · ECharts 6.1 con el tema de Cockpit</p>
+    <p class="doc-summary">Los HTML de los <code>artifacts/</code> de las tareas, con las dos muestras. Pasá el mouse para ver el detalle.</p>
+  </header>
+
+  <div class="doc-metrics">
+    <div class="doc-metric"><span class="doc-value">41</span><span class="doc-label">HTML</span></div>
+    <div class="doc-metric"><span class="doc-value">21</span><span class="doc-label">tareas</span></div>
+    <div class="doc-metric"><span class="doc-value">11</span><span class="doc-label">presentaciones</span></div>
+    <div class="doc-metric"><span class="doc-value">277</span><span class="doc-label">láminas</span></div>
+  </div>
+
+  <div class="board-row" style="--grow: 1.2">
+    <section class="board-card">
+      <h3>HTML por clase</h3>
+      <div class="board-body"><div class="doc-chart" id="by-kind"></div></div>
+    </section>
+    <section class="board-card">
+      <h3>HTML nuevos por mes</h3>
+      <div class="board-body"><div class="doc-chart" id="by-month"></div></div>
+    </section>
+  </div>
+
+  <div class="board-row" style="--grow: 1.5">
+    <section class="board-card">
+      <h3>De la clase a su formato</h3>
+      <div class="board-body"><div class="doc-chart" id="kind-to-format"></div></div>
+    </section>
+    <section class="board-card">
+      <h3>Láminas por presentación</h3>
+      <div class="board-body"><div class="doc-chart" id="slides"></div></div>
+    </section>
+  </div>
+
+  <p class="board-foot">Contado en <code>tablero/tasks/*/artifacts/*.html</code>: la clase sale del encabezado (<code>kind</code>), el formato de <code>data-format</code> y el mes del commit que agregó cada archivo (tres siguen sin commitear: las dos muestras y uno de otra sesión). Las herramientas y los registros no se ven en el escritorio.</p>
+</main>
+
+<script>
+  // Los datos, medidos el 2026-12-21 (el comando está en la pila de la tarea #84).
+  var KINDS = [['Presentación', 13], ['Prototipo', 9], ['Guía', 6], ['Reporte', 7], ['Herramienta', 4], ['Registro', 1], ['Mapa', 1]];
+  var HIDDEN = { 'Herramienta': true, 'Registro': true };
+  var FLOWS = [
+    ['Presentación', 'Láminas', 11], ['Presentación', 'Documento', 2], ['Prototipo', 'Documento', 8],
+    ['Prototipo', 'Banco de pruebas', 1], ['Guía', 'Documento', 6], ['Reporte', 'Documento', 5],
+    ['Reporte', 'Tablero de cifras', 2], ['Herramienta', 'Documento', 4], ['Registro', 'Documento', 1], ['Mapa', 'Documento', 1]
+  ];
+  var FORMATS = ['Documento', 'Láminas', 'Tablero de cifras', 'Banco de pruebas'];
+  var MONTHS = [['Sep', 7], ['Oct', 8], ['Nov', 14], ['Dic', 12]];
+  var DECKS = [['VTEX', 38], ['Shopify', 36], ['Finandina: requisitos', 36], ['Perú', 33], ['Ariete', 31],
+    ['Originación delegada', 29], ['Cinco frentes', 22], ['Diccionario de campos', 21], ['SDK del comercio', 13], ['Muestra: formato', 9], ['Muestra: librerías', 9]];
+
+  function hbar(rows, colorOf, suffix) {
+    return function (c) {
+      var list = rows.slice().reverse();
+      return {
+        grid: { left: 8, right: 40, top: 4, bottom: 4, containLabel: true },
+        tooltip: { trigger: 'item', formatter: function (p) { return p.name + ': ' + p.value + suffix(p.name); } },
+        xAxis: { type: 'value', show: false },
+        yAxis: { type: 'category', data: list.map(function (r) { return r[0]; }), axisLine: { show: false }, axisTick: { show: false } },
+        series: [{
+          type: 'bar', barWidth: '60%',
+          data: list.map(function (r) { return { value: r[1], itemStyle: { color: colorOf(r[0], c) } }; }),
+          label: { show: true, position: 'right', color: c.text }
+        }]
+      };
+    };
+  }
+
+  charts.echarts(document.getElementById('by-kind'), hbar(KINDS,
+    function (name, c) { return HIDDEN[name] ? c.rest : c.primary; },
+    function (name) { return HIDDEN[name] ? ' · no se ve en el escritorio' : ''; }));
+
+  charts.echarts(document.getElementById('kind-to-format'), function (c) {
+    var nodes = KINDS.map(function (k) { return { name: k[0], itemStyle: { color: c.rest } }; })
+      .concat(FORMATS.map(function (f, i) { return { name: f, itemStyle: { color: c.series[i] } }; }));
+    return {
+      tooltip: { trigger: 'item', formatter: function (p) {
+        return p.dataType === 'edge' ? p.data.source + ' → ' + p.data.target + ': ' + p.data.value : p.name + ': ' + p.value;
+      } },
+      series: [{
+        type: 'sankey', left: 8, right: 130, top: 8, bottom: 8, nodeGap: 10, nodeWidth: 12, draggable: false,
+        emphasis: { focus: 'adjacency' },
+        data: nodes,
+        links: FLOWS.map(function (f) { return { source: f[0], target: f[1], value: f[2] }; }),
+        lineStyle: { color: 'gradient', opacity: 0.35, curveness: 0.5 },
+        label: { color: c.text, formatter: function (p) { return p.name + '  ' + p.value; } }
+      }]
+    };
+  });
+
+  charts.echarts(document.getElementById('by-month'), function (c) {
+    return {
+      grid: { left: 8, right: 8, top: 24, bottom: 4, containLabel: true },
+      tooltip: { trigger: 'axis', axisPointer: { type: 'shadow' } },
+      xAxis: { type: 'category', data: MONTHS.map(function (m) { return m[0]; }), axisTick: { show: false } },
+      yAxis: { type: 'value', show: false },
+      series: [{ type: 'bar', name: 'HTML nuevos', data: MONTHS.map(function (m) { return m[1]; }), itemStyle: { color: c.primary },
+        label: { show: true, position: 'top', color: c.text } }]
+    };
+  });
+
+  charts.echarts(document.getElementById('slides'), hbar(DECKS,
+    function (name, c) { return name.indexOf('Muestra') === 0 ? c.rest : c.primary; },
+    function () { return ' láminas'; }));
+</script>
+</body>
+</html>

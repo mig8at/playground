@@ -217,7 +217,8 @@ le pasa al sistema) vive en `knowledge/traps/traps.md` y se entra por su síntom
   documento (sin el atributo, se lee bajando), presentación (`deck`, una lámina por pantalla que llena el editor),
   tablero de cifras (`dashboard`) o banco de pruebas (`playground`, lo interactivo). Las piezas y las clases:
   `tools/ui/CLAUDE.md` §«Los documentos HTML también van con el tema»; una muestra de cada uno en
-  `tasks/tablero/artifacts/formato-*.html`.
+  `tasks/tablero/artifacts/formato-*.html`. Para gráficas, diagramas y mapas hay cuatro librerías en el repo (ECharts,
+  Mermaid, D3 y Leaflet) que se pintan con el tema: `tools/ui/CLAUDE.md` §«Las librerías».
 - **`ramas:`** en el frontmatter declara sólo los PATRONES; dónde vive cada rama lo mide `make
   task-branches N=<id|slug>` (segundos; sin `N`, todas) o `bin/pg task branches` (skill `tablero-delivery`). Si el trabajo no tiene rama propia, no inventes un patrón.
   Un patrón es una subcadena del nombre de la rama en TODOS los repos; con `repo:subcadena`
