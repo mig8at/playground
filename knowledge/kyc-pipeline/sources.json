@@ -2,7 +2,7 @@
   "version": 1,
   "title": "Pipeline de KYC por comercio",
   "summary": "Cómo kyc_pipeline_allieds elige por comercio entre la cascada dentro de legacy-backend y el pipeline de customer-profiling-service sobre Temporal, y qué cambia en OTP, datos personales y kyc-processing.",
-  "reviewedAt": "2026-12-17T22:54:01+00:00",
+  "reviewedAt": "2026-12-21T17:21:23+00:00",
   "sources": [
     {
       "repo": "legacy-backend",
@@ -77,7 +77,8 @@
       "blob": "bbae05838ba57006293afcbb377fe5484c40e004",
       "sections": [
         "que-cambia-en-el-wizard-segun-el-camino",
-        "antes-de-validar-algo-de-identidad-o-centrales"
+        "antes-de-validar-algo-de-identidad-o-centrales",
+        "las-correcciones-dentro-de-la-corrida"
       ]
     },
     {
@@ -145,7 +146,8 @@
       "commit": "1dc937f31999aa1ff37f68f1d9ec2b780e4a8dbc",
       "blob": "a97b4f134c8d6e9e8ea2e8cfe5a8c5ba512ad70a",
       "sections": [
-        "el-servicio-recorre-un-grafo-por-tipo-y-pais"
+        "el-servicio-recorre-un-grafo-por-tipo-y-pais",
+        "las-correcciones-dentro-de-la-corrida"
       ]
     },
     {
@@ -200,7 +202,8 @@
       "blob": "8e8375aaba763e9065603abeefad9b2aa119ca87",
       "sections": [
         "como-termina-la-corrida-y-que-ve-el-wizard",
-        "que-cambia-en-el-wizard-segun-el-camino"
+        "que-cambia-en-el-wizard-segun-el-camino",
+        "las-correcciones-dentro-de-la-corrida"
       ]
     },
     {
@@ -263,7 +266,8 @@
       "commit": "b55a322d344444215cd3a3c120444dc6cedbb8da",
       "blob": "0040b372a320deeb81f6cdf4b00322845cd3c616",
       "sections": [
-        "el-servicio-recorre-un-grafo-por-tipo-y-pais"
+        "el-servicio-recorre-un-grafo-por-tipo-y-pais",
+        "las-correcciones-dentro-de-la-corrida"
       ]
     },
     {
@@ -272,7 +276,8 @@
       "commit": "b60e0d474962bc0e933240402e86c17ca4408d5a",
       "blob": "a4ed05c0ee23251fbb8c37d0c8e724801a41f127",
       "sections": [
-        "que-cambia-en-el-wizard-segun-el-camino"
+        "que-cambia-en-el-wizard-segun-el-camino",
+        "las-correcciones-dentro-de-la-corrida"
       ]
     },
     {
@@ -291,6 +296,60 @@
       "blob": "55de3fea29cbf93bd43accd3e55d2719798b1837",
       "sections": [
         "que-cambia-en-el-wizard-segun-el-camino"
+      ]
+    },
+    {
+      "repo": "customer-profiling-service",
+      "path": "internal/core/workflows/legacykycpipeline/activities.go",
+      "commit": "15bf3dab1111508fc6467a534c4fa3d5ec29688b",
+      "blob": "fafa7524e99419331ad00af80a75a2de8a657d61",
+      "sections": [
+        "las-correcciones-dentro-de-la-corrida"
+      ]
+    },
+    {
+      "repo": "customer-profiling-service",
+      "path": "internal/core/domain/pipeline_workflow.go",
+      "commit": "b224020e1db8b2edbf4629ed10fded08dfa4f022",
+      "blob": "02b47e56f76593be0c91de25a9c66e86250a9d78",
+      "sections": [
+        "las-correcciones-dentro-de-la-corrida"
+      ]
+    },
+    {
+      "repo": "customer-profiling-service",
+      "path": "internal/core/ports/legacy_service.go",
+      "commit": "64d7d57b87722e2bcbe985c570ec30556ff61032",
+      "blob": "7f24073cdc2d5959fee5994926a14f28fa478751",
+      "sections": [
+        "las-correcciones-dentro-de-la-corrida"
+      ]
+    },
+    {
+      "repo": "customer-profiling-service",
+      "path": "internal/infra/clients/legacy_client.go",
+      "commit": "64d7d57b87722e2bcbe985c570ec30556ff61032",
+      "blob": "bd8efabced35be605d73477150e5d7b3d74ae2bf",
+      "sections": [
+        "las-correcciones-dentro-de-la-corrida"
+      ]
+    },
+    {
+      "repo": "customer-profiling-service",
+      "path": "internal/core/workflows/legacykycpipeline/parity_test.go",
+      "commit": "0a1f5585b72d8e9d4ac07e84782d5de550884c25",
+      "blob": "04ecac7487277678253541dfd329e7a32680b51f",
+      "sections": [
+        "las-correcciones-dentro-de-la-corrida"
+      ]
+    },
+    {
+      "repo": "legacy-application",
+      "path": "app/Http/Controllers/Customer/TusDatosController.php",
+      "commit": "d78815b65af13887880ecb9ffd9a75821a674128",
+      "blob": "9f903852e046e54feaec7c231080d6b43eacfe83",
+      "sections": [
+        "las-correcciones-dentro-de-la-corrida"
       ]
     }
   ]

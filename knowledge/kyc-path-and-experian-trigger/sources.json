@@ -2,7 +2,7 @@
   "version": 1,
   "title": "KYC nuevo: qué camino toma una solicitud y cuándo se consulta Experian",
   "summary": "Cómo el pipeline de KYC elige grafo (STANDARD, CREDITOP_X, PULLMAN, DFS) por sucursal, cuándo salta una central por dato vigente y en qué orden decide el disparador de Experian, con su bypass, su frecuencia y la variante que compra.",
-  "reviewedAt": "2026-12-17T22:54:01+00:00",
+  "reviewedAt": "2026-12-21T17:21:23+00:00",
   "sources": [
     {
       "repo": "legacy-backend",
@@ -180,7 +180,8 @@
       "blob": "156d695873ef35cceb8de62f116be0403a61d1c6",
       "sections": [
         "el-disparador-etapa-por-etapa",
-        "frecuencia-uno-de-cada-n"
+        "frecuencia-uno-de-cada-n",
+        "lo-que-el-servicio-hace-con-el-veredicto"
       ]
     },
     {
@@ -189,7 +190,8 @@
       "commit": "bdc5767b6b052a9d0bccecf2a1198678f2d5729c",
       "blob": "9f300f66257193447ccf0d65d907617d79c25732",
       "sections": [
-        "el-disparador-etapa-por-etapa"
+        "el-disparador-etapa-por-etapa",
+        "lo-que-el-servicio-hace-con-el-veredicto"
       ]
     },
     {
@@ -243,7 +245,8 @@
       "commit": "cb3e2f5418bfca5bdd40bbb221a02df098f2ba1a",
       "blob": "c59b632db668a1e20fcdc2f29118c05c7c684811",
       "sections": [
-        "el-disparador-viejo-en-los-dos-monolitos"
+        "el-disparador-viejo-en-los-dos-monolitos",
+        "el-disparador-etapa-por-etapa"
       ]
     },
     {
@@ -262,6 +265,24 @@
       "blob": "4c47b41465cbb4e62246e25cd278f986aa7a7a82",
       "sections": [
         "el-disparador-viejo-en-los-dos-monolitos"
+      ]
+    },
+    {
+      "repo": "customer-profiling-service",
+      "path": "internal/infra/storage/postgres/migrations/000008_nunca_acierta_quanto.up.sql",
+      "commit": "57c2c7ee6b4760c5f688f69666331afe264f91d6",
+      "blob": "696585993770c91d1a4302ef1322f1f12d4b71eb",
+      "sections": [
+        "los-cuatro-grafos"
+      ]
+    },
+    {
+      "repo": "customer-profiling-service",
+      "path": "internal/infra/storage/postgres/migrations/000009_compuerta_laboral_en_todos_los_caminos.up.sql",
+      "commit": "0a1f5585b72d8e9d4ac07e84782d5de550884c25",
+      "blob": "1417fc8dee7765b8d4eb979079551afd57238028",
+      "sections": [
+        "los-cuatro-grafos"
       ]
     }
   ]

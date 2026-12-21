@@ -85,6 +85,7 @@ Cuáles cierran y cuáles se pueden retomar: [user-request-lifecycle#que-estados
 - [onboarding-origin](knowledge/onboarding-origin/rules.md): quién escribe el canal y el backend del usuario.
 - Ecommerce:
   - [ecommerce-store-api](knowledge/ecommerce-store-api/rules.md): enlace de pago, estado y cancelación con el token de sucursal.
+    Por dónde la llama la tienda (`/legacy-api/ecommerce/…` en el gateway) y en qué se aparta la doc v1.0.2 de Confluence: `#la-tienda-llama-al-gateway-por-legacy-api-y-llega-a-legacy-backend`.
   - [ecommerce-context](knowledge/ecommerce-context/rules.md): el pedido sin cookie, sus tres vínculos con la solicitud, el monto.
   - [ecommerce-platform-connectors](knowledge/ecommerce-platform-connectors/rules.md): VTEX (y lo de Shopify).
 - Códigos y caja:
@@ -105,6 +106,7 @@ Cuáles cierran y cuáles se pueden retomar: [user-request-lifecycle#que-estados
 
 - [origination-paths#quien-decide-en-el-tramo-comun-datos-listado-y-preaprobacion](knowledge/origination-paths/rules.md): el resumen de quién decide qué.
 - [kyc-pipeline](knowledge/kyc-pipeline/rules.md): cascada en legacy-backend o pipeline de customer-profiling-service, por comercio.
+  - nombre que no coincide o documento que TusDatos no encuentra: 3 correcciones en 2 horas y el perdón `kyc_document_not_found_bypass`: [kyc-pipeline#las-correcciones-dentro-de-la-corrida](knowledge/kyc-pipeline/rules.md).
 - [kyc-path-and-experian-trigger](knowledge/kyc-path-and-experian-trigger/rules.md): el grafo por sucursal, el dato vigente y **cuándo se consulta Experian** (`#el-disparador-etapa-por-etapa`, `#frecuencia-uno-de-cada-n`).
 - [identity-name-validation](knowledge/identity-name-validation/rules.md): Ágil Data, Mareigua y TusDatos comparando nombres.
 - [abaco-requirements](knowledge/abaco-requirements/rules.md): ingresos gig (Rappi, Didi) y el salto de buró.
@@ -138,6 +140,7 @@ Cuáles cierran y cuáles se pueden retomar: [user-request-lifecycle#que-estados
   - [creditopx-policy-decision](knowledge/creditopx-policy-decision/rules.md): **qué evaluó la política para el cupo**, en cada momento, y la pestaña Perfilamiento que lo muestra.
 - **Riel 1 y entidades integradas:** [lender-integrations](knowledge/lender-integrations/rules.md): Prami, Welli, Meddipay, Sistecrédito, Bancolombia BNPL, Crédito 365, UMA; lo que Bancolombia recibe fuera de producción: [lender-integrations#bancolombia-fuera-de-produccion-cedula-y-seguimiento-fijos](knowledge/lender-integrations/rules.md).
 - **Riel 4:** [lender-response-types#tipo-4-politica-de-la-entidad-rieles-de-creditop](knowledge/lender-response-types/rules.md).
+- **Contratos estándar propuestos en Confluence** (integración directa, originación delegada, API para comercios), sin implementar: [lender-response-types#los-contratos-estandar-que-creditop-propone-todavia-no-estan-en-main](knowledge/lender-response-types/rules.md).
 
 ### 6. Elegir la entidad: oferta, cuota inicial y plan
 

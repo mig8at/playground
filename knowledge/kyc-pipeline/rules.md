@@ -135,6 +135,44 @@ Si aun así la cuenta sigue temporal, la corrida no termina `COMPLETED`: queda `
 el formulario personal y la razón `IDENTITY_MISMATCH` (`workflow.go:250`, `resolvedForTheApplicant`).
 Si la completación falla o la corrida es anterior a esa versión, se reporta `COMPLETED` igual.
 
+## Las correcciones dentro de la corrida
+
+Dos respuestas de un buró de identidad no siguen una arista: suspenden la corrida y le piden a la persona que corrija
+el formulario personal (`walk.go`). Las dos publican `PENDING_USER_DATA` con el formulario personal y la razón
+`identity_mismatch`, la que el wizard usa para volver con `resume=1` y despertar la misma corrida
+(`kyc-pending-routing.ts`), y numeran cada pedido en `PendingAttempt` para que el wizard distinga uno del siguiente.
+Comparten el tope `maxIdentityAttempts = 3` y el plazo `defaultUserDataTimeout` (2 horas, o
+`pipeline.user_data_timeout`): vencido sin señal, la corrida termina `EXPIRED`.
+
+**La identidad no coincide.** Cuando AgilData, Mareigua o TusDatos (`IsIdentityBureau`) responden `OK`, la actividad
+`CheckIdentity` compara con la persona la respuesta ya guardada (`judgeIdentity`): no consulta a ningún proveedor ni
+inserta filas. La comparación la hace risk-service y, si coincide y propone otra escritura del nombre, la adopta
+customer-service. Si no coincide, `identityGate` marca sólo `first_name` y `last_name` (`identityFields`; el número de
+documento queda fuera a propósito) y espera. La señal del wizard sólo significa «mirá de nuevo»: vuelve a correr
+`CheckIdentity` sobre lo mismo guardado, ahora contra el nombre corregido. Si coincide, limpia el pedido y sigue por la
+arista de éxito; si la tercera corrección tampoco coincide, la corrida termina `IDENTITY_MISMATCH`, con ese resultado en
+el nodo y sin comprar el buró siguiente. El plazo corre desde el primer pedido de ese nodo. Una falla técnica de la
+comparación no se toma ni como sí ni como no: el nodo queda con error y la caminata sigue por su arista de error.
+
+**El documento no existe (TusDatos).** Si TusDatos contesta `NO_DATA` y el backend no lo perdona
+(`DocumentNotFoundBypass`, de `kyc-requirements`), `resolveDocumentNotFound` registra el nodo como `NO_DATA` con
+`ReasonCode` `document_not_found`, marca `document_number` (`documentFields`) y suspende. Al corregir, recarga a la
+persona (`GetUser`) y vuelve a caminar el grafo desde el primer nodo (`StartNode`), porque AgilData y Mareigua
+contestaron sobre el documento viejo. El número de corrección va dentro de la clave de idempotencia (`acquisitionKey`),
+así que cada pasada presenta una clave nueva y no recibe la respuesta guardada de la anterior. Todas las correcciones
+comparten un único plazo, fijado en el primer «no encontrado»; el cuarto «no encontrado» (tres correcciones gastadas)
+termina `IDENTITY_MISMATCH`. Una corrida anterior a la pregunta de requisitos (`requirementsKnown` falso) no entra en
+esta espera.
+
+**El perdón** es el setting `kyc_document_not_found_bypass` (`{all, allied[], allied_branch_hash[]}`): `all = true`
+perdona a todos; si no, el comercio en `allied` o el hash de la sucursal en `allied_branch_hash`. Está apagado por
+defecto: sin el setting, ilegible o sin coincidencia, no perdona a nadie. En OnboardingV2 lo lee
+`ResolveKycRequirementsService::documentNotFoundIsBypassed` (sale como `documentNotFoundBypass` en `kyc-requirements`),
+copia de v1 `OnboardingService::shouldBypassKycDocumentNotFound`: en el flujo viejo un `DOCUMENT_NOT_FOUND` perdonado
+sigue con el nombre tecleado (`applyFormProvidedIdentity`) y uno no perdonado devuelve `ONB005` con ese subcódigo.
+Perdonado en el pipeline, el nodo queda `NO_DATA` y sigue por su arista. `legacy-application` no tiene el setting: su
+`TusDatosController` devuelve siempre `DOCUMENT_NOT_FOUND` como error sobre `document_number`.
+
 ## Antes de validar algo de identidad o centrales
 
 Primero averiguá por qué camino va el comercio en ESE ambiente: el mismo síntoma tiene causas en

@@ -50,6 +50,12 @@ final es Experian Acierta.
 En los tipos con mandato, una falla técnica de Experian termina el recorrido antes de la compuerta (esa corrida falla,
 no termina).
 
+La 000008 (`000008_nunca_acierta_quanto`) retiró el combinado de todos los grafos y la 000009
+(`000009_compuerta_laboral_en_todos_los_caminos`) puso la compuerta en todos los caminos, Pullman y DFS incluidos, las
+dos del 2026-12-15. Las páginas de Confluence «Flujo de solicitud y KYC — Reglas de negocio» (id 672169987) y sus hijas
+«Flujo CreditopX» (672399362) y «Flujo Pullman y DFS» (672432129), versión 3 del 2026-09-15, describen los grafos de
+antes (Pullman y DFS sin formulario laboral, Acierta + Quanto) y hoy contradicen a main: manda el código.
+
 En los cuatro, TusDatos sigue por las tres aristas. Si TusDatos lanza un error, el nodo queda `UNAVAILABLE` y la
 corrida continúa por la arista de éxito.
 
@@ -95,6 +101,18 @@ Como la etapa 5 corta antes, en una sucursal con el disparador apagado o sin reg
 la regla de Pullman ni la de Credifamilia (y no se consulta Experian). Una sucursal de Pullman que
 cumple el bypass también se las salta.
 
+La regla de Credifamilia (entidad 24, `CredifamiliaExperianLenderTriggerValidator`) corre una vez por cada aparición
+de la entidad entre las activas en comercio y sucursal, con la situación laboral más reciente del campo 29
+(`employmentSituation`), y lee el resumen CRUDO de AgilData (`GetRiskCentralSummaryService`, `RiskCentral::AGILDATA`).
+Corta en la primera condición que falla, con un motivo `CRED1xxx` dentro del `RKV24025`: sin situación laboral
+(`CRED1005`) o sin usuario (`CRED1004`); sin resumen de AgilData no es viable (`CRED1000`); sin
+`continuity_12_months` (continuidad laboral de 12 meses, `CRED1002`); sin la clave `approximate_real_salary`
+(`CRED1006`); una situación que no sea `Empleado`, `Independiente` ni `Pensionado` (`CRED1001`); y un salario
+aproximado por debajo del mínimo de su situación (`CRED1003`): 1.850.000 pesos para Empleado, 3.250.000 para
+Independiente y 1.950.000 para Pensionado (se pasa con el salario igual o mayor). Los mismos tres umbrales, con la
+misma continuidad, están en `legacy-application` (`DatacreditoQueryByAlliedController::validateViabilityByLender`),
+pero esa vía está apagada: la lista de entidades con credencial de Datacrédito está vacía (última sección).
+
 ## Frecuencia: uno de cada N
 
 Sin regla de frecuencia para el comercio → `RKV24023`, no consultar. Con regla, se lee el contador
@@ -115,7 +133,7 @@ El servicio no decide el disparador ni interpreta los códigos `RKV`: ya no llam
 
 La actividad (`AcquireProviderData`) se reintenta ante una falla técnica: 2 intentos de 30 s, siempre con la misma clave de idempotencia (`kyc-pipeline/<solicitud>/<run>/<nodo>/<correcciones de TusDatos>`), para que un reintento no compre dos veces. La única falla técnica que no corta el recorrido es la de TusDatos: queda `UNAVAILABLE` y sigue por la arista de éxito.
 
-Si autoriza, risk-service compra el producto que dicte su política y el servicio lo lee de `product_acquired` (`answeredBy`) y lo registra bajo ese proveedor aunque el nodo pidiera otro. La etapa `MANDATE` (comercio en la lista, sucursal con entidad de la lista o con entidad CreditopX) manda Acierta + Quanto (`MandatedProduct`); por eso una sucursal así compra el combinado sea cual sea el grafo.
+Si autoriza, risk-service compra el producto que dicte su política y el servicio lo lee de `product_acquired` (`answeredBy`) y lo registra bajo ese proveedor aunque el nodo pidiera otro. La etapa `MANDATE` (comercio en la lista, sucursal con entidad de la lista o con entidad CreditopX) nombra siempre Experian Acierta sola (`MandatedProduct = domain.ProviderExperianAcierta`, el mismo `alwaysAcierta` para las tres condiciones): desde el 2026-12-15 nunca nombra Acierta + Quanto, traigan o no ingreso AgilData o Mareigua, y el bypass del monolito fuerza lo mismo (`FORCED_EXPERIAN_VARIANT = 'experian-acierta'`, etapa 3 del disparador). Lo de risk-service se leyó en su `main` (`internal/core/decision/rules/mandate.go:77-83`, commit `0bdefc2b`), pero ese repo no está en `tools/repos.json` y no figura entre las fuentes del tema.
 
 Aparte, `SKIPPED` también lo escribe el servicio cuando `kyc-requirements` salta un proveedor (PEP, comercio sin fecha de expedición, país sin centrales), con las razones en el `ReasonCode` del resultado.
 
