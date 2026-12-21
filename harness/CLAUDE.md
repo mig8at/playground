@@ -85,6 +85,11 @@ enterara. Un contenedor, `harness-egress` (`egress/sink.py`, en su red `harness-
   tarde; en encierro no contesta nadie. El guardián de Cockpit lo apaga y lo prende con el backend
   (`cockpit/guard.json`). `CMD=down` deshace todo.
 
+**Cognito, en ministack** (`make harness-cognito A=on`, 2026-12-20): los pools del backend local (clientes, comercios,
+staff) viven en ministack (:4566) y el `.env` lo apunta con `AWS_ENDPOINT_URL_COGNITO_IDENTITY_PROVIDER`, sin tocar el
+código; el login nuevo de comercios entra con su token y una clave mala da `invalid_credentials`. Detalle en la skill
+`harness-local`. No cubre el registro móvil (identity-service) ni el Cognito del front.
+
 **Los ÚNICOS mocks locales que quedan, y por qué** (el launcher es `bin/<nombre>`; la lista de verdad es
 `pkg/mock-registry.ts`):
 

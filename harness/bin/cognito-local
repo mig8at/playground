@@ -1,0 +1,184 @@
+#!/usr/bin/env bash
+# cognito-local — los pools de Cognito del backend local, en ministack y no en AWS.
+#
+# POR QUÉ: en local los pools de Cognito del backend son inventados o están vacíos, y con el backend encerrado AWS no
+# se alcanza: el inicio de sesión nuevo de staff y de comercios (módulo Auth: login, alta, cambio de clave) y la gestión
+# de usuarios del backoffice no funcionan. ministack (el de la Mac, :4566) imita Cognito: las operaciones que usa el
+# backend funcionan, con login y token incluidos (medido el 2026-12-20).
+#
+# CÓMO, sin tocar el código del backend: el SDK de AWS de PHP (3.285 en adelante) toma el endpoint de cada servicio
+# de `AWS_ENDPOINT_URL_<SERVICIO>`, y ningún cliente de Cognito del backend fija el suyo. `on` crea en ministack (o
+# reusa, por nombre) tres pools con su app client, y escribe en el .env de legacy-backend:
+#   AWS_ENDPOINT_URL_COGNITO_IDENTITY_PROVIDER=http://host.docker.internal:4566
+#   clientes  (us-east-1) → AWS_COGNITO_USER_POOL_ID · AWS_COGNITO_CLIENT_ID
+#   comercios (us-east-2) → MERCHANT_AWS_COGNITO_{REGION,USER_POOL_ID,CLIENT_ID,CLIENT_SECRET}
+#   staff     (us-east-2) → BACKOFFICE_AWS_COGNITO_{REGION,USER_POOL_ID,CLIENT_ID,CLIENT_SECRET}
+# Los de comercios y staff llevan secreto porque el backend firma con SECRET_HASH. Copia del .env en
+# harness/.runs/env-backups, los valores de antes en harness/.runs/cognito-local.json y config:clear. `off` los repone
+# y saca lo que no estaba. Los pools quedan en ministack: el próximo `on` los reusa.
+#
+# `user <comercios|staff> <correo>` le da a una persona que YA está en `users` (asesor de prueba, perfil 4; staff,
+# perfil 2) un login en su pool, con una clave de prueba generada que queda en harness/.runs/cognito-local-users.json
+# (fuera de git; no se imprime).
+#
+# ⚠ Lo que NO cubre: el pool de clientes lo maneja identity-service (el backend tiene apagadas sus llamadas de
+# administración: «Admin calls to the mobile pool are off»), así que el registro del canal móvil sigue pidiendo
+# identity-service (`IDENTITY_SERVICE_HOST`, sin valor en local). El token lo firma ministack, no Cognito: quien lo
+# valide contra el Cognito real lo rechaza. ⚠ ministack pierde los pools si se recrea su contenedor: `status` lo
+# detecta y `on` los vuelve a crear (con otros ids).
+#
+# USO:  bin/cognito-local on | off | status | user <comercios|staff> <correo>
+#   env: LEGACY_BACKEND_DIR (~/Desktop/CREDITOP/github/legacy-backend) · E2E_BACKEND_CONTAINER (legacy-backend-laravel.test-1)
+#        MINISTACK_URL (http://localhost:4566)
+set -euo pipefail
+
+HERE="$(cd "$(dirname "$0")/.." && pwd)"
+DIR="${LEGACY_BACKEND_DIR:-$HOME/Desktop/CREDITOP/github/legacy-backend}"
+ENV_FILE="$DIR/.env"
+C="${E2E_BACKEND_CONTAINER:-legacy-backend-laravel.test-1}"
+MS="${MINISTACK_URL:-http://localhost:4566}"
+FROM_BACKEND="http://host.docker.internal:4566"   # ministack visto desde el contenedor del backend
+STATE="$HERE/.runs/cognito-local.json"
+USERS="$HERE/.runs/cognito-local-users.json"
+ENDPOINT_KEY=AWS_ENDPOINT_URL_COGNITO_IDENTITY_PROVIDER
+
+# audiencia | región | nombre del pool | prefijo de las claves del .env | ¿secreto?
+POOLS=(
+  "clientes|us-east-1|creditop-local-customers|AWS_COGNITO|no"
+  "comercios|us-east-2|creditop-local-merchants|MERCHANT_AWS_COGNITO|si"
+  "staff|us-east-2|creditop-local-backoffice|BACKOFFICE_AWS_COGNITO|si"
+)
+KEYS=($ENDPOINT_KEY AWS_COGNITO_USER_POOL_ID AWS_COGNITO_CLIENT_ID)
+for p in MERCHANT_AWS_COGNITO BACKOFFICE_AWS_COGNITO; do
+  KEYS+=("${p}_REGION" "${p}_USER_POOL_ID" "${p}_CLIENT_ID" "${p}_CLIENT_SECRET")
+done
+
+# ministack acepta cualquier credencial; éstas no salen de la Mac. El primer argumento es la región.
+awsms() { local region=$1; shift; AWS_ACCESS_KEY_ID=local AWS_SECRET_ACCESS_KEY=local AWS_REGION=$region AWS_PAGER= \
+  aws --endpoint-url "$MS" --output text "$@"; }
+
+get_key() { grep -E "^$1=" "$ENV_FILE" | tail -1 | cut -d= -f2- || true; }
+set_key() {
+  if grep -qE "^$1=" "$ENV_FILE"; then
+    sed -i '' -E "s|^$1=.*|$1=$2|" "$ENV_FILE"
+  else
+    # Si el .env no termina en salto de línea, la clave nueva quedaría pegada a la última (ya pasó con GENDERAPI_HOST).
+    [ -z "$(tail -c1 "$ENV_FILE")" ] || printf '\n' >> "$ENV_FILE"
+    printf '%s=%s\n' "$1" "$2" >> "$ENV_FILE"
+  fi
+}
+del_key() { sed -i '' -E "/^$1=/d" "$ENV_FILE"; }
+backup_env() {
+  mkdir -p "$HERE/.runs/env-backups"
+  cp "$ENV_FILE" "$HERE/.runs/env-backups/legacy-backend.env.$(date -u +%Y-%m-%dT%H-%M-%SZ)"
+}
+clear_config() { docker exec "$C" php artisan config:clear >/dev/null 2>&1 || echo "▲ config:clear no corrió (¿el contenedor está arriba?)"; }
+ministack_up() { curl -s -m 3 "$MS/_localstack/health" | grep -q '"cognito-idp"'; }
+
+pool_id() { awsms "$1" cognito-idp list-user-pools --max-results 60 --query "UserPools[?Name=='$2'].Id | [0]" 2>/dev/null | grep -v '^None$' || true; }
+client_id() { awsms "$1" cognito-idp list-user-pool-clients --user-pool-id "$2" --max-results 60 \
+  --query "UserPoolClients[0].ClientId" 2>/dev/null | grep -v '^None$' || true; }
+client_secret() { awsms "$1" cognito-idp describe-user-pool-client --user-pool-id "$2" --client-id "$3" \
+  --query 'UserPoolClient.ClientSecret' 2>/dev/null | grep -v '^None$' || true; }
+
+# Lee un campo de una fila de POOLS por la audiencia.
+pool_field() { local a=$1 n=$2 row; for row in "${POOLS[@]}"; do [ "${row%%|*}" = "$a" ] && { echo "$row" | cut -d'|' -f"$n"; return; }; done; }
+
+[ -f "$ENV_FILE" ] || { echo "✗ no existe $ENV_FILE (LEGACY_BACKEND_DIR)"; exit 2; }
+
+case "${1:-status}" in
+  on)
+    ministack_up || { echo "✗ ministack no contesta en $MS (docker start ministack)"; exit 2; }
+    # Los valores de antes se guardan una sola vez: un segundo `on` no los pisa con los de ministack.
+    if [ ! -f "$STATE" ]; then
+      mkdir -p "$(dirname "$STATE")"
+      {
+        printf '{\n  "saved_at": "%s"' "$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+        for k in "${KEYS[@]}"; do
+          if grep -qE "^$k=" "$ENV_FILE"; then printf ',\n  "%s": "%s"' "$k" "$(get_key "$k")"; fi
+        done
+        printf '\n}\n'
+      } > "$STATE"
+    fi
+    backup_env
+    set_key $ENDPOINT_KEY "$FROM_BACKEND"
+    for row in "${POOLS[@]}"; do
+      IFS='|' read -r aud region name prefix secret <<< "$row"
+      pool=$(pool_id "$region" "$name")
+      if [ -z "$pool" ]; then
+        pool=$(awsms "$region" cognito-idp create-user-pool --pool-name "$name" \
+          --auto-verified-attributes $([ "$aud" = clientes ] && echo phone_number || echo email) --query 'UserPool.Id')
+        echo "· pool de $aud creado en ministack: $pool"
+      fi
+      client=$(client_id "$region" "$pool")
+      if [ -z "$client" ]; then
+        client=$(awsms "$region" cognito-idp create-user-pool-client --user-pool-id "$pool" --client-name "$name-app" \
+          $([ "$secret" = si ] && echo --generate-secret) \
+          --explicit-auth-flows ALLOW_USER_PASSWORD_AUTH ALLOW_ADMIN_USER_PASSWORD_AUTH ALLOW_REFRESH_TOKEN_AUTH ALLOW_CUSTOM_AUTH \
+          --query 'UserPoolClient.ClientId')
+      fi
+      set_key "${prefix}_USER_POOL_ID" "$pool"
+      set_key "${prefix}_CLIENT_ID" "$client"
+      if [ "$secret" = si ]; then
+        set_key "${prefix}_REGION" "$region"
+        set_key "${prefix}_CLIENT_SECRET" "$(client_secret "$region" "$pool" "$client")"
+      fi
+      echo "✓ $aud → ministack · pool $pool"
+    done
+    clear_config
+    ;;
+  off)
+    [ -f "$STATE" ] || { echo "✓ nada que deshacer: no hay $STATE"; exit 0; }
+    backup_env
+    for k in "${KEYS[@]}"; do
+      # Una clave que no estaba en el .env antes del `on` se saca; una que estaba vuelve a su valor.
+      v=$(python3 -c "import json,sys; d=json.load(open(sys.argv[1])); print(d.get(sys.argv[2], '__ABSENT__'))" "$STATE" "$k")
+      if [ "$v" = __ABSENT__ ]; then del_key "$k"; else set_key "$k" "$v"; fi
+    done
+    rm -f "$STATE"
+    clear_config
+    echo "✓ Cognito del backend local como estaba; los pools siguen en ministack"
+    ;;
+  status)
+    if [ "$(get_key $ENDPOINT_KEY)" != "$FROM_BACKEND" ]; then
+      echo "Cognito del backend local: NO va a ministack (sin $ENDPOINT_KEY)"
+      exit 0
+    fi
+    ministack_up || { echo "✗ el .env apunta a ministack, que no contesta en $MS"; exit 1; }
+    bad=0
+    for row in "${POOLS[@]}"; do
+      IFS='|' read -r aud region name prefix secret <<< "$row"
+      want=$(get_key "${prefix}_USER_POOL_ID"); have=$(pool_id "$region" "$name")
+      if [ -z "$have" ] || [ "$want" != "$have" ]; then
+        echo "✗ $aud: el .env nombra ${want:-nada} y ministack tiene ${have:-ninguno} (¿se recreó ministack?): bin/cognito-local on"
+        bad=1; continue
+      fi
+      n=$(awsms "$region" cognito-idp list-users --user-pool-id "$have" --query 'length(Users)' 2>/dev/null || echo "?")
+      echo "✓ $aud → ministack · pool $have · $n usuario(s)"
+    done
+    exit $bad
+    ;;
+  user)
+    aud=${2:-}; email=${3:-}
+    [ "$aud" = comercios ] || [ "$aud" = staff ] || { echo "uso: bin/cognito-local user <comercios|staff> <correo>"; exit 2; }
+    [ -n "$email" ] || { echo "uso: bin/cognito-local user <comercios|staff> <correo>"; exit 2; }
+    region=$(pool_field "$aud" 2); prefix=$(pool_field "$aud" 4)
+    pool=$(get_key "${prefix}_USER_POOL_ID")
+    [ "$(get_key $ENDPOINT_KEY)" = "$FROM_BACKEND" ] && [ -n "$pool" ] || { echo "✗ primero: bin/cognito-local on"; exit 2; }
+    pass="Lc-$(openssl rand -hex 6)9a"
+    if ! awsms "$region" cognito-idp admin-get-user --user-pool-id "$pool" --username "$email" >/dev/null 2>&1; then
+      awsms "$region" cognito-idp admin-create-user --user-pool-id "$pool" --username "$email" --message-action SUPPRESS \
+        --user-attributes Name=email,Value="$email" Name=email_verified,Value=true >/dev/null
+    fi
+    awsms "$region" cognito-idp admin-set-user-password --user-pool-id "$pool" --username "$email" --password "$pass" --permanent
+    python3 - "$USERS" "$aud" "$email" "$pass" <<'PY'
+import json, os, sys
+path, aud, email, pw = sys.argv[1:]
+data = json.load(open(path)) if os.path.exists(path) else {}
+data.setdefault(aud, {})[email] = pw
+json.dump(data, open(path, 'w'), indent=2)
+PY
+    echo "✓ $email puede entrar como $aud (clave de prueba en ${USERS#$HERE/})"
+    ;;
+  *) echo "uso: bin/cognito-local on | off | status | user <comercios|staff> <correo>"; exit 2 ;;
+esac

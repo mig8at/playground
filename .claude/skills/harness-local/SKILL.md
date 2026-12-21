@@ -10,6 +10,14 @@ harness están en `harness/CLAUDE.md`; esto es la receta de cada pieza. Vivía a
 
 ## Setup (Cognito, assign por SUB, puertos)
 
+- **Cognito del BACKEND en ministack** (`make harness-cognito A=on`, `bin/cognito-local`, 2026-12-20): crea en ministack
+  los pools de clientes, comercios y staff y apunta el `.env` de legacy-backend con `AWS_ENDPOINT_URL_COGNITO_IDENTITY_PROVIDER`
+  (el SDK de AWS lo lee solo; el código no se toca). Con eso el login nuevo (`POST /api/auth/login`, `audience`
+  comercios|staff) y los usuarios del backoffice andan en local; `A=user AUD=comercios EMAIL=<asesor de prueba>` le da
+  login a alguien que ya está en `users`. Es OTRA cosa que el Cognito del FRONT de abajo (el Hosted UI real de dev):
+  ése no cambia. El pool de clientes lo maneja identity-service, no el backend. Si ministack se recrea, `A=status` sale 1
+  y `A=on` rehace los pools.
+
 - **Puertos**: wizard **:5174** · panel **:5195** · MySQL local `127.0.0.1:3306` (schema `creditop`) ·
   API legacy `http://127.0.0.1:80/api` (vhost por header `Host`). Mocks → `harness/CLAUDE.md`.
 - **Los proveedores (centrales, OTP, identidad, entidades, Ábaco, Deceval, Netco, Credifamilia) los contesta Mimic**,

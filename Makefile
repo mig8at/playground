@@ -888,6 +888,9 @@ harness-knowledge: ## @har ¿las reglas de knowledge/ que tienen suite siguen en
 harness-doctor: ## @har ¿el ambiente LOCAL está listo para que una corrida diga la verdad? Ramas de legacy-backend y del front contra origin/main, backend que contesta, artisan y migraciones pendientes, mocks caídos y perfiles CreditopX agotados, cada uno con el comando que lo arregla. Sólo lectura. Sale 1 si algo frena. TARGET=local [JSON=1 harness.doctor/v1 en stdout]
 	@cd harness && E2E_TARGET=$(harness_target) node dev/doctor.ts $(if $(JSON),--json)
 
+harness-cognito: ## @har los pools de Cognito del backend LOCAL en ministack (:4566), sin tocar su código: el login nuevo de staff y de comercios y los usuarios del backoffice funcionan en local, encerrado. A=on|off|status (por defecto status) · A=user AUD=comercios|staff EMAIL=<correo de users> le da login con una clave de prueba (queda en harness/.runs/cognito-local-users.json). ⚠ on/off escriben el .env local de legacy-backend (con copia en harness/.runs/env-backups). El registro del canal móvil no pasa por acá: lo hace identity-service
+	@cd harness && bin/cognito-local $(or $(A),status) $(AUD) $(EMAIL)
+
 harness-mimic: ## @har ¿el harness y el backend LOCAL le hablan al MISMO mimic? Por defecto, desde el 2026-12-20, el de la Mac (bin/mimic-local, :8131, compilado de origin/main de mimic-service, sin VPN); los remotos dictan siempre al desplegado. Sin USE muestra a dónde apunta cada variable de legacy-backend y sale 1 si lo que se dicta (centrales, OTP) no va al elegido. USE=local|deployed los alinea: guarda la elección (harness/.mimic.json), escribe en el .env de legacy-backend las variables que publica ese mimic (con copia en harness/.runs/env-backups), corre config:clear y apunta el perfil lenders-mimic del pre-approvals-service. ⚠ escribe el .env local de legacy-backend
 	@cd harness && node dev/mimic-use.ts $(if $(USE),--use $(USE))
 
