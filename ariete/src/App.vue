@@ -3,11 +3,10 @@
 
   La pantalla no tiene botones de trabajo (Miguel, 2026-12-20: «que no tenga interacción mía; que se vea cómo lo estás
   procesando»). Lo maneja Claude por `bin/ariete`; esto sólo cuenta, en vivo por SSE (/api/events), lo que pasa:
-  - a la izquierda, las reglas de negocio que se ponen a prueba (el catálogo, por familia), cada una con su último
-    veredicto. Tocar una no corre nada: el centro pasa a su historia (#/rule/<id>), y «Campaña» vuelve;
-  - al centro, la campaña: cada prueba con su regla, su fase mientras corre y, al terminar, su veredicto y la evidencia;
-  - a la derecha, el candado en corto (las cinco condiciones, cada 3 s), la arena (legacy-application de main en la red
-    sin salida) y lo que el sumidero vio salir en la última hora;
+  - a la izquierda, qué se mira: la última campaña, todas las reglas o una familia, con la marca de su peor regla;
+  - al centro, la campaña (cada prueba con su fase y su veredicto) o la tabla de reglas de lo elegido;
+  - a la derecha, dos vistas apiladas: la regla tocada (su detalle y su historia) y el laboratorio (el candado, la
+    arena y lo que el sumidero vio salir), que se puede plegar; si el candado se abre, una franja arriba de todo;
   - abajo, la actividad: lo que cambió desde que arrancó el servidor, también lo que va diciendo la consola.
 -->
 <script setup>
