@@ -8,6 +8,9 @@ type Rule struct {
 	Probe
 	Last *Run `json:"last,omitempty"` // nil: nunca corrió
 	Runs int  `json:"runs"`           // cuántas campañas la corrieron hasta decidir algo
+	// Unclear es la pregunta abierta de la que depende la regla: mientras no se conteste, el veredicto es un aviso
+	// (la pantalla lo pinta en amarillo) y no un hallazgo.
+	Unclear *Question `json:"unclear,omitempty"`
 }
 
 // Run es una corrida de UNA regla dentro de una campaña, con lo que cambió respecto de la corrida anterior.
@@ -72,7 +75,7 @@ func Rules(root string, cat Catalog) []Rule {
 	camps := ListCampaigns(root)
 	out := make([]Rule, 0, len(cat.Probes))
 	for _, p := range cat.Probes {
-		r := Rule{Probe: p}
+		r := Rule{Probe: p, Unclear: cat.OpenQuestion(p.ID)}
 		for _, c := range camps {
 			for _, cp := range c.Probes {
 				if cp.ID != p.ID || (cp.Verdict != Holds && cp.Verdict != Broken && cp.Verdict != Inconclusive) {

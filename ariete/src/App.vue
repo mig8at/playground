@@ -131,18 +131,31 @@ const SEVERITY_ORDER = { critical: 0, high: 1, medium: 2, low: 3 }
 const VERDICT_ORDER = { broken: 0, inconclusive: 1, holds: 2 }
 const NEVER = { icon: 'pending', label: 'sin correr', tone: 'quiet' }
 const familyName = (f) => { const t = FAMILY[f] || f; return t.charAt(0).toUpperCase() + t.slice(1) }
-const lastMark = (r) => (r.last ? PROBE[r.last.verdict] : NEVER)
+// Una regla que espera una pregunta de negocio (questions.yaml) corre igual, pero su veredicto es un aviso: el mismo
+// ícono, en ámbar, y no cuenta como rota ni como que aguanta (Miguel, 2026-12-21).
+const UNCLEAR_LABEL = 'regla sin confirmar'
+const markOf = (verdict, unclear) => {
+  const m = PROBE[verdict]
+  if (!m || !unclear || (verdict !== 'broken' && verdict !== 'holds')) return m
+  return { ...m, tone: 'warn', label: `${m.label} · ${UNCLEAR_LABEL}` }
+}
+const lastMark = (r) => (r.last ? markOf(r.last.verdict, r.unclear) : NEVER)
+const probeMark = (p) => markOf(p.verdict, ruleById.value[p.id]?.unclear)
 const CHANGE = { fixed: 'arreglada', broke: 'se rompió', changed: 'cambió' }
 const allRules = computed(() => rules.value?.rules || [])
 const ruleById = computed(() => Object.fromEntries(allRules.value.map((r) => [r.id, r])))
 const countOf = (list) => {
-  const n = { total: list.length, broken: 0, holds: 0, inconclusive: 0, never: 0 }
-  for (const r of list) n[r.last ? r.last.verdict : 'never'] = (n[r.last ? r.last.verdict : 'never'] || 0) + 1
+  const n = { total: list.length, broken: 0, holds: 0, inconclusive: 0, unclear: 0, never: 0 }
+  for (const r of list) {
+    const k = !r.last ? 'never' : r.unclear && r.last.verdict !== 'inconclusive' ? 'unclear' : r.last.verdict
+    n[k] = (n[k] || 0) + 1
+  }
   return n
 }
 const ruleCounts = computed(() => countOf(allRules.value))
 // La marca de una familia es la de su peor regla: una rota la pinta rota.
-const familyMark = (n) => (n.broken ? PROBE.broken : n.inconclusive ? PROBE.inconclusive : n.holds ? PROBE.holds : NEVER)
+const familyMark = (n) => (n.broken ? PROBE.broken : n.inconclusive ? PROBE.inconclusive
+  : n.unclear ? { icon: 'comment', label: UNCLEAR_LABEL, tone: 'warn' } : n.holds ? PROBE.holds : NEVER)
 const families = computed(() => {
   const by = {}
   for (const r of allRules.value) (by[r.family] ||= []).push(r)
@@ -153,9 +166,34 @@ const families = computed(() => {
 // La tabla: primero las rotas, después por severidad.
 const tableRules = computed(() => allRules.value
   .filter((r) => !family.value || r.family === family.value)
-  .sort((a, b) => (VERDICT_ORDER[a.last?.verdict] ?? 3) - (VERDICT_ORDER[b.last?.verdict] ?? 3)
+  .sort((a, b) => sortKey(a) - sortKey(b)
     || (SEVERITY_ORDER[a.severity] ?? 9) - (SEVERITY_ORDER[b.severity] ?? 9) || a.title.localeCompare(b.title)))
 const tableCounts = computed(() => countOf(tableRules.value))
+// Las rotas primero; las de regla sin confirmar van con las sin decidir.
+function sortKey(r) {
+  if (!r.last) return 3
+  if (r.unclear && r.last.verdict !== 'inconclusive') return 1
+  return VERDICT_ORDER[r.last.verdict] ?? 3
+}
+// La campaña cuenta aparte las de regla sin confirmar: una rota de esas no es un hallazgo todavía.
+const campaignCounts = computed(() => {
+  const n = { broken: 0, holds: 0, inconclusive: 0, unclear: 0 }
+  for (const p of probes.value) {
+    if (!['broken', 'holds', 'inconclusive'].includes(p.verdict)) continue
+    const k = ruleById.value[p.id]?.unclear && p.verdict !== 'inconclusive' ? 'unclear' : p.verdict
+    n[k]++
+  }
+  return n
+})
+
+// ---- las preguntas de negocio ----
+// Las abiertas primero; cada una con las pruebas cuya regla depende de ella.
+const questions = computed(() => (rules.value?.questions || []).slice()
+  .sort((a, b) => (a.status === 'open' ? 0 : 1) - (b.status === 'open' ? 0 : 1)))
+const openQuestions = computed(() => questions.value.filter((q) => q.status === 'open').length)
+const questionsOpen = ref(readSize('ariete.questions-open', 1) !== 0)
+const toggleQuestions = () => { questionsOpen.value = !questionsOpen.value; saveSize('ariete.questions-open', questionsOpen.value ? 1 : 0) }
+const probeTitle = (id) => ruleById.value[id]?.title || id
 const history = computed(() => ruleDetail.value?.history || [])
 
 // ---- el laboratorio en el pie ----
@@ -352,6 +390,7 @@ onBeforeUnmount(() => {
         <span v-if="rules" class="summary">
           <span v-if="tableCounts.broken" class="badge badge-xs badge-destructive">{{ tableCounts.broken }} {{ tableCounts.broken === 1 ? 'rota' : 'rotas' }}</span>
           <span v-if="tableCounts.holds" class="badge badge-xs badge-outline">{{ tableCounts.holds }} {{ tableCounts.holds === 1 ? 'aguanta' : 'aguantan' }}</span>
+          <span v-if="tableCounts.unclear" class="badge badge-xs badge-warn">{{ tableCounts.unclear }} sin confirmar</span>
           <span v-if="tableCounts.never" class="badge badge-xs badge-secondary">{{ tableCounts.never }} sin correr</span>
         </span>
       </div>
@@ -386,9 +425,10 @@ onBeforeUnmount(() => {
       <div class="region-head">
         <span>Campaña<template v-if="campaign"> · {{ when(campaign.started) }}</template></span>
         <span v-if="campaign" class="summary">
-          <span v-if="campaign.summary.broken" class="badge badge-xs badge-destructive">{{ campaign.summary.broken }} {{ campaign.summary.broken === 1 ? 'rota' : 'rotas' }}</span>
-          <span v-if="campaign.summary.holds" class="badge badge-xs badge-outline">{{ campaign.summary.holds }} {{ campaign.summary.holds === 1 ? 'aguanta' : 'aguantan' }}</span>
-          <span v-if="campaign.done && campaign.summary.inconclusive" class="badge badge-xs badge-secondary">{{ campaign.summary.inconclusive }} sin decidir</span>
+          <span v-if="campaignCounts.broken" class="badge badge-xs badge-destructive">{{ campaignCounts.broken }} {{ campaignCounts.broken === 1 ? 'rota' : 'rotas' }}</span>
+          <span v-if="campaignCounts.holds" class="badge badge-xs badge-outline">{{ campaignCounts.holds }} {{ campaignCounts.holds === 1 ? 'aguanta' : 'aguantan' }}</span>
+          <span v-if="campaignCounts.unclear" class="badge badge-xs badge-warn">{{ campaignCounts.unclear }} sin confirmar</span>
+          <span v-if="campaign.done && campaignCounts.inconclusive" class="badge badge-xs badge-secondary">{{ campaignCounts.inconclusive }} sin decidir</span>
         </span>
       </div>
       <div class="region-body">
@@ -402,11 +442,12 @@ onBeforeUnmount(() => {
             <div v-if="campaign.stopped" class="campaign-stopped">Se frenó: {{ campaign.stopped }}</div>
           </section>
           <ol class="probes">
-            <li v-for="p in probes" :key="p.id" class="probe pickable" :class="PROBE[p.verdict]?.tone" :aria-selected="selected === p.id"
+            <li v-for="p in probes" :key="p.id" class="probe pickable" :class="probeMark(p)?.tone" :aria-selected="selected === p.id"
               tabindex="0" @click="pick(p.id)" @keydown.enter="pick(p.id)">
               <div class="probe-top">
-                <span class="ui-icon verdict-icon" :data-icon="PROBE[p.verdict]?.icon" role="img" :aria-label="PROBE[p.verdict]?.label"></span>
+                <span class="ui-icon verdict-icon" :data-icon="probeMark(p)?.icon" role="img" :aria-label="probeMark(p)?.label"></span>
                 <span class="probe-title">{{ p.title }}</span>
+                <span v-if="ruleById[p.id]?.unclear && probeMark(p)?.tone === 'warn' && p.verdict !== 'inconclusive'" class="probe-verdict">sin confirmar</span>
                 <span v-if="p.verdict === 'running'" class="probe-verdict">{{ p.phase ? PHASE[p.phase] : PROBE.running.label }}</span>
               </div>
               <div v-if="p.why" class="probe-why">{{ p.why }}</div>
@@ -435,7 +476,7 @@ onBeforeUnmount(() => {
       </div>
     </section>
 
-    <aside v-show="shown.aux" class="auxiliarybar" aria-label="El detalle y las salidas">
+    <aside v-show="shown.aux" class="auxiliarybar" aria-label="El detalle, las preguntas y las salidas">
       <div class="rsz rsz-edge-left" v-resize="auxResize"></div>
       <section class="view" :class="{ open: !!selected && ruleOpen }">
         <div class="region-head">
@@ -453,13 +494,17 @@ onBeforeUnmount(() => {
               <div class="rule-title">{{ ruleDetail.rule.title }}</div>
               <div class="probe-tags">{{ FAMILY[ruleDetail.rule.family] || ruleDetail.rule.family }} · {{ SEVERITY[ruleDetail.rule.severity] || ruleDetail.rule.severity }} · contra {{ target(ruleDetail.rule) }}<template v-if="ruleDetail.rule.finding"> · {{ ruleDetail.rule.finding }}</template></div>
               <div class="rule-text">{{ ruleDetail.rule.rule }}</div>
+              <div v-if="ruleById[selected]?.unclear" class="unclear-note warn">
+                <span class="ui-icon" data-icon="comment" aria-hidden="true"></span>
+                <span><b>Regla sin confirmar.</b> {{ ruleById[selected].unclear.question }}<template v-if="ruleById[selected].unclear.ask"> Preguntarle a {{ ruleById[selected].unclear.ask }}.</template> El veredicto es un aviso hasta que se conteste.</span>
+              </div>
             </section>
             <div class="aux-section">Última corrida</div>
             <div v-if="!history.length" class="empty-note">Todavía no corrió. Cuando Claude la corra, queda acá con su evidencia.</div>
-            <section v-else class="detail-last" :class="PROBE[history[0].verdict]?.tone">
+            <section v-else class="detail-last" :class="markOf(history[0].verdict, ruleById[selected]?.unclear)?.tone">
               <div class="probe-top">
                 <span class="ui-icon verdict-icon" :data-icon="PROBE[history[0].verdict]?.icon" aria-hidden="true"></span>
-                <span class="probe-verdict">{{ PROBE[history[0].verdict]?.label }}</span>
+                <span class="probe-verdict">{{ markOf(history[0].verdict, ruleById[selected]?.unclear)?.label }}</span>
                 <span v-if="CHANGE[history[0].change]" class="badge badge-xs" :class="history[0].change === 'broke' ? 'badge-destructive' : 'badge-outline'">{{ CHANGE[history[0].change] }}</span>
                 <span class="probe-tags">{{ when(history[0].at) }}<template v-if="history[0].ms"> · {{ seconds(history[0].ms) }}</template></span>
               </div>
@@ -475,7 +520,7 @@ onBeforeUnmount(() => {
             </ul>
             <div class="aux-section">Historia <span class="count">{{ history.length || '' }}</span></div>
             <ol class="runs">
-              <li v-for="h in history" :key="h.campaign" class="run-row" :class="PROBE[h.verdict]?.tone" :title="h.why">
+              <li v-for="h in history" :key="h.campaign" class="run-row" :class="markOf(h.verdict, ruleById[selected]?.unclear)?.tone" :title="h.why">
                 <span class="ui-icon verdict-icon" :data-icon="PROBE[h.verdict]?.icon" aria-hidden="true"></span>
                 <span class="run-when">{{ when(h.at) }}</span>
                 <span class="run-what">{{ PROBE[h.verdict]?.label }}</span>
@@ -483,6 +528,35 @@ onBeforeUnmount(() => {
               </li>
             </ol>
           </template>
+        </div>
+      </section>
+      <section class="view" :class="{ open: questionsOpen }">
+        <div class="region-head">
+          <button type="button" class="view-tog" :aria-expanded="questionsOpen" @click="toggleQuestions">
+            <span class="ui-icon" data-icon="chevron" aria-hidden="true"></span>
+            <span>Preguntas</span>
+          </button>
+          <span v-if="openQuestions" class="count" :title="`${openQuestions} sin contestar`">{{ openQuestions }}</span>
+        </div>
+        <div v-if="questionsOpen" class="region-body aux-body">
+          <div v-if="!rules" class="empty-note">Leyendo el catálogo…</div>
+          <div v-else-if="!questions.length" class="empty-note">No hay preguntas de negocio pendientes.</div>
+          <ul v-else class="questions">
+            <li v-for="q in questions" :key="q.id" class="question" :class="q.status === 'open' ? 'warn' : 'ok'">
+              <span class="ui-icon verdict-icon" :data-icon="q.status === 'open' ? 'comment' : 'check'" role="img" :aria-label="q.status === 'open' ? 'sin contestar' : 'contestada'"></span>
+              <div class="question-text">
+                <div class="question-ask">{{ q.question }}</div>
+                <div v-if="q.status === 'answered'" class="question-answer">{{ q.answer }} <span class="question-meta">· {{ q.by }}, {{ q.answered }}</span></div>
+                <template v-else>
+                  <div v-if="q.context" class="question-context">{{ q.context }}</div>
+                  <div v-if="q.ask" class="question-meta">Preguntarle a {{ q.ask }}</div>
+                </template>
+                <div v-if="q.probes?.length" class="question-probes">
+                  <a v-for="id in q.probes" :key="id" href="#" @click.prevent="pick(id)">{{ probeTitle(id) }}</a>
+                </div>
+              </div>
+            </li>
+          </ul>
         </div>
       </section>
       <section class="view" :class="{ open: labOpen }">

@@ -14,7 +14,8 @@
 //	GET /api/probes     las reglas del catálogo (ariete/probes), cada una con su último veredicto
 //	GET /api/probes/{id} una regla con su historia: cada corrida, la más nueva primero, con lo que cambió
 //	GET /api/activity   lo que pasó desde que arrancó: cambios del candado, de la arena, del sumidero y de las pruebas
-//	GET /api/events     SSE: `lock`, `arena`, `replica`, `egress`, `campaign` (la foto entera, en cada cambio), `rules` y `note`
+//	GET /api/events     SSE: `lock`, `arena`, `replica`, `egress`, `campaign` (la foto entera, en cada cambio), `rules`
+//	                    (con las preguntas de negocio) y `note`
 package main
 
 import (
@@ -260,17 +261,22 @@ func replicaChanges(prev *replica.Report, cur replica.Report) []Note {
 type rulesReport struct {
 	Format string     `json:"format"` // ariete.rules/v1
 	Rules  []run.Rule `json:"rules"`
-	Error  string     `json:"error,omitempty"`
+	// Questions son las preguntas de negocio (probes/questions.yaml), contestadas y abiertas: la vista «Preguntas».
+	Questions []run.Question `json:"questions"`
+	Error     string         `json:"error,omitempty"`
 }
 
 func (s *server) readRules() rulesReport {
-	out := rulesReport{Format: "ariete.rules/v1", Rules: []run.Rule{}}
+	out := rulesReport{Format: "ariete.rules/v1", Rules: []run.Rule{}, Questions: []run.Question{}}
 	cat, err := run.LoadCatalog(filepath.Join(s.root, "ariete", "probes"))
 	if err != nil {
 		out.Error = err.Error()
 		return out
 	}
 	out.Rules = run.Rules(s.root, cat)
+	if cat.Questions != nil {
+		out.Questions = cat.Questions
+	}
 	return out
 }
 
@@ -295,7 +301,7 @@ func (s *server) watchRules() {
 func rulesStamp(probes, campaigns string) string {
 	var b strings.Builder
 	files, _ := filepath.Glob(filepath.Join(probes, "*", "*.yaml"))
-	files = append(files, filepath.Join(probes, "fixtures.yaml"))
+	files = append(files, filepath.Join(probes, "fixtures.yaml"), filepath.Join(probes, run.QuestionsFile))
 	for _, f := range files {
 		if info, err := os.Stat(f); err == nil {
 			fmt.Fprintf(&b, "%s %d|", f, info.ModTime().UnixNano())

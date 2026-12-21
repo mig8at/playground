@@ -1,6 +1,8 @@
 package run
 
 import (
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 )
@@ -196,5 +198,45 @@ func TestCurlArgsHostOverride(t *testing.T) {
 	}
 	if hosts != 1 {
 		t.Errorf("se mandaron %d cabeceras Host", hosts)
+	}
+}
+
+// Las preguntas: una abierta deja la regla sin confirmar; una mal escrita frena el catálogo.
+func TestQuestionsMarkTheRuleUnclear(t *testing.T) {
+	cat, err := LoadCatalog("../probes")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if q := cat.OpenQuestion("welli-pending-disbursement-is-not-authorized"); q == nil {
+		t.Error("la de Welli tiene una pregunta abierta y salió confirmada")
+	}
+	if q := cat.OpenQuestion("authorized-request-cannot-be-cancelled"); q != nil {
+		t.Errorf("la de cancelar ya se contestó y salió sin confirmar: %s", q.ID)
+	}
+
+	probes := map[string]bool{"a-probe": true}
+	bad := map[string]string{
+		"prueba que no existe":     "- {id: q-one, question: 'x', probes: [nope], status: open}",
+		"contestada sin respuesta": "- {id: q-one, question: 'x', status: answered}",
+		"abierta con respuesta":    "- {id: q-one, question: 'x', status: open, answer: sí}",
+		"estado desconocido":       "- {id: q-one, question: 'x', status: maybe}",
+		"clave desconocida":        "- {id: q-one, question: 'x', status: open, owner: x}",
+	}
+	for name, body := range bad {
+		dir := t.TempDir()
+		if err := os.WriteFile(filepath.Join(dir, QuestionsFile), []byte(body), 0o644); err != nil {
+			t.Fatal(err)
+		}
+		if _, err := loadQuestions(dir, probes); err == nil {
+			t.Errorf("%s: cargó sin error", name)
+		}
+	}
+	dir := t.TempDir()
+	ok := "- {id: q-one, question: 'x', probes: [a-probe], status: answered, answer: sí, answered: 2026-12-21, by: Miguel}"
+	if err := os.WriteFile(filepath.Join(dir, QuestionsFile), []byte(ok), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if qs, err := loadQuestions(dir, probes); err != nil || len(qs) != 1 {
+		t.Errorf("una bien escrita no cargó: %v", err)
 	}
 }

@@ -14,6 +14,9 @@ jira_title: ""
 
 - [x] ~~Contestar las cinco reglas en duda~~ — hecho (2026-12-21): Miguel aplicó las cinco recomendaciones; las tres
   reescritas y las dos con su fuente de prod, corridas con el mismo veredicto.
+- [ ] Llevar a producto las preguntas abiertas de `ariete/probes/questions.yaml` (Welli «pendiente_desembolso» → 28 u
+  11; si un pedido de tienda se puede volver a enlazar; si Prami se muestra a quien no pasa el corte) y anotar cada
+  respuesta ahí. Termina cuando `bin/ariete questions --open` sale vacío. Depende de: producto — la regla de cada una.
 - [ ] La prueba de que la anulación de una autorizada desde el admin no pasa sin motivo (retracto u operativa). Termina
   con la prueba en `states/` dando un veredicto.
 - [ ] **Una familia de autenticación con tokens reales de ministack** (Miguel, 2026-12-20). Hoy el gateway simulado

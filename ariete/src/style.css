@@ -133,3 +133,21 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: var(--backgr
 .run-what { color: var(--tone) }
 .probe-top .verdict-icon { align-self: center }
 .change-badge { margin-left: var(--space-2) }
+
+/* Las preguntas de negocio y la regla sin confirmar: ámbar, como aviso */
+.badge-warn { background: color-mix(in oklab, var(--status-warn) 22%, transparent); color: var(--foreground); border-color: transparent }
+.unclear-note { display: flex; gap: var(--space-2); margin-top: var(--space-2); padding: var(--space-2); border-left: 3px solid var(--tone);
+  background: color-mix(in oklab, var(--tone) 10%, var(--card)); font-size: var(--text-sm); line-height: 1.45 }
+.unclear-note .ui-icon { flex: none; width: 15px; height: 15px; margin-top: 2px; color: var(--tone) }
+.questions { list-style: none; margin: 0; padding: var(--space-1) 0 }
+.question { display: flex; align-items: flex-start; gap: var(--space-2); padding: var(--space-2) var(--gutter); border-bottom: 1px solid var(--border) }
+.question:last-child { border-bottom: 0 }
+.question .verdict-icon { margin-top: 3px }
+.question-text { flex: 1; min-width: 0; line-height: 1.45 }
+.question-ask { font-size: var(--text-sm) }
+.question-answer { margin-top: 2px; font-size: var(--text-xs); color: var(--fg-2) }
+.question-context { margin-top: 2px; font-size: var(--text-xs); color: var(--fg-3) }
+.question-meta { font-size: var(--text-xs); color: var(--fg-3) }
+.question-probes { display: flex; flex-wrap: wrap; gap: 2px var(--space-2); margin-top: var(--space-1); font-size: var(--text-xs) }
+.question-probes a { color: var(--primary); text-decoration: none }
+.question-probes a:hover { text-decoration: underline }

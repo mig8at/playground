@@ -30,7 +30,8 @@ const usage = `ariete — el banco de pruebas de seguridad de Creditop, sólo co
                                       el catálogo: cada prueba con su regla y su fuente
   bin/ariete run --probe <id> | --family <f> | --all [--json] [--block <tarea>]
                                       corre una campaña. Sale 0 si todo aguantó, 1 si algo se rompió, 3 si hubo
-                                      pruebas sin decidir (y ninguna rota). --block (o BLOCK=) apila el resultado
+                                      pruebas sin decidir o rotas con la regla sin confirmar (y ninguna rota con
+                                      la regla confirmada). --block (o BLOCK=) apila el resultado
                                       en la pila de esa tarea, con el comando
   bin/ariete diff [<antes> <después>] [--json]
                                       qué cambió entre dos campañas, prueba por prueba (sin ids, las dos últimas):
@@ -40,6 +41,9 @@ const usage = `ariete — el banco de pruebas de seguridad de Creditop, sólo co
   bin/ariete history [--probe <id>] [--json]
                                       las campañas anteriores; con --probe, la historia de esa regla: cada
                                       corrida con su veredicto y lo que cambió
+  bin/ariete questions [--open] [--json]
+                                      las preguntas de negocio (ariete/probes/questions.yaml): las contestadas con
+                                      su respuesta y las abiertas con las pruebas cuya regla queda sin confirmar
   bin/ariete gateway routes [--gateway customers|backoffice] [--json]
                                       lo que los API Gateway de prod publican hacia el backend (del repo
                                       infrastructure, origin/main): cada ruta con su authorizer y adónde va
@@ -75,6 +79,8 @@ func main() {
 		os.Exit(diff(args[1:]))
 	case "gateway":
 		os.Exit(gatewayCmd(args[1:]))
+	case "questions":
+		os.Exit(questions(args[1:]))
 	default:
 		fmt.Fprintf(os.Stderr, "ariete: no conozco «%s» (bin/ariete help)\n", args[0])
 		os.Exit(2)
@@ -174,6 +180,9 @@ func list(args []string) int {
 	for _, p := range ps {
 		fmt.Printf("  %-38s %s · %s · contra %s\n", p.ID, p.Family, p.Severity, map[string]string{"app": "la arena", "backend": "el backend local"}[p.Target])
 		fmt.Printf("  %-38s %s\n", "", p.Rule)
+		if q := cat.OpenQuestion(p.ID); q != nil {
+			fmt.Printf("  %-38s ? regla sin confirmar: %s\n", "", q.ID)
+		}
 		for _, s := range p.Source {
 			fmt.Printf("  %-38s · %s\n", "", s)
 		}
@@ -253,10 +262,21 @@ func runCmd(args []string) int {
 	} else {
 		fmt.Printf("\n  %d rota(s) · %d aguanta(n) · %d sin decidir   (bin/ariete show %s)\n", c.Summary.Broken, c.Summary.Holds, c.Summary.Inconclusive, c.ID)
 	}
+	unclear := unclearOf(cat, c)
+	if !asJSON && len(unclear) > 0 {
+		fmt.Printf("  ? %d con la regla sin confirmar (un aviso, no un hallazgo): %s\n", len(unclear), strings.Join(unclear, ", "))
+	}
+	// Una rota cuya regla espera una pregunta de negocio no cuenta como hallazgo: sale como «sin decidir».
+	brokenClear := c.Summary.Broken
+	for _, p := range c.Probes {
+		if p.Verdict == run.Broken && cat.OpenQuestion(p.ID) != nil {
+			brokenClear--
+		}
+	}
 	switch {
-	case c.Summary.Broken > 0:
+	case brokenClear > 0:
 		return 1
-	case c.Summary.Inconclusive > 0:
+	case c.Summary.Inconclusive > 0 || len(unclear) > 0:
 		return 3
 	}
 	return 0
@@ -316,6 +336,11 @@ func show(args []string) int {
 			fmt.Printf("  %-14s limpieza: %s\n", "", p.Cleanup)
 		}
 		fmt.Printf("  %-14s regla: %s\n", "", p.Rule)
+		if cat, err := catalog(); err == nil {
+			if q := cat.OpenQuestion(p.ID); q != nil {
+				fmt.Printf("  %-14s ? regla sin confirmar (%s): %s\n", "", q.ID, strings.Join(strings.Fields(q.Question), " "))
+			}
+		}
 		for _, s := range p.Source {
 			fmt.Printf("  %-14s · %s\n", "", s)
 		}
@@ -531,5 +556,74 @@ func ruleHistory(id string, asJSON bool) int {
 		fmt.Printf("  %s  %-12s %-10s %s\n", r.At.Local().Format("2006-01-02 15:04"), verdictWord[r.Verdict], label[r.Change], r.Why)
 	}
 	fmt.Println()
+	return 0
+}
+
+// unclearOf son las pruebas de la campaña que corrieron con la regla sin confirmar (una pregunta abierta).
+func unclearOf(cat run.Catalog, c *run.Campaign) []string {
+	var ids []string
+	for _, p := range c.Probes {
+		if cat.OpenQuestion(p.ID) != nil {
+			ids = append(ids, p.ID)
+		}
+	}
+	return ids
+}
+
+func questions(args []string) int {
+	openOnly, asJSON := false, false
+	for _, a := range args {
+		switch a {
+		case "--open":
+			openOnly = true
+		case "--json":
+			asJSON = true
+		default:
+			fmt.Fprintf(os.Stderr, "ariete questions: no conozco «%s» (bin/ariete questions [--open] [--json])\n", a)
+			return 2
+		}
+	}
+	cat, err := catalog()
+	if err != nil {
+		fmt.Fprintln(os.Stderr, "ariete:", err)
+		return 1
+	}
+	qs := []run.Question{}
+	for _, q := range cat.Questions {
+		if !openOnly || q.Status == "open" {
+			qs = append(qs, q)
+		}
+	}
+	if asJSON {
+		raw, _ := json.Marshal(map[string]any{"format": "ariete.questions/v1", "questions": qs})
+		fmt.Println(string(raw))
+		return 0
+	}
+	open := 0
+	for _, q := range cat.Questions {
+		if q.Status == "open" {
+			open++
+		}
+	}
+	fmt.Printf("\n  %d pregunta(s) de negocio · %d abierta(s) · %d contestada(s)\n\n", len(cat.Questions), open, len(cat.Questions)-open)
+	flat := func(s string) string { return strings.Join(strings.Fields(s), " ") }
+	for _, q := range qs {
+		mark := "✓ contestada"
+		if q.Status == "open" {
+			mark = "? abierta"
+			if q.Ask != "" {
+				mark += " (preguntarle a " + q.Ask + ")"
+			}
+		}
+		fmt.Printf("  %s  %s\n", q.ID, mark)
+		fmt.Printf("    %s\n", flat(q.Question))
+		if q.Status == "answered" {
+			fmt.Printf("    → %s (%s, %s)\n", flat(q.Answer), q.By, q.Answered)
+		}
+		if len(q.Probes) > 0 {
+			fmt.Printf("    pruebas: %s\n", strings.Join(q.Probes, ", "))
+		}
+		fmt.Println()
+	}
 	return 0
 }

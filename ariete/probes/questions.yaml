@@ -1,0 +1,67 @@
+# Las preguntas de negocio de Ariete: lo que una regla no puede contestar sola. Las contesta Miguel (o a quien diga
+# `ask`) y las anota Claude: una contestada lleva `answer`, `answered` (AAAA-MM-DD) y `by`.
+#
+# Mientras una está `open`, las pruebas que nombra en `probes` siguen corriendo como están, pero su veredicto es un
+# aviso en amarillo: la regla no está confirmada (Miguel, 2026-12-21). `bin/ariete questions` las lista; la pantalla,
+# en la vista «Preguntas» de la derecha.
+
+- id: prami-shown-when-blocked
+  question: >
+    Cuando un cliente no pasa el corte de buró de Prami, ¿debería ver a Prami en la lista de entidades como «No
+    disponible para tu perfil», o directamente no verla?
+  context: >
+    Hoy la ve bloqueada: la regla de buró ordena, no excluye. La prueba de Prami no depende de esto: afirma sólo que no
+    se le paga la consulta (CORE-459), y eso está decidido.
+  probes: []
+  status: open
+
+- id: authorized-cancel-only-admin
+  question: >
+    ¿Un crédito ya autorizado sólo se anula desde el admin, con motivo retracto u operativa, y ni el cliente ni el
+    asesor pueden cancelarlo?
+  context: >
+    En prod, en 180 días, decenas de solicitudes desembolsadas terminaron en 8 (por la anulación del admin o por la
+    entidad). La guarda del código (safeCancel) le niega la cancelación al cliente y al asesor.
+  probes: [authorized-request-cannot-be-cancelled]
+  status: answered
+  answer: >
+    Sí. Ni el cliente ni el asesor deben tener esa responsabilidad: si ya se aprobó y se desembolsó, no se puede
+    simplemente decir «ya no» y quedarse con la plata. Se escala al admin.
+  answered: 2026-12-21
+  by: Miguel
+
+- id: auth-limits-numbers
+  question: >
+    ¿Los topes de login (5 intentos por minuto) y de códigos por SMS (3 cada 15 minutos) los definió el negocio, o los
+    puso el equipo técnico?
+  context: >
+    El historial de git los muestra puestos con el login nuevo (julio) y la seguridad de cuentas (diciembre). Las
+    pruebas afirman que hay tope y frena, no el número.
+  probes: [auth-contact-burst-is-throttled, otp-send-is-capped-per-number]
+  status: answered
+  answer: >
+    Pasaron por negocio. A Miguel no le gustan: cree que sólo generan fricción. Las pruebas siguen afirmando que hay
+    tope, no el número.
+  answered: 2026-12-21
+  by: Miguel
+
+- id: welli-pending-disbursement-state
+  question: >
+    Cuando Welli avisa «pendiente_desembolso», ¿la solicitud debe quedar en 28 «Pendiente desembolso» y no en 11
+    «Autorizada»?
+  context: >
+    legacy-application la lleva a 28 y legacy-backend a 11, con un TODO de paridad. En prod, los 52 Welli en 28 de los
+    últimos 180 días no tienen fecha de desembolso. No está en knowledge como decisión de negocio.
+  probes: [welli-pending-disbursement-is-not-authorized]
+  ask: producto
+  status: open
+
+- id: ecommerce-order-relink
+  question: >
+    ¿Hay algún caso real en que un pedido de una tienda se desenlace de su solicitud y se vuelva a enlazar con la
+    misma?
+  context: >
+    En prod, de 51.950 enlaces, uno está repetido. El código intenta evitarlo con updateOrCreate. Miguel recuerda un
+    problema parecido con Nequi, pero era del ecommerce y no está claro que sea este caso.
+  probes: [ecommerce-order-links-once]
+  status: open

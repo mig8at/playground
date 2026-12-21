@@ -48,6 +48,17 @@ a 3: no se decide solo y no se escribe la prueba hasta que Miguel conteste. Se l
 sistema, qué se esperaría y por qué se duda. Lo que conteste es una decisión y se cita con su fecha. **Ariete no se
 autoaprueba reglas.**
 
+**Las preguntas quedan escritas: `probes/questions.yaml`** (Miguel, 2026-12-21: «dejemos las preguntas en el sidebar, y
+las que yo te conteste las vas dejando con el check y las otras como pendientes»). Cada una lleva `question`, `context`
+(qué hace el sistema y qué se midió), `probes` (las pruebas cuya regla depende de ella; puede ir vacía), `status`
+(`open` · `answered`), `ask` si hay que preguntarle a otro (p. ej. `producto`) y, contestada, `answer`, `answered`
+(AAAA-MM-DD) y `by`. El cargador rechaza una prueba que no existe, una contestada sin respuesta y una clave desconocida.
+**Mientras una pregunta está abierta, sus pruebas siguen corriendo como están, pero el veredicto es un AVISO** («si
+así están en el código, que se cumplan, pero en amarillo, como un warning: no son reglas claras»): en la pantalla el
+mismo ícono en ámbar y «sin confirmar», sin contar como rota ni como que aguanta; en la consola, `?` y salida 3 en vez
+de 1 si sólo se rompieron esas. Al contestarla, Claude la pasa a `answered` y, si cambia la regla, reescribe la prueba.
+`bin/ariete questions [--open]` las lista; en la pantalla, la vista «Preguntas» de la derecha.
+
 **Cómo leer un veredicto con esto en mente:** «aguanta» sólo dice que el código hace lo que dice la regla; vale lo que
 vale la fuente de esa regla. «Rota» con una regla de los puntos 1 a 3 es un hallazgo; con una del punto 4, es una
 pregunta para Miguel antes de ser un hallazgo.
@@ -68,10 +79,16 @@ pregunta para Miguel antes de ser un hallazgo.
     autorizado sí termina cancelado, por la anulación del admin con motivo (retracto u operativa) o por la entidad:
     en prod, en 180 días, decenas de desembolsadas pasaron a 8. Falta la prueba de que esa anulación exige motivo.
   - `auth-contact-burst-is-throttled` y `otp-send-is-capped-per-number`: afirman que hay tope y frena, no el número
-    (lo puso el equipo al construir, nadie lo decidió). El mismo día la del código por SMS dio 2×200 y 3×429, cuando
+    (el git los muestra puestos al construir; Miguel contó después que pasaron por negocio, sin un número citable).
+    El mismo día la del código por SMS dio 2×200 y 3×429, cuando
     antes daba 3 y 2: con el número fijo, la prueba se habría quedado sin decidir sin que nada estuviera mal.
   - `welli-pending-disbursement-is-not-authorized` y `ecommerce-order-links-once`: quedan, con la medición de prod
-    como fuente (52 Welli en 28 sin desembolso; un enlace repetido de 51.950).
+    como fuente (52 Welli en 28 sin desembolso; un enlace repetido de 51.950), pero **sin confirmar**: el mismo día
+    Miguel dijo que no tiene claras esas reglas (la de Welli es para producto; del pedido recuerda algo con Nequi que
+    era del ecommerce). Sus preguntas están abiertas en `questions.yaml` y su «rota» es un aviso, no un hallazgo.
+  - Contestadas en `questions.yaml` el 2026-12-21: la cancelación (se escala al admin; ni el cliente ni el asesor la
+    deshacen) y los topes (pasaron por negocio, aunque a Miguel le parecen fricción). Abierta y sin prueba: si Prami
+    se muestra o no a quien no pasa el corte.
 
 **Al escribir una prueba nueva**, el `source` nombra PRIMERO la fuente de la regla (la decisión, el incidente o el
 principio) y DESPUÉS los archivos donde se cumple. El `finding` dice de qué tarea sale. Si la única fuente es el
@@ -85,8 +102,9 @@ código, la prueba no entra: se rebota.
 |---|---|
 | `status [--json]` | el candado y la arena; sale 1 si el candado está abierto |
 | `arena up [--production] [--set K=V …] [--fresh-db]` · `arena down [--drop]` · `arena status` | la arena (abajo) |
-| `list [--family f] [--json]` | el catálogo: cada prueba con su regla y su fuente |
-| `run --probe <id> \| --family <f> \| --all [--json] [--block <tarea>]` | una campaña. Sale 0 si todo aguantó, 1 si algo se rompió, 3 si hubo pruebas sin decidir. `--block` (o `BLOCK=`) la apila en la pila de la tarea, con el comando y lo que dio cada prueba |
+| `list [--family f] [--json]` | el catálogo: cada prueba con su regla y su fuente (`?` si la regla está sin confirmar) |
+| `questions [--open] [--json]` | las preguntas de negocio: las contestadas con su respuesta y las abiertas con las pruebas que dejan en aviso |
+| `run --probe <id> \| --family <f> \| --all [--json] [--block <tarea>]` | una campaña. Sale 0 si todo aguantó, 1 si algo se rompió con la regla confirmada, 3 si hubo pruebas sin decidir o rotas con la regla sin confirmar. `--block` (o `BLOCK=`) la apila en la pila de la tarea, con el comando y lo que dio cada prueba |
 | `show [<campaña>] [--json] [--block <tarea>]` · `history [--probe <id>] [--json]` | el reporte de una campaña (sin id, la última; `--block` la apila sin volver a correrla) y las anteriores; con `--probe`, la historia de una regla: cada corrida con su veredicto y si se arregló o se rompió respecto de la anterior |
 | `gateway routes [--gateway customers\|backoffice] [--json]` · `gateway check <MÉTODO> <ruta>` | lo que los API Gateway de prod publican hacia el backend, leído del repo `infrastructure`; `check` dice si una ruta (pública o del backend) está publicada, por cuál y con qué authorizer, y sale 1 si no |
 | `diff [<antes> <después>] [--json]` | qué cambió entre dos campañas, prueba por prueba (sin ids, las dos últimas): ✗→✓ arreglada, ✓→✗ se rompió; sale 1 si algo se rompió. Es como se comprueba un arreglo |
@@ -262,16 +280,19 @@ primordial»). Cada cosa se dice una vez: el resumen de rotas y aguantan sólo e
 una regla (qué exige, lo que respondió, de dónde sale) sólo a la derecha; lo que está bien, en el color, sin texto.
 
 - **los veredictos son un ícono y su color**: chulito verde aguanta, X roja se rompió, alerta ámbar no decidió, círculo
-  punteado no corrió. Los íconos salen de la base (Lucide), no son caracteres.
+  punteado no corrió. Una regla con su pregunta abierta lleva el ícono de su veredicto en ámbar y «sin confirmar», y
+  su familia, si no tiene rotas de verdad, el globo de mensaje ámbar. Los íconos salen de la base (Lucide), no son caracteres.
 - **a la izquierda, qué se mira**: «Última campaña», «Todas las reglas» y cada familia con la marca de su peor regla;
   si tiene rotas, cuántas de cuántas en rojo (`2/3`).
 - **al centro**, según lo elegido: la **campaña**, una línea por prueba (el veredicto, la regla y su evidencia; la fase
   mientras corre —preparando · atacando · midiendo · limpiando— y la limpieza sólo si falló), o la **tabla de reglas**
   de la familia (o de todas): veredicto, la regla con su última evidencia, severidad y cuándo corrió, con «arreglada» o
   «se rompió» si esa corrida cambió algo; primero las rotas.
-- **a la derecha, dos vistas apiladas.** Arriba **Regla**: al tocar una fila o una prueba, su detalle (qué exige, la
-  última corrida con lo que respondió, de dónde sale y la historia de todas sus corridas). Abajo **Salidas · última
-  hora**: lo que intentó conectarse afuera según el sumidero (`harness/bin/egress report`) —✗ atajado · ⚠ nuevo · ✓
+- **a la derecha, tres vistas apiladas.** Arriba **Regla**: al tocar una fila o una prueba, su detalle (qué exige, si
+  está sin confirmar y por qué pregunta, la última corrida con lo que respondió, de dónde sale y la historia de todas
+  sus corridas). En el medio **Preguntas** (`probes/questions.yaml`): las abiertas primero, con un globo ámbar, su
+  contexto y a quién preguntarle; las contestadas con un chulito y la respuesta; tocar una prueba la abre arriba. Abajo
+  **Salidas · última hora**: lo que intentó conectarse afuera según el sumidero (`harness/bin/egress report`) —✗ atajado · ⚠ nuevo · ✓
   conocido—, sin las consultas de dominio (MX), que no abren conexión. Se relee cuando cambia
   `harness/.runs/egress/egress.jsonl` y cada minuto. Abiertas las dos se reparten el alto; cada una se pliega.
 - **en el pie, el laboratorio**: un punto (en vivo; si se corta, lo dice), el candado (cerrado verde, abierto rojo,
@@ -286,8 +307,8 @@ una regla (qué exige, lo que respondió, de dónde sale) sólo a la derecha; lo
   nuevo o atajado de nuevo). Una medición igual a la anterior no deja renglón. Vive en memoria, los últimos 200.
 
 Los eventos del SSE: `lock` (cada medición, `ariete.lock/v1`), `arena` (`ariete.arena/v1`), `replica` (la base activa, `replica.status/v1`, cuando cambia), `campaign` (la foto
-entera, `ariete.campaign/v1`), `rules` (el catálogo con el último veredicto, `ariete.rules/v1`, cuando cambia un YAML o
-termina una prueba), `egress` (el reporte) y `note` (un renglón de actividad). La historia de una regla se pide aparte:
+entera, `ariete.campaign/v1`), `rules` (el catálogo con el último veredicto y las preguntas, `ariete.rules/v1`, cuando
+cambia un YAML, `questions.yaml` incluido, o termina una prueba), `egress` (el reporte) y `note` (un renglón de actividad). La historia de una regla se pide aparte:
 `/api/probes/{id}` (`ariete.rule/v1`). Al conectarse llegan primero el
 candado, la arena, la última campaña y el sumidero enteros; la actividad se pide aparte (`/api/activity`), así que
 reconectar no depende de no haber perdido nada. La API sólo contesta con `Host` localhost o 127.0.0.1.
@@ -321,6 +342,7 @@ reconectar no depende de no haber perdido nada. La API sólo contesta con `Host`
 | el motor: el catálogo, la campaña, los ejecutores, el veredicto y el reporte | `run/probe.go` · `run/engine.go` · `run/activity.go` (pruebas en `run/run_test.go`) |
 | las reglas con su último veredicto y la historia de una | `run/history.go` |
 | las pruebas y sus preparaciones | `probes/<familia>/<id>.yaml` · `probes/fixtures.yaml` |
+| las preguntas de negocio y qué reglas dejan sin confirmar | `probes/questions.yaml` · `run/questions.go` |
 | el gateway de prod simulado | `gateway/gateway.go` (pruebas en `gateway/gateway_test.go`, también contra el repo real) |
 | la consola (`bin/ariete`) | `cli/main.go` · `cli/arena.go` · `cli/gateway.go` |
 | la pantalla | `src/App.vue` · `src/style.css`, con la base de `tools/ui` (`make style-sync`) |

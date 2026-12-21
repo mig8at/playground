@@ -151,6 +151,9 @@ type Fixture struct {
 type Catalog struct {
 	Probes   []Probe
 	Fixtures map[string]Fixture
+	// Questions son las preguntas de negocio (questions.yaml): las abiertas dejan sin confirmar la regla de las pruebas
+	// que nombran.
+	Questions []Question
 }
 
 var (
@@ -193,6 +196,15 @@ func LoadCatalog(dir string) (Catalog, error) {
 		seen[p.ID] = p.File
 		cat.Probes = append(cat.Probes, p)
 	}
+	ids := map[string]bool{}
+	for id := range seen {
+		ids[id] = true
+	}
+	qs, err := loadQuestions(dir, ids)
+	if err != nil {
+		return cat, err
+	}
+	cat.Questions = qs
 	return cat, nil
 }
 
@@ -207,7 +219,7 @@ func (p Probe) validate(fixtures map[string]Fixture, dirFamily string) error {
 	case p.Title == "" || p.Rule == "":
 		return fmt.Errorf("le falta title o rule")
 	case len(p.Source) == 0:
-		return fmt.Errorf("sin fuente no hay prueba: una regla que nadie escribió ni está en el código es una opinión")
+		return fmt.Errorf("sin fuente no hay prueba: la regla sale de una decisión de negocio, un daño medido o un principio de seguridad, no del código (ariete/CLAUDE.md)")
 	case p.Database != "" && replica.Schemas[p.Database] == "":
 		return fmt.Errorf("%s: database %q no es local, shared ni prod", p.ID, p.Database)
 	case p.Database != "" && p.Target != "backend":
