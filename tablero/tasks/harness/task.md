@@ -13,6 +13,18 @@ ramas: ["risk-services-mockery-lambda:dictado-compartido"]
 
 ## Pendientes
 
+- [ ] **Mañana (Miguel, 2026-12-20).** El login de un CLIENTE de punta a punta en local, sólo con ministack (asesor,
+  comercio y staff ya entran; el registro del cliente ya cierra con `make harness-identity A=on`). En este orden:
+  1) comprobar si ministack publica las llaves de sus tokens (`/.well-known/jwks.json` del pool de clientes);
+  2) en identity-service, que en `local` acepte el emisor y las llaves de ministack (hoy fijos a AWS en
+  `internal/infra/auth/cognito.go`), en la rama de las colas o en otra;
+  3) un script que haga de la lambda de login: entra contra ministack y pide la sesión a identity
+  (`/internal/v1/sessions`, que sólo acepta a esa lambda);
+  4) que el gateway simulado de Ariete valide el token real contra ministack en vez de la identidad de prueba.
+  Termina con un cliente registrado que vuelve a entrar, abre su sesión en identity y lee un crédito suyo por el
+  gateway con su token. Aparte, publicar la rama `feat/local-sqs-queue-url` de identity-service (PR a `develop`, la
+  descripción en `artifacts/pr-identity-service-local-sqs.md`), cuando Miguel diga.
+
 - [ ] La red diaria: correr solas las corridas con nombre (`make harness-run RUN=finandina,pullman`) a una hora fija, en
   paralelo, con video y dictamen, guardar si cerraron y avisar cuando una que cerraba deja de cerrar (la idea de Sentinel
   para qa: un cambio que rompe Finandina se ve esa mañana, con el video de dónde y el dictamen de por qué). Termina con
