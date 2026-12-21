@@ -474,6 +474,9 @@ candado: ## @dia abre Candado (:5272 · API y LB One simulado :5273 · gateway :
 candado-qa: ## @dia el modo QA de Candado: un segundo merchant-gateways (:5276) contra la plataforma de bloqueo REAL, con la llave de la tenant de pruebas del Llavero (anillo trustonic-qa). Candado le pasa consultar, bloquear y desbloquear los teléfonos de pruebas de candado/qa-phones.json, y el cambio de IMEI entre ellos sólo con release en ese archivo: bin/candado qa
 	@bin/pg vault run --ring trustonic-qa -- ./candado/gateway-qa.sh
 
+ariete: ## @dia abre Ariete (:5284 · API :5285): el banco de pruebas de seguridad, SÓLO contra el laboratorio local sellado (el sumidero en encierro, el Mimic de la Mac, la base local). Fase 0: el candado en vivo y lo que el sumidero vio salir; las pruebas llegan en la fase 1. Por consola: bin/ariete status
+	@cd ariete && npm run dev
+
 bo-local: ## @dia el backoffice de Creditop en tu Mac contra la base local (:5177), con todo lo que pide: Temporal, merchant-api, legacy-backend de main y los mocks del harness. Es lo que usa `bin/bo … --env local`. CMD=up (por defecto) | status | down | logs | update · ARGS='--fetch' (status: cuánto se atrasó de main), '--all' (down: también los mocks), o la pieza de logs
 	@bin/bo-local $(or $(CMD),up) $(ARGS)
 

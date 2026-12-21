@@ -246,6 +246,19 @@
       }
     },
     {
+      "id": "ariete",
+      "name": "Ariete",
+      "dir": "ariete",
+      "about": "El banco de pruebas de seguridad, sólo contra el laboratorio local sellado (sumidero en encierro, Mimic de la Mac, base local). Fase 0: el candado en vivo y lo que el sumidero vio salir; las pruebas llegan en la fase 1. Por consola: bin/ariete.",
+      "cockpit": { "url": "http://localhost:5284/", "ready": ["localhost:5284", "127.0.0.1:5285"], "make": "ariete" },
+      "ui": { "base": "panels", "shared": "ariete/src", "sheets": ["ariete/src/style.css"], "tree": "ariete/src", "icons": true },
+      "naming": {
+        "go": ["ariete/server", "ariete/lock", "ariete/cli"],
+        "vue": true,
+        "paths": ["ariete/server/", "ariete/lock/", "ariete/cli/", "ariete/src/"]
+      }
+    },
+    {
       "id": "repos",
       "name": "Code",
       "dir": "repos",

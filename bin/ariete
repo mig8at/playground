@@ -1,0 +1,10 @@
+#!/bin/sh
+# ariete — el banco de pruebas de seguridad, por consola (ariete/cli). Lee el candado del laboratorio directo: no
+# levanta el servidor. Lo compila la primera vez y cada vez que cambia su código, a ~/.cache/my-tools/ariete (como
+# bin/news): `go run` costaría un segundo por llamada.
+root=$(cd "$(dirname "$0")/.." && pwd -P) || exit 1
+. "$root/bin/lib/usage.sh" # anota la llamada en el historial de uso (bin/cockpit usage)
+bin="${XDG_CACHE_HOME:-$HOME/.cache}/my-tools/ariete"
+. "$root/bin/lib/gobuild.sh" # recompila sólo si cambió su código (go list -deps)
+gobuild ariete "$bin" ./ariete/cli ariete/cli || exit 1
+MY_TOOLS_ROOT="${MY_TOOLS_ROOT:-$root}" exec "$bin" "$@"

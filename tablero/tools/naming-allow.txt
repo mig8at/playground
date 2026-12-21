@@ -218,6 +218,9 @@ unemployed headline trends trend techops linkedin
 json: sentinel/server/techops.go *                                   # sólo lee esos campos del formulario: sus etiquetas llevan espacios y una regla de claves no las nombra
 # Candado (candado/, 2026-12-02): el laboratorio del bloqueo de equipos. Nombre propio.
 candado
+# Ariete (ariete/, 2026-12-20): el banco de pruebas de seguridad. Nombre propio.
+ariete
+json: ariete/server/main.go destinos                                 # lee el reporte del sumidero (harness.egress/v1): las claves de los contratos del harness siguen en español
 # Luhn: el nombre propio del algoritmo del dígito de control del IMEI (harness/dev/case.ts, candado/, 2026-12-02)
 luhn
 # bo (cmd/pg/backoffice*.go, 2026-12-09): `storefront` es inglés; `kam` es Key Account Manager, como lo nombra la API de

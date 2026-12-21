@@ -353,6 +353,17 @@
       "autoPort": false
     },
     {
+      "name": "ariete",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": [
+        "run",
+        "dev"
+      ],
+      "cwd": "ariete",
+      "port": 5284,
+      "autoPort": false
+    },
+    {
       "name": "jarvis-side-panel",
       "runtimeExecutable": "python3",
       "runtimeArgs": [

@@ -1,0 +1,63 @@
+/* EL VOCABULARIO VISUAL DE ARIETE.
+ *
+ * Las mismas capas que las demás herramientas: Tailwind (utilidades, sin preflight), el tema compartido y la base
+ * (`workbench.css`). Abajo, lo propio: el candado, las salidas del sumidero y la actividad. Un estado siempre lleva su
+ * palabra o su marca al lado: el color solo no alcanza.
+ */
+@import "tailwindcss/theme.css" layer(theme);
+@import "tailwindcss/utilities.css" layer(utilities);
+@import "./theme.css";
+@import "./workbench.css";
+
+html, body { margin: 0; height: 100%; overflow: hidden; background: var(--background); color: var(--foreground);
+  font-family: var(--font-sans); font-size: var(--text-base) }
+#app { height: 100% }
+.muted { color: var(--fg-3) }
+.bad-text { color: var(--status-bad) }
+.empty-note { padding: var(--space-4) var(--gutter); font-size: var(--text-sm); color: var(--fg-3) }
+
+/* el tono de un estado: cada pieza lo usa donde corresponde */
+.ok { --tone: var(--status-ok) }
+.warn { --tone: var(--status-warn) }
+.bad { --tone: var(--status-bad) }
+.quiet { --tone: var(--fg-3) }
+.dot { display: inline-block; width: 8px; height: 8px; margin-right: var(--space-1); border-radius: 50%; background: var(--tone, var(--fg-3)) }
+
+/* el candado: arriba la conclusión, debajo cada condición con lo que dijo y, si falla, con qué se arregla */
+.lock-hero { display: flex; align-items: center; gap: var(--space-3); padding: var(--space-4) var(--gutter);
+  border-left: 3px solid var(--tone); background: color-mix(in oklab, var(--tone) 10%, var(--card)) }
+.lock-icon { width: 28px; height: 28px; flex: none; color: var(--tone) }
+.lock-title { font-size: var(--text-title); font-weight: 600 }
+.lock-sub { margin-top: 2px; font-size: var(--text-sm); color: var(--fg-2); line-height: 1.4 }
+
+.checks { list-style: none; margin: 0; padding: var(--space-2) 0 }
+.check { display: flex; align-items: flex-start; gap: var(--space-2); padding: var(--space-2) var(--gutter); border-bottom: 1px solid var(--border) }
+.check:last-child { border-bottom: 0 }
+.check-mark { flex: none; width: 16px; font-weight: 700; color: var(--tone); line-height: 20px }
+.check-icon { flex: none; margin-top: 2px; color: var(--fg-3) }
+.check-text { flex: 1; min-width: 0; line-height: 1.4 }
+.check-name { font-weight: 600 }
+.check-detail { font-size: var(--text-sm); color: var(--fg-2); overflow-wrap: anywhere }
+.check-fix { margin-top: var(--space-1); font-size: var(--text-sm) }
+.check-fix-label { color: var(--fg-3) }
+.check-fix code { font-family: var(--font-mono); font-size: var(--text-xs); overflow-wrap: anywhere }
+
+/* las salidas: un destino por renglón, con su marca, su veredicto y el porqué si está registrado */
+.dests { list-style: none; margin: 0; padding: var(--space-1) 0 }
+.dest { display: flex; align-items: flex-start; gap: var(--space-2); padding: var(--space-2) var(--gutter); border-bottom: 1px solid var(--border) }
+.dest:last-child { border-bottom: 0 }
+.dest-mark { flex: none; width: 14px; font-weight: 700; color: var(--tone); line-height: 20px; text-align: center }
+.dest-text { flex: 1; min-width: 0; line-height: 1.4 }
+.dest-host { font-family: var(--font-mono); font-size: var(--text-sm); overflow-wrap: anywhere }
+.dest-meta { font-size: var(--text-xs); color: var(--fg-2) }
+.dest-why { margin-top: 2px; font-size: var(--text-xs); color: var(--fg-3) }
+
+/* la actividad: lo último arriba */
+.notes { list-style: none; margin: 0; padding: var(--space-1) 0 }
+.note { display: flex; align-items: baseline; gap: var(--space-2); padding: 3px var(--gutter); font-size: var(--text-sm) }
+.note-time { flex: none; font-family: var(--font-mono); font-size: var(--text-xs); color: var(--fg-3); font-variant-numeric: tabular-nums }
+.note-dot { flex: none; width: 7px; height: 7px; border-radius: 50%; background: var(--tone); align-self: center }
+.note-text { min-width: 0; overflow-wrap: anywhere }
+
+/* el pie */
+.status-item { display: inline-flex; align-items: center; font-size: var(--text-xs) }
