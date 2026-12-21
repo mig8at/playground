@@ -72,6 +72,21 @@ son fuentes opcionales: citá cuál usaste y qué no verificaste. No conviertas 
 en hecho técnico sin contrastarla. Si hace falta guardar ese contexto, distinguí su fuente documental
 del mecanismo respaldado por código; el lector actual exige fuentes Git para los temas técnicos.
 
+## Lo leído de Confluence: `confluence-reviewed.json` (2026-12-21)
+
+Cada página de Confluence que un barrido miró queda en [`confluence-reviewed.json`](confluence-reviewed.json): `id`,
+URL, espacio, autor, `version` y `modifiedAt` de Confluence, `textSha256` (sha256 del cuerpo como lo devuelve
+`bin/pg confluence read <id>`, sin la primera línea de id ni los espacios al final de cada línea), `readAt` y lo que se
+hizo con ella: `decision` (`agregado`, `ya-cubierto`, `contradice`, `descartado`, `descartado-por-titulo` cuando sólo
+se juzgó por el título, `pendiente` cuando vale la pena y no se escribió), `target` (`tema#ancla`) y `note`. Es un
+archivo suelto en la raíz, así que la biblioteca no lo toma por un tema.
+
+El próximo barrido empieza por ahí: una página que no está es nueva; una con otra `version` y la misma huella sólo
+cambió de forma; con otra huella hay que releerla. Las páginas modificadas desde una fecha salen de la búsqueda CQL
+`type=page and lastmodified >= "AAAA-MM-DD"` de `/wiki/rest/api/content/search` (`bin/pg confluence search` busca sólo
+por texto). Lo que una página dice sigue siendo documental: entra a un tema citada por título, id, versión y fecha, y
+contrastada con `main`.
+
 ## La búsqueda: por significado y por palabras (`make knowledge-search Q='…'`)
 
 Desde el 2026-11-19 `knowledge search` busca por **significado**: cada sección se convierte en un vector con

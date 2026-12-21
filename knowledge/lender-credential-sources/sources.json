@@ -1,8 +1,8 @@
 {
   "version": 1,
   "title": "De dónde sale cada credencial de una entidad",
-  "summary": "Las dos tablas de credenciales (lender_allied_credentials y risk_central_credentials), el orden en que cada monolito busca la fila, qué integraciones leen certificados y cómo (y el desajuste de llaves y el log de contraseña de Credifamilia Consumo), la ausencia de control de vencimiento, la elección POS/PAY de Sistecrédito y cómo se genera el token de una tienda ecommerce.",
-  "reviewedAt": "2026-12-16T01:32:52+00:00",
+  "summary": "Las dos tablas de credenciales (lender_allied_credentials y risk_central_credentials), el orden en que cada monolito busca la fila, qué integraciones leen certificados y cómo (y el desajuste de llaves y el log de contraseña de Credifamilia Consumo), la ausencia de control de vencimiento, la elección POS/PAY de Sistecrédito y cómo se genera el token de una tienda ecommerce; y el alcance de integración (lenders.integration_scope): dónde se escribe una credencial nueva, quién lo escribe y lo lee, que no decide si un par opera, el par sin uso y el renombre a requires_credential.",
+  "reviewedAt": "2026-12-21T16:30:00-05:00",
   "sources": [
     {
       "repo": "legacy-backend",
@@ -11,7 +11,8 @@
       "blob": "9d8580b53bfd8676d1866b75428bafc08e3e2f2f",
       "sections": [
         "dos-tablas-y-dos-formas-de-buscar",
-        "credencial-de-entidad-sucursal-primero-comercio-despues"
+        "credencial-de-entidad-sucursal-primero-comercio-despues",
+        "el-alcance-de-integracion-donde-se-escribe-una-credencial-nueva"
       ]
     },
     {
@@ -405,6 +406,123 @@
       "blob": "1fbe91c33af9d91699dad49a611a8f7631a43f49",
       "sections": [
         "credencial-de-entidad-sucursal-primero-comercio-despues"
+      ]
+    },
+    {
+      "repo": "legacy-backend",
+      "path": "database/migrations/2026_10_02_100000_add_integration_scope_to_lenders_and_pairs.php",
+      "commit": "3b179c16d4d0bd5150f68fcab41e0e9ce3a99e1c",
+      "blob": "9df180d479b298ae4db5dc95cc4099d915ea9224",
+      "sections": [
+        "el-alcance-de-integracion-donde-se-escribe-una-credencial-nueva"
+      ]
+    },
+    {
+      "repo": "legacy-backend",
+      "path": "Modules/Credentials/App/Domain/IntegrationScope.php",
+      "commit": "6cbedb978c069c4e09b7d2555055bd2bbb1f378b",
+      "blob": "4d6f2e1d0269017da980be3aafa04448e65496ee",
+      "sections": [
+        "el-alcance-de-integracion-donde-se-escribe-una-credencial-nueva"
+      ]
+    },
+    {
+      "repo": "legacy-backend",
+      "path": "app/Console/Commands/DeriveIntegrationScopeCommand.php",
+      "commit": "6cbedb978c069c4e09b7d2555055bd2bbb1f378b",
+      "blob": "9b2ed393c8693568df8948a3a52a096848f354ab",
+      "sections": [
+        "el-alcance-de-integracion-donde-se-escribe-una-credencial-nueva"
+      ]
+    },
+    {
+      "repo": "legacy-backend",
+      "path": "app/Support/Backfill/ScopeBothIsGone.php",
+      "commit": "6cbedb978c069c4e09b7d2555055bd2bbb1f378b",
+      "blob": "5444952f5b34e27d37ad5e6f5298cc7196c411ad",
+      "sections": [
+        "el-alcance-de-integracion-donde-se-escribe-una-credencial-nueva"
+      ]
+    },
+    {
+      "repo": "legacy-backend",
+      "path": "Modules/Credentials/App/Services/CredentialTemplatesService.php",
+      "commit": "bd5d505703ee8950040d7d6c4153c8f726b4f1d8",
+      "blob": "2b382501655dc946bf82e4d31e3c5064e6416106",
+      "sections": [
+        "el-alcance-de-integracion-donde-se-escribe-una-credencial-nueva"
+      ]
+    },
+    {
+      "repo": "legacy-backend",
+      "path": "Modules/Backoffice/App/Http/Controllers/IntegrationsController.php",
+      "commit": "012a0e98ea94a93e989669d41752935535e478c4",
+      "blob": "6b2c3f25105a0f36c5cef3de0ecb57944118b620",
+      "sections": [
+        "el-alcance-de-integracion-donde-se-escribe-una-credencial-nueva"
+      ]
+    },
+    {
+      "repo": "legacy-backend",
+      "path": "Modules/Backoffice/routes/backoffice.php",
+      "commit": "de78de8faa06057d27f10dcd9c24c6d4aa5c0bc5",
+      "blob": "5c79e49a500ca48920974582bae51e3f34475dba",
+      "sections": [
+        "el-alcance-de-integracion-donde-se-escribe-una-credencial-nueva"
+      ]
+    },
+    {
+      "repo": "legacy-backend",
+      "path": "Modules/Backoffice/App/Services/IntegrationRequestService.php",
+      "commit": "2dfbdb2589caf8be7df75e71b1775ec03803ce1b",
+      "blob": "94c27c7ddb98e3d557ba4b2f4ef6ba21fca01527",
+      "sections": [
+        "el-alcance-de-integracion-donde-se-escribe-una-credencial-nueva"
+      ]
+    },
+    {
+      "repo": "legacy-backend",
+      "path": "Modules/Credentials/App/Services/BulkCredentialLoadService.php",
+      "commit": "96b0490e345c3322160dce36e554578e2a526387",
+      "blob": "a5b9186632da6dd3539cfc3c14d942e2359eae66",
+      "sections": [
+        "el-alcance-de-integracion-donde-se-escribe-una-credencial-nueva"
+      ]
+    },
+    {
+      "repo": "legacy-backend",
+      "path": "Modules/Backoffice/App/Services/MerchantLenderAddService.php",
+      "commit": "a5f77f3fa33af15d4127ac94211096d1e97c8fec",
+      "blob": "4a88a46033f78c16ec8746accb01b57aa53e7238",
+      "sections": [
+        "el-alcance-de-integracion-donde-se-escribe-una-credencial-nueva"
+      ]
+    },
+    {
+      "repo": "legacy-backend",
+      "path": "Modules/Backoffice/App/Support/PortalSetup.php",
+      "commit": "ba8e6f769bcd189ef4db920e78ee0511b84360a6",
+      "blob": "d7c9ac1ee4de8540df7f013b8e18d4e31bf819ad",
+      "sections": [
+        "el-alcance-de-integracion-donde-se-escribe-una-credencial-nueva"
+      ]
+    },
+    {
+      "repo": "legacy-backend",
+      "path": "Modules/Credentials/App/Services/CredentialComparisonService.php",
+      "commit": "cda602db3f65c0553f4afc0a707893eb30a34f2b",
+      "blob": "433bfa2227ff8bc2110bc7a0cbc7b5e40c165923",
+      "sections": [
+        "el-alcance-de-integracion-donde-se-escribe-una-credencial-nueva"
+      ]
+    },
+    {
+      "repo": "legacy-backend",
+      "path": "database/migrations/2026_11_19_130000_a_lender_says_in_the_positive_whether_it_requires_a_credential.php",
+      "commit": "cda602db3f65c0553f4afc0a707893eb30a34f2b",
+      "blob": "edf3182851ab8552e16684a0b535aacd999269c7",
+      "sections": [
+        "el-alcance-de-integracion-donde-se-escribe-una-credencial-nueva"
       ]
     }
   ]

@@ -246,3 +246,49 @@ en form-service (`PUT /v1/dynamic-form/<id>/schema`), que lo sirve desde su cach
 - No hay reglas negativas (compra de cartera, retanqueo, mora, castigos): no están configuradas.
 - El riesgo del empleador que trae Mareigua no lo lee ningún criterio.
 - Los dos plazos de 60 días (reporte y cuotas recientes) están marcados en el código como «por confirmar» con Finandina.
+
+## Lo que el contrato pide y el código no tiene
+
+**La fuente.** El PRD de Confluence «PRD – Integración Banco Finandina» (id 454721537, versión 13, editada el
+2026-10-23; dice seguir el contrato Creditop–Finandina v18) fija obligaciones operativas que van más allá de la política
+de otorgamiento. Lo que dice el PRD es documental: no se contrastó con el contrato firmado. Cada punto se buscó en `main`
+de legacy-backend, legacy-application y pre-approvals-service (columnas, constantes y textos). El ADR deja fuera de su
+alcance, a propósito, la reutilización de 60 días, los topes de consultas, la conciliación semanal y el envío de los XML.
+
+**Lo que tiene código, pero con otra forma:**
+
+- **El tope de desembolsos es mensual, no diario.** El PRD (7.3 y la HU 1) pide un tope de 500.000.000 de pesos por
+  día para Creditop. El único tope de monto de la entidad en código es `lender_requirements.monthly_disbursement_limit`,
+  por mes calendario y contado al autorizar (ver la sección de los topes del mes). La migración
+  `2026_10_29_120100_add_finandina_policy_columns` y `LenderMonthlyLimits` lo describen como 2.000.000.000 de pesos al
+  mes; el valor de cada ambiente se mide en su base. Ninguna columna ni constante cuenta desembolsos por día. El tope de
+  2 créditos por cliente en el mes sí coincide (`max_credits_per_client_month`).
+- **El reporte existe; el ciclo de conciliación no.** El PRD (sección 12 y HU 16) dice que Finandina extrae los créditos
+  del portal admin los lunes y confirma la conciliación por correo los martes. legacy-application tiene el reporte
+  «Créditos Finandina» (`FinandinaCreditsReportExport`): un xlsx con una fila por crédito autorizado y cómo calculó el
+  cupo la política, que se baja desde `/solicitudes-originadas`. Lo bajan el Administrador y los usuarios con rol de
+  entidad de Finandina, con el permiso `download entity reports` (`EntityReportCatalog`). El propio archivo dice que el
+  formato es una propuesta que Finandina no ha confirmado. No hay nada agendado los lunes, ni registro de la
+  conciliación ni del correo de aceptación.
+
+**Lo que no aparece en el código:**
+
+- los topes mensuales de 6.700 consultas a Experian y 6.700 a Mareigua, y el aviso al acercarse a ellos;
+- el ratio mínimo de 1 crédito desembolsado por cada 10 consultas;
+- el envío a Finandina de los XML de las consultas a Experian, Mareigua y Deceval por una ruta compartida;
+- la aprobación previa de cada subcomercio (HU 18: estado pendiente, aprobado o rechazado y bloqueo de la activación).
+  Ningún campo del comercio ni del par entidad–comercio la guarda.
+
+**La reutilización de 60 días: pregunta abierta, sin medir.** El PRD (11.3 y HU 5, 6 y 15) dice que una consulta vale
+60 días calendario, que dentro de ese plazo se reutiliza y que no se puede consultar más de una vez al mismo titular en
+2 meses. En legacy-backend, Experian (`Experian.php`, por producto) y Mareigua (`Mareigua::verifyAnalytics`) reutilizan
+lo guardado sólo si se consultó en el último mes (`now()->subMonths(1)` sobre `created_at`), sin mirar con qué cuenta se
+hizo; pasado el mes, compran otra vez. `OnboardingService::IDENTITY_BUREAU_FRESHNESS_MONTHS = 1` es la misma ventana,
+pero decide si Ágil Data o Mareigua ya trajeron ingreso vigente (para elegir qué producto de Experian se compra), no si
+se reutiliza Experian. El pipeline de KYC conserva los mismos 30 días en risk-service (ver
+[el dato vigente](knowledge:kyc-path-and-experian-trigger#antes-de-cada-central-el-dato-vigente)).
+
+Así, un cliente que vuelve entre el día 31 y el 60 podría provocar una segunda consulta al mismo titular dentro de los
+2 meses que el PRD prohíbe. No está medido cuántas veces pasa, ni confirmado si la prohibición cuenta por titular o por
+titular y cuenta. La guarda de la política (`FinandinaPolicy::MAX_REPORT_AGE_DAYS`, 60 días) va en la otra dirección:
+rechaza un reporte más viejo, no evita consultar.

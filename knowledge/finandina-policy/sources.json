@@ -1,8 +1,8 @@
 {
   "version": 1,
   "title": "Política de Finandina en el motor de CreditopX",
-  "summary": "Perfiles con capacity_method finandina_v1: compuertas de la entidad, letra por Advance 1.1, ingreso sólo de Ágil Data o Mareigua, reporte de 60 días, experiencia, zonas en la etapa extendida, plazos que caben, oferta sostenida hasta firmar, topes del mes atados al tipo 2, y lo que se carga a mano; el crédito activo no frena al riel 4, de dónde salen la ocupación y la edad, y la firma no vuelve a mirar la ciudad; y los documentos de firma: lo que FinandinaPayloadBuilder agrega al genérico (formulario por nombre, PEP, ingreso de las centrales, total financiado, montos en letras, ciudad de firma) y la migración que completa su formulario.",
-  "reviewedAt": "2026-12-21T15:00:00-05:00",
+  "summary": "Perfiles con capacity_method finandina_v1: compuertas de la entidad, letra por Advance 1.1, ingreso sólo de Ágil Data o Mareigua, reporte de 60 días, experiencia, zonas en la etapa extendida, plazos que caben, oferta sostenida hasta firmar, topes del mes atados al tipo 2, y lo que se carga a mano; el crédito activo no frena al riel 4, de dónde salen la ocupación y la edad, y la firma no vuelve a mirar la ciudad; y los documentos de firma: lo que FinandinaPayloadBuilder agrega al genérico (formulario por nombre, PEP, ingreso de las centrales, total financiado, montos en letras, ciudad de firma) y la migración que completa su formulario; y lo que el PRD de Confluence pide y main no tiene: tope diario de desembolsos (en código es mensual), topes y ratio de consultas, XML, conciliación (sólo el reporte de legacy-application), aprobación de subcomercios y la reutilización de 60 días contra la ventana de un mes.",
+  "reviewedAt": "2026-12-21T16:30:00-05:00",
   "sources": [
     {
       "repo": "legacy-backend",
@@ -12,7 +12,8 @@
       "sections": [
         "que-la-activa-configuracion-del-motor-no-un-codigo-aparte",
         "lo-que-se-carga-a-mano",
-        "lo-que-el-adr-deja-fuera-o-da-por-supuesto"
+        "lo-que-el-adr-deja-fuera-o-da-por-supuesto",
+        "lo-que-el-contrato-pide-y-el-codigo-no-tiene"
       ]
     },
     {
@@ -22,7 +23,8 @@
       "blob": "3932ee84b4f542cdab35a6c2bdd4856b92f82239",
       "sections": [
         "que-la-activa-configuracion-del-motor-no-un-codigo-aparte",
-        "los-topes-del-mes-de-la-entidad-y-por-cliente"
+        "los-topes-del-mes-de-la-entidad-y-por-cliente",
+        "lo-que-el-contrato-pide-y-el-codigo-no-tiene"
       ]
     },
     {
@@ -34,7 +36,8 @@
         "que-la-activa-configuracion-del-motor-no-un-codigo-aparte",
         "el-orden-en-que-decide",
         "experiencia-crediticia-y-zonas",
-        "lo-que-el-adr-deja-fuera-o-da-por-supuesto"
+        "lo-que-el-adr-deja-fuera-o-da-por-supuesto",
+        "lo-que-el-contrato-pide-y-el-codigo-no-tiene"
       ]
     },
     {
@@ -151,7 +154,8 @@
       "commit": "f633899b97c6a9193ea2b85f308d67e5373f5ad7",
       "blob": "29fb27108695ba493b57963c11a7d716b1ec2df7",
       "sections": [
-        "los-topes-del-mes-de-la-entidad-y-por-cliente"
+        "los-topes-del-mes-de-la-entidad-y-por-cliente",
+        "lo-que-el-contrato-pide-y-el-codigo-no-tiene"
       ]
     },
     {
@@ -308,7 +312,8 @@
       "commit": "583e68b71e79452719660e7c82d8f501d9867e97",
       "blob": "bbae05838ba57006293afcbb377fe5484c40e004",
       "sections": [
-        "el-orden-en-que-decide"
+        "el-orden-en-que-decide",
+        "lo-que-el-contrato-pide-y-el-codigo-no-tiene"
       ]
     },
     {
@@ -381,6 +386,42 @@
       "blob": "89a4557b30239a3bde97ffbff64d8ffc7ba9c08e",
       "sections": [
         "los-documentos-de-firma-finandinapayloadbuilder-y-su-formulario"
+      ]
+    },
+    {
+      "repo": "legacy-backend",
+      "path": "app/Actions/RiskCentrals/Experian.php",
+      "commit": "9ced0d61a127706b2272ab2919cf502f4241074c",
+      "blob": "eba1d24f0831bcc010313cdf316e292897520074",
+      "sections": [
+        "lo-que-el-contrato-pide-y-el-codigo-no-tiene"
+      ]
+    },
+    {
+      "repo": "legacy-backend",
+      "path": "app/Actions/RiskCentrals/Mareigua.php",
+      "commit": "9ced0d61a127706b2272ab2919cf502f4241074c",
+      "blob": "ed9f02e01a9c6383c8848b8594d9169b8075b32c",
+      "sections": [
+        "lo-que-el-contrato-pide-y-el-codigo-no-tiene"
+      ]
+    },
+    {
+      "repo": "legacy-application",
+      "path": "app/Exports/FinandinaCreditsReportExport.php",
+      "commit": "4095901c32953d8869b59f3e3b8bccbf842d0aae",
+      "blob": "6c21dad9f5927bdc0f3d36b265bdec89abc29406",
+      "sections": [
+        "lo-que-el-contrato-pide-y-el-codigo-no-tiene"
+      ]
+    },
+    {
+      "repo": "legacy-application",
+      "path": "app/Services/Reports/EntityReportCatalog.php",
+      "commit": "c48ecd6309fba03f30396b832ed8d5eb97eea3e9",
+      "blob": "a17d125d7ef61fc0d6b4382f3e4c56f27146377f",
+      "sections": [
+        "lo-que-el-contrato-pide-y-el-codigo-no-tiene"
       ]
     }
   ]

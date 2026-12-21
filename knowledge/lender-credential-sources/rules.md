@@ -63,6 +63,55 @@ sale el WhatsApp de autogestión de la entidad. Con asesor sale el aviso de siem
 entidad del riel 4 sin credencial —el caso de una entidad que no habla con la suya por credencial propia— llega a la
 confirmación en plataforma sin fallar.
 
+## El alcance de integración: dónde se escribe una credencial nueva
+
+`lenders.integration_scope` (migración `2026_10_02_100000_add_integration_scope_to_lenders_and_pairs`: enum `merchant`
+o `branch`, nullable y sin default) dice si la credencial de una entidad se carga una vez para el comercio o una por
+punto de venta. La regla está en `IntegrationScope` (`Modules/Credentials/App/Domain`, legacy-backend):
+
+- `decided` devuelve `merchant` o `branch` sólo si alguien lo decidió; `null` (o cualquier otro valor) quiere decir que
+  nadie lo decidió.
+- `whereToWrite` dice dónde va una credencial nueva: al alcance decidido o, sin decisión, al comercio, porque la del
+  comercio la lee toda sucursal que no tenga la suya, también una que se cree después.
+
+**No decide si un par puede operar.** La originación no lee la columna: `findOrFailByLenderAndAlly` toma la fila de la
+sucursal y, si no hay, la del comercio (sección anterior), declare lo que declare la entidad.
+
+**Quién la escribe.** Dos caminos en `main`:
+
+- el comando `app:derive-integration-scope` (`DeriveIntegrationScopeCommand`, pasos `report`, `apply`, `verify` y
+  `revert`, con una foto previa para revertir) la deduce de dónde están las filas de `lender_allied_credentials`: sólo en
+  sucursales da `branch`; sólo en el comercio, `merchant`. Una entidad con filas en los dos niveles no se toca y se
+  avisa aparte (`ScopeBothIsGone`), y una sin credenciales queda como está;
+- la plantilla de credenciales de la entidad en el backoffice (`PUT integrations/templates/{lender}`,
+  `IntegrationsController::saveTemplate` → `CredentialTemplatesService::save`), que la guarda cuando llega
+  `allowedScope`. El comentario de `IntegrationScope` todavía dice que sólo la escribe el comando.
+
+**Quién la lee:** sólo el backoffice de legacy-backend.
+
+- `IntegrationRequestService::open` rechaza con `SCOPE_MISMATCH` una solicitud de integración por punto de venta si la
+  entidad es `merchant`, o para todo el comercio si es `branch`; sin decisión, deja pasar.
+- La carga masiva (`BulkCredentialLoadService`) sólo avisa cuando una fila contradice el alcance decidido.
+- Agregar una entidad a un comercio (`MerchantLenderAddService`) no pide la credencial: devuelve `credentialScope`
+  (`whereToWrite`) y `requiresCredential` para la pantalla.
+- El portal de la entidad (`PortalSetup`) marca el alcance como pendiente mientras nadie lo decida.
+- La comparación de credenciales (`CredentialComparisonService`) todavía lee `null` como `merchant` en `declaredScope`.
+
+**El par entidad–comercio.** La misma migración agregó `lenders_by_allieds.integration_scope`, con el mismo enum y
+nullable. Ningún código de `main` de legacy-backend la lee ni la escribe. legacy-application no conoce ninguna de las dos
+columnas, ni `requires_credential`.
+
+**`does_not_require_integration` ya no existe.** Nació en esa migración y
+`2026_11_19_130000_a_lender_says_in_the_positive_whether_it_requires_a_credential` la renombró a
+`lenders.requires_credential`, nullable y en positivo (`null` sigue al riel, `0` no requiere, `1` requiere). Cómo decide
+si se exige credencial propia: [los tipos de respuesta](knowledge:lender-response-types#tipos-0-y-1-la-entidad-origina-en-su-flujo).
+
+**Lo que propone Confluence es diseño.** «Módulo de Integraciones centrado en el Comercio» (id 620232705, versión 2,
+2026-08-10) e «Integraciones y credenciales» (id 619839489, versión 5, 2026-08-10) proponen un hub por comercio, por
+etapas, en el que agregar una entidad exige cargar su credencial en el mismo paso. Las dos páginas se declaran en diseño
+(maqueta). En `main` no hay tal hub: el alta de la entidad en el comercio y su credencial van por separado
+(`MerchantLenderAddService`). Lo demás de esas páginas no se verificó.
+
 ## Credencial de central: la entidad primero, sólo en legacy-backend
 
 `RiskCentralCredential::findForUserRequest(central, solicitud, lender_id)` difiere entre los monolitos. En
