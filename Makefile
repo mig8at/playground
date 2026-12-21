@@ -367,7 +367,7 @@ style-theme: ## @dia cambia el tema de TODAS las apps de la base visual (cockpit
 # `pulso` y no `tablero-pulso` por dos razones: es un nombre propio más (como `panel`, que tampoco es
 # una carpeta), y los nombres de 23 caracteres desalinean la ayuda de `make`.
 .PHONY: sentinel-install sentinel-status sentinel-uninstall chat-install chat-status chat-uninstall
-.PHONY: models point news marketplace marketplace-scrape candado candado-qa vault sabueso wally correo correo-install correo-status correo-uninstall tempo tempo-install tempo-test tempo-status tempo-uninstall knowledge-flow knowledge-flow-install knowledge-flow-status knowledge-flow-uninstall wally-install wally-status wally-uninstall jarvis-install jarvis-status jarvis-uninstall
+.PHONY: models point news marketplace marketplace-scrape candado candado-qa ariete vault sabueso wally correo correo-install correo-status correo-uninstall tempo tempo-install tempo-test tempo-status tempo-uninstall knowledge-flow knowledge-flow-install knowledge-flow-status knowledge-flow-uninstall wally-install wally-status wally-uninstall jarvis-install jarvis-status jarvis-uninstall
 .PHONY: pulse pulse-install pulse-status pulse-uninstall
 pulse: ## @dia mi jornada REAL: cuándo toqué los repos de la compañía, en tramos de 5'. DAYS=7
 	@cd tablero/server && go run ./cmd/pulse report -days $(or $(DAYS),7)
