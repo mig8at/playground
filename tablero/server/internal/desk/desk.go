@@ -17,12 +17,17 @@ import (
 	"time"
 )
 
-// Card es una tarjeta del escritorio. `Task` es el slug de la tarea del tablero que vive dentro de ella, si hay una.
+// Card es una tarjeta del escritorio. Desde el 2026-12-21 una tarjeta es un GRUPO de tareas (Miguel: «más que tareas,
+// agrupaciones»): `Tasks` son los slugs de las tareas del tablero que van juntas —las de e-commerce, por ejemplo—, y
+// la tarjeta muestra sus artifacts como subcarpetas, sin moverlos de `tasks/<slug>/artifacts/`. Una tarea puede estar
+// en varios grupos y el grupo no toca su frontmatter. `Task` es la forma vieja, de una sola tarea: cuenta como la
+// primera del grupo.
 type Card struct {
-	ID    string `json:"id"`
-	Title string `json:"title"`
-	Note  string `json:"note,omitempty"`
-	Task  string `json:"task,omitempty"`
+	ID    string   `json:"id"`
+	Title string   `json:"title"`
+	Note  string   `json:"note,omitempty"`
+	Task  string   `json:"task,omitempty"`
+	Tasks []string `json:"tasks,omitempty"`
 	// Open es el archivo que se abre al entrar a la tarjeta (`frentes.json`); sin él, se ve la lista de archivos.
 	Open    string `json:"open,omitempty"`
 	Created string `json:"created"`
@@ -57,6 +62,53 @@ func Files(dir string) ([]File, error) {
 		files = append(files, File{Name: e.Name(), Size: info.Size(), Modified: info.ModTime().Format(time.RFC3339)})
 	}
 	return files, nil
+}
+
+// TaskSlugs son las tareas del grupo, en el orden de la tarjeta y sin repetir: la de `Task` primero, si la hay.
+func (c Card) TaskSlugs() []string {
+	seen := map[string]bool{}
+	out := []string{}
+	for _, slug := range append([]string{c.Task}, c.Tasks...) {
+		if slug = strings.TrimSpace(slug); slug != "" && !seen[slug] {
+			seen[slug] = true
+			out = append(out, slug)
+		}
+	}
+	return out
+}
+
+// TaskInfo es lo que el grupo necesita saber de una tarea; lo pone quien llama, que es quien lee el tablero.
+type TaskInfo struct {
+	ID       int64  `json:"id"`
+	Title    string `json:"title"`
+	Stage    string `json:"stage,omitempty"`
+	Kind     string `json:"kind,omitempty"` // tarea | proyecto
+	Archived string `json:"archived,omitempty"`
+}
+
+// GroupTask es una tarea del grupo con sus artifacts, listados de su carpeta en este momento. `Missing` marca un slug
+// de la tarjeta que ya no es una tarea (se renombró o se borró): se muestra igual, para que no desaparezca en silencio.
+type GroupTask struct {
+	Slug string `json:"slug"`
+	TaskInfo
+	Missing bool   `json:"missing,omitempty"`
+	Files   []File `json:"files"`
+}
+
+// Group arma las tareas de una tarjeta: `lookup` dice qué es cada slug y `artifactsDir` dónde están sus artifacts.
+func Group(c Card, lookup func(slug string) (TaskInfo, bool), artifactsDir func(slug string) string) []GroupTask {
+	out := []GroupTask{}
+	for _, slug := range c.TaskSlugs() {
+		info, ok := lookup(slug)
+		task := GroupTask{Slug: slug, TaskInfo: info, Missing: !ok, Files: []File{}}
+		if ok {
+			if files, err := Files(artifactsDir(slug)); err == nil {
+				task.Files = files
+			}
+		}
+		out = append(out, task)
+	}
+	return out
 }
 
 type file struct {

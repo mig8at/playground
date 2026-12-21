@@ -59,3 +59,32 @@ func TestTheFilesOfACardAreReadFromItsFolder(t *testing.T) {
 		t.Fatalf("se esperaban los dos archivos visibles, por nombre: %+v", files)
 	}
 }
+
+// Un grupo junta la tarea vieja (`task`) y la lista (`tasks`) sin repetir, lista los artifacts de cada una y no pierde
+// en silencio un slug que ya no es una tarea.
+func TestAGroupListsItsTasksWithTheirArtifacts(t *testing.T) {
+	root := t.TempDir()
+	dir := func(slug string) string { return filepath.Join(root, slug, "artifacts") }
+	if err := os.MkdirAll(dir("ownership"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	os.WriteFile(filepath.Join(dir("ownership"), "frentes.html"), []byte("<p>"), 0o644)
+	os.WriteFile(filepath.Join(dir("ownership"), ".oculto"), []byte(""), 0o644)
+	known := map[string]TaskInfo{"ownership": {ID: 158, Title: "Ownership"}, "stateless": {ID: 12, Title: "Stateless"}}
+	lookup := func(slug string) (TaskInfo, bool) { info, ok := known[slug]; return info, ok }
+
+	card := Card{ID: "ecommerce", Task: "ownership", Tasks: []string{"stateless", "ownership", " ", "borrada"}}
+	got := Group(card, lookup, dir)
+	if len(got) != 3 {
+		t.Fatalf("se esperaban 3 tareas (sin repetir ni vacías): %+v", got)
+	}
+	if got[0].Slug != "ownership" || got[0].ID != 158 || len(got[0].Files) != 1 || got[0].Files[0].Name != "frentes.html" {
+		t.Fatalf("la primera es la de `task`, con su artifact y sin los ocultos: %+v", got[0])
+	}
+	if got[1].Slug != "stateless" || got[1].Missing || len(got[1].Files) != 0 {
+		t.Fatalf("una tarea sin carpeta de artifacts va vacía, no con error: %+v", got[1])
+	}
+	if !got[2].Missing || got[2].Slug != "borrada" {
+		t.Fatalf("un slug que no es tarea tiene que verse como faltante: %+v", got[2])
+	}
+}

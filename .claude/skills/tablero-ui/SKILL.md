@@ -92,9 +92,17 @@ es que las arme y las mantenga Claude: se editan a mano en ese archivo o por la 
 `data/desk/<tarjeta>/` y se listan al leer (un archivo que se deja ahí aparece solo); se sirven en `/desk/<tarjeta>/<archivo>`.
 Al abrirla se ven sus archivos, y al elegir uno se abre a todo el editor (un HTML en un iframe aislado). **Sin
 encabezado** (Miguel, 2026-12-20): el camino para volver es la miga de pan del pie (`.sb-path`, «Escritorio › E-commerce ›
-frentes · 2»), que es la barra de abajo que se ve en Cockpit; Cockpit no tiene una propia. Rutas: `#/escritorio/<tarjeta>` y `#/escritorio/<tarjeta>/<archivo>`. Una tarjeta puede nombrar su
-tarea (`task`, el slug de la carpeta; hoy no se muestra: el botón «Abrir la tarea» se fue con el encabezado), y nombrar el archivo con el que se entra
-(`open`). Las subcarpetas (`media/`) se sirven pero no se listan: ahí van las imágenes de un archivo.
+frentes · 2»), que es la barra de abajo que se ve en Cockpit; Cockpit no tiene una propia. Rutas: `#/escritorio/<tarjeta>` y `#/escritorio/<tarjeta>/<archivo>`. **Una tarjeta es un GRUPO de tareas** (Miguel,
+2026-12-21: «más que tareas, agrupaciones»): `tasks` en `desk.json` lista los slugs que van juntos (`task`, la forma vieja
+de una sola, cuenta como la primera). El grupo no toca el frontmatter de las tareas y una tarea puede estar en varios.
+Adentro, el editor es un directorio: arriba los archivos propios de la tarjeta (lo informativo, como `frentes.json`) y
+debajo una subcarpeta por tarea con sus `artifacts/`, **leídos de donde viven, sin moverlos**; un artifact se nombra en la
+ruta como `tasks/<slug>/<archivo>` y se sirve por `/artifacts/` (por eso una subcarpeta propia no puede llamarse
+`tasks`). A la derecha, el panel lista las tareas del grupo (id, etapa, cuántos archivos) y una se abre con un clic; al
+cerrar su pestaña se vuelve al grupo. Una vinculada a un issue que el tablero no trajo (fuera de los 30 días) se abre
+igual por su clave, sin la descripción de Jira; una archivada o un slug que ya no es tarea sale apagado. `GET /api/desk`
+trae cada tarjeta con `groupTasks` (`internal/desk.Group`). La tarjeta puede nombrar el archivo con el que se entra
+(`open`); la de E-commerce ya no lo hace, para entrar al directorio. Las subcarpetas (`media/`) se sirven pero no se listan: ahí van las imágenes de un archivo.
 
 ⚠ **Lo que se ve en el escritorio lleva el tema del tablero, y con él la paleta de Cockpit** (Miguel, 2026-12-20). Un
 HTML suelto en un iframe no la hereda (es otro documento, de otro origen), así que lo que se arma para mirar va como

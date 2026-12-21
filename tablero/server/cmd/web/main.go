@@ -853,15 +853,23 @@ func main() {
 				json.NewEncoder(w).Encode(map[string]any{"error": err.Error()})
 				return
 			}
-			// Cada tarjeta va con sus archivos, leídos de su carpeta en este momento.
+			// Cada tarjeta va con sus archivos, leídos de su carpeta en este momento, y con las tareas de su grupo y los
+			// artifacts de cada una (de `tasks/<slug>/artifacts/`, sin moverlos; se sirven por `/artifacts/`).
 			type cardView struct {
 				desk.Card
-				Files []desk.File `json:"files"`
+				Files      []desk.File      `json:"files"`
+				GroupTasks []desk.GroupTask `json:"groupTasks"`
 			}
+			lay := layout.At(dataDir)
+			bySlug := map[string]desk.TaskInfo{}
+			for _, ref := range a.st.EffortsAll() {
+				bySlug[ref.Slug] = desk.TaskInfo{ID: ref.ID, Title: ref.Title, Stage: ref.Stage, Kind: ref.Class, Archived: ref.Archived}
+			}
+			lookup := func(slug string) (desk.TaskInfo, bool) { info, ok := bySlug[slug]; return info, ok }
 			views := make([]cardView, 0, len(cards))
 			for _, c := range cards {
-				files, _ := desk.Files(layout.At(dataDir).DeskCardDir(c.ID))
-				views = append(views, cardView{Card: c, Files: files})
+				files, _ := desk.Files(lay.DeskCardDir(c.ID))
+				views = append(views, cardView{Card: c, Files: files, GroupTasks: desk.Group(c, lookup, lay.ArtifactsPath)})
 			}
 			json.NewEncoder(w).Encode(map[string]any{"cards": views})
 		}

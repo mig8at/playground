@@ -4,8 +4,20 @@
       "id": "ecommerce",
       "title": "E-commerce",
       "note": "El ownership de la vertical: lo que hay para presentar y entender, más que trabajo de código.",
-      "task": "ownership-ecommerce",
-      "open": "frentes.json",
+      "tasks": [
+        "ownership-ecommerce",
+        "ecommerce",
+        "integracion-shopify",
+        "integracion-vtex",
+        "auto-ecommerce",
+        "ecommerce-cancelacion-de-pedidos",
+        "ecommerce-volver-a-la-tienda",
+        "ecommerce-pedidos-desde-la-app",
+        "ecommerce-pruebas-en-conjunto",
+        "ecommerce-una-solicitud-por-pedido",
+        "ecommerce-stateless",
+        "sucursal-ecommerce-de-prueba-y-token"
+      ],
       "created": "2026-12-20"
     }
   ]
