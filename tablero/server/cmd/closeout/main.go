@@ -112,8 +112,8 @@ type Report struct {
 	// transcripciones. Avisa, no frena: no suma a MissingPieces ni cambia el código de salida.
 	Friction []FrictionNote `json:"friction,omitempty"`
 	// WithoutFolder: las tareas abiertas que no están en ninguna carpeta del escritorio (data/desk.json). Avisa, no frena.
-	WithoutFolder  []FolderlessTask `json:"withoutFolder,omitempty"`
-	PulseAvailable bool             `json:"pulseAvailable"`
+	WithoutFolder  []TaskRef `json:"withoutFolder,omitempty"`
+	PulseAvailable bool      `json:"pulseAvailable"`
 }
 
 type Swept struct {
@@ -122,13 +122,13 @@ type Swept struct {
 	Reason string `json:"reason"`
 }
 
-type FolderlessTask struct {
+type TaskRef struct {
 	ID   int    `json:"id"`
 	Slug string `json:"slug"`
 }
 
-// folderless cruza las tareas abiertas con las carpetas del escritorio.
-func folderless(cards []desk.Card, tasks []task) []FolderlessTask {
+// tasksWithoutFolder cruza las tareas abiertas con las carpetas del escritorio.
+func tasksWithoutFolder(cards []desk.Card, tasks []task) []TaskRef {
 	ids := map[string]int{}
 	var open []string
 	for _, t := range tasks {
@@ -137,9 +137,9 @@ func folderless(cards []desk.Card, tasks []task) []FolderlessTask {
 			open = append(open, t.Slug)
 		}
 	}
-	var out []FolderlessTask
+	var out []TaskRef
 	for _, slug := range desk.WithoutFolder(cards, open) {
-		out = append(out, FolderlessTask{ID: ids[slug], Slug: slug})
+		out = append(out, TaskRef{ID: ids[slug], Slug: slug})
 	}
 	return out
 }
@@ -672,7 +672,7 @@ func main() {
 	if cards, err := desk.Load(layout.At(data).DeskPath()); err != nil {
 		inf.Warnings = append(inf.Warnings, "no se pudo leer el escritorio: "+err.Error())
 	} else {
-		inf.WithoutFolder = folderless(cards, tasks)
+		inf.WithoutFolder = tasksWithoutFolder(cards, tasks)
 	}
 	if !pulseOK {
 		inf.Warnings = append(inf.Warnings, "el pulso no tiene registro de este día: las ramas tocadas y los minutos reales no se saben (`make pulse-status`)")

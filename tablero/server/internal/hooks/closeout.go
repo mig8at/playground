@@ -385,14 +385,14 @@ func Closeout(env Env) int {
 		}
 	}
 	// Las que esta sesión escribió y no están en ninguna carpeta del escritorio.
-	var folderless []string
+	var withoutFolder []string
 	for _, t := range rep.WithoutFolder {
 		if wrote(pieces, "tasks/"+t.Slug+"/task.md") {
-			folderless = append(folderless, "#"+t.ID.String()+" "+t.Slug)
+			withoutFolder = append(withoutFolder, "#"+t.ID.String()+" "+t.Slug)
 		}
 	}
 	if len(mines) == 0 {
-		if len(folderless) == 0 {
+		if len(withoutFolder) == 0 {
 			return 0
 		}
 		// Sólo falta la carpeta: se avisa con su propia marca, para no gastar el aviso de las piezas del cierre.
@@ -417,8 +417,8 @@ func Closeout(env Env) int {
 		}
 		lines = append(lines, "")
 	}
-	if len(folderless) > 0 {
-		lines = append(lines, "▲ sin carpeta en el escritorio: "+strings.Join(folderless, ", ")+". Sumá el slug a `tasks` de su carpeta en "+
+	if len(withoutFolder) > 0 {
+		lines = append(lines, "▲ sin carpeta en el escritorio: "+strings.Join(withoutFolder, ", ")+". Sumá el slug a `tasks` de su carpeta en "+
 			"tablero/data/desk.json (la regla: tablero/CLAUDE.md §«Dónde va una tarea»).", "")
 	}
 	if len(rep.BranchesWithoutTask) > 0 {
