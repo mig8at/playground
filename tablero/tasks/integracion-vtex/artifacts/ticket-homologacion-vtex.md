@@ -1,3 +1,9 @@
+---
+title: Ticket de homologación con VTEX (#1484435)
+summary: El texto que se le mandó al equipo de Payments de VTEX para homologar el conector, con las cinco preguntas abiertas (homologación, contrato, App Store, cuenta de prueba y la Test Suite en master).
+date: 2026-11-12
+---
+
 # Ticket de homologación con VTEX (#1484435, 2026-11-12)
 
 El texto que se le mandó al equipo de Payments de VTEX, tal cual.

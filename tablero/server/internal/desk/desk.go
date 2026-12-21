@@ -49,7 +49,17 @@ type File struct {
 	Name     string `json:"name"`
 	Size     int64  `json:"size"`
 	Modified string `json:"modified"`
+	// Title y Summary dicen de qué trata un documento sin abrirlo (Miguel, 2026-12-21): salen de su encabezado
+	// (ver Describe). Vacíos en lo que no es Markdown ni HTML.
+	Title   string `json:"title,omitempty"`
+	Summary string `json:"summary,omitempty"`
 }
+
+// describeLimit es cuánto se lee del principio de un documento para describirlo: el encabezado va arriba.
+const describeLimit = 16 << 10
+
+// summaryMax es el largo máximo de un resumen que se deduce del primer párrafo; el del encabezado se respeta entero.
+const summaryMax = 240
 
 // Files lista los archivos de una carpeta de tarjeta, por nombre. Sin carpeta, la tarjeta está vacía.
 func Files(dir string) ([]File, error) {
@@ -69,9 +79,178 @@ func Files(dir string) ([]File, error) {
 		if err != nil {
 			continue
 		}
-		files = append(files, File{Name: e.Name(), Size: info.Size(), Modified: info.ModTime().Format(time.RFC3339)})
+		file := File{Name: e.Name(), Size: info.Size(), Modified: info.ModTime().Format(time.RFC3339)}
+		if isDocument(file.Name) {
+			if head, err := readHead(filepath.Join(dir, file.Name)); err == nil {
+				file.Title, file.Summary = Describe(file.Name, head)
+			}
+		}
+		files = append(files, file)
 	}
 	return files, nil
+}
+
+var (
+	markdownName  = regexp.MustCompile(`(?i)\.(md|markdown)$`)
+	htmlName      = regexp.MustCompile(`(?i)\.html?$`)
+	htmlTitle     = regexp.MustCompile(`(?is)<title[^>]*>(.*?)</title>`)
+	htmlMeta      = regexp.MustCompile(`(?is)<meta\s[^>]*name=["']description["'][^>]*>`)
+	htmlContent   = regexp.MustCompile(`(?is)content=["']([^"']*)["']`)
+	htmlTag       = regexp.MustCompile(`<[^>]+>`)
+	inlineMarks   = regexp.MustCompile("`|\\*\\*|__")
+	htmlParagraph = regexp.MustCompile(`(?is)<p[\s>].*?</p>`)
+	spacePunct    = regexp.MustCompile(`\s+([.,;:!?)])`)
+	mdLink        = regexp.MustCompile(`\[([^\]]*)\]\([^)]*\)`)
+	listItem      = regexp.MustCompile(`^\s*([-*+]|\d+[.)])\s`)
+)
+
+func isDocument(name string) bool {
+	return markdownName.MatchString(name) || htmlName.MatchString(name)
+}
+
+func readHead(path string) (string, error) {
+	f, err := os.Open(path)
+	if err != nil {
+		return "", err
+	}
+	defer f.Close()
+	buf := make([]byte, describeLimit)
+	n, err := f.Read(buf)
+	if err != nil && n == 0 {
+		return "", err
+	}
+	return string(buf[:n]), nil
+}
+
+// Describe saca el título y el resumen de un documento, de lo primero que tiene.
+//
+// EL ENCABEZADO de un Markdown del tablero (el formato está en tablero/CLAUDE.md §«Avances y artifacts»):
+//
+//	---
+//	title: Cómo se prueba la cascada de centrales con Mimic
+//	summary: Guía para QA: qué contesta Mimic en local y qa, y cómo dictarle una persona.
+//	date: 2026-12-18
+//	---
+//
+// Sin encabezado (lo de antes, o lo que se pega en otro lado, como la descripción de un PR), el título es el primer
+// `# ` y el resumen, el primer párrafo de prosa, recortado. Un HTML se describe con su <title> y su
+// <meta name="description">.
+func Describe(name, head string) (title, summary string) {
+	head = strings.ReplaceAll(head, "\r\n", "\n")
+	if htmlName.MatchString(name) {
+		if m := htmlTitle.FindStringSubmatch(head); m != nil {
+			title = clean(htmlTag.ReplaceAllString(m[1], ""))
+		}
+		if meta := htmlMeta.FindString(head); meta != "" {
+			if m := htmlContent.FindStringSubmatch(meta); m != nil {
+				summary = clean(m[1])
+			}
+		}
+		// Sin descripción, el primer párrafo de la página.
+		if summary == "" {
+			if p := htmlParagraph.FindString(head); p != "" {
+				summary = shorten(spacePunct.ReplaceAllString(clean(htmlTag.ReplaceAllString(p, " ")), "$1"))
+			}
+		}
+		return title, summary
+	}
+	body := head
+	if strings.HasPrefix(head, "---\n") {
+		if end := strings.Index(head[4:], "\n---"); end >= 0 {
+			for _, line := range strings.Split(head[4:4+end], "\n") {
+				key, value, ok := strings.Cut(line, ":")
+				if !ok {
+					continue
+				}
+				value = strings.Trim(strings.TrimSpace(value), `"'`)
+				switch strings.TrimSpace(key) {
+				case "title":
+					title = value
+				case "summary":
+					summary = value
+				}
+			}
+			body = head[4+end+4:]
+		}
+	}
+	if title != "" && summary != "" {
+		return title, summary
+	}
+	fallbackTitle, fallbackSummary := firstHeadingAndParagraph(body)
+	if title == "" {
+		title = fallbackTitle
+	}
+	if summary == "" {
+		summary = fallbackSummary
+	}
+	return title, summary
+}
+
+// firstHeadingAndParagraph lee el primer `# ` y el primer párrafo de prosa: no un subtítulo, una lista, una tabla,
+// un bloque de código ni un comentario. Sin `# `, un primer párrafo de UNA línea corta es el título (la descripción
+// de un PR empieza con su título) y el resumen es el párrafo que le sigue.
+func firstHeadingAndParagraph(body string) (title, summary string) {
+	var paragraphs [][]string
+	var current []string
+	flush := func() {
+		if len(current) > 0 {
+			paragraphs = append(paragraphs, current)
+			current = nil
+		}
+	}
+	inCode := false
+	for _, line := range strings.Split(body, "\n") {
+		if len(paragraphs) == 2 {
+			break
+		}
+		trimmed := strings.TrimSpace(line)
+		switch {
+		case strings.HasPrefix(trimmed, "```"):
+			inCode = !inCode
+			flush()
+		case inCode:
+		case trimmed == "":
+			flush()
+		case strings.HasPrefix(trimmed, "#"):
+			flush()
+			if title == "" && len(paragraphs) == 0 && strings.HasPrefix(trimmed, "# ") {
+				title = clean(strings.TrimPrefix(trimmed, "# "))
+			}
+		case strings.HasPrefix(trimmed, "|") || strings.HasPrefix(trimmed, "<") || listItem.MatchString(line):
+			flush()
+		default:
+			current = append(current, strings.TrimPrefix(strings.TrimPrefix(trimmed, ">"), " "))
+		}
+	}
+	flush()
+	if title == "" && len(paragraphs) > 0 && len(paragraphs[0]) == 1 && len([]rune(paragraphs[0][0])) <= 140 {
+		title = clean(paragraphs[0][0])
+		paragraphs = paragraphs[1:]
+	}
+	if len(paragraphs) > 0 {
+		summary = shorten(clean(strings.Join(paragraphs[0], " ")))
+	}
+	return title, summary
+}
+
+// shorten recorta un resumen deducido a summaryMax, en un espacio y con «…».
+func shorten(summary string) string {
+	runes := []rune(summary)
+	if len(runes) <= summaryMax {
+		return summary
+	}
+	cut := string(runes[:summaryMax])
+	if i := strings.LastIndex(cut, " "); i > summaryMax/2 {
+		cut = cut[:i]
+	}
+	return strings.TrimRight(cut, " ,;:.") + "…"
+}
+
+// clean deja el texto plano: sin enlaces ni marcas de énfasis, y con los espacios juntos.
+func clean(text string) string {
+	text = mdLink.ReplaceAllString(text, "$1")
+	text = inlineMarks.ReplaceAllString(text, "")
+	return strings.Join(strings.Fields(text), " ")
 }
 
 // TaskSlugs son las tareas del grupo, en el orden de la tarjeta y sin repetir: la de `Task` primero, si la hay.

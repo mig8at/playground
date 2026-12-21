@@ -2528,7 +2528,8 @@ function documentAction(id) {
             <button v-for="file in deskCard.files" :key="file.name" type="button" class="desk-card desk-file"
                     :title="file.name" @click="deskFile = file.name">
               <span class="badge badge-outline badge-xs desk-ext">{{ fileExt(file.name) }}</span>
-              <h3 class="desk-title">{{ fileBase(file.name) }}</h3>
+              <h3 class="desk-title">{{ file.title || fileBase(file.name) }}</h3>
+                <p v-if="file.summary" class="desk-note">{{ file.summary }}</p>
             </button>
           </div>
           <!-- EL CONOCIMIENTO: los temas de knowledge/ que nombra la carpeta, cada uno su rules.md, leído como documento. -->
@@ -2559,7 +2560,8 @@ function documentAction(id) {
               <button v-for="file in deskDocuments(task)" :key="file.name" type="button" class="desk-card desk-file"
                       :title="file.name" @click="deskFile = taskFileName(task.slug, file.name)">
                 <span class="badge badge-outline badge-xs desk-ext">{{ fileExt(file.name) }}</span>
-                <h3 class="desk-title">{{ fileBase(file.name) }}</h3>
+                <h3 class="desk-title">{{ file.title || fileBase(file.name) }}</h3>
+                <p v-if="file.summary" class="desk-note">{{ file.summary }}</p>
               </button>
             </div>
             <!-- LOS OCULTOS: no se listan acá; se ven en la pestaña Artifacts de la tarea. -->
@@ -3103,6 +3105,8 @@ function documentAction(id) {
 .desk-open:hover, .desk-open:focus-visible, .desk-file:hover, .desk-file:focus-visible { border-color: var(--primary) }
 .desk-count { margin-top: auto; font-size: var(--text-xs); color: var(--mut) }
 .desk-file { min-height: 96px }
+/* El título de un documento puede ser largo (el de un PR): dos líneas; el nombre entero queda al pasar el mouse. */
+.desk-file .desk-title { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden }
 .desk-ext { align-self: flex-start }
 /* Una subcarpeta del grupo: el nombre de la tarea como encabezado y sus artifacts debajo, en la misma grilla. */
 .desk-folder { margin-top: var(--space-6) }

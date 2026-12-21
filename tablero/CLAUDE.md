@@ -174,6 +174,24 @@ le pasa al sistema) vive en `knowledge/traps/traps.md` y se entra por su síntom
   tablero, al lado de la tarea (`bin/cockpit open tablero '#/tareas/<slug>?vista=artifacts'` se la muestra a Miguel). Un prototipo es **un HTML
   autocontenido, sin build**, **con la fecha visible adentro**, y **no gradúa a knowledge**: describe lo
   propuesto y muere con la tarea.
+- **Todo `.md` que se crea en `artifacts/` empieza con su ENCABEZADO** (decisión de Miguel, 2026-12-21), para que la
+  tarjeta del escritorio diga de qué trata sin abrirlo:
+
+      ---
+      title: Cómo se prueba la cascada de centrales con Mimic
+      summary: Guía para QA: qué contesta Mimic en local y qa, y cómo dictarle una persona por cédula.
+      date: 2026-12-18
+      ---
+
+      # Cómo se prueba la cascada de centrales con Mimic
+      …
+
+  `title` es el nombre en palabras (no el del archivo); `summary`, **una o dos frases** que digan de qué trata y para
+  qué sirve, escritas para quien no lo abrió; `date`, el día en que se escribió. El encabezado no se pinta al leer el
+  documento. Un HTML lleva lo mismo en su `<title>` y en `<meta name="description" content="…">`. **La excepción** es
+  un `.md` que se pega tal cual en otro lado (la descripción de un PR, un ticket, un mensaje): ahí el encabezado se
+  filtraría, así que no lo lleva. Sin encabezado, el tablero usa el primer `# ` (o la primera línea, que en un PR es su
+  título) y el primer párrafo, recortado (`server/internal/desk`, `Describe`).
 - **`ramas:`** en el frontmatter declara sólo los PATRONES; dónde vive cada rama lo mide `make
   task-branches N=<id|slug>` (segundos; sin `N`, todas) o `bin/pg task branches` (skill `tablero-delivery`). Si el trabajo no tiene rama propia, no inventes un patrón.
   Un patrón es una subcadena del nombre de la rama en TODOS los repos; con `repo:subcadena`

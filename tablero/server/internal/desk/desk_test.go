@@ -3,6 +3,7 @@ package desk
 import (
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 	"time"
 )
@@ -110,5 +111,31 @@ func TestATopicReadsItsTitleAndMarksTheMissingOnes(t *testing.T) {
 	got := Topics(Card{Knowledge: []string{"lender-listing", " ", "no-existe"}}, root)
 	if len(got) != 2 || got[0].Title != "El listado de entidades" || got[0].Missing || !got[1].Missing {
 		t.Fatalf("temas inesperados: %+v", got)
+	}
+}
+
+func TestADocumentIsDescribedByItsHeader(t *testing.T) {
+	cases := []struct {
+		name, head, title, summary string
+	}{
+		{"guia.md", "---\ntitle: La guía\nsummary: \"Qué contesta Mimic.\"\ndate: 2026-12-18\n---\n\n# Otro título\n\nOtro párrafo.\n",
+			"La guía", "Qué contesta Mimic."},
+		{"vieja.md", "# Probar la cascada\n\nFuera de **producción**, las centrales\nlas contesta [Mimic](https://x).\n\n- una lista\n",
+			"Probar la cascada", "Fuera de producción, las centrales las contesta Mimic."},
+		{"pr.md", "fix(lenders): el título del PR\n\n## Qué cambia\n\nEl cuerpo con `is_operating`.\n", "fix(lenders): el título del PR", "El cuerpo con is_operating."},
+		{"sin-resumen.md", "---\ntitle: Sólo título\n---\n# X\n\n```sh\nmake algo\n```\n\nEl primer párrafo.\n", "Sólo título", "El primer párrafo."},
+		{"proto.html", "<html><head><title>Prototipo <b>v2</b></title><meta name=\"description\" content=\"Cómo se ve la tienda.\"></head>",
+			"Prototipo v2", "Cómo se ve la tienda."},
+		{"sin-meta.html", "<title>Demo</title><body><h1>Demo</h1><p class=\"lede\">La demo del <b>sprint</b>.</p>", "Demo", "La demo del sprint."},
+	}
+	for _, c := range cases {
+		title, summary := Describe(c.name, c.head)
+		if title != c.title || summary != c.summary {
+			t.Errorf("%s: dio (%q, %q), se esperaba (%q, %q)", c.name, title, summary, c.title, c.summary)
+		}
+	}
+	long := "# T\n\n" + strings.Repeat("palabra ", 80)
+	if _, summary := Describe("largo.md", long); len([]rune(summary)) > summaryMax+1 || !strings.HasSuffix(summary, "…") {
+		t.Errorf("un párrafo largo se recorta con «…»: dio %d runas", len([]rune(summary)))
 	}
 }

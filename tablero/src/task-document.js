@@ -45,8 +45,11 @@ function render(tokens, links) {
 }
 
 // Un Markdown suelto (la nota de un artifact) con el mismo renderer que el documento de la tarea.
+// El encabezado de un Markdown del tablero (`---` con title, summary y date; tablero/CLAUDE.md §«Avances y artifacts»)
+// es para la tarjeta del escritorio, no para leerse: no se pinta.
+const FRONT_MATTER = /^---\r?\n[\s\S]*?\r?\n---[ \t]*(\r?\n|$)/;
 export function renderMarkdown(text) {
-  const tokens = marked.lexer(text || '', { gfm: true });
+  const tokens = marked.lexer((text || '').replace(FRONT_MATTER, ''), { gfm: true });
   return render(tokens, tokens.links);
 }
 
