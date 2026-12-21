@@ -1,6 +1,8 @@
 package run
 
 import (
+	"creditop/my-tools/replica"
+
 	"bufio"
 	"bytes"
 	"context"
@@ -85,6 +87,7 @@ type Campaign struct {
 	ArenaRef  string     `json:"arena_ref,omitempty"`
 	ArenaEnv  string     `json:"arena_env,omitempty"`
 	Backend   string     `json:"backend_ref,omitempty"`
+	Database  string     `json:"database,omitempty"` // la base del backend: local · shared · prod (bin/replica)
 	Probes    []Result   `json:"probes"`
 	Summary   Summary    `json:"summary"`
 }
@@ -193,6 +196,17 @@ func (r *Runner) runOne(ctx context.Context, i int, p Probe) (res Result) {
 		res.Ref, srcIP = "legacy-application@"+st.Ref, arena.IP
 		r.c.ArenaRef, r.c.ArenaEnv = st.Ref, st.Env
 	} else {
+		db, err := backendDatabase(r.Env)
+		if err != nil {
+			res.Verdict, res.Why = Inconclusive, err.Error()
+			return
+		}
+		name := replica.NameOf(db)
+		if p.Database != "" && p.Database != name {
+			res.Verdict, res.Why = Inconclusive, fmt.Sprintf("vale contra %s y está activa %s (bin/replica use %s)", replica.Labels[p.Database], replica.Labels[name], p.Database)
+			return
+		}
+		r.c.Database = name
 		res.Ref = r.c.Backend
 		srcIP, _ = r.Env.Run(ctx, "docker", "inspect", "-f", `{{(index .NetworkSettings.Networks "`+lock.Network+`").IPAddress}}`, lock.Container)
 	}
@@ -371,9 +385,23 @@ func (r *Runner) measure(ctx context.Context, m map[string]string, sx *scope, in
 	return nil
 }
 
+// backendDatabase es la base a la que apunta el backend local (DB_DATABASE de su .env): la de siempre o una réplica
+// de bin/replica. Otra no se acepta: el candado tampoco la dejaría pasar.
+func backendDatabase(env lock.Env) (string, error) {
+	vars, err := lock.ReadEnvFile(env, filepath.Join(env.BackendDir, ".env"))
+	if err != nil {
+		return "", fmt.Errorf("no pude leer el .env del backend: %w", err)
+	}
+	db := vars["DB_DATABASE"]
+	if replica.NameOf(db) == "" {
+		return "", fmt.Errorf("el backend apunta a %q, que no es una base del laboratorio (bin/replica use local)", db)
+	}
+	return db, nil
+}
+
 // sql corre contra la base del blanco. La arena: su COPIA, con el usuario que sólo la ve (la clave va por el entorno
-// de docker exec). El backend: la base local `creditop`, la misma que siembra el harness, con el root del contenedor
-// (su clave nunca pasa por Ariete); el candado ya comprobó que el backend apunta a ella y no a otra.
+// de docker exec). El backend: la base a la que apunta (la local o una réplica, `backendDatabase`), la misma que
+// siembra el harness, con el root del contenedor (su clave nunca pasa por Ariete).
 func (r *Runner) sql(ctx context.Context, target, q string) (string, error) {
 	if err := checkSQL(q); err != nil {
 		return "", err
@@ -382,8 +410,12 @@ func (r *Runner) sql(ctx context.Context, target, q string) (string, error) {
 	defer cancel()
 	var cmd *exec.Cmd
 	if target == "backend" {
+		db, err := backendDatabase(r.Env)
+		if err != nil {
+			return "", err
+		}
 		cmd = exec.CommandContext(cctx, "docker", "exec", "-i", arena.MySQL, "sh", "-c",
-			`MYSQL_PWD="$MYSQL_ROOT_PASSWORD" exec mysql -uroot -N -B `+arena.Source)
+			`MYSQL_PWD="$MYSQL_ROOT_PASSWORD" exec mysql -uroot -N -B `+db)
 	} else {
 		pw, err := os.ReadFile(filepath.Join(r.Paths.Dir, "db-password"))
 		if err != nil {

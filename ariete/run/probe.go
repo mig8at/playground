@@ -4,6 +4,8 @@
 package run
 
 import (
+	"creditop/my-tools/replica"
+
 	"fmt"
 	"os"
 	"path/filepath"
@@ -25,7 +27,10 @@ type Probe struct {
 	Finding  string   `yaml:"finding" json:"finding,omitempty"` // de qué hallazgo sale (p. ej. «tarea #160»)
 	// Target dice contra qué corre: `app` (la arena: legacy-application de main, con su copia de la base) o `backend` (el
 	// legacy-backend local encerrado, con la base local: por http, por receta o por un caso del harness).
-	Target     string            `yaml:"target" json:"target"`
+	Target string `yaml:"target" json:"target"`
+	// Database, sólo con target backend: contra qué base del laboratorio vale la prueba (local · shared · prod, las de
+	// bin/replica). Si la activa es otra, no corre y sale «sin decidir» con el porqué. Vacía, vale contra cualquiera.
+	Database   string            `yaml:"database" json:"database,omitempty"`
 	Fixtures   []string          `yaml:"fixtures" json:"fixtures,omitempty"`
 	Setup      []Step            `yaml:"setup" json:"-"`
 	Measure    map[string]string `yaml:"measure" json:"-"` // nombre → SQL que devuelve UN valor; se toma antes y después
@@ -198,6 +203,10 @@ func (p Probe) validate(fixtures map[string]Fixture, dirFamily string) error {
 		return fmt.Errorf("le falta title o rule")
 	case len(p.Source) == 0:
 		return fmt.Errorf("sin fuente no hay prueba: una regla que nadie escribió ni está en el código es una opinión")
+	case p.Database != "" && replica.Schemas[p.Database] == "":
+		return fmt.Errorf("%s: database %q no es local, shared ni prod", p.ID, p.Database)
+	case p.Database != "" && p.Target != "backend":
+		return fmt.Errorf("%s: database sólo vale con target backend (la arena copia la base local)", p.ID)
 	case p.Target != "app" && p.Target != "backend":
 		return fmt.Errorf("target «%s»: app o backend", p.Target)
 	case count(p.Attempt.HTTP != nil, p.Attempt.Recipe != nil, p.Attempt.Flow != nil) != 1:

@@ -97,8 +97,10 @@ cleanup: [{sql: "UPDATE …"}]
   coincida; «alguna 429» se pide con `result: {responses.429: ">= 1"}`.
 - **Los blancos.** `app` es la arena: el pedido sale de adentro de su contenedor (`Host: api.localhost`, :8000) y el SQL va
   a su copia, con el usuario `ariete`. `backend` es el legacy-backend local: el pedido sale de adentro de
-  `legacy-backend-laravel.test-1` (:80, `/api/…`), el SQL va a la base local `creditop` con el root del contenedor (la
-  misma que siembra el harness; el candado ya comprobó que el backend apunta a ella), y además corre recetas y casos.
+  `legacy-backend-laravel.test-1` (:80, `/api/…`), el SQL va a la base a la que apunta el backend (`creditop` o una
+  réplica de prod o de la compartida, [`replica/CLAUDE.md`](../replica/CLAUDE.md)) con el root del contenedor, y
+  además corre recetas y casos. `database: local|shared|prod` dice contra cuál vale la prueba; con otra activa, «sin
+  decidir» y el porqué.
 - **Los ejecutores.** `http` (en fila o `parallel`); `recipe` (una receta del harness, que deshace lo que escribe);
   `flow` (casos o una suite del harness, `dev/case.ts --json`: lo que devuelve queda aplanado para `result`, como
   `ok`, `casos.0.enListado` o `casos.0.listado`, este último como `,77,149,` para `has 77` / `lacks 149`); y en `setup`,
@@ -125,7 +127,7 @@ entorno: a diferencia del harness, que tiene `HARNESS_EGRESS=0`.
 | Sumidero en encierro | `harness/bin/egress status --json`: `harness-egress` arriba y en `seal`; `seal_allow` VACÍO en `harness/egress/config.json` y en el que lee el sumidero (`harness/.runs/egress/config.json`) | `make harness-egress CMD=seal` |
 | Backend enchufado al sumidero | `legacy-backend-laravel.test-1` corre, el sumidero lo mira y su `resolv.conf` tiene SÓLO el nameserver del sumidero (el respaldo `127.0.0.11` del modo vigía lo abre) | `make harness-egress CMD=up` |
 | Mimic de la Mac | `harness/.mimic.json` en `local`, `127.0.0.1:8131/health` contesta, ninguna variable del `.env` del backend va a `mimic.creditop.com` y alguna va a `host.docker.internal:8131` | `make harness-mimic USE=local` |
-| Base local | `DB_HOST` del `.env` del backend y del entorno del contenedor (que le gana) es `mysql`, el contenedor o la Mac; sin `DATABASE_URL` ni `DB_URL` | revisar el `.env` del backend |
+| Base local | `DB_HOST` del `.env` del backend y del entorno del contenedor (que le gana) es `mysql`, el contenedor o la Mac; sin `DATABASE_URL` ni `DB_URL`; y `DB_DATABASE` es una base del laboratorio: `creditop` o una réplica de `bin/replica` | revisar el `.env` del backend · `bin/replica use local` |
 
 - **Por qué `seal_allow` tiene que estar vacío**: lo que está ahí sale a internet aunque el modo sea encierro. Para el
   harness es una excepción razonable; para una herramienta que ataca, no.
@@ -159,7 +161,8 @@ una regla (qué exige, lo que respondió, de dónde sale) sólo a la derecha; lo
   conocido—, sin las consultas de dominio (MX), que no abren conexión. Se relee cuando cambia
   `harness/.runs/egress/egress.jsonl` y cada minuto. Abiertas las dos se reparten el alto; cada una se pliega.
 - **en el pie, el laboratorio**: un punto (en vivo; si se corta, lo dice), el candado (cerrado verde, abierto rojo,
-  ámbar si la medición tiene más de 15 s) y la arena. Una condición del candado aparece al lado, en rojo, sólo si
+  ámbar si la medición tiene más de 15 s), la base (el cilindro; con «prod» o «compartida» al lado si hay una réplica
+  activa, en rojo si los lugares no coinciden) y la arena. Una condición del candado aparece al lado, en rojo, sólo si
   falla. Al pasar el mouse o enfocarlo con el teclado sale un globo: el del candado lista las cinco condiciones; el de
   una que falla dice qué midió y con qué se arregla. El globo vive fuera del pie (el pie recorta lo que se sale).
 - **arriba de todo, la franja**: sólo aparece si el candado se abre (con lo que falla) o deja de medirse.
@@ -168,7 +171,7 @@ una regla (qué exige, lo que respondió, de dónde sale) sólo a la derecha; lo
 - **abajo, la actividad**: lo que CAMBIÓ desde que arrancó el servidor (una condición que se cayó o volvió, un destino
   nuevo o atajado de nuevo). Una medición igual a la anterior no deja renglón. Vive en memoria, los últimos 200.
 
-Los eventos del SSE: `lock` (cada medición, `ariete.lock/v1`), `arena` (`ariete.arena/v1`), `campaign` (la foto
+Los eventos del SSE: `lock` (cada medición, `ariete.lock/v1`), `arena` (`ariete.arena/v1`), `replica` (la base activa, `replica.status/v1`, cuando cambia), `campaign` (la foto
 entera, `ariete.campaign/v1`), `rules` (el catálogo con el último veredicto, `ariete.rules/v1`, cuando cambia un YAML o
 termina una prueba), `egress` (el reporte) y `note` (un renglón de actividad). La historia de una regla se pide aparte:
 `/api/probes/{id}` (`ariete.rule/v1`). Al conectarse llegan primero el

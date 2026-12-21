@@ -50,6 +50,9 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: var(--backgr
 .lab-chip:hover, .lab-chip:focus-visible { background: var(--hover) }
 .lab-chip.lead:not(:first-child) { margin-left: var(--space-2) }
 .lab-chip .ui-icon { width: 14px; height: 14px }
+/* el nombre de la réplica activa, al lado del cilindro: la ficha crece a lo ancho */
+.lab-chip:has(.lab-tag) { width: auto; gap: 4px; padding: 0 6px }
+.lab-tag { font-size: var(--text-xs); font-weight: 600 }
 /* el globo: fijo arriba del pie, centrado en el ícono */
 .lab-tip { position: fixed; z-index: 70; bottom: calc(var(--statusbar-h) + 6px); transform: translateX(-50%);
   width: max-content; max-width: 320px; padding: var(--space-2) var(--space-3); border: 1px solid var(--border);

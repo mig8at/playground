@@ -11,6 +11,8 @@
 package lock
 
 import (
+	"creditop/my-tools/replica"
+
 	"bufio"
 	"context"
 	"encoding/json"
@@ -344,9 +346,10 @@ func checkDatabase(ctx context.Context, env Env) Check {
 			return c
 		}
 	}
-	host := vars["DB_HOST"]
-	// El entorno del contenedor le gana al .env: se pregunta sólo si están, y DB_HOST por su valor (no es secreto).
-	probe := `v=$(printenv DB_HOST); [ -n "$v" ] && echo "DB_HOST=$v"; for k in DATABASE_URL DB_URL; do [ -n "$(printenv $k)" ] && echo "$k=(set)"; done; true`
+	host, db := vars["DB_HOST"], vars["DB_DATABASE"]
+	// El entorno del contenedor le gana al .env: se pregunta sólo si están, y DB_HOST y DB_DATABASE por su valor (no
+	// son secretos).
+	probe := `for k in DB_HOST DB_DATABASE; do v=$(printenv $k); [ -n "$v" ] && echo "$k=$v"; done; for k in DATABASE_URL DB_URL; do [ -n "$(printenv $k)" ] && echo "$k=(set)"; done; true`
 	out, err := env.Run(ctx, "docker", "exec", Container, "sh", "-c", probe)
 	if err == nil {
 		for _, line := range strings.Split(out, "\n") {
@@ -354,18 +357,29 @@ func checkDatabase(ctx context.Context, env Env) Check {
 			if !ok {
 				continue
 			}
-			if k != "DB_HOST" {
+			switch k {
+			case "DB_HOST":
+				host = v
+			case "DB_DATABASE":
+				db = v
+			default:
 				c.Detail = k + " está puesto en el entorno de " + Container + " y pisa a DB_HOST"
 				return c
 			}
-			host = v
 		}
 	}
 	if !localDBHosts[host] {
 		c.Detail = fmt.Sprintf("DB_HOST=%s: no es la base de la Mac", orNone(host))
 		return c
 	}
-	c.OK, c.Detail, c.Fix = true, "DB_HOST="+host+", el MySQL de Docker", ""
+	// La base, además de local, tiene que ser una del laboratorio: la de siempre o una réplica (bin/replica).
+	name := replica.NameOf(db)
+	if name == "" {
+		c.Detail = fmt.Sprintf("DB_DATABASE=%s: no es una base del laboratorio (creditop, creditop_shared, creditop_prod)", orNone(db))
+		c.Fix = "bin/replica use local"
+		return c
+	}
+	c.OK, c.Detail, c.Fix = true, "DB_HOST="+host+", el MySQL de Docker; base "+db+" ("+replica.Labels[name]+")", ""
 	return c
 }
 

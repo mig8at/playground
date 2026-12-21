@@ -105,3 +105,5 @@ harness/.mimic.json
 
 # Eco: las fotos de cuentas de Twilio (textos internos de los templates), locales
 wa-templates/.data/
+replica/.state.json
+replica/.backups/

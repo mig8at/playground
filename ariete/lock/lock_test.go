@@ -86,7 +86,7 @@ func healthy() *fake {
 			"/r/harness/egress/config.json":       `{"containers":["` + Container + `"],"seal_allow":[]}`,
 			"/r/harness/.runs/egress/config.json": `{"seal_allow":[]}`,
 			"/r/harness/.mimic.json":              `{"use":"local"}`,
-			"/b/.env":                             "DB_CONNECTION=mysql\nDB_HOST=mysql\nAGIL_URL=http://host.docker.internal:8131/local/agil\n",
+			"/b/.env":                             "DB_CONNECTION=mysql\nDB_HOST=mysql\nDB_DATABASE=creditop\nAGIL_URL=http://host.docker.internal:8131/local/agil\n",
 		},
 	}
 }
@@ -183,6 +183,10 @@ func TestEachBrokenConditionOpensTheLock(t *testing.T) {
 		{"DATABASE_URL en el .env", "database", func(f *fake) { f.files["/b/.env"] += "DATABASE_URL=mysql://x\n" }},
 		{"DB_HOST del contenedor le gana al .env", "database", func(f *fake) { f.ctrEnv = "DB_HOST=10.0.0.5" }},
 		{"DB_URL en el contenedor", "database", func(f *fake) { f.ctrEnv = "DB_URL=(set)" }},
+		{"una base que no es del laboratorio", "database", func(f *fake) {
+			f.files["/b/.env"] = strings.Replace(f.files["/b/.env"], "DB_DATABASE=creditop", "DB_DATABASE=inertia", 1)
+		}},
+		{"DB_DATABASE del contenedor le gana al .env", "database", func(f *fake) { f.ctrEnv = "DB_DATABASE=otra" }},
 	}
 	for _, c := range cases {
 		f := healthy()

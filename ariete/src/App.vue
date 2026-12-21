@@ -16,6 +16,7 @@ import { readSize, saveSize, fitRegions, cssSize, vResize, bindThemeToggle, read
 // ---- lo que llega del servidor ----
 const lock = ref(null)
 const arena = ref(null)
+const replica = ref(null) // qué base usa el backend local: la de siempre o una réplica (bin/replica)
 const campaign = ref(null)
 const egress = ref(null)
 const rules = ref(null)
@@ -32,6 +33,7 @@ function connect() {
   source.onerror = () => { live.value = false } // EventSource vuelve a intentar solo
   source.addEventListener('lock', (e) => { lock.value = JSON.parse(e.data) })
   source.addEventListener('arena', (e) => { arena.value = JSON.parse(e.data) })
+  source.addEventListener('replica', (e) => { replica.value = JSON.parse(e.data) })
   source.addEventListener('campaign', (e) => { campaign.value = JSON.parse(e.data) })
   source.addEventListener('egress', (e) => { egress.value = JSON.parse(e.data) })
   // El catálogo llega entero cuando cambia un YAML o termina una prueba; si se está mirando una regla, su historia
@@ -177,6 +179,23 @@ const labChips = computed(() => {
       key: `check:${c.id}`, icon: CHECK_ICON[c.id] || 'shield', tone: c.ok ? 'ok' : 'bad',
       title: `${c.name}: ${c.ok ? 'cumple' : 'falla'}`,
       lines: [c.detail, ...(c.fix ? [`Se arregla con: ${c.fix}`] : [])].filter(Boolean),
+    })
+  }
+  if (replica.value) {
+    // La base: el cilindro, con el nombre de la réplica al lado sólo si hay una activa (la de siempre no dice nada).
+    const r = replica.value
+    const b = r.built?.[r.active]
+    chips.push({
+      key: 'replica', lead: true, icon: 'database', tone: !r.coherent ? 'bad' : r.active === 'local' ? 'quiet' : 'run',
+      tag: r.active === 'prod' ? 'prod' : r.active === 'shared' ? 'compartida' : '',
+      title: r.active === 'local' ? 'Base local' : r.active === 'prod' ? 'Base simulada de prod' : 'Base simulada de la compartida',
+      lines: [
+        r.active === 'local' ? 'La copia de siempre de la compartida, con personas y solicitudes.'
+          : `La configuración de ${r.active === 'prod' ? 'producción' : 'la compartida'} (comercios, entidades, reglas), sin personas ni secretos.`,
+        ...(b ? [`De ${new Date(b.at).toLocaleString('es-CO', { dateStyle: 'medium', timeStyle: 'short' })}: ${b.full} tablas llenas de ${b.tables}.`] : []),
+        ...(r.coherent ? [] : r.seen.filter((x) => !x.error && x.schema !== r.schema).map((x) => `${x.name} apunta a ${x.schema}`)),
+        ...(r.coherent ? [] : ['Se arregla con: bin/replica use ' + r.active]),
+      ],
     })
   }
   if (arena.value) {
@@ -502,7 +521,7 @@ onBeforeUnmount(() => {
         <span v-for="chip in labChips" :key="chip.key" class="lab-chip" :class="[chip.tone, { lead: chip.lead }]" tabindex="0" role="img"
           :aria-label="chip.title + '. ' + chip.lines.join('. ')"
           @mouseenter="showTip($event, chip.key)" @mouseleave="hideTip" @focus="showTip($event, chip.key)" @blur="hideTip">
-          <span class="ui-icon" :data-icon="chip.icon" aria-hidden="true"></span>
+          <span class="ui-icon" :data-icon="chip.icon" aria-hidden="true"></span><span v-if="chip.tag" class="lab-tag">{{ chip.tag }}</span>
         </span>
       </div>
       <span v-if="running" class="status-item muted">campaña en curso</span>

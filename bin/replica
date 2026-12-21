@@ -1,0 +1,9 @@
+#!/bin/sh
+# replica — la configuración de prod o de la compartida en una base local aparte, por consola (replica/cli). Lo
+# compila la primera vez y cada vez que cambia su código, a ~/.cache/my-tools/replica (como bin/ariete).
+root=$(cd "$(dirname "$0")/.." && pwd -P) || exit 1
+. "$root/bin/lib/usage.sh" # anota la llamada en el historial de uso (bin/cockpit usage)
+bin="${XDG_CACHE_HOME:-$HOME/.cache}/my-tools/replica"
+. "$root/bin/lib/gobuild.sh" # recompila sólo si cambió su código (go list -deps)
+gobuild replica "$bin" ./replica/cli replica/cli || exit 1
+MY_TOOLS_ROOT="${MY_TOOLS_ROOT:-$root}" exec "$bin" "$@"

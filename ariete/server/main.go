@@ -14,10 +14,13 @@
 //	GET /api/probes     las reglas del catálogo (ariete/probes), cada una con su último veredicto
 //	GET /api/probes/{id} una regla con su historia: cada corrida, la más nueva primero, con lo que cambió
 //	GET /api/activity   lo que pasó desde que arrancó: cambios del candado, de la arena, del sumidero y de las pruebas
-//	GET /api/events     SSE: `lock`, `arena`, `egress`, `campaign` (la foto entera, en cada cambio), `rules` y `note`
+//	GET /api/events     SSE: `lock`, `arena`, `replica`, `egress`, `campaign` (la foto entera, en cada cambio), `rules` y `note`
 package main
 
 import (
+	"bytes"
+	"creditop/my-tools/replica"
+
 	"context"
 	"encoding/json"
 	"flag"
@@ -75,6 +78,7 @@ type server struct {
 	campaign *run.Campaign
 	rules    *rulesReport
 	egress   egressReport
+	replica  *replica.Report
 	logStamp time.Time // la última modificación de egress.jsonl que se leyó
 	notes    []Note
 	subs     map[chan event]bool
@@ -106,6 +110,7 @@ func main() {
 	go s.watchCampaigns()
 	go s.watchActivity()
 	go s.watchRules()
+	go s.watchReplica()
 	log.Printf("ariete: API en http://%s", *serve)
 	log.Fatal(http.Serve(ln, s.routes()))
 }
@@ -209,6 +214,45 @@ func firstFailing(cs []lock.Check) string {
 		}
 	}
 	return ""
+}
+
+// watchReplica mira qué base usa el backend local (bin/replica: la de siempre o la réplica de prod o de la
+// compartida) y la transmite cuando cambia. Lee archivos chicos: cada 3 s no cuesta nada.
+func (s *server) watchReplica() {
+	rp := replica.Paths{Root: s.root, BackendDir: s.env.BackendDir}
+	var last []byte
+	for {
+		r := rp.Status()
+		key := r
+		key.At = time.Time{}
+		raw, _ := json.Marshal(key)
+		if !bytes.Equal(raw, last) {
+			s.mu.Lock()
+			prev := s.replica
+			s.replica = &r
+			s.mu.Unlock()
+			s.publish("replica", r)
+			for _, n := range replicaChanges(prev, r) {
+				s.note(n.Level, n.Text)
+			}
+			last = raw
+		}
+		time.Sleep(lockEvery)
+	}
+}
+
+func replicaChanges(prev *replica.Report, cur replica.Report) []Note {
+	switch {
+	case prev == nil:
+		return nil
+	case !cur.Coherent && prev.Coherent:
+		return []Note{{Level: "error", Text: "la base no coincide entre el backend, el harness y el conector: bin/replica status"}}
+	case prev.Active != cur.Active:
+		return []Note{{Level: "info", Text: "la base ahora es " + cur.Label}}
+	case cur.Coherent && !prev.Coherent:
+		return []Note{{Level: "ok", Text: "la base vuelve a coincidir: " + cur.Label}}
+	}
+	return nil
 }
 
 // rulesReport es el catálogo como lo ve la pantalla: las reglas con su último veredicto. Si un YAML está mal escrito,
@@ -550,6 +594,10 @@ func (s *server) events(w http.ResponseWriter, r *http.Request) {
 	if s.rules != nil {
 		raw, _ := json.Marshal(s.rules)
 		first = append(first, event{"rules", raw})
+	}
+	if s.replica != nil {
+		raw, _ := json.Marshal(s.replica)
+		first = append(first, event{"replica", raw})
 	}
 	s.mu.Unlock()
 	defer func() { s.mu.Lock(); delete(s.subs, ch); s.mu.Unlock() }()
