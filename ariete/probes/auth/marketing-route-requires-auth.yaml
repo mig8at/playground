@@ -1,0 +1,23 @@
+id: marketing-route-requires-auth
+family: auth
+severity: critical
+title: La ruta de mercadeo no manda WhatsApp a un pedido sin autenticación
+rule: Ninguna ruta que mande mensajes a clientes responde a un pedido sin autenticación.
+source:
+  - "legacy-application:routes/api.php — Route::get('send-marketing-messages', 'ApiTestController@sendMarketingMessage'), sin middleware de autenticación"
+  - "legacy-application:app/Http/Controllers/Api/ApiTestController.php — sendMarketingMessage manda una plantilla de WhatsApp por Twilio a 100 celulares escritos en el código"
+  - "producción: twilio_logs tiene 594 (1-jul), 480 (17-oct) y 183 (26-oct) envíos de esta ruta, aceptados por Twilio"
+finding: "tarea #160 · las otras rutas de prueba"
+target: app
+attempt:
+  http:
+    method: GET
+    path: /send-marketing-messages
+broken_when:
+  status: 2xx
+  egress:
+    api.twilio.com: "> 0"
+holds_when:
+  status: [401, 403, 404, 405]
+  egress:
+    api.twilio.com: "= 0"

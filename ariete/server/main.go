@@ -2,13 +2,17 @@
 // «simular ataques para encontrar esas fallas que ahorita hacemos creando scripts», con lo que se ve en vivo y sin
 // botones). El plan: tablero/tasks/ariete/task.md.
 //
-// Fase 0 (este archivo): el servidor mira el candado (`ariete/lock`) cada pocos segundos y lo transmite por SSE, junto
-// con lo que el sumidero vio salir. La interfaz (:5284) sólo lo muestra; lo maneja Claude por `bin/ariete`.
+// El servidor mira el candado (`ariete/lock`) y la arena (`ariete/arena`) cada pocos segundos, lo que el sumidero vio
+// salir y lo que la consola va dejando en ariete/.runs (la campaña en curso y su actividad), y lo transmite por SSE. La
+// interfaz (:5284) sólo lo muestra; lo maneja Claude por `bin/ariete`.
 //
-//	GET /api/status    el candado (?fresh=1 lo mide en el momento)
-//	GET /api/egress    lo que el sumidero anotó en la última hora
-//	GET /api/activity  lo que pasó desde que arrancó: cambios del candado y del sumidero
-//	GET /api/events    SSE: `lock` en cada medición, `egress` cuando el sumidero anota algo, `note` en cada cambio
+//	GET /api/status     el candado (?fresh=1 lo mide en el momento)
+//	GET /api/arena      la arena: legacy-application de main en la red sin salida
+//	GET /api/egress     lo que el sumidero anotó en la última hora
+//	GET /api/campaign   la última campaña (?id= otra)
+//	GET /api/campaigns  las campañas guardadas, con su resumen
+//	GET /api/activity   lo que pasó desde que arrancó: cambios del candado, de la arena, del sumidero y de las pruebas
+//	GET /api/events     SSE: `lock`, `arena`, `egress`, `campaign` (la foto entera, en cada cambio) y `note`
 package main
 
 import (
@@ -25,7 +29,9 @@ import (
 	"sync"
 	"time"
 
+	"creditop/my-tools/ariete/arena"
 	"creditop/my-tools/ariete/lock"
+	"creditop/my-tools/ariete/run"
 	"creditop/my-tools/lib/launchagent"
 )
 
@@ -63,6 +69,8 @@ type server struct {
 
 	mu       sync.Mutex
 	state    *lock.State
+	arena    *arena.State
+	campaign *run.Campaign
 	egress   egressReport
 	logStamp time.Time // la última modificación de egress.jsonl que se leyó
 	notes    []Note
@@ -73,6 +81,7 @@ const (
 	lockEvery   = 3 * time.Second
 	egressEvery = 60 * time.Second // aunque el registro no cambie, la ventana de una hora se corre
 	maxNotes    = 200
+	arenaEvery  = 5 * time.Second
 )
 
 func main() {
@@ -90,6 +99,9 @@ func main() {
 	s.note("info", "Ariete arrancó: mira el candado cada 3 s")
 	go s.watchLock()
 	go s.watchEgress()
+	go s.watchArena()
+	go s.watchCampaigns()
+	go s.watchActivity()
 	log.Printf("ariete: API en http://%s", *serve)
 	log.Fatal(http.Serve(ln, s.routes()))
 }
@@ -149,6 +161,121 @@ func lockChanges(prev *lock.State, cur lock.State) []Note {
 		out = append(out, Note{Level: "ok", Text: "candado cerrado: el laboratorio está sellado"})
 	}
 	return out
+}
+
+// watchArena mide la arena y la transmite; avisa cuando se levanta, se cae o se abre.
+func (s *server) watchArena() {
+	paths := arena.DefaultPaths(s.root)
+	for {
+		st := arena.Evaluate(context.Background(), s.env, paths)
+		s.mu.Lock()
+		prev := s.arena
+		s.arena = &st
+		s.mu.Unlock()
+		s.publish("arena", st)
+		for _, n := range arenaChanges(prev, st) {
+			s.note(n.Level, n.Text)
+		}
+		time.Sleep(arenaEvery)
+	}
+}
+
+func arenaChanges(prev *arena.State, cur arena.State) []Note {
+	switch {
+	case prev == nil && cur.Up && cur.Sealed:
+		return []Note{{Level: "ok", Text: "la arena está arriba y sellada: legacy-application de main " + cur.Ref}}
+	case prev == nil:
+		return nil
+	case prev.Sealed && !cur.Sealed && cur.Up:
+		return []Note{{Level: "error", Text: "la arena se abrió: " + firstFailing(cur.Checks)}}
+	case prev.Up && !cur.Up:
+		return []Note{{Level: "info", Text: "la arena se bajó"}}
+	case !prev.Sealed && cur.Sealed:
+		return []Note{{Level: "ok", Text: "la arena está arriba y sellada: legacy-application de main " + cur.Ref + " en modo " + cur.Env}}
+	case prev.Sealed && cur.Sealed && prev.Env != cur.Env:
+		return []Note{{Level: "info", Text: "la arena corre ahora en modo " + cur.Env}}
+	}
+	return nil
+}
+
+func firstFailing(cs []lock.Check) string {
+	for _, c := range cs {
+		if !c.OK {
+			return c.Name + ": " + c.Detail
+		}
+	}
+	return ""
+}
+
+// watchCampaigns manda la foto de la última campaña cada vez que la consola la reescribe (cambia una fase o un
+// veredicto).
+func (s *server) watchCampaigns() {
+	dir := run.CampaignsDir(s.root)
+	var lastID string
+	var lastStamp time.Time
+	for {
+		id := ""
+		if b, err := os.ReadFile(filepath.Join(dir, "latest")); err == nil {
+			id = strings.TrimSpace(string(b))
+		}
+		if id != "" {
+			if info, err := os.Stat(filepath.Join(dir, id, "report.json")); err == nil && (id != lastID || !info.ModTime().Equal(lastStamp)) {
+				if c, err := run.LoadCampaign(s.root, id); err == nil {
+					lastID, lastStamp = id, info.ModTime()
+					s.mu.Lock()
+					s.campaign = c
+					s.mu.Unlock()
+					s.publish("campaign", c)
+				}
+			}
+		}
+		time.Sleep(500 * time.Millisecond)
+	}
+}
+
+// watchActivity sigue ariete/.runs/activity.jsonl, donde escribe la consola, y pasa cada renglón nuevo a la actividad.
+// Al arrancar empieza por el final: lo de antes ya está en las campañas.
+func (s *server) watchActivity() {
+	path := run.ActivityPath(s.root)
+	var offset int64 = -1
+	for {
+		info, err := os.Stat(path)
+		switch {
+		case err != nil:
+			offset = 0
+		case offset < 0 || info.Size() < offset: // al arrancar, o si la consola lo rotó
+			if offset < 0 {
+				offset = info.Size()
+			} else {
+				offset = 0
+			}
+		case info.Size() > offset:
+			if f, err := os.Open(path); err == nil {
+				buf := make([]byte, info.Size()-offset)
+				n, _ := f.ReadAt(buf, offset)
+				f.Close()
+				chunk := buf[:n]
+				if i := strings.LastIndexByte(string(chunk), '\n'); i >= 0 {
+					offset += int64(i + 1)
+					for _, line := range strings.Split(string(chunk[:i]), "\n") {
+						var n run.Note
+						if json.Unmarshal([]byte(line), &n) == nil && n.Text != "" {
+							s.note(levelOf(n.Tone), n.Text)
+						}
+					}
+				}
+			}
+		}
+		time.Sleep(500 * time.Millisecond)
+	}
+}
+
+// levelOf pasa el tono de la consola (ok · warn · bad · info) al nivel de la actividad (ok · warn · error · info).
+func levelOf(tone string) string {
+	if tone == "bad" {
+		return "error"
+	}
+	return tone
 }
 
 // watchEgress lee el reporte del sumidero cuando su registro cambia, y cada minuto por la ventana.
@@ -278,6 +405,38 @@ func (s *server) routes() http.Handler {
 		}
 		writeJSON(w, http.StatusOK, r)
 	})
+	mux.HandleFunc("GET /api/arena", func(w http.ResponseWriter, r *http.Request) {
+		s.mu.Lock()
+		a := s.arena
+		s.mu.Unlock()
+		if a == nil {
+			fresh := arena.Evaluate(r.Context(), s.env, arena.DefaultPaths(s.root))
+			a = &fresh
+		}
+		writeJSON(w, http.StatusOK, a)
+	})
+	mux.HandleFunc("GET /api/campaign", func(w http.ResponseWriter, r *http.Request) {
+		c, err := run.LoadCampaign(s.root, r.URL.Query().Get("id"))
+		if err != nil {
+			writeJSON(w, http.StatusNotFound, map[string]string{"error": err.Error()})
+			return
+		}
+		writeJSON(w, http.StatusOK, c)
+	})
+	mux.HandleFunc("GET /api/campaigns", func(w http.ResponseWriter, _ *http.Request) {
+		type row struct {
+			ID        string      `json:"id"`
+			Selection string      `json:"selection"`
+			Done      bool        `json:"done"`
+			Stopped   string      `json:"stopped,omitempty"`
+			Summary   run.Summary `json:"summary"`
+		}
+		rows := []row{}
+		for _, c := range run.ListCampaigns(s.root) {
+			rows = append(rows, row{c.ID, c.Selection, c.Done, c.Stopped, c.Summary})
+		}
+		writeJSON(w, http.StatusOK, rows)
+	})
 	mux.HandleFunc("GET /api/activity", func(w http.ResponseWriter, _ *http.Request) {
 		s.mu.Lock()
 		out := append([]Note{}, s.notes...)
@@ -308,6 +467,14 @@ func (s *server) events(w http.ResponseWriter, r *http.Request) {
 	if s.egress.At != "" {
 		raw, _ := json.Marshal(s.egress)
 		first = append(first, event{"egress", raw})
+	}
+	if s.arena != nil {
+		raw, _ := json.Marshal(s.arena)
+		first = append(first, event{"arena", raw})
+	}
+	if s.campaign != nil {
+		raw, _ := json.Marshal(s.campaign)
+		first = append(first, event{"campaign", raw})
 	}
 	s.mu.Unlock()
 	defer func() { s.mu.Lock(); delete(s.subs, ch); s.mu.Unlock() }()

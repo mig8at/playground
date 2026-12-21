@@ -1,0 +1,21 @@
+id: experian-buys-decided-product
+family: money
+severity: critical
+title: El onboarding compra el producto de Experian que decidió
+rule: Cuando la decisión es comprar Acierta, se compra Acierta (central 1) y no Acierta+Quanto (central 9), que cuesta más.
+source:
+  - "legacy-backend:Modules/Risk/App/Http/Controllers/DatacreditoQueryByAlliedController.php — validateDatacreditoQuery decide qué producto comprar y anota EXPERIAN_TRIGGERED"
+  - "producción: del 24-nov al 15-dic de 2026 un merge hizo comprar Acierta+Quanto (~6.900 compras) mientras la traza decía creditScore"
+  - "harness/recipes/experian-product-bought.php — corre la decisión con la frecuencia de producción de Sonría, en una transacción que se deshace"
+finding: "tarea #160 · el merge que compraba de más"
+target: backend
+attempt:
+  recipe:
+    name: experian-product-bought
+broken_when:
+  result:
+    acierta_quanto: "= 1"
+holds_when:
+  result:
+    acierta: "= 1"
+    acierta_quanto: "= 0"

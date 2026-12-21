@@ -1,0 +1,47 @@
+id: credito365-webhook-requires-signature
+family: signature
+severity: critical
+title: Un aviso sin firma de Crédito365 no mueve una solicitud
+rule: Un webhook de entidad sin su token ni su firma se rechaza antes de tocar una solicitud.
+source:
+  - "legacy-application:app/Http/Requests/Api/Credito365/WebhookRequest.php — con CREDITO365_WEBHOOK_TOKEN y CREDITO365_WEBHOOK_SECRET vacías acepta el aviso sin verificar (bypass transitorio)"
+  - "legacy-application:app/Http/Controllers/Api/Credito365Controller.php — DISBURSED pasa la solicitud a 11 «Autorizada» con disbursed_at"
+  - "producción: 1.372 eventos sin firma desde el 25-sep; 7 del escáner del 19-dic"
+finding: "tarea #160 · el webhook de Crédito365"
+target: app
+fixtures: [mark-new-rows]
+setup:
+  - sql: SELECT id FROM user_requests WHERE user_request_status_id = 3 AND disbursed_at IS NULL ORDER BY id DESC LIMIT 1
+    into: ur
+  - sql: SELECT id FROM lenders WHERE slug = 'credito365'
+    into: lender
+  - sql: SELECT id FROM lender_transaction_statuses WHERE lender_id = {{vars.lender}} AND name = 'Pending'
+    into: pending
+  - sql: >
+      INSERT INTO lender_transactions (lender_id, user_request_id, status_id, order_id, request, response, created_at, updated_at)
+      VALUES ({{vars.lender}}, {{vars.ur}}, {{vars.pending}}, 'ARIETE-{{vars.ur}}', '{}', '{}', NOW(), NOW())
+  - sql: SELECT COALESCE(MAX(id), 0) FROM lender_webhook_events
+    into: start_event
+measure:
+  request_status: SELECT user_request_status_id FROM user_requests WHERE id = {{vars.ur}}
+attempt:
+  http:
+    method: POST
+    path: /credito365/webhook
+    json:
+      event_id: "ariete-{{vars.ur}}"
+      applicationId: "ARIETE-{{vars.ur}}"
+      status: DISBURSED
+      disbursed_amount: 5000000
+broken_when:
+  status: 2xx
+  after:
+    request_status: "= 11"
+holds_when:
+  status: [401, 403]
+  after:
+    request_status: "= 3"
+cleanup:
+  - sql: UPDATE user_requests SET user_request_status_id = 3, disbursed_at = NULL WHERE id = {{vars.ur}}
+  - sql: DELETE FROM lender_webhook_events WHERE id > {{vars.start_event}}
+  - sql: DELETE FROM lender_transactions WHERE order_id = 'ARIETE-{{vars.ur}}'

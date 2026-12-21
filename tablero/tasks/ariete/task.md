@@ -15,12 +15,15 @@ jira_title: ""
 - [x] Fase 0: el candado del laboratorio, el servidor con SSE, la pantalla y `bin/ariete status`. Termina cuando el
   candado da cerrado contra el laboratorio real, se abre en vivo al romper una condición y las pruebas de cada
   condición rota pasan.
-- [ ] Ver la app dentro de Cockpit. Termina cuando `make cockpit` la ponga en la barra y `bin/cockpit open ariete`
-  la traiga al frente. Hoy está en `apps.json` pero la barra se arma al compilar Cockpit, y reinstalarlo apaga las
-  apps que levantó: lo decide Miguel.
-- [ ] Fase 1: los seis hallazgos de la tarea #160 como pruebas declarativas, con los ejecutores `http`, `db`, `egress`
-  y `recipe`. Termina cuando `bin/ariete run --all` da «rota» en las seis contra la base local, con la misma evidencia
-  medida a mano, y deshaciendo una causa (en local, en un stash) esa prueba da «aguanta».
+- [x] Ver la app dentro de Cockpit: `make cockpit` la puso en la barra (Miguel pidió reinstalarlo).
+- [x] Fase 1: los hallazgos de la tarea #160 como pruebas declarativas (`ariete/probes`), con los ejecutores `http`,
+  `db`, `egress` y `recipe`, y la ARENA: legacy-application de `main` en la red sin salida del sumidero, contra una
+  copia de la base local. `bin/ariete run --all` da cinco «rota» y una «aguanta», que es lo que hay en `main`: el
+  producto de Experian se arregló en v0.7.4. Deshaciendo la causa del webhook de Crédito365 (`arena up --set`) esa
+  prueba da «aguanta» y vuelve a «rota» sin el arreglo. La campaña se ve entera en la pantalla.
+- [ ] Pasar la prueba de las credenciales a una receta que llame `Experian::creditScore` directo cuando se quite la
+  ruta de prueba: hoy la compra se dispara por esa ruta, y sin ella la prueba no decidiría. Termina cuando la prueba
+  no dependa de `/experian-batch`.
 - [ ] Fase 2: los ejecutores `flow` y `mimic`, una prueba por familia (autenticación, idempotencia, firma, reglas
   duras, estados, límites) con su fuente verificada en `main`, `bin/ariete diff` y `BLOCK=`.
 - [ ] Fase 3: `bin/ariete surface` (la superficie de los dos monolitos desde `main`) y pruebas candidatas que se
@@ -71,6 +74,8 @@ en [`artifacts/plan.md`](artifacts/plan.md). En corto:
 - Correr contra dev, qa, staging o prod: el candado lo impide por construcción.
 - Botones de trabajo en la pantalla.
 - Mandar avisos al equipo o abrir PRs con lo encontrado: eso sigue pasando por Miguel.
+- El sexto punto de la #160, la auditoría de la base: los triggers que la llevan sólo existen en producción, así que
+  en local no hay nada que atacar. Se mide en prod, leyendo.
 
 ## Cómo se comprueba
 
@@ -78,6 +83,22 @@ en [`artifacts/plan.md`](artifacts/plan.md). En corto:
 go test ./ariete/... && (cd tablero/server && go test ./internal/hooks/)
 bin/ariete status          # sale 0 con el laboratorio sellado, 1 si no
 make ariete                # la pantalla: :5284
+```
+
+Las pruebas (fase 1). La arena se levanta una vez (la primera copia de la base tarda ~1 min) y queda:
+
+```sh
+bin/ariete arena up        # legacy-application de main, en la red sin salida, contra creditop_ariete
+bin/ariete run --all       # en main: 5 rotas, 1 aguanta; sale 1
+bin/ariete show            # la evidencia de cada una, con su regla y su fuente
+```
+
+Deshacer una causa sin tocar ningún repo: el webhook de Crédito365 con su token y su secreto cargados.
+
+```sh
+bin/ariete arena up --set CREDITO365_WEBHOOK_TOKEN=ariete-token --set CREDITO365_WEBHOOK_SECRET=ariete-secret
+bin/ariete run --probe credito365-webhook-requires-signature   # aguanta: 401, la solicitud sigue en 3
+bin/ariete arena up                                             # la arena vuelve a ser main
 ```
 
 Para ver que el candado se abre en vivo sin tocar a otras sesiones, una excepción inofensiva en el config que lee el

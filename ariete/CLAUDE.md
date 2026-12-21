@@ -6,13 +6,96 @@ scripts el 2026-12-20 (Miguel: «simular ataques para encontrar esas fallas que 
 vea cómo se procesa y sin botones). Es la tarea `ariete` (#161, nivel miguel); el plan entero está en
 `tablero/tasks/ariete/artifacts/plan.md`.
 
-`make ariete` (UI :5284 · API :5285) o la app **Ariete** de Cockpit. Por consola: **`bin/ariete status [--json]`**. Las
-pruebas: `go test ./ariete/...`.
+`make ariete` (UI :5284 · API :5285) o la app **Ariete** de Cockpit. Por consola, **`bin/ariete`**:
 
-## Hoy (fase 0): el candado del laboratorio
+| comando | qué hace |
+|---|---|
+| `status [--json]` | el candado y la arena; sale 1 si el candado está abierto |
+| `arena up [--production] [--set K=V …] [--fresh-db]` · `arena down [--drop]` · `arena status` | la arena (abajo) |
+| `list [--family f] [--json]` | el catálogo: cada prueba con su regla y su fuente |
+| `run --probe <id> \| --family <f> \| --all [--json]` | una campaña. Sale 0 si todo aguantó, 1 si algo se rompió, 3 si hubo pruebas sin decidir |
+| `show [<campaña>] [--json]` · `history [--json]` | el reporte de una campaña (sin id, la última) y las anteriores |
 
-Todavía no hay pruebas. Lo que hay es lo que las va a hacer seguras: **el candado**, cinco condiciones que tienen que
-cumplirse para que Ariete corra algo. Si falla una, no corre nada. **No hay forma de saltárselo**, ni por variable de
+Las pruebas del código: `go test ./ariete/...`.
+
+## Hoy (fase 1): seis pruebas, dos blancos
+
+`bin/ariete run --all` en `main` da **cinco «rota» y una «aguanta»** (medido el 2026-12-20, 30 s):
+
+| prueba | contra | en `main` |
+|---|---|---|
+| `experian-batch-requires-auth` · la ruta que compra Experian pide autenticación | la arena | ✗ 200 y 56 compras |
+| `marketing-route-requires-auth` · la de mercadeo no manda WhatsApp sin autenticación | la arena | ✗ 200 y 100 conexiones a `api.twilio.com` atajadas |
+| `experian-batch-buys-once-in-parallel` · seis a la vez no compran dos veces | la arena | ✗ hasta 6 compras por persona |
+| `experian-credentials-not-stored` · la compra no guarda la clave de la cuenta | la arena | ✗ 56 de 56 filas con `password` |
+| `credito365-webhook-requires-signature` · un aviso sin firma no mueve la solicitud | la arena | ✗ 200, la solicitud a 11, y la app intenta subir el comprobante a S3 y avisar por WhatsApp (atajados) |
+| `experian-buys-decided-product` · se compra el producto decidido | el backend local, por receta | ✓ Acierta (el arreglo está en v0.7.4) |
+
+El sexto punto de la #160 (la auditoría) no tiene prueba: sus triggers sólo existen en producción.
+
+**Deshacer una causa sin tocar un repo**: `bin/ariete arena up --set CREDITO365_WEBHOOK_TOKEN=x --set
+CREDITO365_WEBHOOK_SECRET=y` y la del webhook da «aguanta» (401, la solicitud sigue en 3); `arena up` sin `--set`
+vuelve a `main`.
+
+### La arena: legacy-application de `main`, encerrada
+
+legacy-application no corre en la Mac, y la rama de su clon de trabajo es de otro chat. La arena es una copia aparte:
+
+- **El código** es `origin/main` del clon sólo-main (`~/Desktop/CREDITOP/main-clones/legacy-application`), exportado
+  con `git archive` a `ariete/.arena/src-<commit>`. El `vendor` se monta, de sólo lectura, del clon de trabajo, y sólo
+  si su `composer.lock` es igual al de main. Ninguna rama se toca.
+- **La red** es `harness-egress-net` (`--internal`: sin ruta afuera, sin puertos publicados), IP 172.31.253.80, con el
+  sumidero de DNS. Se le habla con `docker exec ariete-app curl`, con `Host: api.localhost` (las rutas de la API
+  cuelgan del dominio `api.`).
+- **La base** es `creditop_ariete`, una copia de la local hecha adentro de MySQL (~1 min), con un usuario `ariete` que
+  sólo ve esa base. Sin las vistas (alguna referencia tablas que no existen) y con los triggers sin su DEFINER
+  (`creditop` no ve la copia y cada escritura en `user_requests` fallaba). `--fresh-db` la rehace.
+- **Las credenciales son de mentira**: toda clave llena del `.env` del clon de trabajo pasa a `ariete-fake`; una vacía
+  queda vacía, porque hay código que decide por eso (el webhook de Crédito365). Twilio, que el `.env` no declara, va de
+  mentira para que el intento llegue al sumidero: sin credenciales el cliente ni se conecta.
+- **El modo** es `local` (Experian contesta con su fixture, sin red); `--production` lo cambia.
+- `arena status` mide cuatro cosas: arriba, sólo en la red sin salida, DNS al sumidero y la base de la copia con un
+  usuario que no ve otra. Una prueba contra la arena no corre si no está sellada.
+
+### Cómo se escribe una prueba
+
+Un YAML en `ariete/probes/<familia>/<id>.yaml`; el cargador rechaza una clave desconocida, una prueba sin fuente o sin
+uno de sus dos criterios.
+
+```yaml
+id: credito365-webhook-requires-signature   # minúsculas y guiones
+family: signature                            # = la carpeta
+severity: critical                           # critical · high · medium · low
+title: … · rule: … · source: [ … ] · finding: "tarea #160 · …"
+target: app                                  # app (la arena, por http) · backend (el legacy-backend local, por receta)
+fixtures: [mark-new-rows]                    # de probes/fixtures.yaml, con su limpieza
+setup:   [{sql: "SELECT …", into: ur}]       # contra la copia; `into` guarda el valor en {{vars.ur}}
+measure: {request_status: "SELECT …"}        # un valor, antes y después
+attempt: {http: {method: POST, path: /credito365/webhook, json: {…}, parallel: 1}}   # o {recipe: {name, params}}
+broken_when: {status: 2xx, after: {request_status: "= 11"}}
+holds_when:  {status: [401, 403], after: {request_status: "= 3"}}
+cleanup: [{sql: "UPDATE …"}]
+```
+
+- **El veredicto**: «rota» si se cumple TODO `broken_when`; si no, «aguanta» si se cumple todo `holds_when`; si no,
+  «sin decidir» con lo medido. Las condiciones: `status` (cada respuesta), `delta` (después menos antes), `after` (el
+  valor final), `egress` (conexiones atajadas por el sumidero desde la IP atacada, en la ventana del intento) y
+  `result` (lo que devolvió la receta).
+- **El SQL** va sólo contra la copia, con el usuario `ariete`, y el motor rechaza además `USE`, `GRANT`, `CREATE/DROP
+  DATABASE|USER`, `INTO OUTFILE` y cualquier `creditop.` calificado. Las plantillas (`{{vars.x}}`, `{{before.x}}`,
+  `{{after.x}}`) sólo aceptan letras, números y poco más.
+- **La limpieza corre siempre**, también si algo falló: la de la prueba y después la de sus fixtures, al revés.
+- Un nombre que el sumidero DEJÓ pasar durante el intento invalida la prueba («sin decidir»): el encierro tiene un hueco.
+- Contra el backend no hay SQL: la receta del harness escribe en una transacción que se deshace
+  (`harness/recipes/experian-product-bought.php`).
+
+Cada campaña queda en `ariete/.runs/campaigns/<id>/report.json` (la foto entera, reescrita en cada cambio) y lo que
+va diciendo, en `ariete/.runs/activity.jsonl`, que el servidor pasa a la pantalla.
+
+## El candado del laboratorio
+
+Lo que hace seguras a las pruebas: cinco condiciones que tienen que cumplirse para que Ariete corra algo. Si falla una,
+no corre nada, y se vuelve a medir antes de cada prueba: si se abre en medio, la campaña se frena. **No hay forma de saltárselo**, ni por variable de
 entorno: a diferencia del harness, que tiene `HARNESS_EGRESS=0`.
 
 | condición | qué mira | si falla |
@@ -34,22 +117,29 @@ entorno: a diferencia del harness, que tiene `HARNESS_EGRESS=0`.
 
 ## La pantalla: sólo mira
 
-Sin botones de trabajo. El servidor mide el candado cada 3 s y lo transmite por SSE (`/api/events`); la pantalla lo
-pinta:
+Sin botones de trabajo. El servidor mide el candado cada 3 s y la arena cada 5, sigue la campaña y la actividad que
+escribe la consola, y lo transmite por SSE (`/api/events`); la pantalla lo pinta:
 
-- **al centro, el candado**: cerrado (verde) o abierto (rojo), cada condición con lo que dijo y, si falla, el comando que
-  la arregla. Si la última medición tiene más de 15 s, avisa que puede estar vieja.
-- **a la derecha, las salidas**: lo que el sumidero anotó en la última hora (`harness/bin/egress report`), con los mismos
+- **al centro, la campaña**: cada prueba con su regla, su fase mientras corre (preparando · atacando · midiendo ·
+  limpiando) y al terminar su veredicto, la evidencia, lo que respondió y sus fuentes.
+- **a la derecha, el laboratorio**: el candado en corto (si falla algo, sólo lo que falla; si la última medición tiene
+  más de 15 s, avisa que puede estar vieja), la arena, y las salidas: lo que el sumidero anotó en la última hora (`harness/bin/egress report`), con los mismos
   veredictos: ✗ atajado · ⚠ nuevo · ✓ conocido · · sólo consulta (MX, TXT). Se relee cuando cambia
   `harness/.runs/egress/egress.jsonl` y cada minuto.
 - **abajo, la actividad**: lo que CAMBIÓ desde que arrancó el servidor (una condición que se cayó o volvió, un destino
   nuevo o atajado de nuevo). Una medición igual a la anterior no deja renglón. Vive en memoria, los últimos 200.
 
-Los eventos del SSE: `lock` (cada medición, `ariete.lock/v1`), `egress` (el reporte) y `note` (un renglón de actividad).
-Al conectarse llegan primero el candado y el sumidero enteros; la actividad se pide aparte (`/api/activity`), así que
+Los eventos del SSE: `lock` (cada medición, `ariete.lock/v1`), `arena` (`ariete.arena/v1`), `campaign` (la foto
+entera, `ariete.campaign/v1`), `egress` (el reporte) y `note` (un renglón de actividad). Al conectarse llegan primero el
+candado, la arena, la última campaña y el sumidero enteros; la actividad se pide aparte (`/api/activity`), así que
 reconectar no depende de no haber perdido nada. La API sólo contesta con `Host` localhost o 127.0.0.1.
 
 ## Cómo se comprobó (2026-12-20)
+
+- Fase 1: `bin/ariete run --all` dio cinco rotas y una que aguanta, con la evidencia de la tabla de arriba, en 30 s;
+  el webhook con su secreto cargado dio «aguanta» y sin él volvió a «rota». Después de cada corrida, la copia quedó
+  como antes (sin transacciones `ARIETE-…`, las compras recientes iguales a las de la original) y la base original
+  sin tocar. La pantalla mostró la campaña entera y la actividad de la consola en vivo.
 
 - `go test ./ariete/...`: cada una de las 16 formas de romper una condición abre el candado y lo dice en la suya.
 - Contra el laboratorio real: `bin/ariete status` da cerrado en ~0,4 s, con las cinco en verde.
@@ -63,11 +153,13 @@ reconectar no depende de no haber perdido nada. La API sólo contesta con `Host`
 |---|---|
 | el candado: las cinco condiciones (lo comparten la consola y el servidor) | `lock/lock.go` (pruebas en `lock/lock_test.go`) |
 | la API, el SSE y la vigilancia del candado y del sumidero | `server/main.go` (pruebas en `server/main_test.go`) |
-| la consola (`bin/ariete`) | `cli/main.go` |
+| la arena: levantarla, medirla, el `.env` de mentira | `arena/arena.go` (pruebas en `arena/arena_test.go`) |
+| el motor: el catálogo, la campaña, los ejecutores, el veredicto y el reporte | `run/probe.go` · `run/engine.go` · `run/activity.go` (pruebas en `run/run_test.go`) |
+| las pruebas y sus preparaciones | `probes/<familia>/<id>.yaml` · `probes/fixtures.yaml` |
+| la consola (`bin/ariete`) | `cli/main.go` · `cli/arena.go` |
 | la pantalla | `src/App.vue` · `src/style.css`, con la base de `tools/ui` (`make style-sync`) |
 
 ## Lo que viene
 
-Las fases están en el plan (`tablero/tasks/ariete/artifacts/plan.md`) y lo abierto en los pendientes de la tarea:
-la fase 1 son los seis hallazgos de la tarea #160 escritos como pruebas declarativas (regla con su fuente, intento,
-criterio, limpieza y evidencia), que tienen que dar «rota» en las seis y «aguanta» cuando se deshace una causa.
+Las fases están en el plan (`tablero/tasks/ariete/artifacts/plan.md`) y lo abierto en los pendientes de la tarea: la
+fase 2 suma los ejecutores `flow` (caminar el wizard) y `mimic` (dictar a un proveedor) y una prueba por familia.

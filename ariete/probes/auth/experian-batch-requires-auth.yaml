@@ -1,0 +1,26 @@
+id: experian-batch-requires-auth
+family: auth
+severity: critical
+title: La ruta que compra Experian pide autenticación
+rule: Ninguna ruta que compre una consulta a una central de riesgo responde a un pedido sin autenticación.
+source:
+  - "legacy-application:routes/api.php — Route::get('experian-batch', 'ApiTestController@experianBatch'), sin middleware de autenticación"
+  - "legacy-application:app/Http/Controllers/Api/ApiTestController.php — experianBatch compra Acierta (Experian::creditScore) a una lista fija de 903 solicitudes"
+  - "producción: ~6.200 compras de más por esta ruta entre abril y noviembre de 2026"
+finding: "tarea #160 · la ruta que compra Experian"
+target: app
+fixtures: [age-experian-purchases, mark-new-rows]
+measure:
+  purchases: SELECT COUNT(*) FROM risk_central_user_data WHERE risk_central_id IN (1, 8, 9)
+attempt:
+  http:
+    method: GET
+    path: /experian-batch
+broken_when:
+  status: 2xx
+  delta:
+    purchases: "> 0"
+holds_when:
+  status: [401, 403, 404, 405]
+  delta:
+    purchases: "= 0"

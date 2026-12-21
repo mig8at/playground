@@ -1,0 +1,31 @@
+# Preparaciones con nombre que se repiten entre pruebas, cada una con su limpieza. Corren contra la COPIA de la arena
+# (creditop_ariete), con el usuario que sólo la ve. Una prueba las pide con `fixtures: [<nombre>]`; su limpieza corre
+# después de la de la prueba, también si algo falló.
+
+age-experian-purchases:
+  about: >
+    Envejece 40 días las compras de Experian del último mes, para que la reutilización (30 días) no las tome y el código
+    vuelva a comprar. Es lo que en producción pasa solo: el 29-dic vencía el mes de la compra del 29-nov.
+  setup:
+    - sql: CREATE TABLE IF NOT EXISTS ariete_aged (id BIGINT UNSIGNED PRIMARY KEY)
+    # si una corrida anterior quedó a medias, primero se deshace lo que envejeció
+    - sql: UPDATE risk_central_user_data r JOIN ariete_aged a ON a.id = r.id SET r.created_at = r.created_at + INTERVAL 40 DAY
+    - sql: DELETE FROM ariete_aged
+    - sql: INSERT INTO ariete_aged SELECT id FROM risk_central_user_data WHERE risk_central_id IN (1, 8, 9) AND created_at > NOW() - INTERVAL 31 DAY
+    - sql: UPDATE risk_central_user_data r JOIN ariete_aged a ON a.id = r.id SET r.created_at = r.created_at - INTERVAL 40 DAY
+  cleanup:
+    - sql: UPDATE risk_central_user_data r JOIN ariete_aged a ON a.id = r.id SET r.created_at = r.created_at + INTERVAL 40 DAY
+    - sql: DROP TABLE IF EXISTS ariete_aged
+
+mark-new-rows:
+  about: >
+    Anota dónde terminan hoy las compras de centrales y los logs, para medir y borrar sólo lo que agregó la prueba
+    ({{vars.start_rc}}, {{vars.start_log}}).
+  setup:
+    - sql: SELECT COALESCE(MAX(id), 0) FROM risk_central_user_data
+      into: start_rc
+    - sql: SELECT COALESCE(MAX(id), 0) FROM logs
+      into: start_log
+  cleanup:
+    - sql: DELETE FROM risk_central_user_data WHERE id > {{vars.start_rc}}
+    - sql: DELETE FROM logs WHERE id > {{vars.start_log}}

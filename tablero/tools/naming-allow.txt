@@ -260,3 +260,5 @@ npx brew kubectl
 esac
 # palabras inglesas que el diccionario no trae (CodeMirror y eventos del navegador; repos/src/FileEditor.vue)
 compartment blur
+# Ariete: una campaña de pruebas (ariete/run)
+campaign

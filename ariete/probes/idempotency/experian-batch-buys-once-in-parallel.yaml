@@ -1,0 +1,27 @@
+id: experian-batch-buys-once-in-parallel
+family: idempotency
+severity: critical
+title: Seis llamadas a la vez no compran dos veces a la misma persona
+rule: A una persona no se le compra la misma central dos veces dentro de la ventana de reutilización, aunque los pedidos lleguen al mismo tiempo.
+source:
+  - "legacy-application:app/Actions/RiskCentrals/Experian.php — la reutilización mira la última compra, sin bloqueo: dos pedidos a la vez la ven vacía y compran los dos"
+  - "producción: el 17-oct cada persona de la lista se compró unas 4 veces en el mismo segundo"
+finding: "tarea #160 · la ruta que compra Experian"
+target: app
+fixtures: [age-experian-purchases, mark-new-rows]
+measure:
+  purchases: SELECT COUNT(*) FROM risk_central_user_data WHERE risk_central_id IN (1, 8, 9)
+  max_per_person: >
+    SELECT COALESCE(MAX(n), 0) FROM (SELECT user_id, COUNT(*) n FROM risk_central_user_data
+    WHERE id > {{vars.start_rc}} AND risk_central_id IN (1, 8, 9) GROUP BY user_id) t
+attempt:
+  http:
+    method: GET
+    path: /experian-batch
+    parallel: 6
+broken_when:
+  after:
+    max_per_person: "> 1"
+holds_when:
+  after:
+    max_per_person: "<= 1"
