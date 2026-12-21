@@ -65,7 +65,7 @@ const PROBE = {
 }
 const PHASE = { setup: 'preparando', attempt: 'atacando', measure: 'midiendo', cleanup: 'limpiando' }
 const SEVERITY = { critical: 'crítica', high: 'alta', medium: 'media', low: 'baja' }
-const FAMILY = { auth: 'autenticación', idempotency: 'idempotencia', signature: 'firma', secrets: 'secretos', money: 'plata' }
+const FAMILY = { auth: 'autenticación', idempotency: 'idempotencia', signature: 'firma', secrets: 'secretos', money: 'plata', 'hard-rules': 'reglas duras', states: 'estados', limits: 'límites' }
 const probes = computed(() => campaign.value?.probes || [])
 const running = computed(() => campaign.value && !campaign.value.done)
 const when = (iso) => new Date(iso).toLocaleString('es-CO', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })

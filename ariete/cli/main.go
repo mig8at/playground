@@ -7,6 +7,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"os"
+	"os/exec"
 	"os/signal"
 	"strings"
 
@@ -27,10 +28,15 @@ const usage = `ariete — el banco de pruebas de seguridad de Creditop, sólo co
   bin/ariete arena status [--json]    si la arena está arriba y sellada
   bin/ariete list [--family f] [--json]
                                       el catálogo: cada prueba con su regla y su fuente
-  bin/ariete run --probe <id> | --family <f> | --all [--json]
+  bin/ariete run --probe <id> | --family <f> | --all [--json] [--block <tarea>]
                                       corre una campaña. Sale 0 si todo aguantó, 1 si algo se rompió, 3 si hubo
-                                      pruebas sin decidir (y ninguna rota)
-  bin/ariete show [<campaña>] [--json]   el reporte de una campaña (sin id, la última)
+                                      pruebas sin decidir (y ninguna rota). --block (o BLOCK=) apila el resultado
+                                      en la pila de esa tarea, con el comando
+  bin/ariete diff [<antes> <después>] [--json]
+                                      qué cambió entre dos campañas, prueba por prueba (sin ids, las dos últimas):
+                                      ✗→✓ arreglada, ✓→✗ se rompió. Sale 1 si algo se rompió
+  bin/ariete show [<campaña>] [--json] [--block <tarea>]
+                                      el reporte de una campaña (sin id, la última); --block la apila en la tarea
   bin/ariete history [--json]         las campañas anteriores
 
 Las pruebas viven en ariete/probes/<familia>/<id>.yaml. La pantalla: la app Ariete de Cockpit (make ariete).
@@ -57,6 +63,8 @@ func main() {
 		os.Exit(show(args[1:]))
 	case "history":
 		os.Exit(history(args[1:]))
+	case "diff":
+		os.Exit(diff(args[1:]))
 	default:
 		fmt.Fprintf(os.Stderr, "ariete: no conozco «%s» (bin/ariete help)\n", args[0])
 		os.Exit(2)
@@ -113,8 +121,13 @@ func printChecks(cs []lock.Check) {
 	}
 }
 
+// catalog lee ariete/probes; ARIETE_PROBES apunta a otro (para probar una prueba nueva sin sumarla al catálogo).
 func catalog() (run.Catalog, error) {
-	return run.LoadCatalog(rootDir() + "/ariete/probes")
+	dir := os.Getenv("ARIETE_PROBES")
+	if dir == "" {
+		dir = rootDir() + "/ariete/probes"
+	}
+	return run.LoadCatalog(dir)
 }
 
 func list(args []string) int {
@@ -161,6 +174,7 @@ func list(args []string) int {
 
 func runCmd(args []string) int {
 	var id, family string
+	block := os.Getenv("BLOCK")
 	all, asJSON := false, false
 	for i := 0; i < len(args); i++ {
 		switch {
@@ -173,6 +187,9 @@ func runCmd(args []string) int {
 			i++
 		case args[i] == "--family" && i+1 < len(args):
 			family = args[i+1]
+			i++
+		case args[i] == "--block" && i+1 < len(args):
+			block = args[i+1]
 			i++
 		default:
 			fmt.Fprintf(os.Stderr, "ariete run: no conozco «%s» (--probe <id> | --family <f> | --all)\n", args[i])
@@ -213,6 +230,13 @@ func runCmd(args []string) int {
 		r.Out = func(s string) { fmt.Println(s) }
 	}
 	c := r.Run(ctx, probes, selection)
+	if block != "" {
+		if err := stackBlock(root, block, c); err != nil {
+			fmt.Fprintln(os.Stderr, "ariete: no apilé el bloque:", err)
+		} else if !asJSON {
+			fmt.Printf("  apilado en la tarea %s\n", block)
+		}
+	}
 	if asJSON {
 		raw, _ := json.Marshal(c)
 		fmt.Println(string(raw))
@@ -229,18 +253,30 @@ func runCmd(args []string) int {
 }
 
 func show(args []string) int {
-	id, asJSON := "", false
-	for _, a := range args {
-		if a == "--json" {
+	id, block, asJSON := "", "", false
+	for i := 0; i < len(args); i++ {
+		switch {
+		case args[i] == "--json":
 			asJSON = true
-		} else {
-			id = a
+		case args[i] == "--block" && i+1 < len(args):
+			block = args[i+1]
+			i++
+		default:
+			id = args[i]
 		}
 	}
 	c, err := run.LoadCampaign(rootDir(), id)
 	if err != nil {
 		fmt.Fprintln(os.Stderr, "ariete:", err)
 		return 1
+	}
+	if block != "" {
+		if err := stackBlock(rootDir(), block, c); err != nil {
+			fmt.Fprintln(os.Stderr, "ariete: no apilé el bloque:", err)
+			return 1
+		}
+		fmt.Printf("  la campaña %s quedó apilada en la tarea %s\n", c.ID, block)
+		return 0
 	}
 	if asJSON {
 		raw, _ := json.Marshal(c)
@@ -309,4 +345,146 @@ func history(args []string) int {
 		fmt.Printf("  %s  %-22s ✗ %d · ✓ %d · ⚠ %d%s\n", c.ID, strings.TrimSpace(c.Selection), c.Summary.Broken, c.Summary.Holds, c.Summary.Inconclusive, state)
 	}
 	return 0
+}
+
+var verdictWord = map[string]string{run.Holds: "aguanta", run.Broken: "ROTA", run.Inconclusive: "sin decidir"}
+
+// stackBlock apila la campaña en la pila de una tarea con `bin/pg task block`: el título es la conclusión y el cuerpo,
+// el comando con lo que dio cada prueba (el validador de la pila exige el comando y su resultado).
+func stackBlock(root, task string, c *run.Campaign) error {
+	s := c.Summary
+	title := fmt.Sprintf("Ariete: %d rota(s), %d aguanta(n) y %d sin decidir (%s)", s.Broken, s.Holds, s.Inconclusive, c.Selection)
+	if s.Broken == 0 && s.Inconclusive == 0 {
+		title = fmt.Sprintf("Ariete: las %d prueba(s) aguantan (%s)", s.Holds, c.Selection)
+	}
+	var b strings.Builder
+	b.WriteString("Corrida contra el laboratorio local sellado")
+	if c.ArenaRef != "" {
+		fmt.Fprintf(&b, "; la arena: legacy-application de main %s en modo %s", c.ArenaRef, c.ArenaEnv)
+	}
+	if c.Backend != "" {
+		fmt.Fprintf(&b, "; el backend local: %s", c.Backend)
+	}
+	b.WriteString(".\n\n```sh\nbin/ariete run " + c.Selection + "\n```\n")
+	fmt.Fprintf(&b, "Resultado: %d rota(s), %d aguanta(n), %d sin decidir.\n\n", s.Broken, s.Holds, s.Inconclusive)
+	for _, p := range c.Probes {
+		fmt.Fprintf(&b, "- %s · %s: %s\n", verdictWord[p.Verdict], p.ID, p.Why)
+	}
+	if c.Stopped != "" {
+		fmt.Fprintf(&b, "\nLa campaña se frenó: %s\n", c.Stopped)
+	}
+	cmd := exec.Command(root+"/bin/pg", "task", "block", "--task", task, "--title", title, "--body", b.String())
+	cmd.Dir = root
+	if out, err := cmd.CombinedOutput(); err != nil {
+		return fmt.Errorf("%v: %s", err, strings.TrimSpace(string(out)))
+	}
+	return nil
+}
+
+// change es lo que pasó con una prueba entre dos campañas.
+type change struct {
+	ID     string `json:"id"`
+	Before string `json:"before"` // el veredicto, o "" si no corrió
+	After  string `json:"after"`
+	What   string `json:"what"` // fixed · broke · same · new · gone · changed
+	Why    string `json:"why,omitempty"`
+}
+
+func diff(args []string) int {
+	asJSON := false
+	var ids []string
+	for _, a := range args {
+		if a == "--json" {
+			asJSON = true
+		} else {
+			ids = append(ids, a)
+		}
+	}
+	root := rootDir()
+	var a, b *run.Campaign
+	switch len(ids) {
+	case 0:
+		cs := run.ListCampaigns(root)
+		if len(cs) < 2 {
+			fmt.Fprintln(os.Stderr, "ariete diff: hacen falta dos campañas")
+			return 2
+		}
+		a, b = &cs[1], &cs[0]
+	case 2:
+		var err error
+		if a, err = run.LoadCampaign(root, ids[0]); err != nil {
+			fmt.Fprintln(os.Stderr, "ariete:", err)
+			return 2
+		}
+		if b, err = run.LoadCampaign(root, ids[1]); err != nil {
+			fmt.Fprintln(os.Stderr, "ariete:", err)
+			return 2
+		}
+	default:
+		fmt.Fprintln(os.Stderr, "ariete diff: sin ids (las dos últimas) o <antes> <después>")
+		return 2
+	}
+	changes := compareCampaigns(a, b)
+	broke := false
+	for _, ch := range changes {
+		broke = broke || ch.What == "broke"
+	}
+	if asJSON {
+		raw, _ := json.Marshal(map[string]any{"format": "ariete.diff/v1", "before": a.ID, "after": b.ID, "changes": changes})
+		fmt.Println(string(raw))
+	} else {
+		fmt.Printf("\n  de %s (%s) a %s (%s):\n\n", a.ID, a.Selection, b.ID, b.Selection)
+		label := map[string]string{"fixed": "✓ arreglada", "broke": "✗ SE ROMPIÓ", "same": "= igual", "new": "+ nueva", "gone": "- no corrió", "changed": "~ cambió"}
+		for _, ch := range changes {
+			fmt.Printf("  %-13s %-40s %s → %s\n", label[ch.What], ch.ID, orDash(verdictWord[ch.Before]), orDash(verdictWord[ch.After]))
+			if ch.What != "same" && ch.Why != "" {
+				fmt.Printf("  %-13s %-40s %s\n", "", "", ch.Why)
+			}
+		}
+		fmt.Println()
+	}
+	if broke {
+		return 1
+	}
+	return 0
+}
+
+func compareCampaigns(a, b *run.Campaign) []change {
+	before := map[string]run.Result{}
+	for _, p := range a.Probes {
+		before[p.ID] = p
+	}
+	var out []change
+	seen := map[string]bool{}
+	for _, p := range b.Probes {
+		seen[p.ID] = true
+		ch := change{ID: p.ID, After: p.Verdict, Why: p.Why}
+		old, ok := before[p.ID]
+		switch {
+		case !ok:
+			ch.What = "new"
+		case old.Verdict == p.Verdict:
+			ch.What, ch.Before = "same", old.Verdict
+		case old.Verdict == run.Broken && p.Verdict == run.Holds:
+			ch.What, ch.Before = "fixed", old.Verdict
+		case p.Verdict == run.Broken:
+			ch.What, ch.Before = "broke", old.Verdict
+		default:
+			ch.What, ch.Before = "changed", old.Verdict
+		}
+		out = append(out, ch)
+	}
+	for _, p := range a.Probes {
+		if !seen[p.ID] {
+			out = append(out, change{ID: p.ID, Before: p.Verdict, What: "gone"})
+		}
+	}
+	return out
+}
+
+func orDash(s string) string {
+	if s == "" {
+		return "—"
+	}
+	return s
 }

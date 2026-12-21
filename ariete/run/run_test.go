@@ -45,7 +45,7 @@ func TestSatisfiedNeedsEveryCondition(t *testing.T) {
 	if ok, _ := satisfied(Criteria{Egress: map[string]string{"api.twilio.com": "> 0"}}, Result{}); ok {
 		t.Fatal("sin conexiones atajadas no hay egress > 0")
 	}
-	if ok, _ := satisfied(Criteria{Result: map[string]string{"acierta_quanto": "= 1"}}, Result{Recipe: map[string]any{"acierta_quanto": float64(1)}}); !ok {
+	if ok, _ := satisfied(Criteria{Result: map[string]string{"acierta_quanto": "= 1"}}, Result{Output: map[string]any{"acierta_quanto": float64(1)}}); !ok {
 		t.Fatal("el resultado de la receta no se compara")
 	}
 }
@@ -107,5 +107,43 @@ func TestPlainTextDropsScripts(t *testing.T) {
 	got := oneLine(plainText(`<script> Sfdump = x </script><pre class=sf-dump>&quot;Credentials are required&quot;</pre>`))
 	if got != `"Credentials are required"` {
 		t.Fatalf("plainText: %q", got)
+	}
+}
+
+func TestHasAndLacksLookForWholeElements(t *testing.T) {
+	list := ",77,149,"
+	if !compare(list, "has 77") || compare(list, "has 7") || !compare(list, "lacks 14") || compare(list, "lacks 149") {
+		t.Fatal("has/lacks tienen que buscar el elemento entero")
+	}
+}
+
+func TestFlattenTheCaseReport(t *testing.T) {
+	out := map[string]any{}
+	flatten("", map[string]any{"ok": true, "casos": []any{map[string]any{"enListado": false, "listado": []any{float64(77), float64(149)},
+		"cierre": map[string]any{"estado": float64(11)}}}}, out)
+	if out["casos.0.listado"] != ",77,149," || scalar(out["casos.0.cierre.estado"]) != "11" || scalar(out["casos.0.enListado"]) != "0" || scalar(out["ok"]) != "1" {
+		t.Fatalf("flatten: %v", out)
+	}
+}
+
+func TestStepValidation(t *testing.T) {
+	ok := Step{Mimic: &MimicStep{Provider: "meddipay", Document: "{{vars.doc}}", Route: "create-order", Scenario: "rejected"}}
+	if err := ok.validate(true); err != nil {
+		t.Fatal(err)
+	}
+	if ok.validate(false) == nil {
+		t.Error("un dictado no va en cleanup")
+	}
+	if (Step{Mimic: &MimicStep{Provider: "x", Document: "1", Route: "r"}}).validate(true) == nil {
+		t.Error("sin escenario ni respuesta no es un dictado")
+	}
+	if (Step{SQL: "SELECT 1", Mimic: ok.Mimic}).validate(true) == nil {
+		t.Error("un paso es sql o mimic")
+	}
+}
+
+func TestMaskKeepsTheLastFour(t *testing.T) {
+	if mask("1234567890") != "••••••7890" {
+		t.Fatal(mask("1234567890"))
 	}
 }

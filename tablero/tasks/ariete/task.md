@@ -24,8 +24,14 @@ jira_title: ""
 - [ ] Pasar la prueba de las credenciales a una receta que llame `Experian::creditScore` directo cuando se quite la
   ruta de prueba: hoy la compra se dispara por esa ruta, y sin ella la prueba no decidiría. Termina cuando la prueba
   no dependa de `/experian-batch`.
-- [ ] Fase 2: los ejecutores `flow` y `mimic`, una prueba por familia (autenticación, idempotencia, firma, reglas
-  duras, estados, límites) con su fuente verificada en `main`, `bin/ariete diff` y `BLOCK=`.
+- [x] Fase 2, la herramienta: los ejecutores `flow` (casos y suites del harness) y `mimic` (dictar a Mimic de la Mac,
+  con su limpieza), las pruebas por http y SQL contra el backend local, `bin/ariete diff`, `--block`/`BLOCK=` y la
+  primera prueba de reglas duras (la regla de buró de Prami, con su fuente verificada en `main` 81234ee0).
+- [ ] Fase 2, el catálogo: una prueba de estados, una de límites y una nueva de autenticación, de idempotencia y de
+  firma, cada una con su fuente verificada en `main`. Termina cuando `bin/ariete list` tenga las seis familias y cada
+  prueba decida contra el laboratorio. Depende de: Miguel — la búsqueda de candidatos en los dos monolitos la frenaron
+  los filtros de seguridad del modelo el 2026-12-20; seguirla en otra sesión o con el acceso del programa de
+  verificación de ciberseguridad.
 - [ ] Fase 3: `bin/ariete surface` (la superficie de los dos monolitos desde `main`) y pruebas candidatas que se
   revisan antes de entrar al catálogo.
 

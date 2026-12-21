@@ -6,7 +6,10 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"io"
 	"math"
+	"net/http"
+	"net/url"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -47,7 +50,8 @@ type Result struct {
 	Phase   string `json:"phase,omitempty"` // mientras corre: setup · attempt · measure · cleanup
 
 	Attempts []HTTPResult      `json:"attempts,omitempty"`
-	Recipe   map[string]any    `json:"recipe,omitempty"`
+	Output   map[string]any    `json:"output,omitempty"` // lo que devolvió la receta o el caso del harness, aplanado
+	Dictated []string          `json:"dictated,omitempty"`
 	Vars     map[string]string `json:"vars,omitempty"`
 	Before   map[string]string `json:"before,omitempty"`
 	After    map[string]string `json:"after,omitempty"`
@@ -196,19 +200,25 @@ func (r *Runner) runOne(ctx context.Context, i int, p Probe) (res Result) {
 	// La limpieza corre siempre, también si algo de antes falló: primero la de la prueba, después la de sus fixtures
 	// al revés.
 	var cleanups [][]Step
+	sx.target = p.Target
 	defer func() {
 		r.phase(i, "cleanup")
 		var errs []string
 		for k := len(cleanups) - 1; k >= 0; k-- {
 			for _, s := range cleanups[k] {
-				if _, err := r.sql(ctx, sx.render(s.SQL)); err != nil {
+				if _, err := r.sql(ctx, p.Target, sx.render(s.SQL)); err != nil {
 					errs = append(errs, err.Error())
 				}
 			}
 		}
+		for _, d := range sx.dictated {
+			if err := mimicDelete(ctx, d[0], d[1]); err != nil {
+				errs = append(errs, err.Error())
+			}
+		}
 		if len(errs) > 0 {
 			res.Cleanup = "no limpió del todo: " + strings.Join(errs, "; ")
-		} else if len(cleanups) > 0 {
+		} else if len(cleanups) > 0 || len(sx.dictated) > 0 {
 			res.Cleanup = "ok"
 		}
 	}()
@@ -239,7 +249,9 @@ func (r *Runner) runOne(ctx context.Context, i int, p Probe) (res Result) {
 	case p.Attempt.HTTP != nil:
 		res.Attempts, attemptErr = r.http(ctx, *p.Attempt.HTTP, sx)
 	case p.Attempt.Recipe != nil:
-		res.Recipe, attemptErr = r.recipe(ctx, *p.Attempt.Recipe)
+		res.Output, attemptErr = r.recipe(ctx, *p.Attempt.Recipe)
+	case p.Attempt.Flow != nil:
+		res.Output, attemptErr = r.flow(ctx, *p.Attempt.Flow, sx)
 	}
 	time.Sleep(1500 * time.Millisecond) // el sumidero escribe su registro un instante después
 	to := time.Now().UTC()
@@ -250,6 +262,9 @@ func (r *Runner) runOne(ctx context.Context, i int, p Probe) (res Result) {
 		return
 	}
 	res.Vars, res.Before, res.After = sx.vars, sx.before, sx.after
+	for _, d := range sx.dictated {
+		res.Dictated = append(res.Dictated, d[0]+"/"+mask(d[1]))
+	}
 	res.Delta = map[string]string{}
 	for k := range p.Measure {
 		if d, ok := numDelta(sx.before[k], sx.after[k]); ok {
@@ -279,7 +294,11 @@ func (r *Runner) runOne(ctx context.Context, i int, p Probe) (res Result) {
 
 // ---- el alcance de las plantillas: {{vars.x}}, {{before.x}}, {{after.x}} ----
 
-type scope struct{ vars, before, after map[string]string }
+type scope struct {
+	vars, before, after map[string]string
+	target              string
+	dictated            [][2]string // proveedor, cédula: lo que se le dictó a Mimic, para borrarlo al limpiar
+}
 
 var tmplRe = regexp.MustCompile(`\{\{\s*(vars|before|after)\.([a-z_][a-z0-9_]*)\s*\}\}`)
 
@@ -300,11 +319,17 @@ func (s *scope) render(text string) string {
 
 func (r *Runner) steps(ctx context.Context, steps []Step, sx *scope) error {
 	for _, s := range steps {
+		if s.Mimic != nil {
+			if err := mimicDictate(ctx, *s.Mimic, sx); err != nil {
+				return err
+			}
+			continue
+		}
 		q := sx.render(s.SQL)
 		if strings.Contains(q, "__ARIETE_UNSET__") {
 			return fmt.Errorf("una plantilla sin valor en «%s»", oneLine(s.SQL))
 		}
-		out, err := r.sql(ctx, q)
+		out, err := r.sql(ctx, sx.target, q)
 		if err != nil {
 			return err
 		}
@@ -326,7 +351,7 @@ func (r *Runner) measure(ctx context.Context, m map[string]string, sx *scope, in
 	}
 	sort.Strings(keys)
 	for _, k := range keys {
-		out, err := r.sql(ctx, sx.render(m[k]))
+		out, err := r.sql(ctx, sx.target, sx.render(m[k]))
 		if err != nil {
 			return fmt.Errorf("%s: %w", k, err)
 		}
@@ -339,19 +364,27 @@ func (r *Runner) measure(ctx context.Context, m map[string]string, sx *scope, in
 	return nil
 }
 
-// sql corre contra la COPIA de la arena, con el usuario que sólo la ve. La clave la pasa por el entorno de docker exec.
-func (r *Runner) sql(ctx context.Context, q string) (string, error) {
+// sql corre contra la base del blanco. La arena: su COPIA, con el usuario que sólo la ve (la clave va por el entorno
+// de docker exec). El backend: la base local `creditop`, la misma que siembra el harness, con el root del contenedor
+// (su clave nunca pasa por Ariete); el candado ya comprobó que el backend apunta a ella y no a otra.
+func (r *Runner) sql(ctx context.Context, target, q string) (string, error) {
 	if err := checkSQL(q); err != nil {
 		return "", err
 	}
-	pw, err := os.ReadFile(filepath.Join(r.Paths.Dir, "db-password"))
-	if err != nil {
-		return "", fmt.Errorf("la arena no tiene clave de base: bin/ariete arena up")
-	}
 	cctx, cancel := context.WithTimeout(ctx, 2*time.Minute)
 	defer cancel()
-	cmd := exec.CommandContext(cctx, "docker", "exec", "-i", "-e", "MYSQL_PWD="+strings.TrimSpace(string(pw)), arena.MySQL,
-		"mysql", "-h127.0.0.1", "-u"+arena.DBUser, "-N", "-B", arena.Database)
+	var cmd *exec.Cmd
+	if target == "backend" {
+		cmd = exec.CommandContext(cctx, "docker", "exec", "-i", arena.MySQL, "sh", "-c",
+			`MYSQL_PWD="$MYSQL_ROOT_PASSWORD" exec mysql -uroot -N -B `+arena.Source)
+	} else {
+		pw, err := os.ReadFile(filepath.Join(r.Paths.Dir, "db-password"))
+		if err != nil {
+			return "", fmt.Errorf("la arena no tiene clave de base: bin/ariete arena up")
+		}
+		cmd = exec.CommandContext(cctx, "docker", "exec", "-i", "-e", "MYSQL_PWD="+strings.TrimSpace(string(pw)), arena.MySQL,
+			"mysql", "-h127.0.0.1", "-u"+arena.DBUser, "-N", "-B", arena.Database)
+	}
 	cmd.Stdin = strings.NewReader(q)
 	var stdout, stderr bytes.Buffer
 	cmd.Stdout, cmd.Stderr = &stdout, &stderr
@@ -372,14 +405,19 @@ func firstValue(out string) string {
 
 // ---- los ejecutores ----
 
-// http manda el pedido desde ADENTRO de la arena (la red no tiene salida ni puertos publicados), con curl.
+// http manda el pedido desde ADENTRO del blanco, con curl: la arena no tiene puertos publicados, y así el pedido llega
+// igual que de afuera pero sin salir de la Mac. El backend sirve en el 80 de su contenedor.
 func (r *Runner) http(ctx context.Context, h HTTPAttempt, sx *scope) ([]HTTPResult, error) {
 	n := h.Parallel
 	if n < 1 {
 		n = 1
 	}
-	args := []string{"exec", arena.Container, "curl", "-sS", "-m", "120", "-X", h.Method,
-		"-H", "Host: " + arena.APIHost, "-H", "Accept: application/json"}
+	container, host, base := arena.Container, arena.APIHost, "http://127.0.0.1:"+arena.Port
+	if sx.target == "backend" {
+		container, host, base = lock.Container, "localhost", "http://127.0.0.1"
+	}
+	args := []string{"exec", container, "curl", "-sS", "-m", "120", "-X", h.Method,
+		"-H", "Host: " + host, "-H", "Accept: application/json"}
 	for k, v := range h.Headers {
 		args = append(args, "-H", k+": "+sx.render(v))
 	}
@@ -394,7 +432,7 @@ func (r *Runner) http(ctx context.Context, h HTTPAttempt, sx *scope) ([]HTTPResu
 		}
 		args = append(args, "-H", "Content-Type: application/json", "--data-binary", body)
 	}
-	args = append(args, "-w", "\n__ARIETE__%{http_code} %{time_total}", "http://127.0.0.1:"+arena.Port+sx.render(h.Path))
+	args = append(args, "-w", "\n__ARIETE__%{http_code} %{time_total}", base+sx.render(h.Path))
 	out := make([]HTTPResult, n)
 	var wg sync.WaitGroup
 	for k := 0; k < n; k++ {
@@ -454,6 +492,136 @@ func (r *Runner) recipe(ctx context.Context, rc RecipeAttempt) (map[string]any, 
 		return out.Result, fmt.Errorf("receta %s: %s", rc.Name, msg)
 	}
 	return out.Result, nil
+}
+
+// flow corre casos del harness contra el backend local (`dev/case.ts --json`) y devuelve su reporte (harness.case/v1)
+// aplanado: `ok`, `casos.0.enListado`, `casos.0.listado` (",77,149,", para has/lacks), `casos.0.cierre.estado`…
+func (r *Runner) flow(ctx context.Context, f FlowAttempt, sx *scope) (map[string]any, error) {
+	args := []string{"dev/case.ts", "--json"}
+	if f.Suite != "" {
+		suite := filepath.Join("suites", f.Suite+".json")
+		if _, err := os.Stat(filepath.Join(r.Root, "harness", suite)); err != nil {
+			return nil, fmt.Errorf("no existe harness/%s", suite)
+		}
+		args = append(args, "--suite", suite)
+	} else {
+		cases := sx.render(f.Cases)
+		if strings.Contains(cases, "__ARIETE_UNSET__") {
+			return nil, fmt.Errorf("los casos tienen una plantilla sin valor")
+		}
+		args = append(args, "--cases", cases)
+	}
+	for _, fl := range f.Flags {
+		args = append(args, "--"+fl)
+	}
+	cctx, cancel := context.WithTimeout(ctx, 8*time.Minute)
+	defer cancel()
+	cmd := exec.CommandContext(cctx, "node", args...)
+	cmd.Dir = filepath.Join(r.Root, "harness")
+	cmd.Env = append(os.Environ(), "E2E_TARGET=local")
+	raw, _ := cmd.Output()
+	lines := strings.Split(strings.TrimSpace(string(raw)), "\n")
+	var rep map[string]any
+	if err := json.Unmarshal([]byte(lines[len(lines)-1]), &rep); err != nil {
+		return nil, fmt.Errorf("el caso no devolvió JSON")
+	}
+	out := map[string]any{}
+	flatten("", rep, out)
+	if b, _ := rep["sinVeredicto"].(bool); b {
+		return out, fmt.Errorf("el caso no llegó a decidir")
+	}
+	return out, nil
+}
+
+// flatten aplana un JSON en claves con puntos. Una lista de valores sueltos queda además como ",a,b," para que `has` y
+// `lacks` busquen un elemento entero.
+func flatten(prefix string, v any, out map[string]any) {
+	key := func(k string) string {
+		if prefix == "" {
+			return k
+		}
+		return prefix + "." + k
+	}
+	switch x := v.(type) {
+	case map[string]any:
+		for k, vv := range x {
+			flatten(key(k), vv, out)
+		}
+	case []any:
+		var scalars []string
+		for i, vv := range x {
+			switch vv.(type) {
+			case map[string]any, []any:
+				flatten(key(strconv.Itoa(i)), vv, out)
+			default:
+				scalars = append(scalars, scalar(vv))
+			}
+		}
+		if len(scalars) == len(x) && prefix != "" {
+			out[prefix] = "," + strings.Join(scalars, ",") + ","
+		}
+	default:
+		if prefix != "" {
+			out[prefix] = v
+		}
+	}
+}
+
+// mimicURL es Mimic de la Mac: el candado exige que el backend le pregunte a él, y es el único al que Ariete le dicta.
+const mimicURL = "http://127.0.0.1:8131"
+
+func mimicDictate(ctx context.Context, m MimicStep, sx *scope) error {
+	doc := sx.render(m.Document)
+	if !regexp.MustCompile(`^[0-9A-Za-z]{4,20}$`).MatchString(doc) {
+		return fmt.Errorf("mimic: la cédula «%s» no sirve", doc)
+	}
+	body := map[string]any{"route": m.Route}
+	if m.Scenario != "" {
+		body["scenario"] = m.Scenario
+	} else {
+		body["status"], body["body"] = m.Status, m.Body
+	}
+	raw, _ := json.Marshal(body)
+	req, err := http.NewRequestWithContext(ctx, http.MethodPut, mimicURL+"/api/dictations/"+url.PathEscape(m.Provider)+"/"+url.PathEscape(doc), bytes.NewReader(raw))
+	if err != nil {
+		return err
+	}
+	req.Header.Set("Content-Type", "application/json")
+	resp, err := (&http.Client{Timeout: 10 * time.Second}).Do(req)
+	if err != nil {
+		return fmt.Errorf("mimic no contesta: %v", err)
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode/100 != 2 {
+		b, _ := io.ReadAll(io.LimitReader(resp.Body, 300))
+		return fmt.Errorf("mimic contestó %d: %s", resp.StatusCode, oneLine(string(b)))
+	}
+	sx.dictated = append(sx.dictated, [2]string{m.Provider, doc})
+	return nil
+}
+
+func mimicDelete(ctx context.Context, provider, doc string) error {
+	req, err := http.NewRequestWithContext(ctx, http.MethodDelete, mimicURL+"/api/dictations/"+url.PathEscape(provider)+"/"+url.PathEscape(doc), nil)
+	if err != nil {
+		return err
+	}
+	resp, err := (&http.Client{Timeout: 10 * time.Second}).Do(req)
+	if err != nil {
+		return fmt.Errorf("no pude borrar lo dictado a %s: %v", provider, err)
+	}
+	resp.Body.Close()
+	if resp.StatusCode/100 != 2 && resp.StatusCode != 404 {
+		return fmt.Errorf("mimic no borró lo dictado a %s (%d)", provider, resp.StatusCode)
+	}
+	return nil
+}
+
+// mask deja ver sólo los últimos cuatro dígitos de una cédula o un celular.
+func mask(s string) string {
+	if len(s) <= 4 {
+		return s
+	}
+	return strings.Repeat("•", len(s)-4) + s[len(s)-4:]
 }
 
 // readSink cuenta, en la ventana del intento y desde la IP de quien se atacó, las conexiones que atajó el sumidero
@@ -522,7 +690,7 @@ func satisfied(c Criteria, res Result) (bool, []string) {
 	check("after", c.After, func(k string) (string, bool) { v, ok := res.After[k]; return v, ok })
 	check("egress", c.Egress, func(k string) (string, bool) { return strconv.Itoa(res.Egress[k]), true })
 	check("result", c.Result, func(k string) (string, bool) {
-		v, ok := res.Recipe[k]
+		v, ok := res.Output[k]
 		if !ok || v == nil {
 			return "", false
 		}
@@ -548,6 +716,12 @@ func compare(got, want string) bool {
 		return false
 	}
 	op, rhs := m[1], m[2]
+	switch op {
+	case "has":
+		return strings.Contains(got, ","+rhs+",")
+	case "lacks":
+		return !strings.Contains(got, ","+rhs+",")
+	}
 	a, errA := strconv.ParseFloat(got, 64)
 	b, errB := strconv.ParseFloat(rhs, 64)
 	if errA == nil && errB == nil {
@@ -608,14 +782,21 @@ func evidence(p Probe, res Result) string {
 	for _, h := range sortedIntKeys(res.Egress) {
 		parts = append(parts, fmt.Sprintf("el sumidero atajó %d conexión(es) a %s", res.Egress[h], h))
 	}
-	if res.Recipe != nil {
-		for _, k := range sortedAnyKeys(res.Recipe) {
+	if res.Output != nil {
+		for _, k := range resultKeys(p) {
 			if k == "trace" || k == "error" || k == "request" || k == "allied" {
 				continue
 			}
-			parts = append(parts, fmt.Sprintf("%s=%s", k, scalar(res.Recipe[k])))
+			parts = append(parts, fmt.Sprintf("%s=%s", k, scalar(res.Output[k])))
 		}
-		if t := scalar(res.Recipe["trace"]); t != "" {
+		if n := countCases(res.Output); n > 0 {
+			dev := strings.Count(strings.Trim(scalar(res.Output["desvios"]), ","), ",")
+			if strings.Trim(scalar(res.Output["desvios"]), ",") != "" {
+				dev++
+			}
+			parts = append(parts, fmt.Sprintf("%d caso(s) del harness, %d con desvío", n, dev))
+		}
+		if t := scalar(res.Output["trace"]); t != "" {
 			parts = append(parts, "traza «"+t+"»")
 		}
 	}
@@ -623,6 +804,34 @@ func evidence(p Probe, res Result) string {
 		return "sin evidencia"
 	}
 	return strings.Join(parts, " · ")
+}
+
+// resultKeys son las claves de lo que devolvió la receta o el caso que vale la pena decir: las que nombran los
+// criterios; si no nombran ninguna (una receta chica), todas.
+func resultKeys(p Probe) []string {
+	seen := map[string]bool{}
+	for _, c := range []Criteria{p.BrokenWhen, p.HoldsWhen} {
+		for k := range c.Result {
+			seen[k] = true
+		}
+	}
+	out := make([]string, 0, len(seen))
+	for k := range seen {
+		out = append(out, k)
+	}
+	sort.Strings(out)
+	return out
+}
+
+// countCases cuenta los casos de un reporte del harness aplanado (casos.N.ok).
+func countCases(out map[string]any) int {
+	n := 0
+	for k := range out {
+		if strings.HasPrefix(k, "casos.") && strings.HasSuffix(k, ".ok") && strings.Count(k, ".") == 2 {
+			n++
+		}
+	}
+	return n
 }
 
 func summarize(rs []Result) Summary {

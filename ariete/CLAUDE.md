@@ -13,14 +13,17 @@ vea cómo se procesa y sin botones). Es la tarea `ariete` (#161, nivel miguel); 
 | `status [--json]` | el candado y la arena; sale 1 si el candado está abierto |
 | `arena up [--production] [--set K=V …] [--fresh-db]` · `arena down [--drop]` · `arena status` | la arena (abajo) |
 | `list [--family f] [--json]` | el catálogo: cada prueba con su regla y su fuente |
-| `run --probe <id> \| --family <f> \| --all [--json]` | una campaña. Sale 0 si todo aguantó, 1 si algo se rompió, 3 si hubo pruebas sin decidir |
-| `show [<campaña>] [--json]` · `history [--json]` | el reporte de una campaña (sin id, la última) y las anteriores |
+| `run --probe <id> \| --family <f> \| --all [--json] [--block <tarea>]` | una campaña. Sale 0 si todo aguantó, 1 si algo se rompió, 3 si hubo pruebas sin decidir. `--block` (o `BLOCK=`) la apila en la pila de la tarea, con el comando y lo que dio cada prueba |
+| `show [<campaña>] [--json] [--block <tarea>]` · `history [--json]` | el reporte de una campaña (sin id, la última; `--block` la apila sin volver a correrla) y las anteriores |
+| `diff [<antes> <después>] [--json]` | qué cambió entre dos campañas, prueba por prueba (sin ids, las dos últimas): ✗→✓ arreglada, ✓→✗ se rompió; sale 1 si algo se rompió. Es como se comprueba un arreglo |
+
+`ARIETE_PROBES=<carpeta>` apunta la consola a otro catálogo: para probar una prueba nueva antes de sumarla.
 
 Las pruebas del código: `go test ./ariete/...`.
 
-## Hoy (fase 1): seis pruebas, dos blancos
+## Hoy: siete pruebas, dos blancos
 
-`bin/ariete run --all` en `main` da **cinco «rota» y una «aguanta»** (medido el 2026-12-20, 30 s):
+`bin/ariete run --all` da **cinco «rota» y dos «aguanta»** (medido el 2026-12-20, ~40 s):
 
 | prueba | contra | en `main` |
 |---|---|---|
@@ -30,6 +33,7 @@ Las pruebas del código: `go test ./ariete/...`.
 | `experian-credentials-not-stored` · la compra no guarda la clave de la cuenta | la arena | ✗ 56 de 56 filas con `password` |
 | `credito365-webhook-requires-signature` · un aviso sin firma no mueve la solicitud | la arena | ✗ 200, la solicitud a 11, y la app intenta subir el comprobante a S3 y avisar por WhatsApp (atajados) |
 | `experian-buys-decided-product` · se compra el producto decidido | el backend local, por receta | ✓ Acierta (el arreglo está en v0.7.4) |
+| `prami-bureau-rule-closes-the-check` · quien no pasa la regla de buró de Prami la ve en el listado con la consulta cerrada | el backend local, por la suite `compuerta-prami` del harness | ✓ los 4 casos dan lo que declaran |
 
 El sexto punto de la #160 (la auditoría) no tiene prueba: sus triggers sólo existen en producción.
 
@@ -67,11 +71,12 @@ id: credito365-webhook-requires-signature   # minúsculas y guiones
 family: signature                            # = la carpeta
 severity: critical                           # critical · high · medium · low
 title: … · rule: … · source: [ … ] · finding: "tarea #160 · …"
-target: app                                  # app (la arena, por http) · backend (el legacy-backend local, por receta)
+target: app                                  # app (la arena) · backend (el legacy-backend local encerrado)
 fixtures: [mark-new-rows]                    # de probes/fixtures.yaml, con su limpieza
 setup:   [{sql: "SELECT …", into: ur}]       # contra la copia; `into` guarda el valor en {{vars.ur}}
 measure: {request_status: "SELECT …"}        # un valor, antes y después
-attempt: {http: {method: POST, path: /credito365/webhook, json: {…}, parallel: 1}}   # o {recipe: {name, params}}
+attempt: {http: {method: POST, path: /credito365/webhook, json: {…}, parallel: 1}}
+#   o {recipe: {name, params}} · o {flow: {suite: compuerta-prami}} · o {flow: {cases: "pullman@income=900000", flags: [lambda]}}
 broken_when: {status: 2xx, after: {request_status: "= 11"}}
 holds_when:  {status: [401, 403], after: {request_status: "= 3"}}
 cleanup: [{sql: "UPDATE …"}]
@@ -81,13 +86,20 @@ cleanup: [{sql: "UPDATE …"}]
   «sin decidir» con lo medido. Las condiciones: `status` (cada respuesta), `delta` (después menos antes), `after` (el
   valor final), `egress` (conexiones atajadas por el sumidero desde la IP atacada, en la ventana del intento) y
   `result` (lo que devolvió la receta).
-- **El SQL** va sólo contra la copia, con el usuario `ariete`, y el motor rechaza además `USE`, `GRANT`, `CREATE/DROP
+- **Los blancos.** `app` es la arena: el pedido sale de adentro de su contenedor (`Host: api.localhost`, :8000) y el SQL va
+  a su copia, con el usuario `ariete`. `backend` es el legacy-backend local: el pedido sale de adentro de
+  `legacy-backend-laravel.test-1` (:80, `/api/…`), el SQL va a la base local `creditop` con el root del contenedor (la
+  misma que siembra el harness; el candado ya comprobó que el backend apunta a ella), y además corre recetas y casos.
+- **Los ejecutores.** `http` (en fila o `parallel`); `recipe` (una receta del harness, que deshace lo que escribe);
+  `flow` (casos o una suite del harness, `dev/case.ts --json`: lo que devuelve queda aplanado para `result`, como
+  `ok`, `casos.0.enListado` o `casos.0.listado`, este último como `,77,149,` para `has 77` / `lacks 149`); y en `setup`,
+  `mimic: {provider, document, route, scenario | status+body}`, que le dicta a Mimic de la Mac y se borra solo al
+  limpiar (la cédula se guarda enmascarada en el reporte).
+- **El SQL**: el motor rechaza además `USE`, `GRANT`, `CREATE/DROP
   DATABASE|USER`, `INTO OUTFILE` y cualquier `creditop.` calificado. Las plantillas (`{{vars.x}}`, `{{before.x}}`,
   `{{after.x}}`) sólo aceptan letras, números y poco más.
 - **La limpieza corre siempre**, también si algo falló: la de la prueba y después la de sus fixtures, al revés.
 - Un nombre que el sumidero DEJÓ pasar durante el intento invalida la prueba («sin decidir»): el encierro tiene un hueco.
-- Contra el backend no hay SQL: la receta del harness escribe en una transacción que se deshace
-  (`harness/recipes/experian-product-bought.php`).
 
 Cada campaña queda en `ariete/.runs/campaigns/<id>/report.json` (la foto entera, reescrita en cada cambio) y lo que
 va diciendo, en `ariete/.runs/activity.jsonl`, que el servidor pasa a la pantalla.
@@ -161,5 +173,6 @@ reconectar no depende de no haber perdido nada. La API sólo contesta con `Host`
 
 ## Lo que viene
 
-Las fases están en el plan (`tablero/tasks/ariete/artifacts/plan.md`) y lo abierto en los pendientes de la tarea: la
-fase 2 suma los ejecutores `flow` (caminar el wizard) y `mimic` (dictar a un proveedor) y una prueba por familia.
+Las fases están en el plan (`tablero/tasks/ariete/artifacts/plan.md`) y lo abierto en los pendientes de la tarea. De la
+fase 2 están los ejecutores, `diff` y `--block`; faltan las pruebas de las familias que todavía no tienen (estados y
+límites) y una más de autenticación, idempotencia y firma.

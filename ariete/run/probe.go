@@ -23,8 +23,8 @@ type Probe struct {
 	Rule     string   `yaml:"rule" json:"rule"`
 	Source   []string `yaml:"source" json:"source"`
 	Finding  string   `yaml:"finding" json:"finding,omitempty"` // de qué hallazgo sale (p. ej. «tarea #160»)
-	// Target dice contra qué corre: `app` (la arena: legacy-application de main) o `backend` (el legacy-backend local
-	// encerrado, por receta del harness).
+	// Target dice contra qué corre: `app` (la arena: legacy-application de main, con su copia de la base) o `backend` (el
+	// legacy-backend local encerrado, con la base local: por http, por receta o por un caso del harness).
 	Target     string            `yaml:"target" json:"target"`
 	Fixtures   []string          `yaml:"fixtures" json:"fixtures,omitempty"`
 	Setup      []Step            `yaml:"setup" json:"-"`
@@ -36,17 +36,42 @@ type Probe struct {
 	File       string            `yaml:"-" json:"file"`
 }
 
-// Step es un paso de preparación o de limpieza: SQL contra la copia de la arena; con `into`, guarda su valor.
+// Step es un paso de preparación o de limpieza: SQL contra la base del blanco (con `into`, guarda su valor) o, sólo en
+// la preparación, un dictado a Mimic de la Mac, que se borra solo al limpiar.
 type Step struct {
-	SQL  string `yaml:"sql"`
-	Into string `yaml:"into"`
+	SQL   string     `yaml:"sql"`
+	Into  string     `yaml:"into"`
+	Mimic *MimicStep `yaml:"mimic"`
 }
 
-// Attempt es el intento: un pedido HTTP a la arena o una receta del harness en el backend local.
+// MimicStep le dicta a Mimic de la Mac lo que contesta un proveedor para una cédula: un escenario ya escrito de la ruta
+// o la respuesta entera (status y body). Lo dictado es común a todos los espacios de ESE Mimic, que es el local.
+type MimicStep struct {
+	Provider string         `yaml:"provider"`
+	Document string         `yaml:"document"`
+	Route    string         `yaml:"route"`
+	Scenario string         `yaml:"scenario"`
+	Status   int            `yaml:"status"`
+	Body     map[string]any `yaml:"body"`
+}
+
+// Attempt es el intento: un pedido HTTP, una receta del harness o un caso entero del harness (`flow`).
 type Attempt struct {
 	HTTP   *HTTPAttempt   `yaml:"http"`
 	Recipe *RecipeAttempt `yaml:"recipe"`
+	Flow   *FlowAttempt   `yaml:"flow"`
 }
+
+// FlowAttempt corre casos de punta a punta contra el backend local con el runner del harness (`dev/case.ts`): la misma
+// sintaxis de CASES (`pullman@income=900000;pullman@meddipay=rechaza`), o una suite de `harness/suites` (que declara lo
+// que cada caso tiene que dar y lo comprueba: `ok` dice si se cumplió todo), con sus banderas.
+type FlowAttempt struct {
+	Cases string   `yaml:"cases"`
+	Suite string   `yaml:"suite"`
+	Flags []string `yaml:"flags"` // lambda · close · preapprovals · manual · parallel
+}
+
+var flowFlags = map[string]bool{"lambda": true, "close": true, "preapprovals": true, "manual": true, "parallel": true}
 
 type HTTPAttempt struct {
 	Method   string            `yaml:"method"`
@@ -68,7 +93,7 @@ type Criteria struct {
 	Delta  map[string]string `yaml:"delta"`  // medida → «> 0», «= 0», «>= 2»…  (después menos antes)
 	After  map[string]string `yaml:"after"`  // medida → comparación contra el valor de después
 	Egress map[string]string `yaml:"egress"` // host → comparación contra las conexiones que atajó el sumidero
-	Result map[string]string `yaml:"result"` // clave del resultado de la receta → comparación
+	Result map[string]string `yaml:"result"` // clave de lo que devolvió la receta o el caso (`casos.0.enListado`) → comparación
 }
 
 func (c Criteria) empty() bool {
@@ -110,7 +135,7 @@ type Catalog struct {
 var (
 	idRe       = regexp.MustCompile(`^[a-z0-9]+(-[a-z0-9]+)*$`)
 	severities = map[string]bool{"critical": true, "high": true, "medium": true, "low": true}
-	cmpRe      = regexp.MustCompile(`^\s*(>=|<=|!=|=|>|<)\s*(\S.*?)\s*$`)
+	cmpRe      = regexp.MustCompile(`^\s*(>=|<=|!=|=|>|<|has|lacks)\s*(\S.*?)\s*$`)
 	statusRe   = regexp.MustCompile(`^([1-5]xx|[1-5][0-9][0-9])$`)
 )
 
@@ -164,14 +189,25 @@ func (p Probe) validate(fixtures map[string]Fixture, dirFamily string) error {
 		return fmt.Errorf("sin fuente no hay prueba: una regla que nadie escribió ni está en el código es una opinión")
 	case p.Target != "app" && p.Target != "backend":
 		return fmt.Errorf("target «%s»: app o backend", p.Target)
-	case (p.Attempt.HTTP == nil) == (p.Attempt.Recipe == nil):
-		return fmt.Errorf("attempt: exactamente uno de http o recipe")
-	case p.Attempt.HTTP != nil && p.Target != "app":
-		return fmt.Errorf("attempt.http va contra la arena: target app")
+	case count(p.Attempt.HTTP != nil, p.Attempt.Recipe != nil, p.Attempt.Flow != nil) != 1:
+		return fmt.Errorf("attempt: exactamente uno de http, recipe o flow")
+	case (p.Attempt.Recipe != nil || p.Attempt.Flow != nil) && p.Target != "backend":
+		return fmt.Errorf("recipe y flow corren contra el backend local: target backend")
 	case p.BrokenWhen.empty() || p.HoldsWhen.empty():
 		return fmt.Errorf("hacen falta broken_when y holds_when: una prueba que sólo sabe gritar no distingue")
-	case p.Target == "backend" && (len(p.Setup) > 0 || len(p.Measure) > 0 || len(p.Cleanup) > 0 || len(p.Fixtures) > 0):
-		return fmt.Errorf("contra el backend local no hay SQL: la receta escribe en una transacción que se deshace")
+	}
+	if f := p.Attempt.Flow; f != nil {
+		if (strings.TrimSpace(f.Cases) == "") == (f.Suite == "") {
+			return fmt.Errorf("attempt.flow: cases o suite, uno de los dos")
+		}
+		if f.Suite != "" && !idRe.MatchString(f.Suite) {
+			return fmt.Errorf("attempt.flow.suite «%s»: el nombre del archivo de harness/suites, sin .json", f.Suite)
+		}
+		for _, fl := range f.Flags {
+			if !flowFlags[fl] {
+				return fmt.Errorf("attempt.flow.flags: «%s» (lambda, close, preapprovals, manual o parallel)", fl)
+			}
+		}
 	}
 	if h := p.Attempt.HTTP; h != nil {
 		if h.Method == "" || !strings.HasPrefix(h.Path, "/") {
@@ -186,9 +222,14 @@ func (p Probe) validate(fixtures map[string]Fixture, dirFamily string) error {
 			return fmt.Errorf("fixture «%s» no está en fixtures.yaml", f)
 		}
 	}
-	for _, s := range append(append([]Step{}, p.Setup...), p.Cleanup...) {
-		if err := checkSQL(s.SQL); err != nil {
-			return err
+	for _, s := range p.Setup {
+		if err := s.validate(true); err != nil {
+			return fmt.Errorf("setup: %w", err)
+		}
+	}
+	for _, s := range p.Cleanup {
+		if err := s.validate(false); err != nil {
+			return fmt.Errorf("cleanup: %w", err)
 		}
 	}
 	for name, q := range p.Measure {
@@ -221,6 +262,38 @@ func (p Probe) validate(fixtures map[string]Fixture, dirFamily string) error {
 		}
 	}
 	return nil
+}
+
+func (s Step) validate(allowMimic bool) error {
+	switch {
+	case s.Mimic != nil && !allowMimic:
+		return fmt.Errorf("un dictado a Mimic va en setup: se borra solo al limpiar")
+	case s.Mimic != nil && s.SQL != "":
+		return fmt.Errorf("un paso es sql o mimic, no los dos")
+	case s.Mimic != nil:
+		m := s.Mimic
+		if m.Provider == "" || m.Document == "" || m.Route == "" {
+			return fmt.Errorf("mimic: provider, document y route")
+		}
+		if (m.Scenario == "") == (m.Status == 0) {
+			return fmt.Errorf("mimic: un scenario o la respuesta entera (status y body)")
+		}
+		if s.Into != "" {
+			return fmt.Errorf("mimic: no guarda valores (into)")
+		}
+		return nil
+	}
+	return checkSQL(s.SQL)
+}
+
+func count(bs ...bool) int {
+	n := 0
+	for _, b := range bs {
+		if b {
+			n++
+		}
+	}
+	return n
 }
 
 // forbiddenSQL frena lo que no tiene que hacer una prueba aunque el usuario de la arena no pudiera: cambiar de base,

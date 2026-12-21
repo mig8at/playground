@@ -1,0 +1,22 @@
+id: prami-bureau-rule-closes-the-check
+family: hard-rules
+severity: high
+title: Un cliente que no pasa la regla de buró de Prami no puede pedirle cupo
+rule: >
+  Con la regla de datacrédito de Prami en la sucursal (score mínimo 640, hasta 10 cuentas negativas, más de 3 meses en
+  el sector), el cliente que no la pasa sigue viendo a Prami en el listado pero con la consulta de preaprobación
+  cerrada; el que la pasa, con la consulta abierta.
+source:
+  - "legacy-backend:Modules/Onboarding/App/Services/lenders/RiskCentralValidationService.php — las entidades que no pasan la regla se juntan al final ($false_lenders): ordena, no excluye"
+  - "legacy-backend:Modules/Onboarding/App/Services/lenders/LenderListingService.php — can_check_preapproval queda abierta sólo si la entidad con requires_preapproval_gate pasa la regla"
+  - "harness/suites/compuerta-prami.json — los cuatro casos (pasa · score 600 · dos meses en el sector · 11 negativas) en una sucursal de Corona, con el buró dictado a Mimic"
+target: backend
+attempt:
+  flow:
+    suite: compuerta-prami
+broken_when:
+  result:
+    ok: "= 0"
+holds_when:
+  result:
+    ok: "= 1"
