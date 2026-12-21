@@ -397,6 +397,7 @@ func handler() http.Handler {
 	cuadrillaHandlers(mux)
 	serverHandlers(mux)
 	historyHandlers(mux)
+	registerSlack(mux) // tus menciones de Slack (slack.go)
 	watchHandlers(mux)
 	desktopLogHandlers(mux)
 	teamServiceHandlers(mux)
@@ -443,6 +444,8 @@ func main() {
 		watches.load(dir) // qué sigue cada sesión de Claude (watches.go)
 		go h.run(5 * time.Second)
 		go followListen()
+		slackMentions.load(dir) // tus menciones de Slack (slack.go)
+		go slackMentions.run()
 		go syncCatchUp() // la voz de las conversaciones sincronizadas: completa su último día (voice_sync.go)
 		fmt.Printf("chat · historial en %s (%d mensajes)\n", dir, len(h.all()))
 	}

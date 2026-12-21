@@ -485,6 +485,69 @@ func main() {
 		for _, m := range out.Mentions {
 			printEntry(m, nil)
 		}
+	case "slack":
+		// Tus menciones en Slack (server/slack.go): sólo lectura; contestar es en Slack (cada una trae su enlace).
+		all, rest := hasFlag(args, "--all")
+		refresh, rest := hasFlag(rest, "--refresh")
+		markAll, rest := hasFlag(rest, "--read")
+		asJSON, rest := hasFlag(rest, "--json")
+		noUnknownFlags(rest)
+		type mention struct {
+			TS        string `json:"ts"`
+			Time      string `json:"time"`
+			Text      string `json:"text"`
+			Author    string `json:"author"`
+			Channel   string `json:"channel"`
+			Kind      string `json:"kind"`
+			Permalink string `json:"permalink"`
+		}
+		var out struct {
+			NeedsScope string    `json:"needsScope"`
+			Configured bool      `json:"configured"`
+			Error      string    `json:"error"`
+			ReadTS     string    `json:"readTs"`
+			Unread     int       `json:"unread"`
+			Mentions   []mention `json:"mentions"`
+		}
+		method, path := "GET", "/api/slack"
+		if refresh {
+			method, path = "POST", "/api/slack/refresh"
+		}
+		if err := call(method, path, nil, &out); err != nil {
+			fail(err)
+		}
+		switch {
+		case out.NeedsScope != "":
+			fail(fmt.Errorf("the Slack user token (SLACK_USER_TOKEN in connectors/.env) lacks the %s scope", out.NeedsScope))
+		case !out.Configured:
+			fail(errors.New("missing SLACK_USER_TOKEN in connectors/.env"))
+		case out.Error != "":
+			fmt.Fprintln(os.Stderr, "slack:", out.Error)
+		}
+		readTS, _ := strconv.ParseFloat(out.ReadTS, 64)
+		shown := out.Mentions[:0:0]
+		for _, m := range out.Mentions {
+			if ts, _ := strconv.ParseFloat(m.TS, 64); all || ts > readTS {
+				shown = append(shown, m)
+			}
+		}
+		if markAll {
+			if err := call("POST", "/api/slack/read", map[string]string{}, nil); err != nil {
+				fail(err)
+			}
+		}
+		if asJSON {
+			printJSON(shown)
+			return
+		}
+		if len(shown) == 0 {
+			fmt.Println("no unread Slack mentions")
+			return
+		}
+		for _, m := range shown {
+			text := strings.ReplaceAll(m.Text, "\n", " ")
+			fmt.Printf("%s  %s in %s: %s\n    %s\n", clock(m.Time), m.Author, m.Channel, text, m.Permalink)
+		}
 	case "read":
 		noUnknownFlags(args)
 		if len(args) == 0 {
@@ -811,6 +874,8 @@ bin/chat — the team chat from the terminal (the chat server, :5185: make chat-
   history <who> [-n 30]          the conversation with someone or a group, with message ids
   who [#group]                   who is online and your groups; with a group, its members as @handles
   read <who>…                    mark as read (also happens when you send or reply there)
+  slack [--all] [--refresh] [--read]   your Slack mentions (unread ones, unless --all); --refresh searches
+                                 Slack now, --read marks them read. Read-only: reply in Slack (each has its link)
  talk
   send <who> <text…> [--re <id>] [--file <path>]… [--as <agent>] [--wait 5m]
                                  send a message. --file attaches (several allowed). --as sends it as one of

@@ -15,6 +15,7 @@ La app (`chat/src`, Vue) y su servidor (`chat/server`, Go, :5185) sobre el CLI `
 | contestar o mandar | `bin/chat reply` / `bin/chat send`, con el texto confirmado |
 | un adjunto | `bin/chat send <who> <texto> --file <ruta>`, no `playground send --file`: así el chat guarda una copia y lo muestra |
 | qué falta leer · qué te nombra · a quién mencionar | `bin/chat inbox --unread` · `bin/chat mentions` · `bin/chat who #grupo` (los `@usuario`) |
+| tus menciones en **Slack** (no es el chat del equipo) | `bin/chat slack` (las no leídas; `--all`, `--refresh`, `--read`) · en la app, la sección «Slack» del sidebar. Abajo, «Slack» |
 | esperar la respuesta en una sola llamada | `bin/chat send … --wait 5m`, sin Monitor (sale 3 si nadie contesta) |
 
 - **Mandar un mensaje sale a nombre de Miguel: se confirma el texto antes.**
@@ -48,6 +49,22 @@ la lleva el servidor del chat (`chat/server/watches.go`):
 - `bin/chat watch --list` dice qué sigue cada sesión y si alguien espera; `bin/chat unwatch [<who>]` la saca (y termina
   la espera abierta). Una suscripción sin ninguna espera en 24 h se borra sola. Se guarda en `watches.json`, al lado
   del historial.
+
+### Slack: tus menciones, como una conversación (2026-12-21)
+
+Miguel: «capturar todas las menciones que me hacen en Slack y mostrarlas como un chat». Es una sección aparte del
+sidebar, **Slack → Menciones**, que no pasa por el CLI `playground`: el servidor del chat (`chat/server/slack.go`) busca
+cada 2 minutos (`CHAT_SLACK_EVERY`) los mensajes que te nombran (`<@tu id>`) con `search.messages` y el token de
+USUARIO del conector (`SLACK_USER_TOKEN` en `connectors/.env`, `connectors/slack/search.go`). Las guarda en
+`slack-mentions.json`, al lado del historial, con hasta dónde leíste (mirarlas con la ventana al frente las marca); lo
+nuevo avisa como una mención del chat, con su misma configuración de avisos, y el aviso abre `#/server/slack`.
+
+- **Sólo lee.** Contestar es en Slack: cada burbuja trae «Abrir en Slack». Arriba, los canales sirven de filtro.
+- **Pide el permiso `search:read` en el token de usuario.** Sin él (así estaba el 2026-12-21: el token tenía
+  `channels:history`, `groups:history`, `users:read`, `chat:write`, `im:write`), la sección dice qué falta: se agrega en
+  la app de Slack, *OAuth & Permissions → User Token Scopes*, se reinstala y el `xoxp-` nuevo va en `connectors/.env`.
+- La primera búsqueda deja todo como leído: la sección no arranca con cien menciones viejas sin leer.
+- Lo que escribiste vos nombrándote no cuenta. Un directo sin `@` tampoco: es una búsqueda de menciones.
 
 ### El llavero: claves para el equipo
 
