@@ -248,6 +248,13 @@ func (r *Runner) runOne(ctx context.Context, i int, p Probe) (res Result) {
 	switch {
 	case p.Attempt.HTTP != nil:
 		res.Attempts, attemptErr = r.http(ctx, *p.Attempt.HTTP, sx)
+		res.Output = responseCounts(res.Attempts)
+		// Un código que no apareció es cero, no «no se sabe»: la prueba de límites pide `responses.429: "= 0"`.
+		for _, k := range resultKeys(p) {
+			if _, ok := res.Output[k]; !ok && strings.HasPrefix(k, "responses.") {
+				res.Output[k] = float64(0)
+			}
+		}
 	case p.Attempt.Recipe != nil:
 		res.Output, attemptErr = r.recipe(ctx, *p.Attempt.Recipe)
 	case p.Attempt.Flow != nil:
@@ -408,50 +415,44 @@ func firstValue(out string) string {
 // http manda el pedido desde ADENTRO del blanco, con curl: la arena no tiene puertos publicados, y así el pedido llega
 // igual que de afuera pero sin salir de la Mac. El backend sirve en el 80 de su contenedor.
 func (r *Runner) http(ctx context.Context, h HTTPAttempt, sx *scope) ([]HTTPResult, error) {
+	// La ráfaga: un pedido por variante, en fila, en el orden escrito.
+	if len(h.Each) > 0 {
+		out := make([]HTTPResult, 0, len(h.Each))
+		for _, v := range h.Each {
+			path, body := h.Path, h.JSON
+			if v.Path != "" {
+				path = v.Path
+			}
+			if v.JSON != nil {
+				body = v.JSON
+			}
+			args, err := curlArgs(h, path, body, sx)
+			if err != nil {
+				return out, err
+			}
+			res := curlOnce(ctx, args)
+			out = append(out, res)
+			if res.Status == 0 {
+				return out, fmt.Errorf("sin respuesta: %s", res.Err)
+			}
+		}
+		return out, nil
+	}
 	n := h.Parallel
 	if n < 1 {
 		n = 1
 	}
-	container, host, base := arena.Container, arena.APIHost, "http://127.0.0.1:"+arena.Port
-	if sx.target == "backend" {
-		container, host, base = lock.Container, "localhost", "http://127.0.0.1"
+	args, err := curlArgs(h, h.Path, h.JSON, sx)
+	if err != nil {
+		return nil, err
 	}
-	args := []string{"exec", container, "curl", "-sS", "-m", "120", "-X", h.Method,
-		"-H", "Host: " + host, "-H", "Accept: application/json"}
-	for k, v := range h.Headers {
-		args = append(args, "-H", k+": "+sx.render(v))
-	}
-	if h.JSON != nil {
-		raw, err := json.Marshal(h.JSON)
-		if err != nil {
-			return nil, err
-		}
-		body := sx.render(string(raw))
-		if strings.Contains(body, "__ARIETE_UNSET__") {
-			return nil, fmt.Errorf("el cuerpo tiene una plantilla sin valor")
-		}
-		args = append(args, "-H", "Content-Type: application/json", "--data-binary", body)
-	}
-	args = append(args, "-w", "\n__ARIETE__%{http_code} %{time_total}", base+sx.render(h.Path))
 	out := make([]HTTPResult, n)
 	var wg sync.WaitGroup
 	for k := 0; k < n; k++ {
 		wg.Add(1)
 		go func(k int) {
 			defer wg.Done()
-			t0 := time.Now()
-			raw, err := exec.CommandContext(ctx, "docker", args...).CombinedOutput()
-			res := HTTPResult{MS: time.Since(t0).Milliseconds()}
-			body, tail, found := strings.Cut(string(raw), "\n__ARIETE__")
-			if found {
-				code, _, _ := strings.Cut(tail, " ")
-				res.Status, _ = strconv.Atoi(strings.TrimSpace(code))
-			}
-			if err != nil && res.Status == 0 {
-				res.Err = oneLine(strings.TrimSpace(string(raw)))
-			}
-			res.Body = clip(oneLine(plainText(body)), 300)
-			out[k] = res
+			out[k] = curlOnce(ctx, args)
 		}(k)
 	}
 	wg.Wait()
@@ -461,6 +462,69 @@ func (r *Runner) http(ctx context.Context, h HTTPAttempt, sx *scope) ([]HTTPResu
 		}
 	}
 	return out, nil
+}
+
+// curlArgs arma el pedido: sale de adentro del contenedor del blanco, sin publicar puertos.
+func curlArgs(h HTTPAttempt, path string, body map[string]any, sx *scope) ([]string, error) {
+	container, host, base := arena.Container, arena.APIHost, "http://127.0.0.1:"+arena.Port
+	if sx.target == "backend" {
+		container, host, base = lock.Container, "localhost", "http://127.0.0.1"
+	}
+	args := []string{"exec", container, "curl", "-sS", "-m", "120", "-X", h.Method,
+		"-H", "Host: " + host, "-H", "Accept: application/json"}
+	for k, v := range h.Headers {
+		args = append(args, "-H", k+": "+sx.render(v))
+	}
+	if body != nil {
+		raw, err := json.Marshal(body)
+		if err != nil {
+			return nil, err
+		}
+		text := sx.render(string(raw))
+		if strings.Contains(text, "__ARIETE_UNSET__") {
+			return nil, fmt.Errorf("el cuerpo tiene una plantilla sin valor")
+		}
+		args = append(args, "-H", "Content-Type: application/json", "--data-binary", text)
+	}
+	url := sx.render(path)
+	if strings.Contains(url, "__ARIETE_UNSET__") {
+		return nil, fmt.Errorf("la ruta tiene una plantilla sin valor")
+	}
+	return append(args, "-w", "\n__ARIETE__%{http_code} %{time_total}", base+url), nil
+}
+
+func curlOnce(ctx context.Context, args []string) HTTPResult {
+	t0 := time.Now()
+	raw, err := exec.CommandContext(ctx, "docker", args...).CombinedOutput()
+	res := HTTPResult{MS: time.Since(t0).Milliseconds()}
+	body, tail, found := strings.Cut(string(raw), "\n__ARIETE__")
+	if found {
+		code, _, _ := strings.Cut(tail, " ")
+		res.Status, _ = strconv.Atoi(strings.TrimSpace(code))
+	}
+	if err != nil && res.Status == 0 {
+		res.Err = oneLine(strings.TrimSpace(string(raw)))
+	}
+	res.Body = clip(oneLine(plainText(body)), 300)
+	return res
+}
+
+// responseCounts cuenta las respuestas por código para `result`: `responses.429`, `responses.2xx`, `responses.total`.
+// Así una prueba de límites pide «alguna 429» (`responses.429: ">= 1"`), cosa que `status` (cada respuesta) no dice.
+func responseCounts(rs []HTTPResult) map[string]any {
+	out := map[string]any{"responses.total": float64(len(rs))}
+	for _, a := range rs {
+		code := strconv.Itoa(a.Status)
+		class := code[:1] + "xx"
+		out["responses."+code] = num(out["responses."+code]) + 1
+		out["responses."+class] = num(out["responses."+class]) + 1
+	}
+	return out
+}
+
+func num(v any) float64 {
+	f, _ := v.(float64)
+	return f
 }
 
 // recipe corre una receta del harness en el backend local (adentro de una transacción que ella misma deshace).

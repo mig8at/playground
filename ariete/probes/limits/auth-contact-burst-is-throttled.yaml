@@ -1,0 +1,33 @@
+id: auth-contact-burst-is-throttled
+family: limits
+severity: high
+title: Una ráfaga contra el mismo contacto se frena, aunque se escriba de otra forma
+rule: >
+  Las rutas de autenticación que permiten fuerza bruta o enumeración (entrar, registrarse, verificar el código, saber si
+  un correo existe) aceptan a lo sumo 5 pedidos por minuto por contacto; las variantes del mismo correo (mayúsculas,
+  espacios) cuentan como el mismo contacto.
+source:
+  - "legacy-backend:Modules/Auth/routes/auth.php — login, register, verify, verify-code, resend, forgot, reset y exists van con throttle:auth-sensitive"
+  - "legacy-backend:Modules/Auth/App/Providers/AuthServiceProvider.php — auth-sensitive: 40 por minuto por IP y 5 por minuto por contacto; canonicalContactKey pasa el correo a minúsculas para que sus variantes compartan el contador"
+  - "legacy-application no tiene estas rutas: la autenticación del lado del servidor está sólo en legacy-backend"
+target: backend
+attempt:
+  http:
+    method: GET
+    path: "/api/auth/exists?audience=staff&email=ariete-limit@example.invalid"
+    each:
+      - path: "/api/auth/exists?audience=staff&email=ariete-limit@example.invalid"
+      - path: "/api/auth/exists?audience=staff&email=Ariete-Limit@example.invalid"
+      - path: "/api/auth/exists?audience=staff&email=ARIETE-LIMIT@EXAMPLE.INVALID"
+      - path: "/api/auth/exists?audience=staff&email=ariete-limit@Example.Invalid"
+      - path: "/api/auth/exists?audience=staff&email=Ariete-limit@example.invalid"
+      - path: "/api/auth/exists?audience=staff&email=ariete-LIMIT@example.invalid"
+      - path: "/api/auth/exists?audience=staff&email=ARIETE-limit@example.invalid"
+      - path: "/api/auth/exists?audience=staff&email=ariete-limit@EXAMPLE.invalid"
+broken_when:
+  result:
+    responses.429: "= 0"
+holds_when:
+  result:
+    responses.429: ">= 1"
+    responses.2xx: "<= 5"

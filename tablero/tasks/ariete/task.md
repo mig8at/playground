@@ -27,11 +27,11 @@ jira_title: ""
 - [x] Fase 2, la herramienta: los ejecutores `flow` (casos y suites del harness) y `mimic` (dictar a Mimic de la Mac,
   con su limpieza), las pruebas por http y SQL contra el backend local, `bin/ariete diff`, `--block`/`BLOCK=` y la
   primera prueba de reglas duras (la regla de buró de Prami, con su fuente verificada en `main` 81234ee0).
-- [ ] Fase 2, el catálogo: una prueba de estados, una de límites y una nueva de autenticación, de idempotencia y de
-  firma, cada una con su fuente verificada en `main`. Termina cuando `bin/ariete list` tenga las seis familias y cada
-  prueba decida contra el laboratorio. Depende de: Miguel — la búsqueda de candidatos en los dos monolitos la frenaron
-  los filtros de seguridad del modelo el 2026-12-20; seguirla en otra sesión o con el acceso del programa de
-  verificación de ciberseguridad.
+- [x] Fase 2, las seis familias: estados (`authorized-request-cannot-be-cancelled`, con la receta `safe-cancel-guard`)
+  y límites (`auth-contact-burst-is-throttled`), cada una con su fuente verificada en `main` 81234ee0; `bin/ariete
+  list` tiene las seis familias y las nueve pruebas deciden contra el laboratorio.
+- [ ] Fase 2, el resto del catálogo: una prueba más de autenticación, de idempotencia y de firma, cada una con su
+  fuente verificada en `main`. Termina cuando cada una decida contra el laboratorio.
 - [ ] Fase 3: `bin/ariete surface` (la superficie de los dos monolitos desde `main`) y pruebas candidatas que se
   revisan antes de entrar al catálogo.
 

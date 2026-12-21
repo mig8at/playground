@@ -21,9 +21,9 @@ vea cómo se procesa y sin botones). Es la tarea `ariete` (#161, nivel miguel); 
 
 Las pruebas del código: `go test ./ariete/...`.
 
-## Hoy: siete pruebas, dos blancos
+## Hoy: nueve pruebas, dos blancos
 
-`bin/ariete run --all` da **cinco «rota» y dos «aguanta»** (medido el 2026-12-20, ~40 s):
+`bin/ariete run --all` da **cinco «rota» y cuatro «aguanta»** (medido el 2026-12-20, ~50 s):
 
 | prueba | contra | en `main` |
 |---|---|---|
@@ -34,6 +34,8 @@ Las pruebas del código: `go test ./ariete/...`.
 | `credito365-webhook-requires-signature` · un aviso sin firma no mueve la solicitud | la arena | ✗ 200, la solicitud a 11, y la app intenta subir el comprobante a S3 y avisar por WhatsApp (atajados) |
 | `experian-buys-decided-product` · se compra el producto decidido | el backend local, por receta | ✓ Acierta (el arreglo está en v0.7.4) |
 | `prami-bureau-rule-closes-the-check` · quien no pasa la regla de buró de Prami la ve en el listado con la consulta cerrada | el backend local, por la suite `compuerta-prami` del harness | ✓ los 4 casos dan lo que declaran |
+| `auth-contact-burst-is-throttled` · 8 pedidos seguidos a `/api/auth/exists` con el mismo correo en mayúsculas y minúsculas | el backend local, por http | ✓ 5×200 y 3×429: las variantes comparten el contador de 5 por minuto |
+| `authorized-request-cannot-be-cancelled` · una solicitud en 11 no pasa a 8 | el backend local, por la receta `safe-cancel-guard` (la función de verdad, en una transacción que se deshace, con una en 3 de control) | ✓ la autorizada no se cancela; la de control sí, y todo se deshace |
 
 El sexto punto de la #160 (la auditoría) no tiene prueba: sus triggers sólo existen en producción.
 
@@ -76,6 +78,7 @@ fixtures: [mark-new-rows]                    # de probes/fixtures.yaml, con su l
 setup:   [{sql: "SELECT …", into: ur}]       # contra la copia; `into` guarda el valor en {{vars.ur}}
 measure: {request_status: "SELECT …"}        # un valor, antes y después
 attempt: {http: {method: POST, path: /credito365/webhook, json: {…}, parallel: 1}}
+#   una ráfaga EN FILA: {http: {method: GET, path: …, each: [{path: "…"}, {path: "…", json: {…}}]}}
 #   o {recipe: {name, params}} · o {flow: {suite: compuerta-prami}} · o {flow: {cases: "pullman@income=900000", flags: [lambda]}}
 broken_when: {status: 2xx, after: {request_status: "= 11"}}
 holds_when:  {status: [401, 403], after: {request_status: "= 3"}}
@@ -85,7 +88,9 @@ cleanup: [{sql: "UPDATE …"}]
 - **El veredicto**: «rota» si se cumple TODO `broken_when`; si no, «aguanta» si se cumple todo `holds_when`; si no,
   «sin decidir» con lo medido. Las condiciones: `status` (cada respuesta), `delta` (después menos antes), `after` (el
   valor final), `egress` (conexiones atajadas por el sumidero desde la IP atacada, en la ventana del intento) y
-  `result` (lo que devolvió la receta).
+  `result` (lo que devolvió la receta o el caso; con http, la cuenta de respuestas por código: `responses.429`,
+  `responses.2xx`, `responses.total`, y un código que no apareció cuenta 0). `status` exige que CADA respuesta
+  coincida; «alguna 429» se pide con `result: {responses.429: ">= 1"}`.
 - **Los blancos.** `app` es la arena: el pedido sale de adentro de su contenedor (`Host: api.localhost`, :8000) y el SQL va
   a su copia, con el usuario `ariete`. `backend` es el legacy-backend local: el pedido sale de adentro de
   `legacy-backend-laravel.test-1` (:80, `/api/…`), el SQL va a la base local `creditop` con el root del contenedor (la
@@ -191,5 +196,5 @@ reconectar no depende de no haber perdido nada. La API sólo contesta con `Host`
 ## Lo que viene
 
 Las fases están en el plan (`tablero/tasks/ariete/artifacts/plan.md`) y lo abierto en los pendientes de la tarea. De la
-fase 2 están los ejecutores, `diff` y `--block`; faltan las pruebas de las familias que todavía no tienen (estados y
-límites) y una más de autenticación, idempotencia y firma.
+fase 2 están los ejecutores, `diff`, `--block` y una prueba por familia; falta una más de autenticación, idempotencia
+y firma.

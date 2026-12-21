@@ -159,3 +159,10 @@ func TestChangeBetweenRuns(t *testing.T) {
 		}
 	}
 }
+
+func TestResponseCounts(t *testing.T) {
+	out := responseCounts([]HTTPResult{{Status: 200}, {Status: 200}, {Status: 429}})
+	if scalar(out["responses.200"]) != "2" || scalar(out["responses.429"]) != "1" || scalar(out["responses.4xx"]) != "1" || scalar(out["responses.total"]) != "3" {
+		t.Fatalf("responseCounts: %v", out)
+	}
+}

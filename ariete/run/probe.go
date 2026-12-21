@@ -79,6 +79,15 @@ type HTTPAttempt struct {
 	Headers  map[string]string `yaml:"headers"`
 	JSON     map[string]any    `yaml:"json"`
 	Parallel int               `yaml:"parallel"` // cuántos a la vez (por defecto 1)
+	// Each manda el pedido una vez por elemento, EN FILA y en ese orden; cada uno puede cambiar la ruta o el cuerpo
+	// (la ráfaga de una prueba de límites, con el mismo contacto escrito de formas distintas). No va con parallel.
+	Each []HTTPVariant `yaml:"each"`
+}
+
+// HTTPVariant es un pedido de una ráfaga: lo que no dice, lo toma del pedido de arriba.
+type HTTPVariant struct {
+	Path string         `yaml:"path"`
+	JSON map[string]any `yaml:"json"`
 }
 
 type RecipeAttempt struct {
@@ -212,6 +221,17 @@ func (p Probe) validate(fixtures map[string]Fixture, dirFamily string) error {
 	if h := p.Attempt.HTTP; h != nil {
 		if h.Method == "" || !strings.HasPrefix(h.Path, "/") {
 			return fmt.Errorf("attempt.http: method y un path que empiece con /")
+		}
+		if len(h.Each) > 0 && h.Parallel > 1 {
+			return fmt.Errorf("attempt.http: each va en fila, no con parallel")
+		}
+		for _, v := range h.Each {
+			if v.Path != "" && !strings.HasPrefix(v.Path, "/") {
+				return fmt.Errorf("attempt.http.each: un path que empiece con /")
+			}
+		}
+		if len(h.Each) > 30 {
+			return fmt.Errorf("attempt.http.each: hasta 30 pedidos")
 		}
 		if h.Parallel < 0 || h.Parallel > 20 {
 			return fmt.Errorf("attempt.http.parallel: entre 1 y 20")
