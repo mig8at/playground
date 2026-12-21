@@ -1745,16 +1745,20 @@ const countLabel = (n, one, many) => `${n} ${n === 1 ? one : many}`;
 // El nombre se muestra sin la carpeta ni la extensión («frentes»); la extensión va como etiqueta del tipo.
 const fileBase = (name) => name.split('/').pop().replace(/\.[^.]+$/, '');
 const fileExt = (name) => (name.match(/\.([^.]+)$/)?.[1] || '').toUpperCase();
-// LO QUE SE VE EN UNA CARPETA (Miguel, 2026-12-21): de los artifacts de una tarea, sólo los documentos para leer, HTML
-// y Markdown. Lo demás (consultas, scripts, JSON, imágenes, parches) sigue en la pestaña Artifacts de la tarea: la
-// carpeta dice cuántos quedan y lleva ahí. Los archivos propios de la tarjeta (`data/desk/<tarjeta>/`) se muestran
-// todos, porque se ponen ahí para verse.
-const DESK_DOCUMENT = /\.(html?|md|markdown)$/i;
+// LO QUE SE VE EN UNA CARPETA (Miguel, 2026-12-21): de los artifacts de una tarea, sólo los HTML, que son lo que se
+// arma para MIRAR o mostrar (presentaciones, prototipos, mapas, reportes visuales). Los Markdown son la libreta de la
+// tarea —notas, mensajes, mediciones— y, con lo demás (consultas, scripts, JSON, imágenes), siguen en su pestaña
+// Artifacts: la carpeta dice cuántos quedan y lleva ahí. Los archivos propios de la tarjeta (`data/desk/<tarjeta>/`)
+// se muestran todos, porque se ponen ahí para verse.
+const DESK_DOCUMENT = /\.html?$/i;
 // La CLASE de un documento (`kind` en su encabezado; desk.Kinds en el servidor) va en la etiqueta de su tarjeta, en
 // lugar de la extensión.
-const DOCUMENT_KINDS = { prototype: 'Prototipo', presentation: 'Presentación', guide: 'Guía', report: 'Reporte', map: 'Mapa' };
+const DOCUMENT_KINDS = { prototype: 'Prototipo', presentation: 'Presentación', guide: 'Guía', report: 'Reporte', map: 'Mapa', tool: 'Herramienta', record: 'Registro' };
+// Las clases que NO se muestran en una carpeta: una herramienta de trabajo y el registro de una corrida siguen en la
+// pestaña Artifacts de su tarea (desk.Kinds).
+const DESK_HIDDEN_KINDS = new Set(['tool', 'record']);
 const fileBadge = (file) => DOCUMENT_KINDS[file.kind] || fileExt(file.name);
-const deskDocuments = (task) => (task.files || []).filter((file) => DESK_DOCUMENT.test(file.name));
+const deskDocuments = (task) => (task.files || []).filter((file) => DESK_DOCUMENT.test(file.name) && !DESK_HIDDEN_KINDS.has(file.kind));
 const deskHiddenCount = (task) => (task.files || []).length - deskDocuments(task).length;
 const deskDraft = ref(null); // null = cerrada; si no, el título que se está escribiendo
 const deskInput = ref(null);

@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<!--
+title: Ariete, el banco de pruebas de seguridad
+summary: Qué es Ariete, por qué existe y qué no hace: ataca sólo el laboratorio local sellado para comprobar que Creditop cumple lo que debe. Cómo funciona en pocas piezas, qué encontró y qué falta.
+date: 2026-12-21
+kind: presentation
+-->
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ariete, el banco de pruebas de seguridad</title>
+<!-- El tema y la estructura de Cockpit, servidos por el tablero (tools/ui). No se copian adentro. -->
+<link rel="stylesheet" href="http://localhost:8787/ui/theme.css">
+<link rel="stylesheet" href="http://localhost:8787/ui/document.css">
+<script src="http://localhost:8787/ui/document.js"></script>
+<style>
+  .doc-note.is-error h3 { margin-bottom: var(--doc-space-2) }
+  .doc-note ul { margin-bottom: 0 }
+</style>
+</head>
+<body>
+<main class="doc">
+
+  <header class="doc-head">
+    <span class="doc-kind">Presentación</span>
+    <h1>Ariete, el banco de pruebas de seguridad</h1>
+    <p class="doc-summary">Un banco de pruebas interno que ataca nuestro propio backend, encerrado en la Mac, para
+      comprobar que Creditop cumple lo que debe cumplir antes de que alguien de afuera lo intente en producción.</p>
+    <p class="doc-meta">Para Tecnología · estado al 21 de diciembre de 2026 · tarea #161 (nace de #160 «Vulnerabilidades»)</p>
+  </header>
+
+  <section>
+    <h2>En una mirada</h2>
+    <p class="doc-lede">Ariete convierte en herramienta lo que el 2026-12-20 se hizo a mano con scripts sueltos: cada
+      prueba sabe qué regla debería cumplirse, la ataca en el laboratorio y deja la evidencia para repetirla. Hoy tiene
+      un catálogo de veintiséis pruebas y la herramienta de las fases 0 a 2 está construida.</p>
+    <div class="doc-metrics">
+      <div class="doc-metric"><span class="doc-value">26</span><span class="doc-label">pruebas en el catálogo</span><span class="doc-hint">en 11 familias</span></div>
+      <div class="doc-metric"><span class="doc-value">16</span><span class="doc-label">reglas rotas</span><span class="doc-hint">2 con la regla sin confirmar</span></div>
+      <div class="doc-metric"><span class="doc-value">10</span><span class="doc-label">reglas que aguantan</span></div>
+      <div class="doc-metric"><span class="doc-value">~2 min</span><span class="doc-label">la campaña entera</span><span class="doc-hint">medido el 2026-12-20</span></div>
+    </div>
+  </section>
+
+  <section>
+    <h2>Por qué existe</h2>
+    <div class="doc-grid">
+      <div class="doc-card"><h3>Que no se filtre</h3><p>Un cliente no ve lo que es de otro.</p></div>
+      <div class="doc-card"><h3>Que nadie entre sin permiso</h3><p>Sin identidad no se llega a datos ni a acciones que cuestan.</p></div>
+      <div class="doc-card"><h3>Que la plata no se gaste mal</h3><p>Consultas a centrales de más, SMS sin control, cobros dobles, créditos marcados como desembolsados sin estarlo.</p></div>
+    </div>
+    <p>Antes, cada hallazgo de seguridad se validaba con un script suelto. Ariete les da un catálogo, el contexto del
+      negocio, un criterio para decidir si algo se rompió y evidencia reproducible.</p>
+  </section>
+
+  <section>
+    <h2>Lo que NO hace</h2>
+    <div class="doc-note is-error">
+      <h3>Sólo ataca el laboratorio local sellado</h3>
+      <ul>
+        <li><strong>Nunca corre contra dev, qa, staging ni producción.</strong> Por construcción, no por disciplina.</li>
+        <li><strong>No hay forma de saltarse el candado</strong>, ni por variable de entorno. Si una condición falla, no
+          corre nada; si se abre a mitad de campaña, la campaña se frena.</li>
+        <li>No puede comprar una consulta real, mandar un WhatsApp ni tocar datos de nadie: todo lo que intenta salir de
+          la Mac queda atajado, y ese intento se reporta como hallazgo.</li>
+      </ul>
+    </div>
+    <div class="doc-grid">
+      <div class="doc-card"><h3>No es un fuzzer ciego</h3><p>Sólo reporta cuando una regla se rompe con evidencia, no cuando algo «respondió 200».</p></div>
+      <div class="doc-card"><h3>No es una pantalla con botones</h3><p>La maneja Claude por consola. La pantalla sólo mira y cuenta lo que pasa.</p></div>
+      <div class="doc-card"><h3>No se autoaprueba reglas</h3><p>Una regla dudosa se le pregunta a Miguel o a producto antes de escribir la prueba.</p></div>
+    </div>
+
+    <h3>El candado: cinco condiciones antes de cada prueba</h3>
+    <table>
+      <thead><tr><th>Condición</th><th>Qué asegura</th></tr></thead>
+      <tbody>
+        <tr><td>Ambiente local</td><td>que nada apunte a otro ambiente</td></tr>
+        <tr><td>Sumidero en encierro</td><td>que lo que intente salir a internet quede atajado, sin excepciones permitidas</td></tr>
+        <tr><td>Backend enchufado al sumidero</td><td>que el backend no tenga otra salida</td></tr>
+        <tr><td>Mimic de la Mac</td><td>que los proveedores (centrales, entidades) sean simulados</td></tr>
+        <tr><td>Base local</td><td>que la base sea la del laboratorio o una réplica sin personas ni secretos</td></tr>
+      </tbody>
+    </table>
+    <div class="doc-note is-warn"><p><strong>Lo que el candado no ve:</strong> el sumidero ataja por nombre de
+      dominio. Un código que se conecte a una dirección fija, sin preguntar un nombre, no pasa por él.</p></div>
+  </section>
+
+  <section>
+    <h2>Cómo funciona, en pocas piezas</h2>
+    <div class="doc-grid">
+      <div class="doc-card"><h3>El candado</h3><p>Las cinco condiciones de arriba, medidas antes de cada prueba y en vivo en la pantalla.</p></div>
+      <div class="doc-card"><h3>Dos blancos</h3><p>El backend local encerrado y «la arena»: el otro monolito tal como está en <code>main</code>, en una red sin salida y contra una copia de la base, con credenciales de mentira.</p></div>
+      <div class="doc-card"><h3>El catálogo</h3><p>Cada prueba es un archivo declarativo: la regla con su fuente, la preparación, el intento, el criterio y la limpieza.</p></div>
+      <div class="doc-card"><h3>El gateway simulado</h3><p>Manda el pedido como llegaría de internet, leyendo lo que infraestructura publica en <code>main</code>. Separa lo que se alcanza desde afuera de lo que sólo se alcanza desde adentro.</p></div>
+      <div class="doc-card"><h3>La consola y la pantalla</h3><p>Claude corre las campañas por consola; la app Ariete de Cockpit muestra el candado, la campaña, las preguntas abiertas y lo que intentó salir.</p></div>
+    </div>
+
+    <h3>Una prueba, paso a paso</h3>
+    <ol class="doc-steps">
+      <li><strong>Preparar</strong> el estado que necesita: un comercio, una solicitud, lo que se le dicta a un proveedor simulado.</li>
+      <li><strong>Atacar</strong>: el intento de romper la regla, en fila o en paralelo, con o sin sesión.</li>
+      <li><strong>Medir</strong> la respuesta, el antes y el después de la base, los logs y lo que atajó el sumidero.</li>
+      <li><strong>Limpiar</strong> lo que sembró, siempre, también si algo falló.</li>
+      <li><strong>Decidir</strong> el veredicto y guardar la evidencia, con los datos sensibles enmascarados.</li>
+    </ol>
+
+    <h3>Los veredictos</h3>
+    <table>
+      <thead><tr><th>Veredicto</th><th>Qué significa</th></tr></thead>
+      <tbody>
+        <tr><td><span class="doc-tag is-ok">aguanta</span></td><td>el código hace lo que dice la regla</td></tr>
+        <tr><td><span class="doc-tag is-error">rota</span></td><td>la regla se rompió, con evidencia</td></tr>
+        <tr><td><span class="doc-tag is-warn">sin decidir</span></td><td>la prueba no pudo decidir; <strong>nunca cuenta como «aguanta»</strong></td></tr>
+        <tr><td><span class="doc-tag is-warn">sin confirmar</span></td><td>la regla tiene una pregunta de negocio abierta: su «rota» es un aviso, no un hallazgo</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <section>
+    <h2>De dónde sale una regla</h2>
+    <div class="doc-note"><p><strong>La regla sale de lo que el negocio quiere, no de lo que el código hace</strong>
+      (decisión de Miguel, 2026-12-21). Una regla copiada del código daría «aguanta» sobre el defecto. El código dice
+      <em>dónde</em> atacar; el <em>qué</em> sale de otro lado.</p></div>
+    <ol class="doc-steps">
+      <li><strong>Una decisión de negocio escrita</strong>: conocimiento con su porqué, Jira, reuniones, Confluence o una decisión de Miguel con fecha.</li>
+      <li><strong>Un daño medido</strong>: un incidente o una incidencia reportada, con su número.</li>
+      <li><strong>Un principio de seguridad</strong> que no depende del negocio: identidad, propiedad, firma, topes, no duplicar.</li>
+      <li><strong>Una intención que el sistema declara y otro camino contradice</strong>: la más débil; se rebota con Miguel antes de escribir la prueba.</li>
+    </ol>
+    <p>Los números (un tope, un plazo) tampoco son la regla: la regla es que haya un tope y frene el abuso.</p>
+  </section>
+
+  <section>
+    <h2>Qué encontró</h2>
+    <p class="doc-lede">La campaña completa, por familia. Medido el 2026-12-20 contra lo que hay en <code>main</code>.
+      Seis de las dieciséis rotas son de severidad crítica.</p>
+    <table>
+      <thead><tr><th>Familia</th><th>Qué se prueba</th><th class="num">Rotas</th><th class="num">Aguantan</th></tr></thead>
+      <tbody>
+        <tr><td>Autenticación</td><td>lo que debe saber quién llama, lo sabe</td><td class="num">5</td><td class="num">1</td></tr>
+        <tr><td>Propiedad</td><td>un cliente no ve lo de otro</td><td class="num">0</td><td class="num">3</td></tr>
+        <tr><td>Firma</td><td>un aviso externo sin firma no mueve nada</td><td class="num">1</td><td class="num">1</td></tr>
+        <tr><td>Idempotencia</td><td>dos pedidos iguales a la vez no compran ni cobran dos veces</td><td class="num">2</td><td class="num">0</td></tr>
+        <tr><td>Límites</td><td>lo público que cuesta tiene tope</td><td class="num">1</td><td class="num">2</td></tr>
+        <tr><td>Plata</td><td>se compra lo que se decidió</td><td class="num">0</td><td class="num">1</td></tr>
+        <tr><td>Secretos</td><td>no se guardan claves</td><td class="num">1</td><td class="num">0</td></tr>
+        <tr><td>Inyección</td><td>no se reconstruyen objetos con lo que manda un desconocido</td><td class="num">1</td><td class="num">0</td></tr>
+        <tr><td>Reglas duras</td><td>las reglas de centrales y entidades se cumplen</td><td class="num">2</td><td class="num">1</td></tr>
+        <tr><td>Datos</td><td>lo que debe ser único, lo es <span class="doc-tag is-warn">1 sin confirmar</span></td><td class="num">2</td><td class="num">0</td></tr>
+        <tr><td>Estados</td><td>no hay saltos de estado que no deben pasar <span class="doc-tag is-warn">1 sin confirmar</span></td><td class="num">1</td><td class="num">1</td></tr>
+      </tbody>
+    </table>
+    <div class="doc-note is-ok"><p><strong>El criterio distingue, no sólo grita:</strong> deshaciendo la causa de una
+      rota sólo en el laboratorio, esa prueba pasa a «aguanta»; sin el arreglo vuelve a «rota». Así se comprueba un
+      arreglo antes de proponerlo.</p></div>
+  </section>
+
+  <section>
+    <h2>Hecho y qué sigue</h2>
+    <table>
+      <thead><tr><th>Fase</th><th>Qué es</th><th>Estado</th></tr></thead>
+      <tbody>
+        <tr><td>0</td><td>El candado, el servidor, la pantalla en Cockpit</td><td><span class="doc-tag is-ok">hecha</span></td></tr>
+        <tr><td>1</td><td>Los hallazgos de #160 como pruebas, y la arena</td><td><span class="doc-tag is-ok">hecha</span></td></tr>
+        <tr><td>2</td><td>Más ejecutores, comparar campañas, apilar en la tarea y el catálogo por familias</td><td><span class="doc-tag is-ok">hecha</span></td></tr>
+        <tr><td>3</td><td>Leer la superficie de los dos monolitos desde <code>main</code> y proponer pruebas candidatas, que alguien revisa antes de entrar</td><td><span class="doc-tag is-warn">pendiente</span></td></tr>
+        <tr><td>Después</td><td>Una corrida programada que avise sólo si aparece un hallazgo nuevo</td><td><span class="doc-tag is-warn">pendiente</span></td></tr>
+      </tbody>
+    </table>
+    <h3>Lo abierto</h3>
+    <ul>
+      <li><strong>Tres preguntas de negocio abiertas para producto</strong> (otras dos ya se contestaron). Mientras sigan abiertas, sus pruebas dan aviso y no hallazgo.</li>
+      <li><strong>Una familia de autenticación con tokens reales</strong> en el laboratorio: hoy el gateway simulado acepta una identidad de prueba y ninguna prueba ataca una sesión.</li>
+      <li><strong>Una prueba de estados más</strong>: que la anulación de un crédito autorizado desde el admin exija motivo.</li>
+      <li><strong>Un hallazgo de idempotencia en pagos</strong> que no viene de #160 espera decisión: tarea propia o descarte con su porqué.</li>
+      <li><strong>Una prueba que depende de una ruta de prueba</strong> debe pasar a no depender de ella antes de que esa ruta se quite.</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>Adónde va lo que encuentra</h2>
+    <table>
+      <thead><tr><th>Qué</th><th>Adónde</th></tr></thead>
+      <tbody>
+        <tr><td>un hallazgo</td><td>la pila de la tarea que corresponda, con su evidencia</td></tr>
+        <tr><td>una trampa del sistema, verificada</td><td>las trampas de <code>knowledge/</code></td></tr>
+        <tr><td>un arreglo propuesto</td><td>su PR en el repo real, con la medición antes y después</td></tr>
+        <tr><td>un aviso al equipo</td><td>se redacta, lo ve Miguel y sólo sale con su sí</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <footer class="doc-foot">Fuentes: el plan (<code>plan.md</code> en esta tarea) y lo vigente en <code>ariete/CLAUDE.md</code>;
+    donde no coinciden, manda el segundo. Los veredictos son de la campaña del 2026-12-20; el catálogo, las fuentes de
+    las reglas y las preguntas, revisados el 2026-12-21. Las pruebas concretas, con su evidencia, están en el catálogo
+    de Ariete y en la tarea #160.</footer>
+</main>
+</body>
+</html>

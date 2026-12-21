@@ -53,12 +53,15 @@ type File struct {
 	// (ver Describe). Vacíos en lo que no es Markdown ni HTML.
 	Title   string `json:"title,omitempty"`
 	Summary string `json:"summary,omitempty"`
-	// Kind clasifica el documento (prototype, presentation, guide, report, map); sale de su encabezado.
+	// Kind clasifica el documento (ver Kinds); sale de su encabezado.
 	Kind string `json:"kind,omitempty"`
 }
 
-// Kinds son las clases de documento que acepta el encabezado; otra se ignora (no se inventa una por tipeo).
-var Kinds = []string{"prototype", "presentation", "guide", "report", "map"}
+// Kinds son las clases de documento que acepta el encabezado; otra se ignora (no se inventa una por tipeo). Las
+// cinco primeras son para MIRAR o mostrar y salen en el escritorio; `tool` (una herramienta de trabajo: arma una URL,
+// le dicta a un mock, lista códigos de prueba) y `record` (lo que dio una corrida, o la copia de otra versión) se
+// quedan en la tarea (Miguel, 2026-12-21).
+var Kinds = []string{"prototype", "presentation", "guide", "report", "map", "tool", "record"}
 
 func validKind(kind string) string {
 	for _, k := range Kinds {

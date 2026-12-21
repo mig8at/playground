@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<!--
+title: Qué falta para que Creditop opere en Perú
+summary: El código asume Colombia en más de 400 líneas de cinco repos, y un país desconocido no falla: cae en Colombia en silencio. Qué bloquea primero, en qué orden y qué decisiones no son de código, según los censos del 24 y el 26 de agosto de 2026.
+date: 2026-08-26
+kind: presentation
+-->
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Qué falta para que Creditop opere en Perú</title>
+<link rel="stylesheet" href="http://localhost:8787/ui/theme.css">
+<link rel="stylesheet" href="http://localhost:8787/ui/document.css">
+<script src="http://localhost:8787/ui/document.js"></script>
+<style>
+  /* La lista del orden arranca en 0, como el censo: el paso 0 es desplegar. */
+  .doc-steps.from-zero { counter-reset: step -1 }
+  .doc-steps .doc-tag { margin-left: var(--doc-space-2); vertical-align: 1px }
+  .doc-grid.two { grid-template-columns: repeat(2, minmax(0, 1fr)) }
+  @media (max-width: 640px) { .doc-grid.two { grid-template-columns: 1fr } }
+  .doc-steps p { margin: var(--doc-space-1) 0 0; font-size: var(--doc-text-sm); color: var(--doc-muted) }
+</style>
+</head>
+<body>
+<main class="doc">
+
+  <header class="doc-head">
+    <span class="doc-kind">Presentación</span>
+    <h1>Qué falta para que Creditop opere en Perú</h1>
+    <p class="doc-summary">La configuración por país ya existe en la base; el código no la lee. Lo que se ve acá es
+      cuánto hay que cambiar, qué bloquea primero, en qué orden, y qué decisiones tienen que tomarse fuera del código.</p>
+    <p class="doc-meta">Para dirección y producto · estado al 26 de agosto de 2026 · cifras del censo de código del 24
+      de agosto y de la medición contra producción del 26 de agosto · tarea #90</p>
+  </header>
+
+  <section>
+    <h2>La conclusión</h2>
+    <p class="doc-lede">Hoy Creditop no puede originar en Perú: el cliente peruano no pasa la <strong>primera
+      pantalla</strong> (el celular de 9 dígitos no valida) y su documento, el DNI, no existe en ningún extremo del
+      sistema. Pero el problema de fondo no es que falte configuración: <strong>un país que el sistema no conoce nunca
+      falla ruidoso</strong>. Cae en la rama colombiana y produce un dato colombiano que parece correcto.</p>
+    <div class="doc-metrics">
+      <div class="doc-metric"><span class="doc-value">186</span><span class="doc-label">supuestos de país confirmados</span><span class="doc-hint">censo del 24/08, cinco repos</span></div>
+      <div class="doc-metric"><span class="doc-value">~140</span><span class="doc-label">lugares distintos del código</span><span class="doc-hint">ya sin repetidos</span></div>
+      <div class="doc-metric is-focus"><span class="doc-value">400+</span><span class="doc-label">líneas a tocar</span><span class="doc-hint">contando las copias de cada uno</span></div>
+      <div class="doc-metric"><span class="doc-value">0</span><span class="doc-label">comercios peruanos en producción</span><span class="doc-hint">medido el 26/08</span></div>
+    </div>
+    <div class="doc-note is-warn"><p><strong>Con qué certeza.</strong> Todo esto salió de leer el código y de medir la
+      base de producción. <strong>Nada se corrió de punta a punta</strong>: el propio censo pide una corrida con el
+      comercio peruano de pruebas antes de fijar el orden. Y es una foto del 26 de agosto: no se volvió a medir desde
+      entonces.</p></div>
+  </section>
+
+  <section>
+    <h2>Cuánto es, y de qué gravedad</h2>
+    <p class="doc-lede">Del censo, los frentes que impiden operar, los que dejan operar mal y los que sólo se ven
+      raros.</p>
+    <div class="doc-bars">
+      <div class="doc-bar is-focus" style="--value: 83"><span class="doc-bar-label">Bloquea a Perú</span><span class="doc-bar-value">25</span></div>
+      <div class="doc-bar" style="--value: 100"><span class="doc-bar-label">Degrada (opera, pero mal)</span><span class="doc-bar-value">30</span></div>
+      <div class="doc-bar" style="--value: 20"><span class="doc-bar-label">Cosmético</span><span class="doc-bar-value">6</span></div>
+    </div>
+    <p>Dos tercios se concentran en dos familias: <strong>el teléfono</strong> y <strong>la plata</strong>. Un equipo
+      no puede atacar 400 líneas sueltas, pero sí seis formas de atarse a un país:</p>
+    <div class="doc-bars">
+      <div class="doc-bar is-focus" style="--value: 100"><span class="doc-bar-label">El teléfono como identidad colombiana</span><span class="doc-bar-value">~50 + ~120 copias</span></div>
+      <div class="doc-bar" style="--value: 70"><span class="doc-bar-label">La plata sin moneda: topes, IVA, «PESOS»</span><span class="doc-bar-value">~35</span></div>
+      <div class="doc-bar" style="--value: 60"><span class="doc-bar-label">Si no sabe el país, asume Colombia</span><span class="doc-bar-value">~30</span></div>
+      <div class="doc-bar" style="--value: 40"><span class="doc-bar-label">La configuración existe y nadie la lee</span><span class="doc-bar-value">~20</span></div>
+      <div class="doc-bar" style="--value: 30"><span class="doc-bar-label">El documento es la cédula colombiana</span><span class="doc-bar-value">~15</span></div>
+      <div class="doc-bar" style="--value: 30"><span class="doc-bar-label">El mundo es Colombia o República Dominicana</span><span class="doc-bar-value">~15</span></div>
+    </div>
+    <div class="doc-note is-ok"><p><strong>Lo más barato:</strong> «la configuración existe y nadie la lee». Locale,
+      moneda, nacionalidad, prefijo y largo del celular ya están por país en la base. No hay que agregar configuración:
+      hay que <strong>cablear la que hay</strong> y quitar los valores por defecto colombianos.</p></div>
+  </section>
+
+  <section>
+    <h2>Qué bloquea primero, en orden</h2>
+    <p class="doc-lede">El orden del censo del 26 de agosto, medido contra producción. Cada paso es un muro que hay que
+      pasar antes del siguiente, o una decisión que lo destraba.</p>
+    <ol class="doc-steps from-zero">
+      <li><strong>Desplegar lo que ya está hecho</strong> <span class="doc-tag is-warn">despliegue</span>
+        <p>qa iba 21 commits adelante de main, lo que está en producción. En producción el prefijo telefónico estaba vacío en los 253 países,
+          la moneda vacía en 246, y 191 de 192 entidades quedaban asignadas a un país equivocado. Hay un orden entre
+          repos que nada obliga: si sale primero la app vieja, se caen las pantallas de alta de comercio y de entidad.</p></li>
+      <li><strong>El registro nace con cédula colombiana</strong> <span class="doc-tag is-error">bloquea</span>
+        <p>117.842 cédulas colombianas de 8 dígitos chocan con el DNI peruano, y los 1.124 usuarios con otro documento
+          no se encuentran al volver; y el aviso de conflicto le muestra al cliente los últimos 3 dígitos
+          del celular de otra persona. Es el único cambio que necesita una ventana sobre ~390.000 filas: si aparece
+          tarde, corre la fecha del despliegue.</p></li>
+      <li><strong>Teléfono y documento, en la misma pantalla</strong> <span class="doc-tag is-error">bloquea</span>
+        <p>El celular se valida como 10 dígitos sin mirar el país, y el formulario dinámico no acepta DNI. Van juntos:
+          arreglar sólo uno deja al peruano con su documento en la lista y el formulario diciéndole que es inválido.</p></li>
+      <li><strong>Un solo lugar que diga de qué país es la sucursal</strong> <span class="doc-tag">código</span>
+        <p>Hoy hay cuatro maneras de averiguarlo, cada una con un respaldo distinto cuando falla.</p></li>
+      <li><strong>¿Por dónde entra el primer cliente de BCP?</strong> <span class="doc-tag is-warn">decisión</span>
+        <p>Cuotéalo es un checkout con redirección, sin preaprobado. Si la primera venta entra por checkout, los canales
+          que no son el wizard pasan al frente, y dependen de que se mergee primero la rama de tipos de documento.</p></li>
+      <li><strong>Los documentos legales: cortar, no traducir</strong> <span class="doc-tag is-error">legal</span>
+        <p>El pagaré por defecto declara acreedora a CREDITOP COLOMBIA S.A.S. bajo el Código de Comercio colombiano.
+          República Dominicana ya lleva 126 pagarés por ese camino y BCP apunta al mismo. Sin plantilla del país, que
+          falle. <strong>Es lo único que, si sale mal, no se arregla con un despliegue.</strong></p></li>
+      <li><strong>Nadie cobra</strong> <span class="doc-tag is-error">bloquea</span>
+        <p>Los bancos para pagarle al comercio son 28, todos colombianos y sin país. La cuota inicial lleva «COP» dentro
+          de la firma de la pasarela: rechaza por firma inválida. Hay que decidir por escrito si Perú lanza sin cuota
+          inicial.</p></li>
+      <li><strong>Validación de identidad: una decisión con dueño</strong> <span class="doc-tag is-warn">decisión</span>
+        <p>62 créditos dominicanos llegaron a autorizados sin que ninguna central confirmara al titular. Va antes que
+          todo lo de formato.</p></li>
+      <li><strong>Cuatro cálculos que fallan en silencio</strong> <span class="doc-tag">código</span>
+        <p>El país del comprobante, el género inferido con nombres colombianos (~350 consultas al día), una de las
+          validaciones de identidad y la de ingresos de plataformas: todas resuelven «Colombia» sin avisar.</p></li>
+      <li><strong>Geografía y calendario peruanos</strong> <span class="doc-tag">datos</span>
+        <p>25 departamentos, 0 ciudades, 0 festivos. Es conseguir los datos, no escribir código: el molde ya está
+          probado con República Dominicana. No bloquea a nadie hoy, pero toma tiempo.</p></li>
+    </ol>
+  </section>
+
+  <section>
+    <h2>Lo que no se decide con código</h2>
+    <p class="doc-lede">Cuatro preguntas que tienen que contestarse antes de repartir el trabajo.</p>
+    <div class="doc-grid two">
+      <div class="doc-card"><h3>¿Se origina sin verificación de terceros?</h3><p>En agosto, en República Dominicana, sí:
+        255 de 255 clientes con cédula dominicana tienen el nombre que tecleó el cliente. Con «sí», el trabajo es dejarlo
+        registrado y visible: una tarde. Con «no», el primer entregable es el contrato con un proveedor.</p></div>
+      <div class="doc-card"><h3>¿Perú lanza sin cuota inicial?</h3><p>Cobrarla exige sacar la moneda colombiana de las
+        firmas de pago y una lista de bancos por país. El censo pide decidirlo por escrito.</p></div>
+      <div class="doc-card"><h3>¿Wizard o checkout para BCP?</h3><p>Cambia qué canales hay que arreglar primero y qué
+        rama tiene que entrar antes.</p></div>
+      <div class="doc-card"><h3>Los contratos son trabajo legal</h3><p>Pagaré, consentimiento, términos y política de
+        datos citan la ley colombiana (Ley 1581/1266 en vez de la peruana 29733). Las ~1.100 plantillas de contratos no
+        se censaron: merecen un barrido propio, y es trabajo legal antes que de código.</p></div>
+    </div>
+  </section>
+
+  <section>
+    <h2>Lo que más preocupa: los errores que no se ven</h2>
+    <p class="doc-lede">El patrón más caro no falla: produce algo plausible. Estos son los que el censo marca con
+      consecuencia de negocio.</p>
+    <table>
+      <thead><tr><th>Qué pasaría con un cliente peruano</th><th>Por qué importa</th></tr></thead>
+      <tbody>
+        <tr><td>La validación de identidad se saltea para todo documento que no sea cédula colombiana</td><td><span class="doc-tag is-error">riesgo</span> el flujo sigue con los nombres que escribió el cliente</td></tr>
+        <tr><td>Los topes de cupo están en pesos: en soles nunca se alcanzan</td><td><span class="doc-tag is-error">riesgo</span> sobre-otorga, sin fallar ni dejar registro</td></tr>
+        <tr><td>El pagaré escribe el monto en letras terminado en «PESOS»</td><td><span class="doc-tag is-error">legal</span> en un título valor manda la cifra en letras: sale inejecutable</td></tr>
+        <tr><td>Se cobra IVA de 19 % (en Perú el IGV es 18 %)</td><td><span class="doc-tag is-error">legal</span> un impuesto que no existe, en un documento firmado</td></tr>
+        <tr><td>Un monto con decimales se multiplica por 100 al escribirlo</td><td><span class="doc-tag is-warn">dinero</span> sin ningún error visible</td></tr>
+        <tr><td>El contrato declara al deudor colombiano, nacido en Colombia y firmado en Bogotá</td><td><span class="doc-tag is-warn">legal</span> define la jurisdicción</td></tr>
+        <tr><td>La tasa se reescribe con el tope de usura colombiano</td><td><span class="doc-tag is-warn">comercial</span> masivo y silencioso, todos los días</td></tr>
+        <tr><td>El archivo de oferta de cartera dice «Colombia, cédula» para todos</td><td><span class="doc-tag is-warn">comercial</span> el comprador recibe datos falsos sin poder notarlo</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <section>
+    <h2>Lo que ya dolía en agosto, sin Perú</h2>
+    <p class="doc-lede">Varios de estos supuestos ya afectaban a Colombia y a República Dominicana cuando se midieron.</p>
+    <div class="doc-metrics">
+      <div class="doc-metric"><span class="doc-value">992</span><span class="doc-label">recordatorios al día a la cartera colombiana, que los 24 festivos dominicanos frenan</span></div>
+      <div class="doc-metric"><span class="doc-value">81</span><span class="doc-label">clientes colombianos recibiendo mensajes con plantillas dominicanas</span></div>
+      <div class="doc-metric"><span class="doc-value">17</span><span class="doc-label">sucursales dominicanas cargadas en Santo Domingo de Antioquia</span></div>
+      <div class="doc-metric"><span class="doc-value">5.537</span><span class="doc-label">celulares guardados con guion que hacen fallar la pantalla que los lee</span></div>
+    </div>
+  </section>
+
+  <section>
+    <h2>Lo que no se pudo medir</h2>
+    <ul>
+      <li><strong>Ninguna corrida de punta a punta.</strong> Una sola, con el comercio peruano de pruebas, confirma o
+        descarta los pasos 1, 2 y 5. Conviene antes de fijar el orden.</li>
+      <li><strong>Las plantillas de WhatsApp para Perú.</strong> No se pudieron leer: si no hay plantillas aprobadas,
+        ningún cambio de código sirve. Listarlas antes de estimar.</li>
+      <li><strong>63 % de los clientes de comercios dominicanos</strong> (224 de 353) no tienen teléfono guardado, y no
+        se sabe por qué. Puede cambiar la prioridad de la mitad de lo anterior.</li>
+      <li><strong>Qué comercios pasan por la app vieja</strong> (~24 % de las altas): importa para saber si arreglar un
+        solo repo alcanza.</li>
+      <li><strong>La zona horaria no existe en ninguna tabla.</strong> Con Perú no rompe (las dos son UTC-5), pero es el
+        único dato nuevo caro que haría falta.</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>Por dónde empezar</h2>
+    <ol class="doc-steps">
+      <li><strong>Correr un comercio peruano de punta a punta</strong> antes de repartir un solo ticket: da el orden
+        real de los muros, no el ordenado por criterio. De los 12 hallazgos agregados el 23 de agosto, 11 salieron de
+        una corrida.</li>
+      <li><strong>Teléfono y moneda en la frontera</strong>: el prefijo y el largo del celular salen del país, y la
+        moneda sale de las firmas de pago. Sin lo primero el cliente no empieza; sin lo segundo no se cobra.</li>
+      <li><strong>Que un país desconocido falle ruidoso</strong>: quitar los respaldos a Colombia. No habilita Perú solo,
+        pero vuelve visible todo lo demás y frena el daño silencioso.</li>
+    </ol>
+  </section>
+
+  <footer class="doc-foot">Fuentes: el censo de supuestos de país del 24 de agosto de 2026 (lectura de cinco repos,
+    cada hallazgo verificado por un segundo agente) y la lista ordenada de lo que bloquea a Perú del 26 de agosto de
+    2026 (medida contra producción). El detalle técnico —archivos, líneas y lo que no conviene hacer— está en los
+    <code>.md</code> de origen, en los artifacts de la tarea #90.</footer>
+</main>
+</body>
+</html>

@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<!--
+title: Probar con Mimic: guía para QA
+summary: Fuera de producción las centrales de riesgo y las APIs de las entidades las contesta Mimic. Qué simula, en qué ambientes, cómo se le dicta una persona y las trampas que hacen creer que un dictado no funcionó.
+date: 2026-12-18
+kind: guide
+-->
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Probar con Mimic: guía para QA</title>
+<link rel="stylesheet" href="http://localhost:8787/ui/theme.css">
+<link rel="stylesheet" href="http://localhost:8787/ui/document.css">
+<script src="http://localhost:8787/ui/document.js"></script>
+<style>
+  /* Los comandos largos se parten en la pantalla; al copiarlos salen enteros. */
+  pre code { white-space: pre-wrap; overflow-wrap: anywhere }
+  .doc-card .doc-tag { margin-bottom: var(--doc-space-2) }
+  td code { white-space: nowrap }
+</style>
+</head>
+<body>
+<main class="doc">
+
+  <header class="doc-head">
+    <span class="doc-kind">Guía</span>
+    <h1>Probar con Mimic</h1>
+    <p class="doc-summary">Fuera de producción, las centrales de riesgo (Ágil Data, Mareigua, TusDatos, Experian), el OTP,
+      la biometría y las APIs de las entidades no se consultan de verdad: las contesta Mimic. Esta guía dice cómo
+      dictarle una persona y qué trampas hacen parecer que el dictado no llegó.</p>
+    <p class="doc-meta">Para el equipo de QA · estado al 18 de diciembre de 2026, verificado en el código de main de
+      legacy-backend y mimic-service · tarea #155</p>
+  </header>
+
+  <section>
+    <h2>En corto</h2>
+    <div class="doc-metrics">
+      <div class="doc-metric is-focus"><span class="doc-value">local y qa</span><span class="doc-label">los ambientes que hoy contesta Mimic</span><span class="doc-hint">dev y staging siguen en la lambda vieja</span></div>
+      <div class="doc-metric"><span class="doc-value">4</span><span class="doc-label">centrales que se dictan</span><span class="doc-hint">Ágil Data, Mareigua, TusDatos, Experian</span></div>
+      <div class="doc-metric"><span class="doc-value">24 h</span><span class="doc-label">lo que dura un dictado</span><span class="doc-hint">máximo 7 días</span></div>
+      <div class="doc-metric"><span class="doc-value">1 mes</span><span class="doc-label">lo que el backend reusa lo guardado de una cédula</span><span class="doc-hint">por eso, cédula nueva en cada prueba</span></div>
+    </div>
+    <table>
+      <thead><tr><th>Ambiente</th><th>¿Contesta Mimic?</th><th>Qué pasa con lo dictado</th></tr></thead>
+      <tbody>
+        <tr><td>local</td><td><span class="doc-tag is-ok">sí</span></td><td>llega</td></tr>
+        <tr><td>qa</td><td><span class="doc-tag is-ok">sí</span></td><td>llega, salvo en los comercios del pipeline nuevo de KYC (ver «Límites»)</td></tr>
+        <tr><td>dev</td><td><span class="doc-tag is-error">no</span></td><td>no les llega: siguen en la lambda vieja</td></tr>
+        <tr><td>staging</td><td><span class="doc-tag is-error">no</span></td><td>no les llega: siguen en la lambda vieja</td></tr>
+      </tbody>
+    </table>
+    <p>La consola es <a href="https://mimic.creditop.com">https://mimic.creditop.com</a> y pide la VPN.</p>
+  </section>
+
+  <section>
+    <h2>Antes de cada prueba</h2>
+    <ol class="doc-steps">
+      <li><strong>Usá una cédula nueva.</strong> Si esa cédula ya consultó una central en el último mes, el backend no
+        vuelve a preguntar: usa lo guardado, y un dictado hecho después no llega.</li>
+      <li><strong>Dictá antes de empezar la solicitud</strong>, no a mitad.</li>
+      <li><strong>Escribí el nombre JUAN CARLOS PEREZ GOMEZ</strong> en el formulario: es la persona que contesta Mimic
+        por defecto.</li>
+      <li><strong>Lo dictado es común a todos los ambientes</strong>: una cédula dictada para qa vale también en local.</li>
+      <li><strong>No borres todo lo dictado</strong> (<code>DELETE /api/dictations</code> sin cédula): se lleva lo de
+        todos.</li>
+    </ol>
+  </section>
+
+  <section>
+    <h2>La persona por defecto</h2>
+    <p class="doc-lede">Sin dictar nada, todas las centrales contestan a la misma persona, con la cédula que pediste.</p>
+    <table>
+      <thead><tr><th>Dato</th><th>Valor</th></tr></thead>
+      <tbody>
+        <tr><td>nombre</td><td>JUAN CARLOS PEREZ GOMEZ</td></tr>
+        <tr><td>documento</td><td>CC, la cédula que pediste</td></tr>
+        <tr><td>género · edad</td><td>M · 35</td></tr>
+        <tr><td>expedición</td><td>2009-06-16, Bogotá</td></tr>
+        <tr><td>Experian</td><td>score 826, 5 consultas en 6 meses, sin moras ni negativos</td></tr>
+        <tr><td>Ágil Data</td><td>empleado, con aportes hasta el mes pasado</td></tr>
+        <tr><td>TusDatos</td><td>«coincide» con cualquiera</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <section>
+    <h2>Tres formas de dictar</h2>
+    <div class="doc-grid">
+      <div class="doc-card"><span class="doc-tag is-ok">lo más fácil</span><h3>A · El perfil</h3><p>Una URL en el
+        navegador cambia lo que contestan Ágil Data y Experian con unos pocos datos. Lo que no mandes queda como en la
+        persona por defecto.</p></div>
+      <div class="doc-card"><span class="doc-tag">caso especial</span><h3>B · La respuesta entera</h3><p>Se le dicta a
+        una central la respuesta completa, para lo que el perfil no cubre (por ejemplo, la edad o el género).</p></div>
+      <div class="doc-card"><span class="doc-tag">preaprobación</span><h3>C · El rechazo de una entidad</h3><p>Se elige
+        un escenario por entidad. La lista de escenarios de cada una está en la consola.</p></div>
+    </div>
+
+    <h3>A · El perfil</h3>
+    <pre><code>https://mimic.creditop.com/qa/profile?document=&lt;cédula&gt;&amp;name=JUAN%20CARLOS%20PEREZ%20GOMEZ&amp;income=2500000&amp;months=13&amp;occupation=Empleado&amp;score=700&amp;inquiries=1&amp;cards=1&amp;arrears=0&amp;negatives=0</code></pre>
+    <p>Para borrarlo:</p>
+    <pre><code>https://mimic.creditop.com/qa/profile?document=&lt;cédula&gt;&amp;clear=1</code></pre>
+    <div class="doc-note is-warn"><p><strong>Sin <code>income</code>, Ágil Data ignora el perfil</strong> y contesta lo
+      de siempre.</p></div>
+
+    <h3>B · La respuesta entera de una central</h3>
+    <pre><code>curl -X PUT https://mimic.creditop.com/api/dictations/&lt;central&gt;/&lt;cédula&gt; -d '{"status":200,"body":{…}}'
+curl https://mimic.creditop.com/api/dictations?document=&lt;cédula&gt;            # qué hay dictado
+curl -X DELETE https://mimic.creditop.com/api/dictations/&lt;central&gt;/&lt;cédula&gt;  # borrar el de esa central</code></pre>
+    <p><code>&lt;central&gt;</code> es <code>agildata</code>, <code>mareigua</code>, <code>tusdatos</code> o
+      <code>experian</code>. La consola web hace lo mismo con botones; la API completa está en
+      <code>https://mimic.creditop.com/api/openapi.json</code>.</p>
+
+    <h3>C · El rechazo de una entidad</h3>
+    <pre><code>{"route":"&lt;ruta&gt;","scenario":"rejected"}</code></pre>
+  </section>
+
+  <section>
+    <h2>Qué mueve cada perilla del perfil</h2>
+    <table>
+      <thead><tr><th>Perilla</th><th>Qué cambia</th><th>Qué decisión mueve</th></tr></thead>
+      <tbody>
+        <tr><td><code>income</code></td><td>el ingreso de cada aporte en Ágil Data y el ingreso estimado de Experian (Quanto)</td><td>el ingreso mínimo de los perfiles, el cupo y la respuesta «ingreso» del formulario</td></tr>
+        <tr><td><code>months</code></td><td>cuántos meses de aportes</td><td>la continuidad laboral. Va <strong>por escalones: 12, 6, 3 o 0</strong>: una regla que pide 8 meses en la práctica pide 12</td></tr>
+        <tr><td><code>occupation</code></td><td>con <code>Independiente</code>, el empleador es la propia persona</td><td>la ocupación y la respuesta «situación laboral»</td></tr>
+        <tr><td><code>score</code></td><td>el score de Experian</td><td>el score mínimo de los perfiles y el umbral de score de CreditopX</td></tr>
+        <tr><td><code>inquiries</code></td><td>consultas en los últimos 6 meses</td><td>el máximo de consultas (en CreditopX no cuentan las que hizo Creditop)</td></tr>
+        <tr><td><code>arrears</code></td><td>créditos en mora hoy</td><td>el máximo de moras vigentes</td></tr>
+        <tr><td><code>negatives</code></td><td>reportes negativos en los últimos 12 meses</td><td>el máximo de negativos</td></tr>
+        <tr><td><code>cards</code></td><td>cuántas tarjetas activas trae el reporte</td><td>el mínimo de tarjetas</td></tr>
+        <tr><td><code>name</code></td><td>el nombre de Ágil Data</td><td>si el nombre coincide o no</td></tr>
+      </tbody>
+    </table>
+    <div class="doc-note"><p>No hay perilla de edad ni de género: para cambiarlos hay que dictar la respuesta entera de
+      Ágil Data (<code>edad</code>, <code>genero</code>).</p></div>
+  </section>
+
+  <section>
+    <h2>La cascada de centrales: qué dictar para ver cada rama</h2>
+    <p class="doc-lede">Aplica a los comercios del flujo viejo de KYC, que son la mayoría. Las centrales se consultan al
+      guardar los datos personales, en este orden.</p>
+    <table>
+      <thead><tr><th>Quiero ver…</th><th>Qué hago</th><th>Qué pasa</th></tr></thead>
+      <tbody>
+        <tr><td>el camino feliz</td><td>nada</td><td>Ágil Data confirma la identidad. Mareigua y TusDatos no se consultan</td></tr>
+        <tr><td>que entre Mareigua</td><td>dictar «sin información» a Ágil Data</td><td>pasa a Mareigua, que confirma</td></tr>
+        <tr><td>que entre TusDatos</td><td>dictar «sin información» a Ágil Data <strong>y</strong> a Mareigua</td><td>pasa a TusDatos, que confirma</td></tr>
+        <tr><td>el salto directo a TusDatos</td><td>escribir un nombre distinto de JUAN CARLOS PEREZ GOMEZ</td><td>el nombre no coincide: salta Mareigua y va a TusDatos</td></tr>
+        <tr><td>una central caída</td><td>el conmutador de centrales (abajo)</td><td>pasa a la siguiente</td></tr>
+      </tbody>
+    </table>
+    <p>Después viene Experian, que lo decide la <strong>sucursal</strong>: se compra siempre si tiene una entidad
+      CreditopX o está en la lista de bypass; si no, según la frecuencia del comercio y las reglas de disparo de la
+      sucursal.</p>
+
+    <h3>Los dictados de «sin información»</h3>
+    <pre><code># Ágil Data
+curl -X PUT https://mimic.creditop.com/api/dictations/agildata/&lt;cédula&gt; \
+  -d '{"status":200,"body":{"usuario":null,"respuesta":null,"codConsulta":"14744568681490196","codRespuesta":"02","observaciones":"No se encontró información del afiliado."}}'
+
+# Mareigua
+curl -X PUT https://mimic.creditop.com/api/dictations/mareigua/&lt;cédula&gt; \
+  -d '{"status":200,"body":"{\"fecha\":\"2026-12-14T10:00:00.000-05:00\",\"genero\":\"\",\"aportantes\":[],\"consulta_id\":1916660000,\"respuesta_id\":2,\"primer_nombre_persona_natural\":\"\",\"segundo_nombre_persona_natural\":\"\",\"primer_apellido_persona_natural\":\"\",\"segundo_apellido_persona_natural\":\"\",\"numero_identificacion_persona_natural\":\"{{.Document}}\",\"tipo_identificacion_persona_natural_id\":1}"}'</code></pre>
+  </section>
+
+  <section>
+    <h2>Un error dictado NO es una central caída</h2>
+    <div class="doc-note is-error"><p>Si le dictás a una central un error (un 500, por ejemplo), el backend <strong>no se
+      cae</strong>: usa en silencio unos datos de prueba fijos, de otra persona, y sigue. El flujo «termina bien» con
+      datos que nadie pidió, y parece que el dictado no cambió nada.</p></div>
+    <p>Para probar una central caída se usa el <strong>conmutador de centrales</strong> del backend, por cédula y
+      central:</p>
+    <pre><code>POST /api/backoffice/risk-central-overrides
+{"document":"&lt;cédula&gt;","central":"agildata","mode":"fail","ttl_minutes":120}</code></pre>
+    <table>
+      <thead><tr><th><code>mode</code></th><th>Qué hace</th></tr></thead>
+      <tbody>
+        <tr><td><code>fail</code></td><td>la central queda caída</td></tr>
+        <tr><td><code>real</code></td><td>el proveedor de verdad <span class="doc-tag is-warn">se paga</span></td></tr>
+        <tr><td><code>mock</code></td><td>lo de siempre</td></tr>
+      </tbody>
+    </table>
+    <ul>
+      <li>Vence a las 2 h por defecto (máximo 24 h). <strong>Nunca funciona en producción.</strong></li>
+      <li>Pide sesión de staff del backoffice: es la API del backoffice de ese ambiente.</li>
+      <li>Si contesta 404, el conmutador no está encendido en ese ambiente.</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>Lo que las centrales mueven más allá del perfilamiento</h2>
+    <p class="doc-lede">Cuando Ágil Data (o Mareigua) confirma, el backend <strong>reescribe tres respuestas del
+      formulario</strong> de esa solicitud con lo que trajo la central. Lo que la persona escribió en esos campos queda
+      pisado.</p>
+    <div class="doc-grid">
+      <div class="doc-card"><h3>Situación laboral</h3><p>Empleado, Independiente o Desempleado.</p></div>
+      <div class="doc-card"><h3>Ingreso</h3><p>El promedio de los últimos tres meses de aportes.</p></div>
+      <div class="doc-card"><h3>Reportes negativos</h3><p>«No».</p></div>
+    </div>
+    <p>Esas tres respuestas son las que leen las reglas duras del listado y las reglas de disparo de Experian. O sea: con
+      <code>income</code> y <code>occupation</code> también movés qué entidades salen del listado y si se compra
+      Experian.</p>
+    <div class="doc-note is-warn"><p><strong>Sin reporte de Experian, los perfiles de CreditopX se niegan.</strong> Si la
+      sucursal no compró Experian, la prueba nunca llega a score, consultas ni moras.</p></div>
+    <div class="doc-note"><p><strong>Las reglas duras sólo sacan del listado a las entidades CreditopX</strong> (y a las
+      de cupo rotativo). A las demás las dejan con «probabilidad muy baja», porque decide la entidad.</p></div>
+    <p>Lo que Mimic <strong>no</strong> decide: el orden y la probabilidad del listado, ni el cupo de CreditopX, que lo
+      calcula el motor del backend con lo que guardaron las centrales.</p>
+  </section>
+
+  <section>
+    <h2>Límites</h2>
+    <div class="doc-grid">
+      <div class="doc-card"><span class="doc-tag is-warn">sin verificar</span><h3>Pipeline nuevo de KYC</h3><p>En qa hoy
+        son los comercios 91, 196 y 237. Ahí las centrales las compra otro servicio (risk-service), y no está verificado
+        que hable con Mimic. La cascada y el conmutador no aplican sin medirlo antes.</p></div>
+      <div class="doc-card"><span class="doc-tag is-error">no usan Mimic</span><h3>dev y staging</h3><p>Todavía siguen en
+        la lambda vieja: lo que se le dicte a Mimic no les llega.</p></div>
+      <div class="doc-card"><span class="doc-tag">fuera de Mimic</span><h3>Lo que no imita</h3><p>El cupo de CreditopX,
+        BCP, Wompi, Payvalida ni la API de Corbeta.</p></div>
+    </div>
+  </section>
+
+  <footer class="doc-foot">Sale de <code>guia-mimic-para-qa.md</code>, en los artifacts de la tarea #155 «mimic: los
+    servicios externos simulados en qa». Estado al 18 de diciembre de 2026, verificado entonces en el código de main de
+    legacy-backend y mimic-service; puede haber cambiado desde esa fecha.</footer>
+</main>
+</body>
+</html>

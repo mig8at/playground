@@ -39,8 +39,11 @@
   --doc-surface: color-mix(in oklab, var(--card) 92%, var(--foreground));
   --doc-ok: oklch(0.62 0.13 150);
   --doc-warn: oklch(0.72 0.14 75);
-  --doc-error: var(--destructive);
+  /* Propio, como ok y warn: el --destructive del tema oscuro (Darkmatter) es verde azulado, y en un documento un
+     error tiene que leerse como error. */
+  --doc-error: oklch(0.6 0.19 25);
 }
+:root.dark { --doc-error: oklch(0.68 0.17 25) }
 
 * { box-sizing: border-box }
 

@@ -190,14 +190,20 @@ le pasa al sistema) vive en `knowledge/traps/traps.md` y se entra por su síntom
   `title` es el nombre en palabras (no el del archivo); `summary`, **una o dos frases** que digan de qué trata y para
   qué sirve, escritas para quien no lo abrió; `date`, el día en que se escribió; `kind`, qué clase de documento es:
   `prototype` (cómo se vería algo que no existe), `presentation` (para mostrarle a otros), `guide` (paso a paso),
-  `report` (lo medido, con su fuente) o `map` (cómo se conectan las piezas). La clase sale en la etiqueta de la
-  tarjeta; otra palabra se ignora. El encabezado no se pinta al leer el documento. **La excepción** es
+  `report` (lo medido, con su fuente), `map` (cómo se conectan las piezas), `tool` (una herramienta de trabajo: arma
+  una URL, le dicta a un mock, lista códigos de prueba) o `record` (lo que dio una corrida, o la copia de otra
+  versión). La clase sale en la etiqueta de la tarjeta; otra palabra se ignora. El encabezado no se pinta al leer el documento. **La excepción** es
   un `.md` que se pega tal cual en otro lado (la descripción de un PR, un ticket, un mensaje): ahí el encabezado se
   filtraría, así que no lo lleva. Sin encabezado, el tablero usa el primer `# ` (o la primera línea, que en un PR es su
   título) y el primer párrafo, recortado (`server/internal/desk`, `Describe`). **El hook `doc-header` lo frena**: un `.md`
   nuevo en `artifacts/` sin el encabezado completo (las cuatro claves, la fecha como AAAA-MM-DD y una de las cinco
   clases) no se escribe, ni por Write ni por un heredoc. No toca los viejos sin encabezado; un `.md` que se pega en
   otro lado lo dice en su NOMBRE (`pr-…`, `ticket-…`, `mensaje-…`, `correo-…`, `reply-…`) y queda afuera.
+- **El escritorio muestra sólo los HTML de los artifacts** (decisión de Miguel, 2026-12-21): son lo que se arma para
+  MIRAR o mostrar —presentaciones, prototipos, mapas, reportes visuales—, y sin las clases `tool` ni `record`. Los `.md`
+  son la libreta de la tarea y se ven en su pestaña Artifacts. Lo que de un `.md` vale la pena mostrar se pasa a una
+  presentación HTML (el `.md` queda como fuente); lo que es conocimiento técnico del sistema va a `knowledge/`, con su
+  método.
 - **Un HTML nuevo arranca de la plantilla `tools/ui/document-template.html`** (decisión de Miguel, 2026-12-21): el
   MISMO encabezado, en un comentario justo después de `<!DOCTYPE html>`, y la estructura estándar —la cabecera con
   clase, título, resumen y fecha (`header.doc-head`), secciones, cifras, barras, tarjetas, tabla, apartes, pasos— con

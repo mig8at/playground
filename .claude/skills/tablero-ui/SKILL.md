@@ -117,9 +117,12 @@ de adentro de la abierta). `knowledge` muestra temas de `knowledge/` como docume
 «Conocimiento», servido por `/desk-knowledge/<tema>/rules.md` y nada más). `repo` llena la carpeta con las tareas que
 tienen ramas en ese repo según `data/cache/ramas.json` (marcadas «por sus ramas»): así se llenan los monolitos. La regla
 de reparto: cada tarea va a UNA carpeta de negocio (su casa) y a una de software sólo si el trabajo es sobre esa pieza;
-los tres cajones (Incidencias, Tareas cortas, Sin definir) no van en carpetas. **De los artifacts de una tarea, la carpeta muestra sólo HTML y
-Markdown** (Miguel, 2026-12-21): lo demás (consultas, scripts, JSON, imágenes) queda en la pestaña Artifacts y la
-carpeta dice «N archivos más en la tarea →», que la abre ahí. Un `.txt` que es un documento se pasa a `.md`; los
+los tres cajones (Incidencias, Tareas cortas, Sin definir) no van en carpetas. **De los artifacts de una tarea, la carpeta muestra sólo HTML**
+(Miguel, 2026-12-21, el mismo día que empezó mostrando también Markdown): lo que se arma para MIRAR o mostrar. Los `.md`
+son la libreta de la tarea (PRs, mensajes, mediciones) y, con lo demás, quedan en la pestaña Artifacts; la carpeta dice
+«N archivos más en la tarea →», que la abre ahí. Tampoco sale un HTML con `kind: tool` (una herramienta de prueba) o
+`kind: record` (lo que dio una corrida, una copia): `DESK_HIDDEN_KINDS`. Un `.md` que vale la pena mostrar se pasa a
+una presentación HTML con la plantilla, y el `.md` queda como fuente. Los
 archivos propios de la tarjeta (`data/desk/<tarjeta>/`) se muestran todos. **Cada documento dice de qué trata en su tarjeta**: título y resumen
 salen de su encabezado (`title` y `summary` en el `---` de un `.md`; `<title>` y `<meta name="description">` en un
 HTML) y, sin encabezado, del primer `# ` y el primer párrafo (`desk.Describe`). `renderMarkdown` no pinta el `---`. Un HTML con el comentario de cabecera también se clasifica (`kind`: la
