@@ -1,127 +1,102 @@
-<title>Originación delegada (riel 4)</title>
+<!DOCTYPE html>
+<!--
+title: Originación delegada: de «el riel de Credifamilia» a un riel para cualquier entidad
+summary: Para el equipo: cómo el riel 4 dejó de estar atado a Credifamilia (CORE-918), por qué Finandina entró por ese riel y no por CreditopX, cómo está por ambiente y qué falta.
+date: 2026-11-20
+kind: presentation
+-->
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="claude:viewport-fit-sides" content="cover">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Sans+Condensed:wght@500;600&display=swap">
+<title>Originación delegada (riel 4)</title>
+<link rel="stylesheet" href="http://localhost:8787/ui/theme.css">
+<link rel="stylesheet" href="http://localhost:8787/ui/document.css">
+<script src="http://localhost:8787/ui/document.js"></script>
 <style>
-/* Documento técnico de una columna, con tablas y un carril por entidad. Plex: la familia de la banca y del papel. */
-:root {
-  --bg: #f7f8f6; --surface: #ffffff; --fg: #17201c; --fg2: #4b5852; --fg3: #7d8a84; --line: #dde3df;
-  --rail4: #0e6b5c; --rail4-soft: #e2f1ed; --cx: #6a4bb3; --cx-soft: #eeeafa; --warn: #a3650a; --warn-soft: #fbf1df; --ok: #2f7d1f;
-  --font-display: "IBM Plex Sans Condensed", "Arial Narrow", system-ui, sans-serif;
-  --font-body: "IBM Plex Sans", system-ui, -apple-system, sans-serif;
-  --font-mono: "IBM Plex Mono", ui-monospace, Menlo, monospace;
-}
-@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
-  --bg: #121715; --surface: #19201d; --fg: #e6ece9; --fg2: #a9b6b0; --fg3: #7b8a83; --line: #2c3632;
-  --rail4: #5cc3ad; --rail4-soft: #173a33; --cx: #b39cf0; --cx-soft: #2a2341; --warn: #e5b45c; --warn-soft: #3a2e17; --ok: #8fca6a; color-scheme: dark } }
-:root[data-theme="dark"] {
-  --bg: #121715; --surface: #19201d; --fg: #e6ece9; --fg2: #a9b6b0; --fg3: #7b8a83; --line: #2c3632;
-  --rail4: #5cc3ad; --rail4-soft: #173a33; --cx: #b39cf0; --cx-soft: #2a2341; --warn: #e5b45c; --warn-soft: #3a2e17; --ok: #8fca6a; color-scheme: dark }
-body { background: var(--bg); color: var(--fg); font: 15px/1.6 var(--font-body); }
-.page { max-width: 980px; margin: 0 auto; padding-block: 40px 72px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); display: grid; gap: 56px; }
-h1, h2, h3 { font-family: var(--font-display); text-wrap: balance; margin: 0; line-height: 1.15; }
-h1 { font-size: clamp(30px, 5vw, 44px); font-weight: 600; }
-h2 { font-size: 26px; font-weight: 600; }
-h3 { font-size: 18px; font-weight: 600; }
-p { margin: 0; max-width: 68ch; }
-code, .mono { font-family: var(--font-mono); font-size: .86em; }
-code { background: var(--rail4-soft); color: var(--fg); padding: 1px 5px; border-radius: 4px; }
-.eyebrow { font: 500 12px/1 var(--font-mono); letter-spacing: .08em; text-transform: uppercase; color: var(--rail4); }
-section { display: grid; gap: 18px; min-width: 0; }
-.lead { font-size: 18px; color: var(--fg2); max-width: 64ch; }
-.meta { font: 12.5px var(--font-mono); color: var(--fg3); }
-.thesis { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 14px; }
-.thesis div { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 16px 18px; display: grid; gap: 6px; }
-.thesis b { font-family: var(--font-display); font-size: 16px; }
-.thesis p { color: var(--fg2); font-size: 14px; }
-.scroll { overflow-x: auto; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); }
-table { border-collapse: collapse; width: 100%; font-size: 14px; }
-th, td { text-align: left; padding: 10px 14px; border-bottom: 1px solid var(--line); vertical-align: top; }
-th { font: 500 12px var(--font-mono); letter-spacing: .04em; text-transform: uppercase; color: var(--fg3); background: var(--bg); white-space: nowrap; }
-tr:last-child td { border-bottom: 0; }
-tr.hl td { background: var(--rail4-soft); }
-td.num { font-family: var(--font-mono); font-variant-numeric: tabular-nums; white-space: nowrap; }
-.chip { display: inline-block; font: 500 11.5px/1 var(--font-mono); padding: 4px 7px; border-radius: 5px; white-space: nowrap; }
-.chip.r4 { background: var(--rail4-soft); color: var(--rail4); }
-.chip.cx { background: var(--cx-soft); color: var(--cx); }
-.chip.w { background: var(--warn-soft); color: var(--warn); }
-.chip.ok { color: var(--ok); border: 1px solid currentColor; }
-/* La línea de tiempo: fecha a la izquierda, hecho a la derecha. */
-.timeline { display: grid; gap: 0; border-left: 2px solid var(--line); margin-left: 6px; }
-.ev { display: grid; grid-template-columns: 112px minmax(0, 1fr); gap: 16px; padding: 0 0 22px 22px; position: relative; }
-.ev::before { content: ""; position: absolute; left: -7px; top: 6px; width: 12px; height: 12px; border-radius: 50%; background: var(--bg); border: 2px solid var(--rail4); }
-.ev.cx::before { border-color: var(--cx); }
-.ev.prod::before { background: var(--rail4); }
-.ev time { font: 500 13px var(--font-mono); color: var(--fg3); padding-top: 2px; }
-.ev div { display: grid; gap: 4px; }
-.ev p { color: var(--fg2); font-size: 14.5px; }
-/* Los dos carriles: Credifamilia y Finandina, paso por paso. */
-.lanes { display: grid; grid-template-columns: 150px repeat(2, minmax(0, 1fr)); border: 1px solid var(--line); border-radius: 10px; overflow: hidden; background: var(--surface); }
-.lanes > div { padding: 12px 14px; border-bottom: 1px solid var(--line); font-size: 14px; min-width: 0; }
-.lanes .h { font: 600 15px var(--font-display); background: var(--bg); }
-.lanes .k { font: 500 12px var(--font-mono); color: var(--fg3); text-transform: uppercase; letter-spacing: .04em; }
-.lanes .same { grid-column: 2 / 4; background: var(--rail4-soft); }
-.lanes .viacx { background: var(--cx-soft); }
-.lanes > div:nth-last-child(-n+3) { border-bottom: 0; }
-.callout { border-left: 3px solid var(--cx); background: var(--cx-soft); padding: 14px 18px; border-radius: 0 10px 10px 0; display: grid; gap: 8px; }
-.callout p { color: var(--fg); }
-ul.clean { margin: 0; padding-left: 18px; display: grid; gap: 6px; max-width: 72ch; }
-ul.clean li { color: var(--fg2); }
-ul.clean li b { color: var(--fg); font-weight: 600; }
-.cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 24px; }
-.cols > div { display: grid; gap: 10px; align-content: start; min-width: 0; }
-.env { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px; }
-.env div { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 16px 18px; display: grid; gap: 8px; align-content: start; }
-.env h3 { display: flex; gap: 8px; align-items: baseline; }
-.env ul { margin: 0; padding-left: 18px; display: grid; gap: 5px; font-size: 14px; color: var(--fg2); }
-footer { border-top: 1px solid var(--line); padding-top: 18px; font-size: 13px; color: var(--fg3); display: grid; gap: 6px; }
+/* Lo que la plantilla no trae: el rótulo de cada sección, las tablas anchas con su propio scroll, la línea de tiempo,
+   los dos carriles paso a paso (el riel 4 en verde, el paso por el motor de CreditopX en otro tinte) y dos columnas. */
+.kicker { display: block; margin-bottom: 6px; font-family: var(--font-mono); font-size: 12px; font-weight: 500; letter-spacing: .08em; text-transform: uppercase; color: var(--primary) }
+.table-scroll { overflow-x: auto; margin-bottom: 16px }
+.table-scroll table { margin-bottom: 0 }
+tr.hl td { background: color-mix(in oklab, var(--doc-ok) 12%, var(--background)) }
+td.code { font-family: var(--font-mono); font-variant-numeric: tabular-nums; white-space: nowrap }
+.id { font-family: var(--font-mono); font-size: 12px; color: var(--muted-foreground) }
+.doc-tag.is-rail { border-color: var(--doc-ok); color: var(--doc-ok) }
+.doc-note.is-cx { border-left-color: var(--cx) }
+.doc-note.is-cx .kicker { color: var(--cx) }
+.timeline { margin: 0 0 16px 6px; border-left: 2px solid var(--doc-line) }
+.ev { position: relative; display: grid; grid-template-columns: 112px minmax(0, 1fr); gap: 16px; padding: 0 0 22px 22px }
+.ev::before { content: ""; position: absolute; left: -7px; top: 6px; width: 12px; height: 12px; border-radius: 50%; background: var(--background); border: 2px solid var(--doc-ok) }
+.ev.cx::before { border-color: var(--cx) }
+.ev.prod::before { background: var(--doc-ok) }
+.ev time { padding-top: 2px; font-family: var(--font-mono); font-size: 13px; color: var(--muted-foreground) }
+.ev h3 { margin-bottom: 4px }
+.ev p { margin: 0; font-size: 14px; color: var(--muted-foreground) }
+.lanes { display: grid; grid-template-columns: 150px repeat(2, minmax(0, 1fr)); margin-bottom: 16px; font-size: 14px }
+.lanes > div { min-width: 0; padding: 12px 14px; border-bottom: 1px solid var(--doc-line) }
+.lanes .h { font-weight: 600; background: var(--doc-surface) }
+.lanes .k { font-family: var(--font-mono); font-size: 12px; letter-spacing: .04em; text-transform: uppercase; color: var(--muted-foreground) }
+.lanes .same { grid-column: 2 / 4; background: color-mix(in oklab, var(--doc-ok) 12%, var(--background)) }
+.lanes .viacx { background: color-mix(in oklab, var(--cx) 16%, var(--background)) }
+.lanes > div:nth-last-child(-n+3) { border-bottom: 0 }
+.cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 24px }
+.cols li { color: var(--muted-foreground) }
+.cols li b { color: var(--foreground); font-weight: 600 }
+.doc-card ul { margin: 8px 0 0; font-size: 14px; color: var(--muted-foreground) }
+.doc-card h3 { display: flex; flex-wrap: wrap; gap: 8px; align-items: baseline }
 @media (max-width: 640px) {
-  .ev { grid-template-columns: 1fr; gap: 2px; }
-  .lanes { grid-template-columns: 1fr 1fr; }
-  .lanes .k { grid-column: 1 / 3; background: var(--bg); padding-bottom: 4px; border-bottom: 0; }
-  .lanes .h:first-child { display: none; }
-  .lanes .same { grid-column: 1 / 3; }
+  .ev { grid-template-columns: 1fr; gap: 2px }
+  .lanes { grid-template-columns: 1fr 1fr }
+  .lanes .k { grid-column: 1 / 3; padding-bottom: 4px; border-bottom: 0; background: var(--doc-surface) }
+  .lanes .h:first-child { display: none }
+  .lanes .same { grid-column: 1 / 3 }
 }
+/* CreditopX va en violeta, como dice el texto («lo violeta es…»): el tema no trae uno, así que se declara acá. */
+:root { --cx: oklch(0.52 0.15 295) }
+:root.dark { --cx: oklch(0.74 0.11 295) }
 </style>
+</head>
+<body>
+<main class="doc">
 
-<div class="page">
-
-<header style="display:grid;gap:14px">
-  <span class="eyebrow">Loan Origination · contexto para el equipo</span>
+<header class="doc-head">
+  <span class="doc-kind">Loan Origination · Presentación · contexto para el equipo</span>
   <h1>Originación delegada: de «el riel de Credifamilia» a un riel para cualquier entidad</h1>
-  <p class="lead">Cómo el tipo 4 dejó de estar atado a Credifamilia, por qué Finandina entró por ese riel y no por CreditopX, y cómo usa el motor de CreditopX sólo para calcular su decisión.</p>
-  <p class="meta">Actualizado el 20-nov-2026 · verificado contra main y qa de legacy-backend y pre-approvals-service, y contra las bases de prod y qa · CORE-918 · CORE-845 · CRED-519</p>
+  <p class="doc-summary">Cómo el tipo 4 dejó de estar atado a Credifamilia, por qué Finandina entró por ese riel y no por CreditopX, y cómo usa el motor de CreditopX sólo para calcular su decisión.</p>
+  <p class="doc-meta">Actualizado el 20-nov-2026 · verificado contra main y qa de legacy-backend y pre-approvals-service, y contra las bases de prod y qa · CORE-918 · CORE-845 · CRED-519</p>
 </header>
 
 <section>
-  <div class="thesis">
-    <div><b>El riel lo define de quién es la política</b><p>Si la entidad nos dice cómo presta, no es CreditopX, aunque Creditop ejecute la evaluación. Con 2 y 3 la política es de Creditop; con 0, 1 y 4, de la entidad.</p></div>
-    <div><b>Originación delegada (riel 4)</b><p>La entidad nos delega originar con su política. Creditop pone identidad, firma, pagaré y radicación; la entidad desembolsa y cobra.</p></div>
-    <div><b>Finandina usa CreditopX como calculadora</b><p>No tiene API que decida. Su política se cargó en el motor de CreditopX y el riel 4 le pide ahí el monto aprobado. La cartera no es de CreditopX.</p></div>
+  <div class="doc-grid">
+    <div class="doc-card"><h3>El riel lo define de quién es la política</h3><p>Si la entidad nos dice cómo presta, no es CreditopX, aunque Creditop ejecute la evaluación. Con 2 y 3 la política es de Creditop; con 0, 1 y 4, de la entidad.</p></div>
+    <div class="doc-card"><h3>Originación delegada (riel 4)</h3><p>La entidad nos delega originar con su política. Creditop pone identidad, firma, pagaré y radicación; la entidad desembolsa y cobra.</p></div>
+    <div class="doc-card"><h3>Finandina usa CreditopX como calculadora</h3><p>No tiene API que decida. Su política se cargó en el motor de CreditopX y el riel 4 le pide ahí el monto aprobado. La cartera no es de CreditopX.</p></div>
   </div>
 </section>
 
 <section>
-  <span class="eyebrow">Los cinco rieles</span>
+  <span class="kicker">Los cinco rieles</span>
   <h2>Cada tipo de respuesta es un riel</h2>
   <p>El 29 de octubre se les puso nombre por lo que hacen y no por la primera entidad que los usó. «Gestión externa» se descartó porque se confunde con <code>externally_serviced</code>, que dice quién cobra.</p>
-  <div class="scroll"><table>
+  <div class="table-scroll"><table>
     <thead><tr><th>riel</th><th>nombre</th><th>política</th><th>quién decide</th><th>origina y firma</th></tr></thead>
     <tbody>
-      <tr><td class="num">0</td><td>Redirección</td><td>de la entidad</td><td>no se consulta</td><td>la entidad, en su sitio</td></tr>
-      <tr><td class="num">1</td><td>Integrada</td><td>de la entidad</td><td>su API, por el slug</td><td>la entidad, en su flujo</td></tr>
-      <tr><td class="num">2</td><td>CreditopX consumo</td><td>de Creditop</td><td>motor de cupo <code>creditop_x</code></td><td>rieles de Creditop</td></tr>
-      <tr><td class="num">3</td><td>CreditopX rotativo</td><td>de Creditop</td><td>motor de cupo <code>creditop_x</code></td><td>rieles de Creditop</td></tr>
-      <tr class="hl"><td class="num">4</td><td><b>Originación delegada</b></td><td>de la entidad</td><td>su preaprobación (por el slug)</td><td>rieles de Creditop, y se radica o entrega a la entidad</td></tr>
+      <tr><td class="code">0</td><td>Redirección</td><td>de la entidad</td><td>no se consulta</td><td>la entidad, en su sitio</td></tr>
+      <tr><td class="code">1</td><td>Integrada</td><td>de la entidad</td><td>su API, por el slug</td><td>la entidad, en su flujo</td></tr>
+      <tr><td class="code">2</td><td>CreditopX consumo</td><td>de Creditop</td><td>motor de cupo <code>creditop_x</code></td><td>rieles de Creditop</td></tr>
+      <tr><td class="code">3</td><td>CreditopX rotativo</td><td>de Creditop</td><td>motor de cupo <code>creditop_x</code></td><td>rieles de Creditop</td></tr>
+      <tr class="hl"><td class="code">4</td><td><b>Originación delegada</b></td><td>de la entidad</td><td>su preaprobación (por el slug)</td><td>rieles de Creditop, y se radica o entrega a la entidad</td></tr>
     </tbody>
   </table></div>
 </section>
 
 <section>
-  <span class="eyebrow">Antes</span>
+  <span class="kicker">Antes</span>
   <h2>El riel 4 entraba por tipo, pero cada paso adentro era de Credifamilia</h2>
   <p>Las puertas ya preguntaban por <code>response_type = 4</code>. Lo que pasaba adentro estaba escrito para los ids de Credifamilia Salud (24) y Materiales (214 en prod, 216 en qa). Una segunda entidad del riel no podía entrar sin duplicarlo todo.</p>
-  <div class="scroll"><table>
+  <div class="table-scroll"><table>
     <thead><tr><th>pieza</th><th>cómo estaba</th><th>cómo quedó (CORE-918)</th></tr></thead>
     <tbody>
       <tr><td>Pertenencia al riel</td><td>lista de ids <code>CredifamiliaLenders::lenderIds()</code></td><td>por tipo: <code>DelegatedOriginationLenders</code> (tipo 4)</td></tr>
@@ -137,7 +112,7 @@ footer { border-top: 1px solid var(--line); padding-top: 18px; font-size: 13px; 
 </section>
 
 <section>
-  <span class="eyebrow">Cómo se llegó</span>
+  <span class="kicker">Cómo se llegó</span>
   <h2>Del 28 de octubre al 19 de noviembre</h2>
   <div class="timeline">
     <div class="ev"><time>28-oct</time><div><h3>Finandina se analiza como CreditopX</h3><p>La 149 existía en prod como tipo 1, sin reglas ni comercios. La primera propuesta fue tipo 2 con <code>externally_serviced</code>, como DENTIX o DFS: decide el motor de CreditopX y la cartera queda afuera.</p></div></div>
@@ -152,21 +127,21 @@ footer { border-top: 1px solid var(--line); padding-top: 18px; font-size: 13px; 
 </section>
 
 <section>
-  <span class="eyebrow">Lo que cambia por entidad</span>
+  <span class="kicker">Lo que cambia por entidad</span>
   <h2>Sumar una entidad al riel 4 es una fila de perfil y sus clases</h2>
   <p><code>delegated_origination_profiles</code> en qa, el 20-nov:</p>
-  <div class="scroll"><table>
+  <div class="table-scroll"><table>
     <thead><tr><th>entidad</th><th>insumos</th><th>fianza</th><th>4x1000</th><th>días de pago</th><th>formalización</th></tr></thead>
     <tbody>
-      <tr><td>Credifamilia Salud <span class="meta">24</span></td><td><code>credifamilia_pre_approval</code></td><td>% de la preaprobación</td><td>sí</td><td class="num">2, 16</td><td><code>credifamilia_radication</code></td></tr>
-      <tr><td>Credifamilia Materiales <span class="meta">216 qa · 214 prod</span></td><td><code>credifamilia_pre_approval</code></td><td>tabla FNG por plazo</td><td>sí</td><td class="num">2, 16</td><td><code>credifamilia_radication</code></td></tr>
-      <tr class="hl"><td>Banco Finandina <span class="meta">149</span></td><td><code>creditop_x_pre_approval</code></td><td>% de la preaprobación (FGA)</td><td>no</td><td class="num">5, 10, 15, 20</td><td><span class="chip w">vacía</span> llega a 11 sin entrega</td></tr>
+      <tr><td>Credifamilia Salud <span class="id">24</span></td><td><code>credifamilia_pre_approval</code></td><td>% de la preaprobación</td><td>sí</td><td class="code">2, 16</td><td><code>credifamilia_radication</code></td></tr>
+      <tr><td>Credifamilia Materiales <span class="id">216 qa · 214 prod</span></td><td><code>credifamilia_pre_approval</code></td><td>tabla FNG por plazo</td><td>sí</td><td class="code">2, 16</td><td><code>credifamilia_radication</code></td></tr>
+      <tr class="hl"><td>Banco Finandina <span class="id">149</span></td><td><code>creditop_x_pre_approval</code></td><td>% de la preaprobación (FGA)</td><td>no</td><td class="code">5, 10, 15, 20</td><td><span class="doc-tag is-warn">vacía</span> llega a 11 sin entrega</td></tr>
     </tbody>
   </table></div>
 </section>
 
 <section>
-  <span class="eyebrow">Paso a paso</span>
+  <span class="kicker">Paso a paso</span>
   <h2>Dos entidades, el mismo riel</h2>
   <p>Lo verde es el riel 4, igual para las dos. Lo violeta es donde Finandina pasa por el motor de CreditopX.</p>
   <div class="lanes">
@@ -177,23 +152,23 @@ footer { border-top: 1px solid var(--line); padding-top: 18px; font-size: 13px; 
     <div class="k">Insumos del plan</div><div><code>CredifamiliaPreApprovalInputs</code>: tasa, seguro, monto y fianza de su preaprobación.</div><div class="viacx"><code>CreditopXPreApprovalInputs</code>: monto aprobado y FGA del perfil de esa preaprobación; tasa y seguro de la configuración. Plazos recortados por capacidad.</div>
     <div class="k">Plan de pago</div><div class="same">El mismo motor de amortización y las mismas rutas <code>payment-plan/{slug}/…</code>, con los días y la fianza del perfil.</div>
     <div class="k">Identidad, firma, pagaré</div><div class="same">Rieles de Creditop. La firma se configura por entidad (Netco <code>SigningV1</code>).</div>
-    <div class="k">Al autorizar</div><div>Estado 11 y radicación ante Credifamilia por SOAP.</div><div>Estado 11; además descuenta el cupo mensual de su perfil en el motor. <span class="chip w">sin entrega</span> todavía no se le avisa a Finandina.</div>
+    <div class="k">Al autorizar</div><div>Estado 11 y radicación ante Credifamilia por SOAP.</div><div>Estado 11; además descuenta el cupo mensual de su perfil en el motor. <span class="doc-tag is-warn">sin entrega</span> todavía no se le avisa a Finandina.</div>
     <div class="k">Después</div><div class="same">La entidad desembolsa, administra la cartera, recauda y cobra.</div>
   </div>
 </section>
 
 <section>
-  <div class="callout">
-    <span class="eyebrow" style="color:var(--cx)">Por qué Finandina no es CreditopX</span>
+  <div class="doc-note is-cx">
+    <span class="kicker">Por qué Finandina no es CreditopX</span>
     <p>CreditopX (riel 2) es crédito con la política de Creditop. Finandina entrega su política y Creditop la aplica: por eso es riel 4, aunque el cálculo corra en el motor de CreditopX. El motor es el intermediario que le da al riel 4 el monto y las condiciones; el producto, la marca y la cartera son de Finandina.</p>
   </div>
   <div class="cols">
-    <div><h3>Lo que Finandina toma de CreditopX</h3><ul class="clean">
+    <div><h3>Lo que Finandina toma de CreditopX</h3><ul>
       <li><b>El motor de cupo</b>: categorías, reglas y la política de CRED-519, evaluadas por el mismo controlador.</li>
       <li><b>El cupo mensual del perfil</b>: al autorizar se descuenta, sólo porque la entidad tiene perfiles en el motor. Credifamilia no tiene, y no cambia nada para ella.</li>
       <li><b>El editor y el simulador</b> de su política en el backoffice.</li>
     </ul></div>
-    <div><h3>Lo que no toma</h3><ul class="clean">
+    <div><h3>Lo que no toma</h3><ul>
       <li><b>La configuración de cartera de CreditopX</b> ni sus medios de pago: Creditop no administra el crédito.</li>
       <li><b>La cancelación de otras solicitudes</b> del cliente al autorizar: es del tipo 2.</li>
       <li><b>La clave <code>creditop_x</code> en el asistente</b>: el front pide con el slug de Finandina y el alias lo resuelve en el servicio.</li>
@@ -202,15 +177,15 @@ footer { border-top: 1px solid var(--line); padding-top: 18px; font-size: 13px; 
 </section>
 
 <section>
-  <span class="eyebrow">Dónde está hoy</span>
+  <span class="kicker">Dónde está hoy</span>
   <h2>Por ambiente, al 20 de noviembre</h2>
-  <div class="env">
-    <div><h3>Producción <span class="chip ok">riel genérico</span></h3><ul>
+  <div class="doc-grid">
+    <div class="doc-card"><h3>Producción <span class="doc-tag is-ok">riel genérico</span></h3><ul>
       <li>CORE-918 entero desde el 9-nov; Salud (24) y Materiales (214) con perfil.</li>
       <li>Materiales no está prendida: le faltan sus estados de transacción.</li>
       <li>Finandina (149) sigue en tipo 1, sin perfil. La política de CRED-519 está en main; el puente al riel 4 (fuente <code>creditop_x_pre_approval</code> y el alias) no.</li>
     </ul></div>
-    <div><h3>qa <span class="chip r4">Finandina en riel 4</span></h3><ul>
+    <div class="doc-card"><h3>qa <span class="doc-tag is-rail">Finandina en riel 4</span></h3><ul>
       <li>La 149 en tipo 4 con su perfil, política y cupo mensual.</li>
       <li>Cierra en 11 por el asistente: 505101, 505153 y 505165, con Experian por la cuenta de Finandina.</li>
       <li>Credifamilia Salud y Materiales siguen cerrando con el riel genérico.</li>
@@ -219,16 +194,16 @@ footer { border-top: 1px solid var(--line); padding-top: 18px; font-size: 13px; 
 </section>
 
 <section>
-  <span class="eyebrow">Lo que falta</span>
+  <span class="kicker">Lo que falta</span>
   <h2>Pendientes del riel y de Finandina</h2>
   <div class="cols">
-    <div><h3>Del riel 4 (CORE-918)</h3><ul class="clean">
+    <div><h3>Del riel 4 (CORE-918)</h3><ul>
       <li>Cargar en prod los estados de transacción de Materiales antes de prenderla.</li>
       <li>Que el front sondee la preaprobación de Materiales como la de Salud (hoy sólo lo hace con el 24).</li>
       <li>Que el comprobante de Materiales use el payload del riel.</li>
       <li>Las llamadas internas sin entidad todavía caen a Salud; una entidad sin perfil da 500.</li>
     </ul></div>
-    <div><h3>De Finandina (CORE-845)</h3><ul class="clean">
+    <div><h3>De Finandina (CORE-845)</h3><ul>
       <li><b>Su formalización</b>: cómo y cuándo se le entrega la operación aprobada. Depende de producto y del acuerdo con Finandina.</li>
       <li><b>El pagaré por Deceval</b> a nombre de Finandina: falta su credencial (CRED-463).</li>
       <li><b>Responder 409 <code>OFFER_CHANGED</code></b> cuando la oferta cambia antes de firmar, como el tipo 2 (hoy da 500).</li>
@@ -239,9 +214,11 @@ footer { border-top: 1px solid var(--line); padding-top: 18px; font-size: 13px; 
   </div>
 </section>
 
-<footer>
+<footer class="doc-foot">
   <p>Fuentes: los PRs citados de legacy-backend (#1815, #1831, #1922, #1937, #1939, #1944, #1969), frontend-monorepo (#1314) y pre-approvals-service (#104); las tablas <code>lenders</code> y <code>delegated_origination_profiles</code> leídas en prod y qa el 20-nov; los cierres en qa de las solicitudes nombradas.</p>
   <p>Jira: CORE-918 (originación delegada), CORE-845 (Finandina), CRED-519 (la política en el motor, de Abel).</p>
 </footer>
 
-</div>
+</main>
+</body>
+</html>

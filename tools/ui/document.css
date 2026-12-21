@@ -96,7 +96,7 @@ pre code { padding: 0; background: none }
 /* Cifras: el número grande, qué es abajo. */
 .doc-metrics { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: var(--doc-space-4); margin-bottom: var(--doc-space-4) }
 .doc-metric { padding: var(--doc-space-4); border-radius: var(--radius); background: var(--doc-surface) }
-.doc-value { display: block; font-size: 28px; font-weight: 650; line-height: 1.1; font-variant-numeric: tabular-nums }
+.doc-value { display: block; font-size: clamp(20px, 3.2vw, 28px); font-weight: 650; line-height: 1.1; font-variant-numeric: tabular-nums }
 .doc-label { display: block; margin-top: var(--doc-space-1); font-size: var(--doc-text-sm); color: var(--doc-muted) }
 .doc-hint { display: block; margin-top: var(--doc-space-2); font-size: var(--doc-text-xs); color: var(--doc-muted) }
 

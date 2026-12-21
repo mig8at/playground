@@ -1,130 +1,95 @@
-<title>Riel 4 de punta a punta</title>
+<!DOCTYPE html>
+<!--
+title: Riel 4 de punta a punta
+summary: Qué pasa desde que el cliente elige Finandina hasta el estado 11, qué tabla lee y escribe cada paso, y por qué Finandina y Credifamilia comparten el motor del plan pero no la fuente de sus números.
+date: 2026-11-25
+kind: map
+-->
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="claude:viewport-fit-sides" content="cover">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Sora:wght@500;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap">
+<title>Riel 4 de punta a punta</title>
+<link rel="stylesheet" href="http://localhost:8787/ui/theme.css">
+<link rel="stylesheet" href="http://localhost:8787/ui/document.css">
+<script src="http://localhost:8787/ui/document.js"></script>
 <style>
-/* Layout: una línea de tiempo vertical (los pasos de la solicitud, con el estado como hito) y, debajo, la bifurcación
-   Finandina / Credifamilia como un diagrama: dos fuentes de números entran al mismo motor de plan. */
+/* Lo que la plantilla no trae: la línea de tiempo vertical (los pasos de la solicitud, con el estado como hito), el color
+   de cada entidad y la bifurcación Finandina / Credifamilia como un diagrama, con tokens del tema. */
 :root {
-  --bg: #f6f5fb;
-  --surface: #ffffff;
-  --ink: #1d1b3a;
-  --muted: #5d5a7a;
-  --line: #dcd9ee;
-  --accent: #4c39ff;
-  --accent-soft: #ebe8ff;
-  --fin: #0f7b6c;
-  --fin-soft: #e3f4f1;
-  --cf: #b4570f;
-  --cf-soft: #fbeedf;
-  --code-bg: #efedf8;
-  --font-display: "Sora", "Avenir Next", system-ui, sans-serif;
-  --font-body: "Inter", system-ui, -apple-system, sans-serif;
-  --font-mono: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, monospace;
+  --fin: var(--doc-ok);
+  --fin-soft: color-mix(in oklab, var(--doc-ok) 14%, var(--background));
+  --cf: var(--doc-warn);
+  --cf-soft: color-mix(in oklab, var(--doc-warn) 16%, var(--background));
+  --primary-soft: color-mix(in oklab, var(--primary) 14%, var(--background));
 }
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) {
-    --bg: #12111f; --surface: #1c1a30; --ink: #ecebfa; --muted: #a9a6c8; --line: #34314f;
-    --accent: #8b7dff; --accent-soft: #2a2550; --fin: #4fd1bd; --fin-soft: #143630; --cf: #f0a35e; --cf-soft: #3a2714;
-    --code-bg: #262341; color-scheme: dark;
-  }
-}
-:root[data-theme="dark"] {
-  --bg: #12111f; --surface: #1c1a30; --ink: #ecebfa; --muted: #a9a6c8; --line: #34314f;
-  --accent: #8b7dff; --accent-soft: #2a2550; --fin: #4fd1bd; --fin-soft: #143630; --cf: #f0a35e; --cf-soft: #3a2714;
-  --code-bg: #262341; color-scheme: dark;
-}
-* { box-sizing: border-box; }
-body {
-  background: var(--bg); color: var(--ink); font-family: var(--font-body); font-size: 15px; line-height: 1.55;
-  padding-block: 32px 56px;
-  padding-left: max(16px, env(safe-area-inset-left, 0px));
-  padding-right: max(16px, env(safe-area-inset-right, 0px));
-}
-.wrap { max-width: 1040px; margin: 0 auto; display: flex; flex-direction: column; gap: 40px; }
-h1, h2, h3 { font-family: var(--font-display); text-wrap: balance; margin: 0; }
-h1 { font-size: clamp(28px, 4.4vw, 42px); font-weight: 700; letter-spacing: -0.02em; }
-h2 { font-size: 22px; font-weight: 600; letter-spacing: -0.01em; }
-h3 { font-size: 16px; font-weight: 600; }
-p { margin: 0; max-width: 68ch; }
-code { font-family: var(--font-mono); font-size: 0.84em; background: var(--code-bg); padding: 1px 5px; border-radius: 4px; }
-.eyebrow { font-family: var(--font-mono); font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent); }
-.lede { color: var(--muted); font-size: 17px; }
-header { display: flex; flex-direction: column; gap: 12px; }
-.legend { display: flex; flex-wrap: wrap; gap: 8px 18px; font-size: 13px; color: var(--muted); }
-.legend span { display: inline-flex; align-items: center; gap: 6px; }
-.dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
-
-/* La línea de tiempo */
-.timeline { display: flex; flex-direction: column; }
-.step { display: grid; grid-template-columns: 88px 1fr; gap: 0 18px; position: relative; }
-.rail { display: flex; flex-direction: column; align-items: center; }
-.state {
-  font-family: var(--font-mono); font-size: 13px; font-weight: 500; min-width: 64px; text-align: center;
-  padding: 4px 8px; border-radius: 999px; border: 1.5px solid var(--line); background: var(--surface); color: var(--muted);
-}
-.state.on { border-color: var(--accent); color: var(--accent); background: var(--accent-soft); }
-.state.final { border-color: var(--accent); background: var(--accent); color: #fff; }
-.rail::after { content: ""; flex: 1; width: 2px; background: var(--line); margin: 6px 0; min-height: 18px; }
-.step:last-child .rail::after { display: none; }
-.card {
-  background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 16px 18px; margin-bottom: 14px;
-  display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 10px 24px; min-width: 0;
-}
-.card .what { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
-.screen { font-family: var(--font-mono); font-size: 12px; color: var(--muted); }
-.tables { display: flex; flex-direction: column; gap: 6px; font-size: 13px; min-width: 0; }
-.tables .label { font-family: var(--font-mono); font-size: 11px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); }
-.tables ul { margin: 0; padding-left: 16px; display: flex; flex-direction: column; gap: 3px; }
-.tables li { overflow-wrap: anywhere; }
-.diff { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 8px; }
-.chip { font-size: 12.5px; padding: 3px 9px; border-radius: 6px; line-height: 1.4; }
-.chip.fin { background: var(--fin-soft); color: var(--fin); }
-.chip.cf { background: var(--cf-soft); color: var(--cf); }
-.chip b { font-weight: 600; }
-
-/* La bifurcación */
-.fork { display: flex; flex-direction: column; gap: 16px; }
-.diagram { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 12px; overflow-x: auto; }
-.diagram svg { display: block; min-width: 760px; width: 100%; height: auto; }
-.svg-box { stroke-width: 1.5; }
-.svg-title { font-family: var(--font-display); font-size: 15px; font-weight: 600; }
-.svg-text { font-family: var(--font-body); font-size: 12.5px; }
-.svg-mono { font-family: var(--font-mono); font-size: 11.5px; }
-table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
-.table-wrap { overflow-x: auto; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; }
-th, td { text-align: left; vertical-align: top; padding: 10px 14px; border-bottom: 1px solid var(--line); }
-tr:last-child td { border-bottom: 0; }
-th { font-family: var(--font-display); font-weight: 600; font-size: 13px; }
-th.fin { color: var(--fin); } th.cf { color: var(--cf); }
-td:first-child { color: var(--muted); width: 22%; }
-.note { border-left: 3px solid var(--accent); padding: 4px 0 4px 14px; color: var(--muted); }
-footer { font-size: 12.5px; color: var(--muted); display: flex; flex-direction: column; gap: 6px; border-top: 1px solid var(--line); padding-top: 18px; }
-
+main.doc { max-width: 1040px }
+.kicker { display: block; margin-bottom: 6px; font-family: var(--font-mono); font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: var(--primary) }
+.legend { display: flex; flex-wrap: wrap; gap: 8px 18px; margin-top: 16px; font-size: 13px; color: var(--muted-foreground) }
+.legend span { display: inline-flex; align-items: center; gap: 6px }
+.dot { display: inline-block; width: 10px; height: 10px; border-radius: 50% }
+.dot.is-state { background: var(--primary) }
+.dot.is-fin { background: var(--fin) }
+.dot.is-cf { background: var(--cf) }
+.timeline { display: flex; flex-direction: column }
+.step { position: relative; display: grid; grid-template-columns: 88px 1fr; gap: 0 18px }
+.rail { display: flex; flex-direction: column; align-items: center }
+.state { min-width: 64px; padding: 4px 8px; border-radius: 999px; text-align: center; font-family: var(--font-mono); font-size: 13px; font-weight: 500; color: var(--muted-foreground); background: var(--doc-surface) }
+.state.on { color: var(--primary); background: var(--primary-soft) }
+.state.final { color: var(--primary-foreground); background: var(--primary) }
+.rail::after { content: ""; flex: 1; width: 2px; min-height: 18px; margin: 6px 0; background: var(--doc-line) }
+.step:last-child .rail::after { display: none }
+.step-card { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 10px 24px; min-width: 0; margin-bottom: 14px }
+.step-card .what { display: flex; flex-direction: column; gap: 6px; min-width: 0 }
+.step-card .what p { margin: 0; font-size: var(--doc-text-body); color: var(--foreground) }
+.step-card h3 { margin: 0 }
+.screen { font-family: var(--font-mono); font-size: 12px; color: var(--muted-foreground) }
+.tables { display: flex; flex-direction: column; gap: 6px; min-width: 0; font-size: 13px }
+.tables .label { font-family: var(--font-mono); font-size: 11px; letter-spacing: .06em; text-transform: uppercase; color: var(--muted-foreground) }
+.tables ul { margin: 0; padding-left: 16px }
+.tables li { margin: 0; overflow-wrap: anywhere }
+.diff { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 8px }
+.chip { padding: 3px 9px; font-size: 12.5px; line-height: 1.4 }
+.chip.fin { background: var(--fin-soft); border-left: 3px solid var(--fin) }
+.chip.cf { background: var(--cf-soft); border-left: 3px solid var(--cf) }
+.diagram { overflow-x: auto; margin-bottom: 16px; padding: 12px; border-radius: var(--radius); background: var(--doc-surface) }
+.diagram svg { display: block; width: 100%; min-width: 760px; height: auto }
+.svg-box { stroke-width: 1.5 }
+.svg-title { font-family: var(--font-sans); font-size: 13px; font-weight: 600 }
+.svg-text { font-family: var(--font-sans); font-size: 12.5px }
+.svg-mono { font-family: var(--font-mono); font-size: 10.5px }
+.table-scroll { overflow-x: auto; margin-bottom: 16px }
+.table-scroll table { margin-bottom: 0 }
+th.fin { color: var(--fin) }
+th.cf { color: var(--cf) }
+.table-scroll td:first-child { width: 22%; color: var(--muted-foreground) }
+.doc-foot span { display: block; margin-bottom: 6px }
 @media (max-width: 720px) {
-  .step { grid-template-columns: 70px 1fr; gap: 0 10px; }
-  .state { min-width: 56px; font-size: 12px; }
-  .card { grid-template-columns: minmax(0, 1fr); }
+  .step { grid-template-columns: 70px 1fr; gap: 0 10px }
+  .state { min-width: 56px; font-size: 12px }
+  .step-card { grid-template-columns: minmax(0, 1fr) }
 }
 </style>
-
-<div class="wrap">
-  <header>
-    <span class="eyebrow">Originación delegada · response_type 4</span>
+</head>
+<body>
+<main class="doc">
+  <header class="doc-head">
+    <span class="doc-kind">Mapa · Originación delegada · response_type 4</span>
     <h1>Riel 4 de punta a punta</h1>
-    <p class="lede">Qué pasa desde que el cliente elige Finandina hasta que la solicitud queda «Autorizada» (estado 11), qué
+    <p class="doc-summary">Qué pasa desde que el cliente elige Finandina hasta que la solicitud queda «Autorizada» (estado 11), qué
       tabla escribe cada paso, y por qué Finandina y Credifamilia comparten el motor del plan pero no sus números.</p>
     <div class="legend">
-      <span><i class="dot" style="background:var(--accent)"></i>estado de <code>user_requests.user_request_status_id</code></span>
-      <span><i class="dot" style="background:var(--fin)"></i>Finandina (149)</span>
-      <span><i class="dot" style="background:var(--cf)"></i>Credifamilia (24 y 216)</span>
+      <span><i class="dot is-state"></i>estado de <code>user_requests.user_request_status_id</code></span>
+      <span><i class="dot is-fin"></i>Finandina (149)</span>
+      <span><i class="dot is-cf"></i>Credifamilia (24 y 216)</span>
     </div>
   </header>
 
   <section class="timeline" aria-label="Los pasos de la solicitud">
     <div class="step">
       <div class="rail"><span class="state on">9</span></div>
-      <div class="card">
+      <div class="doc-card step-card">
         <div class="what">
           <span class="screen">/lenders · listado</span>
           <h3>La tarjeta pide la preaprobación</h3>
@@ -146,7 +111,7 @@ footer { font-size: 12.5px; color: var(--muted); display: flex; flex-direction: 
 
     <div class="step">
       <div class="rail"><span class="state on">3</span></div>
-      <div class="card">
+      <div class="doc-card step-card">
         <div class="what">
           <span class="screen">/confirmation</span>
           <h3>El cliente elige la entidad y confirma</h3>
@@ -162,7 +127,7 @@ footer { font-size: 12.5px; color: var(--muted); display: flex; flex-direction: 
 
     <div class="step">
       <div class="rail"><span class="state on">3</span></div>
-      <div class="card">
+      <div class="doc-card step-card">
         <div class="what">
           <span class="screen">/dynamic-form/25</span>
           <h3>Formulario dinámico de la entidad</h3>
@@ -181,7 +146,7 @@ footer { font-size: 12.5px; color: var(--muted); display: flex; flex-direction: 
 
     <div class="step">
       <div class="rail"><span class="state on">10</span></div>
-      <div class="card">
+      <div class="doc-card step-card">
         <div class="what">
           <span class="screen">/first-payment-date</span>
           <h3>Fecha de la primera cuota</h3>
@@ -203,7 +168,7 @@ footer { font-size: 12.5px; color: var(--muted); display: flex; flex-direction: 
 
     <div class="step">
       <div class="rail"><span class="state on">10</span></div>
-      <div class="card">
+      <div class="doc-card step-card">
         <div class="what">
           <span class="screen">/payment-schedule</span>
           <h3>Plan de pagos</h3>
@@ -221,7 +186,7 @@ footer { font-size: 12.5px; color: var(--muted); display: flex; flex-direction: 
 
     <div class="step">
       <div class="rail"><span class="state on">10</span></div>
-      <div class="card">
+      <div class="doc-card step-card">
         <div class="what">
           <span class="screen">/sign-documents</span>
           <h3>Documentos</h3>
@@ -243,7 +208,7 @@ footer { font-size: 12.5px; color: var(--muted); display: flex; flex-direction: 
 
     <div class="step">
       <div class="rail"><span class="state final">11</span></div>
-      <div class="card">
+      <div class="doc-card step-card">
         <div class="what">
           <span class="screen">/otp-validation → /loan-approved</span>
           <h3>Firma con OTP y autorización</h3>
@@ -263,7 +228,7 @@ footer { font-size: 12.5px; color: var(--muted); display: flex; flex-direction: 
   </section>
 
   <section class="fork">
-    <span class="eyebrow">La bifurcación</span>
+    <span class="kicker">La bifurcación</span>
     <h2>Mismo motor de plan, distinta fuente de números</h2>
     <p>Las dos entidades calculan con el mismo motor (<code>app/Services/PaymentPlan/DelegatedOrigination</code>): cuota francesa, fianza,
       4×1000, seguro de vida e interés por días. Lo que cambia es de dónde salen los números, y eso lo dice
@@ -273,55 +238,55 @@ footer { font-size: 12.5px; color: var(--muted); display: flex; flex-direction: 
       <svg viewBox="0 0 960 400" xmlns="http://www.w3.org/2000/svg">
         <defs>
           <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
-            <path d="M0,0 L10,5 L0,10 z" fill="var(--muted)"></path>
+            <path d="M0,0 L10,5 L0,10 z" fill="var(--muted-foreground)"></path>
           </marker>
         </defs>
         <!-- Finandina -->
         <rect x="16" y="20" width="300" height="160" rx="10" fill="var(--fin-soft)" stroke="var(--fin)" class="svg-box"></rect>
         <text x="32" y="48" class="svg-title" fill="var(--fin)">Finandina · creditop_x_pre_approval</text>
-        <text x="32" y="74" class="svg-text" fill="var(--ink)">Decide nuestro motor de cupo, con la</text>
-        <text x="32" y="92" class="svg-text" fill="var(--ink)">política de Finandina</text>
-        <text x="32" y="118" class="svg-mono" fill="var(--muted)">tasa: credit_line_by_lenders (N.M.→E.A.)</text>
-        <text x="32" y="136" class="svg-mono" fill="var(--muted)">fianza: % de la categoría, anticipada</text>
-        <text x="32" y="154" class="svg-mono" fill="var(--muted)">seguro: lenders_by_allieds</text>
-        <text x="32" y="172" class="svg-mono" fill="var(--muted)">monto máx.: el cupo del cliente</text>
+        <text x="32" y="74" class="svg-text" fill="var(--foreground)">Decide nuestro motor de cupo, con la</text>
+        <text x="32" y="92" class="svg-text" fill="var(--foreground)">política de Finandina</text>
+        <text x="32" y="118" class="svg-mono" fill="var(--muted-foreground)">tasa: credit_line_by_lenders (N.M.→E.A.)</text>
+        <text x="32" y="136" class="svg-mono" fill="var(--muted-foreground)">fianza: % de la categoría, anticipada</text>
+        <text x="32" y="154" class="svg-mono" fill="var(--muted-foreground)">seguro: lenders_by_allieds</text>
+        <text x="32" y="172" class="svg-mono" fill="var(--muted-foreground)">monto máx.: el cupo del cliente</text>
 
         <!-- Credifamilia -->
         <rect x="16" y="220" width="300" height="160" rx="10" fill="var(--cf-soft)" stroke="var(--cf)" class="svg-box"></rect>
         <text x="32" y="248" class="svg-title" fill="var(--cf)">Credifamilia · credifamilia_pre_approval</text>
-        <text x="32" y="274" class="svg-text" fill="var(--ink)">Decide la API de Credifamilia</text>
-        <text x="32" y="292" class="svg-text" fill="var(--ink)">(«PC Follow»)</text>
-        <text x="32" y="318" class="svg-mono" fill="var(--muted)">tasa: la que contesta la entidad</text>
-        <text x="32" y="336" class="svg-mono" fill="var(--muted)">fianza: tipo y % que contesta (216: FNG)</text>
-        <text x="32" y="354" class="svg-mono" fill="var(--muted)">seguro: el que contesta</text>
-        <text x="32" y="372" class="svg-mono" fill="var(--muted)">monto máx.: su montoMaximo</text>
+        <text x="32" y="274" class="svg-text" fill="var(--foreground)">Decide la API de Credifamilia</text>
+        <text x="32" y="292" class="svg-text" fill="var(--foreground)">(«PC Follow»)</text>
+        <text x="32" y="318" class="svg-mono" fill="var(--muted-foreground)">tasa: la que contesta la entidad</text>
+        <text x="32" y="336" class="svg-mono" fill="var(--muted-foreground)">fianza: tipo y % que contesta (216: FNG)</text>
+        <text x="32" y="354" class="svg-mono" fill="var(--muted-foreground)">seguro: el que contesta</text>
+        <text x="32" y="372" class="svg-mono" fill="var(--muted-foreground)">monto máx.: su montoMaximo</text>
 
         <!-- arrows to engine -->
-        <path d="M316,100 C380,100 380,200 440,200" fill="none" stroke="var(--muted)" stroke-width="1.5" marker-end="url(#arrow)"></path>
-        <path d="M316,300 C380,300 380,200 440,200" fill="none" stroke="var(--muted)" stroke-width="1.5" marker-end="url(#arrow)"></path>
+        <path d="M316,100 C380,100 380,200 440,200" fill="none" stroke="var(--muted-foreground)" stroke-width="1.5" marker-end="url(#arrow)"></path>
+        <path d="M316,300 C380,300 380,200 440,200" fill="none" stroke="var(--muted-foreground)" stroke-width="1.5" marker-end="url(#arrow)"></path>
 
         <!-- engine -->
-        <rect x="444" y="140" width="220" height="120" rx="10" fill="var(--accent-soft)" stroke="var(--accent)" class="svg-box"></rect>
-        <text x="460" y="170" class="svg-title" fill="var(--accent)">Motor de plan</text>
-        <text x="460" y="194" class="svg-text" fill="var(--ink)">el mismo para las dos</text>
-        <text x="460" y="216" class="svg-mono" fill="var(--muted)">cuota francesa · fianza</text>
-        <text x="460" y="234" class="svg-mono" fill="var(--muted)">4×1000 · seguro · días</text>
+        <rect x="444" y="140" width="220" height="120" rx="10" fill="var(--primary-soft)" stroke="var(--primary)" class="svg-box"></rect>
+        <text x="460" y="170" class="svg-title" fill="var(--primary)">Motor de plan</text>
+        <text x="460" y="194" class="svg-text" fill="var(--foreground)">el mismo para las dos</text>
+        <text x="460" y="216" class="svg-mono" fill="var(--muted-foreground)">cuota francesa · fianza</text>
+        <text x="460" y="234" class="svg-mono" fill="var(--muted-foreground)">4×1000 · seguro · días</text>
 
         <!-- arrow to plan -->
-        <path d="M664,200 L740,200" fill="none" stroke="var(--muted)" stroke-width="1.5" marker-end="url(#arrow)"></path>
+        <path d="M664,200 L740,200" fill="none" stroke="var(--muted-foreground)" stroke-width="1.5" marker-end="url(#arrow)"></path>
 
         <!-- plan + formalization -->
-        <rect x="744" y="150" width="200" height="100" rx="10" fill="var(--surface)" stroke="var(--line)" class="svg-box"></rect>
-        <text x="760" y="180" class="svg-title" fill="var(--ink)">Plan y firma</text>
-        <text x="760" y="204" class="svg-text" fill="var(--ink)">plazos, cuota, aval</text>
-        <text x="760" y="224" class="svg-mono" fill="var(--muted)">→ estado 11</text>
+        <rect x="744" y="150" width="200" height="100" rx="10" fill="var(--background)" stroke="var(--doc-line)" class="svg-box"></rect>
+        <text x="760" y="180" class="svg-title" fill="var(--foreground)">Plan y firma</text>
+        <text x="760" y="204" class="svg-text" fill="var(--foreground)">plazos, cuota, aval</text>
+        <text x="760" y="224" class="svg-mono" fill="var(--muted-foreground)">→ estado 11</text>
 
         <text x="744" y="290" class="svg-mono" fill="var(--fin)">Finandina: sin formalización</text>
         <text x="744" y="310" class="svg-mono" fill="var(--cf)">Credifamilia: radica al autorizar</text>
       </svg>
     </div>
 
-    <div class="table-wrap">
+    <div class="table-scroll">
       <table>
         <thead><tr><th>Ficha <code>delegated_origination_profiles</code></th><th class="fin">Finandina (149)</th><th class="cf">Credifamilia (24 · 216)</th></tr></thead>
         <tbody>
@@ -334,16 +299,18 @@ footer { font-size: 12.5px; color: var(--muted); display: flex; flex-direction: 
       </table>
     </div>
 
-    <p class="note">Una consecuencia que se vio en qa el 2026-11-24: cuando la preaprobación de Credifamilia empezó a salir
+    <p class="doc-note">Una consecuencia que se vio en qa el 2026-11-24: cuando la preaprobación de Credifamilia empezó a salir
       rechazada, las dos Credifamilia dejaron de armar el plan y Finandina siguió cerrando en 11. Comparten el motor, no la
       fuente.</p>
   </section>
 
-  <footer>
+  <footer class="doc-foot">
     <span>Verificado contra el código de la rama <code>qa</code> de legacy-backend y frontend-monorepo, y con corridas en qa
       (solicitudes 505285 a 505310), el 2026-11-24 y 2026-11-25.</span>
     <span>Fuentes: <code>DocumentSigningService</code>, <code>LoanAuthorizationService</code>, <code>CreditopXPreApprovalInputs</code>,
       <code>CredifamiliaPreApprovalInputs</code>, <code>CredifamiliaDocumentsBuilder</code>, <code>FinandinaPayloadBuilder</code> y la tabla
       <code>delegated_origination_profiles</code> de qa.</span>
   </footer>
-</div>
+</main>
+</body>
+</html>

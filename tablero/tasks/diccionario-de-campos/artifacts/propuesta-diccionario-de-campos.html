@@ -1,91 +1,60 @@
+<!DOCTYPE html>
+<!--
+title: Un solo id por dato, del formulario al PDF
+summary: Propuesta a Oscar: que legacy-backend atienda el formulario dinámico, form-service sea el catálogo de formularios en S3 y formulario y PDF compartan la clave de campo, sin ids escritos en el código.
+date: 2026-10-30
+kind: presentation
+-->
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Diccionario de campos único</title>
-<meta name="claude:viewport-fit-sides" content="cover">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600&family=Newsreader:opsz,wght@6..72,500;6..72,600&family=JetBrains+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="http://localhost:8787/ui/theme.css">
+<link rel="stylesheet" href="http://localhost:8787/ui/document.css">
+<script src="http://localhost:8787/ui/document.js"></script>
 <style>
-/* Memo de propuesta: una columna de lectura, cifras en tablas de datos, un solo acento azul petróleo. */
-:root {
-  --bg: #f6f8f8;
-  --paper: #ffffff;
-  --ink: #17222a;
-  --muted: #56636c;
-  --rule: #d9e1e4;
-  --accent: #0e5d6b;
-  --accent-soft: #e3f0f2;
-  --warn: #8a4b0f;
-  --warn-soft: #f8eedf;
-  --font-display: "Newsreader", "Iowan Old Style", Georgia, serif;
-  --font-body: "Instrument Sans", "Segoe UI", system-ui, sans-serif;
-  --font-data: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, monospace;
-}
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) {
-    --bg: #11181c; --paper: #172127; --ink: #e5ecef; --muted: #9aa8b0; --rule: #2a3840;
-    --accent: #6cc3d1; --accent-soft: #19343a; --warn: #f0b36a; --warn-soft: #3a2a17; color-scheme: dark;
-  }
-}
-:root[data-theme="dark"] {
-  --bg: #11181c; --paper: #172127; --ink: #e5ecef; --muted: #9aa8b0; --rule: #2a3840;
-  --accent: #6cc3d1; --accent-soft: #19343a; --warn: #f0b36a; --warn-soft: #3a2a17; color-scheme: dark;
-}
-body { background: var(--bg); color: var(--ink); font-family: var(--font-body); font-size: 16px; line-height: 1.6; }
-.page { max-width: 760px; margin: 0 auto; padding-block: 40px 64px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); display: grid; gap: 36px; }
-header { display: grid; gap: 10px; border-bottom: 1px solid var(--rule); padding-bottom: 24px; }
-.meta { font-family: var(--font-data); font-size: 12.5px; color: var(--muted); display: flex; flex-wrap: wrap; gap: 6px 18px; letter-spacing: 0.02em; }
-.meta b { color: var(--ink); font-weight: 500; }
-h1 { font-family: var(--font-display); font-weight: 600; font-size: clamp(30px, 5vw, 40px); line-height: 1.12; margin: 0; text-wrap: balance; }
-.lede { font-size: 18px; color: var(--muted); margin: 0; max-width: 62ch; }
-section { display: grid; gap: 14px; }
-h2 { font-family: var(--font-display); font-weight: 600; font-size: 24px; line-height: 1.2; margin: 0; text-wrap: balance; }
-h3 { font-size: 15px; font-weight: 600; margin: 0; text-transform: uppercase; letter-spacing: 0.06em; color: var(--accent); }
-p { margin: 0; max-width: 66ch; }
-ul, ol { margin: 0; padding-left: 1.2em; display: grid; gap: 6px; max-width: 66ch; }
-code { font-family: var(--font-data); font-size: 0.86em; background: var(--accent-soft); color: var(--ink); padding: 1px 5px; border-radius: 4px; }
-.asks { background: var(--paper); border: 1px solid var(--rule); border-radius: 10px; padding: 20px 22px; display: grid; gap: 12px; }
-.asks ol { gap: 10px; }
-.asks strong { color: var(--accent); }
-.table-wrap { overflow-x: auto; border: 1px solid var(--rule); border-radius: 10px; background: var(--paper); }
-table { border-collapse: collapse; width: 100%; font-size: 14.5px; min-width: 520px; }
-th, td { text-align: left; padding: 10px 14px; border-bottom: 1px solid var(--rule); vertical-align: top; }
-th { font-size: 12px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); font-weight: 600; }
-tr:last-child td { border-bottom: 0; }
-td.num { font-family: var(--font-data); font-variant-numeric: tabular-nums; white-space: nowrap; text-align: right; }
-.compare { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 14px; }
-.compare > div { background: var(--paper); border: 1px solid var(--rule); border-radius: 10px; padding: 16px 18px; display: grid; gap: 8px; align-content: start; min-width: 0; }
-.compare pre { margin: 0; font-family: var(--font-data); font-size: 13px; line-height: 1.6; white-space: pre-wrap; overflow-wrap: anywhere; color: var(--ink); }
-.tag { font-family: var(--font-data); font-size: 11.5px; letter-spacing: 0.04em; text-transform: uppercase; color: var(--muted); }
-.flag { background: var(--warn-soft); border-radius: 10px; padding: 14px 18px; color: var(--ink); }
-.flag b { color: var(--warn); }
-.steps { counter-reset: s; list-style: none; padding: 0; display: grid; gap: 12px; }
-.steps li { counter-increment: s; display: grid; grid-template-columns: 32px 1fr; gap: 12px; align-items: start; }
-.steps li::before { content: counter(s); font-family: var(--font-data); font-size: 13px; width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; background: var(--accent-soft); color: var(--accent); font-weight: 500; }
-footer { border-top: 1px solid var(--rule); padding-top: 18px; font-size: 13.5px; color: var(--muted); display: grid; gap: 6px; }
-footer code { font-size: 12px; }
+  /* La cabecera conserva el orden del texto original (los datos de la propuesta van primero en el marcado) y se
+     reordena a la vista: clase, título, resumen, datos. */
+  .doc-head { display: flex; flex-direction: column; }
+  .doc-head .doc-kind { order: 0; align-self: flex-start; }
+  .doc-head h1 { order: 1; }
+  .doc-head .doc-summary { order: 2; }
+  .doc-head .doc-meta { order: 3; display: flex; flex-wrap: wrap; gap: var(--doc-space-1) var(--doc-space-4); }
+  .doc-meta b { color: var(--foreground); font-weight: 600; }
+  /* Hoy contra la propuesta, lado a lado. */
+  .doc-grid.compare { grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); }
+  .doc-card .doc-tag { margin-bottom: var(--doc-space-2); }
+  .doc-card pre { margin: 0; padding: 0; background: none; white-space: pre-wrap; overflow-wrap: anywhere; }
+  .doc-foot span { display: block; margin-bottom: var(--doc-space-1); }
 </style>
-
-<div class="page">
-  <header>
-    <div class="meta"><span>Propuesta para <b>Oscar</b></span><span>De <b>Miguel Ochoa</b></span><span>30 de octubre de 2026</span><span>Estado: <b>para decidir</b></span></div>
+</head>
+<body>
+<main class="doc">
+  <header class="doc-head">
+    <div class="doc-meta"><span>Propuesta para <b>Oscar</b></span><span>De <b>Miguel Ochoa</b></span><span>30 de octubre de 2026</span><span>Estado: <b>para decidir</b></span></div>
+    <span class="doc-kind">Presentación</span>
     <h1>Un solo id por dato, del formulario al PDF</h1>
-    <p class="lede">Hoy el formulario dinámico da una vuelta innecesaria: el asistente le pide el formulario a un microservicio que termina leyendo y escribiendo en la base de legacy-backend. Y que un dato del formulario llegue a su lugar en un documento depende de ids escritos a mano en el código, que cambian entre ambientes. Proponemos que legacy-backend atienda el formulario directamente, que form-service pase a ser el catálogo donde se ven y editan los formularios, y que formulario y PDF compartan el mismo identificador de campo.</p>
+    <p class="doc-summary">Hoy el formulario dinámico da una vuelta innecesaria: el asistente le pide el formulario a un microservicio que termina leyendo y escribiendo en la base de legacy-backend. Y que un dato del formulario llegue a su lugar en un documento depende de ids escritos a mano en el código, que cambian entre ambientes. Proponemos que legacy-backend atienda el formulario directamente, que form-service pase a ser el catálogo donde se ven y editan los formularios, y que formulario y PDF compartan el mismo identificador de campo.</p>
   </header>
 
-  <section class="asks" aria-labelledby="pedido">
-    <h3 id="pedido">Qué se pide</h3>
+  <section aria-labelledby="pedido">
+    <h2 id="pedido">Qué se pide</h2>
+    <div class="doc-note">
     <ol>
       <li><strong>Que legacy-backend atienda el formulario:</strong> entrega el formulario al asistente y guarda las respuestas, sin pasar por form-service.</li>
       <li><strong>Que form-service sea el catálogo de formularios:</strong> donde se ven, se editan y se publican antes de llegar al asistente, guardados como JSON versionado en S3. Sin Redis ni tablas propias.</li>
       <li><strong>Un diccionario de campos único:</strong> cada campo lleva la clave del catálogo de pdf-mapper que llena, y los documentos y la radicación se arman por esa clave, no por ids escritos en el código.</li>
       <li><strong>Priorizar el paso 1 del plan antes de los documentos de Finandina,</strong> para que su formulario nazca con las claves.</li>
     </ol>
+    </div>
   </section>
 
   <section aria-labelledby="hoy">
     <h2 id="hoy">Cómo funciona hoy: un camino circular</h2>
-    <div class="compare">
-      <div>
-        <span class="tag">Hoy</span>
+    <div class="doc-grid compare">
+      <div class="doc-card">
+        <span class="doc-tag">Hoy</span>
 <pre>asistente
   → form-service
       → Redis → S3 → MySQL de legacy
@@ -93,8 +62,8 @@ footer code { font-size: 12px; }
 legacy-backend las lee de ahí
   con ids escritos en el código</pre>
       </div>
-      <div>
-        <span class="tag">Propuesta</span>
+      <div class="doc-card">
+        <span class="doc-tag">Propuesta</span>
 <pre>catálogo (form-service + S3)
   → publica el JSON del formulario
 asistente → legacy-backend
@@ -114,8 +83,7 @@ legacy-backend las lee por clave</pre>
   <section aria-labelledby="cache">
     <h2 id="cache">Las cachés actuales de form-service no aportan</h2>
     <p>Medido en producción durante los últimos 7 días:</p>
-    <div class="table-wrap">
-      <table>
+    <table>
         <thead><tr><th>Qué se midió</th><th>7 días</th><th>Lectura</th></tr></thead>
         <tbody>
           <tr><td>Lecturas del formulario (esquema)</td><td class="num">70</td><td>unas 10 por día</td></tr>
@@ -126,15 +94,13 @@ legacy-backend las lee por clave</pre>
           <tr><td>Pedidos totales a form-service</td><td class="num">327</td><td>unos 47 por día</td></tr>
         </tbody>
       </table>
-    </div>
     <p>form-service atiende el formulario de Credifamilia (unos 9 envíos por día) y el de Alta (menos de 1). El «Formulario genérico», de unos 964 envíos diarios, no pasa por este servicio. A ese volumen, legacy-backend puede entregar el formulario sin caché.</p>
-    <div class="flag"><b>Lo que cuestan hoy las cachés.</b> Dos servicios más que mantener. Un paso extra cada vez que cambia un campo: si no se reconstruye la caché, el asistente sigue mostrando la versión vieja. Y errores difíciles de validar, porque lo que se ve depende de qué copia respondió. El costo de infraestructura no está medido en este documento.</div>
+    <div class="doc-note is-warn"><p><b>Lo que cuestan hoy las cachés.</b> Dos servicios más que mantener. Un paso extra cada vez que cambia un campo: si no se reconstruye la caché, el asistente sigue mostrando la versión vieja. Y errores difíciles de validar, porque lo que se ve depende de qué copia respondió. El costo de infraestructura no está medido en este documento.</p></div>
   </section>
 
   <section aria-labelledby="propuesta">
     <h2 id="propuesta">Cómo queda</h2>
-    <div class="table-wrap">
-      <table>
+    <table>
         <thead><tr><th>Pieza</th><th>Qué hace</th><th>Dónde guarda</th></tr></thead>
         <tbody>
           <tr><td>form-service</td><td>Catálogo: ver, editar y publicar formularios por entidad, con versiones</td><td>JSON en S3, como las plantillas de pdf-mapper</td></tr>
@@ -143,13 +109,12 @@ legacy-backend las lee por clave</pre>
           <tr><td>Documentos y radicación</td><td>Piden «la respuesta del campo <code>address</code>», no el id 186</td><td>sin listas de ids en el código</td></tr>
         </tbody>
       </table>
-    </div>
     <p>El catálogo guarda <b>qué se pregunta</b>; la base de legacy guarda <b>qué contestó el cliente</b>. Cada respuesta registra el formulario y la versión que contestó, para poder decir después qué se le preguntó.</p>
   </section>
 
   <section aria-labelledby="plan">
     <h2 id="plan">Plan, de lo más chico a lo más grande</h2>
-    <ol class="steps">
+    <ol class="doc-steps">
       <li><div><b>Anclas de campo, sin cambiar de lugar nada.</b> Una columna <code>document_key</code> en <code>fields</code>, cargada por nombre en cada ambiente. El armador de documentos y la radicación leen por clave, con la lista vieja como respaldo mientras dure la migración. Se compara el payload viejo contra el nuevo en solicitudes reales; con diferencia cero, se borran las listas.</div></li>
       <li><div><b>legacy-backend atiende el formulario.</b> Endpoints para entregar el formulario y guardar respuestas, con el mismo formato que hoy usa el asistente. El asistente cambia de dirección y form-service deja de tocar la base compartida. Desaparecen Redis y la caché en S3.</div></li>
       <li><div><b>form-service se vuelve catálogo.</b> Los formularios pasan a JSON versionado en S3, con un índice de cuál está vigente para cada entidad. Un editor en Vue, como proyecto aparte al estilo de PDF Mapper Studio, permite verlos y editarlos antes de publicarlos. Al publicar se valida que toda clave exista en el catálogo de pdf-mapper. Crear o cambiar un formulario deja de ser una migración.</div></li>
@@ -166,8 +131,10 @@ legacy-backend las lee por clave</pre>
     </ul>
   </section>
 
-  <footer>
+  <footer class="doc-foot">
     <span>Cifras medidas en producción el 29 de octubre de 2026, en sólo lectura: logs del servicio (operaciones de Redis, S3 y MySQL de form-service, 7 días) y base de datos (envíos de formularios y radicaciones, 30 días).</span>
     <span>Código revisado: <code>OnboardingPayloadBuilder</code> en legacy-backend (rama qa) y la configuración de base de form-service (rama main).</span>
   </footer>
-</div>
+</main>
+</body>
+</html>
