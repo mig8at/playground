@@ -265,3 +265,5 @@ compartment blur
 # Ariete: una campaña de pruebas (ariete/run)
 campaign
 exposure
+# Slack Web API: el enlace a un mensaje y el directo de varios (connectors/slack/search.go)
+permalink mpim

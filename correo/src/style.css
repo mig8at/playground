@@ -273,3 +273,24 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: var(--backgr
 .waiting-link { padding: 0; border: 0; background: transparent; color: var(--correo-pending); font: inherit; cursor: pointer }
 .waiting-link:hover { text-decoration: underline }
 .hint-inline { color: var(--fg-3) }
+
+/* SLACK: la sección de tus menciones. Su berenjena en el avatar (tinta blanca, 10:1); la foto de quien te nombró si
+   Slack la da; los canales como filtro en la subbanda; lo no leído con el borde del acento. */
+.avatar.avatar-slack { background: #4a154b; color: #ffffff; font-weight: 700 }
+.avatar-img { width: 100%; height: 100%; border-radius: inherit; object-fit: cover }
+.side-group { margin-top: var(--space-2) }
+.slack-filters { display: flex; flex-wrap: nowrap; gap: 6px; overflow-x: auto; scrollbar-width: thin }
+.slack-filters .chip { flex: none; white-space: nowrap }
+.slack-filters .chip { display: inline-flex; align-items: center; gap: 4px; padding: 1px 10px; border: 1px solid var(--border); border-radius: 999px;
+  background: transparent; color: var(--fg-2); font: inherit; font-size: var(--text-xs); cursor: pointer }
+.slack-filters .chip:hover { background: var(--hover) }
+.slack-filters .chip.on { background: var(--accent); color: var(--accent-foreground); border-color: var(--primary) }
+.slack-filters .chip-count { min-width: 16px; padding: 0 4px; border-radius: 999px; background: var(--primary); color: var(--primary-foreground); font-size: 10px; text-align: center }
+.bubble-row.slack-unread .bubble { box-shadow: inset 3px 0 0 var(--primary), 0 1px .5px var(--hairline) }
+.slack-where { color: var(--fg-3); font-weight: 400 }
+.slack-text { white-space: normal }
+.slack-text pre { margin: 4px 0; padding: 6px 8px; border-radius: var(--radius-sm); background: var(--muted); white-space: pre-wrap; font-size: var(--text-xs) }
+.slack-text code { font-family: var(--font-mono, ui-monospace, monospace); font-size: .92em }
+.slack-text .mention { padding: 0 2px; border-radius: var(--radius-sm); background: color-mix(in oklab, var(--primary) 14%, transparent); font-weight: 600 }
+.slack-open { margin-right: auto; color: var(--fg-3); text-decoration: none }
+.slack-open:hover { color: var(--foreground); text-decoration: underline }

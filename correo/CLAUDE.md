@@ -1,10 +1,16 @@
-# correo — los correos que importan, con aviso
+# correo — la Bandeja: los correos que importan y tus menciones de Slack, con aviso
+
+**Se llama «Bandeja»** en Cockpit y en la interfaz desde el 2026-12-21 (Miguel: lo que te llega de afuera y te pide
+algo). Por dentro sigue siendo `correo`: la carpeta, `make correo`, `bin/correo`, el LaunchAgent `com.creditop.correo`
+y el id de la app en Cockpit. No se llama «Notificaciones» porque ese nombre ya es de la campana de Cockpit y de la
+pantalla de Tempo. El sidebar va en secciones: **Correo** (los seguimientos de Gmail, todo lo de abajo) y **Slack**
+(§«Slack»). Google Calendar se pensó y quedó para cuando haya algo concreto que avise: una agenda no es un chat.
 
 **Para qué existe:** no estar mirando Gmail mientras corre un trámite por correo (la revisión de la app de Shopify, la
 homologación de VTEX). Se le dice qué remitentes seguir y avisa por macOS cuando llega algo nuevo de ellos, aunque
 Cockpit esté cerrado. Es la tarea `correo` (#130, nivel miguel).
 
-`make correo` (UI :5224 · API :5225) o la app Correo de Cockpit. A la izquierda, SÓLO los **seguimientos** (un nombre y
+`make correo` (UI :5224 · API :5225) o la app Bandeja de Cockpit. En la sección Correo, a la izquierda, los **seguimientos** (un nombre y
 una búsqueda de Gmail), como la lista de chats de WhatsApp: la inicial en un círculo, el nombre, la hora del último y lo
 último que se dijo en español (del desglose guardado); un número si hay sin ver, un punto ámbar si hay por responder.
 **Al pasar el mouse, una tarjeta dice de qué trata cada conversación** (en qué está y qué sigue, de su desglose; sin
@@ -153,6 +159,22 @@ edita acá) con «Responder en Gmail», que abre la conversación para contestar
   si llega uno nuevo, se rearma solo al abrirlo. ↻ en el panel lo rearma a mano.
 - Por consola: `bin/correo digest <id> [--refresh]` (también para un agente: «¿qué dijo VTEX?»).
 
+## Slack: tus menciones, como un chat (`server/slack.go`, 2026-12-21)
+
+La sección **Slack → Menciones** junta los mensajes que te nombran (`<@tu id>`) en cualquier canal, grupo o directo que
+puedas ver, como burbujas (`#/slack`): la foto y el nombre de quien te nombró, el canal, la hora, «Abrir en Slack» y,
+arriba, los canales como filtro. **Sólo lee**: contestar es en Slack.
+
+- La API busca cada 2 minutos (`CORREO_SLACK_EVERY`) con `search.messages` y el token de USUARIO del conector
+  (`SLACK_USER_TOKEN` en `connectors/.env`; `connectors/slack/search.go`), que necesita el permiso **`search:read`**
+  (agregado el 2026-12-21 en la app de Slack, *OAuth & Permissions → User Token Scopes*). Sin él, la sección lo dice.
+- Guarda hasta 400 en `correo/.data/slack.json`, con hasta dónde leíste: mirarla con la pestaña a la vista las marca.
+  La primera búsqueda deja todo como leído. Lo que escribiste vos nombrándote no cuenta; un directo sin `@`, tampoco.
+- Lo nuevo avisa por `lib/notice` como un correo (importante, «Slack · Ana en #canal»), y tocarlo abre la sección. El
+  numerito de la barra suma los correos sin ver y las menciones sin leer.
+- Por consola: `bin/correo slack [--all] [--refresh] [--read] [--json]` (pide la API arriba).
+- Vivió en el chat del equipo sólo el 2026-12-21: Miguel lo pasó acá para que el chat quede con lo del CLI `playground`.
+
 ## En el tablero: `correo:` de la tarea
 
 Una tarea declara sus seguimientos en el frontmatter (`correo: [vtex]` en integracion-vtex, `correo: [shopify]` en
@@ -238,4 +260,5 @@ margen de documento (24). Anchos por defecto: seguimientos 240, desglose 380.
 | la conversación como chat: lo propio de cada correo, el autor, el reenvío, a qué responde, los enlaces | `server/chat.go` (con test) |
 | la traducción por mensaje (`claude -p` con haiku, guardada por mensaje, de fondo al llegar) | `server/translate.go` |
 | la API del chat (`GET /api/thread/{hilo}`, `GET /api/timeline/{seguimiento}`, `POST …/translate` de cada uno, `GET /api/attachments/{correo}/{n}`) | `server/chat_api.go` |
+| las menciones de Slack (la búsqueda, lo guardado, el aviso y su API) | `server/slack.go` (con test) · `src/slackStore.js` |
 | la interfaz | `src/App.vue`, con la base de `tools/ui` (`make style-sync`) |

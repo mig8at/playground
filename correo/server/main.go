@@ -474,6 +474,8 @@ func main() {
 		log.Fatal(err)
 	}
 	go a.translate.work(a.gmailClient)
+	slackMentions.load(data) // tus menciones de Slack (slack.go)
+	go slackMentions.run()
 	go func() {
 		for {
 			if err := a.pass(true); err != nil {
@@ -484,6 +486,7 @@ func main() {
 	}()
 
 	mux := http.NewServeMux()
+	registerSlack(mux) // tus menciones de Slack (slack.go)
 	mux.HandleFunc("GET /api/overview", func(w http.ResponseWriter, r *http.Request) { writeJSON(w, http.StatusOK, a.overview(*every)) })
 	mux.HandleFunc("POST /api/refresh", func(w http.ResponseWriter, r *http.Request) {
 		go func() { _ = a.pass(true) }()

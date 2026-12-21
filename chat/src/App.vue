@@ -29,7 +29,6 @@ import { assignVoice, voiceAssign } from './voiceAssign.js'
 import { characters as callCharacters } from './characters/index.js'
 import { defaultVoice, MAX_WORDS_OPTIONS, setMaxWords, setRate, setVoice, speech, stop as stopSpeech, toggleSpeak, tooLong } from './speech.js'
 import RegionMenu from './RegionMenu.vue'
-import { slack, startSlack, refreshSlack, markSlackRead, isSlackUnread, slackHtml } from './slackStore.js'
 import DictationButton from './DictationButton.vue'
 import CallView from './CallView.vue'
 import { cast as callCastOf } from './characters/index.js'
@@ -128,48 +127,6 @@ function toggleView(id) {
 const servers = ref([])
 const serverOpen = ref('')
 const openServer = computed(() => servers.value.find((s) => s.id === serverOpen.value) || null)
-/* SLACK (slackStore.js, server/slack.go): tus menciones, abiertas como `slack` en el mismo lugar que un server
-   (`#/server/slack`). Sólo lectura; el filtro por canal se elige arriba de la conversación. */
-const slackOpen = computed(() => serverOpen.value === 'slack')
-const slackFilter = ref('')
-const slackChannels = computed(() => {
-  const by = new Map()
-  for (const m of slack.mentions) {
-    const c = by.get(m.channelId) || { id: m.channelId, name: m.channel, kind: m.kind, count: 0, unread: 0, last: '' }
-    c.count++; if (isSlackUnread(m)) c.unread++; c.last = m.ts
-    by.set(m.channelId, c)
-  }
-  return [...by.values()].sort((a, b) => Number(b.last) - Number(a.last))
-})
-const slackLast = computed(() => slack.mentions[slack.mentions.length - 1] || null)
-// Como un hilo: el día de por medio y las seguidas de la misma persona en el mismo canal se pegan.
-const slackThread = computed(() => {
-  const out = []
-  let day = ''
-  let prev = null
-  for (const m of slack.mentions) {
-    if (slackFilter.value && m.channelId !== slackFilter.value) continue
-    const d = dayOf(m.time)
-    if (d !== day) { day = d; out.push({ kind: 'day', id: `day-${d}`, label: dayLabel(m.time) }); prev = null }
-    const cont = !!prev && prev.authorId === m.authorId && prev.author === m.author && prev.channelId === m.channelId
-      && new Date(m.time) - new Date(prev.time) < 5 * 60e3
-    out.push({ ...m, kind: 'mention', cont, unread: isSlackUnread(m) })
-    prev = m
-  }
-  return out
-})
-const slackThreadEl = ref(null)
-const slackInitials = (name) => (name || '?').split(/[^\p{L}]+/u).filter(Boolean).slice(0, 2).map((w) => w[0].toUpperCase()).join('')
-const slackChannelLabel = (m) => (m.kind === 'im' ? `directo con ${m.channel}` : m.channel)
-// Al mirarla (la ventana al frente), lo que hay queda leído; y la conversación baja a lo último.
-function seeSlack() {
-  if (!slackOpen.value) return
-  nextTick(() => { const el = slackThreadEl.value; if (el) el.scrollTop = el.scrollHeight })
-  if (document.visibilityState === 'visible' && document.hasFocus()) markSlackRead()
-}
-watch(slackOpen, (open) => { if (open) { slackFilter.value = ''; seeSlack() } })
-watch(() => slack.mentions.length, seeSlack)
-watch(slackFilter, seeSlack)
 // Tus servicios del playground (server/services.go): se abren como `svc:<alias>` en el mismo lugar que un server.
 const teamServices = ref({ services: [], serving: false, serveLog: '' })
 const openService = computed(() => (serverOpen.value.startsWith('svc:')
@@ -393,7 +350,7 @@ function onSidebarPick(e) { if (e.target.closest?.('.conversation')) { narrowLis
 const agentShown = computed(() => (narrow.value ? (showingNarrowRight.value ? viewportW.value : 0) : fitted.value[0]))
 const sidebarShown = computed(() => (narrow.value ? (narrowList.value ? viewportW.value : 0) : fitted.value[1]))
 const panelShown = computed(() => fitRegions(viewportH.value - 200, [
-  { size: (serverOpen.value && !slackOpen.value && consoleOpen.value) || (keyringContext.value && keyringOpen.value) ? consoleH.value : 0, min: cssSize('--panel-min', 124) },
+  { size: (serverOpen.value && consoleOpen.value) || (keyringContext.value && keyringOpen.value) ? consoleH.value : 0, min: cssSize('--panel-min', 124) },
 ])[0])
 const layoutVars = computed(() => ({
   '--sidebar-w': `${sidebarShown.value}px`, '--auxiliarybar-w': `${agentShown.value}px`, '--panel-h': `${panelShown.value}px`,
@@ -1164,10 +1121,10 @@ function openProfile(tab) {
 }
 function openNotify() { openProfile('notify') }
 // Qué tenés al frente: la conversación abierta (o ninguna) y si la pestaña tiene el foco.
-const viewKey = computed(() => (slackOpen.value ? 'slack' : serverOpen.value ? '' : chat.activeKey))
+const viewKey = computed(() => (serverOpen.value ? '' : chat.activeKey))
 const sendView = (opts) => reportView(viewKey.value, document.visibilityState === 'visible' && document.hasFocus(), opts)
 watch(viewKey, () => sendView())
-const onViewChange = () => { sendView(); seeSlack() }
+const onViewChange = () => sendView()
 const onPageHide = () => reportView('', false, { beacon: true })
 let viewTimer = null
 // El menú de la campana de una conversación: seguir su tipo, o una excepción.
@@ -1202,7 +1159,6 @@ onMounted(() => {
   applyRoute()
   chat.start()
   loadServers()
-  startSlack()
   window.addEventListener('resize', onWindowResize)
   window.addEventListener('popstate', applyRoute)
   if (themeToggle.value) themeBinding = bindThemeToggle(themeToggle.value)
@@ -1362,44 +1318,6 @@ watch(rightOpen, (v) => { if (!v) narrowRight.value = false })
       </div>
       </section>
 
-      <!-- SLACK: tus menciones en Slack, como una conversación más (sólo lectura). La busca el servidor del chat. -->
-      <section class="view wb-bloque bloque-slack" :class="{ open: isViewOpen('slack') }">
-      <div class="region-head">
-        <button type="button" class="view-tog" :aria-expanded="isViewOpen('slack')" @click="toggleView('slack')">
-          <span class="ui-icon chev" data-icon="chevron" aria-hidden="true"></span><span>Slack</span>
-        </button>
-        <span v-if="slack.unread" class="count filtered" :title="`${slack.unread} sin leer`">{{ slack.unread }}</span>
-        <div class="region-actions">
-          <button type="button" class="region-action" title="Buscar menciones ahora" aria-label="Buscar menciones ahora"
-                  :disabled="slack.busy" @click="refreshSlack()">
-            <span class="ui-icon" data-icon="refresh" aria-hidden="true"></span>
-          </button>
-        </div>
-      </div>
-      <div v-if="isViewOpen('slack')" class="region-body">
-        <ul class="conversations">
-          <li>
-            <button type="button" class="conversation" :class="{ on: slackOpen }" @click="serverOpen = slackOpen ? '' : 'slack'">
-              <span class="avatar svc-slack" aria-hidden="true">@</span>
-              <span class="conversation-main">
-                <span class="conversation-top">
-                  <b class="name">Menciones</b>
-                  <span class="when">{{ shortWhen(slackLast?.time) }}</span>
-                </span>
-                <span class="conversation-bottom">
-                  <span class="snippet" :class="{ bad: slack.needsScope || !slack.configured || slack.error }">{{
-                    slack.needsScope ? `falta el permiso ${slack.needsScope}` : !slack.configured ? 'falta el token de Slack'
-                    : slackLast ? `${slackLast.author} en ${slackChannelLabel(slackLast)}: ${slackLast.text}`
-                    : slack.loaded ? 'nadie te mencionó todavía' : 'buscando…' }}</span>
-                  <span v-if="slack.unread" class="unread at" :title="`${slack.unread} sin leer`">{{ slack.unread }}</span>
-                </span>
-              </span>
-            </button>
-          </li>
-        </ul>
-      </div>
-      </section>
-
       <!-- Los agentes del equipo: los de cada persona conectada (`playground agents`), los tuyos primero.
            OCULTO desde el 2026-12-17 (Miguel): hoy sólo trae canon y cuadrilla, que no aportan; vuelve cuando haya algo
            que valga la pena (`showTeamBlock`). -->
@@ -1475,73 +1393,6 @@ watch(rightOpen, (v) => { if (!v) narrowRight.value = false })
 
     <main v-if="openService" class="editor">
       <ServicePanel :service="openService" :serving="teamServices.serving" :back="narrow" @changed="loadServers" @close="serverOpen = ''" @back="narrowList = true" />
-    </main>
-    <main v-else-if="slackOpen" class="editor">
-      <div class="region-head conversation-head">
-        <span class="head-who">
-          <button v-if="narrow" type="button" class="region-action narrow-back" title="Volver a las conversaciones"
-                  aria-label="Volver a las conversaciones" @click="narrowList = true">
-            <span class="ui-icon" data-icon="back" aria-hidden="true"></span>
-          </button>
-          <span class="avatar small svc-slack" aria-hidden="true">@</span>
-          <span class="head-title">Menciones en Slack</span>
-          <span class="count head-sub">{{ slack.mentions.length }} · {{ slack.checkedAt ? `buscado a las ${clock(slack.checkedAt)}` : 'sin buscar' }}</span>
-        </span>
-        <div class="region-actions">
-          <button type="button" class="region-action" title="Buscar menciones ahora" aria-label="Buscar menciones ahora"
-                  :disabled="slack.busy" @click="refreshSlack()">
-            <span class="ui-icon" data-icon="refresh" aria-hidden="true"></span>
-          </button>
-          <a v-if="slack.teamUrl" class="region-action" :href="slack.teamUrl" target="_blank" rel="noopener"
-             title="Abrir Slack" aria-label="Abrir Slack"><span class="ui-icon" data-icon="external" aria-hidden="true"></span></a>
-        </div>
-      </div>
-
-      <div v-if="slack.needsScope" class="notice slack-notice">
-        <span>Tu token de Slack (<code>SLACK_USER_TOKEN</code> en <code>connectors/.env</code>) no puede buscar: le falta el
-          permiso <b>{{ slack.needsScope }}</b>. Agregalo en <b>OAuth &amp; Permissions → User Token Scopes</b> de la app de
-          Slack, reinstalala y pegá el token nuevo (<code>xoxp-…</code>) en ese archivo. Se toma solo en 2 minutos.</span>
-      </div>
-      <div v-else-if="!slack.configured" class="notice slack-notice">
-        <span>Falta <code>SLACK_USER_TOKEN</code> (un token de usuario, <code>xoxp-…</code>, con el permiso
-          <b>search:read</b>) en <code>connectors/.env</code>.</span>
-      </div>
-      <div v-else-if="slack.error" class="notice bad">{{ slack.error }}</div>
-      <div v-else-if="slack.requestError" class="notice bad">No contesta el servidor del chat: {{ slack.requestError }}</div>
-
-      <div v-if="slackChannels.length > 1" class="slack-filters" role="toolbar" aria-label="Filtrar por canal">
-        <button type="button" class="chip" :class="{ on: !slackFilter }" @click="slackFilter = ''">Todas</button>
-        <button v-for="c in slackChannels" :key="c.id" type="button" class="chip" :class="{ on: slackFilter === c.id }"
-                @click="slackFilter = slackFilter === c.id ? '' : c.id">
-          {{ c.kind === 'im' ? c.name : c.name }}<span v-if="c.unread" class="chip-count">{{ c.unread }}</span>
-        </button>
-      </div>
-
-      <div ref="slackThreadEl" class="region-body thread" role="log" aria-label="Menciones en Slack" aria-relevant="additions">
-        <p v-if="!slackThread.length" class="side-note center">
-          <template v-if="slack.needsScope || !slack.configured">Cuando el token pueda buscar, acá aparece cada mensaje de Slack que te nombre, en cualquier canal o directo.</template>
-          <template v-else>Nadie te mencionó en Slack todavía. Se busca cada 2 minutos.</template>
-        </p>
-        <template v-for="item in slackThread" :key="item.id">
-          <div v-if="item.kind === 'day'" class="day"><span>{{ item.label }}</span></div>
-          <div v-else class="bubble-row in with-avatar" :class="{ cont: item.cont }">
-            <span class="msg-avatar avatar small" :class="{ ghost: item.cont }" :style="item.cont || item.avatar ? null : personStyle({ email: item.authorId || item.author })" :title="item.author" aria-hidden="true">
-              <template v-if="!item.cont">
-                <img v-if="item.avatar" class="avatar-photo" :src="item.avatar" alt="" referrerpolicy="no-referrer">
-                <template v-else>{{ slackInitials(item.author) }}</template>
-              </template>
-            </span>
-            <div class="bubble mentions-me" :class="{ 'slack-unread': item.unread }">
-              <span v-if="!item.cont" class="author-label"><b>{{ item.author }}</b> · {{ slackChannelLabel(item) }}</span>
-              <p class="text md slack-text" v-html="slackHtml(item.text)"></p>
-              <span class="meta">
-                <a v-if="item.permalink" class="slack-open" :href="item.permalink" target="_blank" rel="noopener">Abrir en Slack</a>
-                {{ clock(item.time) }}
-              </span>
-            </div>
-          </div>
-        </template>
-      </div>
     </main>
     <main v-else-if="openServer" class="editor">
       <ServerPanel :server="openServer" :back="narrow" @changed="loadServers" @close="serverOpen = ''" @back="narrowList = true" />
@@ -2327,20 +2178,6 @@ code { font-family: var(--font-mono); font-size: .92em }
 .avatar.agent.tool { background: var(--canon-bg); color: var(--canon-ink) }
 .avatar.svc-playground { background: var(--svc-playground-bg); color: var(--svc-playground-ink) }
 .avatar.svc-tunnel { background: var(--svc-tunnel-bg); color: var(--svc-tunnel-ink) }
-.avatar.svc-slack { background: var(--slack-bg); color: var(--slack-ink); font-weight: 700 }
-/* Slack: los canales como filtro, arriba de la conversación; lo no leído con la marca de mención más fuerte. */
-.slack-filters { display: flex; flex-wrap: wrap; gap: 6px; padding: var(--space-2) var(--space-3); border-bottom: 1px solid var(--hairline) }
-.slack-filters .chip { display: inline-flex; align-items: center; gap: 4px; padding: 2px 10px; border-radius: 999px; border: 1px solid var(--border);
-  background: transparent; color: var(--fg-2); font-size: var(--text-xs); cursor: pointer }
-.slack-filters .chip.on { background: var(--muted); color: var(--foreground); border-color: var(--foreground) }
-.slack-filters .chip-count { min-width: 16px; padding: 0 4px; border-radius: 999px; background: var(--primary); color: var(--primary-foreground); font-size: 10px; text-align: center }
-.bubble.slack-unread { box-shadow: inset 3px 0 0 var(--primary), 0 0 0 1px color-mix(in oklab, var(--primary) 35%, transparent) }
-.slack-text :deep(a) { color: var(--primary); text-decoration: underline; word-break: break-all }
-.slack-text :deep(pre) { margin: 4px 0; padding: 6px 8px; border-radius: var(--radius-sm); background: var(--muted); white-space: pre-wrap; font-size: var(--text-xs) }
-.slack-text :deep(.mention) { padding: 0 2px; border-radius: var(--radius-sm); color: color-mix(in oklab, var(--primary) 50%, var(--foreground)); background: color-mix(in oklab, var(--primary) 12%, transparent); font-weight: 600 }
-.slack-open { margin-right: 6px; color: var(--fg-2); text-decoration: none }
-.slack-open:hover { color: var(--foreground); text-decoration: underline }
-.slack-notice { align-items: flex-start }
 .presence { position: absolute; right: -1px; bottom: -1px; width: 10px; height: 10px; border-radius: 50%;
   background: var(--status-ok); box-shadow: 0 0 0 2px var(--sidebar) }
 .conversation.on .presence { box-shadow: 0 0 0 2px var(--accent) }

@@ -100,9 +100,9 @@
     },
     {
       "id": "correo",
-      "name": "Correo",
+      "name": "Bandeja",
       "dir": "correo",
-      "about": "Los correos de los remitentes que se siguen en Gmail, con aviso de macOS. Su API también corre de fondo (make correo-install): si ya contesta, Cockpit usa ésa.",
+      "about": "Bandeja (por dentro, correo): los correos de los remitentes que se siguen en Gmail y tus menciones de Slack, con aviso de macOS. Su API también corre de fondo (make correo-install): si ya contesta, Cockpit usa ésa.",
       "cockpit": { "url": "http://localhost:5224/", "ready": ["localhost:5224", "127.0.0.1:5225"], "make": "correo", "agent": "com.creditop.correo" },
       "ui": { "base": "panels", "shared": "correo/src", "sheets": ["correo/src/style.css"], "tree": "correo/src", "icons": true },
       "naming": { "go": ["correo/server"], "vue": true, "paths": ["correo/server/", "correo/src/"] }

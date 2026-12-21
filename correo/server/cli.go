@@ -22,7 +22,7 @@ import (
 )
 
 var cliCommands = map[string]bool{"list": true, "watches": true, "latest": true, "read": true, "search": true,
-	"follow": true, "unfollow": true, "refresh": true, "noreply": true, "digest": true, "chat": true, "help": true}
+	"follow": true, "unfollow": true, "refresh": true, "noreply": true, "digest": true, "chat": true, "slack": true, "help": true}
 
 const api = "http://127.0.0.1:5225"
 
@@ -47,6 +47,10 @@ const cliHelp = `correo — los correos de los remitentes que se siguen (Shopify
   bin/correo unfollow <seguimiento>          dejar de seguir (Gmail no se toca)
   bin/correo noreply <id> [--undo]           «no hace falta responder» (un acuse automático); --undo lo devuelve
   bin/correo refresh                         que lo de fondo lea ya
+  bin/correo slack [--all] [--refresh] [--read]
+                                             tus menciones en Slack (las no leídas; --all, todas): quién, dónde, qué
+                                             dijo y el enlace. --refresh busca ya; --read las da por leídas. Pide la
+                                             API arriba (make correo-install). Contestar es en Slack
 
   --json en cualquiera, para un agente. El seguimiento es su id (shopify, vtex…) o su nombre.
   El servidor es otra cosa (make correo, o el de fondo): sus flags, con bin/correo --flags.`
@@ -72,7 +76,9 @@ func runCLI(root string, args []string) int {
 	n := fs.Int("n", 10, "cuántos como máximo")
 	q := fs.String("q", "", "la búsqueda, con la sintaxis de Gmail")
 	undo := fs.Bool("undo", false, "deshacer (noreply)")
-	refresh := fs.Bool("refresh", false, "volver a armar el desglose aunque el hilo no haya cambiado")
+	refresh := fs.Bool("refresh", false, "volver a armar el desglose aunque el hilo no haya cambiado (digest); buscar ya (slack)")
+	all := fs.Bool("all", false, "todas, también las leídas (slack)")
+	markRead := fs.Bool("read", false, "darlas por leídas (slack)")
 	original := fs.Bool("original", false, "la conversación como llegó, sin traducir (chat)")
 	name := fs.String("name", "", "el nombre del seguimiento")
 	query := fs.String("query", "", "la búsqueda de Gmail del seguimiento")
@@ -438,6 +444,55 @@ func runCLI(root string, args []string) int {
 			fmt.Println("listo: no hace falta responder")
 		}
 		return 0
+
+	case "slack":
+		if !apiUp() {
+			return fail("la API no contesta: las menciones de Slack las busca ella (make correo-install)")
+		}
+		method, path := http.MethodGet, "/api/slack"
+		if *refresh {
+			method, path = http.MethodPost, "/api/slack/refresh"
+		}
+		req, _ := http.NewRequest(method, api+path, nil)
+		res, err := (&http.Client{Timeout: 70 * time.Second}).Do(req)
+		if err != nil {
+			return fail("%v", err)
+		}
+		var v slackView
+		err = json.NewDecoder(res.Body).Decode(&v)
+		res.Body.Close()
+		if err != nil {
+			return fail("%v", err)
+		}
+		switch {
+		case v.NeedsScope != "":
+			return fail("al token de Slack (SLACK_USER_TOKEN en connectors/.env) le falta el permiso %s", v.NeedsScope)
+		case !v.Configured:
+			return fail("falta SLACK_USER_TOKEN en connectors/.env")
+		case v.Error != "":
+			fmt.Fprintln(os.Stderr, "correo: slack:", v.Error)
+		}
+		shown := []slackMention{}
+		for _, m := range v.Mentions {
+			if *all || tsLess(v.ReadTS, m.TS) {
+				shown = append(shown, m)
+			}
+		}
+		if *markRead {
+			if err := postJSON("/api/slack/read", map[string]string{}); err != nil {
+				return fail("%v", err)
+			}
+		}
+		return out(shown, func() {
+			if len(shown) == 0 {
+				fmt.Println("ninguna mención de Slack sin leer")
+				return
+			}
+			for _, m := range shown {
+				t, _ := time.Parse(time.RFC3339, m.Time)
+				fmt.Printf("%s  %s en %s: %s\n    %s\n", t.Local().Format("2006-01-02 15:04"), m.Author, m.Channel, strings.ReplaceAll(m.Text, "\n", " "), m.Permalink)
+			}
+		})
 
 	case "refresh":
 		if !apiUp() {

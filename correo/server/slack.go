@@ -1,20 +1,20 @@
 package main
 
-/* SLACK: TUS MENCIONES, COMO UNA CONVERSACIÓN MÁS. No es el chat del playground: es una sección aparte del sidebar
- * que junta lo que te nombra en Slack (`<@tu id>`), en cualquier canal, grupo o directo que puedas ver, y lo muestra
- * como burbujas, la más nueva abajo. Sólo lee: contestar es en Slack («Abrir en Slack» lleva al mensaje).
+/* SLACK: TUS MENCIONES, COMO UN CHAT MÁS DE LA BANDEJA. Al lado de los seguimientos de Gmail, la sección «Slack» del
+ * sidebar junta lo que te nombra en Slack (`<@tu id>`), en cualquier canal, grupo o directo que puedas ver, y lo
+ * muestra como burbujas, la más nueva abajo (`#/slack`). Sólo lee: contestar es en Slack («Abrir en Slack»).
  *
  * Lo busca este servidor cada 2 minutos con search.messages y el token de USUARIO del conector (SLACK_USER_TOKEN en
- * connectors/.env), que necesita el permiso search:read; sin él, la sección dice qué falta y cómo se agrega. Lo
- * encontrado se guarda en slack-mentions.json, al lado del historial, con hasta dónde leíste. Lo nuevo avisa por
- * lib/notice como una mención del chat (importante), con la misma configuración de avisos del chat.
+ * connectors/.env, `connectors/slack/search.go`), con el permiso search:read; sin él, la sección dice qué falta. Lo
+ * encontrado se guarda en correo/.data/slack.json con hasta dónde leíste. Lo nuevo avisa por lib/notice como un
+ * correo de un seguimiento (importante), y tocarlo abre la sección. Vivió en el chat del equipo hasta el 2026-12-21:
+ * Miguel lo pasó acá para que el chat quede sólo con lo del CLI `playground`.
  */
 
 import (
 	"context"
 	"encoding/json"
 	"errors"
-	"fmt"
 	"log"
 	"net/http"
 	"os"
@@ -26,9 +26,8 @@ import (
 	"sync"
 	"time"
 
-	sysnotice "creditop/my-tools/lib/notice"
-
 	"creditop/my-tools/connectors/slack"
+	sysnotice "creditop/my-tools/lib/notice"
 )
 
 // slackKeep: cuántas menciones se guardan (las más nuevas).
@@ -74,13 +73,13 @@ var slackMentions = &slackStore{people: map[string]*slack.Profile{}}
 func (s *slackStore) load(dir string) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	s.path = filepath.Join(dir, "slack-mentions.json")
+	s.path = filepath.Join(dir, "slack.json")
 	b, err := os.ReadFile(s.path)
 	if err != nil {
 		return
 	}
 	if err := json.Unmarshal(b, &s.data); err != nil {
-		log.Printf("slack: %s ilegible: %v", s.path, err)
+		log.Printf("correo: %s ilegible: %v", s.path, err)
 	}
 	// Lo que ya estaba en disco no vuelve a avisar.
 	s.loaded = len(s.data.Mentions) > 0
@@ -92,15 +91,18 @@ func (s *slackStore) saveLocked() {
 	}
 	b, err := json.MarshalIndent(s.data, "", " ")
 	if err == nil {
-		err = writeAtomic(s.path, b)
+		tmp := s.path + ".tmp"
+		if err = os.WriteFile(tmp, b, 0o600); err == nil {
+			err = os.Rename(tmp, s.path)
+		}
 	}
 	if err != nil {
-		log.Printf("slack: no pude guardar %s: %v", s.path, err)
+		log.Printf("correo: no pude guardar %s: %v", s.path, err)
 	}
 }
 
 func slackEvery() time.Duration {
-	if d, err := time.ParseDuration(os.Getenv("CHAT_SLACK_EVERY")); err == nil && d >= 30*time.Second {
+	if d, err := time.ParseDuration(os.Getenv("CORREO_SLACK_EVERY")); err == nil && d >= 30*time.Second {
 		return d
 	}
 	return 2 * time.Minute
@@ -381,32 +383,16 @@ func (s *slackStore) markRead(ts string) {
 	}
 }
 
-// notifySlack: cada mención nueva, como una mención del chat (importante). Respeta el «avisar» y la vista previa
-// de la configuración del chat; el silencio lo pone Cockpit.
+// notifySlack: cada mención nueva, como un correo de un seguimiento (importante); el silencio lo pone Cockpit. Tocarlo
+// abre la sección en la Bandeja; las de Slack se agrupan: una nueva reemplaza a la anterior.
 func notifySlack(fresh []slackMention) {
-	st := readNotifySettings()
-	if !st.Enabled || watching("slack") {
-		return
-	}
 	for _, m := range fresh {
-		body := "Te mencionó en Slack"
-		if st.Preview {
-			body = m.Text
-		}
-		n := sysnotice.Notice{App: "chat", Title: fmt.Sprintf("%s · %s", m.Author, m.Channel), Body: body,
-			URL: slackURL(), Group: "creditop-chat-slack", Important: true, Sound: st.Sound}
-		if _, err := sysnotice.Send(n); err != nil {
-			log.Printf("aviso de Slack: %v", err)
+		_, err := sysnotice.Send(sysnotice.Notice{App: "correo", Title: "Slack · " + m.Author + " en " + m.Channel,
+			Body: m.Text, URL: "cockpit://correo/#/slack", Group: "creditop-correo-slack", Replace: true, Important: true, Sound: true})
+		if err != nil {
+			log.Printf("correo: aviso de Slack: %v", err)
 		}
 	}
-}
-
-func slackURL() string {
-	base := os.Getenv("CHAT_UI_URL")
-	if base == "" {
-		base = "cockpit://chat/"
-	}
-	return base + "#/server/slack"
 }
 
 func registerSlack(mux *http.ServeMux) {

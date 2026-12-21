@@ -1,6 +1,6 @@
-/* SLACK: tus menciones, como una conversación más (server/slack.go). El servidor las busca cada 2 minutos y las guarda;
-   la interfaz pregunta cada 30 s, las pinta como burbujas y corre la marca de leído al mirarlas. Sólo lee: contestar
-   es en Slack, desde «Abrir en Slack». */
+/* SLACK: tus menciones, como un chat más de la Bandeja (server/slack.go). El servidor las busca cada 2 minutos y las
+   guarda; la interfaz pregunta cada 30 s, las pinta como burbujas y corre la marca de leído al mirarlas. Sólo lee:
+   contestar es en Slack, desde «Abrir en Slack». */
 import { reactive } from 'vue'
 
 export const slack = reactive({

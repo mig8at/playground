@@ -44,9 +44,6 @@
   --svc-playground-ink: #ffffff;
   --svc-tunnel-bg: #c2410c;
   --svc-tunnel-ink: #ffffff;
-  /* Slack, la sección de tus menciones: su berenjena, con tinta blanca (10:1). */
-  --slack-bg: #4a154b;
-  --slack-ink: #ffffff;
 }
 .dark {
   --bubble-mine: color-mix(in oklab, var(--primary) 30%, var(--background));

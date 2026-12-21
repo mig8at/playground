@@ -1,5 +1,7 @@
 <script setup>
-/* CORREO: los correos de los remitentes que importan (Shopify, VTEX…), sin estar mirando Gmail. A la izquierda los
+/* BANDEJA (por dentro, `correo`): lo que te llega de afuera y te pide algo, sin estar mirando Gmail ni Slack. El sidebar
+ * va en secciones: «Correo», los correos de los remitentes que importan (Shopify, VTEX…), y «Slack», tus menciones
+ * (`#/slack`, slackStore.js). De un seguimiento de correo: a la izquierda los
  * seguimientos, como la lista de chats de WhatsApp; al centro, TODO lo que se habló con el elegido (todos sus hilos, en
  * orden y en español) como un chat de grupo; a la derecha, el desglose de una conversación y los archivos del chat.
  * Avisa macOS el servidor (correo/server), aunque esto esté cerrado.
@@ -8,6 +10,7 @@
  * el aviso trae el id de un correo (Cockpit lleva el iframe a esa ruta) y el chat baja hasta ese mensaje. */
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { vResize, readSize, saveSize, fitRegions, cssSize, bindThemeToggle, confirmDialog, toast } from './workbench.js'
+import { slack, startSlack, refreshSlack, markSlackRead, isSlackUnread, slackHtml } from './slackStore.js'
 
 const data = ref(null)
 const apiError = ref('')
@@ -29,18 +32,24 @@ async function api(path, options) {
 function take(o) {
   data.value = o
   apiError.value = ''
-  toCockpit({ type: 'badge', count: o.unread || 0 })
+  sendBadge()
 }
+// El numerito de Cockpit: los correos sin ver más las menciones de Slack sin leer.
+function sendBadge() { toCockpit({ type: 'badge', count: (data.value?.unread || 0) + (slack.unread || 0) }) }
+watch(() => slack.unread, sendBadge)
 async function load() {
   try { take(await api('/api/overview')) } catch { apiError.value = 'No contesta la API. ¿Está arriba? (make correo, o make correo-install para que corra de fondo)' }
 }
 
-// La ruta: #/w/<seguimiento>[/<correo>].
+// La ruta: #/w/<seguimiento>[/<correo>], o #/slack.
+const slackOpen = ref(false)
 function readRoute() {
   const parts = location.hash.replace(/^#\/?/, '').split('/').filter(Boolean).map(decodeURIComponent)
+  slackOpen.value = parts[0] === 'slack'
   watchId.value = parts[0] === 'w' ? parts[1] || '' : ''
   messageId.value = parts[0] === 'w' ? parts[2] || '' : ''
 }
+function goSlack() { if (location.hash !== '#/slack') location.hash = '#/slack'; else readRoute() }
 function go(w, m = '') {
   const hash = `#/w/${encodeURIComponent(w)}${m ? `/${encodeURIComponent(m)}` : ''}`
   if (location.hash !== hash) location.hash = hash
@@ -52,7 +61,7 @@ const current = computed(() => watches.value.find((w) => w.id === watchId.value)
 const allMessages = computed(() => current.value?.messages || [])
 // EL CHAT del seguimiento: todos sus hilos juntos y en orden (server/chat_api.go, GET /api/timeline). Es la única vista:
 // la lista de conversaciones y la conversación sola se sacaron el 2026-12-10 (Miguel: «yo quiero ver solo el chat»).
-const chatKey = computed(() => current.value?.id || '')
+const chatKey = computed(() => (slackOpen.value ? '' : current.value?.id || ''))
 const thread = ref(null)     // { key, messages: [ChatMessage], pending: [ids], threads: {id: {subject, url, count}} }
 const openError = ref('')
 const threadLoading = ref(false)
@@ -410,6 +419,46 @@ function senderName(from) {
   return i > 0 ? from.slice(0, i).trim().replace(/^"|"$/g, '') : from
 }
 
+// ── SLACK: tus menciones, como un chat (server/slack.go) ──
+// Los canales sirven de filtro, arriba del chat; las seguidas de la misma persona en el mismo canal se pegan.
+const slackFilter = ref('')
+const slackChannels = computed(() => {
+  const by = new Map()
+  for (const m of slack.mentions) {
+    const c = by.get(m.channelId) || { id: m.channelId, name: m.channel, kind: m.kind, unread: 0, last: '' }
+    if (isSlackUnread(m)) c.unread++
+    c.last = m.ts
+    by.set(m.channelId, c)
+  }
+  return [...by.values()].sort((a, b) => Number(b.last) - Number(a.last))
+})
+const slackLast = computed(() => slack.mentions[slack.mentions.length - 1] || null)
+const slackWhere = (m) => (m.kind === 'im' ? `directo con ${m.channel}` : m.channel)
+const slackItems = computed(() => {
+  const out = []
+  let day = ''
+  let prev = null
+  for (const m of slack.mentions) {
+    if (slackFilter.value && m.channelId !== slackFilter.value) continue
+    const d = new Date(m.time).toDateString()
+    if (d !== day) { out.push({ kind: 'day', key: `d-${d}`, label: dayLabel(m.time) }); day = d; prev = null }
+    const grouped = !!prev && prev.author === m.author && prev.channelId === m.channelId && new Date(m.time) - new Date(prev.time) < GROUP_GAP
+    out.push({ kind: 'msg', key: m.id, m, grouped, unread: isSlackUnread(m) })
+    prev = m
+  }
+  return out
+})
+const slackBody = ref(null)
+// Al mirarla (la pestaña a la vista), lo que hay queda leído y el chat baja a lo último.
+function seeSlack() {
+  if (!slackOpen.value) return
+  requestAnimationFrame(() => { const el = slackBody.value; if (el) el.scrollTop = el.scrollHeight })
+  if (!document.hidden) markSlackRead()
+}
+watch(slackOpen, (open) => { if (open) { slackFilter.value = ''; seeSlack() } })
+watch(() => slack.mentions.length, seeSlack)
+watch(slackFilter, seeSlack)
+
 // ── las regiones, con el contrato de la base ──
 const viewportW = ref(window.innerWidth)
 const sidebarOpen = ref(readSize('correo.sidebar-open', 1) !== 0)
@@ -419,7 +468,7 @@ const auxW = ref(readSize('correo.aux-w', 380))
 const shown = computed(() => {
   const min = cssSize('--sidebar-min', 240)
   const [aux, sidebar] = fitRegions(viewportW.value - cssSize('--editor-min', 360), [
-    { size: auxOpen.value ? auxW.value : 0, min },
+    { size: auxOpen.value && !slackOpen.value ? auxW.value : 0, min }, // Slack no tiene desglose
     { size: sidebarOpen.value ? sidebarW.value : 0, min },
   ])
   return { sidebar, aux }
@@ -448,7 +497,7 @@ const onWindowResize = () => { viewportW.value = window.innerWidth }
 // El sondeo: el servidor mira Gmail cada minuto; acá se lee lo suyo cada 20 s (en el acto al volver a la pestaña).
 let timer = null
 function schedule() { clearInterval(timer); timer = setInterval(() => { if (!document.hidden) load() }, 20_000) }
-const onVisibility = () => { if (!document.hidden) load() }
+const onVisibility = () => { if (!document.hidden) { load(); seeSlack() } }
 
 const themeToggle = ref(null)
 let themeBinding = null
@@ -459,6 +508,7 @@ onMounted(() => {
   if (themeToggle.value) themeBinding = bindThemeToggle(themeToggle.value)
   readRoute()
   load().then(schedule)
+  startSlack()
 })
 onBeforeUnmount(() => {
   window.removeEventListener('resize', onWindowResize)
@@ -471,15 +521,22 @@ onBeforeUnmount(() => {
 
 <template>
   <div class="workbench" :style="layoutVars">
-    <aside v-show="shown.sidebar" class="sidebar" aria-label="Seguimientos">
+    <aside v-show="shown.sidebar" class="sidebar" aria-label="Bandeja">
       <div class="rsz rsz-edge-right" v-resize="sidebarResize"></div>
       <div class="region-head">
-        <span>Correo</span>
-        <button type="button" class="region-action" :aria-pressed="adding" title="Seguir otro remitente" aria-label="Seguir otro remitente" @click="adding = !adding">
-          <span class="ui-icon" data-icon="plus" aria-hidden="true"></span>
-        </button>
+        <span>Bandeja</span>
       </div>
       <div class="region-body">
+        <!-- CORREO: los seguimientos de Gmail. -->
+        <div class="region-head group side-group">
+          <span>Correo</span>
+          <span v-if="data?.unread" class="count">{{ data.unread }}</span>
+          <div class="region-actions">
+            <button type="button" class="region-action" :aria-pressed="adding" title="Seguir otro remitente" aria-label="Seguir otro remitente" @click="adding = !adding">
+              <span class="ui-icon" data-icon="plus" aria-hidden="true"></span>
+            </button>
+          </div>
+        </div>
         <form v-if="adding" class="add" @submit.prevent="addWatch">
           <input v-model="form.name" class="input" placeholder="Nombre (Soporte de Shopify)" aria-label="Nombre del seguimiento" />
           <input v-model="form.query" class="input" placeholder="from:support@shopify.com" aria-label="Búsqueda de Gmail" />
@@ -489,7 +546,7 @@ onBeforeUnmount(() => {
         </form>
         <!-- Como la lista de chats de WhatsApp: la inicial, el nombre, lo último que se dijo y la hora. Al pasar el mouse,
              una tarjeta dice de qué trata cada conversación (del desglose guardado). -->
-        <button v-for="w in watches" :key="w.id" type="button" class="chat-row" :class="{ on: current?.id === w.id, unread: w.unread }"
+        <button v-for="w in watches" :key="w.id" type="button" class="chat-row" :class="{ on: !slackOpen && current?.id === w.id, unread: w.unread }"
           @click="go(w.id)" @mouseenter="showCard(w, $event)" @mouseleave="hideCard" @focus="showCard(w, $event)" @blur="hideCard">
           <span class="avatar" :style="{ '--who': colorOf(w.name) }" aria-hidden="true">{{ initialOf(w.name) }}</span>
           <span class="chat-row-main">
@@ -505,6 +562,33 @@ onBeforeUnmount(() => {
           </span>
         </button>
         <p v-if="data && !watches.length" class="none">Sin seguimientos: agregá uno con +.</p>
+
+        <!-- SLACK: tus menciones (server/slack.go). Sólo lectura: se contesta en Slack. -->
+        <div class="region-head group side-group">
+          <span>Slack</span>
+          <span v-if="slack.unread" class="count">{{ slack.unread }}</span>
+          <div class="region-actions">
+            <button type="button" class="region-action" :disabled="slack.busy" title="Buscar menciones ya (busca sola cada 2 minutos)" aria-label="Buscar menciones ya" @click="refreshSlack()">
+              <span class="ui-icon" data-icon="refresh" aria-hidden="true"></span>
+            </button>
+          </div>
+        </div>
+        <button type="button" class="chat-row" :class="{ on: slackOpen, unread: slack.unread }" @click="goSlack">
+          <span class="avatar avatar-slack" aria-hidden="true">@</span>
+          <span class="chat-row-main">
+            <span class="chat-row-top">
+              <b class="chat-row-name">Menciones</b>
+              <span v-if="slackLast" class="chat-row-time">{{ when(slackLast.time) }}</span>
+            </span>
+            <span class="chat-row-bottom">
+              <span class="chat-row-preview" :class="{ 'warn-text': slack.needsScope || !slack.configured }">{{
+                slack.needsScope ? `falta el permiso ${slack.needsScope}` : !slack.configured ? 'falta el token de Slack'
+                : slackLast ? `${slackLast.author} en ${slackWhere(slackLast)}: ${slackLast.text}`
+                : slack.loaded ? 'nadie te mencionó todavía' : 'buscando…' }}</span>
+              <b v-if="slack.unread" class="badge-count" :title="`${slack.unread} sin leer`">{{ slack.unread }}</b>
+            </span>
+          </span>
+        </button>
         <div v-if="card" class="hover-card" role="tooltip" :style="{ top: `${card.top}px`, left: `${card.left}px` }">
           <div class="hover-card-head"><span class="avatar" :style="{ '--who': colorOf(card.w.name) }" aria-hidden="true">{{ initialOf(card.w.name) }}</span><b>{{ card.w.name }}</b><span>{{ convCount(card.w) }} {{ convCount(card.w) === 1 ? 'conversación' : 'conversaciones' }}</span></div>
           <template v-if="card.w.about?.length">
@@ -521,8 +605,59 @@ onBeforeUnmount(() => {
     </aside>
 
     <main class="editor">
+      <!-- SLACK: tus menciones como un chat; los canales, de filtro en la subbanda. -->
+      <template v-if="slackOpen">
+        <div class="region-head">
+          <span class="avatar head-avatar avatar-slack" aria-hidden="true">@</span>
+          <span class="head-title">Menciones en Slack</span>
+          <div class="region-actions">
+            <button type="button" class="region-action" :disabled="slack.busy" title="Buscar menciones ya" aria-label="Buscar menciones ya" @click="refreshSlack()">
+              <span class="ui-icon" data-icon="refresh" aria-hidden="true"></span>
+            </button>
+            <a v-if="slack.teamUrl" class="region-action" :href="slack.teamUrl" target="_blank" rel="noopener" title="Abrir Slack" aria-label="Abrir Slack">
+              <span class="ui-icon" data-icon="external" aria-hidden="true"></span>
+            </a>
+          </div>
+        </div>
+        <div class="subband slack-filters">
+          <button type="button" class="chip" :class="{ on: !slackFilter }" @click="slackFilter = ''">Todas · {{ slack.mentions.length }}</button>
+          <button v-for="c in slackChannels" :key="c.id" type="button" class="chip" :class="{ on: slackFilter === c.id }"
+                  @click="slackFilter = slackFilter === c.id ? '' : c.id">{{ c.name }}<b v-if="c.unread" class="chip-count">{{ c.unread }}</b></button>
+        </div>
+        <div ref="slackBody" class="region-body chat-body">
+          <div v-if="slack.needsScope" class="alert alert-destructive" role="alert"><span class="ui-icon alert-icon" data-icon="alert" aria-hidden="true"></span><div class="alert-desc"><p>Tu token de Slack (<code>SLACK_USER_TOKEN</code> en <code>connectors/.env</code>) no puede buscar: le falta el permiso <b>{{ slack.needsScope }}</b>. Se agrega en la app de Slack, <b>OAuth &amp; Permissions → User Token Scopes</b>, y se reinstala.</p></div></div>
+          <div v-else-if="!slack.configured" class="alert alert-destructive" role="alert"><span class="ui-icon alert-icon" data-icon="alert" aria-hidden="true"></span><div class="alert-desc"><p>Falta <code>SLACK_USER_TOKEN</code> (un token de usuario, <code>xoxp-…</code>, con el permiso <b>search:read</b>) en <code>connectors/.env</code>.</p></div></div>
+          <div v-else-if="slack.error || slack.requestError" class="alert alert-destructive" role="alert"><span class="ui-icon alert-icon" data-icon="alert" aria-hidden="true"></span><div class="alert-desc"><p>{{ slack.error || `No contesta la API: ${slack.requestError}` }}</p></div></div>
+          <div v-if="slack.loaded && !slackItems.length" class="empty">
+            <div class="empty-head">
+              <div class="empty-media"><span class="ui-icon" data-icon="bell" aria-hidden="true"></span></div>
+              <div class="empty-title">Nadie te mencionó todavía</div>
+              <div class="empty-desc">Cada mensaje de Slack que te nombre, en cualquier canal o directo, aparece acá. Se busca cada 2 minutos.</div>
+            </div>
+          </div>
+          <ol class="chat">
+            <template v-for="it in slackItems" :key="it.key">
+              <li v-if="it.kind === 'day'" class="chat-day"><span>{{ it.label }}</span></li>
+              <li v-else class="bubble-row" :class="{ grouped: it.grouped, 'slack-unread': it.unread }">
+                <span class="avatar bubble-avatar" :class="{ blank: it.grouped }" :style="it.grouped || it.m.avatar ? null : { '--who': colorOf(it.m.author) }" :title="it.grouped ? '' : it.m.author" aria-hidden="true">
+                  <template v-if="!it.grouped"><img v-if="it.m.avatar" class="avatar-img" :src="it.m.avatar" alt="" referrerpolicy="no-referrer"><template v-else>{{ initialOf(it.m.author) }}</template></template>
+                </span>
+                <article class="bubble">
+                  <div v-if="!it.grouped" class="bubble-name" :style="{ '--who': colorOf(it.m.author) }">{{ it.m.author }} <span class="slack-where">· {{ slackWhere(it.m) }}</span></div>
+                  <div class="bubble-text slack-text" v-html="slackHtml(it.m.text)"></div>
+                  <div class="bubble-foot">
+                    <a v-if="it.m.permalink" class="slack-open" :href="it.m.permalink" target="_blank" rel="noopener">Abrir en Slack</a>
+                    <span class="bubble-time" :title="full(it.m.time)">{{ hhmm(it.m.time) }}</span>
+                  </div>
+                </article>
+              </li>
+            </template>
+          </ol>
+        </div>
+      </template>
+
       <!-- El chat: todo lo que se habló con el seguimiento, de todas sus conversaciones, en orden. -->
-      <template v-if="current">
+      <template v-else-if="current">
         <div class="region-head">
           <span class="avatar head-avatar" :style="{ '--who': colorOf(current.name) }" aria-hidden="true">{{ initialOf(current.name) }}</span>
           <span class="head-title" :title="current.query">{{ current.name }}</span>
@@ -617,7 +752,7 @@ onBeforeUnmount(() => {
       </div>
     </main>
 
-    <aside v-show="shown.aux" class="auxiliarybar" aria-label="El desglose y los archivos del chat">
+    <aside v-show="shown.aux && !slackOpen" class="auxiliarybar" aria-label="El desglose y los archivos del chat">
       <div class="rsz rsz-edge-left" v-resize="auxResize"></div>
       <nav class="tabs" role="tablist">
         <button type="button" class="tab" role="tab" :aria-selected="auxTab === 'digest'" @click="auxTab = 'digest'">Desglose</button>
