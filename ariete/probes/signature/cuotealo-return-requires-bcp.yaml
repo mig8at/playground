@@ -10,6 +10,7 @@ rule: >
   guarda que compara la operación tampoco funciona y la prueba no diría nada).
 source:
   - "principio de seguridad (ariete/CLAUDE.md, punto 3): un aviso de afuera sin firma no mueve nada"
+  - "decisión de Miguel (2026-12-21, questions.yaml cuotealo-forged-return-accepted): no se acepta que una vuelta forjada apruebe; es un hallazgo, aunque el código diga que se aceptó"
   - "legacy-backend:Modules/Onboarding/routes/webhooks.php — el comentario de la ruta: el cuerpo «lo controla un tercero (viaja por la barra de direcciones del cliente)» y, si se expone, «hace falta un secreto compartido». No está publicada en el gateway de prod (bin/ariete gateway check), pero la alcanza el loader del wizard, que reenvía lo que trae la URL"
   - "frontend-monorepo:modules/loan-request-wizard/lenders-marketplace/src/lib/infrastructure/repositories/lender-return.repository.ts — postReturn reenvía al backend el `operationId` y el `data` de la URL de vuelta"
   - "legacy-backend:app/Support/Cuotealo/CuotealoReturnResolver.php — la única guarda es hash_equals entre el order_id y el operationId descifrado; APPROVE/APPROVED llevan la solicitud a 11 con voucher. Su comentario dice que se aceptó a sabiendas, con la conciliación como control compensatorio"

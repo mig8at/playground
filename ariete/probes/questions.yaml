@@ -90,7 +90,12 @@
     ni en una reunión. Si se acepta, la prueba pasa a medir que la conciliación lo detecte; si no, es un hallazgo
     crítico.
   probes: [cuotealo-return-requires-bcp]
-  status: open
+  status: answered
+  answer: >
+    No se acepta: es un hallazgo. Una vuelta que no viene de BCP no aprueba, aunque el comentario del código diga que
+    se aceptó; la conciliación contra el extracto no reemplaza autenticar la vuelta.
+  answered: 2026-12-21
+  by: Miguel
 
 - id: finandina-bureau-60-days
   question: >
