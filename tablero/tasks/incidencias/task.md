@@ -28,7 +28,7 @@ Salvo donde se dice «corrido», salen de LEER el código: falta reproducirlos.
 - [x] ~~Abrir los PRs del tope de la cuota inicial~~ — [legacy-backend#1643](https://github.com/Creditop-SAS/legacy-backend/pull/1643)
   y [frontend-monorepo#1169](https://github.com/Creditop-SAS/frontend-monorepo/pull/1169), contra `qa`: la pantalla dejaba
   pagar una cuota inicial mayor que la compra y el backend la cobraba; la solicitud recién se frenaba al firmar.
-- [ ] Probar en `qa` el tope de la cuota inicial cuando se mergeen #1643 y #1169. Termina con una compra donde una
+- [ ] Probar en `qa` el tope de la cuota inicial (#1643 y #1169 ya están en `main`: legacy-backend `08b3a4ec`, frontend-monorepo `1f7bd4d8`). Termina con una compra donde una
   cuota inicial mayor que el total se rechaza en la pantalla y, por API, con `AMOUNT_ABOVE_TOTAL`.
 - [x] ~~Reproducir que, en el sistema nuevo, los estados 8, 9 y 16 de ADO terminan en error de servidor~~ — descartado
   corriendo (2026-11-03): `mapAdoState` tiene `default => 'unknown'` desde `3f7ee90ad` (2026-10-28), y en local
@@ -98,16 +98,7 @@ Salvo donde se dice «corrido», salen de LEER el código: falta reproducirlos.
   salvo volver a agregarla. Termina cuando la salud filtra por `lenders_by_allieds.status = 1` (como ya hacen otras de
   sus consultas) y el 550 llega a 26/26, o con la decisión de que así se quiere.
 
-- [ ] Que el cupo CreditopX no se caiga con `creditCard: null` en el reporte de Experian. **Causa (2026-11-03):**
-  `LenderUserCategoryService.php:1298`, en `main`, `qa` y `develop`, pregunta `->has('creditCard')`, que da verdadero
-  aunque el valor sea null, y recorre ese null: `QUOTA_CHECK_ERROR` («foreach() … null given», sale como
-  `internal_error`), y lo mismo `stampCreditopXApproval` en el listado. Las líneas 1133 y 1225 del mismo archivo sí lo
-  toleran (`?? []`, `isset`). El lambda de mocks de qa y dev contesta `"creditCard": null` en `hdcplus/acierta-quanto`
-  y `hdcplus/quanto`; Experian real no lo manda (0 errores en prod contra 18.889 consultas de cupo en 24 h). Termina
-  cuando la línea 1298 tolera el null (o el mock manda `[]`, como Experian real) y el cupo de CrediPullman responde en
-  qa. Depende de: backend (una línea) o de quien mantiene `risk-services-mockery-lambda`. En qa lo disparaba el harness:
-  el runner de casos no le dictaba Experian al lambda y el backend recibía su default. Ya corregido en el harness, el
-  cupo responde en qa; la línea 1298 sigue sin tolerar el null, y queda para cuando el equipo decida tocarla.
+- [x] ~~Que el cupo CreditopX no se caiga con `creditCard: null` en el reporte de Experian~~ — corregido en `main` (2026-12-20): `LenderUserCategoryService` pregunta con `isset`, que da falso con null (legacy-backend `40df84b2`, 2026-11-06).
 - [ ] Que una solicitud de un comercio con pipeline de KYC no llegue al listado ni se autorice sin la corrida
   `COMPLETED`. El único que lee `kyc_pipeline_allieds` es `ResolveKycFlowService`; ni el listado ni la solicitud miran
   la corrida, así que la única guarda es el wizard. **Medido en prod (2026-11-03):** en el comercio 26, que va por el
@@ -169,11 +160,7 @@ Salvo donde se dice «corrido», salen de LEER el código: falta reproducirlos.
   sobre `User` y `UserRequest`; legacy-backend no tiene ese trait, así que lo que se edita por el sistema nuevo no
   queda auditado. Termina con la decisión de portarlo o reemplazarlo.
 
-- [ ] Crear en Jira el defecto del registro de dispositivos para push sin servicio, con el borrador ya revisado por el
-  guard en `artifacts/jira-push-tokens-sin-servicio.json`. Verificado en el código (2026-11-02): la app (`main-pro`) llama
-  a alta, refresco y baja en `/v1/devices/push-tokens`, y ningún repo implementa esa ruta en `main`; messaging-service
-  sólo envía desde el admin. Termina con el issue creado y su clave aquí. Depende de: Miguel — revisar el borrador y
-  decidir el proyecto.
+- [x] ~~Crear en Jira el defecto del registro de dispositivos para push sin servicio~~ — corregido: messaging-service publica alta, refresco y baja en `/v1/devices/push-tokens` desde `4590ac4` (2026-11-09), y el gateway tiene las tres rutas.
 
 
 - [ ] Corregir los avisos de entidades del monolito viejo que no son idempotentes ni seguros (legacy-application):
@@ -216,23 +203,12 @@ Salvo donde se dice «corrido», salen de LEER el código: falta reproducirlos.
   (2026-11-03): hoy no pasa.** Hay 5 credenciales de Deceval, ninguna repetida por dueño: comercios 24, 189 y 346,
   entidades 24 y 181, ninguna de sucursal; cada solicitud califica para una sola. Queda latente (una segunda
   credencial lo activa); no va al borrador.
-- [ ] Corregir el resumen de una refinanciación, que cuenta dos veces los gastos de cobranza (como concepto
-  propio y dentro del descuadre, porque el total ya los incluye). Lo que se escribe en el crédito sale bien;
-  lo que se ve en la simulación y en la bitácora, no. **Medido en prod (2026-11-03):** sobre el último registro de cada
-  crédito con cobranza, los movidos en noviembre (1.113, estado 2) traen la cobranza dentro de `total_payment_amount` y
-  los movidos hasta agosto no; el comentario de `RefinanceCredit::preview` («NO entran», del 2026-08-31) quedó viejo.
-  Borrador 11. La causa: `c24b9316` (2026-09-16) sumó la cobranza al total en `UpdateCreditopXRequestsCommand.php:333`;
-  `RefinanceCredit` es de dos semanas antes y no se actualizó (`knowledge/creditopx-portfolio-servicing`).
+- [x] ~~Corregir el resumen de una refinanciación, que cuenta dos veces los gastos de cobranza~~ — corregido en `main`: legacy-application `81828cf4`, en `main` desde `8290874c` (2026-11-09).
 - [ ] Decidir si la regla `NonOverlappingCollectionChargeRange` se usa: existe, nada la invoca, y los tramos
   de cobranza no tienen pantalla, así que dos tramos traslapados se cobrarían los dos. **Medido en prod (2026-11-03): hoy no
   hay traslapes** en `creditop_x_lender_collection_charges` (380 tramos de 95 entidades). Queda latente.
-- [ ] Revisar que la refinanciación calcula la primera fecha con lógica mensual aun en créditos semanales o
-  quincenales. Termina con la decisión de si debe usar el calendario de cortes de la entidad.
-- [ ] Revisar los avisos de CreditopX que quedan pendientes: ya no hay tarea programada que los reintente,
-  y sólo salen si otra petición toca a la misma persona o alguien llama la ruta interna. Termina con la
-  decisión de quién los recupera (Entitlement por Temporal, según su repo) y la guía actualizada. **Medido en prod
-  (2026-11-03): hoy no quedan colgados.** Los 11.973 eventos de `creditop_x_event_outbox` (desde el 2026-10-02) están
-  entregados, 0 pendientes y 0 en cuarentena; el máximo de intentos es 13, así que algo los reintenta. Falta saber qué.
+- [x] ~~Revisar que la refinanciación calcula la primera fecha con lógica mensual aun en créditos semanales o quincenales~~ — corregido en `main`: la refinanciación usa `CutoffCalendar` y rechaza el semanal con 422 (mismo paso a `main`, `8290874c`).
+- [x] ~~Revisar los avisos de CreditopX que quedan pendientes~~ — descartado: entitlement-service llama `internal/creditop-x/events/deliver-pending` cada 30 s desde `e1be54e` (2026-10-07); no había defecto.
 - [x] ~~Sacar del front la llamada a las rutas de cambio de celular de la firma, que se revirtieron del
   backend~~ — descartado (2026-11-03): el revert se revirtió el mismo 2026-10-07 (`57283ffa4`); `phone-change` y
   `change-phone` están en `main` de legacy-backend y en el tag `v0.6.41`, y en local la ruta que llama el front
@@ -251,9 +227,7 @@ Salvo donde se dice «corrido», salen de LEER el código: falta reproducirlos.
 - [ ] Corregir el comentario de `ValidateInitialFeePaid` («fuera de ecommerce la cuota inicial nunca pasa
   por la pasarela»): el front nuevo y la autogestión del viejo sí la cobran por la pasarela. Sigue en `main`
   (2026-11-03), línea 82.
-- [ ] Corregir el comentario de `RefinanceCredit` que dice que el total no incluye la cobranza (sí la
-  incluye desde que el proceso nocturno la suma al total). Sigue en `main` de legacy-application (2026-11-03); medido en
-  prod: los créditos movidos desde septiembre la traen (borrador 11).
+- [x] ~~Corregir el comentario de `RefinanceCredit` que dice que el total no incluye la cobranza~~ — corregido en `main`: el comentario ya dice que el total incluye la cobranza (`8290874c`).
 - [x] ~~Actualizar la guía y la configuración del outbox de CreditopX, que describen una entrega cada minuto
   que ya no existe~~ — ya corregido en `main` (2026-11-03): `docs/creditopx-event-outbox.md` no habla de cada minuto
   y dice que Temporal pide el envío cada 30 segundos (cambio del 2026-10-06); la config no trae intervalo.
