@@ -117,7 +117,7 @@ dejó el perfil del cliente en `auth_accounts-dev`.
 | `mock-forms` | :8101 | no es un proveedor: `onboarding-forms-service` |
 | `mock-forms-g2` | :8109 | no es un proveedor: `form-service` (abajo) |
 | `mock-financial-health` | :4000 | no es un proveedor: el MS de salud financiera, leyendo la base local |
-| `mock-codes` | :8111 (`make harness-codes`) | no es un proveedor: los códigos de la app |
+| `mock-codes` | :8111 (`make harness-codes`) | no es un proveedor: los códigos de la app, y desde el 2026-12-21 los de caja (`/api/v1/transaction-codes`, con el contrato de `self-manager-api`: crear, consultar, consumir de forma atómica e imagen), para la caja de comercios y Ariete |
 | `mock-redirect` | :8096 | no es un proveedor: el `return_url` de la tienda |
 | `mock-payment-link` | :8113 | no es un proveedor: la API de CORE-746 + los plugins de VTEX y Shopify + tienda demo |
 

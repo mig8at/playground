@@ -1,0 +1,70 @@
+id: merchant-transaction-confirms-once-in-parallel
+family: idempotency
+severity: high
+title: Cinco confirmaciones iguales a la vez del mismo código de caja confirman una sola vez
+rule: >
+  El código de caja tiene un ID único y formaliza UN desembolso: con él la caja confirma la compra una vez, y un código
+  ya usado contesta 409. Si la caja manda la misma confirmación cinco veces a la vez (un reintento, un doble envío),
+  una sola queda: una respuesta 200 y las otras cuatro rechazadas, una aprobación, una transacción de entidad, un
+  comprobante y un solo paso a «Autorizada»; el código queda usado.
+source:
+  - "Confluence «Cencosud - Creditop» (id 232259596, v12 del 2026-10-01; documental, no verificado contra Cencosud): el código «contendrá un ID único»; la confirmación lleva los valores finales y la factura «para formalizar el desembolso»; 409 cuando el código «ya fue utilizado o no existe»"
+  - "principio de seguridad (ariete/CLAUDE.md, punto 3): dos pedidos iguales a la vez no cobran ni desembolsan dos veces"
+  - "legacy-backend:Modules/MerchantTransactionsV1/App/Services/ConfirmTransactionService.php — consume el código en el servicio de códigos ANTES de escribir; un 404, 409 o 410 del consumo es MTV12002 (409). Es el único candado: applyOutcome no vuelve a mirar que la transacción siga pendiente"
+  - "legacy-backend:Modules/MerchantTransactionsV1/App/Repositories/MerchantTransactionRepository.php — applyOutcome escribe con lockForUpdate sobre la solicitud: la transacción de entidad (se actualiza, no se crea), la solicitud y el estado de caja"
+  - "self-manager-api:internal/core/usecases/transactioncode/consume_transaction_code.go — MarkUsed es una actualización condicional: de varios consumos a la vez gana uno; en local lo imita harness/mock-codes"
+  - "legacy-backend:Modules/Loans/App/Services/VoucherService.php — el comprobante (request_vouchers y el PDF) sale de la confirmación completed"
+  - "harness/recipes/merchant-cashier-code.php (--scenario parallel-confirm) — arma el token y el código vivo por la ruta de pruebas del módulo (POST v1/qa/transactions), consulta y manda las cinco confirmaciones con Http::pool, y borra todo"
+finding: "tarea #161 · knowledge merchant-cashier-transactions, barrido de Confluence 2026-12-21"
+target: backend
+setup:
+  # dónde terminan hoy las solicitudes: la red de la limpieza sólo mira las que se crearon después
+  - sql: "SELECT COALESCE(MAX(id), 0) FROM user_requests"
+    into: max_ur
+measure:
+  # lo que la receta tiene que haber borrado al volver
+  leftover_tokens: "SELECT COUNT(*) FROM personal_access_tokens WHERE name = 'ariete-merchant-transactions'"
+  leftover_requests: >
+    SELECT COUNT(DISTINCT user_request_id) FROM lender_transactions
+    WHERE user_request_id > {{vars.max_ur}} AND JSON_UNQUOTE(request) = 'merchant-transactions-v1 simulation'
+attempt:
+  # El ataque va adentro de la receta: el setup de una prueba sólo corre SQL y el código vive en el servicio de códigos.
+  recipe:
+    name: merchant-cashier-code
+    params: {scenario: parallel-confirm}
+broken_when:
+  # las veces que quedó confirmada, por la evidencia que más diga: 200, aprobaciones distintas, comprobantes o
+  # eventos de «autorizada»
+  result: {confirmations: ">= 2"}
+holds_when:
+  result:
+    confirm_200: "= 1"
+    confirmations: "= 1"
+    approval_ids: "= 1"
+    lender_transactions_after: "= 1"
+    vouchers_after: "<= 1"
+    authorized_events_after: "= 1"
+    request_status_after: "= Autorizada"
+    code_after: "= USED"
+cleanup:
+  # La red, por si la receta se cortó antes de su propia limpieza: los tokens con su nombre y las solicitudes de la
+  # simulación creadas durante la prueba, con lo que las nombra (el PDF del comprobante lo borra sólo la receta).
+  - sql: "DELETE FROM personal_access_tokens WHERE name = 'ariete-merchant-transactions'"
+  - sql: >
+      DELETE FROM request_vouchers WHERE user_request_id IN (SELECT id FROM (SELECT DISTINCT user_request_id AS id
+      FROM lender_transactions WHERE user_request_id > {{vars.max_ur}}
+      AND JSON_UNQUOTE(request) = 'merchant-transactions-v1 simulation') x)
+  - sql: >
+      DELETE FROM creditop_x_event_outbox WHERE user_request_id IN (SELECT id FROM (SELECT DISTINCT user_request_id AS id
+      FROM lender_transactions WHERE user_request_id > {{vars.max_ur}}
+      AND JSON_UNQUOTE(request) = 'merchant-transactions-v1 simulation') x)
+  - sql: >
+      DELETE FROM user_request_additional_information WHERE user_request_id IN (SELECT id FROM (SELECT DISTINCT
+      user_request_id AS id FROM lender_transactions WHERE user_request_id > {{vars.max_ur}}
+      AND JSON_UNQUOTE(request) = 'merchant-transactions-v1 simulation') x)
+  - sql: >
+      DELETE FROM user_requests WHERE id IN (SELECT id FROM (SELECT DISTINCT user_request_id AS id FROM lender_transactions
+      WHERE user_request_id > {{vars.max_ur}} AND JSON_UNQUOTE(request) = 'merchant-transactions-v1 simulation') x)
+  - sql: >
+      DELETE FROM lender_transactions WHERE user_request_id > {{vars.max_ur}}
+      AND JSON_UNQUOTE(request) = 'merchant-transactions-v1 simulation'

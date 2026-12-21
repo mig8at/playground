@@ -1,0 +1,26 @@
+id: nequi-expired-charge-is-reversed
+family: money
+severity: high
+title: Un cobro de Nequi que vence sin confirmarse se reversa solo
+rule: >
+  Si el cliente paga por Nequi y la venta no se confirma dentro de la ventana del cobro, la plata se le devuelve sola:
+  no depende de que alguien lo note. Lo pide el PRD de Nequi (R-05, y R-04 para un aprobado sobre un cobro vencido).
+  El barrido que lo hace existe; la prueba pregunta si el agendador de Laravel lo corre (`schedule:list`), con el
+  comando de control: si el comando no existiera, «no agendado» no diría nada.
+  Lo que la prueba no mide: que el barrido, cuando encuentra un cobro aprobado, deje la solicitud en 11 (hoy sólo
+  marca el intento); eso pide otra prueba, sobre un cobro armado y el Nequi de mentira.
+source:
+  - "PRD de Nequi en Confluence (barrido de Confluence 2026-12-21; R-04 y R-05), citado en knowledge:nequi-payments#el-barrido-de-vencidos-existe-pero-no-esta-agendado — documental"
+  - "pregunta abierta nequi-auto-reversal en probes/questions.yaml: si el reverso automático sigue siendo lo querido"
+  - "legacy-backend:app/Console/Commands/ReverseExpiredNequiIntentsCommand.php — nequi:reverse-expired; su docblock propone el schedule, que no está"
+  - "harness/recipes/nequi-reverse-scheduled.php — pregunta schedule:list de verdad"
+  - "legacy-application no tiene el cobro por Nequi: no aplica"
+finding: "tarea #161 · knowledge nequi-payments, barrido de Confluence 2026-12-21"
+target: backend
+attempt:
+  recipe:
+    name: nequi-reverse-scheduled
+broken_when:
+  result: {command_exists: "= 1", scheduled: "= 0", scheduled_tasks: ">= 1"}
+holds_when:
+  result: {command_exists: "= 1", scheduled: "= 1"}

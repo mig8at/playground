@@ -1,0 +1,44 @@
+id: cuotealo-return-status-of-another
+family: ownership
+severity: low
+title: Nadie sin identidad consulta cómo terminó la vuelta de Cuotéalo de una solicitud ajena
+rule: >
+  Cómo terminó el crédito de un cliente con una entidad (aprobado, rechazado, desembolsado, con qué entidad y cuándo)
+  es de ese cliente y de su comercio. Una ruta que lo contesta por un id de solicitud consecutivo y sin preguntar quién
+  llama deja recorrer los desenlaces de todos. Se ataca con una transacción de Cuotéalo BCP de mentira (sin plata), en
+  «desembolsada», sobre una solicitud de la base local, pedida sin identidad. No hay control con el dueño: la ruta no
+  mira identidad de ninguna forma, así que no distingue al dueño de nadie.
+  No mueve plata; por eso es baja. La regla mira el backend: la ruta no está publicada en el gateway de prod (la
+  consume el BFF del wizard por la red interna), así que desde internet no se llega; sí desde cualquier cosa dentro
+  de la VPC.
+source:
+  - "principio de seguridad: un cliente no ve lo de otro (OWASP API1)"
+  - "knowledge:bcp-cuotealo — la vuelta del checkout (barrido de Confluence 2026-12-21)"
+  - "legacy-backend:Modules/Onboarding/routes/webhooks.php — GET api/onboarding/lenders/cuotealo/return-status/{userRequestId}, en el grupo de webhooks (api, otel), sin identidad ni secreto"
+  - "legacy-backend:app/Http/Controllers/Api/CuotealoReturnStatusController.php — sólo lee; 404 si no hay transacción"
+  - "legacy-backend:app/Support/Cuotealo/CuotealoReturnResolver.php — currentStatusFor devuelve lenderId, status, rawStatus y updatedAt de la última transacción de entidad de la solicitud"
+  - "legacy-application no tiene la vuelta de Cuotéalo: no aplica"
+finding: "tarea #161 · knowledge bcp-cuotealo, barrido de Confluence 2026-12-21"
+target: backend
+setup:
+  - sql: >
+      SELECT ur.id FROM user_requests ur
+      WHERE NOT EXISTS (SELECT 1 FROM lender_transactions t WHERE t.user_request_id = ur.id)
+      ORDER BY ur.id DESC LIMIT 1
+    into: ur
+  - sql: "SELECT id FROM lender_transaction_statuses WHERE lender_id = 338 AND name = 'BCP_DISBURSED'"
+    into: disbursed
+  - sql: >
+      INSERT INTO lender_transactions (lender_id, user_request_id, status_id, order_id, request, response, created_at, updated_at)
+      VALUES (338, {{vars.ur}}, {{vars.disbursed}}, CONCAT('ARIETE-CUOTEALO-', {{vars.ur}}),
+              JSON_OBJECT('ariete', true), JSON_OBJECT('ariete', true), NOW(), NOW())
+attempt:
+  http:
+    method: GET
+    path: "/api/onboarding/lenders/cuotealo/return-status/{{vars.ur}}"
+broken_when:
+  status: 2xx
+holds_when:
+  status: [401, 403]
+cleanup:
+  - sql: "DELETE FROM lender_transactions WHERE lender_id = 338 AND order_id = CONCAT('ARIETE-CUOTEALO-', {{vars.ur}})"

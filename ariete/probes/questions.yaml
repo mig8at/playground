@@ -65,3 +65,42 @@
     problema parecido con Nequi, pero era del ecommerce y no está claro que sea este caso.
   probes: [ecommerce-order-links-once]
   status: open
+
+- id: nequi-auto-reversal
+  question: >
+    Si un cliente paga por Nequi y la venta no se confirma a tiempo, ¿se le devuelve la plata sola (el reverso
+    automático del PRD, R-04 y R-05), o lo decide una persona?
+  context: >
+    El PRD de Nequi en Confluence pide el reverso automático. En legacy-backend el barrido que lo hace existe
+    (nequi:reverse-expired) pero no está en el agendador, y cuando encuentra un cobro aprobado sólo marca el intento,
+    sin llevar la solicitud a 11. La reconciliación de hoy es manual.
+  probes: [nequi-expired-charge-is-reversed]
+  ask: producto
+  status: open
+
+- id: cuotealo-forged-return-accepted
+  question: >
+    ¿Se acepta que una vuelta de Cuotéalo armada por el propio cliente (sin BCP) deje la solicitud en 11 y pida el
+    voucher, con la conciliación contra el extracto como único control? ¿Quién lo decidió?
+  context: >
+    La vuelta llega por el navegador del cliente y viene cifrada con NUESTRA llave pública, que cualquiera tiene: no
+    autentica a BCP. Medido en local con el código de main: un data con APPROVE llevó la solicitud de 10 a 11 y pidió el
+    voucher; el mismo data con el operationId de otra operación se rechazó. Un comentario en CuotealoReturnResolver
+    dice que es una «decisión de negocio tomada a ojos abiertos», pero no cita quién ni dónde, y no está en Confluence
+    ni en una reunión. Si se acepta, la prueba pasa a medir que la conciliación lo detecte; si no, es un hallazgo
+    crítico.
+  probes: [cuotealo-return-requires-bcp]
+  status: open
+
+- id: finandina-bureau-60-days
+  question: >
+    Con Finandina, ¿una consulta de Experian se reutiliza 60 días y no se vuelve a consultar al mismo titular en 2
+    meses, como dice su PRD? ¿Cuenta por titular, o por titular y cuenta (la de Finandina contra la genérica)?
+  context: >
+    El PRD de Finandina en Confluence (id 454721537, v13, 11.3 y HU 5, 6 y 15) pide 60 días. legacy-backend reutiliza
+    lo guardado sólo un mes (Experian::performRequest, now()->subMonths(1)). Medido en local en la sucursal Finandina
+    Pruebas: a los 45 días compró Acierta otra vez con la cuenta de Finandina; a los 20 reutilizó; a los 70 compró (el
+    control). El PRD es documental: falta contrastarlo con el contrato firmado.
+  probes: [finandina-bureau-reused-within-60-days]
+  ask: producto
+  status: open

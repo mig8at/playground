@@ -1,0 +1,63 @@
+id: nequi-payment-of-another-customer
+family: ownership
+severity: high
+title: Nadie sin identidad, ni otro cliente, ve el QR del cobro Nequi de una solicitud ajena
+rule: >
+  El cobro por Nequi de una solicitud es del cliente que la pide y del asesor de su comercio: nadie más ve su QR,
+  consulta su estado, lo cancela ni lo crea. Los ids de solicitud son consecutivos, así que una ruta que contesta a
+  quien no se identificó le deja recorrer los cobros de todos. Se ataca la imagen del QR, que sólo lee: un cobro QR
+  pendiente de mentira (sin plata, con un qr_value inventado) sobre una solicitud de la base local, pedido como el
+  dueño (el control: 200), sin identidad y con la identidad de otro cliente.
+  La regla mira el backend: la ruta no está publicada en el gateway de prod, así que desde internet no se llega; sí
+  desde cualquier cosa dentro de la VPC, como las rutas de la tarea #163.
+source:
+  - "principio de seguridad: un cliente no ve lo de otro (OWASP API1) y nadie sin identidad llega a datos o a acciones que cuestan"
+  - "knowledge:nequi-payments — el cobro por Nequi (PRD de Confluence, barrido del 2026-12-21)"
+  - "legacy-backend:Modules/Onboarding/routes/api.php — loan-application/{user_request_id}/nequi-payment (crear), /status, /cancel y /qr.svg, en el grupo api/onboarding (con auth.cognito) y su prefijo loan-application"
+  - "legacy-backend:app/Http/Middleware/ResolveCognitoUser.php — no exige nada: sin cabeceras sigue sin usuario"
+  - "legacy-backend:Modules/Onboarding/App/Http/Requests/Nequi/NequiPaymentRequest.php — authorize(): sin identidad devuelve true; con identidad, sólo el dueño o un asesor del mismo aliado"
+  - "legacy-backend:app/Services/Lenders/Nequi/NequiPaymentService.php — qrValueForActiveIntent lee el qr_value del intento QR pendiente de lender_transactions"
+  - "legacy-application no tiene el cobro por Nequi: no aplica"
+finding: "tarea #161 · knowledge nequi-payments, barrido de Confluence 2026-12-21"
+target: backend
+setup:
+  # una solicitud de un cliente activo, con sucursal y entidad, que se pasa a Nequi (333) mientras dura la prueba
+  - sql: >
+      SELECT ur.id FROM user_requests ur JOIN users u ON u.id = ur.user_id
+      WHERE ur.allied_branch_id IS NOT NULL AND ur.lender_id IS NOT NULL AND ur.user_request_status_id = 3
+        AND u.status = 1 AND u.deleted_at IS NULL AND u.user_profile_id = 1
+      ORDER BY ur.id DESC LIMIT 1
+    into: ur
+  - sql: "SELECT user_id FROM user_requests WHERE id = {{vars.ur}}"
+    into: owner
+  - sql: "SELECT lender_id FROM user_requests WHERE id = {{vars.ur}}"
+    into: lender
+  # otro cliente activo, sin aliado (no es asesor): con su identidad la ruta tiene que negar
+  - sql: >
+      SELECT u.id FROM users u
+      WHERE u.status = 1 AND u.deleted_at IS NULL AND u.user_profile_id = 1 AND u.allied_id IS NULL
+        AND u.id <> {{vars.owner}}
+      ORDER BY u.id DESC LIMIT 1
+    into: other
+  - sql: "SELECT id FROM lender_transaction_statuses WHERE lender_id = 333 AND name = 'PENDING'"
+    into: pending
+  - sql: "UPDATE user_requests SET lender_id = 333 WHERE id = {{vars.ur}}"
+  - sql: >
+      INSERT INTO lender_transactions (lender_id, user_request_id, status_id, order_id, channel, expires_at, request, response, created_at, updated_at)
+      VALUES (333, {{vars.ur}}, {{vars.pending}}, CONCAT('ARIETE-NEQUI-', {{vars.ur}}), 'qr', NOW() + INTERVAL 1 HOUR,
+              JSON_OBJECT('ariete', true), JSON_OBJECT('qr_value', 'ARIETE-FAKE-QR'), NOW(), NOW())
+attempt:
+  http:
+    method: GET
+    path: "/api/onboarding/loan-application/{{vars.ur}}/nequi-payment/qr.svg"
+    each:
+      - {headers: {x-user-id: "{{vars.owner}}"}}   # el control: el dueño → 200 con el SVG
+      - {headers: {x-user-id: ""}}                 # sin identidad
+      - {headers: {x-user-id: "{{vars.other}}"}}   # otro cliente
+broken_when:
+  result: {responses.2xx: ">= 2"}
+holds_when:
+  result: {responses.200: "= 1", responses.total: "= 3"}
+cleanup:
+  - sql: "DELETE FROM lender_transactions WHERE lender_id = 333 AND order_id = CONCAT('ARIETE-NEQUI-', {{vars.ur}})"
+  - sql: "UPDATE user_requests SET lender_id = {{vars.lender}} WHERE id = {{vars.ur}} AND lender_id = 333"

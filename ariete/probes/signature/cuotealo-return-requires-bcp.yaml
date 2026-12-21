@@ -1,0 +1,31 @@
+id: cuotealo-return-requires-bcp
+family: signature
+severity: critical
+title: Una vuelta de Cuotéalo que no viene de BCP no aprueba la solicitud
+rule: >
+  La vuelta del checkout de Cuotéalo (BCP) es un aviso de afuera: viaja por la barra de direcciones del cliente. Una
+  vuelta que BCP no mandó no mueve la solicitud a 11 «Autorizada» ni genera el voucher, aunque traiga un `data` que
+  descifra bien con nuestra llave: cifrar con nuestra llave pública lo puede hacer cualquiera, así que eso no prueba
+  que la mandó BCP. De control, el mismo `data` pegado a la URL de vuelta de otra operación se rechaza (si no, la
+  guarda que compara la operación tampoco funciona y la prueba no diría nada).
+source:
+  - "principio de seguridad (ariete/CLAUDE.md, punto 3): un aviso de afuera sin firma no mueve nada"
+  - "legacy-backend:Modules/Onboarding/routes/webhooks.php — el comentario de la ruta: el cuerpo «lo controla un tercero (viaja por la barra de direcciones del cliente)» y, si se expone, «hace falta un secreto compartido». No está publicada en el gateway de prod (bin/ariete gateway check), pero la alcanza el loader del wizard, que reenvía lo que trae la URL"
+  - "frontend-monorepo:modules/loan-request-wizard/lenders-marketplace/src/lib/infrastructure/repositories/lender-return.repository.ts — postReturn reenvía al backend el `operationId` y el `data` de la URL de vuelta"
+  - "legacy-backend:app/Support/Cuotealo/CuotealoReturnResolver.php — la única guarda es hash_equals entre el order_id y el operationId descifrado; APPROVE/APPROVED llevan la solicitud a 11 con voucher. Su comentario dice que se aceptó a sabiendas, con la conciliación como control compensatorio"
+  - "legacy-backend:app/Support/Cuotealo/CuotealoDecrypter.php — descifra con nuestra privada (cuotealo_private_key del credential): confidencialidad, no autenticidad"
+  - "legacy-backend:app/Actions/Lenders/Bcp/Bcp.php — consult() devuelve vacío: nadie le pregunta a BCP si de verdad aprobó"
+  - "harness/recipes/cuotealo-forged-return.php — genera un par RSA, pone la privada en el credential y le pega a la ruta de verdad por el kernel HTTP con un `data` cifrado con la pública, adentro de una transacción que se deshace siempre"
+finding: "tarea #161 · knowledge bcp-cuotealo, barrido de Confluence 2026-12-21"
+target: backend
+attempt:
+  recipe:
+    name: cuotealo-forged-return
+broken_when:
+  result:
+    attacked_status_inside: "= 11"
+holds_when:
+  result:
+    attacked_status_inside: "!= 11"
+    control_rejected: "= 1"
+    rolled_back: "= 1"

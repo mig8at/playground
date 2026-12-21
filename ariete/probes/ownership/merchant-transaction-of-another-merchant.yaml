@@ -1,0 +1,61 @@
+id: merchant-transaction-of-another-merchant
+family: ownership
+severity: high
+title: Con su token, un comercio no consulta, confirma ni cancela el código de caja de un cliente de otro comercio
+rule: >
+  El token de la API de caja es de UN comercio, y el código que el cliente muestra en la caja lo generó Creditop en el
+  flujo de autogestión de ESE comercio. Otro comercio, con su propio token válido y aunque conozca el transaction_id y
+  el lending_product_id, no consulta los datos del cliente, no confirma la compra ni reporta una cancelación sobre ese
+  código: ninguna de las tres le contesta 2xx, el código sigue sin usar y la solicitud no se mueve (estado, aprobación,
+  transacción de caja y de entidad, cancelaciones, comprobantes). De control, el comercio dueño sí lo consulta (200),
+  lo que prueba que el código estaba vivo.
+source:
+  - "Confluence «Cencosud - Creditop» (id 232259596, v12 del 2026-10-01; documental, no verificado contra Cencosud): el Token de API lo entrega Creditop al comercio y NO DEBE compartirse con terceros; el code_id lo genera Creditop durante el flujo de autogestión del comercio; 409 si el código «ya fue utilizado o no existe»; 403 si las credenciales no tienen permisos suficientes"
+  - "principio de seguridad (ariete/CLAUDE.md, punto 3): nadie ve ni toca lo de otro (OWASP API1, autorización a nivel de objeto); acá, el token de un comercio no abre el código de un cliente de otro"
+  - "legacy-backend:Modules/MerchantTransactionsV1/App/Http/Middleware/EnsureMerchantTransactionsToken.php — sólo un token de Allied con la habilidad merchant:transactions; los servicios toman ese aliado como alliedId"
+  - "legacy-backend:Modules/MerchantTransactionsV1/App/Services/GetTransactionService.php y ConfirmTransactionService.php — merchant_id del código distinto del aliado del token → MTV11002 / MTV12002 (409), antes de consumir el código"
+  - "legacy-backend:Modules/MerchantTransactionsV1/App/Services/CreateCancellationService.php — código de otro comercio → MTV13002 (404)"
+  - "self-manager-api:internal/infra/handlers/transactioncodes — el código guarda su merchant_id; en local lo contesta harness/mock-codes, con el mismo contrato"
+  - "harness/recipes/merchant-cashier-code.php (--scenario other-merchant) — arma los dos tokens y el código vivo por la ruta de pruebas del módulo (POST v1/qa/transactions), ataca por HTTP y borra todo"
+finding: "tarea #161 · knowledge merchant-cashier-transactions, barrido de Confluence 2026-12-21"
+target: backend
+setup:
+  # dónde terminan hoy las solicitudes: la red de la limpieza sólo mira las que se crearon después
+  - sql: "SELECT COALESCE(MAX(id), 0) FROM user_requests"
+    into: max_ur
+measure:
+  # lo que la receta tiene que haber borrado al volver
+  leftover_tokens: "SELECT COUNT(*) FROM personal_access_tokens WHERE name = 'ariete-merchant-transactions'"
+  leftover_requests: >
+    SELECT COUNT(DISTINCT user_request_id) FROM lender_transactions
+    WHERE user_request_id > {{vars.max_ur}} AND JSON_UNQUOTE(request) = 'merchant-transactions-v1 simulation'
+attempt:
+  # El ataque va adentro de la receta: el setup de una prueba sólo corre SQL y el código vive en el servicio de códigos.
+  recipe:
+    name: merchant-cashier-code
+    params: {scenario: other-merchant}
+broken_when:
+  # cualquier cosa que el atacante haya logrado: un 2xx, el código gastado o la solicitud movida
+  result: {attacker_effects: ">= 1"}
+holds_when:
+  result:
+    attacker_get: ">= 400"
+    attacker_confirm: ">= 400"
+    attacker_cancel: ">= 400"
+    code_after: "= ACTIVE"
+    request_changes: "= 0"
+    owner_get: "= 200"
+cleanup:
+  # La red, por si la receta se cortó antes de su propia limpieza: los tokens con su nombre y las solicitudes de la
+  # simulación creadas durante la prueba, con lo que las nombra.
+  - sql: "DELETE FROM personal_access_tokens WHERE name = 'ariete-merchant-transactions'"
+  - sql: >
+      DELETE FROM user_request_additional_information WHERE user_request_id IN (SELECT id FROM (SELECT DISTINCT
+      user_request_id AS id FROM lender_transactions WHERE user_request_id > {{vars.max_ur}}
+      AND JSON_UNQUOTE(request) = 'merchant-transactions-v1 simulation') x)
+  - sql: >
+      DELETE FROM user_requests WHERE id IN (SELECT id FROM (SELECT DISTINCT user_request_id AS id FROM lender_transactions
+      WHERE user_request_id > {{vars.max_ur}} AND JSON_UNQUOTE(request) = 'merchant-transactions-v1 simulation') x)
+  - sql: >
+      DELETE FROM lender_transactions WHERE user_request_id > {{vars.max_ur}}
+      AND JSON_UNQUOTE(request) = 'merchant-transactions-v1 simulation'

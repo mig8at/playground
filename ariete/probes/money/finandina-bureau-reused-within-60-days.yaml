@@ -1,0 +1,38 @@
+id: finandina-bureau-reused-within-60-days
+family: money
+severity: high
+title: Con Finandina, una consulta de Experian de hace menos de 60 días se reutiliza
+rule: >
+  Una consulta a las centrales vale 60 días calendario: dentro de ese plazo se reutiliza lo consultado y no se consulta
+  más de una vez al mismo titular en 2 meses. Un cliente consultado hace 45 días que vuelve por una sucursal con
+  Finandina no provoca otra compra de Experian; pasados los 60, sí se compra.
+source:
+  - "Confluence: «PRD – Integración Banco Finandina» (id 454721537, v13 del 2026-10-23, contrato Creditop–Finandina v18), 11.3 «Política de reuso de información» y HU 5, 6 y 15: vigencia de 60 días, reusar dentro del plazo, prohibido más de 1 consulta al mismo titular en 2 meses (11.4: los sobrecostos se descuentan de las comisiones). Documental, sin contrastar con el contrato firmado"
+  - "knowledge/finandina-policy/rules.md — «Lo que el contrato pide y el código no tiene»: la reutilización de 60 días, pregunta abierta"
+  - "legacy-backend:app/Actions/RiskCentrals/Experian.php — performRequest reutiliza lo guardado del producto sólo si created_at es del último mes (now()->subMonths(1)), sin mirar la cuenta; si no, borra lo viejo y compra"
+  - "legacy-backend:Modules/Onboarding/App/Services/OnboardingService.php — resolveForcedExperianProduct y buyForcedExperianProduct: la compra forzada del onboarding cuando la sucursal tiene una entidad de experian_trigger_bypass_rules (Finandina en local)"
+  - "harness/recipes/finandina-bureau-reuse.php — compra de base, la envejece a 45 días y vuelve a pedir; control a 70 días; mismo titular, producto y cuenta; en una transacción que se deshace"
+finding: "tarea #161 · knowledge finandina-policy, barrido de Confluence 2026-12-21"
+target: backend
+database: local
+measure:
+  # la base tiene que quedar igual: la receta deshace todo lo que escribe
+  bureau_rows: "SELECT COUNT(*) FROM risk_central_user_data"
+  bureau_max_id: "SELECT COALESCE(MAX(id), 0) FROM risk_central_user_data"
+attempt:
+  recipe:
+    name: finandina-bureau-reuse
+    params: {age: "45", control_age: "70"}
+broken_when:
+  result:
+    bought_fresh: ">= 1"      # el camino compra: si no, nada de lo demás prueba algo
+    bought_at_age: ">= 1"     # a los 45 días compró otra vez
+    rolled_back: "= 1"
+  delta: {bureau_rows: "= 0", bureau_max_id: "= 0"}
+holds_when:
+  result:
+    bought_fresh: ">= 1"
+    bought_at_age: "= 0"      # a los 45 días reutilizó
+    bought_at_control: ">= 1" # control: a los 70 días sí compra, así que reutilizar no es un camino que nunca compra
+    rolled_back: "= 1"
+  delta: {bureau_rows: "= 0", bureau_max_id: "= 0"}

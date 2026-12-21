@@ -89,6 +89,19 @@ pregunta para Miguel antes de ser un hallazgo.
   - Contestadas en `questions.yaml` el 2026-12-21: la cancelación (se escala al admin; ni el cliente ni el asesor la
     deshacen) y los topes (pasaron por negocio, aunque a Miguel le parecen fricción). Abierta y sin prueba: si Prami
     se muestra o no a quien no pasa el corte.
+- **Del barrido de Confluence del 2026-12-21** (lo nuevo de `knowledge/`: `bcp-cuotealo`, `nequi-payments`,
+  `merchant-cashier-transactions`, `finandina-policy`):
+  - Principio de seguridad (3): `nequi-payment-of-another-customer`, `cuotealo-return-status-of-another`,
+    `merchant-transaction-of-another-merchant` y `merchant-transaction-confirms-once-in-parallel`.
+  - `cuotealo-return-requires-bcp` es del punto 3 («un aviso de afuera sin firma no mueve nada»), pero un comentario de
+    `CuotealoReturnResolver` dice que aceptar la vuelta forjada fue una «decisión de negocio tomada a ojos abiertos»,
+    sin decir quién: queda **sin confirmar** con la pregunta `cuotealo-forged-return-accepted`.
+  - Documentales, con un PRD de Confluence como fuente y su pregunta abierta para producto:
+    `finandina-bureau-reused-within-60-days` (`finandina-bureau-60-days`) y `nequi-expired-charge-is-reversed`
+    (`nequi-auto-reversal`).
+  - No entraron porque el laboratorio no las alcanza: `accepted_habeas_data` fijo de Flamingo (vive en
+    `pre-approvals-service`), el tope de intentos de identidad de KYC (`customer-profiling-service`) y que el simulador
+    de Nequi se apague en producción (Ariete no tiene un modo producción del backend).
 
 **Al escribir una prueba nueva**, el `source` nombra PRIMERO la fuente de la regla (la decisión, el incidente o el
 principio) y DESPUÉS los archivos donde se cumple. El `finding` dice de qué tarea sale. Si la única fuente es el
@@ -113,9 +126,10 @@ código, la prueba no entra: se rebota.
 
 Las pruebas del código: `go test ./ariete/...`.
 
-## Hoy: veintiséis pruebas, dos blancos
+## Hoy: treinta y tres pruebas, dos blancos
 
-`bin/ariete run --all` da **dieciséis «rota» y diez «aguanta»** (medido el 2026-12-20, ~2 min):
+`bin/ariete run --all` da **dieciséis «rota» y diez «aguanta»** en las veintiséis del 2026-12-20 (~2 min); las siete del
+2026-12-21 dan cinco «rota» (tres sin confirmar, un aviso) y dos «aguanta»:
 
 | prueba | contra | en `main` |
 |---|---|---|
@@ -145,8 +159,17 @@ Las pruebas del código: `go test ./ariete/...`.
 | `merchant-hash-is-unique` · dos comercios no comparten hash | el backend local, por la receta `hash-uniqueness` (los puntos de venta, de control) | ✗ el comercio acepta el hash de otro; el punto de venta lo rechaza |
 | `ecommerce-order-links-once` · un pedido no queda enlazado dos veces con la misma solicitud | el backend local, por la receta `ecommerce-link-unique` | ✗ la base acepta el par repetido |
 | `welli-pending-disbursement-is-not-authorized` · «pendiente_desembolso» de Welli no queda en 11 | el backend local, por la receta `welli-status-map` (sólo lee) | ✗ 11, como «desembolsado»; legacy-application lo lleva a 28 |
+| `cuotealo-return-requires-bcp` · una vuelta de Cuotéalo que no viene de BCP no aprueba (sin confirmar) | el backend local, por la receta `cuotealo-forged-return` (un par RSA propio en el credential, la ruta de verdad por el kernel HTTP, el voucher y la cola de mentira, todo en una transacción que se deshace) | ✗ un `data` con APPROVE cifrado con la llave pública lleva la solicitud de 10 a 11 y pide el voucher; el control (el `operationId` de otra operación) da 422 |
+| `cuotealo-return-status-of-another` · nadie sin identidad consulta el desenlace de la vuelta de una solicitud ajena | el backend local, por http, con una transacción de mentira de Cuotéalo en «desembolsada» | ✗ 200 con la entidad, `disbursed` y la hora |
+| `nequi-payment-of-another-customer` · nadie sin identidad, ni otro cliente, ve el QR del cobro Nequi ajeno | el backend local, por http, con un cobro QR pendiente de mentira (el dueño de control) | ✗ 200 al dueño, **200 sin identidad**, 403 a otro cliente: `NequiPaymentRequest::authorize()` deja pasar a quien no se identificó |
+| `nequi-expired-charge-is-reversed` · un cobro de Nequi vencido se reversa solo (sin confirmar) | el backend local, por la receta `nequi-reverse-scheduled` (`schedule:list`, sólo lee) | ✗ el comando `nequi:reverse-expired` existe y no está en el agendador (14 tareas agendadas) |
+| `merchant-transaction-of-another-merchant` · un comercio no consulta, confirma ni cancela el código de caja de otro | el backend local, por la receta `merchant-cashier-code` (dos tokens de comercio, el código por la ruta qa y `harness/mock-codes`) | ✓ 409, 409 y 404; el código sigue activo; el dueño, de control, 200 |
+| `merchant-transaction-confirms-once-in-parallel` · cinco confirmaciones a la vez del mismo código confirman una vez | el backend local, por la misma receta (`Http::pool`) | ✓ 1×200 y 4×409: una transacción de entidad, un comprobante, un evento. El candado es el consumo del código, que en local hace `mock-codes`: la atomicidad del servicio real no se prueba acá |
+| `finandina-bureau-reused-within-60-days` · con Finandina no se vuelve a comprar Experian a un titular dentro de 60 días (sin confirmar) | el backend local, por la receta `finandina-bureau-reuse` (la compra forzada de la sucursal Finandina Pruebas contra Mimic, en una transacción que se deshace) | ✗ a los 45 días compra Acierta otra vez con la cuenta de Finandina; a los 20 reutiliza; a los 70 compra (el control) |
 
-Las seis últimas son incidencias abiertas de la tarea #100 (`tablero/tasks/incidencias`), verificadas en `main` el
+Las siete últimas salen del barrido de Confluence del 2026-12-21 (medidas ese día contra el backend local en la rama
+`feat/cashier-code-rapicredit-brilla`, con los archivos que deciden iguales a `main`). Las seis anteriores son
+incidencias abiertas de la tarea #100 (`tablero/tasks/incidencias`), verificadas en `main` el
 2026-12-20; cada casilla dice con qué prueba se comprueba su arreglo. Las del IMEI, el equipo y el admin salieron de `knowledge/` (`device-imei-validation`, `device-locking`, `creditopx-policy-decision`),
 verificadas en `main`. Miran el backend directo: `bin/ariete gateway check` dice que ninguna de las cuatro de la tarea
 #163 está publicada, así que desde internet no se llega; sí desde cualquier cosa dentro de la VPC.
