@@ -88,7 +88,18 @@ enterara. Un contenedor, `harness-egress` (`egress/sink.py`, en su red `harness-
 **Cognito, en ministack** (`make harness-cognito A=on`, 2026-12-20): los pools del backend local (clientes, comercios,
 staff) viven en ministack (:4566) y el `.env` lo apunta con `AWS_ENDPOINT_URL_COGNITO_IDENTITY_PROVIDER`, sin tocar el
 código; el login nuevo de comercios entra con su token y una clave mala da `invalid_credentials`. Detalle en la skill
-`harness-local`. No cubre el registro móvil (identity-service) ni el Cognito del front.
+`harness-local`. No cubre el Cognito del front.
+
+**identity-service, en la Mac** (`make harness-identity A=on`, 2026-12-20): el registro del canal móvil (código →
+perfil → `register-user`) le pide la sesión a identity-service, y sin él da «Error interno del servidor». `on` lo
+compila de `origin/main` del clon sólo-main, levanta su Postgres (`creditop-identity-postgres-1`, :5447) y sus tablas
+y colas en ministack, y apunta el backend: `IDENTITY_SERVICE_*`, `ACCOUNT_SECURITY_SECRET` (con la que el backend
+verifica las llamadas firmadas de identity), `AWS_ENDPOINT_URL_SQS` y `ONBOARDING_DRIVER_CACHE=real` (con la caché falsa
+de Onboarding el permiso de registro no pasa de un pedido al siguiente y el registro dice «Ya tienes una cuenta»).
+Corre con credenciales de AWS de mentira y un proxy muerto para todo lo que no sea la Mac. Medido: un celular inventado
+cerró en MOBA3001 con tokens, el cliente quedó en el pool de ministack y en `users` con su `cognito_id`, y nada salió.
+⚠ identity no lee sus colas en local (exige una URL de SQS con forma de AWS): el aviso que publica el backend queda
+en la cola de ministack.
 
 **Los ÚNICOS mocks locales que quedan, y por qué** (el launcher es `bin/<nombre>`; la lista de verdad es
 `pkg/mock-registry.ts`):

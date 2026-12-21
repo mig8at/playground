@@ -17,6 +17,11 @@ harness están en `harness/CLAUDE.md`; esto es la receta de cada pieza. Vivía a
   login a alguien que ya está en `users`. Es OTRA cosa que el Cognito del FRONT de abajo (el Hosted UI real de dev):
   ése no cambia. El pool de clientes lo maneja identity-service, no el backend. Si ministack se recrea, `A=status` sale 1
   y `A=on` rehace los pools.
+- **identity-service en la Mac** (`make harness-identity A=on`, `bin/identity-local`): el registro móvil de punta a
+  punta en local. Además del servicio, deja la caché de Onboarding en Redis (`ONBOARDING_DRIVER_CACHE=real`) y la
+  `ACCOUNT_SECURITY_SECRET` del backend derivada del `hash_key` de identity; `A=off` repone las cinco claves. Si un
+  registro da MOBA2007 en local, mirá `mock_rules` de `mobile_onboarding_settings`: tiene que traer `otp_code` (la
+  copia local venía sin él y PHP cortaba con «Undefined array key»). `A=logs` muestra lo último del servicio.
 
 - **Puertos**: wizard **:5174** · panel **:5195** · MySQL local `127.0.0.1:3306` (schema `creditop`) ·
   API legacy `http://127.0.0.1:80/api` (vhost por header `Host`). Mocks → `harness/CLAUDE.md`.
