@@ -12,6 +12,24 @@ jira_title: ""
 
 ## Pendientes
 
+- [ ] **Una familia de autenticación con tokens reales de ministack** (Miguel, 2026-12-20). Hoy el gateway simulado
+  acepta una identidad de prueba (`ariete:<id>`) y no revisa ningún token, así que ninguna prueba ataca una sesión.
+  Con Cognito en ministack (`make harness-cognito A=on`) y identity-service en la Mac (`make harness-identity A=on`)
+  los tokens son reales. Va en dos tandas:
+  - **Ya se puede (el login de asesor, comercio y staff entra por el backend en local):** fuerza bruta contra un mismo
+    usuario (¿lo frenan?), enumeración (¿el mensaje cambia si el correo existe?) y bloqueo y desbloqueo de la cuenta.
+  - **Después del login del cliente** (el pendiente de mañana en la tarea `harness`): que el gateway simulado valide
+    el token real contra las llaves de ministack, y las tres primeras pruebas: un token alterado o vencido no entra,
+    un token de comercio no sirve en una ruta de cliente (ni al revés), y la sesión no sigue viva después de «no fui
+    yo» ni el refresh token se reusa al cerrarla. Luego, las de identity-service: el número de otra persona no se
+    registra sin su código, un permiso de registro no se reusa, el conteo de intentos de clave por número y que un
+    aviso de la cola no se procese dos veces.
+  - Sumar al candado una condición: ninguna variable de AWS del `.env` del backend apunta a Amazon (Cognito y SQS a
+    ministack).
+  Límite: ministack no es AWS; estas pruebas miden cómo NUESTRO código maneja tokens, sesiones y eventos, no la
+  configuración de Cognito, el WAF ni la lambda del authorizer (eso sigue saliendo de leer infra). Termina con la
+  familia en el catálogo y `bin/ariete run --family <la nueva>` dando un veredicto en cada prueba.
+
 - [x] Fase 0: el candado del laboratorio, el servidor con SSE, la pantalla y `bin/ariete status`. Termina cuando el
   candado da cerrado contra el laboratorio real, se abre en vivo al romper una condición y las pruebas de cada
   condición rota pasan.
