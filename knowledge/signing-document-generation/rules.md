@@ -53,6 +53,35 @@ No se elige por id porque el id de una entidad cambia entre ambientes. SigningV1
 nombre su builder (`payload_builder`), y arma el payload una vez por solicitud para todos sus documentos. En Blade, una
 plantilla que pide una variable que el builder no produce falla al renderizar y la firma cae.
 
+En el catálogo, `CatalogDocumentPayloadResolver::resolve` arma el payload de nuevo para cada documento, salvo que el
+builder sea `ReusableAcrossDocuments` (entonces lo guarda para la misma solicitud y su `updated_at`). Encima del
+payload, `CatalogDocumentGenerator::generate` mezcla el `$context` del llamador, que gana: ahí llegan la firma y el
+`otp_id`. `otp_signature` (el SHA-256 del OTP) lo pone `DocumentSigningService` en ese contexto, no un builder.
+
+## Qué llena el builder genérico y qué no
+
+`OnboardingPayloadBuilder` es el que reciben las entidades sin builder propio, así que lo que no produce queda vacío en
+sus plantillas.
+
+- **Las respuestas del formulario, por id de campo y por persona.** Cada clave tiene una lista de ids en orden de
+  preferencia, una por versión del formulario, y toma la primera con valor. Lee con
+  `UserFieldValueRepository::getLatestValueByUserAndField`: la última respuesta del usuario a ese campo, de cualquier
+  solicitud, no sólo de la que firma. Algunos ejemplos:
+  - la dirección, `RESIDENCE_ADDRESS_FIELD_IDS` (186, 175, 44), la misma que usa el pagaré de Deceval;
+  - la ciudad (185, 174, 10, 162, 93) y el departamento (184, 173, 9, 92);
+  - la empresa (199, 191, 72) y los ingresos (87).
+
+  El campo de un formulario dinámico nuevo de una entidad no llega si su id no está en esas listas: hace falta un
+  builder propio o sumar el id.
+- **Los montos y las tasas, del plan del riel 4.** `credit_amount` es `user_requests.amount`. La tasa, la cuota, el
+  seguro, la fianza y `total_financed_amount` (el `total_disbursement` del motor) salen del resumen
+  `PaymentPlanSummaryService` (`resolveCredifamiliaVoucherFinancials`, el nombre es histórico). `fianza_type` sólo lo
+  llena ese motor. Sin resumen cae al desglose genérico ([los respaldos](knowledge:credifamilia-financing#los-respaldos-tambien-son-distintos)).
+  No da montos en letras.
+- **Lugar y fecha.** `filing_city` es la ciudad de la sucursal (`alliedBranch`). `signature_city`, en cambio, lee
+  `allied->branch`, una relación que el mismo archivo marca como rota, y cae a «BOGOTÁ». `signature_month` sale en
+  español y en minúscula.
+
 ## Qué hace falta para los documentos de una entidad nueva
 
 - **Por Blade:** las vistas en `resources/views/creditopxpdf/lenders/<entidad>/`, un builder si el genérico no alcanza

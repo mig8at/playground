@@ -1,8 +1,8 @@
 {
   "version": 1,
   "title": "Política de Finandina en el motor de CreditopX",
-  "summary": "Perfiles con capacity_method finandina_v1: compuertas de la entidad, letra por Advance 1.1, ingreso sólo de Ágil Data o Mareigua, reporte de 60 días, experiencia, zonas en la etapa extendida, plazos que caben, oferta sostenida hasta firmar, topes del mes atados al tipo 2, y lo que se carga a mano; el crédito activo no frena al riel 4, de dónde salen la ocupación y la edad, y la firma no vuelve a mirar la ciudad.",
-  "reviewedAt": "2026-12-16T01:32:52+00:00",
+  "summary": "Perfiles con capacity_method finandina_v1: compuertas de la entidad, letra por Advance 1.1, ingreso sólo de Ágil Data o Mareigua, reporte de 60 días, experiencia, zonas en la etapa extendida, plazos que caben, oferta sostenida hasta firmar, topes del mes atados al tipo 2, y lo que se carga a mano; el crédito activo no frena al riel 4, de dónde salen la ocupación y la edad, y la firma no vuelve a mirar la ciudad; y los documentos de firma: lo que FinandinaPayloadBuilder agrega al genérico (formulario por nombre, PEP, ingreso de las centrales, total financiado, montos en letras, ciudad de firma) y la migración que completa su formulario.",
+  "reviewedAt": "2026-12-21T15:00:00-05:00",
   "sources": [
     {
       "repo": "legacy-backend",
@@ -336,6 +336,51 @@
       "blob": "9effd26a8df0877088ce115d607bc1fec1a49d83",
       "sections": [
         "el-orden-en-que-decide"
+      ]
+    },
+    {
+      "repo": "legacy-backend",
+      "path": "Modules/Loans/App/Services/DocumentGeneration/Payload/FinandinaPayloadBuilder.php",
+      "commit": "81234ee0d73db35bab05e4d26fdd0e5c52b61ad7",
+      "blob": "3a237b0e3abb05467080b1ad29835470b33d1dd6",
+      "sections": [
+        "los-documentos-de-firma-finandinapayloadbuilder-y-su-formulario"
+      ]
+    },
+    {
+      "repo": "legacy-backend",
+      "path": "database/migrations/2026_11_24_150000_finandina_form_asks_pensioners_and_pep_details.php",
+      "commit": "81234ee0d73db35bab05e4d26fdd0e5c52b61ad7",
+      "blob": "ebfba842c3e0160a336ee85f2e0298822a7b0565",
+      "sections": [
+        "los-documentos-de-firma-finandinapayloadbuilder-y-su-formulario"
+      ]
+    },
+    {
+      "repo": "legacy-backend",
+      "path": "Modules/Loans/App/Services/DocumentGeneration/CatalogDocumentPayloadResolver.php",
+      "commit": "81234ee0d73db35bab05e4d26fdd0e5c52b61ad7",
+      "blob": "6a23c88f6337fb8ffc4491f32f31829fc00fd150",
+      "sections": [
+        "los-documentos-de-firma-finandinapayloadbuilder-y-su-formulario"
+      ]
+    },
+    {
+      "repo": "legacy-backend",
+      "path": "Modules/Loans/App/Services/Income/MonthlyIncomeResolver.php",
+      "commit": "81234ee0d73db35bab05e4d26fdd0e5c52b61ad7",
+      "blob": "e1c01e7b6ea42628c795626419954d9e320ab92d",
+      "sections": [
+        "los-documentos-de-firma-finandinapayloadbuilder-y-su-formulario"
+      ]
+    },
+    {
+      "repo": "legacy-backend",
+      "path": "Modules/Onboarding/App/Constants/IncomeFieldsConstants.php",
+      "commit": "81234ee0d73db35bab05e4d26fdd0e5c52b61ad7",
+      "blob": "89a4557b30239a3bde97ffbff64d8ffc7ba9c08e",
+      "sections": [
+        "los-documentos-de-firma-finandinapayloadbuilder-y-su-formulario"
       ]
     }
   ]

@@ -1,8 +1,8 @@
 {
   "version": 1,
   "title": "Mimic: los proveedores externos simulados, y cómo probar la cascada con ellos",
-  "summary": "Qué es Mimic (los proveedores externos simulados fuera de producción), cómo se le dicta por cédula y por perfil, cómo elige legacy-backend entre Mimic, su fixture, el conmutador de centrales y el proveedor real, qué dictar para recorrer cada rama de la cascada (Ágil Data, Mareigua, TusDatos, Experian) y qué dato de cada central mueve las reglas duras y los criterios del motor de perfiles.",
-  "reviewedAt": "2026-12-21T14:04:12+00:00",
+  "summary": "Qué es Mimic (los proveedores externos simulados fuera de producción), cómo se le dicta por cédula y por perfil, cómo elige legacy-backend entre Mimic, su fixture, el conmutador de centrales y el proveedor real, cómo se prende, mira y apaga el conmutador (modos fail, real y mock, por API o consola), qué dictar para recorrer cada rama de la cascada (Ágil Data, Mareigua, TusDatos, Experian), qué dato de cada central mueve las reglas duras y los criterios del motor de perfiles, y qué campos de la respuesta entera lee el backend (pagos y ocupación de Ágil Data, Mareigua, las cuotas agregadas y por cuenta de Experian, Quanto).",
+  "reviewedAt": "2026-12-21T14:36:59+00:00",
   "sources": [
     {
       "repo": "mimic-service",
@@ -19,11 +19,12 @@
     {
       "repo": "mimic-service",
       "path": "internal/dictations/dictations.go",
-      "commit": "f09355d59328b85b09379b8e114e22c32b93588b",
+      "commit": "30323025d0c0bd7f7af17177d1cc98db2e528265",
       "blob": "218d070afa47cd3c762773500da9be2ebcbbe4ff",
       "sections": [
         "que-es-mimic-y-que-contesta",
-        "dictar-la-respuesta-entera-o-el-perfil"
+        "dictar-la-respuesta-entera-o-el-perfil",
+        "dictar-la-respuesta-entera-que-campos-lee-el-backend-de-cada-central"
       ]
     },
     {
@@ -49,11 +50,12 @@
     {
       "repo": "mimic-service",
       "path": "providers/experian.json",
-      "commit": "6fdd3b53ebbe15d32413eaeef6fdff11ec1249ab",
+      "commit": "30323025d0c0bd7f7af17177d1cc98db2e528265",
       "blob": "4f778b714bc7f62ebcd2e9e8895a0247da9e642b",
       "sections": [
         "que-es-mimic-y-que-contesta",
-        "como-elige-legacy-backend-entre-mimic-el-fixture-y-el-proveedor-real"
+        "como-elige-legacy-backend-entre-mimic-el-fixture-y-el-proveedor-real",
+        "dictar-la-respuesta-entera-que-campos-lee-el-backend-de-cada-central"
       ]
     },
     {
@@ -91,68 +93,76 @@
     {
       "repo": "mimic-service",
       "path": "providers/experian/hdcplus.json",
-      "commit": "e3cd76cfb7763b5e9ec4521b3c4357f04f60f2c5",
+      "commit": "30323025d0c0bd7f7af17177d1cc98db2e528265",
       "blob": "b87b12dafafe6d5ad162c12774c976e21f996734",
       "sections": [
         "la-persona-por-defecto",
         "dictar-la-respuesta-entera-o-el-perfil",
-        "del-dato-de-la-central-a-la-decision"
+        "del-dato-de-la-central-a-la-decision",
+        "dictar-la-respuesta-entera-que-campos-lee-el-backend-de-cada-central"
       ]
     },
     {
       "repo": "legacy-backend",
       "path": "app/Actions/RiskCentrals/Agildata.php",
-      "commit": "9ced0d61a127706b2272ab2919cf502f4241074c",
+      "commit": "81234ee0d73db35bab05e4d26fdd0e5c52b61ad7",
       "blob": "2f0e484dd5944eaa20a36ab92f83209f1b17f500",
       "sections": [
-        "como-elige-legacy-backend-entre-mimic-el-fixture-y-el-proveedor-real"
+        "como-elige-legacy-backend-entre-mimic-el-fixture-y-el-proveedor-real",
+        "el-conmutador-de-centrales-prenderlo-mirarlo-y-apagarlo"
       ]
     },
     {
       "repo": "legacy-backend",
       "path": "app/Actions/RiskCentrals/Mareigua.php",
-      "commit": "9ced0d61a127706b2272ab2919cf502f4241074c",
+      "commit": "81234ee0d73db35bab05e4d26fdd0e5c52b61ad7",
       "blob": "ed9f02e01a9c6383c8848b8594d9169b8075b32c",
       "sections": [
-        "como-elige-legacy-backend-entre-mimic-el-fixture-y-el-proveedor-real"
+        "como-elige-legacy-backend-entre-mimic-el-fixture-y-el-proveedor-real",
+        "el-conmutador-de-centrales-prenderlo-mirarlo-y-apagarlo"
       ]
     },
     {
       "repo": "legacy-backend",
       "path": "app/Actions/RiskCentrals/Tusdatos.php",
-      "commit": "9ced0d61a127706b2272ab2919cf502f4241074c",
+      "commit": "81234ee0d73db35bab05e4d26fdd0e5c52b61ad7",
       "blob": "53bd54bb7424c3b1d324d115d7bb157396ad1922",
       "sections": [
-        "como-elige-legacy-backend-entre-mimic-el-fixture-y-el-proveedor-real"
+        "como-elige-legacy-backend-entre-mimic-el-fixture-y-el-proveedor-real",
+        "el-conmutador-de-centrales-prenderlo-mirarlo-y-apagarlo"
       ]
     },
     {
       "repo": "legacy-backend",
       "path": "app/Actions/RiskCentrals/Experian.php",
-      "commit": "9ced0d61a127706b2272ab2919cf502f4241074c",
+      "commit": "81234ee0d73db35bab05e4d26fdd0e5c52b61ad7",
       "blob": "eba1d24f0831bcc010313cdf316e292897520074",
       "sections": [
         "como-elige-legacy-backend-entre-mimic-el-fixture-y-el-proveedor-real",
-        "del-dato-de-la-central-a-la-decision"
+        "del-dato-de-la-central-a-la-decision",
+        "el-conmutador-de-centrales-prenderlo-mirarlo-y-apagarlo",
+        "dictar-la-respuesta-entera-que-campos-lee-el-backend-de-cada-central"
       ]
     },
     {
       "repo": "legacy-backend",
       "path": "app/Services/RiskCentrals/RiskCentralOverrides.php",
-      "commit": "9ced0d61a127706b2272ab2919cf502f4241074c",
+      "commit": "81234ee0d73db35bab05e4d26fdd0e5c52b61ad7",
       "blob": "fb4efa0e203e5ec0fbd07add2bc300ac9afab15f",
       "sections": [
         "como-elige-legacy-backend-entre-mimic-el-fixture-y-el-proveedor-real",
-        "la-cascada-vieja-con-mimic-que-dictar-para-recorrer-cada-rama"
+        "la-cascada-vieja-con-mimic-que-dictar-para-recorrer-cada-rama",
+        "el-conmutador-de-centrales-prenderlo-mirarlo-y-apagarlo"
       ]
     },
     {
       "repo": "legacy-backend",
       "path": "Modules/Backoffice/App/Http/Controllers/RiskCentralOverridesController.php",
-      "commit": "3acae21780b061db8b88885d1b0f8819a3560be7",
+      "commit": "81234ee0d73db35bab05e4d26fdd0e5c52b61ad7",
       "blob": "47ae701a4ac6a5a662516c8caa8d9c04ad99900a",
       "sections": [
-        "como-elige-legacy-backend-entre-mimic-el-fixture-y-el-proveedor-real"
+        "como-elige-legacy-backend-entre-mimic-el-fixture-y-el-proveedor-real",
+        "el-conmutador-de-centrales-prenderlo-mirarlo-y-apagarlo"
       ]
     },
     {
@@ -212,40 +222,44 @@
     {
       "repo": "legacy-backend",
       "path": "Modules/Identity/App/Services/AgildataService.php",
-      "commit": "17ec1cc9510234e8b5d898fc0a786ced598b4fd0",
+      "commit": "81234ee0d73db35bab05e4d26fdd0e5c52b61ad7",
       "blob": "42160e7f6daf136c5e15e115a701b6ddc8c75e13",
       "sections": [
         "la-persona-por-defecto",
         "la-cascada-vieja-con-mimic-que-dictar-para-recorrer-cada-rama",
-        "del-dato-de-la-central-a-la-decision"
+        "del-dato-de-la-central-a-la-decision",
+        "dictar-la-respuesta-entera-que-campos-lee-el-backend-de-cada-central"
       ]
     },
     {
       "repo": "legacy-backend",
       "path": "Modules/Identity/App/Services/MareiguaService.php",
-      "commit": "a2b7be878dd2283ae765e9a0177d291eb4171387",
+      "commit": "81234ee0d73db35bab05e4d26fdd0e5c52b61ad7",
       "blob": "b1cf1acb5dc736ca109138f448c85e0d09013af7",
       "sections": [
         "la-cascada-vieja-con-mimic-que-dictar-para-recorrer-cada-rama",
-        "del-dato-de-la-central-a-la-decision"
+        "del-dato-de-la-central-a-la-decision",
+        "dictar-la-respuesta-entera-que-campos-lee-el-backend-de-cada-central"
       ]
     },
     {
       "repo": "legacy-backend",
       "path": "Modules/Loans/App/Services/LenderUserCategoryService.php",
-      "commit": "26d0dbcaffcdfdc422aa7ff42902013230a665b5",
+      "commit": "81234ee0d73db35bab05e4d26fdd0e5c52b61ad7",
       "blob": "b9c16e84973164e62057e9c997b6c31a7b83a8a1",
       "sections": [
-        "del-dato-de-la-central-a-la-decision"
+        "del-dato-de-la-central-a-la-decision",
+        "dictar-la-respuesta-entera-que-campos-lee-el-backend-de-cada-central"
       ]
     },
     {
       "repo": "legacy-backend",
       "path": "Modules/Loans/App/Services/Income/MonthlyIncomeResolver.php",
-      "commit": "84bca2464b35bd7468c6e296840c3dd2c4095e66",
+      "commit": "81234ee0d73db35bab05e4d26fdd0e5c52b61ad7",
       "blob": "e1c01e7b6ea42628c795626419954d9e320ab92d",
       "sections": [
-        "del-dato-de-la-central-a-la-decision"
+        "del-dato-de-la-central-a-la-decision",
+        "dictar-la-respuesta-entera-que-campos-lee-el-backend-de-cada-central"
       ]
     },
     {
@@ -255,6 +269,51 @@
       "blob": "e081215fbbfca86e7e35dade8ac765a938e7d528",
       "sections": [
         "del-dato-de-la-central-a-la-decision"
+      ]
+    },
+    {
+      "repo": "legacy-backend",
+      "path": "Modules/Backoffice/routes/backoffice.php",
+      "commit": "81234ee0d73db35bab05e4d26fdd0e5c52b61ad7",
+      "blob": "5c79e49a500ca48920974582bae51e3f34475dba",
+      "sections": [
+        "el-conmutador-de-centrales-prenderlo-mirarlo-y-apagarlo"
+      ]
+    },
+    {
+      "repo": "legacy-backend",
+      "path": "app/Console/Commands/RiskCentralOverrideCommand.php",
+      "commit": "81234ee0d73db35bab05e4d26fdd0e5c52b61ad7",
+      "blob": "f284c1008dd071973156bb901d5ecedd6cb17289",
+      "sections": [
+        "el-conmutador-de-centrales-prenderlo-mirarlo-y-apagarlo"
+      ]
+    },
+    {
+      "repo": "legacy-backend",
+      "path": "Modules/Loans/App/Services/datacredito/HdcPlusReportNormalizer.php",
+      "commit": "81234ee0d73db35bab05e4d26fdd0e5c52b61ad7",
+      "blob": "a010d335e176dc8bdc2f7fe90b6fa771a12b697f",
+      "sections": [
+        "dictar-la-respuesta-entera-que-campos-lee-el-backend-de-cada-central"
+      ]
+    },
+    {
+      "repo": "legacy-backend",
+      "path": "Modules/Loans/App/Services/RiskPolicy/Finandina/Tabla3InstallmentsCalculator.php",
+      "commit": "81234ee0d73db35bab05e4d26fdd0e5c52b61ad7",
+      "blob": "e4e0f0190ef6eb6431e5da90dccb8c1a1dfff005",
+      "sections": [
+        "dictar-la-respuesta-entera-que-campos-lee-el-backend-de-cada-central"
+      ]
+    },
+    {
+      "repo": "legacy-backend",
+      "path": "migrate.sql",
+      "commit": "81234ee0d73db35bab05e4d26fdd0e5c52b61ad7",
+      "blob": "fe9bb0dfa538b52651496764d2033783a3afe61c",
+      "sections": [
+        "dictar-la-respuesta-entera-que-campos-lee-el-backend-de-cada-central"
       ]
     }
   ]

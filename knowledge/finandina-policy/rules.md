@@ -194,6 +194,47 @@ Según el runbook y las decisiones de configuración del ADR (`docs/finandina-po
   el cliente (5, 10, 15 o 20). Finandina confirmó de palabra que también le aplica (conversación con el equipo,
   2026-11-27; sin documento).
 
+## Los documentos de firma: `FinandinaPayloadBuilder` y su formulario
+
+Los documentos de Finandina (el formulario de vinculación y los T&C del crédito de libre inversión, plantillas del
+proyecto `finandina` de pdf-mapper) se llenan con `FinandinaPayloadBuilder`. `CatalogDocumentPayloadResolver` lo elige
+por el slug `banco-finandina`. Parte del [builder genérico](knowledge:signing-document-generation#que-llena-el-builder-generico-y-que-no)
+y le pisa o le suma esto:
+
+- **Lo que el cliente contestó en el formulario de Finandina.** Lee sólo las respuestas de ESTA solicitud al form type
+  `finandina-creditop-x-additional-info` (`status = 1`; gana la última de cada campo). Busca el campo por su NOMBRE,
+  sin tildes ni mayúsculas, y no por id, porque el formulario se cargó a mano en cada ambiente.
+  - `economic_activity`: la clave de la opción, en mayúscula.
+  - `company_name`: lo que escribió el cliente, sólo si es empleado o no respondió la actividad.
+  - `pep_self_or_family` y `pep_shareholder`: «SÍ» o «NO», por el nombre de cada pregunta (cónyuge o familiar,
+    participación accionaria).
+  - Si alguna es «Sí», `pep_entity`, `pep_start_date` y `pep_end_date` (en `d/m/Y`) salen de los campos que cuelgan
+    de la primera pregunta con «Sí» que traiga la entidad.
+- **`monthly_income`**: el ingreso formal de las centrales (`MonthlyIncomeResolver::formalIncome`: Ágil Data, Mareigua y
+  Quanto, en ese orden). Sin él, el del genérico (campo 87). El formulario de Finandina no pide ingresos.
+- **`credit_amount`**: el total financiado del plan del riel 4 (monto más el aval anticipado, su IVA y el 4x1000), pero
+  sólo si lo calculó el motor (`fianza_type` lleno). Si no, el monto solicitado y un aviso en el log, para no imprimir
+  el total del desglose genérico.
+- **`supplier_transfer_amount`**: el monto solicitado. El código lo marca por confirmar con Finandina.
+- **Los montos en letras de los T&C** (`credit_amount_letters`, `fee_value_letters`, `fianza_amount_letters` e
+  `insurance_quota_letters`): con `NumberToWords` en español, en mayúscula y sin «PESOS».
+- **`signature_city`**: la ciudad de la sucursal (`FinandinaPayloadBuilder::signatureCity`). Con la ciudad genérica de
+  las sucursales virtuales y de ecommerce (id 1123, «TODAS LAS CIUDADES») firma en «BOGOTÁ». `signature_month` va con
+  mayúscula inicial.
+
+No salen del builder la Protección Financiera, que va fija en «N/A» en la plantilla, ni `otp_signature`, que llega por
+el contexto de la firma.
+
+**El formulario.** La migración `2026_11_24_150000_finandina_form_asks_pensioners_and_pep_details` completa el
+formulario de Finandina, también por nombre:
+- agrega la opción «Pensionado» a la actividad económica;
+- condiciona la pregunta de la empresa a la actividad «empleado» (`parent_value`);
+- cuelga de cada pregunta PEP, cuando responde «si», tres campos: el nombre de la entidad, la fecha de vinculación y la
+  de retiro (opcional). Van debajo de cada pregunta porque un campo tiene un solo padre.
+
+Si el formulario o un campo no existe, la migración lo deja en el log y sigue. Después hay que reconstruir el esquema
+en form-service (`PUT /v1/dynamic-form/<id>/schema`), que lo sirve desde su caché.
+
 ## Lo que el ADR deja fuera o da por supuesto
 
 - El ADR pone a Finandina en el riel de originación delegada (`response_type = 4`, con `externally_serviced = 1`): en el

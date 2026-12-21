@@ -55,6 +55,13 @@ negativos. Los períodos de Ágil Data y Mareigua son relativos a hoy (el últim
 envejece. La cédula no es fija a propósito: el backend guarda al cliente por cédula, y cada prueba necesita una nueva
 (cliente activo, solicitudes abiertas, reuso de centrales).
 
+**El reporte de Experian por defecto trae deudas** (`providers/experian/hdcplus.json`): un único modelo, el Advance
+(`Z0`), con el score; una tarjeta en `creditCard` con cuota de 429.000; un crédito de vivienda (`accountType` 13) en
+`liabilities` con cuota de 305.000; y una cuota agregada `agregatedInfo.overview.balances.valueMonthlyPayment` de 734
+(en miles). Con un ingreso bajo, esas cuotas dejan sin capacidad. La perilla `cards` reemplaza la lista `creditCard` por
+N tarjetas con cuota y saldo 0, pero no toca el agregado; las deudas no tienen perilla: se dicta la respuesta entera
+(abajo, «Dictar la respuesta entera»).
+
 **Hay que escribir ese nombre en el formulario.** En la cascada vieja el nombre de Ágil Data gana sobre el tecleado si
 tienen palabras en común (`NameSimilarity::alignedSplit`); si no, `AgildataService::validateUserAgildataV2` devuelve
 `errors` de nombre y la cascada salta directo a TusDatos (abajo). TusDatos contesta «coincide» a cualquiera. Mimic no
@@ -91,15 +98,13 @@ En `app/Actions/RiskCentrals/{Agildata,Mareigua,Tusdatos,Experian}.php` cada con
 
 1. **Reuso.** Si la persona ya tiene una fila de esa central de menos de un mes (`whereDate('created_at', '>',
    now()->subMonths(1))`), se usa esa y no se consulta a nadie. En Experian, un combinado vigente responde por Acierta.
+   La validación de identidad de TusDatos es la excepción: borra la fila anterior y consulta cada vez.
    ⚠ **Un dictado hecho después de la primera consulta de una cédula no llega**: hay que dictar antes, o usar una cédula
    nueva.
 2. **El conmutador de centrales** (`RiskCentralOverrides::modeFor`), sólo si el ambiente define
    `RISK_CENTRAL_OVERRIDES_SCOPE` y nunca en producción. Por cédula y central (`agildata`, `mareigua`, `tusdatos`,
-   `experian`): `fail` contesta como el proveedor caído (503, o una `ConnectionException` en Experian) **sin caer al
-   fixture** y sin los correos de una caída real; `real` va al proveedor de verdad (`<CENTRAL>_REAL_HOST`, o
-   `<CENTRAL>_HOST`) y paga. Se pide por `POST /api/backoffice/risk-central-overrides` (`document`, `central`, `mode`,
-   `ttl_minutes`; 2 h por defecto, 24 h como mucho) o con el comando `RiskCentralOverrideCommand`; los pedidos se separan
-   por el nombre del ambiente, aunque la base sea compartida.
+   `experian`): `fail` contesta como el proveedor caído **sin caer al fixture**, y `real` va al proveedor de verdad y
+   paga. Cómo se prende, se mira y se apaga, en «El conmutador de centrales», abajo.
 3. **`mock_rules`** (setting `MOBA1002`): si está encendido y el celular coincide con su `phone_number`, contesta el
    fixture local, sin red.
 4. **El mock por entorno:** si `services.<central>.mock_host` (`AGILDATA_MOCK_HOST`, `MAREIGUA_MOCK_HOST`,
@@ -128,6 +133,45 @@ producto a risk-service. risk-service compra por `kyc-gateway` (gRPC), que lleva
 repos el 2026-12-18, que knowledge todavía no cita. El catálogo de Mimic no propone esas variables: si en un ambiente
 ese camino llega a Mimic no está verificado acá. Antes de probar la
 cascada en un comercio, mirá por cuál de los dos caminos va en ese ambiente.
+
+## El conmutador de centrales: prenderlo, mirarlo y apagarlo
+
+`RiskCentralOverrides` (legacy-backend) guarda en `risk_central_overrides` un pedido por ambiente (`scope`, el valor de
+`RISK_CENTRAL_OVERRIDES_SCOPE`: dev, qa y staging comparten la base y cada uno ve sólo los suyos), cédula y central, con
+su modo y su vencimiento (`ttl_minutes`: 120 por defecto, 1.440 como mucho). La cédula se normaliza (sin espacios, puntos
+ni guiones, en mayúscula; las letras de un PEP o un PPT se conservan). Pedir otra vez la misma cédula y central reemplaza
+el pedido.
+
+| modo | qué hace la Action de esa central |
+|---|---|
+| `fail` | Ágil Data, Mareigua y TusDatos devuelven el «no está disponible» de una caída (503; `Tusdatos::verifyV2`, el «no se pudo conectar» con código 0); Experian lanza una `ConnectionException`, que sube a quien consulta. Sin los correos de alerta de una caída real y sin caer al fixture |
+| `real` | descarta `mock_rules` y el mock por entorno, y va al proveedor con `<CENTRAL>_REAL_HOST` (o, si falta, `<CENTRAL>_HOST`, que en un ambiente con mock puede apuntar al mock: por eso existe la otra). La consulta es de verdad y paga; con datos inventados devuelve lo que el proveedor tenga de esa cédula, o sea nada útil |
+| `mock` | lo de siempre: igual que no tener pedido |
+
+- **El reuso le gana** en Ágil Data, Mareigua y Experian: la Action mira primero si la persona tiene una fila de menos de
+  un mes de esa central y, si la tiene, el conmutador ni se consulta. Un `fail` sobre una cédula ya consultada no se ve:
+  cédula nueva. La validación de identidad de TusDatos (`verifyV2`, `verifyCEV2`) no reusa: borra la fila anterior y
+  vuelve a consultar, así que el conmutador aplica siempre.
+- **Sólo lo consultan las Actions** de `app/Actions/RiskCentrals`. Los clientes de RiskV2 (`AgildataClient`,
+  `MareiguaClient`, `TusDatosClient`: el refresco de identidad del OTP) y el pipeline nuevo no lo leen, y
+  legacy-application no lo tiene.
+- **Queda en la traza** cada vez que aplica: «Risk central override applied», con `risk_central.override` y
+  `risk_central.override_requested_by`. Si la tabla no existe o la base falla, la consulta sigue como si no hubiera
+  pedido: el conmutador nunca tumba una central.
+
+**Por API** (`Modules/Backoffice/routes/backoffice.php`, `RiskCentralOverridesController`), con un token de staff
+(`cognito.token:staff`; quién lo pidió sale de `ResolveBackofficeActor`):
+
+- `GET /api/backoffice/risk-central-overrides?document=<cédula>`: los vigentes del ambiente (de esa cédula, si se da),
+  con el `scope`.
+- `POST /api/backoffice/risk-central-overrides` con `document`, `central`, `mode` y `ttl_minutes` opcional: 201; un
+  valor inválido, 422.
+- `DELETE /api/backoffice/risk-central-overrides?document=<cédula>&central=<central>`: borra los de la cédula (sin
+  `central`, todos) y devuelve cuántos (`deleted`).
+
+Con el conmutador apagado, o en producción, las tres contestan 404. **Por consola**, en el backend del ambiente y sin
+token (`RiskCentralOverrideCommand`, queda pedido por `console`): `php artisan risk-centrals:override <cédula> <central>
+<modo> [--ttl=minutos]`, `--list [cédula]` y `--clear <cédula> [central]`.
 
 ## La cascada vieja con Mimic: qué dictar para recorrer cada rama
 
@@ -181,3 +225,53 @@ reglas duras que leen lo que la persona declaró en campos que Ágil Data no ree
 que la decide el motor de cupo con lo guardado ([lender-profile-rules](knowledge:lender-profile-rules)). Las entidades
 de riel 1 y 4 sí se dictan en Mimic, con su escenario. Quién decide en cada paso:
 [origination-paths#quien-decide-en-el-tramo-comun-datos-listado-y-preaprobacion](knowledge:origination-paths).
+
+## Dictar la respuesta entera: qué campos lee el backend de cada central
+
+Cuando el perfil no alcanza (un pensionado, una Mareigua que confirme, unas deudas puntuales) se dicta la respuesta
+entera, partiendo del happy path. Lo que decide es qué campo lee legacy-backend; el resto puede quedar como está.
+
+**Ágil Data** (`AgildataService::extractAgildata`, con `codRespuesta` `01`):
+
+- los pagos van en `respuesta.detalladoEmpleos[].pagos[]`, cada uno con `periodo` (`AAAAMM`), `ibc` y `fechaPago`, y
+  cada empleo con su `nombreEmpleador`. Sin ningún pago no confirma;
+- **la ocupación** (`validateContractType`): Desempleado si el último `periodo` tiene más de dos meses de rezago frente
+  al mes de la consulta; si no, Independiente si algún empleador de ese último periodo se llama igual que
+  `respuesta.datosBasicos.nombre` (sin distinguir mayúsculas), y si no, Empleado. Por eso los periodos se escriben del
+  mes anterior hacia atrás;
+- la continuidad y el ingreso los calculan funciones de la base (`FN_AgilData_Continuity`, y
+  `FN_Agildata_Incomes_Average` con tres meses);
+- `codRespuesta` `21` es el **pensionado**: las tres continuidades en verdadero, ni empleado ni independiente, y como
+  ingreso la suma del último periodo, no el promedio.
+
+**Mareigua** (`MareiguaService`): sólo `respuesta_id` 4 confirma; otro valor, o ninguno, pasa a la central siguiente. El
+nombre va en cuatro campos (`primer_nombre_persona_natural`, `segundo_nombre_persona_natural`,
+`primer_apellido_persona_natural`, `segundo_apellido_persona_natural`). Ocupación, continuidad e ingreso los calculan
+funciones de la base (`FN_Mareigua_Occupation`, `FN_Mareigua_Continuity`, `FN_Mareigua_Incomes_Average`) con
+`aportantes` y con `fecha` como fecha de la consulta. Sus cuerpos viven en la base, no en el repo: `migrate.sql` trae una
+versión vieja de las dos primeras, que lee por aportante `tipo_cotizante_persona_natural` (1 Empleado, 2 Independiente,
+3 Pensionado) y `tiene_novedad_retiro_actualmente`, y por pago (`resultado_pagos[]`) `ano_periodo_validado`,
+`mes_periodo_validado` y `realizo_pago`. Sin ocupación reconocida queda Desempleado. `media_ingresos` no lo lee el backend
+(sólo lo arman sus fixtures): los `ingresos` de cada pago dan el último y el menor pago del resumen.
+
+**Experian** (`Experian::performRequest` y `updateUserSummary`; lo que se guarda en `risk_central_user_data.data` es
+`ReportHDCplus` sin el envoltorio):
+
+- **Las cuotas del motor general** salen del agregado `agregatedInfo.overview.balances.valueMonthlyPayment`, en miles:
+  `LenderUserCategoryService::getMonthlyPayment` lo multiplica por 1.000 (sin ese dato, usa el campo 90), y
+  `validateDebtCapacity` le resta lo que ignora de cada tarjeta de `creditCard`: su `values[0].valueMonthlyPayment`
+  entera si es igual a `debtBalance`, o el 70 % si no. El mismo agregado queda en `user_summaries.datacredito`
+  (`value_monthly_payment`) y en el campo 90, los egresos (`writeUserExpensesFromExperian`). Cambiar la cuota de una
+  cuenta no mueve el agregado.
+- **La Tabla 3 de Finandina** lee al revés: cada obligación abierta de `liabilities` y `creditCard`, con su
+  `values[0].valueMonthlyPayment`, `debtBalance` y `account.accountType` (`HdcPlusReportNormalizer`,
+  `Tabla3InstallmentsCalculator`); `savings` no suma cuota, sólo cuenta para el embargo. Un caso «sin deudas» que valga
+  para las dos lecturas vacía esas listas **y** pone el agregado en 0. Lo propio de Finandina (el Advance, la
+  experiencia crediticia): [finandina-policy](knowledge:finandina-policy).
+- **Quanto**: en `productValueList[0]`, los elementos con `productCode` 62 son, por posición, el promedio, el bajo y el
+  alto, en miles. Con el promedio mayor que 0, cada compra de Quanto o de Acierta+Quanto escribe `user_summaries.quanto`
+  y reescribe las respuestas 87 (el promedio por 1.000), 29 (Empleado) y 160 («no»), como Ágil Data. Para el ingreso del
+  perfil, `MonthlyIncomeResolver` lo mira después de Ágil Data y Mareigua.
+- En Mimic, HDC+, Quanto y Acierta+Quanto son tres rutas (`hdcplus`, `quanto`, `acierta-quanto`) con su plantilla cada
+  una. Un dictado a `experian` sin `route` vale para las tres; con `route`, sólo para esa. Credit Info es otro grupo
+  (`credit-info`) y no lo alcanza.

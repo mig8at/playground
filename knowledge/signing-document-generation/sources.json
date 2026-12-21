@@ -1,8 +1,8 @@
 {
   "version": 1,
   "title": "Documentos de firma: Blade y pdf-mapper",
-  "summary": "Los dos motores vigentes de los PDF de firma (Blade con DomPDF y pdf-mapper-service), quién elige cuál en cada juego (SigningV1 sin respaldo, el fijo de Credifamilia por pdf-mapper, el catálogo con respaldo a Blade y el estándar por config), el payload builder por entidad y qué hace falta para los documentos de una entidad nueva.",
-  "reviewedAt": "2026-12-14T19:27:23+00:00",
+  "summary": "Los dos motores vigentes de los PDF de firma (Blade con DomPDF y pdf-mapper-service), quién elige cuál en cada juego (SigningV1 sin respaldo, el fijo de Credifamilia por pdf-mapper, el catálogo con respaldo a Blade y el estándar por config), el payload builder por entidad, qué llena y qué no el builder genérico (campos por id y por persona, montos del plan del riel 4, ciudad de firma) y qué hace falta para los documentos de una entidad nueva.",
+  "reviewedAt": "2026-12-21T15:00:00-05:00",
   "sources": [
     {
       "repo": "legacy-backend",
@@ -68,7 +68,8 @@
       "blob": "6aacf052f3f488ef92b63725c2d4c5a13c8371e2",
       "sections": [
         "quien-elige-el-motor-en-cada-juego-de-firma",
-        "que-hace-falta-para-los-documentos-de-una-entidad-nueva"
+        "que-hace-falta-para-los-documentos-de-una-entidad-nueva",
+        "los-datos-un-payload-builder-por-entidad-igual-para-los-dos-motores"
       ]
     },
     {
@@ -153,6 +154,33 @@
       "blob": "83703ebab9bbbcd78b8cfbb5a27c33e5b960adec",
       "sections": [
         "los-datos-un-payload-builder-por-entidad-igual-para-los-dos-motores"
+      ]
+    },
+    {
+      "repo": "legacy-backend",
+      "path": "Modules/Loans/App/Services/DocumentSigningService.php",
+      "commit": "81234ee0d73db35bab05e4d26fdd0e5c52b61ad7",
+      "blob": "caee0c186d367c402a20b82108ccb514f5d26ed1",
+      "sections": [
+        "los-datos-un-payload-builder-por-entidad-igual-para-los-dos-motores"
+      ]
+    },
+    {
+      "repo": "legacy-backend",
+      "path": "Modules/Loans/App/Services/DocumentGeneration/Payload/OnboardingPayloadBuilder.php",
+      "commit": "81234ee0d73db35bab05e4d26fdd0e5c52b61ad7",
+      "blob": "3055f2cf956f8a8b05a65eff0abd0ececc8ddb10",
+      "sections": [
+        "que-llena-el-builder-generico-y-que-no"
+      ]
+    },
+    {
+      "repo": "legacy-backend",
+      "path": "Modules/Loans/App/Repositories/UserFieldValueRepository.php",
+      "commit": "81234ee0d73db35bab05e4d26fdd0e5c52b61ad7",
+      "blob": "84df7e8233dc304cf713565e6e572c291d7d4936",
+      "sections": [
+        "que-llena-el-builder-generico-y-que-no"
       ]
     }
   ]

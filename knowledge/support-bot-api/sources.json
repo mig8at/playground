@@ -1,0 +1,286 @@
+{
+  "version": 1,
+  "title": "Canal de soporte por WhatsApp: las rutas de SupportBot",
+  "summary": "La API del módulo SupportBot de legacy-backend que llama el bot de soporte por WhatsApp: rutas bajo /api/support, el token compartido que falla cerrado, la forma de las respuestas y sus error_code, la sesión por número (E.164, estados, 3 intentos, 15 minutos), la autogestión del cliente (OTP por SMS, créditos operables sólo CreditopX, opciones y cambio de fecha de pago o de plazo con sus motivos de rechazo) y el recorrido del asesor que pide un cambio para que el cliente lo autorice.",
+  "reviewedAt": "2026-12-21T09:34:00-05:00",
+  "sources": [
+    {
+      "repo": "legacy-backend",
+      "path": "Modules/SupportBot/routes/supportbot.php",
+      "commit": "81234ee0d73db35bab05e4d26fdd0e5c52b61ad7",
+      "blob": "9705606df176d362e991fd6b9d40d06ba4492801",
+      "sections": [
+        "donde-vive-y-quien-la-expone",
+        "el-recorrido-del-asesor"
+      ]
+    },
+    {
+      "repo": "legacy-backend",
+      "path": "Modules/SupportBot/App/Providers/RouteServiceProvider.php",
+      "commit": "81234ee0d73db35bab05e4d26fdd0e5c52b61ad7",
+      "blob": "9ac587ad00f9ea9b9733b73119850d15ce7a1833",
+      "sections": [
+        "donde-vive-y-quien-la-expone"
+      ]
+    },
+    {
+      "repo": "legacy-backend",
+      "path": "Modules/SupportBot/App/Providers/SupportBotServiceProvider.php",
+      "commit": "81234ee0d73db35bab05e4d26fdd0e5c52b61ad7",
+      "blob": "65af910a974518f0ba115b0a4064b41e5b85c895",
+      "sections": [
+        "donde-vive-y-quien-la-expone"
+      ]
+    },
+    {
+      "repo": "legacy-backend",
+      "path": "Modules/SupportBot/App/Http/Middleware/VerifySupportBotToken.php",
+      "commit": "81234ee0d73db35bab05e4d26fdd0e5c52b61ad7",
+      "blob": "fd140e65562186d4c6930db232d8273990bf5408",
+      "sections": [
+        "el-token-compartido-y-la-forma-de-las-respuestas"
+      ]
+    },
+    {
+      "repo": "legacy-backend",
+      "path": "config/services.php",
+      "commit": "81234ee0d73db35bab05e4d26fdd0e5c52b61ad7",
+      "blob": "8d5906ac1734a4ec365c667665a65aedb9c6a243",
+      "sections": [
+        "el-token-compartido-y-la-forma-de-las-respuestas"
+      ]
+    },
+    {
+      "repo": "legacy-backend",
+      "path": "app/Traits/ApiResponse.php",
+      "commit": "81234ee0d73db35bab05e4d26fdd0e5c52b61ad7",
+      "blob": "b3b1455116a3342eaf5dd866525f333a438e884c",
+      "sections": [
+        "el-token-compartido-y-la-forma-de-las-respuestas"
+      ]
+    },
+    {
+      "repo": "legacy-backend",
+      "path": "Modules/SupportBot/App/Http/Requests/SupportBotRequest.php",
+      "commit": "81234ee0d73db35bab05e4d26fdd0e5c52b61ad7",
+      "blob": "8f4eaeeb1a6bedde697008c1a435c60d4df79437",
+      "sections": [
+        "el-token-compartido-y-la-forma-de-las-respuestas"
+      ]
+    },
+    {
+      "repo": "legacy-backend",
+      "path": "Modules/SupportBot/App/Http/Controllers/ChannelController.php",
+      "commit": "81234ee0d73db35bab05e4d26fdd0e5c52b61ad7",
+      "blob": "debe525b5284667f6bead30f78b0584b7f47b562",
+      "sections": [
+        "la-sesion-el-numero-los-estados-y-los-15-minutos",
+        "el-recorrido-del-asesor"
+      ]
+    },
+    {
+      "repo": "legacy-backend",
+      "path": "Modules/SupportBot/App/Services/SessionService.php",
+      "commit": "81234ee0d73db35bab05e4d26fdd0e5c52b61ad7",
+      "blob": "fe27f8ffbb628d1342a6d42104059815e671d510",
+      "sections": [
+        "la-sesion-el-numero-los-estados-y-los-15-minutos"
+      ]
+    },
+    {
+      "repo": "legacy-backend",
+      "path": "Modules/SupportBot/App/Support/AuthorizationState.php",
+      "commit": "81234ee0d73db35bab05e4d26fdd0e5c52b61ad7",
+      "blob": "3cd4f01e4c1c39a6a88c21e04261e51b0654711a",
+      "sections": [
+        "la-sesion-el-numero-los-estados-y-los-15-minutos"
+      ]
+    },
+    {
+      "repo": "legacy-backend",
+      "path": "Modules/SupportBot/App/Models/SupportBotSession.php",
+      "commit": "81234ee0d73db35bab05e4d26fdd0e5c52b61ad7",
+      "blob": "62de559a27b9dcda8741c5bb2bf0715d9b5227a9",
+      "sections": [
+        "la-sesion-el-numero-los-estados-y-los-15-minutos",
+        "autogestion-identificarse"
+      ]
+    },
+    {
+      "repo": "legacy-backend",
+      "path": "Modules/System/App/Services/PhoneService.php",
+      "commit": "81234ee0d73db35bab05e4d26fdd0e5c52b61ad7",
+      "blob": "34401b3fd3ac5e93e28fa95d590178c3433c080c",
+      "sections": [
+        "la-sesion-el-numero-los-estados-y-los-15-minutos"
+      ]
+    },
+    {
+      "repo": "legacy-backend",
+      "path": "Modules/SupportBot/App/Http/Controllers/SelfServiceController.php",
+      "commit": "81234ee0d73db35bab05e4d26fdd0e5c52b61ad7",
+      "blob": "4e41bff394bbd36937d67681dd728a058a87185f",
+      "sections": [
+        "autogestion-identificarse"
+      ]
+    },
+    {
+      "repo": "legacy-backend",
+      "path": "Modules/SupportBot/App/Http/Controllers/SelfOtpController.php",
+      "commit": "81234ee0d73db35bab05e4d26fdd0e5c52b61ad7",
+      "blob": "a3f6a9f150f9a53938681434d6f8f98bd74430e4",
+      "sections": [
+        "autogestion-identificarse",
+        "los-creditos-operables"
+      ]
+    },
+    {
+      "repo": "legacy-backend",
+      "path": "Modules/SupportBot/App/Http/Requests/SendSelfOtpRequest.php",
+      "commit": "81234ee0d73db35bab05e4d26fdd0e5c52b61ad7",
+      "blob": "c47d6ade60acaadc978dc9c77d74ea4cf48be866",
+      "sections": [
+        "autogestion-identificarse"
+      ]
+    },
+    {
+      "repo": "legacy-backend",
+      "path": "Modules/SupportBot/App/Http/Requests/VerifySelfOtpRequest.php",
+      "commit": "81234ee0d73db35bab05e4d26fdd0e5c52b61ad7",
+      "blob": "ea23c8e1721d426f7e27b0296bf6ad8434716f4c",
+      "sections": [
+        "autogestion-identificarse"
+      ]
+    },
+    {
+      "repo": "legacy-backend",
+      "path": "Modules/SupportBot/App/Services/ChannelOtpService.php",
+      "commit": "81234ee0d73db35bab05e4d26fdd0e5c52b61ad7",
+      "blob": "4279bd5afbd4dd4bd7838f18ed790e93519986ec",
+      "sections": [
+        "autogestion-identificarse"
+      ]
+    },
+    {
+      "repo": "legacy-backend",
+      "path": "Modules/SupportBot/App/Services/ClientLookupService.php",
+      "commit": "81234ee0d73db35bab05e4d26fdd0e5c52b61ad7",
+      "blob": "cbb94444be3c43bb68e732da38cfdca024a08d81",
+      "sections": [
+        "la-sesion-el-numero-los-estados-y-los-15-minutos",
+        "los-creditos-operables",
+        "el-recorrido-del-asesor"
+      ]
+    },
+    {
+      "repo": "legacy-backend",
+      "path": "Modules/SupportBot/App/Http/Controllers/CreditController.php",
+      "commit": "81234ee0d73db35bab05e4d26fdd0e5c52b61ad7",
+      "blob": "ec1e9c572a56532c8fa9cdc8dd973723eba43d4b",
+      "sections": [
+        "consultar-y-cambiar-un-credito"
+      ]
+    },
+    {
+      "repo": "legacy-backend",
+      "path": "Modules/SupportBot/App/Http/Requests/ChangeCreditPaymentDateRequest.php",
+      "commit": "81234ee0d73db35bab05e4d26fdd0e5c52b61ad7",
+      "blob": "095a42bdc9c0eacc856b27acfd43633939c60360",
+      "sections": [
+        "consultar-y-cambiar-un-credito"
+      ]
+    },
+    {
+      "repo": "legacy-backend",
+      "path": "Modules/SupportBot/App/Http/Requests/ChangeCreditFeeNumberRequest.php",
+      "commit": "81234ee0d73db35bab05e4d26fdd0e5c52b61ad7",
+      "blob": "0f1e4f8881e698316f61142f52945487e4cc987c",
+      "sections": [
+        "consultar-y-cambiar-un-credito"
+      ]
+    },
+    {
+      "repo": "legacy-backend",
+      "path": "Modules/Loans/App/Services/CreditChangeValidationService.php",
+      "commit": "81234ee0d73db35bab05e4d26fdd0e5c52b61ad7",
+      "blob": "8cec5d6afc17354bc3d68d3c95ac5fc58218f56b",
+      "sections": [
+        "consultar-y-cambiar-un-credito",
+        "los-motivos-de-rechazo"
+      ]
+    },
+    {
+      "repo": "legacy-backend",
+      "path": "Modules/Loans/App/Services/CreditChangeService.php",
+      "commit": "81234ee0d73db35bab05e4d26fdd0e5c52b61ad7",
+      "blob": "51e4c1031d788618cfb18477741951ba815cd688",
+      "sections": [
+        "consultar-y-cambiar-un-credito",
+        "los-motivos-de-rechazo"
+      ]
+    },
+    {
+      "repo": "legacy-backend",
+      "path": "Modules/Loans/App/Support/CutoffCalendar.php",
+      "commit": "81234ee0d73db35bab05e4d26fdd0e5c52b61ad7",
+      "blob": "142c9f206e2c886b077e2be9dd65276888609f74",
+      "sections": [
+        "consultar-y-cambiar-un-credito"
+      ]
+    },
+    {
+      "repo": "legacy-backend",
+      "path": "Modules/SupportBot/App/Http/Controllers/AdvisorOtpController.php",
+      "commit": "81234ee0d73db35bab05e4d26fdd0e5c52b61ad7",
+      "blob": "4494445dafcd8aa61c5550e7dd7f6b6c0228951c",
+      "sections": [
+        "el-recorrido-del-asesor"
+      ]
+    },
+    {
+      "repo": "legacy-backend",
+      "path": "Modules/SupportBot/App/Http/Controllers/AdvisorClientsController.php",
+      "commit": "81234ee0d73db35bab05e4d26fdd0e5c52b61ad7",
+      "blob": "2ed069aa75427b5d41e92e9daf433c3290f1f0b2",
+      "sections": [
+        "el-recorrido-del-asesor"
+      ]
+    },
+    {
+      "repo": "legacy-backend",
+      "path": "Modules/SupportBot/App/Http/Controllers/ChangeRequestController.php",
+      "commit": "81234ee0d73db35bab05e4d26fdd0e5c52b61ad7",
+      "blob": "433470c337463d59a46efcd6dece94f5f0749aaa",
+      "sections": [
+        "el-recorrido-del-asesor"
+      ]
+    },
+    {
+      "repo": "legacy-backend",
+      "path": "Modules/SupportBot/App/Http/Requests/CreateChangeRequestRequest.php",
+      "commit": "81234ee0d73db35bab05e4d26fdd0e5c52b61ad7",
+      "blob": "fc53875ebbb7744eb5e7e0d19381a8714abf6331",
+      "sections": [
+        "el-recorrido-del-asesor"
+      ]
+    },
+    {
+      "repo": "legacy-backend",
+      "path": "Modules/SupportBot/App/Support/ChangeRequestStatus.php",
+      "commit": "81234ee0d73db35bab05e4d26fdd0e5c52b61ad7",
+      "blob": "da07f5d889bc4c79e2af4aabb508bc7a61e765cc",
+      "sections": [
+        "el-recorrido-del-asesor"
+      ]
+    },
+    {
+      "repo": "infrastructure",
+      "path": "environments/development/api-gateway/terragrunt.hcl",
+      "commit": "6e8d7187c29a020a9fe3ebecba3db3d907da998d",
+      "blob": "d2c7b7747b0a97cc92e20fde165d92b3656da17a",
+      "sections": [
+        "donde-vive-y-quien-la-expone"
+      ]
+    }
+  ]
+}
