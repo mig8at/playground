@@ -14,7 +14,7 @@ vea cómo se procesa y sin botones). Es la tarea `ariete` (#161, nivel miguel); 
 | `arena up [--production] [--set K=V …] [--fresh-db]` · `arena down [--drop]` · `arena status` | la arena (abajo) |
 | `list [--family f] [--json]` | el catálogo: cada prueba con su regla y su fuente |
 | `run --probe <id> \| --family <f> \| --all [--json] [--block <tarea>]` | una campaña. Sale 0 si todo aguantó, 1 si algo se rompió, 3 si hubo pruebas sin decidir. `--block` (o `BLOCK=`) la apila en la pila de la tarea, con el comando y lo que dio cada prueba |
-| `show [<campaña>] [--json] [--block <tarea>]` · `history [--json]` | el reporte de una campaña (sin id, la última; `--block` la apila sin volver a correrla) y las anteriores |
+| `show [<campaña>] [--json] [--block <tarea>]` · `history [--probe <id>] [--json]` | el reporte de una campaña (sin id, la última; `--block` la apila sin volver a correrla) y las anteriores; con `--probe`, la historia de una regla: cada corrida con su veredicto y si se arregló o se rompió respecto de la anterior |
 | `diff [<antes> <después>] [--json]` | qué cambió entre dos campañas, prueba por prueba (sin ids, las dos últimas): ✗→✓ arreglada, ✓→✗ se rompió; sale 1 si algo se rompió. Es como se comprueba un arreglo |
 
 `ARIETE_PROBES=<carpeta>` apunta la consola a otro catálogo: para probar una prueba nueva antes de sumarla.
@@ -132,6 +132,11 @@ entorno: a diferencia del harness, que tiene `HARNESS_EGRESS=0`.
 Sin botones de trabajo. El servidor mide el candado cada 3 s y la arena cada 5, sigue la campaña y la actividad que
 escribe la consola, y lo transmite por SSE (`/api/events`); la pantalla lo pinta:
 
+- **a la izquierda, las reglas** de negocio que se ponen a prueba: el catálogo por familia, cada una con la marca de su
+  último veredicto (✗ rota · ✓ aguanta · ⚠ sin decidir · ○ sin correr), primero las rotas. Tocar una NO corre nada:
+  el centro pasa a su historia (`#/rule/<id>`): la regla, sus fuentes y cada corrida, la más nueva arriba, con
+  «arreglada» o «se rompió» cuando cambió respecto de la anterior. «Última campaña» (o la ✕) vuelve.
+
 - **al centro, la campaña**: cada prueba con su regla, su fase mientras corre (preparando · atacando · midiendo ·
   limpiando) y al terminar su veredicto, la evidencia, lo que respondió y sus fuentes.
 - **a la derecha, el laboratorio**: el candado en corto (si falla algo, sólo lo que falla; si la última medición tiene
@@ -142,7 +147,9 @@ escribe la consola, y lo transmite por SSE (`/api/events`); la pantalla lo pinta
   nuevo o atajado de nuevo). Una medición igual a la anterior no deja renglón. Vive en memoria, los últimos 200.
 
 Los eventos del SSE: `lock` (cada medición, `ariete.lock/v1`), `arena` (`ariete.arena/v1`), `campaign` (la foto
-entera, `ariete.campaign/v1`), `egress` (el reporte) y `note` (un renglón de actividad). Al conectarse llegan primero el
+entera, `ariete.campaign/v1`), `rules` (el catálogo con el último veredicto, `ariete.rules/v1`, cuando cambia un YAML o
+termina una prueba), `egress` (el reporte) y `note` (un renglón de actividad). La historia de una regla se pide aparte:
+`/api/probes/{id}` (`ariete.rule/v1`). Al conectarse llegan primero el
 candado, la arena, la última campaña y el sumidero enteros; la actividad se pide aparte (`/api/activity`), así que
 reconectar no depende de no haber perdido nada. La API sólo contesta con `Host` localhost o 127.0.0.1.
 
@@ -167,6 +174,7 @@ reconectar no depende de no haber perdido nada. La API sólo contesta con `Host`
 | la API, el SSE y la vigilancia del candado y del sumidero | `server/main.go` (pruebas en `server/main_test.go`) |
 | la arena: levantarla, medirla, el `.env` de mentira | `arena/arena.go` (pruebas en `arena/arena_test.go`) |
 | el motor: el catálogo, la campaña, los ejecutores, el veredicto y el reporte | `run/probe.go` · `run/engine.go` · `run/activity.go` (pruebas en `run/run_test.go`) |
+| las reglas con su último veredicto y la historia de una | `run/history.go` |
 | las pruebas y sus preparaciones | `probes/<familia>/<id>.yaml` · `probes/fixtures.yaml` |
 | la consola (`bin/ariete`) | `cli/main.go` · `cli/arena.go` |
 | la pantalla | `src/App.vue` · `src/style.css`, con la base de `tools/ui` (`make style-sync`) |

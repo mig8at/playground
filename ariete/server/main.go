@@ -11,8 +11,10 @@
 //	GET /api/egress     lo que el sumidero anotó en la última hora
 //	GET /api/campaign   la última campaña (?id= otra)
 //	GET /api/campaigns  las campañas guardadas, con su resumen
+//	GET /api/probes     las reglas del catálogo (ariete/probes), cada una con su último veredicto
+//	GET /api/probes/{id} una regla con su historia: cada corrida, la más nueva primero, con lo que cambió
 //	GET /api/activity   lo que pasó desde que arrancó: cambios del candado, de la arena, del sumidero y de las pruebas
-//	GET /api/events     SSE: `lock`, `arena`, `egress`, `campaign` (la foto entera, en cada cambio) y `note`
+//	GET /api/events     SSE: `lock`, `arena`, `egress`, `campaign` (la foto entera, en cada cambio), `rules` y `note`
 package main
 
 import (
@@ -71,6 +73,7 @@ type server struct {
 	state    *lock.State
 	arena    *arena.State
 	campaign *run.Campaign
+	rules    *rulesReport
 	egress   egressReport
 	logStamp time.Time // la última modificación de egress.jsonl que se leyó
 	notes    []Note
@@ -102,6 +105,7 @@ func main() {
 	go s.watchArena()
 	go s.watchCampaigns()
 	go s.watchActivity()
+	go s.watchRules()
 	log.Printf("ariete: API en http://%s", *serve)
 	log.Fatal(http.Serve(ln, s.routes()))
 }
@@ -205,6 +209,60 @@ func firstFailing(cs []lock.Check) string {
 		}
 	}
 	return ""
+}
+
+// rulesReport es el catálogo como lo ve la pantalla: las reglas con su último veredicto. Si un YAML está mal escrito,
+// el catálogo no carga y lo dice (la consola tampoco correría nada).
+type rulesReport struct {
+	Format string     `json:"format"` // ariete.rules/v1
+	Rules  []run.Rule `json:"rules"`
+	Error  string     `json:"error,omitempty"`
+}
+
+func (s *server) readRules() rulesReport {
+	out := rulesReport{Format: "ariete.rules/v1", Rules: []run.Rule{}}
+	cat, err := run.LoadCatalog(filepath.Join(s.root, "ariete", "probes"))
+	if err != nil {
+		out.Error = err.Error()
+		return out
+	}
+	out.Rules = run.Rules(s.root, cat)
+	return out
+}
+
+// watchRules manda el catálogo cuando cambia un YAML de ariete/probes o una campaña (un veredicto nuevo).
+func (s *server) watchRules() {
+	var last string
+	for {
+		stamp := rulesStamp(filepath.Join(s.root, "ariete", "probes"), run.CampaignsDir(s.root))
+		if stamp != last {
+			last = stamp
+			r := s.readRules()
+			s.mu.Lock()
+			s.rules = &r
+			s.mu.Unlock()
+			s.publish("rules", r)
+		}
+		time.Sleep(time.Second)
+	}
+}
+
+// rulesStamp resume lo que cambia el catálogo: cada YAML con su fecha y la última campaña con la suya.
+func rulesStamp(probes, campaigns string) string {
+	var b strings.Builder
+	files, _ := filepath.Glob(filepath.Join(probes, "*", "*.yaml"))
+	files = append(files, filepath.Join(probes, "fixtures.yaml"))
+	for _, f := range files {
+		if info, err := os.Stat(f); err == nil {
+			fmt.Fprintf(&b, "%s %d|", f, info.ModTime().UnixNano())
+		}
+	}
+	if id, err := os.ReadFile(filepath.Join(campaigns, "latest")); err == nil {
+		if info, err := os.Stat(filepath.Join(campaigns, strings.TrimSpace(string(id)), "report.json")); err == nil {
+			fmt.Fprintf(&b, "%s %d", strings.TrimSpace(string(id)), info.ModTime().UnixNano())
+		}
+	}
+	return b.String()
 }
 
 // watchCampaigns manda la foto de la última campaña cada vez que la consola la reescribe (cambia una fase o un
@@ -437,6 +495,19 @@ func (s *server) routes() http.Handler {
 		}
 		writeJSON(w, http.StatusOK, rows)
 	})
+	mux.HandleFunc("GET /api/probes", func(w http.ResponseWriter, _ *http.Request) {
+		writeJSON(w, http.StatusOK, s.readRules())
+	})
+	mux.HandleFunc("GET /api/probes/{id}", func(w http.ResponseWriter, r *http.Request) {
+		id := r.PathValue("id")
+		for _, rule := range s.readRules().Rules {
+			if rule.ID == id {
+				writeJSON(w, http.StatusOK, map[string]any{"format": "ariete.rule/v1", "rule": rule, "history": run.RuleHistory(s.root, id)})
+				return
+			}
+		}
+		writeJSON(w, http.StatusNotFound, map[string]string{"error": "no hay una regla con ese id"})
+	})
 	mux.HandleFunc("GET /api/activity", func(w http.ResponseWriter, _ *http.Request) {
 		s.mu.Lock()
 		out := append([]Note{}, s.notes...)
@@ -475,6 +546,10 @@ func (s *server) events(w http.ResponseWriter, r *http.Request) {
 	if s.campaign != nil {
 		raw, _ := json.Marshal(s.campaign)
 		first = append(first, event{"campaign", raw})
+	}
+	if s.rules != nil {
+		raw, _ := json.Marshal(s.rules)
+		first = append(first, event{"rules", raw})
 	}
 	s.mu.Unlock()
 	defer func() { s.mu.Lock(); delete(s.subs, ch); s.mu.Unlock() }()

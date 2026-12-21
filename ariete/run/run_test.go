@@ -147,3 +147,15 @@ func TestMaskKeepsTheLastFour(t *testing.T) {
 		t.Fatal(mask("1234567890"))
 	}
 }
+
+func TestChangeBetweenRuns(t *testing.T) {
+	cases := map[[2]string]string{
+		{Broken, Holds}: "fixed", {Holds, Broken}: "broke", {Inconclusive, Broken}: "broke",
+		{Holds, Inconclusive}: "changed", {Broken, Broken}: "same",
+	}
+	for k, want := range cases {
+		if got := changeOf(k[0], k[1]); got != want {
+			t.Errorf("%s → %s: %s, quería %s", k[0], k[1], got, want)
+		}
+	}
+}

@@ -37,7 +37,9 @@ const usage = `ariete — el banco de pruebas de seguridad de Creditop, sólo co
                                       ✗→✓ arreglada, ✓→✗ se rompió. Sale 1 si algo se rompió
   bin/ariete show [<campaña>] [--json] [--block <tarea>]
                                       el reporte de una campaña (sin id, la última); --block la apila en la tarea
-  bin/ariete history [--json]         las campañas anteriores
+  bin/ariete history [--probe <id>] [--json]
+                                      las campañas anteriores; con --probe, la historia de esa regla: cada
+                                      corrida con su veredicto y lo que cambió
 
 Las pruebas viven en ariete/probes/<familia>/<id>.yaml. La pantalla: la app Ariete de Cockpit (make ariete).
 `
@@ -316,7 +318,22 @@ func show(args []string) int {
 }
 
 func history(args []string) int {
-	asJSON := len(args) > 0 && args[0] == "--json"
+	asJSON, probe := false, ""
+	for i := 0; i < len(args); i++ {
+		switch {
+		case args[i] == "--json":
+			asJSON = true
+		case args[i] == "--probe" && i+1 < len(args):
+			probe = args[i+1]
+			i++
+		default:
+			fmt.Fprintf(os.Stderr, "ariete history: no conozco «%s» ([--probe <id>] [--json])\n", args[i])
+			return 2
+		}
+	}
+	if probe != "" {
+		return ruleHistory(probe, asJSON)
+	}
 	cs := run.ListCampaigns(rootDir())
 	if asJSON {
 		type row struct {
@@ -487,4 +504,24 @@ func orDash(s string) string {
 		return "—"
 	}
 	return s
+}
+
+func ruleHistory(id string, asJSON bool) int {
+	runs := run.RuleHistory(rootDir(), id)
+	if asJSON {
+		raw, _ := json.Marshal(map[string]any{"format": "ariete.rule-history/v1", "id": id, "runs": runs})
+		fmt.Println(string(raw))
+		return 0
+	}
+	if len(runs) == 0 {
+		fmt.Printf("  %s todavía no corrió\n", id)
+		return 0
+	}
+	label := map[string]string{"first": "", "same": "", "fixed": "arreglada", "broke": "SE ROMPIÓ", "changed": "cambió"}
+	fmt.Printf("\n  %s: %d corrida(s), la más nueva primero\n\n", id, len(runs))
+	for _, r := range runs {
+		fmt.Printf("  %s  %-12s %-10s %s\n", r.At.Local().Format("2006-01-02 15:04"), verdictWord[r.Verdict], label[r.Change], r.Why)
+	}
+	fmt.Println()
+	return 0
 }
