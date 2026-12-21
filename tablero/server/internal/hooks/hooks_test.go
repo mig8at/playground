@@ -4,7 +4,6 @@ package hooks
 
 import (
 	"bytes"
-	"fmt"
 	"os"
 	"path/filepath"
 	"strings"
@@ -172,9 +171,30 @@ func TestTheConnectorCatalogComesFromPgAndMarksWrites(t *testing.T) {
 	}
 }
 
+// expandFamilies deshace foldFamilies: los nombres sueltos de un texto con familias.
+func expandFamilies(text string) map[string]bool {
+	names := map[string]bool{}
+	for _, item := range strings.Split(strings.ReplaceAll(text, "\n", " · "), " · ") {
+		item = strings.TrimSpace(item)
+		family, rest, ok := strings.Cut(item, "{")
+		if !ok {
+			names[strings.TrimPrefix(item, "⚠")] = true
+			continue
+		}
+		for _, member := range strings.Split(strings.TrimSuffix(rest, "}"), ",") {
+			names[family+strings.TrimPrefix(member, "⚠")] = true
+		}
+	}
+	return names
+}
+
+// alertsReserve es lo que se guarda para lo que cambia en cada arranque: accesos, Cockpit y lo sin commitear.
+const alertsReserve = 2300
+
 // El catálogo con descripciones pesaba 28 KB y Claude Code lo cortó a un preview de 2 KB: el modelo no
-// veía ni canon ni el harness. Esta prueba lee el Makefile REAL, así que un target nuevo que empuje el
-// catálogo por encima del presupuesto la hace fallar acá, y no en silencio al arrancar una sesión.
+// veía ni canon ni el harness. Esta prueba mide lo FIJO de verdad —el Makefile, los conectores y los temas—: un
+// target nuevo que lo empuje la hace fallar acá. Hasta el 2026-12-21 los conectores y los accesos eran un número a
+// mano, y daba 9.000 mientras el arranque pesaba 13.000 y entraba cortado.
 func TestTheRealCatalogFitsTheContextBudget(t *testing.T) {
 	root, err := filepath.Abs(filepath.Join("..", "..", "..", ".."))
 	if err != nil {
@@ -192,21 +212,54 @@ func TestTheRealCatalogFitsTheContextBudget(t *testing.T) {
 	if len(targets) < 50 {
 		t.Fatalf("leí %d targets del Makefile: el patrón dejó de reconocerlos", len(targets))
 	}
-	got := compactCatalog(withoutColors(out), targets)
+	catalog := compactCatalog(withoutColors(out), targets)
+	shown := expandFamilies(catalog)
 	for name := range targets {
-		if !strings.Contains(got, name) {
+		if !shown[name] {
 			t.Errorf("el catálogo perdió %q", name)
 		}
 	}
-	var fake knowledge.Library
-	for i := 0; i < 80; i++ {
-		fake.Topics = append(fake.Topics, knowledge.Topic{ID: fmt.Sprintf("topic-%02d", i), Metadata: knowledge.Metadata{Title: "Una regla de negocio vigente"}})
+	connectors := connectorCatalog(root)
+	if connectors == "" {
+		t.Fatal("bin/pg no dio su lista: sin ella no se sabe cuánto pesa el arranque")
 	}
-	knowledgeText := formatKnowledge(fake)
-	// Los conectores no entran en la cuenta (piden compilar pg): se les reserva 1,5 KB. Los accesos
-	// tampoco (piden red): 700 B alcanzan para el renglón de estados y cuatro avisos.
-	if size := len(header) + len(root) + len(got) + 1500 + 700 + len(knowledgeText); size > contextBudget {
-		t.Errorf("el catálogo pesa ~%d B, por encima de %d: Claude Code lo va a cortar", size, contextBudget)
+	library, err := knowledge.Open(filepath.Join(root, "knowledge"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	topics := formatKnowledge(library)
+	shown = expandFamilies(topics)
+	for _, topic := range library.Topics {
+		if !shown[topic.ID] {
+			t.Errorf("el arranque perdió el tema %q", topic.ID)
+		}
+	}
+	size := len(header) + len(root) + len(catalog) + len(connectors) + len(topics)
+	t.Logf("lo fijo pesa %d B de %d", size, contextBudget-alertsReserve)
+	if size > contextBudget-alertsReserve {
+		t.Errorf("lo fijo del arranque pesa %d B, por encima de %d: con los avisos del día, alguna sección sale corta", size, contextBudget-alertsReserve)
+	}
+}
+
+// Una familia de tres o más se junta donde estaba el primero, con el ⚠ en el suyo; dos, o el nombre pelado, quedan igual.
+func TestFamiliesAreFolded(t *testing.T) {
+	got := strings.Join(foldFamilies([]string{"tempo", "tempo-wall", "bo-local", "⚠tempo-pi", "ui-a", "tempo-wall-cert", "ui-b"}, "-"), " · ")
+	if want := "tempo · tempo-{wall,⚠pi,wall-cert} · bo-local · ui-a · ui-b"; got != want {
+		t.Errorf("dio  %s\nquería %s", got, want)
+	}
+}
+
+// Un día con muchos avisos acorta la sección más pesada que se pueda, y no toca las demás.
+func TestTheStartupNeverPassesTheBudget(t *testing.T) {
+	sections := func() []section {
+		return []section{{text: strings.Repeat("m", 50)}, {text: strings.Repeat("k", 40), short: "corto"}, {text: ""}, {text: strings.Repeat("a", 20), short: "avisos"}}
+	}
+	if got := fitted(sections(), 200); !strings.Contains(got, strings.Repeat("k", 40)) || strings.Contains(got, "corto") {
+		t.Errorf("entrando todo, no se acorta nada:\n%s", got)
+	}
+	got := fitted(sections(), 90)
+	if len(got) > 90 || !strings.Contains(got, "corto") || !strings.Contains(got, strings.Repeat("a", 20)) {
+		t.Errorf("tenía que acortar sólo la más pesada:\n%s", got)
 	}
 }
 

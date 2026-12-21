@@ -125,6 +125,7 @@ func checkAgentWith(ctx context.Context, file string, deps *depScanner) Check {
 		if stale != "" {
 			detail += " · " + stale
 			withFix = true
+			c.stale, c.onlyStale = stale, s == OK
 			if s == OK {
 				s = Warn
 			}

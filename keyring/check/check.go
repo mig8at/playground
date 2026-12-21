@@ -44,6 +44,9 @@ type Check struct {
 	Fix     string     `json:"fix,omitempty"`
 	Expires *time.Time `json:"expires,omitempty"`
 	Millis  int64      `json:"ms"`
+
+	stale     string // el aviso de binario viejo que trae Detail: Brief lo junta en un renglón
+	onlyStale bool   // sin ese aviso, la fila estaba bien
 }
 
 // Probe es una sonda: devuelve una o más filas. Corre con un contexto que ya trae su tope de tiempo.
@@ -205,32 +208,56 @@ func expiring(c *Check) {
 	}
 }
 
-// Brief es el resumen del arranque: un renglón con el estado de cada fila y, debajo, sólo lo que falla o
+// Brief es el resumen del arranque: un renglón con lo que está bien y, debajo, sólo lo que falla o
 // vence pronto con su motivo. Lo que está bien no ocupa más que su nombre.
 func Brief(checks []Check) string {
 	var b strings.Builder
-	b.WriteString("  KEYRING — a qué hay acceso al arrancar: red, AWS, sesiones de asesor y lo de fondo (`make keyring`: también bases, logs y servicios)\n")
+	b.WriteString("  KEYRING — a qué hay acceso ahora (`make keyring`: también bases, logs y servicios)\n")
 	var names []string
 	for _, c := range checks {
-		// Una sesión apagada es un archivo viejo, no un acceso: en el arranque sólo ensucia.
-		if c.State == Off && c.Group != "network" {
+		// Lo que no está bien sale abajo con su motivo; una sesión apagada es un archivo viejo y sólo ensucia.
+		if c.State == OK {
+			names = append(names, c.Name)
+		}
+	}
+	if len(names) > 0 {
+		b.WriteString("    ✔ " + strings.Join(names, " · ") + "\n")
+	}
+	// Un binario viejo es el mismo aviso en cada servicio, con el mismo arreglo: un renglón para todos.
+	var stale, installs []string
+	for _, c := range checks {
+		if c.stale != "" {
+			stale = append(stale, c.Name)
+			installs = append(installs, strings.TrimPrefix(c.Fix, "make "))
+		}
+	}
+	if len(stale) > 0 {
+		b.WriteString("    ▲ binario más viejo que su código: " + strings.Join(stale, " · ") + " → `make " + strings.Join(installs, " ") + "`\n")
+	}
+	for _, c := range checks {
+		if c.onlyStale {
 			continue
 		}
-		names = append(names, Mark(c.State)+" "+c.Name)
-	}
-	b.WriteString("    " + strings.Join(names, " · ") + "\n")
-	for _, c := range checks {
 		if c.State == Off && c.Group == "network" {
-			b.WriteString("    – " + c.Name + ": " + c.Detail + offHint[c.Name] + "\n")
+			b.WriteString("    – " + c.Name + ": " + strings.TrimSpace(c.Detail+offHint[c.Name]) + "\n")
 			continue
 		}
 		if c.State != Fail && c.State != Warn {
 			continue
 		}
-		line := "    " + Mark(c.State) + " " + c.Name + ": " + c.Detail
-		if c.Expires != nil {
-			line += " · " + UntilText(*c.Expires)
+		detail := c.Detail
+		if c.stale != "" {
+			detail, _, _ = strings.Cut(detail, " · "+c.stale)
 		}
+		if c.Expires != nil {
+			// Por vencer: importa cuándo, no de qué cuenta es (eso lo dice `make keyring`).
+			if left := time.Until(*c.Expires); c.State == Warn && left > 0 && left < soon {
+				detail = UntilText(*c.Expires)
+			} else {
+				detail += " · " + UntilText(*c.Expires)
+			}
+		}
+		line := "    " + Mark(c.State) + " " + c.Name + ": " + detail
 		b.WriteString(line + "\n")
 	}
 	return strings.TrimRight(b.String(), "\n")

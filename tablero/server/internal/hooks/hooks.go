@@ -111,6 +111,7 @@ const header = `# Herramientas de este repo (my-tools)
 acceder a algo, buscalo acá: casi todo ya está cableado.
 Acá van SÓLO LOS NOMBRES (⚠ = escribe):
 ` + "`make`" + ` sin argumentos dice qué hace cada uno; ` + "`make | grep <x>`" + ` lo busca.
+Una familia va junta: ` + "`tempo-{wall,pi}`" + ` es tempo-wall y tempo-pi.
 
 La base, Loki, PostHog, Confluence, Jira y Slack se consultan por ` + "`bin/pg`" + ` (al final): leer es libre
 y lo que escribe sin ` + "`--apply`" + ` sólo muestra. Canales e hilos de Slack: su MCP.
@@ -120,8 +121,9 @@ y lo que escribe sin ` + "`--apply`" + ` sólo muestra. Canales e hilos de Slack
 // contextBudget es lo que el hook puede imprimir sin que Claude Code lo corte. Por encima, el harness
 // guarda la salida en un archivo y al contexto entra un PREVIEW de ~2 KB: medido el 2026-09-27, el
 // catálogo con descripciones pesaba 28 KB y el modelo veía sólo el principio de «LO QUE SE USA TODOS
-// LOS DÍAS» — ni canon, ni el harness, ni los conectores. El umbral exacto no está documentado; 9 KB
-// deja margen y lo fija una prueba contra el Makefile real.
+// LOS DÍAS» — ni canon, ni el harness, ni los conectores. El umbral exacto no está documentado: la salida
+// más chica que se cortó pesaba 10.651 B (2026-12-21); 9 KB deja margen. La prueba mide lo fijo contra el
+// Makefile real y `fitted` lo asegura al arrancar, con los avisos de ese momento.
 const contextBudget = 9000
 
 // catalogWidth es el ancho al que se envuelven los nombres de un grupo.
@@ -150,7 +152,7 @@ func compactCatalog(catalog string, targets map[string]bool) string {
 	var out strings.Builder
 	var group []string
 	flush := func() {
-		out.WriteString(wrapNames(group))
+		out.WriteString(wrapNames(foldFamilies(group, "-")))
 		group = nil
 	}
 	for _, line := range strings.Split(catalog, "\n") {
@@ -165,6 +167,41 @@ func compactCatalog(catalog string, targets map[string]bool) string {
 	}
 	flush()
 	return strings.TrimRightFunc(out.String(), text.IsSpace)
+}
+
+// familyMin: con menos nombres, juntarlos no ahorra y se lee peor.
+const familyMin = 3
+
+/* foldFamilies junta los nombres que empiezan igual: `tempo-wall`, `tempo-pi` y `tempo-test` son
+ * `tempo-{wall,pi,test}`, en el lugar del primero. El prefijo y el separador de cada nombre eran un tercio del
+ * catálogo. El ⚠ de uno que escribe queda adentro, pegado al suyo. */
+func foldFamilies(names []string, sep string) []string {
+	split := func(name string) (family, member string) {
+		bare := strings.TrimPrefix(name, "⚠")
+		family, member, ok := strings.Cut(bare, sep)
+		if !ok {
+			return "", ""
+		}
+		return family, marked(member, bare != name)
+	}
+	members := map[string][]string{}
+	for _, name := range names {
+		if family, member := split(name); family != "" {
+			members[family] = append(members[family], member)
+		}
+	}
+	var out []string
+	for _, name := range names {
+		family, _ := split(name)
+		switch all := members[family]; {
+		case family == "" || (len(all) > 0 && len(all) < familyMin):
+			out = append(out, name)
+		case len(all) >= familyMin:
+			out = append(out, family+sep+"{"+strings.Join(all, ",")+"}")
+			members[family] = nil // ya salió entera
+		}
+	}
+	return out
 }
 
 func marked(name string, writes bool) string {
@@ -226,23 +263,44 @@ func SessionStart(env Env) int {
 	if makefile, err := os.ReadFile(filepath.Join(env.Root, "Makefile")); err == nil {
 		catalog = compactCatalog(catalog, makeTargets(string(makefile)))
 	}
-	fmt.Fprintf(env.Stdout, header, env.Root)
-	fmt.Fprintln(env.Stdout, catalog)
-	if list := connectorCatalog(env.Root); list != "" {
-		fmt.Fprintln(env.Stdout)
-		fmt.Fprintln(env.Stdout, list)
-	}
-	fmt.Fprintln(env.Stdout)
-	fmt.Fprintln(env.Stdout, knowledgeSection(env.Root))
-	fmt.Fprintln(env.Stdout)
-	fmt.Fprintln(env.Stdout, <-access)
-	fmt.Fprintln(env.Stdout)
-	fmt.Fprintln(env.Stdout, cockpitSection(env.Home))
-	if stale := staleSection(env.Root); stale != "" {
-		fmt.Fprintln(env.Stdout)
-		fmt.Fprintln(env.Stdout, stale)
-	}
+	fmt.Fprint(env.Stdout, fitted([]section{
+		{text: strings.TrimRight(fmt.Sprintf(header, env.Root), "\n") + "\n\n" + strings.TrimLeft(catalog, "\n")},
+		{text: connectorCatalog(env.Root), short: "  CONECTORES — `bin/pg help` los lista"},
+		{text: knowledgeSection(env.Root), short: "  CONOCIMIENTO LOCAL — `make knowledge-map` lista los temas de knowledge/ · `make knowledge-search Q='…'`"},
+		{text: <-access, short: "  KEYRING — hay muchos avisos de acceso para el arranque: corré `make keyring`"},
+		{text: cockpitSection(env.Home)},
+		{text: staleSection(env.Root), short: "  SIN COMMITEAR — hay cambios viejos de otras sesiones (`git status`): no los toques sin preguntarle a Miguel"},
+	}, contextBudget))
 	return 0
+}
+
+// section es un bloque del arranque; short, lo que queda de él si no entra todo.
+type section struct{ text, short string }
+
+/* fitted junta las secciones y, si pasan del tope, cambia por su versión corta las que haga falta, empezando por la
+ * más pesada. Pasarse no recorta el final: Claude Code guarda todo en un archivo y deja 2 KB, así que un aviso de más
+ * se llevaba el catálogo entero. */
+func fitted(sections []section, budget int) string {
+	for {
+		var b strings.Builder
+		largest := -1
+		for i, s := range sections {
+			if s.text == "" {
+				continue
+			}
+			if b.Len() > 0 {
+				b.WriteString("\n")
+			}
+			b.WriteString(s.text + "\n")
+			if s.short != "" && len(s.text) > len(s.short) && (largest < 0 || len(s.text) > len(sections[largest].text)) {
+				largest = i
+			}
+		}
+		if b.Len() <= budget || largest < 0 {
+			return b.String()
+		}
+		sections[largest].text = sections[largest].short
+	}
 }
 
 // accessWait es el tope de cada sonda de accesos al arrancar: sin VPN, un DNS o un `aws sts` no pueden
@@ -270,15 +328,14 @@ func knowledgeSection(root string) string {
 func formatKnowledge(library knowledge.Library) string {
 	var out strings.Builder
 	fmt.Fprintf(&out, "  CONOCIMIENTO LOCAL — %d tema(s), en knowledge/ (editable, versionado y sin red)\n", len(library.Topics))
-	out.WriteString("    buscá: `make knowledge-search Q='…'` · leé: `make knowledge-read ID=tema` · fuentes: `make knowledge-check`\n")
-	for i, topic := range library.Topics {
-		if i == 30 {
-			out.WriteString("    … el resto: make knowledge-map\n")
-			break
-		}
-		fmt.Fprintf(&out, "    %s · %s\n", topic.ID, topic.Title)
+	out.WriteString("    buscá: `make knowledge-search Q='…'` · leé: `make knowledge-read ID=tema` · títulos: `make knowledge-map` · por pregunta: CREDITOP.md\n")
+	// Sólo los ids, pero todos: con el título entraban 30 de 66, en orden alfabético, y de la D en adelante no se veía ninguno.
+	ids := make([]string, 0, len(library.Topics))
+	for _, topic := range library.Topics {
+		ids = append(ids, topic.ID)
 	}
-	out.WriteString("    Canon (el corpus del equipo) no es de my-tools: se consulta con `playground canon search|read` y se mantiene en el repo compartido. No hace falta para investigar, probar, registrar ni cerrar tareas.")
+	out.WriteString(wrapNames(foldFamilies(ids, "-")))
+	out.WriteString("    Canon no es de my-tools, es del equipo: `playground canon search|read`. No hace falta para trabajar acá.")
 	return out.String()
 }
 
@@ -306,7 +363,7 @@ func connectorCatalog(root string) string {
 		names = append(names, marked(c.Name, c.Write))
 	}
 	return "  CONECTORES   (bin/pg help · ⚠ = escribe: sin --apply sólo muestra)\n" +
-		strings.TrimRight(wrapNames(names), "\n")
+		strings.TrimRight(wrapNames(foldFamilies(names, " ")), "\n")
 }
 
 // ── PreToolUse: generados ───────────────────────────────────────────────────────────────────────

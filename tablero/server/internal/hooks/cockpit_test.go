@@ -184,7 +184,7 @@ func TestFormatCockpit(t *testing.T) {
 		t.Fatal(err)
 	}
 	open := formatCockpit(&st)
-	for _, want := range []string{"con tablero al frente", "arriba: chat · tablero", "apagadas: harness"} {
+	for _, want := range []string{"con tablero al frente", "arriba: chat · tablero", "apagadas: 1"} {
 		if !strings.Contains(open, want) {
 			t.Fatalf("falta %q en:\n%s", want, open)
 		}

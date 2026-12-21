@@ -93,12 +93,13 @@ func formatCockpit(st *cockpit.Status) string {
 		return "  COCKPIT — cerrado (`make cockpit` lo abre): la app de escritorio donde Miguel ve las herramientas.\n" +
 			"    Las interfaces se levantan con su `make` (tablero · panel · jarvis · visor · ecommerce). Detalle: cockpit/CLAUDE.md"
 	}
-	var up, down []string
+	var up []string
+	down := 0
 	for _, a := range st.Apps {
 		if a.Ready {
 			up = append(up, a.ID)
 		} else {
-			down = append(down, a.ID)
+			down++
 		}
 	}
 	list := func(ids []string) string {
@@ -113,9 +114,9 @@ func formatCockpit(st *cockpit.Status) string {
 	}
 	return fmt.Sprintf("  COCKPIT — abierto, con %s al frente: Miguel ve en vivo cada herramienta que usás (panel «Claude»)\n"+
 		"    arriba: %s  ← su servidor YA corre: no levantes otro\n"+
-		"    apagadas: %s  ← se levantan al abrirlas en la barra, o con su `make`\n"+
+		"    apagadas: %d  ← `bin/cockpit ensure <app>` levanta una; `bin/cockpit status` las nombra\n"+
 		"    `bin/cockpit open <app> [ruta]` lleva a Miguel a un lugar · `bin/cockpit say \"…\"` cuenta la intención. Detalle: cockpit/CLAUDE.md",
-		front, list(up), list(down))
+		front, list(up), down)
 }
 
 // cockpitAlwaysAllowed: lo que pasa aunque esté frenado — `bin/cockpit` (contar que paró) y lo interno de la app

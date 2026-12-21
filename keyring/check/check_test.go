@@ -38,3 +38,21 @@ func TestAWSReasonNamesTheProfile(t *testing.T) {
 		t.Fatalf("otro error no inventa arreglo: reason=%q fix=%q", reason, fix)
 	}
 }
+
+// El binario viejo es el mismo aviso en cada servicio: en el arranque va en un renglón, y lo que además falla conserva
+// su motivo.
+func TestBriefJoinsTheOldBinaries(t *testing.T) {
+	const old = "binario viejo: es del 21/12 11:58 y 1 archivo de su código es más nuevo"
+	got := Brief([]Check{
+		{Group: "background", Name: "correo", State: Warn, Detail: "corre (pid 1) · " + old + " → `make correo-install`", Fix: "make correo-install", stale: old, onlyStale: true},
+		{Group: "background", Name: "pulso", State: Fail, Detail: "no corre (último código 1) · " + old + " → `make pulse-install`", Fix: "make pulse-install", stale: old},
+	})
+	for _, want := range []string{"correo · pulso → `make correo-install pulse-install`", "✗ pulso: no corre (último código 1)\n"} {
+		if !strings.Contains(got+"\n", want) {
+			t.Errorf("falta %q en:\n%s", want, got)
+		}
+	}
+	if strings.Contains(got, "pid 1") || strings.Contains(got, "11:58") {
+		t.Errorf("el detalle de cada binario sobra en el arranque:\n%s", got)
+	}
+}
