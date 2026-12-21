@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<!--
+title: La originación hoy, con datos vivos
+summary: La muestra de los datos vivos: solicitudes y desembolsos de producción que el tablero vuelve a medir solo, con la fecha de la medición a la vista y un botón para actualizar.
+date: 2026-12-21
+kind: report
+-->
+<html lang="es" data-format="dashboard">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>La originación hoy, con datos vivos</title>
+<link rel="stylesheet" href="http://localhost:8787/ui/theme.css">
+<link rel="stylesheet" href="http://localhost:8787/ui/document.css">
+<link rel="stylesheet" href="http://localhost:8787/ui/formats.css">
+<script src="http://localhost:8787/ui/document.js"></script>
+<script src="http://localhost:8787/ui/vendor/echarts.min.js"></script>
+<script src="http://localhost:8787/ui/charts.js"></script>
+</head>
+<body>
+<main class="board">
+
+  <header class="board-head">
+    <span class="doc-kind">Reporte</span>
+    <h1>La originación hoy, con datos vivos</h1>
+    <p class="doc-meta" data-live-stamp>Midiendo…</p>
+    <p class="doc-summary">Producción, sólo lectura. Las consultas están al lado, en <code>datos-vivos-originacion.data.json</code>, y el tablero las vuelve a correr cuando vencen.</p>
+  </header>
+
+  <div class="doc-metrics">
+    <div class="doc-metric"><span class="doc-value" data-live-value="requests_totals.today">—</span><span class="doc-label">solicitudes hoy</span></div>
+    <div class="doc-metric"><span class="doc-value" data-live-value="requests_totals.last_30_days">—</span><span class="doc-label">en 30 días</span></div>
+    <div class="doc-metric"><span class="doc-value" data-live-value="disbursed_totals.this_month">—</span><span class="doc-label">desembolsos del mes</span></div>
+    <div class="doc-metric"><span class="doc-value" data-live-value="disbursed_totals.last_month">—</span><span class="doc-label">el mes pasado</span></div>
+  </div>
+
+  <div class="board-row" style="--grow: 1.2">
+    <section class="board-card">
+      <h3>Solicitudes por día</h3>
+      <div class="board-body"><div class="doc-chart" id="by-day"></div></div>
+    </section>
+    <section class="board-card">
+      <h3>Desembolsos por mes</h3>
+      <div class="board-body"><div class="doc-chart" id="by-month"></div></div>
+    </section>
+  </div>
+
+  <div class="board-row" style="--grow: 1.5">
+    <section class="board-card">
+      <h3>Entidades con más desembolsos · 30 días</h3>
+      <div class="board-body"><div class="doc-chart" id="lenders"></div></div>
+    </section>
+    <section class="board-card">
+      <h3>Comercios con más solicitudes · 30 días</h3>
+      <div class="board-body"><div class="doc-chart" id="merchants"></div></div>
+    </section>
+  </div>
+
+  <p class="board-foot">Un desembolso se cuenta por <code>user_requests.disbursed_at</code>, no por el estado (el 11 es terminal y no dice si se desembolsó). El día y el mes en curso van en gris: todavía no terminaron.</p>
+</main>
+
+<script>
+  var MONTHS = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
+  var NOW = new Date();
+  var TODAY = NOW.getFullYear() + '-' + String(NOW.getMonth() + 1).padStart(2, '0') + '-' + String(NOW.getDate()).padStart(2, '0');
+  var THIS_MONTH = TODAY.slice(0, 7);
+  function dayLabel(iso) { return Number(iso.slice(8, 10)) + ' ' + MONTHS[Number(iso.slice(5, 7)) - 1]; }
+  function monthLabel(ym) { var m = MONTHS[Number(ym.slice(5, 7)) - 1]; return m.charAt(0).toUpperCase() + m.slice(1); }
+  function num(v) { return Number(v) || 0; }
+
+  // Barras horizontales, de mayor a menor (la consulta ya viene ordenada).
+  function hbar(query, labelKey, valueKey, suffix) {
+    return function (c, d) {
+      var list = d[query].slice().reverse();
+      return {
+        grid: { left: 8, right: 48, top: 4, bottom: 4, containLabel: true },
+        tooltip: { trigger: 'item', formatter: function (p) { return p.name + ': ' + charts.format(p.value) + suffix; } },
+        xAxis: { type: 'value', show: false },
+        yAxis: { type: 'category', data: list.map(function (r) { return r[labelKey]; }), axisLine: { show: false }, axisTick: { show: false },
+          axisLabel: { width: 150, overflow: 'truncate' } },
+        series: [{ type: 'bar', barWidth: '60%', itemStyle: { color: c.primary },
+          data: list.map(function (r) { return num(r[valueKey]); }),
+          label: { show: true, position: 'right', color: c.text, formatter: function (p) { return charts.format(p.value); } } }]
+      };
+    };
+  }
+
+  charts.echarts(document.getElementById('by-day'), function (c, d) {
+    var rows = d.requests_by_day;
+    return {
+      grid: { left: 8, right: 20, top: 12, bottom: 4, containLabel: true },
+      tooltip: { trigger: 'axis', axisPointer: { type: 'shadow' }, formatter: function (ps) {
+        var r = rows[ps[0].dataIndex];
+        return dayLabel(r.day) + ': ' + charts.format(r.requests) + ' solicitudes' + (r.day === TODAY ? ' · el día sigue' : '');
+      } },
+      xAxis: { type: 'category', data: rows.map(function (r) { return dayLabel(r.day); }), axisTick: { show: false },
+        axisLabel: { interval: 'auto' } },
+      yAxis: { type: 'value', splitNumber: 3, axisLabel: { formatter: charts.format } },
+      series: [{ type: 'bar', name: 'Solicitudes', barMaxWidth: 14,
+        data: rows.map(function (r) { return { value: num(r.requests), itemStyle: { color: r.day === TODAY ? c.rest : c.primary } }; }) }]
+    };
+  });
+
+  charts.echarts(document.getElementById('by-month'), function (c, d) {
+    var rows = d.disbursed_by_month;
+    return {
+      grid: { left: 8, right: 8, top: 24, bottom: 4, containLabel: true },
+      tooltip: { trigger: 'axis', axisPointer: { type: 'shadow' }, formatter: function (ps) {
+        var r = rows[ps[0].dataIndex];
+        return monthLabel(r.month) + ': ' + charts.format(r.disbursed) + ' desembolsos' + (r.month === THIS_MONTH ? ' · el mes sigue' : '');
+      } },
+      xAxis: { type: 'category', data: rows.map(function (r) { return monthLabel(r.month); }), axisTick: { show: false } },
+      yAxis: { type: 'value', show: false },
+      series: [{ type: 'bar', name: 'Desembolsos',
+        data: rows.map(function (r) { return { value: num(r.disbursed), itemStyle: { color: r.month === THIS_MONTH ? c.rest : c.primary } }; }),
+        label: { show: true, position: 'top', color: c.text, formatter: function (p) { return charts.format(p.value); } } }]
+    };
+  });
+
+  charts.echarts(document.getElementById('lenders'), hbar('top_lenders', 'lender', 'disbursed', ' desembolsos'));
+  charts.echarts(document.getElementById('merchants'), hbar('top_merchants', 'merchant', 'requests', ' solicitudes'));
+  charts.live();
+</script>
+</body>
+</html>

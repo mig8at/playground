@@ -21,6 +21,8 @@ cognito laravel wompi experian imei vtex agildata netco tusdatos selfmanager sma
 motai pullman abaco welli payvalida bancolombia creditop wizard blade cuotealo creditopx
 posthog hogql mermaid deceval corbeta credifamilia datacredito allied allieds pesos colombia finandina
 vue vite babel mcp pinia lucide wget bun deno
+# las librerías de gráficas y mapas de los HTML (tools/ui/vendor, 2026-12-21); `redraws`, inglés: los redibujos
+echarts leaflet redraws
 # `skills` y `SKILL.md` son la carpeta y el archivo que Claude Code exige para una skill: nombre propio de la herramienta
 skill skills
 

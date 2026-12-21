@@ -1266,15 +1266,46 @@ function sendTheme(target) {
 function onDocumentReady(e) {
   if (e.data?.cockpit === true && e.data.type === 'document-ready' && e.source) sendTheme(e.source);
 }
+/* LOS DATOS VIVOS (Miguel, 2026-12-21; tablero/server/internal/livedata): un HTML que dibuja con `charts.data` corre
+   aislado en su iframe, con origen `null`, y `/api/live-data` no le contesta a ese origen (devuelve cifras de
+   producción). Así que se los pide al tablero por mensaje, y el tablero le pasa SÓLO los del archivo que tiene abierto
+   en ESE iframe: el archivo sale del `data-artifact` del iframe, nunca del mensaje. */
+async function onLiveDataRequest(e) {
+  const d = e.data;
+  if (d?.cockpit !== true || d.type !== 'live-data-request' || !e.source) return;
+  const frame = [...document.querySelectorAll('iframe[data-artifact]')].find((item) => item.contentWindow === e.source);
+  const [task, file] = (frame?.dataset.artifact || '').split('/');
+  let reply;
+  if (!task || !file) {
+    reply = { error: 'este HTML no es un artifact de una tarea: los datos vivos son de los artifacts' };
+  } else {
+    const params = new URLSearchParams({ task, file });
+    if (d.mode === 'wait' || d.mode === 'refresh') params.set(d.mode, '1');
+    try {
+      const res = await fetch(`${SERVER}/api/live-data?${params}`);
+      const body = await res.json();
+      reply = res.ok ? { snapshot: body } : { error: body.error || `el server contestó ${res.status}` };
+    } catch { reply = { error: 'no se pudo hablar con el server del tablero (¿está corriendo en :8787?)' }; }
+  }
+  try { e.source.postMessage({ cockpit: true, type: 'live-data', id: d.id, ...reply }, '*'); } catch { /* el marco ya no está */ }
+}
+// El artifact que muestra un iframe, como `slug/archivo` (lo lee onLiveDataRequest). Los archivos propios de una
+// tarjeta del escritorio no son de una tarea: no tienen datos vivos.
+const deskArtifact = (name) => (name?.startsWith(TASK_FILE_PREFIX) ? name.slice(TASK_FILE_PREFIX.length) : undefined);
 let themeWatcher = null;
 onMounted(() => {
   window.addEventListener('message', onDocumentReady);
+  window.addEventListener('message', onLiveDataRequest);
   themeWatcher = new MutationObserver(() => {
     for (const frame of document.querySelectorAll('iframe')) if (frame.contentWindow) sendTheme(frame.contentWindow);
   });
   themeWatcher.observe(document.documentElement, { attributes: true, attributeFilter: ['class', 'data-palette'] });
 });
-onUnmounted(() => { window.removeEventListener('message', onDocumentReady); themeWatcher?.disconnect(); });
+onUnmounted(() => {
+  window.removeEventListener('message', onDocumentReady);
+  window.removeEventListener('message', onLiveDataRequest);
+  themeWatcher?.disconnect();
+});
 onUnmounted(() => window.removeEventListener('resize', updateLayout));
 watch([() => !!active.value, showAux, sidebarVisible], () => nextTick(applyWidths));
 watch(auxVisible, (v) => savePreference('aux-visible', v));
@@ -2548,6 +2579,7 @@ function documentAction(id) {
           <p v-else class="msg">Leyendo el archivo…</p>
         </div>
         <iframe v-else-if="deskFile" class="desk-frame" :src="deskFileUrl(deskCardId, deskFile)" :title="fileBase(deskFile)"
+                :data-artifact="deskArtifact(deskFile)"
                 sandbox="allow-scripts allow-popups"></iframe>
         <div v-else class="editor-view">
           <p v-if="deskError" class="msg bad" role="alert">{{ deskError }}</p>
@@ -2755,9 +2787,11 @@ function documentAction(id) {
                         aria-label="Abrir en el navegador"><span class="ui-icon" data-icon="external" aria-hidden="true"></span></button>
               </div>
               <iframe v-if="artifactViewer.kind === 'html' && artifactViewer.html" class="artifact-frame" :srcdoc="artifactViewer.html"
+                      :data-artifact="artifactViewer.artifact.url ? undefined : artifactViewer.artifact.file"
                       sandbox="allow-scripts allow-popups allow-popups-to-escape-sandbox allow-forms allow-modals allow-downloads"
                       referrerpolicy="no-referrer" :title="artifactViewer.artifact.label"></iframe>
               <iframe v-else-if="artifactViewer.kind === 'frame'" class="artifact-frame" :src="artifactHref(artifactViewer.artifact)"
+                      :data-artifact="artifactViewer.artifact.url ? undefined : artifactViewer.artifact.file"
                       sandbox="allow-scripts allow-popups allow-popups-to-escape-sandbox allow-forms allow-modals allow-downloads"
                       referrerpolicy="no-referrer" :title="artifactViewer.artifact.label"></iframe>
               <div v-else class="artifact-body">

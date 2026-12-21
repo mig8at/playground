@@ -109,6 +109,11 @@ pre code { padding: 0; background: none }
    tarjeta del tablero de cifras y en una lámina. */
 .doc-chart { width: 100%; height: 320px; margin-bottom: var(--doc-space-4) }
 .doc-chart svg { display: block }
+/* La marca de los datos vivos (charts.js, `data-live-stamp`): cuándo se midió, en qué ambiente y «Actualizar». Un
+   error se dice abajo, en el color de aviso, sin tapar la última medición buena. */
+.doc-live { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px var(--doc-space-3); font-size: var(--doc-text-xs); color: var(--doc-muted) }
+.doc-live button { padding: 0; border: 0; background: none; color: var(--primary); font: inherit; cursor: pointer; text-decoration: underline; text-underline-offset: 2px }
+.doc-live .doc-live-error { flex-basis: 100%; color: color-mix(in oklab, var(--doc-warn) 55%, var(--foreground)) }
 /* Un mapa de Leaflet en el oscuro: las teselas de OpenStreetMap son claras, así que se invierten (y se les devuelve el
    tono); los marcadores y las etiquetas no se tocan. */
 .dark .doc-chart .leaflet-tile-pane { filter: invert(1) hue-rotate(180deg) brightness(.85) contrast(.9) }

@@ -166,3 +166,29 @@ func runWorklogAdd(args []string) int {
 	}
 	return runTablero("", cmd...)
 }
+
+// runLiveData: los datos vivos de los HTML (tablero/server/cmd/live-data).
+func runLiveData(args []string) int {
+	fs := flag.NewFlagSet("live-data", flag.ContinueOnError)
+	task := fs.String("task", "", "slug de la tarea")
+	file := fs.String("file", "", "el HTML de sus artifacts")
+	refresh := fs.Bool("refresh", false, "correr todas las consultas ahora")
+	stale := fs.Bool("stale", false, "correr sólo las vencidas")
+	asJSON := fs.Bool("json", false, "en JSON")
+	if fs.Parse(cliflags.Translate(args, cliflags.Legacy)) != nil {
+		return 2
+	}
+	if (*task == "") != (*file == "") {
+		return fail(2, "--task y --file van juntos (o ninguno, para la lista)")
+	}
+	cmd := []string{"./cmd/live-data"}
+	if *task != "" {
+		cmd = append(cmd, "-task", *task, "-file", *file)
+	}
+	for flagName, on := range map[string]bool{"-refresh": *refresh, "-stale": *stale, "-json": *asJSON} {
+		if on {
+			cmd = append(cmd, flagName)
+		}
+	}
+	return runTablero("", cmd...)
+}

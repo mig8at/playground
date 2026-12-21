@@ -29,6 +29,7 @@ import (
 	"creditop/my-tools/tablero/server/internal/desk"
 	"creditop/my-tools/tablero/server/internal/env"
 	"creditop/my-tools/tablero/server/internal/layout"
+	"creditop/my-tools/tablero/server/internal/livedata"
 	"creditop/my-tools/tablero/server/internal/pulse"
 	"creditop/my-tools/tablero/server/internal/store"
 )
@@ -233,6 +234,7 @@ func main() {
 		w.Header().Set("access-control-allow-origin", "*")
 		http.ServeFile(w, r, filepath.Join(tasks.ArtifactsPath(slug), name))
 	})
+	registerLiveData(mux, livedata.New(tasks))
 
 	// Sprint + mis tareas, en JSON.
 	//

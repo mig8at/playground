@@ -1,0 +1,67 @@
+{
+  "about": "Las consultas de datos-vivos-originacion.html (la muestra de los datos vivos). Sólo lectura, en prod por Redash; lo que dan queda en tablero/data/cache/live-data, fuera de git.",
+  "queries": {
+    "requests_totals": {
+      "target": "prod",
+      "maxAge": "30m",
+      "sql": [
+        "SELECT SUM(created_at >= CURDATE()) AS today,",
+        "       COUNT(*) AS last_30_days",
+        "FROM user_requests",
+        "WHERE created_at >= CURDATE() - INTERVAL 30 DAY"
+      ]
+    },
+    "disbursed_totals": {
+      "target": "prod",
+      "maxAge": "30m",
+      "sql": [
+        "SELECT SUM(disbursed_at >= DATE_FORMAT(CURDATE(), '%Y-%m-01')) AS this_month,",
+        "       SUM(disbursed_at < DATE_FORMAT(CURDATE(), '%Y-%m-01')) AS last_month",
+        "FROM user_requests",
+        "WHERE disbursed_at >= DATE_FORMAT(CURDATE(), '%Y-%m-01') - INTERVAL 1 MONTH"
+      ]
+    },
+    "requests_by_day": {
+      "target": "prod",
+      "maxAge": "1h",
+      "sql": [
+        "SELECT DATE(created_at) AS day, COUNT(*) AS requests",
+        "FROM user_requests",
+        "WHERE created_at >= CURDATE() - INTERVAL 30 DAY",
+        "GROUP BY 1 ORDER BY 1"
+      ]
+    },
+    "disbursed_by_month": {
+      "target": "prod",
+      "maxAge": "6h",
+      "sql": [
+        "SELECT DATE_FORMAT(disbursed_at, '%Y-%m') AS month, COUNT(*) AS disbursed",
+        "FROM user_requests",
+        "WHERE disbursed_at >= DATE_FORMAT(CURDATE(), '%Y-%m-01') - INTERVAL 5 MONTH",
+        "GROUP BY 1 ORDER BY 1"
+      ]
+    },
+    "top_lenders": {
+      "target": "prod",
+      "maxAge": "6h",
+      "sql": [
+        "SELECT l.name AS lender, COUNT(*) AS disbursed",
+        "FROM user_requests ur JOIN lenders l ON l.id = ur.lender_id",
+        "WHERE ur.disbursed_at >= CURDATE() - INTERVAL 30 DAY",
+        "GROUP BY l.name ORDER BY disbursed DESC LIMIT 8"
+      ]
+    },
+    "top_merchants": {
+      "target": "prod",
+      "maxAge": "6h",
+      "sql": [
+        "SELECT a.name AS merchant, COUNT(*) AS requests",
+        "FROM user_requests ur",
+        "JOIN allied_branches b ON b.id = ur.allied_branch_id",
+        "JOIN allieds a ON a.id = b.allied_id",
+        "WHERE ur.created_at >= CURDATE() - INTERVAL 30 DAY",
+        "GROUP BY a.name ORDER BY requests DESC LIMIT 8"
+      ]
+    }
+  }
+}

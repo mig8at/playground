@@ -15,6 +15,11 @@
  *                                        diagrama lo pierde; un rótulo de dos partes va con « · ».
  *   charts.map(elemento, opciones)       un mapa de Leaflet con las teselas de OpenStreetMap (piden internet).
  *   charts.onTheme(fn)                   para D3 u otra cosa dibujada a mano: llama a fn(colores) ahora y a cada cambio.
+ *   charts.live()                        los DATOS VIVOS: pide lo que dieron las consultas de `<nombre>.data.json`
+ *                                        (al lado del HTML) y redibuja cada gráfica cuando llegan; una función de
+ *                                        opciones recibe (c, d), con d.<consulta> = sus filas. `data-live-stamp` dice
+ *                                        cuándo se midió (con «Actualizar») y `data-live-value="consulta.columna"`
+ *                                        pone una cifra. charts.onData(fn) para lo dibujado a mano.
  *   charts.colors()                      { text, muted, line, background, surface, primary, rest, series: [...] }.
  *
  * Los colores del tema están en oklch y las librerías no lo entienden: se pasan a rgb pintándolos en un canvas. */
@@ -110,22 +115,168 @@
 
   function makeChart(el, option) {
     if (!window.echarts) throw new Error('charts.echarts: falta enlazar /ui/vendor/echarts.min.js antes de charts.js');
-    var chart;
+    var chart, current;
+    // Las opciones pueden ser una función de los colores y de los datos vivos: function (c, d) { … }.
+    function build() { return typeof option === 'function' ? option(current, liveRows()) : option; }
     function draw(c) {
+      current = c;
       if (chart) chart.dispose();
       window.echarts.registerTheme('cockpit', echartsTheme(c));
       chart = window.echarts.init(el, 'cockpit', { renderer: 'svg' });
-      chart.setOption(typeof option === 'function' ? option(c) : option);
+      chart.setOption(build());
       handle.instance = chart;
     }
     var handle = {
       instance: null,
       // Cambiar los datos sin perder el tema: se guarda para el próximo redibujo.
-      update: function (next) { option = next; chart.setOption(typeof next === 'function' ? next(colors()) : next, true); }
+      update: function (next) { option = next; if (chart) chart.setOption(build(), true); }
     };
     onTheme(draw);
+    redraws.push(function () { if (chart) chart.setOption(build(), true); });
     if (window.ResizeObserver) new ResizeObserver(function () { if (chart) chart.resize(); }).observe(el);
     return handle;
+  }
+
+  // ── Los datos vivos (Miguel, 2026-12-21; tablero/server/internal/livedata) ──
+  // Las consultas del HTML están al lado, en `<nombre>.data.json`; lo que dieron lo guarda el tablero. Adentro del
+  // tablero el HTML corre aislado (origen `null`) y la API no le contesta: se los pide al tablero por mensaje, y el
+  // tablero le pasa los del archivo que tiene abierto. Abierto directo en :8787, los pide a su mismo origen.
+  var live = null;          // { queries, stale, refreshing } más { loading, error }
+  var redraws = [];         // cada gráfica de ECharts, para redibujar cuando llegan los datos
+  var dataListeners = [];   // charts.onData
+  var pending = {};
+  var seq = 0;
+
+  // Las filas de cada consulta por su nombre; una que todavía no llegó es una lista vacía, para que el dibujo no
+  // tenga que preguntar.
+  function liveRows() {
+    var map = {};
+    if (live && live.queries) for (var name in live.queries) map[name] = live.queries[name].rows || [];
+    return window.Proxy ? new Proxy(map, { get: function (t, k) { return t[k] || []; } }) : map;
+  }
+
+  function artifactFromPath() {
+    var m = /^\/artifacts\/([a-z0-9][a-z0-9-]*)\/([^/]+\.html)$/.exec(location.pathname);
+    return m && { task: m[1], file: decodeURIComponent(m[2]) };
+  }
+
+  function request(mode) {
+    return new Promise(function (resolve) {
+      if (window.parent !== window) {
+        var id = ++seq;
+        pending[id] = resolve;
+        window.parent.postMessage({ cockpit: true, type: 'live-data-request', id: id, mode: mode || '' }, '*');
+        // Una consulta de producción tarda segundos; si el que me muestra no es el tablero, nadie contesta.
+        setTimeout(function () {
+          if (pending[id]) { delete pending[id]; resolve({ error: 'nadie contestó: los datos vivos se ven desde el tablero (el escritorio o la pestaña Artifacts)' }); }
+        }, 120000);
+        return;
+      }
+      var a = artifactFromPath();
+      if (!a) return resolve({ error: 'este HTML no está abierto desde el tablero (/artifacts/<tarea>/<archivo>)' });
+      var query = '?task=' + encodeURIComponent(a.task) + '&file=' + encodeURIComponent(a.file) + (mode ? '&' + mode + '=1' : '');
+      fetch('/api/live-data' + query).then(function (res) {
+        return res.json().then(function (body) {
+          resolve(res.ok ? { snapshot: body } : { error: body.error || 'el server contestó ' + res.status });
+        });
+      }).catch(function () { resolve({ error: 'no se pudo hablar con el server del tablero (:8787)' }); });
+    });
+  }
+  addEventListener('message', function (e) {
+    var d = e.data;
+    if (!d || d.cockpit !== true || d.type !== 'live-data' || e.source !== window.parent || !pending[d.id]) return;
+    var resolve = pending[d.id];
+    delete pending[d.id];
+    resolve(d);
+  });
+
+  function load(mode) {
+    live = Object.assign({}, live, { loading: true, error: '' });
+    paint();
+    request(mode).then(function (reply) {
+      live = reply.error ? Object.assign({}, live, { loading: false, refreshing: false, error: reply.error })
+        : Object.assign({}, reply.snapshot, { loading: false, error: '' });
+      paint();
+      // Lo guardado venció: llegó lo de antes y el tablero lo está poniendo al día. Se espera esa misma corrida.
+      if (!reply.error && reply.snapshot.refreshing) load('wait');
+    });
+  }
+
+  function ago(iso) {
+    var min = Math.round((Date.now() - new Date(iso).getTime()) / 60000);
+    if (!(min >= 0)) return '';
+    if (min < 1) return 'recién';
+    if (min < 60) return 'hace ' + min + ' min';
+    if (min < 48 * 60) return 'hace ' + Math.round(min / 60) + ' h';
+    return 'hace ' + Math.round(min / 1440) + ' días';
+  }
+  function fmt(v) {
+    if (v === null || v === undefined || v === '') return '—';
+    var n = Number(v);
+    return isFinite(n) && String(v).trim() !== '' ? n.toLocaleString('es-CO') : String(v);
+  }
+
+  // Lo que se ve sin dibujar: la marca de cuándo se midió (`data-live-stamp`) y las cifras sueltas
+  // (`data-live-value="consulta.columna"`, de la primera fila).
+  function paint() {
+    var queries = (live && live.queries) || {};
+    var names = Object.keys(queries);
+    var oldest = '', targets = {}, errors = [];
+    names.forEach(function (n) {
+      var r = queries[n];
+      if (r.measuredAt && (!oldest || r.measuredAt < oldest)) oldest = r.measuredAt;
+      if (r.target) targets[r.target] = true;
+      if (r.error) errors.push(n + ': ' + r.error);
+    });
+    if (live && live.error) errors.unshift(live.error);
+    [].forEach.call(document.querySelectorAll('[data-live-stamp]'), function (el) {
+      el.classList.add('doc-live');
+      el.classList.toggle('is-error', errors.length > 0);
+      var busy = live && (live.loading || live.refreshing);
+      var text = !oldest ? (busy ? 'Midiendo…' : 'Sin medir todavía')
+        : 'Medido ' + ago(oldest) + ' en ' + Object.keys(targets).join(' y ') + (busy ? ' · actualizando…' : '');
+      el.textContent = '';
+      var span = document.createElement('span');
+      span.textContent = text;
+      if (oldest) span.title = 'La consulta más vieja se midió el ' + new Date(oldest).toLocaleString('es-CO');
+      el.appendChild(span);
+      if (!busy) {
+        var button = document.createElement('button');
+        button.type = 'button';
+        button.textContent = 'Actualizar';
+        button.addEventListener('click', function () { load('refresh'); });
+        el.appendChild(button);
+      }
+      errors.forEach(function (msg) {
+        var p = document.createElement('span');
+        p.className = 'doc-live-error';
+        p.textContent = '⚠ ' + msg;
+        el.appendChild(p);
+      });
+    });
+    [].forEach.call(document.querySelectorAll('[data-live-value]'), function (el) {
+      var parts = el.getAttribute('data-live-value').split('.');
+      var row = (queries[parts[0]] && queries[parts[0]].rows || [])[0];
+      el.textContent = row ? fmt(row[parts[1]]) : '—';
+    });
+    redraws.forEach(function (fn) { fn(); });
+    var rows = liveRows();
+    dataListeners.forEach(function (fn) { fn(rows, live); });
+  }
+  setInterval(function () { if (live && !live.loading) paint(); }, 60000); // «hace N min» sigue corriendo
+
+  // charts.live() arranca los datos vivos (una vez); charts.onData(fn) llama a fn(filas, estado) cada vez que llegan.
+  var started = false;
+  function startLive() {
+    if (started) return;
+    started = true;
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', function () { load(''); });
+    else load('');
+  }
+  function onData(fn) {
+    dataListeners.push(fn);
+    if (live) fn(liveRows(), live);
+    startLive();
   }
 
   // ── Mermaid ──
@@ -201,5 +352,6 @@
     return map;
   }
 
-  window.charts = { colors: colors, onTheme: onTheme, echarts: makeChart, mermaid: drawMermaid, map: makeMap, rgb: rgb };
+  window.charts = { colors: colors, onTheme: onTheme, echarts: makeChart, mermaid: drawMermaid, map: makeMap, rgb: rgb,
+    live: startLive, onData: onData, format: fmt };
 })();

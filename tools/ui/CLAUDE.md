@@ -92,6 +92,35 @@ medida) y **Leaflet** (mapas), guardadas en **`vendor/`** (versiones, licencias 
 - Las muestras: `tablero/tasks/tablero/artifacts/libreria-graficas.html` (tablero de cifras con ECharts) y
   `libreria-diagramas.html` (presentación con Mermaid, D3 y Leaflet). Las secuencias de Shopify y VTEX ya se dibujan.
 
+### Los datos vivos: las cifras salen de una consulta, no se copian (2026-12-21)
+
+Decisión de Miguel: un HTML de los artifacts puede dibujar datos que el tablero vuelve a medir solo, con la fecha de la
+medición a la vista. Lo de adentro está en `tablero/server/internal/livedata`; esto es cómo se usa.
+
+- **Las consultas van al lado del HTML**, en `<nombre>.data.json` (en git): `{"queries": {"<nombre>": {"target": "prod",
+  "maxAge": "6h", "sql": ["SELECT …", "FROM …"]}}}`. El nombre en minúsculas con guiones bajos; `target` obligatorio,
+  sin default; `maxAge` en `30m`, `6h` o `7d` (sin él, un día); `sql` un texto o una lista de renglones. Pasan por el
+  mismo chequeo de sólo lectura que `bin/pg sql` antes de salir a la red, y prod va por Redash.
+- **En el HTML**: `charts.live()` al final. Las opciones de `charts.echarts` reciben `(c, d)`, con `d.<consulta>` = sus
+  filas (vacías mientras no llegan, así que el dibujo no pregunta), y se vuelven a dibujar cuando llegan. Sin dibujar:
+  `data-live-stamp` (cuándo se midió, en qué ambiente, «Actualizar» y el error si lo hubo) y
+  `data-live-value="consulta.columna"` (una cifra de la primera fila, con el separador de miles colombiano);
+  `charts.onData(fn)` para lo dibujado a mano y `charts.format(v)` para escribir un número.
+- **Cuándo se mide**: si nunca corrió, al abrirlo; si venció, se muestra lo de antes con «actualizando…» y llega lo
+  nuevo solo; «Actualizar» corre todo. Una consulta que cambia invalida su medición aunque no haya vencido. Una que
+  falla (la VPN, Redash) NO borra la última buena: queda vencida y con el error abajo.
+- ⚠ **Lo que dieron NO va al lado del HTML**: queda en `tablero/data/cache/live-data/`, fuera de git, y sólo lo sirve
+  `/api/live-data`, que contesta a la interfaz del tablero (:5191) y a sí mismo (:8787), nunca a otra página. Adentro del
+  tablero el HTML corre aislado (origen `null`): le pide los datos al tablero por mensaje, y el tablero le pasa SÓLO los
+  del archivo que tiene abierto en ese iframe (lo lee del `data-artifact` del iframe, no del mensaje).
+- **Agregados, no personas**: una cifra de producción en un HTML se muestra y se manda; una cédula o un nombre de cliente
+  no van en una consulta de estas. El tope es de 5.000 filas por consulta.
+- **Por consola**: `bin/pg live-data` (cuáles hay y cuándo se midió cada consulta), `--task <slug> --file <x>.html`
+  (lo guardado) y `--refresh` (corre y guarda; `--stale`, sólo lo vencido).
+- La muestra: `tablero/tasks/tablero/artifacts/datos-vivos-originacion.html` (solicitudes y desembolsos de producción).
+- ⚠ En el navegador del panel de Claude la pestaña Artifacts no carga los estilos de ningún HTML (su `srcdoc` no llega
+  a :8787); en Cockpit y en un Chromium sí. Para verlo desde una sesión: el escritorio, o `make ui-shot`.
+
 ## Las apps de la base comparten UN tema, y es un archivo
 
 **Cuáles son lo dice UN registro: `cockpit/apps.json`** (2026-12-12; el mismo del que Cockpit arma su barra). Hasta ese
