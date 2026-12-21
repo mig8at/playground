@@ -1,6 +1,7 @@
 ---
 id: 153
 title: "Carga de comercios"
+clase: proyecto
 nivel: creditop
 stage: work
 created: "2026-12-14T08:32:11-05:00"
@@ -42,6 +43,8 @@ jira_title: ""
   la API) y de Sonría (la cuenta general, pero de julio). Termina cuando el listado del asesor muestra las tres.
   Depende de: Miguel o Credifamilia — un usuario de Negozia y una oficina registrados con la cuenta general de la API en qa
   (los de AP Pruebas están cifrados y el backoffice no los devuelve).
+- [x] Cencosud (364) en qa con las cuatro entidades que pidió Oscar (Crédito 365, Rapicredit, Credifamilia y Brilla)
+  y su código de caja con cada una: la historia, las pruebas y lo que queda vive en la tarea #164 «Cencosud» (2026-12-21).
 - [ ] Crédito 365 (212) en qa: el servicio de preaprobación no la puede consultar porque el sandbox
   `col-1585.credito365-co.avgr.it` no existe en el DNS (falla para cualquier comercio). Termina cuando una solicitud de
   Cencosud muestra la tarjeta con su respuesta en vez de «No pudimos consultar esta entidad».

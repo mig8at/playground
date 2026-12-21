@@ -120,6 +120,15 @@
       "created": "2026-12-21"
     },
     {
+      "id": "cencosud",
+      "title": "Cencosud",
+      "parent": "comercios",
+      "tasks": [
+        "cencosud"
+      ],
+      "created": "2026-12-21"
+    },
+    {
       "id": "ecommerce",
       "title": "E-commerce",
       "note": "El ownership de la vertical: lo que hay para presentar y entender, más que trabajo de código.",
