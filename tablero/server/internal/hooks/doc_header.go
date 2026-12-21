@@ -32,11 +32,14 @@ import (
 var artifactMarkdown = regexp.MustCompile(`(^|/)tablero/tasks/[^/]+/artifacts/(.+/)?[^/]+\.md$`)
 
 // pastedWords son las palabras que, en el nombre del archivo, dicen que se pega tal cual en otro lado.
-var pastedWords = map[string]bool{
-	"pr": true, "description": true, "descripcion": true, "ticket": true, "jira": true,
-	"mensaje": true, "message": true, "correo": true, "email": true, "mail": true,
-	"slack": true, "whatsapp": true, "reply": true, "respuesta": true,
-}
+var pastedWords = func() map[string]bool {
+	words := map[string]bool{}
+	// Son DATOS (palabras de un nombre de archivo, en los dos idiomas en que se nombran), no identificadores.
+	for _, w := range strings.Fields("pr description descripcion ticket jira mensaje message correo email mail slack whatsapp reply respuesta") {
+		words[w] = true
+	}
+	return words
+}()
 
 var nameWords = regexp.MustCompile(`[-_.]+`)
 
