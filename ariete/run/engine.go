@@ -599,10 +599,17 @@ func curlArgs(h HTTPAttempt, path string, body map[string]any, sx *scope) ([]str
 	if sx.target == "backend" {
 		container, host, base = lock.Container, "localhost", "http://127.0.0.1"
 	}
+	// Un `Host` en las cabeceras de la prueba reemplaza al de siempre: las rutas de cliente de la arena cuelgan de
+	// `aliados.localhost`, no de `api.`.
+	for k, v := range h.Headers {
+		if strings.EqualFold(k, "host") && v != "" {
+			host = v
+		}
+	}
 	args := []string{"exec", container, "curl", "-sS", "-m", "120", "-X", h.Method,
 		"-H", "Host: " + host, "-H", "Accept: application/json"}
 	for k, v := range h.Headers {
-		if v == "" {
+		if v == "" || strings.EqualFold(k, "host") {
 			continue
 		}
 		args = append(args, "-H", k+": "+sx.render(v))

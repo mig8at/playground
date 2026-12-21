@@ -25,6 +25,7 @@ Salvo donde se dice «corrido», salen de LEER el código: falta reproducirlos.
   sobre una colección vacía que no es null, y da **0** aunque Mareigua traiga continuidad 6. Los perfiles con regla de
   continuidad dejan afuera a ese cliente. legacy-application sí cae a Mareigua. En prod se escriben así ~2.700 resúmenes por
   mes. Termina cuando el `??` mira «vacía» y no sólo null, o cuando el pipeline guarda null, y la corrida da 6.
+  Se comprueba con `bin/ariete run --probe continuity-falls-back-to-mareigua`: hoy da «rota»; arreglado, da «aguanta».
 - [x] ~~Abrir los PRs del tope de la cuota inicial~~ — [legacy-backend#1643](https://github.com/Creditop-SAS/legacy-backend/pull/1643)
   y [frontend-monorepo#1169](https://github.com/Creditop-SAS/frontend-monorepo/pull/1169), contra `qa`: la pantalla dejaba
   pagar una cuota inicial mayor que la compra y el backend la cobraba; la solicitud recién se frenaba al firmar.
@@ -97,6 +98,7 @@ Salvo donde se dice «corrido», salen de LEER el código: falta reproducirlos.
   «Sin reglas duras» y «Entidad sin DataCrédito base» de la 37: el comercio queda en 23/26 sin forma de llegar a 26
   salvo volver a agregarla. Termina cuando la salud filtra por `lenders_by_allieds.status = 1` (como ya hacen otras de
   sus consultas) y el 550 llega a 26/26, o con la decisión de que así se quiere.
+  Se comprueba con `bin/ariete run --probe merchant-health-forgets-removed-lender`: hoy da «rota»; arreglado, da «aguanta».
 
 - [x] ~~Que el cupo CreditopX no se caiga con `creditCard: null` en el reporte de Experian~~ — corregido en `main` (2026-12-20): `LenderUserCategoryService` pregunta con `isset`, que da falso con null (legacy-backend `40df84b2`, 2026-11-06).
 - [ ] Que una solicitud de un comercio con pipeline de KYC no llegue al listado ni se autorice sin la corrida
@@ -116,6 +118,7 @@ Salvo donde se dice «corrido», salen de LEER el código: falta reproducirlos.
   **Medido en prod (2026-11-03):** hay 4 pares de sucursales y 1 de comercios con el mismo hash. En cada par, la segunda
   tiene 0 solicitudes, también las activas «CC CENTRO MAYOR» (comercio 76) y «1402-Bqlla Cl 76» (comercio 41): su URL
   lleva a la otra sucursal. Termina con un hash único y las dos activas con su propio enlace.
+  Se comprueba con `bin/ariete run --probe merchant-hash-is-unique`: hoy da «rota»; arreglado, da «aguanta».
 - [ ] Reproducir los tres defectos del registro IMEI que salen de LEER `main`:
   - si el desembolso falla después de un registro exitoso, el wizard no puede reintentarlo sin volver a inscribir el
     equipo;
@@ -155,6 +158,7 @@ Salvo donde se dice «corrido», salen de LEER el código: falta reproducirlos.
   legacy-application lo lleva a 28 (Pendiente desembolso) y legacy-backend a 11 (Autorizada), con un TODO de paridad
   que advierte que marca como desembolsado un crédito que no lo está y llena `final_amount`. El de legacy-backend corre
   cuando el asistente nuevo reselecciona Welli. Termina con los dos mapas iguales. Depende de: negocio — confirmar el estado.
+  Se comprueba con `bin/ariete run --probe welli-pending-disbursement-is-not-authorized`: hoy da «rota»; arreglado, da «aguanta».
 - [ ] Decidir qué hacer con la auditoría de cambios de usuarios y solicitudes en la migración. Verificado en `main`
   (2026-11-02): legacy-application registra antes y después, IP y agente en la tabla `log` con `ModelActivityLogger`
   sobre `User` y `UserRequest`; legacy-backend no tiene ese trait, así que lo que se edita por el sistema nuevo no
@@ -188,6 +192,7 @@ Salvo donde se dice «corrido», salen de LEER el código: falta reproducirlos.
   midió). Termina con la migración en un PR y el conteo de duplicados de prod en 0 antes de aplicarla. La tabla se
   queda: un pedido pasa por varias solicitudes (499 en prod probaron otra entidad) y la usan unos 74 archivos de
   los dos monolitos; cambiarla por una columna en `user_requests` no compensa por ahora.
+  Se comprueba con `bin/ariete run --probe ecommerce-order-links-once`: hoy da «rota»; arreglado, da «aguanta».
 - [ ] Corregir el `redirect-url` del cobro de cuota inicial, quemado a la ruta de ecommerce aunque la solicitud sea
   del asesor. CONFIRMADO (2026-10-13): en local el canal del asesor llega al cobro viejo (`initial-fee-payment`) con
   una entidad que no es CreditopX y cuota inicial tecleada en el listado (Pullman + Sistecrédito, 467337), y
@@ -265,6 +270,7 @@ Salvo donde se dice «corrido», salen de LEER el código: falta reproducirlos.
   (2026-11-03):** los cuatro `unserialize()` de `EcommerceRequestService` (640, 651, 660, 670) y los de
   `WoocommerceController` (732-767) no pasan `allowed_classes`, en un grupo sin auth y antes de validar la credencial;
   `CorbetaCheckoutController` (950) ya usa `allowed_classes => false`. NO se intentó explotarlo. Borrador 12.
+  Se comprueba con `bin/ariete run --probe checkout-order-is-not-unserialized-as-object`: hoy da «rota»; arreglado, da «aguanta».
 - [ ] Revisar la credencial de tienda ecommerce: se arma como `bin2hex(allied_id . hash . fecha)` y el hash de la
   sucursal es público (viaja en las direcciones), así que es predecible; igual en los dos monolitos. Termina con
   credenciales aleatorias y la rotación de las existentes decidida. **Confirmado por lectura de `main` (2026-11-03):**

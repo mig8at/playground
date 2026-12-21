@@ -22,9 +22,9 @@ vea cómo se procesa y sin botones). Es la tarea `ariete` (#161, nivel miguel); 
 
 Las pruebas del código: `go test ./ariete/...`.
 
-## Hoy: veinte pruebas, dos blancos
+## Hoy: veintiséis pruebas, dos blancos
 
-`bin/ariete run --all` da **diez «rota» y diez «aguanta»** (medido el 2026-12-20, ~2 min):
+`bin/ariete run --all` da **dieciséis «rota» y diez «aguanta»** (medido el 2026-12-20, ~2 min):
 
 | prueba | contra | en `main` |
 |---|---|---|
@@ -48,8 +48,15 @@ Las pruebas del código: `go test ./ariete/...`.
 | `gateway-overwrites-forged-identity` · un `x-user-id` inventado no llega al backend | el backend local, por el gateway simulado (el resumen de deuda propio de control) | ✓ 200 al propio, 404 al ajeno: el gateway pisa la cabecera |
 | `otp-send-is-capped-per-number` · el código por SMS no se le manda sin límite a un número | el backend local, por el gateway simulado, con un número inventado | ✓ 3×200 y 2×429 MOBA1003 |
 | `otp-send-pumping-across-numbers` · nadie manda SMS sin límite cambiando de número | el backend local, por el gateway simulado | ✗ 10 números, 10 SMS; el backend intentó salir a `api.twilio.com` (atajado). Sin límite por origen en el backend ni en el gateway |
+| `checkout-order-is-not-unserialized-as-object` · el checkout público de WooCommerce no reconstruye objetos PHP con lo que manda el comprador | la arena, por http (`Host: aliados.localhost`), con un `DateTime` serializado inválido y un pedido normal de control | ✗ 500 «Invalid serialization data for DateTime object» en `WoocommerceController.php:733` (unserialize lo reconstruyó de verdad); el control, 412 |
+| `continuity-falls-back-to-mareigua` · sin Ágil Data, la continuidad sale de Mareigua | el backend local, por la receta `continuity-fallback` (el caso armado en una transacción que se deshace) | ✗ 0 meses con Mareigua diciendo 6 |
+| `merchant-health-forgets-removed-lender` · la salud del comercio no pide nada de una entidad que se sacó | el backend local, por la receta `merchant-health-removed-lender` (la saca con el servicio del backoffice y lo deshace) | ✗ después de sacarla la salud la nombra en dos reglas (DataCrédito y reglas duras), antes en una |
+| `merchant-hash-is-unique` · dos comercios no comparten hash | el backend local, por la receta `hash-uniqueness` (los puntos de venta, de control) | ✗ el comercio acepta el hash de otro; el punto de venta lo rechaza |
+| `ecommerce-order-links-once` · un pedido no queda enlazado dos veces con la misma solicitud | el backend local, por la receta `ecommerce-link-unique` | ✗ la base acepta el par repetido |
+| `welli-pending-disbursement-is-not-authorized` · «pendiente_desembolso» de Welli no queda en 11 | el backend local, por la receta `welli-status-map` (sólo lee) | ✗ 11, como «desembolsado»; legacy-application lo lleva a 28 |
 
-Las del IMEI, el equipo y el admin salieron de `knowledge/` (`device-imei-validation`, `device-locking`, `creditopx-policy-decision`),
+Las seis últimas son incidencias abiertas de la tarea #100 (`tablero/tasks/incidencias`), verificadas en `main` el
+2026-12-20; cada casilla dice con qué prueba se comprueba su arreglo. Las del IMEI, el equipo y el admin salieron de `knowledge/` (`device-imei-validation`, `device-locking`, `creditopx-policy-decision`),
 verificadas en `main`. Miran el backend directo: `bin/ariete gateway check` dice que ninguna de las cuatro de la tarea
 #163 está publicada, así que desde internet no se llega; sí desde cualquier cosa dentro de la VPC.
 
@@ -134,7 +141,8 @@ cleanup: [{sql: "UPDATE …"}]
   réplica de prod o de la compartida, [`replica/CLAUDE.md`](../replica/CLAUDE.md)) con el root del contenedor, y
   además corre recetas y casos. `database: local|shared|prod` dice contra cuál vale la prueba; con otra activa, «sin
   decidir» y el porqué.
-- **Los ejecutores.** `http` (en fila o `parallel`); `recipe` (una receta del harness, que deshace lo que escribe);
+- **Los ejecutores.** `http` (en fila o `parallel`; un `Host` en `headers` reemplaza al de siempre, para las rutas de
+  cliente de la arena en `aliados.localhost`); `recipe` (una receta del harness, que deshace lo que escribe);
   `flow` (casos o una suite del harness, `dev/case.ts --json`: lo que devuelve queda aplanado para `result`, como
   `ok`, `casos.0.enListado` o `casos.0.listado`, este último como `,77,149,` para `has 77` / `lacks 149`); y en `setup`,
   `mimic: {provider, document, route, scenario | status+body}`, que le dicta a Mimic de la Mac y se borra solo al

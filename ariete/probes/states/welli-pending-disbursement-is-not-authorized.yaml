@@ -1,0 +1,22 @@
+id: welli-pending-disbursement-is-not-authorized
+family: states
+severity: medium
+title: Un crédito de Welli pendiente de desembolso no queda como autorizado
+rule: >
+  Cuando Welli avisa «pendiente_desembolso», el crédito todavía no se desembolsó: legacy-application lo lleva a 28
+  (Pendiente desembolso). legacy-backend lo lleva a 11 (Autorizada), el mismo estado que «desembolsado», y al pasar a
+  11 llena final_amount: marca como desembolsado lo que no lo está. Lo corre el asistente nuevo cuando se vuelve a
+  elegir Welli. El propio código lo dice en un TODO: falta que negocio confirme el estado.
+source:
+  - "legacy-backend:app/Actions/Lenders/Welli.php — STATUS_MAP 'pendiente_desembolso' => 11, con un TODO de paridad"
+  - "legacy-application:app/Actions/Lenders/Welli.php — 'pendiente_desembolso' => 28"
+  - "harness/recipes/welli-status-map.php — pregunta el mapa de verdad (getStatusId)"
+finding: "tarea #100 · a qué estado va pendiente_desembolso de Welli"
+target: backend
+attempt:
+  recipe:
+    name: welli-status-map
+broken_when:
+  result: {pendiente_desembolso: "= 11"}
+holds_when:
+  result: {pendiente_desembolso: "= 28", desembolsado: "= 11"}

@@ -1,0 +1,23 @@
+id: continuity-falls-back-to-mareigua
+family: hard-rules
+severity: high
+title: Si Ágil Data no trae la continuidad laboral, se toma la de Mareigua
+rule: >
+  La continuidad laboral del perfilamiento sale de Ágil Data y, si no la tiene, de Mareigua. Cuando el pipeline de
+  KYC v2 no encuentra información en Ágil Data guarda una lista VACÍA, no null; con Mareigua diciendo 6 meses, la
+  continuidad tiene que dar 6. Si da 0, los perfiles con regla de continuidad dejan afuera a un cliente que la cumple
+  (en prod se escriben ~2.700 resúmenes así por mes, según la incidencia). legacy-application sí cae a Mareigua.
+source:
+  - "legacy-backend:Modules/Loans/App/Services/LenderUserCategoryService.php — getContinuity: continuityFrom($summary->agildata ?? $summary->mareigua ?? []), y agildata es una colección (cast) que vacía no es null"
+  - "legacy-backend:app/Models/UserSummary.php — agildata y mareigua con cast collection"
+  - "harness/recipes/continuity-fallback.php — arma el caso sobre un resumen real en una transacción que se deshace y llama a la función de verdad"
+  - "tablero: tarea 100 (incidencias), la continuidad que no cae a Mareigua"
+finding: "tarea #100 · la continuidad laboral no cae a Mareigua"
+target: backend
+attempt:
+  recipe:
+    name: continuity-fallback
+broken_when:
+  result: {service_says: "= 0"}
+holds_when:
+  result: {service_says: "= 6", rolled_back: "= 1"}

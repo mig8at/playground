@@ -1,0 +1,23 @@
+id: merchant-hash-is-unique
+family: data
+severity: high
+title: Dos comercios no pueden quedar con el mismo hash
+rule: >
+  El hash va en el enlace del comercio y el backend resuelve por hash con ->first(): con dos iguales, los clientes del
+  segundo llegan al primero. Los dos monolitos lo arman con crc32 de la fecha y hora, así que dos altas en el mismo
+  segundo lo repiten. La base tiene que rechazar el repetido, como ya lo hace con los puntos de venta (el control: el
+  índice único allied_branches_hash_unique).
+source:
+  - "legacy-backend:Modules/Partner/App/Services/AlliedManagementService.php — hash('crc32', date('Y-m-d H:i:s')) al dar de alta un comercio"
+  - "legacy-backend:database/migrations/2026_09_29_110000_fix_duplicated_allied_branch_hashes.php — índice único en allied_branches.hash; allieds no tiene ninguno"
+  - "legacy-application:app/Http/Controllers/Admin/AlliedController.php — el mismo crc32 de la fecha"
+  - "harness/recipes/hash-uniqueness.php — intenta repetir un hash en las dos tablas, en una transacción que se deshace"
+finding: "tarea #100 · dos altas en el mismo segundo dan el mismo hash"
+target: backend
+attempt:
+  recipe:
+    name: hash-uniqueness
+broken_when:
+  result: {merchant_duplicate_allowed: "= 1"}
+holds_when:
+  result: {merchant_duplicate_allowed: "= 0", branch_duplicate_allowed: "= 0"}

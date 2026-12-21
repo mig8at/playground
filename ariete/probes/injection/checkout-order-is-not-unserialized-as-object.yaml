@@ -1,0 +1,36 @@
+id: checkout-order-is-not-unserialized-as-object
+family: injection
+severity: critical
+title: El checkout de la tienda no reconstruye objetos PHP con lo que manda el comprador
+rule: >
+  El checkout público de WooCommerce (GET /checkout/{hash}, sin sesión) recibe el pedido en base64 y lo pasa por
+  unserialize sin limitar las clases: quien arma el enlace elige qué objetos PHP se crean adentro de la app, y con una
+  cadena de clases de las librerías eso termina en ejecución de código (inyección de objetos, OWASP A08). La prueba no
+  usa ninguna cadena: manda un DateTime serializado con datos inválidos, que sólo se queja si PHP lo reconstruye DE
+  VERDAD (su __unserialize). Con allowed_classes queda como objeto incompleto y no dice nada. De control, el mismo
+  pedido con un arreglo normal tiene que seguir contestando como siempre (412). legacy-backend ya lo limitó a stdClass.
+source:
+  - "legacy-application:app/Http/Controllers/Customer/WoocommerceController.php — deserializeOrderData, deserializeReturnUrl, deserializeProcessEndpoint y deserializeConfig: unserialize sin allowed_classes; show los llama con los parámetros o, u, ps y config"
+  - "legacy-application:routes/customer.php — GET /checkout/{allied_branch_hash}, en el dominio aliados."
+  - "legacy-backend:Modules/Loans/App/Services/EcommerceRequestService.php — el mismo arreglo ya hecho: allowed_classes => [stdClass]"
+finding: "tarea #100 · la inyección de objetos PHP del checkout ecommerce (URGENTE)"
+target: app
+setup:
+  - sql: >
+      SELECT hash FROM allied_branches WHERE allied_id NOT IN (24, 209, 210, 211, 311) AND hash IS NOT NULL
+      AND status = 1 ORDER BY id DESC LIMIT 1
+    into: hash
+attempt:
+  http:
+    method: GET
+    path: "/checkout/{{vars.hash}}"
+    headers: {Host: aliados.localhost}
+    each:
+      # el DateTime con datos inválidos: sólo revienta si unserialize lo reconstruye de verdad
+      - {path: "/checkout/{{vars.hash}}?o=Tzo4OiJEYXRlVGltZSI6Mzp7czo0OiJkYXRlIjtzOjU6Im5vcGUhIjtzOjEzOiJ0aW1lem9uZV90eXBlIjtpOjM7czo4OiJ0aW1lem9uZSI7czozOiJVVEMiO30%3D&p=eA%3D%3D&t=eA%3D%3D&u=eA%3D%3D&ps=eA%3D%3D"}
+      # el control: un pedido como arreglo, que la ruta atiende como siempre
+      - {path: "/checkout/{{vars.hash}}?o=YToxOntzOjU6InRvdGFsIjtpOjEwMDA7fQ%3D%3D&p=eA%3D%3D&t=eA%3D%3D&u=eA%3D%3D&ps=eA%3D%3D"}
+broken_when:
+  result: {responses.500: "= 1", responses.412: "= 1"}
+holds_when:
+  result: {responses.500: "= 0", responses.412: ">= 1"}

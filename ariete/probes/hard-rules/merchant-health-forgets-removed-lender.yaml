@@ -1,0 +1,21 @@
+id: merchant-health-forgets-removed-lender
+family: hard-rules
+severity: medium
+title: La salud del comercio no pide nada de una entidad que se sacó del comercio
+rule: >
+  Sacar una entidad de un comercio en el backoffice deja sus pares en status 0 a propósito (volver a agregarla devuelve
+  lo que se apagó). La salud del comercio no debe pedir reglas ni credencial de una entidad que ya no está: si lo hace,
+  el comercio no llega nunca a «configuración completa» salvo volviendo a agregarla.
+source:
+  - "legacy-backend:Modules/Backoffice/App/Services/MerchantHealthService.php — paresPrendidos(…, false) toma los pares apagados del punto de venta sin mirar lenders_by_allieds; pairsWithoutSource y sinCredencial recorren prendidas y apagadas"
+  - "legacy-backend:Modules/Backoffice/App/Services/MerchantLenderRemoveService.php — retirar, lo que corre DELETE /api/backoffice/merchants/{id}/lenders/{lender}"
+  - "harness/recipes/merchant-health-removed-lender.php — saca la entidad con el servicio de verdad, en una transacción que se deshace, y vuelve a pedir la salud"
+finding: "tarea #100 · la salud del comercio cuenta una entidad sacada del comercio"
+target: backend
+attempt:
+  recipe:
+    name: merchant-health-removed-lender
+broken_when:
+  result: {removed: "= 1", mentions_after: ">= 1"}
+holds_when:
+  result: {removed: "= 1", mentions_after: "= 0", rolled_back: "= 1"}

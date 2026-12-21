@@ -1,0 +1,20 @@
+id: ecommerce-order-links-once
+family: data
+severity: low
+title: Un pedido de tienda no queda enlazado dos veces con la misma solicitud
+rule: >
+  user_requests_by_ecommerce_request es el historial de qué solicitud tuvo cada pedido. El par (pedido, solicitud) no
+  se repite; hoy sólo lo evita un updateOrCreate en el código, y dos avisos a la vez lo pueden duplicar. La base tiene
+  que rechazar el par repetido.
+source:
+  - "legacy-backend:database/migrations — la tabla sólo tiene su clave primaria; ninguna migración le pone un índice único"
+  - "harness/recipes/ecommerce-link-unique.php — inserta otra vez un par que ya existe, en una transacción que se deshace"
+finding: "tarea #100 · restricción única en user_requests_by_ecommerce_request"
+target: backend
+attempt:
+  recipe:
+    name: ecommerce-link-unique
+broken_when:
+  result: {duplicate_allowed: "= 1"}
+holds_when:
+  result: {duplicate_allowed: "= 0"}

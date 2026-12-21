@@ -177,3 +177,24 @@ func TestMergeHeadersLetsTheVariantWin(t *testing.T) {
 		t.Fatalf("sin variante = %v", out)
 	}
 }
+
+// Un Host en las cabeceras de la prueba reemplaza al de siempre y no se manda dos veces.
+func TestCurlArgsHostOverride(t *testing.T) {
+	sx := &scope{vars: map[string]string{}, before: map[string]string{}, after: map[string]string{}, target: "app"}
+	args, err := curlArgs(HTTPAttempt{Method: "GET", Headers: map[string]string{"Host": "aliados.localhost"}}, "/checkout/x", nil, sx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	hosts := 0
+	for i, a := range args {
+		if i > 0 && args[i-1] == "-H" && strings.HasPrefix(a, "Host: ") {
+			hosts++
+			if a != "Host: aliados.localhost" {
+				t.Errorf("host: %s", a)
+			}
+		}
+	}
+	if hosts != 1 {
+		t.Errorf("se mandaron %d cabeceras Host", hosts)
+	}
+}
