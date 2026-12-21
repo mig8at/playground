@@ -141,25 +141,27 @@ entorno: a diferencia del harness, que tiene `HARNESS_EGRESS=0`.
 Sin botones de trabajo. El servidor mide el candado cada 3 s y la arena cada 5, sigue la campaña y la actividad que
 escribe la consola, y lo transmite por SSE (`/api/events`); la pantalla lo pinta:
 
-- **a la izquierda, qué se mira**: «Última campaña», «Todas las reglas» y cada familia (autenticación, idempotencia,
-  firma…), con la marca de su peor regla (✗ si alguna está rota) y cuántas están rotas.
-- **al centro**, según lo elegido: la **campaña** (cada prueba con su regla, su fase mientras corre —preparando ·
-  atacando · midiendo · limpiando— y al terminar su veredicto, la evidencia, lo que respondió y sus fuentes) o la
-  **tabla de reglas** de la familia (o de todas): veredicto, la regla con su última evidencia, severidad, contra qué
-  corre, cuándo corrió por última vez y si esa corrida la arregló o la rompió; primero las rotas.
-- **a la derecha, dos vistas apiladas.** Arriba **Regla**: al tocar una fila de la tabla o una tarjeta de la campaña,
-  su detalle (qué exige, la última corrida con su evidencia y lo que respondió, de dónde sale y la historia de todas
-  sus corridas). Abajo **Salidas · última hora**: lo que el sumidero anotó (`harness/bin/egress report`), con los
-  mismos veredictos: ✗ atajado · ⚠ nuevo · ✓ conocido · · sólo consulta (MX, TXT); se relee cuando cambia
+**Lo mínimo, con el foco en lo que pasa** (Miguel, 2026-12-20: «más limpio, intuitivo, minimalista»; «dejá sólo lo
+primordial»). Cada cosa se dice una vez: el resumen de rotas y aguantan sólo en la cabecera del centro; el detalle de
+una regla (qué exige, lo que respondió, de dónde sale) sólo a la derecha; lo que está bien, en el color, sin texto.
+
+- **los veredictos son un ícono y su color**: chulito verde aguanta, X roja se rompió, alerta ámbar no decidió, círculo
+  punteado no corrió. Los íconos salen de la base (Lucide), no son caracteres.
+- **a la izquierda, qué se mira**: «Última campaña», «Todas las reglas» y cada familia con la marca de su peor regla;
+  si tiene rotas, cuántas de cuántas en rojo (`2/3`).
+- **al centro**, según lo elegido: la **campaña**, una línea por prueba (el veredicto, la regla y su evidencia; la fase
+  mientras corre —preparando · atacando · midiendo · limpiando— y la limpieza sólo si falló), o la **tabla de reglas**
+  de la familia (o de todas): veredicto, la regla con su última evidencia, severidad y cuándo corrió, con «arreglada» o
+  «se rompió» si esa corrida cambió algo; primero las rotas.
+- **a la derecha, dos vistas apiladas.** Arriba **Regla**: al tocar una fila o una prueba, su detalle (qué exige, la
+  última corrida con lo que respondió, de dónde sale y la historia de todas sus corridas). Abajo **Salidas · última
+  hora**: lo que intentó conectarse afuera según el sumidero (`harness/bin/egress report`) —✗ atajado · ⚠ nuevo · ✓
+  conocido—, sin las consultas de dominio (MX), que no abren conexión. Se relee cuando cambia
   `harness/.runs/egress/egress.jsonl` y cada minuto. Abiertas las dos se reparten el alto; cada una se pliega.
-- **en el pie, el laboratorio** (Miguel, 2026-12-20: «con un hover se sabe qué está pasando», para dejarle el espacio a
-  las regiones): un ícono por pieza, en el color de su estado —el candado (cerrado verde, abierto rojo, ámbar si la
-  medición tiene más de 15 s), sus cinco condiciones y la arena—. Al pasar el mouse o enfocarlo con el teclado sale un
-  globo con lo que dijo la medición y, si falla, con qué se arregla. El globo vive fuera del pie (el pie recorta lo que
-  se sale).
-- **los veredictos se leen por el ícono y su color** (Miguel, 2026-12-20: «más limpio, intuitivo, minimalista»): el
-  chulito verde aguanta, la X roja se rompió, la alerta ámbar no decidió y el círculo punteado no corrió; en las
-  familias, si hay rotas, cuántas de cuántas en rojo (`2/3`). Los íconos salen de la base (Lucide), no son caracteres.
+- **en el pie, el laboratorio**: un punto (en vivo; si se corta, lo dice), el candado (cerrado verde, abierto rojo,
+  ámbar si la medición tiene más de 15 s) y la arena. Una condición del candado aparece al lado, en rojo, sólo si
+  falla. Al pasar el mouse o enfocarlo con el teclado sale un globo: el del candado lista las cinco condiciones; el de
+  una que falla dice qué midió y con qué se arregla. El globo vive fuera del pie (el pie recorta lo que se sale).
 - **arriba de todo, la franja**: sólo aparece si el candado se abre (con lo que falla) o deja de medirse.
 - Lo que se mira vive en la URL: `#/` la campaña, `#/rules` todas, `#/rules/<familia>` una familia, `?rule=<id>` la
   regla abierta. Tocar NO corre nada.

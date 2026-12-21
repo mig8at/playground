@@ -171,7 +171,8 @@ const labChips = computed(() => {
       lock.value.sealed ? 'Nada del backend local puede salir de la Mac.' : 'Ninguna prueba arranca y una en curso se detiene.',
     ],
   }]
-  for (const c of lock.value.checks) {
+  chips[0].lines.push(...lock.value.checks.map((c) => `${c.name}: ${c.ok ? 'cumple' : 'falla'}`))
+  for (const c of lock.value.checks.filter((x) => !x.ok)) {
     chips.push({
       key: `check:${c.id}`, icon: CHECK_ICON[c.id] || 'shield', tone: c.ok ? 'ok' : 'bad',
       title: `${c.name}: ${c.ok ? 'cumple' : 'falla'}`,
@@ -302,21 +303,17 @@ onBeforeUnmount(() => {
       <div class="rsz rsz-edge-right" v-resize="sideResize"></div>
       <div class="region-head">
         <span>Reglas</span>
-        <span v-if="rules" class="summary">
-          <span v-if="ruleCounts.broken" class="badge badge-xs badge-destructive">{{ ruleCounts.broken }} {{ ruleCounts.broken === 1 ? 'rota' : 'rotas' }}</span>
-          <span v-if="ruleCounts.holds" class="badge badge-xs badge-outline">{{ ruleCounts.holds }} {{ ruleCounts.holds === 1 ? 'aguanta' : 'aguantan' }}</span>
-        </span>
       </div>
       <div class="region-body">
         <div class="row" :aria-selected="view === 'campaign'" role="link" tabindex="0" @click="go({ v: 'campaign' })" @keydown.enter="go({ v: 'campaign' })">
-          <span class="ui-icon" data-icon="play" aria-hidden="true"></span><span>Última campaña</span>
+          <span>Última campaña</span>
           <span v-if="campaign" class="row-meta">{{ when(campaign.started) }}</span>
         </div>
         <div v-if="!rules" class="empty-note">Leyendo el catálogo…</div>
         <div v-else-if="rules.error" class="empty-note bad-text">El catálogo no carga: {{ rules.error }}</div>
         <template v-else>
           <div class="row" :aria-selected="view === 'rules' && !family" role="link" tabindex="0" @click="pickFamily('')" @keydown.enter="pickFamily('')">
-            <span class="ui-icon" data-icon="shield" aria-hidden="true"></span><span>Todas las reglas</span>
+            <span>Todas las reglas</span>
             <span class="row-meta">{{ ruleCounts.total }}</span>
           </div>
           <div class="aux-section">Familias</div>
@@ -349,9 +346,7 @@ onBeforeUnmount(() => {
               <th>Regla</th>
               <th v-if="!family">Familia</th>
               <th>Severidad</th>
-              <th>Contra</th>
               <th>Última corrida</th>
-              <th>Cambio</th>
             </tr>
           </thead>
           <tbody>
@@ -361,9 +356,7 @@ onBeforeUnmount(() => {
               <td class="col-rule"><div class="rule-cell-title">{{ r.title }}</div><div class="rule-cell-why">{{ r.last?.why || 'todavía no corrió' }}</div></td>
               <td v-if="!family" class="nowrap">{{ familyName(r.family) }}</td>
               <td class="nowrap">{{ SEVERITY[r.severity] || r.severity }}</td>
-              <td class="nowrap">{{ r.target === 'app' ? 'la arena' : 'el backend' }}</td>
-              <td class="num">{{ r.last ? when(r.last.at) : '—' }}</td>
-              <td><span v-if="CHANGE[r.last?.change]" class="badge badge-xs" :class="r.last.change === 'broke' ? 'badge-destructive' : 'badge-outline'">{{ CHANGE[r.last.change] }}</span></td>
+              <td class="num">{{ r.last ? when(r.last.at) : '—' }}<span v-if="CHANGE[r.last?.change]" class="badge badge-xs change-badge" :class="r.last.change === 'broke' ? 'badge-destructive' : 'badge-outline'">{{ CHANGE[r.last.change] }}</span></td>
             </tr>
           </tbody>
         </table>
@@ -382,14 +375,10 @@ onBeforeUnmount(() => {
       <div class="region-body">
         <div v-if="!campaign" class="empty-note">Todavía no corrió ninguna campaña. Cuando Claude corra una, se ve acá prueba por prueba.</div>
         <template v-else>
-          <section class="campaign-head">
+          <section class="campaign-head" :title="[campaign.arena_ref && `la arena: legacy-application de main ${campaign.arena_ref}, modo ${campaign.arena_env}`, campaign.backend_ref && `el backend local: ${campaign.backend_ref}`].filter(Boolean).join('\n')">
             <div class="campaign-what">
-              <template v-if="running">Corriendo {{ probes.length }} {{ probes.length === 1 ? 'prueba' : 'pruebas' }}, de a una, con el candado medido antes de cada una.</template>
-              <template v-else>{{ probes.length }} {{ probes.length === 1 ? 'prueba' : 'pruebas' }}, terminada {{ when(campaign.ended) }}.</template>
-            </div>
-            <div class="campaign-refs">
-              <span v-if="campaign.arena_ref">la arena: legacy-application de main {{ campaign.arena_ref }}, modo {{ campaign.arena_env }}</span>
-              <span v-if="campaign.backend_ref">el backend local: {{ campaign.backend_ref }}</span>
+              <template v-if="running">Corriendo {{ probes.length }} {{ probes.length === 1 ? 'prueba' : 'pruebas' }}, de a una.</template>
+              <template v-else>{{ probes.length }} {{ probes.length === 1 ? 'prueba' : 'pruebas' }} · terminada {{ when(campaign.ended) }}</template>
             </div>
             <div v-if="campaign.stopped" class="campaign-stopped">Se frenó: {{ campaign.stopped }}</div>
           </section>
@@ -397,18 +386,12 @@ onBeforeUnmount(() => {
             <li v-for="p in probes" :key="p.id" class="probe pickable" :class="PROBE[p.verdict]?.tone" :aria-selected="selected === p.id"
               tabindex="0" @click="pick(p.id)" @keydown.enter="pick(p.id)">
               <div class="probe-top">
-                <span class="ui-icon verdict-icon" :data-icon="PROBE[p.verdict]?.icon" aria-hidden="true"></span>
-                <span class="probe-verdict">{{ p.verdict === 'running' && p.phase ? PHASE[p.phase] : PROBE[p.verdict]?.label }}</span>
+                <span class="ui-icon verdict-icon" :data-icon="PROBE[p.verdict]?.icon" role="img" :aria-label="PROBE[p.verdict]?.label"></span>
                 <span class="probe-title">{{ p.title }}</span>
-                <span class="probe-tags">{{ FAMILY[p.family] || p.family }} · {{ SEVERITY[p.severity] || p.severity }} · contra {{ target(p) }}<template v-if="p.ms"> · {{ seconds(p.ms) }}</template></span>
+                <span v-if="p.verdict === 'running'" class="probe-verdict">{{ p.phase ? PHASE[p.phase] : PROBE.running.label }}</span>
               </div>
-              <div class="probe-rule">{{ p.rule }}</div>
               <div v-if="p.why" class="probe-why">{{ p.why }}</div>
-              <div v-if="p.attempts?.length && p.attempts[0].body" class="probe-body"><span class="probe-label">respondió {{ statuses(p) }}:</span> {{ p.attempts[0].body }}</div>
               <div v-if="p.cleanup && p.cleanup !== 'ok'" class="probe-cleanup">Limpieza: {{ p.cleanup }}</div>
-              <ul class="probe-sources">
-                <li v-for="src in p.source" :key="src">{{ src }}</li>
-              </ul>
             </li>
           </ol>
         </template>
@@ -497,7 +480,7 @@ onBeforeUnmount(() => {
           <template v-else>
             <div v-if="!outbound.length" class="empty-note">Nada intentó salir de la Mac en la última hora.</div>
             <ul class="dests">
-              <li v-for="d in destinations" :key="d.host" class="dest" :class="VERDICT[d.verdict]?.tone">
+              <li v-for="d in outbound" :key="d.host" class="dest" :class="VERDICT[d.verdict]?.tone">
                 <span class="ui-icon verdict-icon" :data-icon="VERDICT[d.verdict]?.icon" aria-hidden="true"></span>
                 <div class="dest-text">
                   <div class="dest-host">{{ d.host }}</div>
@@ -514,7 +497,7 @@ onBeforeUnmount(() => {
     </aside>
 
     <footer class="statusbar">
-      <span class="status-item" :class="live ? 'ok' : 'bad'"><span class="dot" aria-hidden="true"></span>{{ live ? 'en vivo' : 'sin conexión con el servidor; reintentando' }}</span>
+      <span class="status-item" :class="live ? 'ok' : 'bad'" :title="live ? 'En vivo' : ''"><span class="dot" aria-hidden="true"></span><template v-if="!live">sin conexión con el servidor; reintentando</template><span v-else class="sr-only">en vivo</span></span>
       <div v-if="lock" class="lab-strip" role="group" aria-label="El laboratorio">
         <span v-for="chip in labChips" :key="chip.key" class="lab-chip" :class="[chip.tone, { lead: chip.lead }]" tabindex="0" role="img"
           :aria-label="chip.title + '. ' + chip.lines.join('. ')"
@@ -522,7 +505,7 @@ onBeforeUnmount(() => {
           <span class="ui-icon" :data-icon="chip.icon" aria-hidden="true"></span>
         </span>
       </div>
-      <span v-if="campaign" class="status-item muted">{{ running ? 'campaña en curso' : `última campaña: ${campaign.summary.broken} rotas, ${campaign.summary.holds} aguantan` }}</span>
+      <span v-if="running" class="status-item muted">campaña en curso</span>
       <div class="layout-controls" role="group" aria-label="Tema y regiones visibles">
         <button ref="themeToggle" type="button" class="region-action theme-toggle"><span class="ui-icon" aria-hidden="true"></span></button>
         <button type="button" class="region-action" :aria-pressed="!!shown.side" title="Mostrar u ocultar las reglas" aria-label="Mostrar u ocultar las reglas" @click="toggleSide"><span class="ui-icon" data-icon="sidebar" aria-hidden="true"></span></button>
