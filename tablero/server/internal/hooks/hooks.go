@@ -9,6 +9,7 @@
 //	worktree-guard     PreToolUse (Bash) · en los repos de Creditop, ni copias (worktrees) ni cambiar de rama sobre trabajo abierto
 //	vault-guard        PreToolUse (Bash|Read|Grep) · que una sesión no vea los valores del llavero personal
 //	brand-name         PreToolUse (Write|Edit|Bash) · la compañía se escribe «Creditop», nunca con la «O» mayúscula
+//	doc-header         PreToolUse (Write|Bash) · un .md nuevo de los artifacts de una tarea empieza con su encabezado
 //	task-lint          PostToolUse (Write|Edit) · valida una tarea del tablero apenas se escribe
 //	closeout           Stop · el cierre de sesión del tablero, sobre las tareas que ESTA sesión tocó
 //	verify             Stop · los chequeos del código que ESTA sesión escribió (typecheck, go test, estilos)
@@ -67,6 +68,8 @@ func Run(name string, env Env) int {
 		return VaultGuard(env)
 	case "brand-name":
 		return BrandName(env)
+	case "doc-header":
+		return DocHeader(env)
 	case "task-lint":
 		return TaskLint(env)
 	case "closeout":

@@ -194,7 +194,10 @@ le pasa al sistema) vive en `knowledge/traps/traps.md` y se entra por su síntom
   tarjeta; otra palabra se ignora. El encabezado no se pinta al leer el documento. **La excepción** es
   un `.md` que se pega tal cual en otro lado (la descripción de un PR, un ticket, un mensaje): ahí el encabezado se
   filtraría, así que no lo lleva. Sin encabezado, el tablero usa el primer `# ` (o la primera línea, que en un PR es su
-  título) y el primer párrafo, recortado (`server/internal/desk`, `Describe`).
+  título) y el primer párrafo, recortado (`server/internal/desk`, `Describe`). **El hook `doc-header` lo frena**: un `.md`
+  nuevo en `artifacts/` sin el encabezado completo (las cuatro claves, la fecha como AAAA-MM-DD y una de las cinco
+  clases) no se escribe, ni por Write ni por un heredoc. No toca los viejos sin encabezado; un `.md` que se pega en
+  otro lado lo dice en su NOMBRE (`pr-…`, `ticket-…`, `mensaje-…`, `correo-…`, `reply-…`) y queda afuera.
 - **Un HTML nuevo arranca de la plantilla `tools/ui/document-template.html`** (decisión de Miguel, 2026-12-21): el
   MISMO encabezado, en un comentario justo después de `<!DOCTYPE html>`, y la estructura estándar —la cabecera con
   clase, título, resumen y fecha (`header.doc-head`), secciones, cifras, barras, tarjetas, tabla, apartes, pasos— con
@@ -202,7 +205,8 @@ le pasa al sistema) vive en `knowledge/traps/traps.md` y se entra por su síntom
   el tablero en `http://localhost:8787/ui/` desde `tools/ui`, y el tablero le pasa el tema claro u oscuro y la paleta
   que esté usando. Lo que el documento necesita y la plantilla no tiene va en un `<style>` suyo, con los tokens del
   tema (`var(--primary)`, `var(--border)`…), nunca con colores sueltos. Abierto sin el tablero corriendo se ve sin
-  estilos. Los HTML que ya existen no se migraron.
+  estilos. Los HTML viejos se pasaron el 2026-12-21: todos con encabezado, y los documentos para leer al tema; los
+  prototipos y lo que se manda afuera (una guía para una tienda) conservan su estilo.
 - **`ramas:`** en el frontmatter declara sólo los PATRONES; dónde vive cada rama lo mide `make
   task-branches N=<id|slug>` (segundos; sin `N`, todas) o `bin/pg task branches` (skill `tablero-delivery`). Si el trabajo no tiene rama propia, no inventes un patrón.
   Un patrón es una subcadena del nombre de la rama en TODOS los repos; con `repo:subcadena`

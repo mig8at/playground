@@ -200,6 +200,23 @@ func Describe(name, head string) (title, summary, kind string) {
 	return title, summary, kind
 }
 
+// MarkdownHeader devuelve los campos del encabezado de un Markdown (el bloque `---` del principio) y si lo tiene.
+// Lo usa el hook doc-header para frenar un .md nuevo de artifacts sin él.
+func MarkdownHeader(text string) (map[string]string, bool) {
+	text = strings.ReplaceAll(text, "\r\n", "\n")
+	if !strings.HasPrefix(text, "---\n") {
+		return nil, false
+	}
+	end := strings.Index(text[4:], "\n---")
+	if end < 0 {
+		return nil, false
+	}
+	return headerFields(text[4 : 4+end]), true
+}
+
+// ValidKind dice si `kind` es una de las clases que acepta el encabezado (Kinds).
+func ValidKind(kind string) bool { return validKind(kind) != "" }
+
 // headerFields lee las líneas `clave: valor` de un encabezado (sin comillas alrededor del valor).
 func headerFields(text string) map[string]string {
 	fields := map[string]string{}
