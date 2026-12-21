@@ -117,7 +117,10 @@ de adentro de la abierta). `knowledge` muestra temas de `knowledge/` como docume
 «Conocimiento», servido por `/desk-knowledge/<tema>/rules.md` y nada más). `repo` llena la carpeta con las tareas que
 tienen ramas en ese repo según `data/cache/ramas.json` (marcadas «por sus ramas»): así se llenan los monolitos. La regla
 de reparto: cada tarea va a UNA carpeta de negocio (su casa) y a una de software sólo si el trabajo es sobre esa pieza;
-los tres cajones (Incidencias, Tareas cortas, Sin definir) no van en carpetas. Las subcarpetas (`media/`) se sirven pero no se listan: ahí van las imágenes de un archivo.
+los tres cajones (Incidencias, Tareas cortas, Sin definir) no van en carpetas. **De los artifacts de una tarea, la carpeta muestra sólo HTML y
+Markdown** (Miguel, 2026-12-21): lo demás (consultas, scripts, JSON, imágenes) queda en la pestaña Artifacts y la
+carpeta dice «N archivos más en la tarea →», que la abre ahí. Un `.txt` que es un documento se pasa a `.md`; los
+archivos propios de la tarjeta (`data/desk/<tarjeta>/`) se muestran todos. Las subcarpetas (`media/`) se sirven pero no se listan: ahí van las imágenes de un archivo.
 
 ⚠ **Lo que se ve en el escritorio lleva el tema del tablero, y con él la paleta de Cockpit** (Miguel, 2026-12-20). Un
 HTML suelto en un iframe no la hereda (es otro documento, de otro origen), así que lo que se arma para mirar va como
