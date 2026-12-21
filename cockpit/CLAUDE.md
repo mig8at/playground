@@ -450,7 +450,7 @@ copias (Sentinel, Correo, Wally, chat), los avisos de Sentinel decían «Chat de
 - **Funciona con Cockpit cerrado.** Sentinel, Correo, Knowledge, Wally y la daily corren de fondo: el silencio y la
   bandeja son archivos (`~/Library/Application Support/creditop-my-tools/notices/`: `inbox.jsonl`, `settings.json`,
   `state.json`) que lee `lib/notice` en cada aviso. Cockpit sólo los muestra y los edita, con `bin/cockpit notices … --json`
-  (Rust: `notices_state`, `notices_read`, `notices_save`, `notices_test`): una sola implementación, en Go.
+  (Rust: `notices_state`, `notices_read`, `notices_save`, `notices_clear`, `notices_test`): una sola implementación, en Go.
 - **El silencio** (engranaje → **Avisos**, o `bin/cockpit mute|pause`): no molestar de todos los días (nació con el que
   tenía el chat), una pausa (1 h, 3 h) y un nivel por herramienta: **Todos · Importantes · Ninguno**. Importante es lo que
   suena: una alerta de Sentinel, una corrida de Knowledge que frenó o falló, una mención, un correo de quien seguís, la
@@ -458,13 +458,18 @@ copias (Sentinel, Correo, Wally, chat), los avisos de Sentinel decían «Chat de
 - **La bandeja** (la campana de la barra, con el número sin leer): cada aviso de los últimos 30 días, por día, con el
   ícono de su herramienta; tocarlo abre su ruta. Lo callado se ve con el ojo, apagado y con su motivo; lo que no salió,
   con su error. Abrirla la marca leída. Rust mira el archivo cada 2 s y avisa a la carcasa (`cockpit-notices`).
+  **La papelera de su cabecera borra el historial** (2026-12-21, Miguel): pide confirmar en la misma hoja (un
+  `confirm()` del sistema no sale en el WKWebView), borra los avisos de todas las herramientas, también los callados, y
+  deja lo leído en ahora; los ajustes no se tocan. Rust: `notices_clear` → `bin/cockpit notices clear --json`
+  (`notice.Clear`, con el mismo candado que los que avisan: uno que entra en ese instante no se pierde).
 - **El avisador** es «Cockpit» (`~/Applications/Cockpit Avisos.app`, `cockpit/notifier/`, lo compila `make cockpit`,
   firmado con `bin/sign` como `com.creditop.my-tools.notifier`): tocar un aviso abre `cockpit://<app>/#/<ruta>` y
   `cockpit://cockpit/` abre la campana. Un aviso con `Replace` (una alerta que se repite, el estado de una corrida)
   reemplaza al anterior de su grupo. **Su permiso lo da Miguel una vez**: `bin/cockpit notify --test` (o engranaje →
   Avisos → Probar) lo pide; mientras no lo tenga, `lib/notice` sale por el avisador viejo del chat («Chat de
   my-tools.app», que queda instalado sólo como respaldo) y, si tampoco, por `osascript`.
-- **Por consola:** `bin/cockpit notices [--app X] [--unread] [--read]` · `bin/cockpit notify --title … [--important]`
+- **Por consola:** `bin/cockpit notices [--app X] [--unread] [--read]` · `bin/cockpit notices clear [--app X]` (borra el
+  historial, todo o el de una herramienta) · `bin/cockpit notify --title … [--important]`
   (lo que manda una sesión de Claude queda como app `claude`) · `bin/cockpit mute <app> [all|important|none]` ·
   `bin/cockpit pause 1h|off`.
 - **Una herramienta nueva que avise** usa `notice.Send(notice.Notice{App: "<id de Cockpit>", Title, Body, URL:

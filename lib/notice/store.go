@@ -193,3 +193,39 @@ func Unread(list []Record, s State) int {
 	}
 	return n
 }
+
+// Clear borra de la bandeja los avisos de una herramienta (app vacío: todos) y devuelve cuántos borró. Toma el mismo
+// candado que agregar y recortar: un servicio de fondo que avisa en ese instante no pierde su aviso ni lo deja a medias.
+// Borrar todos corre también lo leído a ahora, así el número de la campana queda en cero. Los ajustes no se tocan.
+func Clear(app string) (int, error) {
+	unlock, err := lock()
+	if err != nil {
+		return 0, err
+	}
+	defer unlock()
+	all, err := readAll()
+	if err != nil {
+		return 0, err
+	}
+	var keep []byte
+	removed := 0
+	for _, r := range all {
+		if app == "" || r.App == app {
+			removed++
+			continue
+		}
+		line, _ := json.Marshal(r)
+		keep = append(append(keep, line...), '\n')
+	}
+	tmp := inboxPath() + ".tmp"
+	if err := os.WriteFile(tmp, keep, 0o644); err != nil {
+		return 0, err
+	}
+	if err := os.Rename(tmp, inboxPath()); err != nil {
+		return 0, err
+	}
+	if app == "" {
+		return removed, MarkRead(time.Now())
+	}
+	return removed, nil
+}

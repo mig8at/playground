@@ -246,6 +246,11 @@
     background: var(--panel-surface, var(--background)); color: var(--foreground); box-shadow: var(--settings-shadow); overflow: hidden; z-index: 20 }
   .notices:not([open]) { display: none }
   .notices .region-body { flex: 1; min-height: 0; overflow: auto }
+  /* Borrar el historial pide confirmar en la misma hoja (2026-12-21): no se deshace, y un confirm() del sistema no
+     sale en el WKWebView de Cockpit. */
+  .notices-confirm { margin: var(--space-3); width: auto }
+  .notices-confirm .alert-title { white-space: normal }
+  .notices-confirm .alert-actions { grid-column: 2; display: flex; gap: var(--space-2); margin-top: var(--space-2) }
   .notice-row { display: grid; grid-template-columns: 16px minmax(0, 1fr) auto; gap: 2px var(--space-2); width: 100%; padding: var(--space-2) var(--gutter);
     border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer }
   .notice-row:hover { background: var(--hover) }
@@ -279,6 +284,7 @@
   <div class="region-head"><span id="noticesTitle">Avisos</span>
     <div class="region-actions">
       <button type="button" class="region-action" id="noticesSilenced" aria-pressed="false" title="Ver también lo callado" aria-label="Ver también lo callado"><span class="ui-icon" data-icon="eye" aria-hidden="true"></span></button>
+      <button type="button" class="region-action" id="noticesClear" title="Borrar el historial" aria-label="Borrar el historial de avisos"><span class="ui-icon" data-icon="trash" aria-hidden="true"></span></button>
       <button type="button" class="region-action" id="noticesSettings" title="Ajustes de avisos" aria-label="Ajustes de avisos"><span class="ui-icon" data-icon="settings" aria-hidden="true"></span></button>
       <button type="button" class="region-action" id="noticesClose" title="Cerrar" aria-label="Cerrar los avisos"><span class="ui-icon" data-icon="close" aria-hidden="true"></span></button>
     </div></div>
@@ -1055,6 +1061,7 @@ tauri.event.listen('cockpit-activity', (e) => {
    Los manda lib/notice (Go) desde cada herramienta; Cockpit los lee y edita sus ajustes con `bin/cockpit notices`
    (Rust: notices_state, notices_read, notices_save, notices_test). Rust avisa «cockpit-notices» cuando entra uno. */
 let noticesShowSilenced = false
+let noticesConfirmClear = false
 let noticesError = ''
 const noticesPaused = () => { const p = noticesData?.settings?.pausedUntil; return !!p && new Date(p) > new Date() }
 const NOTIFIER_TEXT = {
@@ -1091,7 +1098,14 @@ function paintNotices() {
   const readUntil = noticesData.readUntil || ''
   const items = (noticesData.items || []).filter((r) => noticesShowSilenced || !r.silenced)
   const hiddenCount = (noticesData.items || []).length - items.length
-  const pause = noticesPaused() ? `<div class="alert alert-warn" style="margin: var(--space-3); width: auto"><div class="alert-desc">En pausa hasta las ${hhmm(noticesData.settings.pausedUntil)}: los avisos quedan acá sin sonar.</div></div>` : ''
+  const all = (noticesData.items || []).length
+  document.getElementById('noticesClear').disabled = !all
+  const confirm = noticesConfirmClear && all ? `<div class="alert alert-warn notices-confirm" role="alertdialog" aria-labelledby="noticesConfirmTitle">
+      <div class="alert-title" id="noticesConfirmTitle">¿Borrar los ${all} aviso${all === 1 ? '' : 's'} del historial?</div>
+      <div class="alert-desc">Se borran los de todas las herramientas, también los callados. No se puede deshacer; los ajustes de avisos quedan como están.</div>
+      <div class="alert-actions"><button type="button" class="btn btn-destructive btn-sm" data-notices-clear="yes">Borrar</button>
+      <button type="button" class="btn btn-outline btn-sm" data-notices-clear="no">Cancelar</button></div></div>` : ''
+  const pause = confirm + (noticesPaused() ? `<div class="alert alert-warn" style="margin: var(--space-3); width: auto"><div class="alert-desc">En pausa hasta las ${hhmm(noticesData.settings.pausedUntil)}: los avisos quedan acá sin sonar.</div></div>` : '')
   if (!items.length) {
     body.innerHTML = pause + `<div class="empty"><div class="empty-head"><div class="empty-title">Sin avisos</div><div class="empty-desc">${hiddenCount ? `Hay ${hiddenCount} callado${hiddenCount === 1 ? '' : 's'}: el ojo de arriba los muestra.` : 'Lo que avise cada herramienta va a quedar acá 30 días.'}</div></div></div>`
     return
@@ -1112,7 +1126,18 @@ function paintNotices() {
   if (!noticesShowSilenced && hiddenCount) html += `<p class="notice-why" style="padding: var(--space-3) var(--gutter)">${hiddenCount} callado${hiddenCount === 1 ? '' : 's'} sin mostrar.</p>`
   body.innerHTML = html
 }
-document.getElementById('noticesBody').addEventListener('click', (e) => {
+document.getElementById('noticesBody').addEventListener('click', async (e) => {
+  const answer = e.target.closest('[data-notices-clear]')?.dataset.noticesClear
+  if (answer) {
+    noticesConfirmClear = false
+    if (answer === 'yes') {
+      try { noticesData = await invoke('notices_clear'); noticesError = ''; noticesUnread = 0 } catch (err) { noticesError = String(err) }
+      render()
+    }
+    paintNotices()
+    document.getElementById('noticesClose').focus()
+    return
+  }
   const row = e.target.closest('.notice-row')
   if (!row) return
   const raw = row.dataset.url
@@ -1125,6 +1150,11 @@ document.getElementById('noticesBody').addEventListener('click', (e) => {
 })
 document.getElementById('noticesSilenced').addEventListener('click', () => { noticesShowSilenced = !noticesShowSilenced; paintNotices() })
 document.getElementById('noticesClose').addEventListener('click', () => setNoticesOpen(false))
+document.getElementById('noticesClear').addEventListener('click', () => {
+  noticesConfirmClear = !noticesConfirmClear
+  paintNotices()
+  if (noticesConfirmClear) { document.getElementById('noticesBody').scrollTop = 0; document.querySelector('[data-notices-clear="no"]')?.focus() }
+})
 document.getElementById('noticesSettings').addEventListener('click', () => { setNoticesOpen(false); settingsSection = 'notices'; setSettingsOpen(true); loadNotices() })
 noticesEl.addEventListener('close', render)
 noticesEl.addEventListener('keydown', (e) => { if (e.key === 'Escape') { e.preventDefault(); setNoticesOpen(false) } })

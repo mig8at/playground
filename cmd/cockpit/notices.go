@@ -6,6 +6,7 @@ package main
 //
 //	bin/cockpit notices [--app X] [--unread] [--limit N] [--json] [--read]
 //	bin/cockpit notices settings [--json] [--set '<json>']
+//	bin/cockpit notices clear [--app X] [--json]
 //	bin/cockpit notify --title T [--body B] [--app X] [--url U] [--important] [--sound]
 //	bin/cockpit notify --test
 //	bin/cockpit mute <app> [all|important|none]
@@ -32,6 +33,9 @@ var noticeApps = []struct{ ID, Name string }{
 func notices(args []string) int {
 	if len(args) > 0 && args[0] == "settings" {
 		return noticeSettings(args[1:])
+	}
+	if len(args) > 0 && args[0] == "clear" {
+		return noticesClear(args[1:])
 	}
 	app, limit, asJSON, unreadOnly, markRead := "", 0, false, false, false
 	for i := 0; i < len(args); i++ {
@@ -116,6 +120,40 @@ func notices(args []string) int {
 		fmt.Println(line)
 	}
 	fmt.Printf("\n%d sin leer · ● sin leer · · callado · ✗ no salió\n", unread)
+	return 0
+}
+
+// noticesClear borra el historial de la bandeja (o el de una herramienta). Con --json devuelve la bandeja como
+// `notices --json`, así la campana se repinta con la respuesta (Rust: notices_clear).
+func noticesClear(args []string) int {
+	app, asJSON := "", false
+	for i := 0; i < len(args); i++ {
+		switch args[i] {
+		case "--app":
+			if i+1 < len(args) {
+				i++
+				app = args[i]
+			}
+		case "--json":
+			asJSON = true
+		default:
+			fmt.Fprintf(os.Stderr, "cockpit notices clear: no conozco %q (bin/cockpit help)\n", args[i])
+			return 2
+		}
+	}
+	n, err := notice.Clear(app)
+	if err != nil {
+		fmt.Fprintln(os.Stderr, "cockpit notices clear:", err)
+		return 1
+	}
+	if asJSON {
+		return notices([]string{"--json", "--limit", "300"})
+	}
+	who := "de todas las herramientas"
+	if app != "" {
+		who = "de " + app
+	}
+	fmt.Printf("borrados %d avisos %s\n", n, who)
 	return 0
 }
 

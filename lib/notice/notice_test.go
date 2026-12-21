@@ -131,3 +131,35 @@ func TestPrune(t *testing.T) {
 		t.Error("quedó el temporal")
 	}
 }
+
+// Borrar la bandeja: entera (y lo leído queda en ahora) o sólo una herramienta, sin tocar lo de las demás.
+func TestClear(t *testing.T) {
+	t.Setenv("MY_TOOLS_NOTICES_DIR", t.TempDir())
+	now := time.Now().UTC().Format(time.RFC3339)
+	for _, r := range []Record{{ID: "1", At: now, App: "sentinel"}, {ID: "2", At: now, App: "sentinel"}, {ID: "3", At: now, App: "chat"}} {
+		if err := appendRecord(r); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if n, err := Clear("sentinel"); err != nil || n != 2 {
+		t.Fatalf("borró %d (%v)", n, err)
+	}
+	if list, _ := List("", 0); len(list) != 1 || list[0].App != "chat" {
+		t.Fatalf("quedó %+v", list)
+	}
+	if n, err := Clear(""); err != nil || n != 1 {
+		t.Fatalf("borró %d (%v)", n, err)
+	}
+	if list, _ := List("", 0); len(list) != 0 {
+		t.Fatalf("quedó %+v", list)
+	}
+	if ReadState().ReadUntil == "" {
+		t.Error("borrar todo debía dejar lo leído en ahora")
+	}
+	if err := appendRecord(Record{ID: "4", At: time.Now().Add(time.Minute).UTC().Format(time.RFC3339), App: "chat"}); err != nil {
+		t.Fatal(err)
+	}
+	if list, _ := List("", 0); len(list) != 1 {
+		t.Fatalf("después de borrar, un aviso nuevo entra igual: %+v", list)
+	}
+}

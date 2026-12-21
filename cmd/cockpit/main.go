@@ -75,6 +75,7 @@ bin/cockpit — manejar Cockpit por consola (y que se vea en su panel «Claude»
   bin/cockpit notices [--app X] [--unread] [--limit N] [--json] [--read]   la bandeja: lo que avisó cada herramienta,
                                     lo callado y por qué. --read lo marca leído
   bin/cockpit notices settings [--set '<json>']   el no molestar, la pausa y el nivel de cada herramienta
+  bin/cockpit notices clear [--app X]   borra el historial de la campana (todo, o el de una herramienta)
   bin/cockpit notify --title T [--body B] [--app X] [--url cockpit://…] [--important] [--sound]   manda un aviso
   bin/cockpit notify --test         un aviso de prueba por el avisador de Cockpit (pide su permiso a macOS)
   bin/cockpit mute <app> [all|important|none]   el nivel de una herramienta (sin nivel: none)

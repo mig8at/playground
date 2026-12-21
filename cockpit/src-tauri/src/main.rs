@@ -1010,6 +1010,14 @@ async fn notices_save(settings: serde_json::Value) -> Result<serde_json::Value, 
         .map_err(|e| e.to_string())?
 }
 
+// Borrar el historial de la campana (el botón de la papelera, después de confirmar): devuelve la bandeja vacía.
+#[tauri::command]
+async fn notices_clear() -> Result<serde_json::Value, String> {
+    tauri::async_runtime::spawn_blocking(|| run_cockpit_json(&["notices", "clear", "--json"]))
+        .await
+        .map_err(|e| e.to_string())?
+}
+
 // El aviso de prueba sale por el avisador de Cockpit: la primera vez, macOS pide su permiso.
 #[tauri::command]
 fn notices_test() {
@@ -1174,7 +1182,7 @@ fn main() {
         .manage(running)
         .manage(Current::default())
         .manage(Stopped::default())
-        .invoke_handler(tauri::generate_handler![apps, ensure_app, set_current, set_stopped, apps_state, restart_app, set_app_server, model_state, set_model, session_state, session_login, notices_state, notices_read, notices_save, notices_test, take_opened_files])
+        .invoke_handler(tauri::generate_handler![apps, ensure_app, set_current, set_stopped, apps_state, restart_app, set_app_server, model_state, set_model, session_state, session_login, notices_state, notices_read, notices_save, notices_clear, notices_test, take_opened_files])
         .setup(|app| {
             usage::started();
             usage::watch_idle();
