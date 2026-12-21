@@ -1630,6 +1630,10 @@ function chartValue(value, chart) {
   return `${Number(value || 0).toLocaleString('es-CO')}${chart.unit === '%' ? ' %' : chart.unit ? ` ${chart.unit}` : ''}`;
 }
 function closeDeskCard() { deskCardId.value = null; deskFile.value = null; }
+// LA CASITA (Miguel, 2026-12-21): primera en la banda del editor, lleva al escritorio con sus carpetas principales
+// desde donde sea: suelta la tarea enfocada (sus pestañas siguen abiertas) y sale de la carpeta. Entra al historial.
+const atHome = computed(() => !active.value && !deskCardId.value);
+function goHome() { active.value = null; closeDeskCard(); }
 // UN GRUPO (Miguel, 2026-12-21): la tarjeta junta tareas (`tasks` en `desk.json`) y muestra sus artifacts como
 // subcarpetas, sin moverlos. Un artifact de una tarea se nombra en la ruta como `tasks/<slug>/<archivo>` y se sirve de
 // donde vive (`/artifacts/<slug>/<archivo>`); por eso una subcarpeta propia de la tarjeta no puede llamarse `tasks`.
@@ -2296,6 +2300,8 @@ function documentAction(id) {
       <!-- ATRÁS Y ADELANTE: al principio de la banda, como en un navegador; van por el historial del tablero. -->
       <nav v-if="openTabs.length" class="tabs editor-tabs" aria-label="Tareas abiertas">
         <div class="history-nav" role="group" aria-label="Navegación">
+          <button type="button" class="region-action" :disabled="atHome" aria-label="Escritorio" title="Escritorio" @click="goHome">
+            <span class="ui-icon" data-icon="home" aria-hidden="true"></span></button>
           <button type="button" class="region-action" :disabled="!canGoBack" aria-label="Atrás" title="Atrás" @click="goBack">
             <span class="ui-icon" data-icon="prev" aria-hidden="true"></span></button>
           <button type="button" class="region-action" :disabled="!canGoForward" aria-label="Adelante" title="Adelante" @click="goForward">
@@ -2317,6 +2323,8 @@ function documentAction(id) {
       <!-- Sin tareas abiertas, la misma banda de 40 con lo que se ve: toda columna arranca con su banda (tools/ui). -->
       <div v-else class="region-head editor-head">
         <div class="history-nav" role="group" aria-label="Navegación">
+          <button type="button" class="region-action" :disabled="atHome" aria-label="Escritorio" title="Escritorio" @click="goHome">
+            <span class="ui-icon" data-icon="home" aria-hidden="true"></span></button>
           <button type="button" class="region-action" :disabled="!canGoBack" aria-label="Atrás" title="Atrás" @click="goBack">
             <span class="ui-icon" data-icon="prev" aria-hidden="true"></span></button>
           <button type="button" class="region-action" :disabled="!canGoForward" aria-label="Adelante" title="Adelante" @click="goForward">
