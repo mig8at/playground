@@ -36,6 +36,13 @@ gastaba 77px de alto en repetir lo que ya dicen la pestaña del navegador y el s
 acción —«sólo este sprint»— vive en el **⋯** del sidebar, que es donde van las cosas que se alternan y
 se tocan poco.
 
+⚠ **La banda del editor empieza con ATRÁS y ADELANTE** (Miguel, 2026-12-21: «le daría más usabilidad que la miga de
+pan»), en las dos formas de la banda: con pestañas y con el rótulo «Escritorio». Recorren el historial del tablero, que
+ya tenía una entrada por cada cambio de tarea, tarjeta o archivo. Cada entrada que escribe `writeRoute` lleva su lugar en
+`history.state.tableroNav` (y la última alcanzada, en sessionStorage `tablero:nav-top`), y las flechas sólo se habilitan
+si hay adónde ir DENTRO del tablero: en Cockpit corre en un iframe, y un `history.back()` en la primera entrada saldría de
+la página. La miga de pan del pie se queda.
+
 ⚠ **Avanzar de estado vive en la fila de la tarea.** El icono consulta las transiciones permitidas por
 Jira y ofrece sólo el paso siguiente del flujo normal, no bloqueos, invalidaciones ni retrocesos. El
 clic derecho conserva el mismo acceso como atajo de teclado/ratón; una tarea terminada no muestra el
@@ -110,7 +117,7 @@ HTML suelto en un iframe no la hereda (es otro documento, de otro origen), así 
 `action`, `metric`, `measured`, `image`, `caption`, `note`) se ve como la lista de puntos a la izquierda y, del elegido,
 a la derecha: arriba el título y una descripción corta (`summary`) y debajo su gráfica, nada más (`?item=N` en la ruta).
 Es para exponer y lo demás lo dice Miguel con sus palabras (2026-12-20): `who`, `pain`, `action`, `metric`, `measured`,
-`note`, el resumen del documento y la nota de la gráfica quedan en el JSON como apuntes, sin pintarse. Otro `.json` se muestra como texto y un HTML sigue en el
+`note`, el resumen del documento y la nota de la gráfica quedan en el JSON como apuntes, sin pintarse. Otro `.json` se muestra como texto, un `.md` se pinta como documento (`renderMarkdown`, el del visor de artifacts, con `.md-body`; Miguel, 2026-12-21) y un HTML sigue en el
 iframe. La primera tarjeta, **E-commerce** (tarea #158), entra a `frentes.json`: seis frentes en el orden de Miguel (seguridad, canal único, conversión, puesta en marcha, seguimiento del pedido y cupo preaprobado, más «IA en cada frente», que los atraviesa a todos: una matriz de propuestas con `footer: false`, celdas `none` vacías y su grupo sin título; el de rentabilidad salió el 2026-12-20), cada uno con
 **una gráfica de la realidad medida, sin 3D** (Miguel, 2026-12-20: las escenas de Sculta salieron): `chart` con `title`,
 `rows` (`label`, `value`, `hint?` —corto y a la vista—, `tip?` —el detalle al pasar el mouse, con el nombre subrayado con puntos—, `delta?`, `focus?`), `unit?`, `max?` y `note?`. O una matriz (`kind: matrix`: `columns` con `name` y `hint` —el comercio a la vista y la explicación al pasar el mouse—, y `groups` (con `score`, el nombre de su renglón de «cumple»: el pie cuenta por grupo) de `rows` con `marks` `yes`/`no` y `cellHints?`, la razón de cada X, que se ve subrayada con puntos; sin `part` ni «?», que no se entendían), que el pie cuenta por columna y por grupo, y `standards?` (`name`, `url`, `covers`), los estándares y guías de donde sale cada práctica, abajo de la nota: la usa Seguridad, las buenas prácticas por puerta de entrada (Miguel, 2026-12-20: se presenta por los sistemas que se van a poner, no por lo que falla). Son barras horizontales de una sola

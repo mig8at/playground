@@ -1,6 +1,6 @@
 <script setup>
 import { vResize, refreshResizers, fitRegions, regionSize, reopenSize, cssSize, bindThemeToggle, currentTheme,
-  setRoute, readHashRoute, hashRoute } from './workbench.js';
+  readHashRoute, hashRoute } from './workbench.js';
 // Tablero — mi sprint, con registro de tiempo y avances.
 //
 // El registro persiste como JSONL del lado del server (internal/store). Lo de arriba (sprint, tareas)
@@ -1337,9 +1337,28 @@ const currentRoute = computed(() => {
   return deskCardId.value ? hashRoute([DESK_ROUTE, deskCardId.value, deskFile.value], { item: deskItem.value }, { item: 1 }) : '';
 });
 const routePath = (hash) => readHashRoute(hash).parts.join('/');
+// ATRÁS Y ADELANTE, como un navegador (Miguel, 2026-12-21: «le daría más usabilidad que la miga de pan»). Cada entrada
+// que escribe el tablero lleva su lugar en `history.state` (`tableroNav`), y las flechas sólo se habilitan si hay adónde
+// ir DENTRO del tablero: en Cockpit corre en un iframe, y un `history.back()` en la primera entrada saldría de la página.
+// `navTop` es la última entrada a la que se llegó; vive en sessionStorage para que una recarga no la pierda.
+const NAV_TOP_KEY = 'tablero:nav-top';
+const navIndex = ref(Number(window.history.state?.tableroNav) || 0);
+const navTop = ref(Math.max(navIndex.value, Number(sessionStorage.getItem(NAV_TOP_KEY)) || 0));
+const canGoBack = computed(() => navIndex.value > 0);
+const canGoForward = computed(() => navIndex.value < navTop.value);
 function writeRoute(hash, push) {
-  setRoute(`${window.location.pathname}${window.location.search}${hash}`, { push });
+  const url = `${window.location.pathname}${window.location.search}${hash}`;
+  if (`${window.location.pathname}${window.location.search}${window.location.hash}` === url) return;
+  const index = push ? navIndex.value + 1 : navIndex.value;
+  window.history[push ? 'pushState' : 'replaceState']({ ...(window.history.state || {}), tableroNav: index }, '', url);
+  if (!push) return;
+  // Navegar después de volver atrás descarta lo que estaba adelante, igual que en el navegador.
+  navIndex.value = index;
+  navTop.value = index;
+  sessionStorage.setItem(NAV_TOP_KEY, String(index));
 }
+function goBack() { if (canGoBack.value) window.history.back(); }
+function goForward() { if (canGoForward.value) window.history.forward(); }
 // Deja abierta sólo la vista del editor `view` (o ninguna, con null).
 function setEditorView(view) {
   if (EDITOR_VIEWS.every(id => isOpen(id) === (id === view))) return;
@@ -1408,7 +1427,10 @@ function restoreRoute({ settle = false } = {}) {
   // La URL queda en su forma canónica (sin lo que no se pudo cumplir) SIN sumar una entrada.
   writeRoute(currentRoute.value, false);
 }
-const onHistoryNavigate = () => restoreRoute({ settle: true });
+const onHistoryNavigate = () => {
+  navIndex.value = Number(window.history.state?.tableroNav) || 0;
+  restoreRoute({ settle: true });
+};
 onMounted(() => window.addEventListener('popstate', onHistoryNavigate));
 onUnmounted(() => window.removeEventListener('popstate', onHistoryNavigate));
 
@@ -1550,15 +1572,23 @@ const enterDeskCard = (card) => openDeskCard(card.id, card.open || null);
 const deskDoc = ref(null);
 const deskDocError = ref('');
 const deskIsJson = computed(() => /\.json$/i.test(deskFile.value || ''));
+// Un .md se lee como texto y se pinta como documento (Miguel, 2026-12-21: «que los muestre en ese formato y no en
+// texto»), con el mismo `renderMarkdown` del visor de artifacts y sus estilos (`.md-body`).
+const MARKDOWN_FILE = /\.(md|markdown)$/i;
+const deskIsMarkdown = computed(() => MARKDOWN_FILE.test(deskFile.value || ''));
+const deskMarkdown = ref('');
 watch([deskCardId, deskFile], async ([card, file]) => {
   deskDoc.value = null;
+  deskMarkdown.value = '';
   deskDocError.value = '';
-  if (!card || !file || !/\.json$/i.test(file)) return;
+  const markdown = MARKDOWN_FILE.test(file || '');
+  if (!card || !file || !(markdown || /\.json$/i.test(file))) return;
   try {
-    const res = await fetch(deskFileUrl(card, file));
+    const res = await fetch(deskFileUrl(card, file), { cache: 'no-store' });
     if (!res.ok) throw new Error(`el archivo no está (${res.status})`);
-    const doc = await res.json();
-    if (deskCardId.value === card && deskFile.value === file) deskDoc.value = doc;
+    const content = markdown ? renderMarkdown(await res.text()) : await res.json();
+    if (deskCardId.value !== card || deskFile.value !== file) return;
+    if (markdown) deskMarkdown.value = content; else deskDoc.value = content;
   } catch (err) { deskDocError.value = err instanceof Error ? err.message : 'no se pudo leer el archivo'; }
 });
 const deskPoint = computed(() => deskDoc.value?.items?.[deskItem.value - 1] || null);
@@ -2163,7 +2193,14 @@ function documentAction(id) {
            el árbol deja una pestaña por tarea mirada. -->
       <!-- Las pestañas de la base (`.tabs` › `.tab`): la barra ES la banda de 40 del editor. La que se
            reemplaza al elegir otra tarea va en itálica (`.preview`). -->
+      <!-- ATRÁS Y ADELANTE: al principio de la banda, como en un navegador; van por el historial del tablero. -->
       <nav v-if="openTabs.length" class="tabs editor-tabs" aria-label="Tareas abiertas">
+        <div class="history-nav" role="group" aria-label="Navegación">
+          <button type="button" class="region-action" :disabled="!canGoBack" aria-label="Atrás" title="Atrás" @click="goBack">
+            <span class="ui-icon" data-icon="prev" aria-hidden="true"></span></button>
+          <button type="button" class="region-action" :disabled="!canGoForward" aria-label="Adelante" title="Adelante" @click="goForward">
+            <span class="ui-icon history-forward" data-icon="prev" aria-hidden="true"></span></button>
+        </div>
         <div v-for="t in openTabs" :key="t.Key" class="tab"
              :class="{ on: active?.Key === t.Key, preview: preview === t.Key }">
           <button type="button" class="tab-label" :title="t.Summary"
@@ -2178,7 +2215,15 @@ function documentAction(id) {
         </div>
       </nav>
       <!-- Sin tareas abiertas, la misma banda de 40 con lo que se ve: toda columna arranca con su banda (tools/ui). -->
-      <div v-else class="region-head"><span>Escritorio</span></div>
+      <div v-else class="region-head editor-head">
+        <div class="history-nav" role="group" aria-label="Navegación">
+          <button type="button" class="region-action" :disabled="!canGoBack" aria-label="Atrás" title="Atrás" @click="goBack">
+            <span class="ui-icon" data-icon="prev" aria-hidden="true"></span></button>
+          <button type="button" class="region-action" :disabled="!canGoForward" aria-label="Adelante" title="Adelante" @click="goForward">
+            <span class="ui-icon history-forward" data-icon="prev" aria-hidden="true"></span></button>
+        </div>
+        <span class="editor-head-label">Escritorio</span>
+      </div>
       <p v-if="loading" class="msg">Cargando el sprint…</p>
       <p v-else-if="error" class="msg bad">{{ error }}</p>
       <TaskEditor v-else-if="active" :key="active.Key"
@@ -2381,6 +2426,11 @@ function documentAction(id) {
               </div>
             </figure>
           </article>
+        </div>
+        <div v-else-if="deskFile && deskIsMarkdown" class="editor-view desk-markdown">
+          <p v-if="deskDocError" class="msg bad" role="alert">{{ deskDocError }}</p>
+          <article v-else-if="deskMarkdown" class="desc md-body" v-html="deskMarkdown"></article>
+          <p v-else class="msg">Leyendo el archivo…</p>
         </div>
         <div v-else-if="deskFile && deskIsJson" class="editor-view">
           <p v-if="deskDocError" class="msg bad" role="alert">{{ deskDocError }}</p>
@@ -2957,6 +3007,13 @@ function documentAction(id) {
 .group-task .artifact-txt b { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden }
 .group-task.off { cursor: default; opacity: .6 }
 .group-task.off:hover { border-color: var(--line); background: none }
+/* Las flechas de la banda del editor: un grupo compacto al principio; la de adelante es la misma flecha, girada. */
+.history-nav { display: flex; flex: none; align-items: center; gap: 2px; align-self: center; margin-right: var(--space-1) }
+.history-forward { transform: scaleX(-1) }
+.editor-head > .history-nav { flex: none; overflow: visible }
+.editor-head-label { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
+/* Un .md del escritorio se lee como documento: ancho de lectura, no de pantalla. */
+.desk-markdown .md-body { max-width: 80ch }
 .sb-path-task { max-width: 28ch; overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
 .desk-lede { margin: 0 0 var(--space-4); max-width: 72ch; color: var(--fg-2); font-size: var(--text-base) }
 /* Adentro de una tarjeta: el camino arriba y, con un archivo abierto, el archivo a todo el resto del editor. */
@@ -3098,8 +3155,8 @@ function documentAction(id) {
 .artifact-body { flex: 1; min-height: 0; overflow: auto; padding: var(--space-4) }
 .artifact-image { display: block; max-width: 100%; height: auto }
 /* Una nota suelta sí trae `# título` (el documento de la tarea no): del tamaño del título de la base. */
-.artifact-body .md-body :deep(h1) { margin: 0 0 var(--space-3); font-size: var(--text-title); line-height: 1.3 }
-.artifact-body .md-body :deep(h1 code) { font-size: inherit }
+.artifact-body .md-body :deep(h1), .desk-markdown .md-body :deep(h1) { margin: 0 0 var(--space-3); font-size: var(--text-title); line-height: 1.3 }
+.artifact-body .md-body :deep(h1 code), .desk-markdown .md-body :deep(h1 code) { font-size: inherit }
 .artifact-text { margin: 0; font: var(--text-sm)/1.5 var(--mono); white-space: pre; tab-size: 2; color: var(--txt) }
 /* handoff a QA: la ÚNICA acción del tablero que escribe en Jira y manda un mensaje, así que el envío
    pasa por una previsualización editable. `.qa-go` es el botón de confirmar dentro del panel, que se
