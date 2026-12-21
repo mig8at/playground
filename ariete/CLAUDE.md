@@ -136,7 +136,6 @@ escribe la consola, y lo transmite por SSE (`/api/events`); la pantalla lo pinta
   último veredicto (✗ rota · ✓ aguanta · ⚠ sin decidir · ○ sin correr), primero las rotas. Tocar una NO corre nada:
   el centro pasa a su historia (`#/rule/<id>`): la regla, sus fuentes y cada corrida, la más nueva arriba, con
   «arreglada» o «se rompió» cuando cambió respecto de la anterior. «Última campaña» (o la ✕) vuelve.
-
 - **al centro, la campaña**: cada prueba con su regla, su fase mientras corre (preparando · atacando · midiendo ·
   limpiando) y al terminar su veredicto, la evidencia, lo que respondió y sus fuentes.
 - **a la derecha, el laboratorio**: el candado en corto (si falla algo, sólo lo que falla; si la última medición tiene
