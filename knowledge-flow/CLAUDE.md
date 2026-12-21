@@ -21,6 +21,12 @@ sin red, con caché de un minuto, más los `✗` del último fetch). Es el lugar
 
 - **Mira `main` cada 30 minutos** (`lookEvery`), y al tocar «Mirar ahora»: trae los clones sólo-main (`cmd/knowledge
   fetch`) y corre `knowledge check`. Mirar no gasta modelo.
+- **También mira Confluence** (2026-12-21) en cada mirada (`lookAtConfluence`, `knowledge confluence --json`): las páginas
+  ya leídas (`knowledge/confluence-reviewed.json`) que cambiaron de texto y respaldan secciones. **No arranca corrida**
+  (lo de Confluence es documental y las corridas leen diffs de git): **avisa una vez** por cada conjunto nuevo, guarda
+  la mirada en `look.confluence` y `bin/knowledge status` la muestra («CONFLUENCE STALE»). Un corte de red no repite el
+  aviso. Se cierra releyendo y anotando con `bin/pg confluence record` ([`knowledge/CLAUDE.md`](../knowledge/CLAUDE.md)
+  §«Lo leído de Confluence»).
 - **Si una fuente cambió, arranca una corrida** con los diez pasos (abajo). Una a la vez: lo que entra mientras corre
   **no se mezcla**; queda en cola (se ve a la izquierda y como aviso arriba de la corrida) y, al terminar bien, mira
   otra vez y arranca otra, hasta que no quede nada. Después espera.

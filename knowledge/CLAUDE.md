@@ -74,22 +74,38 @@ del mecanismo respaldado por código; el lector actual exige fuentes Git para lo
 
 ## Lo leído de Confluence: `confluence-reviewed.json` (2026-12-21)
 
-Cada página de Confluence que un barrido miró queda en [`confluence-reviewed.json`](confluence-reviewed.json): `id`,
-URL, espacio, autor, `version` y `modifiedAt` de Confluence, `textSha256` (sha256 del cuerpo como lo devuelve
-`bin/pg confluence read <id>`, sin la primera línea de id ni los espacios al final de cada línea), `readAt` y lo que se
-hizo con ella: `decision` (`agregado`, `ya-cubierto`, `contradice`, `descartado`, `descartado-por-titulo` cuando sólo
-se juzgó por el título, `pendiente` cuando vale la pena y no se escribió), `target` (`tema#ancla`) y `note`. Es un
-archivo suelto en la raíz, así que la biblioteca no lo toma por un tema.
+Confluence se sigue como main: lo que una sección dice por una página de Confluence se vuelve a mirar cuando la página
+cambia. Cada página que un barrido miró queda en [`confluence-reviewed.json`](confluence-reviewed.json): `id`, URL,
+espacio, autor, `version` y `modifiedAt` de Confluence, `textSha256` (sha256 del cuerpo como lo devuelve
+`bin/pg confluence read <id>`, sin la primera línea de id ni los espacios al final de cada línea; es el `blob` de la
+página), `readAt` y lo que se hizo con ella: `decision` (`agregado`, `ya-cubierto`, `contradice`, `descartado`,
+`descartado-por-titulo` cuando sólo se juzgó por el título, `pendiente` cuando vale la pena y no se escribió),
+`targets` (las secciones donde entró, `tema#ancla`) y `note`. Es un archivo suelto en la raíz: la biblioteca no lo toma
+por un tema. La lógica vive en `knowledge/confluence.go`.
 
-El próximo barrido empieza por **`bin/pg confluence changes [--since AAAA-MM-DD] [--space <clave>] [--all] [--json]`**:
-trae las páginas modificadas desde la fecha (por defecto, la del último barrido del registro) y las compara. Una que no
-está es nueva (`new`); con otra `version` lee la página y calcula la huella: la misma es un retoque (`touched`), otra
-hay que releerla (`changed`); con la misma versión, `same` sin leerla. Cada una sale con la decisión y el `target` que
-tuvo. Lo leído se anota con **`bin/pg confluence record --id <id> --decision <…> [--target tema#ancla] --note '…'`**
-(lee la página y guarda su versión y su huella; volver a anotarla la pisa sin perder lo que no se pasó), y el barrido
-con `--sweep '<alcance>'`. La huella de Go (`atlassian.PageTextHash`) se comparó el 2026-12-21 con la de las 206 páginas
-del registro: coinciden todas. Lo que una página dice sigue siendo documental: entra a un tema citada por título, id,
-versión y fecha, y contrastada con `main`.
+**Qué sección respalda una página** (el `sections` de una fuente git): la que la anota en `targets` y, sin anotarla, la
+que la **cita por su id** en la prosa («id 454721537, versión 13…»; un número de 9 cifras que es una página del
+registro). Citar la página por su id, que ya pide la regla de lo documental, alcanza para que la sección quede atada.
+
+**Cómo se mira:**
+
+- **`make knowledge-check`** termina con un bloque de Confluence: las páginas que cambiaron de texto desde el último
+  barrido y **respaldan secciones** (con cuáles), y un resumen con las demás. Sale a la red (30 s como mucho) y no cambia
+  la salida del check, que sigue siendo la de git; `--offline` lo salta. `--json` trae sólo las fuentes git.
+- **`make knowledge-confluence`** (`knowledge confluence [--since AAAA-MM-DD] [--space K] [--all] [--json]`, o
+  `bin/pg confluence changes`): todas, clasificadas. `changed` (otra huella: releer la página y las secciones que
+  respalda), `new` (nadie la leyó), `touched` (otra versión con el mismo texto: un retoque) y `same`. Sólo abre las
+  páginas que cambiaron de versión. Sin red dice «no pude mirar», nunca «nada cambió».
+- **Knowledge, el vigía**, la mira en cada mirada a main y **avisa una vez** por cada conjunto nuevo de páginas
+  cambiadas que respaldan secciones. No arranca una corrida: lo de Confluence es documental y el método de las
+  corridas lee diffs de git. `bin/knowledge status` lo muestra.
+
+**Después de releer**, se anota con **`bin/pg confluence record --id <id> --decision <…> [--target tema#ancla,…] --note '…'`**:
+guarda la versión y la huella actuales y deja de salir como cambiada (volver a anotarla la pisa sin perder lo que no se
+pasó; un ancla que no existe se rechaza). Al terminar un barrido, `--sweep '<alcance>'` mueve la fecha desde la que se
+mira. Lo que una página dice sigue siendo documental: entra a un tema citada por título, id, versión y fecha, y
+contrastada con `main`. La huella de Go (`atlassian.PageTextHash`) se comparó el 2026-12-21 con la de las 206 páginas
+del primer barrido: coinciden todas.
 
 ## La búsqueda: por significado y por palabras (`make knowledge-search Q='…'`)
 

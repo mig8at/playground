@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "about": "Páginas de Confluence ya leídas para knowledge/: versión y huella del texto (sha256 del cuerpo pasado a texto con bin/pg confluence read, sin la línea de id). Una página nueva, o con otra versión o huella, se vuelve a leer.",
+  "about": "Páginas de Confluence ya leídas para knowledge/: versión y huella del texto (sha256 del cuerpo pasado a texto con bin/pg confluence read, sin la línea de id) y las secciones donde entraron (targets; también cuenta la sección que cita la página por su id). knowledge check y el vigía comparan contra Confluence: una página nueva, o con otra huella, se vuelve a leer.",
   "sweeps": [
     {
       "date": "2026-12-21",
@@ -19,7 +19,7 @@
       "textSha256": "2cd364024b3003fd22b462067c7fc78f3b122c798bcc6ff75b4ab221189f6153",
       "readAt": "2026-12-21",
       "decision": "descartado-por-titulo",
-      "target": null,
+      "targets": [],
       "note": "bitácora o métrica operativa: no es una regla y la cifra vence"
     },
     {
@@ -33,7 +33,7 @@
       "textSha256": "a257a99e7ce98f34939bd6f9204d41f9b17ea370a1e37862d8a4c72279ee7fdd",
       "readAt": "2026-12-21",
       "decision": "descartado-por-titulo",
-      "target": null,
+      "targets": [],
       "note": "bitácora o métrica operativa: no es una regla y la cifra vence"
     },
     {
@@ -47,7 +47,9 @@
       "textSha256": "aa6c8131da6e8c1a2aaa8660a399fe5cbf7c17405423940b27ecdb5687d4b2f9",
       "readAt": "2026-12-21",
       "decision": "agregado",
-      "target": "lender-response-types#los-contratos-estandar-que-creditop-propone-todavia-no-estan-en-main",
+      "targets": [
+        "lender-response-types#los-contratos-estandar-que-creditop-propone-todavia-no-estan-en-main"
+      ],
       "note": "propuesta v0.1 conceptual; no implementada"
     },
     {
@@ -61,7 +63,7 @@
       "textSha256": "64d6f44d7ac24a69b337c8f64d34f3f0f225c25459b90dadd8faa092a4f731bb",
       "readAt": "2026-12-21",
       "decision": "descartado-por-titulo",
-      "target": null,
+      "targets": [],
       "note": "bitácora o métrica operativa: no es una regla y la cifra vence"
     },
     {
@@ -75,7 +77,9 @@
       "textSha256": "32160e3c99a2f0849623b8af23e36acc06eb47afdeb9c242b2a1298ef3b33c16",
       "readAt": "2026-12-21",
       "decision": "agregado",
-      "target": "lender-response-types#los-contratos-estandar-que-creditop-propone-todavia-no-estan-en-main",
+      "targets": [
+        "lender-response-types#los-contratos-estandar-que-creditop-propone-todavia-no-estan-en-main"
+      ],
       "note": "propuesta v0.3 para tipos 0/1; Crédito 365 usa una variante; es la pieza que falta a MTV1TD005"
     },
     {
@@ -89,7 +93,9 @@
       "textSha256": "56f9ffd058b699d734a7dbcb408695a141f4285524c2c8f933232728a63fb46b",
       "readAt": "2026-12-21",
       "decision": "agregado",
-      "target": "lender-response-types#los-contratos-estandar-que-creditop-propone-todavia-no-estan-en-main",
+      "targets": [
+        "lender-response-types#los-contratos-estandar-que-creditop-propone-todavia-no-estan-en-main"
+      ],
       "note": "propuesta v0.1 para el tipo 4; su /v1/preapprovals/check no es el interno"
     },
     {
@@ -103,7 +109,7 @@
       "textSha256": "471183c44e3bb0dc9b307a9785a026c484fa8ab847b72e8d5c28b72c1e639c2d",
       "readAt": "2026-12-21",
       "decision": "descartado-por-titulo",
-      "target": null,
+      "targets": [],
       "note": "bitácora o métrica operativa: no es una regla y la cifra vence"
     },
     {
@@ -117,7 +123,7 @@
       "textSha256": "3715874682e30622a96721f1313a4989f983842ae432914359df573a0c68f8ef",
       "readAt": "2026-12-21",
       "decision": "descartado-por-titulo",
-      "target": null,
+      "targets": [],
       "note": "bitácora o métrica operativa: no es una regla y la cifra vence"
     },
     {
@@ -131,7 +137,7 @@
       "textSha256": "2d1ce735b553713ceb045572ddb5a6a98909bdb90a340314c39f312b75a87b8a",
       "readAt": "2026-12-21",
       "decision": "descartado",
-      "target": null,
+      "targets": [],
       "note": "plantilla vacía de un espacio personal"
     },
     {
@@ -145,7 +151,7 @@
       "textSha256": "8507cacf907e65167242a575b855031b5c91b93f57508231fb94906bb1f639cf",
       "readAt": "2026-12-21",
       "decision": "descartado-por-titulo",
-      "target": null,
+      "targets": [],
       "note": "bitácora o métrica operativa: no es una regla y la cifra vence"
     },
     {
@@ -159,7 +165,7 @@
       "textSha256": "073355ad29b3a6f2ac5cb03ac18067c24d0b390b6c3017190ca082453f674cdf",
       "readAt": "2026-12-21",
       "decision": "descartado-por-titulo",
-      "target": null,
+      "targets": [],
       "note": "bitácora o métrica operativa: no es una regla y la cifra vence"
     },
     {
@@ -173,7 +179,7 @@
       "textSha256": "71d066444beead20d079a7861f3aa96f0c9e9b53d530f1e441d82e76a2915746",
       "readAt": "2026-12-21",
       "decision": "descartado-por-titulo",
-      "target": null,
+      "targets": [],
       "note": "bitácora o métrica operativa: no es una regla y la cifra vence"
     },
     {
@@ -187,7 +193,7 @@
       "textSha256": "b29eec84bba70b0e59c5b962b75a8c99b3646f15fdae8be4888c81b1cf319098",
       "readAt": "2026-12-21",
       "decision": "descartado-por-titulo",
-      "target": null,
+      "targets": [],
       "note": "infraestructura u operación, fuera del alcance (producto e integraciones)"
     },
     {
@@ -201,7 +207,7 @@
       "textSha256": "b38b06ec159b04b59cda3f7aea688c79c31818a6e104f908e30519c7b9fccf51",
       "readAt": "2026-12-21",
       "decision": "descartado-por-titulo",
-      "target": null,
+      "targets": [],
       "note": "infraestructura de datos"
     },
     {
@@ -215,7 +221,9 @@
       "textSha256": "ae5bb2290a92841719f36a4124beb5441adb054ae8fafed474b8e04932189547",
       "readAt": "2026-12-21",
       "decision": "descartado",
-      "target": "user-request-lifecycle",
+      "targets": [
+        "user-request-lifecycle"
+      ],
       "note": "arquitectura objetivo; lo actual ya está cubierto"
     },
     {
@@ -229,7 +237,9 @@
       "textSha256": "689031af76854e379742f0dcbddb3ccd014a2de59a3863bf419eeea2854d26d1",
       "readAt": "2026-12-21",
       "decision": "descartado",
-      "target": "creditopx-portfolio-servicing",
+      "targets": [
+        "creditopx-portfolio-servicing"
+      ],
       "note": "arquitectura objetivo; lo actual ya está cubierto"
     },
     {
@@ -243,7 +253,7 @@
       "textSha256": "6f678678d801ca96df74199119f2ca48e31391a04136c04e4c49d3135e796719",
       "readAt": "2026-12-21",
       "decision": "descartado-por-titulo",
-      "target": null,
+      "targets": [],
       "note": "arquitectura OBJETIVO (DDD, ADR): diseño a futuro, knowledge describe main"
     },
     {
@@ -257,7 +267,7 @@
       "textSha256": "1797b169c2882266062564a8bdc46d35369d8718f530c317ae9693b012f9d22d",
       "readAt": "2026-12-21",
       "decision": "descartado-por-titulo",
-      "target": null,
+      "targets": [],
       "note": "arquitectura OBJETIVO (DDD, ADR): diseño a futuro, knowledge describe main"
     },
     {
@@ -271,7 +281,7 @@
       "textSha256": "759f49098e0ef18b3d6b45c18c06313c536e2ad348fc84af342aea8be8af372b",
       "readAt": "2026-12-21",
       "decision": "descartado-por-titulo",
-      "target": null,
+      "targets": [],
       "note": "arquitectura OBJETIVO (DDD, ADR): diseño a futuro, knowledge describe main"
     },
     {
@@ -285,7 +295,7 @@
       "textSha256": "b5c4b5c439ed93d3693da911b650ea80e15aff0dd09a77098f27291c4a85d543",
       "readAt": "2026-12-21",
       "decision": "descartado-por-titulo",
-      "target": null,
+      "targets": [],
       "note": "arquitectura OBJETIVO (DDD, ADR): diseño a futuro, knowledge describe main"
     },
     {
@@ -299,7 +309,7 @@
       "textSha256": "fc74ce0aa98ce428c330c7133ca5d82d168e8d4c28c60a7ad14a49f114e915b4",
       "readAt": "2026-12-21",
       "decision": "descartado-por-titulo",
-      "target": null,
+      "targets": [],
       "note": "arquitectura OBJETIVO (DDD, ADR): diseño a futuro, knowledge describe main"
     },
     {
@@ -313,7 +323,7 @@
       "textSha256": "617ff2cbfdca90e21d718fe85a7f8d1a9ce8af1cae1b9eb4846102a455ab516f",
       "readAt": "2026-12-21",
       "decision": "descartado-por-titulo",
-      "target": null,
+      "targets": [],
       "note": "arquitectura OBJETIVO (DDD, ADR): diseño a futuro, knowledge describe main"
     },
     {
@@ -327,7 +337,7 @@
       "textSha256": "05023a9b2c62a0b3bd3742501b554a11d6c29fcb96e189c14d126de06f7780e9",
       "readAt": "2026-12-21",
       "decision": "descartado-por-titulo",
-      "target": null,
+      "targets": [],
       "note": "arquitectura OBJETIVO (DDD, ADR): diseño a futuro, knowledge describe main"
     },
     {
@@ -341,7 +351,7 @@
       "textSha256": "b8e0fc0cc0ba333a0ca0d8b9434e047d1425c04f0fb7065ed0fa37b23020dc1c",
       "readAt": "2026-12-21",
       "decision": "descartado-por-titulo",
-      "target": null,
+      "targets": [],
       "note": "arquitectura OBJETIVO (DDD, ADR): diseño a futuro, knowledge describe main"
     },
     {
@@ -355,7 +365,7 @@
       "textSha256": "7374088105cb7f7042f6ee090c9fc3bc1f2433c8277380bc02b0cf087513eddb",
       "readAt": "2026-12-21",
       "decision": "descartado-por-titulo",
-      "target": null,
+      "targets": [],
       "note": "arquitectura OBJETIVO (DDD, ADR): diseño a futuro, knowledge describe main"
     },
     {
@@ -369,7 +379,7 @@
       "textSha256": "ab4a457f18148eefc295bc27ed776dce2b635b042f969d7bf4119efba01770c0",
       "readAt": "2026-12-21",
       "decision": "descartado-por-titulo",
-      "target": null,
+      "targets": [],
       "note": "arquitectura OBJETIVO (DDD, ADR): diseño a futuro, knowledge describe main"
     },
     {
@@ -383,7 +393,7 @@
       "textSha256": "23c90bab7137407e7e93bf928455c9952f765ce628f871f5827666caac5f22ec",
       "readAt": "2026-12-21",
       "decision": "descartado-por-titulo",
-      "target": null,
+      "targets": [],
       "note": "arquitectura OBJETIVO (DDD, ADR): diseño a futuro, knowledge describe main"
     },
     {
@@ -397,7 +407,7 @@
       "textSha256": "f5e84cd7f2394832e0e5dd72cac9964429ba7ff7ab76ef500191e304098b3c32",
       "readAt": "2026-12-21",
       "decision": "descartado-por-titulo",
-      "target": null,
+      "targets": [],
       "note": "arquitectura OBJETIVO (DDD, ADR): diseño a futuro, knowledge describe main"
     },
     {
@@ -411,7 +421,7 @@
       "textSha256": "da277f2478a6e109665a719c1f2e6bee2dff4ff507040ab43de0a1a4a6b871f2",
       "readAt": "2026-12-21",
       "decision": "descartado-por-titulo",
-      "target": null,
+      "targets": [],
       "note": "arquitectura OBJETIVO (DDD, ADR): diseño a futuro, knowledge describe main"
     },
     {
@@ -425,7 +435,7 @@
       "textSha256": "4cade2e2b098e329f8688b301c59f0b40606f263188460b694a53a5a65102e29",
       "readAt": "2026-12-21",
       "decision": "descartado-por-titulo",
-      "target": null,
+      "targets": [],
       "note": "arquitectura OBJETIVO (DDD, ADR): diseño a futuro, knowledge describe main"
     },
     {
@@ -439,7 +449,7 @@
       "textSha256": "1e936caec803b0ea8d0326e3534c74a674a6c89d767eaf1acdcfd835d4d24357",
       "readAt": "2026-12-21",
       "decision": "descartado-por-titulo",
-      "target": null,
+      "targets": [],
       "note": "arquitectura OBJETIVO (DDD, ADR): diseño a futuro, knowledge describe main"
     },
     {
@@ -453,7 +463,7 @@
       "textSha256": "b5da33703cf5a5a669270f0a4ce3833e8541b871a01cca8cfb645f7fade5f436",
       "readAt": "2026-12-21",
       "decision": "descartado-por-titulo",
-      "target": null,
+      "targets": [],
       "note": "arquitectura OBJETIVO (DDD, ADR): diseño a futuro, knowledge describe main"
     },
     {
@@ -467,7 +477,7 @@
       "textSha256": "38e8a1a2d26333ee39d167eed1729c46ffdc14c8f24f2508764b8c00ce39d3e3",
       "readAt": "2026-12-21",
       "decision": "descartado-por-titulo",
-      "target": null,
+      "targets": [],
       "note": "arquitectura OBJETIVO (DDD, ADR): diseño a futuro, knowledge describe main"
     },
     {
@@ -481,7 +491,7 @@
       "textSha256": "7eb5585a996ac96fb06cf513adb7a9a0754006884c8afe0302a6bd360c49fb0e",
       "readAt": "2026-12-21",
       "decision": "descartado-por-titulo",
-      "target": null,
+      "targets": [],
       "note": "bitácora o métrica operativa: no es una regla y la cifra vence"
     },
     {
@@ -495,7 +505,9 @@
       "textSha256": "eb40ff7d4c942ab8b2d1fcabc85ccbbb6a98d102e014d9bd29be7d7b1f0e493a",
       "readAt": "2026-12-21",
       "decision": "agregado",
-      "target": "finandina-policy#lo-que-el-contrato-pide-y-el-codigo-no-tiene",
+      "targets": [
+        "finandina-policy#lo-que-el-contrato-pide-y-el-codigo-no-tiene"
+      ],
       "note": "obligaciones del contrato que no están en código (tope diario vs mensual, topes de consultas, XML, conciliación); choque 60 vs 30 días sin medir"
     },
     {
@@ -509,7 +521,7 @@
       "textSha256": "fd4a85adc7c6a5b48cc865a090c5dda7f1b0045d80a3b1aea8d6913fc3725fe0",
       "readAt": "2026-12-21",
       "decision": "descartado-por-titulo",
-      "target": null,
+      "targets": [],
       "note": "arquitectura OBJETIVO (DDD, ADR): diseño a futuro, knowledge describe main"
     },
     {
@@ -523,7 +535,7 @@
       "textSha256": "686d405364c9046fc73b10b36bf687a3ccdb409488dda8d29c865cfa9b922546",
       "readAt": "2026-12-21",
       "decision": "descartado-por-titulo",
-      "target": null,
+      "targets": [],
       "note": "arquitectura OBJETIVO (DDD, ADR): diseño a futuro, knowledge describe main"
     },
     {
@@ -537,7 +549,7 @@
       "textSha256": "6d428d9958f9c3c63aff00b03b012a4c4c76d53ad25a5679799789e444fe232f",
       "readAt": "2026-12-21",
       "decision": "descartado-por-titulo",
-      "target": null,
+      "targets": [],
       "note": "bitácora o métrica operativa: no es una regla y la cifra vence"
     },
     {
@@ -551,7 +563,9 @@
       "textSha256": "26920c0b8be82fddfb4b07e224925de3bac7056c1648dcb9b7e590b8ed35cd6b",
       "readAt": "2026-12-21",
       "decision": "descartado",
-      "target": "user-request-lifecycle",
+      "targets": [
+        "user-request-lifecycle"
+      ],
       "note": "arquitectura objetivo; lo actual ya está cubierto"
     },
     {
@@ -565,7 +579,7 @@
       "textSha256": "a12082e24887ea661aa4bcef857c0659deffdb2e91df70ce1e0895b37877d29b",
       "readAt": "2026-12-21",
       "decision": "descartado-por-titulo",
-      "target": null,
+      "targets": [],
       "note": "arquitectura OBJETIVO (DDD, ADR): diseño a futuro, knowledge describe main"
     },
     {
@@ -579,7 +593,7 @@
       "textSha256": "42f77922ba060b366ece9a86de76d02c6049fcbcb1cc013a69168e841b6cb866",
       "readAt": "2026-12-21",
       "decision": "descartado-por-titulo",
-      "target": null,
+      "targets": [],
       "note": "arquitectura OBJETIVO (DDD, ADR): diseño a futuro, knowledge describe main"
     },
     {
@@ -593,7 +607,7 @@
       "textSha256": "4a4a8dd8284d029bcecaf0676ec256cc5bda0cc81de815e6834d43d1eba754f8",
       "readAt": "2026-12-21",
       "decision": "descartado-por-titulo",
-      "target": null,
+      "targets": [],
       "note": "arquitectura OBJETIVO (DDD, ADR): diseño a futuro, knowledge describe main"
     },
     {
@@ -607,7 +621,7 @@
       "textSha256": "7fa586ca127f17f9b6956f227e10515b8c9d0a3fc753484308fdc17ca142dd1c",
       "readAt": "2026-12-21",
       "decision": "descartado-por-titulo",
-      "target": null,
+      "targets": [],
       "note": "arquitectura OBJETIVO (DDD, ADR): diseño a futuro, knowledge describe main"
     },
     {
@@ -621,7 +635,7 @@
       "textSha256": "a9f595942ba9a4227cf2c26b341c5298fc10f98d616bc72d800a100e58484726",
       "readAt": "2026-12-21",
       "decision": "descartado-por-titulo",
-      "target": null,
+      "targets": [],
       "note": "arquitectura OBJETIVO (DDD, ADR): diseño a futuro, knowledge describe main"
     },
     {
@@ -635,7 +649,9 @@
       "textSha256": "a3c8407a74b2f611d41de92af7c027955ccfba9ec690616bd17a1213138f3006",
       "readAt": "2026-12-21",
       "decision": "agregado",
-      "target": "ecommerce-store-api#la-tienda-llama-al-gateway-por-legacy-api-y-llega-a-legacy-backend",
+      "targets": [
+        "ecommerce-store-api#la-tienda-llama-al-gateway-por-legacy-api-y-llega-a-legacy-backend"
+      ],
       "note": "contrato vigente de la tienda; contradice en la ruta /api (es /legacy-api), el ejemplo del 200 y la cancelación que no documenta"
     },
     {
@@ -649,7 +665,7 @@
       "textSha256": "ea5d9f18d570eaa6384ddfdac7325d10d51e14e7dadbbbf96e612d312b6f9caf",
       "readAt": "2026-12-21",
       "decision": "descartado-por-titulo",
-      "target": null,
+      "targets": [],
       "note": "bitácora o métrica operativa: no es una regla y la cifra vence"
     },
     {
@@ -663,7 +679,7 @@
       "textSha256": "001b771dfee0a9f756a7815a0029cfbaf004c6746c6a08606e019a1fc606ab2b",
       "readAt": "2026-12-21",
       "decision": "descartado-por-titulo",
-      "target": null,
+      "targets": [],
       "note": "bitácora o métrica operativa: no es una regla y la cifra vence"
     },
     {
@@ -677,7 +693,9 @@
       "textSha256": "1f0da2c814e0e9a7783af707a83690b5a35df55f2519a666b7acc7f47f8ef7d6",
       "readAt": "2026-12-21",
       "decision": "ya-cubierto",
-      "target": "ecommerce-platform-connectors",
+      "targets": [
+        "ecommerce-platform-connectors"
+      ],
       "note": "histórico (/vtex/init, «Shopify sin backend»); main ya está explicado"
     },
     {
@@ -691,7 +709,7 @@
       "textSha256": "7d3b222db254a13d5dd96015b144ad1bbe31dcbe2cf26bde9a7ff036f206df51",
       "readAt": "2026-12-21",
       "decision": "descartado-por-titulo",
-      "target": null,
+      "targets": [],
       "note": "infraestructura u operación, fuera del alcance (producto e integraciones)"
     },
     {
@@ -705,7 +723,7 @@
       "textSha256": "47ff876995fdf76de6f0dac6caa010fdd86f13ba00a726ce4a604e30d7f0e708",
       "readAt": "2026-12-21",
       "decision": "descartado-por-titulo",
-      "target": null,
+      "targets": [],
       "note": "infraestructura u operación, fuera del alcance (producto e integraciones)"
     },
     {
@@ -719,7 +737,7 @@
       "textSha256": "f24f441eac5146d388f66d408e3060fb9f2af030f38b5ecc034f8ef499a4c056",
       "readAt": "2026-12-21",
       "decision": "descartado-por-titulo",
-      "target": null,
+      "targets": [],
       "note": "bitácora o métrica operativa: no es una regla y la cifra vence"
     },
     {
@@ -733,7 +751,7 @@
       "textSha256": "959cffda04fe04ae6131714eb39f7a887d6681dabdcdb42f03c984f7190951f2",
       "readAt": "2026-12-21",
       "decision": "descartado",
-      "target": null,
+      "targets": [],
       "note": "plantilla vacía de un espacio personal"
     },
     {
@@ -747,7 +765,7 @@
       "textSha256": "02da9ada106f2dc01ed3ed9b649d308358898301e435d2126d7c27d238129b6f",
       "readAt": "2026-12-21",
       "decision": "descartado",
-      "target": null,
+      "targets": [],
       "note": "página índice de una línea"
     },
     {
@@ -761,7 +779,9 @@
       "textSha256": "c16f3f6873fb39b39f67a3f458f37ae6204ff285a57418edda35054ec6fed126",
       "readAt": "2026-12-21",
       "decision": "agregado",
-      "target": "merchant-cashier-transactions#el-contrato-de-cencosud-pide-el-proceso-de-la-entidad-antes-del-codigo",
+      "targets": [
+        "merchant-cashier-transactions#el-contrato-de-cencosud-pide-el-proceso-de-la-entidad-antes-del-codigo"
+      ],
       "note": "el mismo contrato de caja sin el nombre del comercio"
     },
     {
@@ -775,7 +795,9 @@
       "textSha256": "447fc7f7f4f94fd37726b5d30e36c05eea9677b65a502f6d0b23fbcf0597d964",
       "readAt": "2026-12-21",
       "decision": "agregado",
-      "target": "merchant-cashier-transactions#el-contrato-de-cencosud-pide-el-proceso-de-la-entidad-antes-del-codigo",
+      "targets": [
+        "merchant-cashier-transactions#el-contrato-de-cencosud-pide-el-proceso-de-la-entidad-antes-del-codigo"
+      ],
       "note": "contrato vigente de la caja; contrastado con main en #donde-main-se-aparta-del-contrato-de-cencosud"
     },
     {
@@ -789,7 +811,9 @@
       "textSha256": "7b0a43a60b9ee8967ed82fde53850ab4ff53c7d600250ad642b05ba5eca33604",
       "readAt": "2026-12-21",
       "decision": "descartado",
-      "target": "ecommerce-store-api",
+      "targets": [
+        "ecommerce-store-api"
+      ],
       "note": "v1.0.1, reemplazada por la v1.0.2; usaba documentIssueDate y canceled"
     },
     {
@@ -803,7 +827,7 @@
       "textSha256": "34ebb67edfa04c521e202fdfc09d6d1bf4c3a0bfe5c6dfb292ceb19c08402e0c",
       "readAt": "2026-12-21",
       "decision": "descartado-por-titulo",
-      "target": null,
+      "targets": [],
       "note": "bitácora o métrica operativa: no es una regla y la cifra vence"
     },
     {
@@ -817,7 +841,7 @@
       "textSha256": "cb12cbb53d696676c0deb46a6bc8ffd9f369f61c9124df67098619cf972c42ea",
       "readAt": "2026-12-21",
       "decision": "descartado-por-titulo",
-      "target": null,
+      "targets": [],
       "note": "bitácora o métrica operativa: no es una regla y la cifra vence"
     },
     {
@@ -831,7 +855,7 @@
       "textSha256": "552cc4a4ce0d12d019f8c023e4175f15c7b36a745e8e28f152fda7047478eb66",
       "readAt": "2026-12-21",
       "decision": "descartado-por-titulo",
-      "target": null,
+      "targets": [],
       "note": "arquitectura OBJETIVO (DDD, ADR): diseño a futuro, knowledge describe main"
     },
     {
@@ -845,7 +869,9 @@
       "textSha256": "07dd5eddeaf3924ba189cb08509fdc9faadc920674b848ff5b0f57c91de914b2",
       "readAt": "2026-12-21",
       "decision": "descartado",
-      "target": "pre-approvals-service",
+      "targets": [
+        "pre-approvals-service"
+      ],
       "note": "enlaces de testing; ⚠ trae un JWT de pruebas y un cliente de prueba; la devolución de Brilla queda sin explicar"
     },
     {
@@ -859,7 +885,7 @@
       "textSha256": "762e1c6b510b5c8ffbd61225231c81f6ffbb343e094ade2ef00e01daf7701517",
       "readAt": "2026-12-21",
       "decision": "descartado-por-titulo",
-      "target": null,
+      "targets": [],
       "note": "arquitectura OBJETIVO (DDD, ADR): diseño a futuro, knowledge describe main"
     },
     {
@@ -873,7 +899,7 @@
       "textSha256": "8f96a5b2965a3572f0368a062993b6b7abed430a43f8d08d1945d7d495abce2f",
       "readAt": "2026-12-21",
       "decision": "descartado-por-titulo",
-      "target": null,
+      "targets": [],
       "note": "arquitectura OBJETIVO (DDD, ADR): diseño a futuro, knowledge describe main"
     },
     {
@@ -887,7 +913,7 @@
       "textSha256": "32d37eb26cdad21389d8a83eb4e8bcbe1fa96da92198a7a387b79641d10e9801",
       "readAt": "2026-12-21",
       "decision": "descartado-por-titulo",
-      "target": null,
+      "targets": [],
       "note": "arquitectura OBJETIVO (DDD, ADR): diseño a futuro, knowledge describe main"
     },
     {
@@ -901,7 +927,7 @@
       "textSha256": "f212311b69008c08e4d8e7dd1211eb5775ff77b1639b8145d770602ad7a64267",
       "readAt": "2026-12-21",
       "decision": "descartado-por-titulo",
-      "target": null,
+      "targets": [],
       "note": "arquitectura OBJETIVO (DDD, ADR): diseño a futuro, knowledge describe main"
     },
     {
@@ -915,7 +941,7 @@
       "textSha256": "923583fd1cc2fbd047ab9f713fc126907307e0765a1b90f45d2521f6eab2d05d",
       "readAt": "2026-12-21",
       "decision": "descartado-por-titulo",
-      "target": null,
+      "targets": [],
       "note": "arquitectura OBJETIVO (DDD, ADR): diseño a futuro, knowledge describe main"
     },
     {
@@ -929,7 +955,7 @@
       "textSha256": "2bfee65e7880ae8e8e9366bd8a189f6e75bcaac797ccd0ccadf1acb28d77f56b",
       "readAt": "2026-12-21",
       "decision": "descartado-por-titulo",
-      "target": null,
+      "targets": [],
       "note": "arquitectura OBJETIVO (DDD, ADR): diseño a futuro, knowledge describe main"
     },
     {
@@ -943,7 +969,7 @@
       "textSha256": "93cc911ea71fb381d2c585a670be440b8ca7bcbaa4735adfef2256818670e385",
       "readAt": "2026-12-21",
       "decision": "descartado-por-titulo",
-      "target": null,
+      "targets": [],
       "note": "arquitectura OBJETIVO (DDD, ADR): diseño a futuro, knowledge describe main"
     },
     {
@@ -957,7 +983,7 @@
       "textSha256": "5022204807a892b5ef041cfcff07e86587b7477341978acfcbd682de25cf4350",
       "readAt": "2026-12-21",
       "decision": "descartado-por-titulo",
-      "target": null,
+      "targets": [],
       "note": "arquitectura OBJETIVO (DDD, ADR): diseño a futuro, knowledge describe main"
     },
     {
@@ -971,7 +997,7 @@
       "textSha256": "d442d8a301d76f0abded35d047b3f23a31f47732dfde198fca96261d442a7afe",
       "readAt": "2026-12-21",
       "decision": "descartado-por-titulo",
-      "target": null,
+      "targets": [],
       "note": "arquitectura OBJETIVO (DDD, ADR): diseño a futuro, knowledge describe main"
     },
     {
@@ -985,7 +1011,7 @@
       "textSha256": "2b96cbc414df62516cce78229e32581957b09047e39eccfcaf30d58fb2bd91d7",
       "readAt": "2026-12-21",
       "decision": "descartado-por-titulo",
-      "target": null,
+      "targets": [],
       "note": "arquitectura OBJETIVO (DDD, ADR): diseño a futuro, knowledge describe main"
     },
     {
@@ -999,7 +1025,7 @@
       "textSha256": "a8a0eaf622cc70a5f5a35d0149ea114e1e440fb040a72a29364f60df021e4bd6",
       "readAt": "2026-12-21",
       "decision": "descartado-por-titulo",
-      "target": null,
+      "targets": [],
       "note": "arquitectura OBJETIVO (DDD, ADR): diseño a futuro, knowledge describe main"
     },
     {
@@ -1013,7 +1039,7 @@
       "textSha256": "5921ff2a22486c6c7cdd13208bd4b0fdb7c0d56084f58ec1fa3cbccafa9d8d97",
       "readAt": "2026-12-21",
       "decision": "descartado-por-titulo",
-      "target": null,
+      "targets": [],
       "note": "arquitectura OBJETIVO (DDD, ADR): diseño a futuro, knowledge describe main"
     },
     {
@@ -1027,7 +1053,7 @@
       "textSha256": "380cd4fec26bdd50c8f5b58d8565a058b2f2888674880aa0cc1dad42d2e88130",
       "readAt": "2026-12-21",
       "decision": "descartado-por-titulo",
-      "target": null,
+      "targets": [],
       "note": "arquitectura OBJETIVO (DDD, ADR): diseño a futuro, knowledge describe main"
     },
     {
@@ -1041,7 +1067,7 @@
       "textSha256": "3a93a9619b42bbd399a9d34fa6dfaf4314671df24e6520736d8f845776dcca43",
       "readAt": "2026-12-21",
       "decision": "descartado-por-titulo",
-      "target": null,
+      "targets": [],
       "note": "arquitectura OBJETIVO (DDD, ADR): diseño a futuro, knowledge describe main"
     },
     {
@@ -1055,7 +1081,7 @@
       "textSha256": "7ef7d4302c35c0159af2bf815faa34a5a69d5ae6f04131f069df08dd97acfc32",
       "readAt": "2026-12-21",
       "decision": "descartado-por-titulo",
-      "target": null,
+      "targets": [],
       "note": "arquitectura OBJETIVO (DDD, ADR): diseño a futuro, knowledge describe main"
     },
     {
@@ -1069,7 +1095,7 @@
       "textSha256": "8b043fab8bc995ba38a7a2dd212199779eb55fe6f6d5fff237f39fe1b920af53",
       "readAt": "2026-12-21",
       "decision": "descartado-por-titulo",
-      "target": null,
+      "targets": [],
       "note": "arquitectura OBJETIVO (DDD, ADR): diseño a futuro, knowledge describe main"
     },
     {
@@ -1083,7 +1109,7 @@
       "textSha256": "010ed1e9bb2ab1e11a597f75d3ad92feb738568ccf007a806e14e6f8ef4bb1d6",
       "readAt": "2026-12-21",
       "decision": "descartado-por-titulo",
-      "target": null,
+      "targets": [],
       "note": "arquitectura OBJETIVO (DDD, ADR): diseño a futuro, knowledge describe main"
     },
     {
@@ -1097,7 +1123,7 @@
       "textSha256": "5e1d5290e301a62d63dee6311bd639b1cb14fef6233077b9bb9e1a5338079711",
       "readAt": "2026-12-21",
       "decision": "descartado-por-titulo",
-      "target": null,
+      "targets": [],
       "note": "arquitectura OBJETIVO (DDD, ADR): diseño a futuro, knowledge describe main"
     },
     {
@@ -1111,7 +1137,7 @@
       "textSha256": "30f910160a4049da742bac4ed60e13737cfa8ce25ded2a756c0ad14b4a7155ba",
       "readAt": "2026-12-21",
       "decision": "descartado-por-titulo",
-      "target": null,
+      "targets": [],
       "note": "arquitectura OBJETIVO (DDD, ADR): diseño a futuro, knowledge describe main"
     },
     {
@@ -1125,7 +1151,7 @@
       "textSha256": "87f9d4de92da4a864fc848110f5a7f733d22a6961df8e36c414fbb34a4c23672",
       "readAt": "2026-12-21",
       "decision": "descartado-por-titulo",
-      "target": null,
+      "targets": [],
       "note": "arquitectura OBJETIVO (DDD, ADR): diseño a futuro, knowledge describe main"
     },
     {
@@ -1139,7 +1165,7 @@
       "textSha256": "f0a9ba613dcbf5939499361ef296c40be5a5f51d440c5cc5e8de7aebc03ae6dc",
       "readAt": "2026-12-21",
       "decision": "descartado-por-titulo",
-      "target": null,
+      "targets": [],
       "note": "arquitectura OBJETIVO (DDD, ADR): diseño a futuro, knowledge describe main"
     },
     {
@@ -1153,7 +1179,7 @@
       "textSha256": "123f599ec8e9147474262fb2b067496d8e071829bc29abce81de57429c82f302",
       "readAt": "2026-12-21",
       "decision": "descartado-por-titulo",
-      "target": null,
+      "targets": [],
       "note": "arquitectura OBJETIVO (DDD, ADR): diseño a futuro, knowledge describe main"
     },
     {
@@ -1167,7 +1193,7 @@
       "textSha256": "e3518522d1f148834f390822c261eda5a05ac7c654a730f0b44cfa9fb25200d9",
       "readAt": "2026-12-21",
       "decision": "descartado-por-titulo",
-      "target": null,
+      "targets": [],
       "note": "arquitectura OBJETIVO (DDD, ADR): diseño a futuro, knowledge describe main"
     },
     {
@@ -1181,7 +1207,7 @@
       "textSha256": "abdca2012caf493cf10a69dd3c2367d19f952acecbfff9fbca6a28a6a12c9d69",
       "readAt": "2026-12-21",
       "decision": "descartado-por-titulo",
-      "target": null,
+      "targets": [],
       "note": "arquitectura OBJETIVO (DDD, ADR): diseño a futuro, knowledge describe main"
     },
     {
@@ -1195,7 +1221,7 @@
       "textSha256": "e807f1a43abda1a957654d2d69bb1e6b0acdf4fbf871c67c82a0dad8945b4a73",
       "readAt": "2026-12-21",
       "decision": "descartado-por-titulo",
-      "target": null,
+      "targets": [],
       "note": "bitácora o métrica operativa: no es una regla y la cifra vence"
     },
     {
@@ -1209,7 +1235,7 @@
       "textSha256": "80e6ab5776151d4246acd25505d3d2fba7fdd6aa6c43aa35081e61b5ff2501e5",
       "readAt": "2026-12-21",
       "decision": "descartado-por-titulo",
-      "target": null,
+      "targets": [],
       "note": "bitácora o métrica operativa: no es una regla y la cifra vence"
     },
     {
@@ -1223,7 +1249,7 @@
       "textSha256": "40bf0907f1328de394f8d23e04fedb303782ee59ce358590456f36d86c792776",
       "readAt": "2026-12-21",
       "decision": "descartado-por-titulo",
-      "target": null,
+      "targets": [],
       "note": "bitácora o métrica operativa: no es una regla y la cifra vence"
     },
     {
@@ -1237,7 +1263,7 @@
       "textSha256": "e6421ac106726688dbf8de5b82c92d3fe63658ce00985bebd14ad4c3b42f6869",
       "readAt": "2026-12-21",
       "decision": "descartado-por-titulo",
-      "target": null,
+      "targets": [],
       "note": "bitácora o métrica operativa: no es una regla y la cifra vence"
     },
     {
@@ -1251,7 +1277,9 @@
       "textSha256": "ff2070712073a942356b76795e79ae8cfb74392ad6507126939ae521e9f768b2",
       "readAt": "2026-12-21",
       "decision": "ya-cubierto",
-      "target": "returning-client-personal-info",
+      "targets": [
+        "returning-client-personal-info"
+      ],
       "note": "temporal y consolidado, documento y correo"
     },
     {
@@ -1265,7 +1293,9 @@
       "textSha256": "7aa8aa7c288bf6c0ebef9134ec56919c4e5a946af5443f03e008bba191fcb15e",
       "readAt": "2026-12-21",
       "decision": "agregado",
-      "target": "kyc-pipeline#las-correcciones-dentro-de-la-corrida",
+      "targets": [
+        "kyc-pipeline#las-correcciones-dentro-de-la-corrida"
+      ],
       "note": "correcciones de identidad y documento no encontrado; contradice en sucursal sin reglas (RKV24032) y en la regla de edad (||)"
     },
     {
@@ -1279,7 +1309,9 @@
       "textSha256": "1f01ecb59cd317ca7a2100c23ccce46415eac219cb9b8dbf2eecfd617df21d2f",
       "readAt": "2026-12-21",
       "decision": "contradice",
-      "target": "kyc-path-and-experian-trigger#los-cuatro-grafos",
+      "targets": [
+        "kyc-path-and-experian-trigger#los-cuatro-grafos"
+      ],
       "note": "Pullman y DFS sí piden el formulario laboral y compran Acierta"
     },
     {
@@ -1293,7 +1325,9 @@
       "textSha256": "ed1ff7cc5c81cec64457a29cdbf67444bb4cac59caa62254257d4b0ad6cdf1b6",
       "readAt": "2026-12-21",
       "decision": "contradice",
-      "target": "kyc-path-and-experian-trigger#los-cuatro-grafos",
+      "targets": [
+        "kyc-path-and-experian-trigger#los-cuatro-grafos"
+      ],
       "note": "CreditopX y el bypass compran Acierta, no Acierta + Quanto"
     },
     {
@@ -1307,7 +1341,9 @@
       "textSha256": "4711a0685daf2e748a386ec6ea70de1bfd631911c107489268a55cd2956b33c4",
       "readAt": "2026-12-21",
       "decision": "contradice",
-      "target": "kyc-path-and-experian-trigger",
+      "targets": [
+        "kyc-path-and-experian-trigger"
+      ],
       "note": "STANDARD pasa por datos_laborales antes de Experian desde la migración 000009"
     },
     {
@@ -1321,7 +1357,9 @@
       "textSha256": "0610de5830088fd8af2acb721a6c7882ffbd89f5d4ead79c966c7afcf584b178",
       "readAt": "2026-12-21",
       "decision": "contradice",
-      "target": "kyc-path-and-experian-trigger#los-cuatro-grafos",
+      "targets": [
+        "kyc-path-and-experian-trigger#los-cuatro-grafos"
+      ],
       "note": "grafos de antes del 2026-12-15; la tabla de caminos ya no es la de main"
     },
     {
@@ -1335,7 +1373,7 @@
       "textSha256": "cc1b66748bdd405e60069b11bb66773b3f3a6a8fb45ad2929088b02bbcec57f6",
       "readAt": "2026-12-21",
       "decision": "descartado-por-titulo",
-      "target": null,
+      "targets": [],
       "note": "bitácora o métrica operativa: no es una regla y la cifra vence"
     },
     {
@@ -1349,7 +1387,7 @@
       "textSha256": "2d1ce735b553713ceb045572ddb5a6a98909bdb90a340314c39f312b75a87b8a",
       "readAt": "2026-12-21",
       "decision": "descartado",
-      "target": null,
+      "targets": [],
       "note": "plantilla vacía de un espacio personal"
     },
     {
@@ -1363,7 +1401,9 @@
       "textSha256": "d9372913e4b9e40130efed28449b636cabdcd14f48fea56666873c6a66caaafe",
       "readAt": "2026-12-21",
       "decision": "contradice",
-      "target": "creditopx-payment-application",
+      "targets": [
+        "creditopx-payment-application"
+      ],
       "note": "página vieja: la API nueva sí cobra rotativos, el mínimo está en código y la noche la corre loan-servicing; knowledge está al día"
     },
     {
@@ -1377,7 +1417,7 @@
       "textSha256": "a850e9fd28472b46898f3512865f68d4a9e6fe0a8810da00fdd3d266995931e3",
       "readAt": "2026-12-21",
       "decision": "descartado-por-titulo",
-      "target": null,
+      "targets": [],
       "note": "bitácora o métrica operativa: no es una regla y la cifra vence"
     },
     {
@@ -1391,7 +1431,7 @@
       "textSha256": "2d1ce735b553713ceb045572ddb5a6a98909bdb90a340314c39f312b75a87b8a",
       "readAt": "2026-12-21",
       "decision": "descartado",
-      "target": null,
+      "targets": [],
       "note": "plantilla vacía de un espacio personal"
     },
     {
@@ -1405,7 +1445,7 @@
       "textSha256": "35689c033f02df65ab09d12621f526c0ebd56da71a01cfd6a749c1eedaaef729",
       "readAt": "2026-12-21",
       "decision": "descartado-por-titulo",
-      "target": null,
+      "targets": [],
       "note": "bitácora o métrica operativa: no es una regla y la cifra vence"
     },
     {
@@ -1419,7 +1459,9 @@
       "textSha256": "3a44ba45efd67344971feb318a58aa44362b0a188048d8acd527e62b89efe702",
       "readAt": "2026-12-21",
       "decision": "agregado",
-      "target": "merchant-cashier-transactions#el-contrato-de-cencosud-pide-el-proceso-de-la-entidad-antes-del-codigo",
+      "targets": [
+        "merchant-cashier-transactions#el-contrato-de-cencosud-pide-el-proceso-de-la-entidad-antes-del-codigo"
+      ],
       "note": "OpenAPI v1.1.0 y sus 4 puntos abiertos; contradice a main en sector, lender_cancellation_id, 404, 409 de confirm, ejemplo de code_id"
     },
     {
@@ -1433,7 +1475,7 @@
       "textSha256": "16226ceecbdfbe67c2aab25e7bb68291ed33ec1acaeed33068724c1a0e708573",
       "readAt": "2026-12-21",
       "decision": "descartado-por-titulo",
-      "target": null,
+      "targets": [],
       "note": "bitácora o métrica operativa: no es una regla y la cifra vence"
     },
     {
@@ -1447,7 +1489,7 @@
       "textSha256": "2b3e4111056bfb2df3dd362149aad4c6528aee3ff5d7e12e982209642e9062b3",
       "readAt": "2026-12-21",
       "decision": "descartado-por-titulo",
-      "target": null,
+      "targets": [],
       "note": "hallazgos de seguridad: no se copian a knowledge (su lugar es Ariete o la tarea)"
     },
     {
@@ -1461,7 +1503,7 @@
       "textSha256": "c1c10c47ae2d5e64aa58dd35966261026356d6eff9a9d542d730548a797cd89f",
       "readAt": "2026-12-21",
       "decision": "descartado-por-titulo",
-      "target": null,
+      "targets": [],
       "note": "hallazgos de seguridad: no se copian a knowledge (su lugar es Ariete o la tarea)"
     },
     {
@@ -1475,7 +1517,7 @@
       "textSha256": "1d99c370259ab5592babfb4f8093d7909b40172a01bb3ad3d63650b7cdee2aa8",
       "readAt": "2026-12-21",
       "decision": "descartado-por-titulo",
-      "target": null,
+      "targets": [],
       "note": "hallazgos de seguridad: no se copian a knowledge (su lugar es Ariete o la tarea)"
     },
     {
@@ -1489,7 +1531,7 @@
       "textSha256": "2b6ac229e6cf504dfd02ec3a2feda5dc586bedaadd2d87374c8dc9af7f91627c",
       "readAt": "2026-12-21",
       "decision": "descartado-por-titulo",
-      "target": null,
+      "targets": [],
       "note": "hallazgos de seguridad: no se copian a knowledge (su lugar es Ariete o la tarea)"
     },
     {
@@ -1503,7 +1545,7 @@
       "textSha256": "872da2c8ff65b4a5c26c58496381f0c38fca6d6554c014742ed5b4371ccc86a1",
       "readAt": "2026-12-21",
       "decision": "descartado-por-titulo",
-      "target": null,
+      "targets": [],
       "note": "hallazgos de seguridad: no se copian a knowledge (su lugar es Ariete o la tarea)"
     },
     {
@@ -1517,7 +1559,7 @@
       "textSha256": "7fd6fb3dc895ff432b6adb773021f02c03793a831df5b45afad9495db4084c07",
       "readAt": "2026-12-21",
       "decision": "descartado-por-titulo",
-      "target": null,
+      "targets": [],
       "note": "hallazgos de seguridad: no se copian a knowledge (su lugar es Ariete o la tarea)"
     },
     {
@@ -1531,7 +1573,9 @@
       "textSha256": "1bd5e1aab659c57aaca32484d19ecbbb57633204230ab1439e91e73394ebd8e4",
       "readAt": "2026-12-21",
       "decision": "ya-cubierto",
-      "target": "infrastructure-changes",
+      "targets": [
+        "infrastructure-changes"
+      ],
       "note": "ya citada (v4)"
     },
     {
@@ -1545,7 +1589,7 @@
       "textSha256": "959cffda04fe04ae6131714eb39f7a887d6681dabdcdb42f03c984f7190951f2",
       "readAt": "2026-12-21",
       "decision": "descartado",
-      "target": null,
+      "targets": [],
       "note": "plantilla vacía de un espacio personal"
     },
     {
@@ -1559,7 +1603,7 @@
       "textSha256": "14abcbb859e3e6e8f2e32d6e00fc4fd1d331131f2405d8877517355175b40f16",
       "readAt": "2026-12-21",
       "decision": "descartado-por-titulo",
-      "target": null,
+      "targets": [],
       "note": "bitácora o métrica operativa: no es una regla y la cifra vence"
     },
     {
@@ -1573,7 +1617,7 @@
       "textSha256": "d32baf8613bf76d564b36c0cb115831cdc7cceba6004d0e491ca9a0e1df4a79b",
       "readAt": "2026-12-21",
       "decision": "descartado-por-titulo",
-      "target": null,
+      "targets": [],
       "note": "bitácora o métrica operativa: no es una regla y la cifra vence"
     },
     {
@@ -1587,7 +1631,7 @@
       "textSha256": "d29046cfb7dbd724a91ba2ee643347d1534733a9399ea4cf36be2cda6635b777",
       "readAt": "2026-12-21",
       "decision": "descartado",
-      "target": null,
+      "targets": [],
       "note": "infraestructura interna; trae ids de cuenta y VPC"
     },
     {
@@ -1601,7 +1645,7 @@
       "textSha256": "1611730deb580a94f69b196f83fa3ed1b764fc55aab211d39fda523d10d347f7",
       "readAt": "2026-12-21",
       "decision": "descartado-por-titulo",
-      "target": null,
+      "targets": [],
       "note": "bitácora o métrica operativa: no es una regla y la cifra vence"
     },
     {
@@ -1615,7 +1659,7 @@
       "textSha256": "71f5fe781e96411708db9ef4745bb5ad87c288cfd2ed554bdfcdd6d228833aca",
       "readAt": "2026-12-21",
       "decision": "descartado-por-titulo",
-      "target": null,
+      "targets": [],
       "note": "bitácora o métrica operativa: no es una regla y la cifra vence"
     },
     {
@@ -1629,7 +1673,9 @@
       "textSha256": "acf6a4080511f3631acb4711bc637c370e69a35c838b714edaf89c13d92ac6b9",
       "readAt": "2026-12-21",
       "decision": "agregado",
-      "target": "alta-fleet#el-prd-frente-a-main",
+      "targets": [
+        "alta-fleet#el-prd-frente-a-main"
+      ],
       "note": "tema nuevo; RF-24 coincide (no expira), RF-28 sin cancelar ni justificación, RF-43 no existe (martes con corte el lunes), Mango y Tecfinanzas no existen, Netco apagado"
     },
     {
@@ -1643,7 +1689,7 @@
       "textSha256": "4cbe5bdbf1b3bf4d180995342c8a677f3dbd26f12ad7c334632abc93d39578d0",
       "readAt": "2026-12-21",
       "decision": "descartado-por-titulo",
-      "target": null,
+      "targets": [],
       "note": "bitácora o métrica operativa: no es una regla y la cifra vence"
     },
     {
@@ -1657,7 +1703,7 @@
       "textSha256": "95c2ef3a6429c983e0163ce672e2717e251ffdaaa30221ab03212eec1c70d106",
       "readAt": "2026-12-21",
       "decision": "descartado-por-titulo",
-      "target": null,
+      "targets": [],
       "note": "bitácora o métrica operativa: no es una regla y la cifra vence"
     },
     {
@@ -1671,7 +1717,9 @@
       "textSha256": "309258b83a35a904c9c81c1668d1103dc94e7bc210b8c522802a2c29918c35a7",
       "readAt": "2026-12-21",
       "decision": "agregado",
-      "target": "nequi-payments#lo-que-pide-el-prd-de-confluence-y-donde-main-se-aparta",
+      "targets": [
+        "nequi-payments#lo-que-pide-el-prd-de-confluence-y-donde-main-se-aparta"
+      ],
       "note": "tema nuevo; main se aparta en referencias, vía por canal, token, encabezado, resultado (sólo sondeo) y reverso (no agendado)"
     },
     {
@@ -1685,7 +1733,7 @@
       "textSha256": "9a39b3df1620d7e97bb85c8c2ea5674733f5a6a96b7059d92ec1470e79fd2f6a",
       "readAt": "2026-12-21",
       "decision": "descartado-por-titulo",
-      "target": null,
+      "targets": [],
       "note": "bitácora o métrica operativa: no es una regla y la cifra vence"
     },
     {
@@ -1699,7 +1747,7 @@
       "textSha256": "adb604948991791cd379000a92725f7aec82996d85deca81d9e74b86d334fe17",
       "readAt": "2026-12-21",
       "decision": "descartado-por-titulo",
-      "target": null,
+      "targets": [],
       "note": "documentación de diseño del backoffice (v0.1, agosto); no leída en detalle: el comportamiento vigente se lee en main"
     },
     {
@@ -1713,7 +1761,7 @@
       "textSha256": "6602ccfef009c264122ffe8848edfc4d1cffc1e1d8135d080545a3f523fa5a84",
       "readAt": "2026-12-21",
       "decision": "descartado-por-titulo",
-      "target": null,
+      "targets": [],
       "note": "documentación de diseño del backoffice (v0.1, agosto); no leída en detalle: el comportamiento vigente se lee en main"
     },
     {
@@ -1727,7 +1775,7 @@
       "textSha256": "7d1f142b73107a0fd9ab16484ad1ba359261534cd589ae26d012b37a52ab9096",
       "readAt": "2026-12-21",
       "decision": "descartado-por-titulo",
-      "target": null,
+      "targets": [],
       "note": "documentación de diseño del backoffice (v0.1, agosto); no leída en detalle: el comportamiento vigente se lee en main"
     },
     {
@@ -1741,7 +1789,7 @@
       "textSha256": "a6ce6fb445ac54e2321746828e70457623a88df1b33484cd5d46922e008c758b",
       "readAt": "2026-12-21",
       "decision": "descartado-por-titulo",
-      "target": null,
+      "targets": [],
       "note": "documentación de diseño del backoffice (v0.1, agosto); no leída en detalle: el comportamiento vigente se lee en main"
     },
     {
@@ -1755,7 +1803,9 @@
       "textSha256": "ba8ec3f2e0e4da683c61eac6e8447803f3cac0c98426e9100b4852bfc7558137",
       "readAt": "2026-12-21",
       "decision": "agregado",
-      "target": "lender-credential-sources#el-alcance-de-integracion-donde-se-escribe-una-credencial-nueva",
+      "targets": [
+        "lender-credential-sources#el-alcance-de-integracion-donde-se-escribe-una-credencial-nueva"
+      ],
       "note": "hub de integraciones: diseño sin implementar"
     },
     {
@@ -1769,7 +1819,7 @@
       "textSha256": "336ddb94a076a562158173abcc92f46743e43a059987649dd483349906bcd619",
       "readAt": "2026-12-21",
       "decision": "descartado-por-titulo",
-      "target": null,
+      "targets": [],
       "note": "documentación de diseño del backoffice (v0.1, agosto); no leída en detalle: el comportamiento vigente se lee en main"
     },
     {
@@ -1783,7 +1833,7 @@
       "textSha256": "1e2ad93fadc1e456c48247c12bf372bfb23b4f9153e5a8e8856be889ecd08863",
       "readAt": "2026-12-21",
       "decision": "descartado-por-titulo",
-      "target": null,
+      "targets": [],
       "note": "documentación de diseño del backoffice (v0.1, agosto); no leída en detalle: el comportamiento vigente se lee en main"
     },
     {
@@ -1797,7 +1847,7 @@
       "textSha256": "f42bba7281a2a5cc19c8ef62c3859dc44e5c86d443e75fe5cb18504be0c16465",
       "readAt": "2026-12-21",
       "decision": "descartado-por-titulo",
-      "target": null,
+      "targets": [],
       "note": "documentación de diseño del backoffice (v0.1, agosto); no leída en detalle: el comportamiento vigente se lee en main"
     },
     {
@@ -1811,7 +1861,7 @@
       "textSha256": "86227f863b0d9866f0db78e135a2b2b1f09f6cdae88034beb59228f084710808",
       "readAt": "2026-12-21",
       "decision": "descartado-por-titulo",
-      "target": null,
+      "targets": [],
       "note": "documentación de diseño del backoffice (v0.1, agosto); no leída en detalle: el comportamiento vigente se lee en main"
     },
     {
@@ -1825,7 +1875,7 @@
       "textSha256": "498a312b8492280f0125eb2505c3aa904fe6ed196a06cfd5aac26c5a2f9e563f",
       "readAt": "2026-12-21",
       "decision": "descartado-por-titulo",
-      "target": null,
+      "targets": [],
       "note": "documentación de diseño del backoffice (v0.1, agosto); no leída en detalle: el comportamiento vigente se lee en main"
     },
     {
@@ -1839,7 +1889,7 @@
       "textSha256": "0eb955cd2c6058afe732badebf9865c2c6e7fd3c82d46e7feace1013d53e8939",
       "readAt": "2026-12-21",
       "decision": "descartado-por-titulo",
-      "target": null,
+      "targets": [],
       "note": "documentación de diseño del backoffice (v0.1, agosto); no leída en detalle: el comportamiento vigente se lee en main"
     },
     {
@@ -1853,7 +1903,7 @@
       "textSha256": "6bfe21001428ecdaac9ae53b67f29d458123bd421f0897662bb791a946cb8ee7",
       "readAt": "2026-12-21",
       "decision": "descartado-por-titulo",
-      "target": null,
+      "targets": [],
       "note": "documentación de diseño del backoffice (v0.1, agosto); no leída en detalle: el comportamiento vigente se lee en main"
     },
     {
@@ -1867,7 +1917,7 @@
       "textSha256": "4a30fd0e33bf8071bd959bb4c2d24c8557ee4d8950eda3d948dc9801f0357ac6",
       "readAt": "2026-12-21",
       "decision": "descartado-por-titulo",
-      "target": null,
+      "targets": [],
       "note": "documentación de diseño del backoffice (v0.1, agosto); no leída en detalle: el comportamiento vigente se lee en main"
     },
     {
@@ -1881,7 +1931,9 @@
       "textSha256": "3976549e71b057696f9293413132cfbfda35264239e95bd28b3b7048639fb018",
       "readAt": "2026-12-21",
       "decision": "ya-cubierto",
-      "target": "pre-approvals-service",
+      "targets": [
+        "pre-approvals-service"
+      ],
       "note": "mapa del área"
     },
     {
@@ -1895,7 +1947,9 @@
       "textSha256": "1ace80090790c5158030e04d46e86422ca25567a66d30834b2149568b1f95325",
       "readAt": "2026-12-21",
       "decision": "ya-cubierto",
-      "target": "pre-approvals-service",
+      "targets": [
+        "pre-approvals-service"
+      ],
       "note": "dice «sin código» pero ya está implementada"
     },
     {
@@ -1909,7 +1963,7 @@
       "textSha256": "01ce5dcb43f0755d31eeb69a336efb8cb106382f3b27bf786254958bb679c2e4",
       "readAt": "2026-12-21",
       "decision": "descartado-por-titulo",
-      "target": null,
+      "targets": [],
       "note": "documentación de diseño del backoffice (v0.1, agosto); no leída en detalle: el comportamiento vigente se lee en main"
     },
     {
@@ -1923,7 +1977,7 @@
       "textSha256": "be5bc4f83f86a52006cfd993b91b7d606c961a5921a9c0936297f67405c4cc77",
       "readAt": "2026-12-21",
       "decision": "descartado-por-titulo",
-      "target": null,
+      "targets": [],
       "note": "documentación de diseño del backoffice (v0.1, agosto); no leída en detalle: el comportamiento vigente se lee en main"
     },
     {
@@ -1937,7 +1991,7 @@
       "textSha256": "55b89440d3c78b2cbbe5e14e78a8054095a721537d3f9d4f656cbfadb0537660",
       "readAt": "2026-12-21",
       "decision": "descartado-por-titulo",
-      "target": null,
+      "targets": [],
       "note": "documentación de diseño del backoffice (v0.1, agosto); no leída en detalle: el comportamiento vigente se lee en main"
     },
     {
@@ -1951,7 +2005,7 @@
       "textSha256": "97979ef92e3dc256ca5d231969823f8c18ac1464408d1fdb6d8cb769f6d5fbc5",
       "readAt": "2026-12-21",
       "decision": "descartado-por-titulo",
-      "target": null,
+      "targets": [],
       "note": "documentación de diseño del backoffice (v0.1, agosto); no leída en detalle: el comportamiento vigente se lee en main"
     },
     {
@@ -1965,7 +2019,7 @@
       "textSha256": "f91b257741d90b911010c7a9b94f17abc10076411c885739bfab46895d115dd0",
       "readAt": "2026-12-21",
       "decision": "descartado-por-titulo",
-      "target": null,
+      "targets": [],
       "note": "documentación de diseño del backoffice (v0.1, agosto); no leída en detalle: el comportamiento vigente se lee en main"
     },
     {
@@ -1979,7 +2033,7 @@
       "textSha256": "370904714c0d0a7302d7adb0df5021e776f3645dda50381000e1d7d130f6a449",
       "readAt": "2026-12-21",
       "decision": "descartado-por-titulo",
-      "target": null,
+      "targets": [],
       "note": "documentación de diseño del backoffice (v0.1, agosto); no leída en detalle: el comportamiento vigente se lee en main"
     },
     {
@@ -1993,7 +2047,7 @@
       "textSha256": "3a205b57a68831fce679244a983aa419e47835096bd5223025f66ea89fcfa77f",
       "readAt": "2026-12-21",
       "decision": "descartado-por-titulo",
-      "target": null,
+      "targets": [],
       "note": "documentación de diseño del backoffice (v0.1, agosto); no leída en detalle: el comportamiento vigente se lee en main"
     },
     {
@@ -2007,7 +2061,9 @@
       "textSha256": "5491e28f7bc8ceb8f85e78a54ef6a8848e185650f3afa0a02a2689878fce4597",
       "readAt": "2026-12-21",
       "decision": "contradice",
-      "target": "creditopx-offer-calculation",
+      "targets": [
+        "creditopx-offer-calculation"
+      ],
       "note": "fórmula de la cuota inicial mínima de antes del cambio; knowledge está al día"
     },
     {
@@ -2021,7 +2077,9 @@
       "textSha256": "ddcbb052eac5c4d7df74264227faedb826d3d8a6d6dbc6c1a56cbab8af8f146c",
       "readAt": "2026-12-21",
       "decision": "descartado-por-titulo",
-      "target": "lender-credential-sources",
+      "targets": [
+        "lender-credential-sources"
+      ],
       "note": "diagnóstico para el Credential Manager; leído por encima, no contrastado con main"
     },
     {
@@ -2035,7 +2093,9 @@
       "textSha256": "62d04f6cd32221719be351189dfe54b1e0d85ecaef0e146730a2895358393612",
       "readAt": "2026-12-21",
       "decision": "agregado",
-      "target": "lender-credential-sources#el-alcance-de-integracion-donde-se-escribe-una-credencial-nueva",
+      "targets": [
+        "lender-credential-sources#el-alcance-de-integracion-donde-se-escribe-una-credencial-nueva"
+      ],
       "note": "integration_scope; el hub es diseño sin implementar"
     },
     {
@@ -2049,7 +2109,9 @@
       "textSha256": "0f65eedeec2bb9e6a41950c1959e6afbd959bd66d0d1671621b08bc4386a5b91",
       "readAt": "2026-12-21",
       "decision": "ya-cubierto",
-      "target": "lender-listing",
+      "targets": [
+        "lender-listing"
+      ],
       "note": "la diferencia del bloque de buró CreditopX sigue cierta; «dos motores» está viejo"
     },
     {
@@ -2063,7 +2125,7 @@
       "textSha256": "02fd87b88af6653893c713066507c29f795c5b474875c990a584eaa48de17530",
       "readAt": "2026-12-21",
       "decision": "descartado-por-titulo",
-      "target": null,
+      "targets": [],
       "note": "documentación de diseño del backoffice (v0.1, agosto); no leída en detalle: el comportamiento vigente se lee en main"
     },
     {
@@ -2077,7 +2139,7 @@
       "textSha256": "63690ad9a9927d5563cdc8b713717ef1b601f6491400e50837d2d2199b3d7524",
       "readAt": "2026-12-21",
       "decision": "descartado-por-titulo",
-      "target": null,
+      "targets": [],
       "note": "documentación de diseño del backoffice (v0.1, agosto); no leída en detalle: el comportamiento vigente se lee en main"
     },
     {
@@ -2091,7 +2153,7 @@
       "textSha256": "f8559f3b4dd19e96d5f9212812d0f7b8deff5730334a937609871fc12b50cffb",
       "readAt": "2026-12-21",
       "decision": "descartado-por-titulo",
-      "target": null,
+      "targets": [],
       "note": "documentación de diseño del backoffice (v0.1, agosto); no leída en detalle: el comportamiento vigente se lee en main"
     },
     {
@@ -2105,7 +2167,7 @@
       "textSha256": "1f82fee19af17df0b11e8b6457e116aeb2fe93ed64b027fcaeaaefd522610472",
       "readAt": "2026-12-21",
       "decision": "descartado-por-titulo",
-      "target": null,
+      "targets": [],
       "note": "documentación de diseño del backoffice (v0.1, agosto); no leída en detalle: el comportamiento vigente se lee en main"
     },
     {
@@ -2119,7 +2181,7 @@
       "textSha256": "b7e48e065aee1414f2dccddb1be739a2ea319592dd03689ec97084532944346e",
       "readAt": "2026-12-21",
       "decision": "descartado-por-titulo",
-      "target": null,
+      "targets": [],
       "note": "documentación de diseño del backoffice (v0.1, agosto); no leída en detalle: el comportamiento vigente se lee en main"
     },
     {
@@ -2133,7 +2195,7 @@
       "textSha256": "e8236f6b24afc0398e7e2d51d559538f00c8e4bc6aa2b351a668fff02ba4df66",
       "readAt": "2026-12-21",
       "decision": "descartado",
-      "target": null,
+      "targets": [],
       "note": "diseño del timeline del backoffice (en diseño)"
     },
     {
@@ -2147,7 +2209,7 @@
       "textSha256": "f31e92db66e18b1f29e4a7fdf53ff1e0e50b654f5a39de008c83541275fd4be1",
       "readAt": "2026-12-21",
       "decision": "descartado-por-titulo",
-      "target": null,
+      "targets": [],
       "note": "documentación de diseño del backoffice (v0.1, agosto); no leída en detalle: el comportamiento vigente se lee en main"
     },
     {
@@ -2161,7 +2223,7 @@
       "textSha256": "0ea53b0187bcbcbcda1b673ec8c0bb892573b540ae1cc00f03cf4f3afb459ee8",
       "readAt": "2026-12-21",
       "decision": "descartado-por-titulo",
-      "target": null,
+      "targets": [],
       "note": "documentación de diseño del backoffice (v0.1, agosto); no leída en detalle: el comportamiento vigente se lee en main"
     },
     {
@@ -2175,7 +2237,7 @@
       "textSha256": "ce07937f961f01acb321052dc620a2a062bad0c50cc399552fc2d106d1b3f7cb",
       "readAt": "2026-12-21",
       "decision": "descartado-por-titulo",
-      "target": null,
+      "targets": [],
       "note": "infraestructura u operación, fuera del alcance (producto e integraciones)"
     },
     {
@@ -2189,7 +2251,9 @@
       "textSha256": "ebd66c291d64d5dabf63e7d1a593f87717bd2a0b02ba0325ffaf2adc47d20883",
       "readAt": "2026-12-21",
       "decision": "contradice",
-      "target": "creditopx-offer-calculation",
+      "targets": [
+        "creditopx-offer-calculation"
+      ],
       "note": "misma fórmula vieja; trae el celular de un cliente"
     },
     {
@@ -2203,7 +2267,9 @@
       "textSha256": "ac4997b57634e6c38b631a4345cf3d4ec12889150ee15fb2d60f779eddc7448c",
       "readAt": "2026-12-21",
       "decision": "ya-cubierto",
-      "target": "otp-source-and-bypass",
+      "targets": [
+        "otp-source-and-bypass"
+      ],
       "note": "plan ya implementado"
     },
     {
@@ -2217,7 +2283,7 @@
       "textSha256": "12bfeccdde646290f2cf357d5e5b6884d3425df14c7d88a07ce353be62d2c996",
       "readAt": "2026-12-21",
       "decision": "descartado-por-titulo",
-      "target": null,
+      "targets": [],
       "note": "documentación de diseño del backoffice (v0.1, agosto); no leída en detalle: el comportamiento vigente se lee en main"
     },
     {
@@ -2231,7 +2297,9 @@
       "textSha256": "c4058a9d15d63c640f886b1d882f9ca6214e19fe99a75ff0b4af8fdc0aa40b67",
       "readAt": "2026-12-21",
       "decision": "contradice",
-      "target": "onboarding-origin",
+      "targets": [
+        "onboarding-origin"
+      ],
       "note": "el código escribe refactor, no legacy; knowledge está al día"
     },
     {
@@ -2245,7 +2313,7 @@
       "textSha256": "93f9f1b6c868f41b62ac97713a2e8151ea08c6741f5b999761de8dd5277853f4",
       "readAt": "2026-12-21",
       "decision": "descartado-por-titulo",
-      "target": null,
+      "targets": [],
       "note": "documentación de diseño del backoffice (v0.1, agosto); no leída en detalle: el comportamiento vigente se lee en main"
     },
     {
@@ -2259,7 +2327,7 @@
       "textSha256": "011e94db8509e127854fe18e8236fa77df11dad8d8c8df00fa6b66875edf0eee",
       "readAt": "2026-12-21",
       "decision": "descartado-por-titulo",
-      "target": null,
+      "targets": [],
       "note": "documentación de diseño del backoffice (v0.1, agosto); no leída en detalle: el comportamiento vigente se lee en main"
     },
     {
@@ -2273,7 +2341,7 @@
       "textSha256": "1b8e53d86c9d850f76da45e94c804a601137e4f229eaaac0aa0510da17eef377",
       "readAt": "2026-12-21",
       "decision": "descartado",
-      "target": null,
+      "targets": [],
       "note": "pantalla del backoffice"
     },
     {
@@ -2287,7 +2355,7 @@
       "textSha256": "709b37e2a28f0eb83946f1410cce7adcb6630fa2372f1e45821330bba707f1be",
       "readAt": "2026-12-21",
       "decision": "descartado-por-titulo",
-      "target": null,
+      "targets": [],
       "note": "documentación de diseño del backoffice (v0.1, agosto); no leída en detalle: el comportamiento vigente se lee en main"
     },
     {
@@ -2301,7 +2369,7 @@
       "textSha256": "4f68f61009406b70088dfd8d5fa1fd3eebd8ce37e63b8a21abcc0aad274dee39",
       "readAt": "2026-12-21",
       "decision": "descartado-por-titulo",
-      "target": null,
+      "targets": [],
       "note": "documentación de diseño del backoffice (v0.1, agosto); no leída en detalle: el comportamiento vigente se lee en main"
     },
     {
@@ -2315,7 +2383,7 @@
       "textSha256": "f286f875f19e3bcd865f622e58157a18dd756587eaf3618d85cb6b6446edbb76",
       "readAt": "2026-12-21",
       "decision": "descartado-por-titulo",
-      "target": null,
+      "targets": [],
       "note": "documentación de diseño del backoffice (v0.1, agosto); no leída en detalle: el comportamiento vigente se lee en main"
     },
     {
@@ -2329,7 +2397,7 @@
       "textSha256": "647378d07976e02906f90184565b35e864aaa410c4290373586b159a0dc6c459",
       "readAt": "2026-12-21",
       "decision": "descartado-por-titulo",
-      "target": null,
+      "targets": [],
       "note": "documentación de diseño del backoffice (v0.1, agosto); no leída en detalle: el comportamiento vigente se lee en main"
     },
     {
@@ -2343,7 +2411,9 @@
       "textSha256": "00a0a17635b0f4257a48adbcd820aa6ad8f60cf77bd339ac053f39c18d206a8b",
       "readAt": "2026-12-21",
       "decision": "contradice",
-      "target": "kyc-pipeline",
+      "targets": [
+        "kyc-pipeline"
+      ],
       "note": "el workflow ya no llama al disparador del monolito"
     },
     {
@@ -2357,7 +2427,7 @@
       "textSha256": "b5bd7fe55c30abac24a0fcb933a19616e065ad93a0f1316b62df843653d5a4ed",
       "readAt": "2026-12-21",
       "decision": "descartado-por-titulo",
-      "target": null,
+      "targets": [],
       "note": "bitácora o métrica operativa: no es una regla y la cifra vence"
     },
     {
@@ -2371,7 +2441,7 @@
       "textSha256": "b94f2d705b563416a9f2b0626e866d120c75083ea16752ab64a29497559eff5f",
       "readAt": "2026-12-21",
       "decision": "descartado-por-titulo",
-      "target": null,
+      "targets": [],
       "note": "bitácora o métrica operativa: no es una regla y la cifra vence"
     },
     {
@@ -2385,7 +2455,7 @@
       "textSha256": "06400d47dbd95b39cf3e6f59d7bebf32f26ab0cf3dc279c38493ce57474fef93",
       "readAt": "2026-12-21",
       "decision": "descartado-por-titulo",
-      "target": null,
+      "targets": [],
       "note": "bitácora o métrica operativa: no es una regla y la cifra vence"
     },
     {
@@ -2399,7 +2469,7 @@
       "textSha256": "e89cb95fff11aea1a5473646712faa94c2a4d46b76803fb322b748d849dc0ba4",
       "readAt": "2026-12-21",
       "decision": "descartado",
-      "target": null,
+      "targets": [],
       "note": "métrica semanal de disponibilidad"
     },
     {
@@ -2413,7 +2483,7 @@
       "textSha256": "294353df92d729479f9649b575ef9f57889b60669eaa29c10254aa5c117e7dcb",
       "readAt": "2026-12-21",
       "decision": "descartado-por-titulo",
-      "target": null,
+      "targets": [],
       "note": "bitácora o métrica operativa: no es una regla y la cifra vence"
     },
     {
@@ -2427,7 +2497,9 @@
       "textSha256": "746c9e97aed12886c747858e99ee0119e10f8ea2d657f432a39e91fb1cb46da2",
       "readAt": "2026-12-21",
       "decision": "agregado",
-      "target": "creditopx-payment-application#limites",
+      "targets": [
+        "creditopx-payment-application#limites"
+      ],
       "note": "recaudo BHD: propuesta en una rama sin mergear"
     },
     {
@@ -2441,7 +2513,9 @@
       "textSha256": "076a6285216537fd2a54a847793be466dfd111f5ac4670835c172e0db0463141",
       "readAt": "2026-12-21",
       "decision": "agregado",
-      "target": "creditopx-payment-application#limites",
+      "targets": [
+        "creditopx-payment-application#limites"
+      ],
       "note": "recaudo BHD: propuesta en una rama sin mergear"
     },
     {
@@ -2455,7 +2529,9 @@
       "textSha256": "54f4724eb99bf7c85604e45dd243af0d4ea2783b8bc44952cce8fa4e8c98241f",
       "readAt": "2026-12-21",
       "decision": "agregado",
-      "target": "creditopx-payment-application#limites",
+      "targets": [
+        "creditopx-payment-application#limites"
+      ],
       "note": "recaudo BHD: propuesta en una rama sin mergear"
     },
     {
@@ -2469,7 +2545,9 @@
       "textSha256": "6be23c4c4c1512ba4a115f70a18600dac22d665b190ee1245a352c484328d919",
       "readAt": "2026-12-21",
       "decision": "agregado",
-      "target": "creditopx-payment-application#limites",
+      "targets": [
+        "creditopx-payment-application#limites"
+      ],
       "note": "recaudo BHD: propuesta; se contradice con 637992962 en MTD0002/MTD0003"
     },
     {
@@ -2483,7 +2561,9 @@
       "textSha256": "8d9b10617f657ac3e2902378bb08ec505335bd3f7c3b751b0f171435bd3c70a3",
       "readAt": "2026-12-21",
       "decision": "agregado",
-      "target": "creditopx-payment-application#limites",
+      "targets": [
+        "creditopx-payment-application#limites"
+      ],
       "note": "recaudo BHD: propuesta en una rama sin mergear"
     },
     {
@@ -2497,7 +2577,7 @@
       "textSha256": "c344515e3bf87c1a6dcd971dc06d94643289e9639f7a493cee078ff49a1d0b7d",
       "readAt": "2026-12-21",
       "decision": "descartado-por-titulo",
-      "target": null,
+      "targets": [],
       "note": "infraestructura u operación, fuera del alcance (producto e integraciones)"
     },
     {
@@ -2511,7 +2591,7 @@
       "textSha256": "5db8da5e1232bc2e0dc78078d6769d8bf247739a0fbdf8fc59109db4d3b08426",
       "readAt": "2026-12-21",
       "decision": "descartado-por-titulo",
-      "target": null,
+      "targets": [],
       "note": "infraestructura u operación, fuera del alcance (producto e integraciones)"
     },
     {
@@ -2525,7 +2605,9 @@
       "textSha256": "1e85b1951cd2ed41c05174bc2ac5460d50660d0ab79bde8090a603a34bd80e67",
       "readAt": "2026-12-21",
       "decision": "agregado",
-      "target": "bcp-cuotealo#el-prd-de-confluence-que-preguntas-cerro-el-codigo-y-donde-se-aparta",
+      "targets": [
+        "bcp-cuotealo#el-prd-de-confluence-que-preguntas-cerro-el-codigo-y-donde-se-aparta"
+      ],
       "note": "tema nuevo; P1-P7 contra main; se aparta en moneda (PEN o USD), productType, MGF1 y el abono T+1"
     },
     {
@@ -2539,7 +2621,7 @@
       "textSha256": "33af122f79946dcabd74a42bc1acbb099d96e4a8eaffc42dfe31f5d95cfd0bba",
       "readAt": "2026-12-21",
       "decision": "descartado",
-      "target": null,
+      "targets": [],
       "note": "Credibanco: sin código y en pausa; ⚠ trae credenciales de pruebas en claro"
     },
     {
@@ -2553,7 +2635,9 @@
       "textSha256": "53a79a755be29e0ed6bde692fbc44af7ba52e8783b189130936872fc0d82c369",
       "readAt": "2026-12-21",
       "decision": "ya-cubierto",
-      "target": "deceval-promissory-note",
+      "targets": [
+        "deceval-promissory-note"
+      ],
       "note": "checklist documental de lo que entrega la entidad"
     },
     {
@@ -2567,7 +2651,9 @@
       "textSha256": "144dcd946e2cc085fab41a4080ef8059cf431f698bac220f9454527475733dd9",
       "readAt": "2026-12-21",
       "decision": "contradice",
-      "target": "deceval-promissory-note",
+      "targets": [
+        "deceval-promissory-note"
+      ],
       "note": "describe una rama sin mergear (CRED-69): LNDV002 es CONFIG_MISSING en main; el comportamiento del sandbox queda como pendiente documental"
     },
     {
@@ -2581,7 +2667,7 @@
       "textSha256": "1abe78dcc086f611ad344dd5c95f1ffe66b7684c8c476af56bf2b58b724f10c1",
       "readAt": "2026-12-21",
       "decision": "descartado-por-titulo",
-      "target": null,
+      "targets": [],
       "note": "bitácora o métrica operativa: no es una regla y la cifra vence"
     },
     {
@@ -2595,7 +2681,7 @@
       "textSha256": "2d1ce735b553713ceb045572ddb5a6a98909bdb90a340314c39f312b75a87b8a",
       "readAt": "2026-12-21",
       "decision": "descartado",
-      "target": null,
+      "targets": [],
       "note": "plantilla vacía de un espacio personal"
     },
     {
@@ -2609,7 +2695,7 @@
       "textSha256": "234b15fe61054aed466216ddf44fe3a6e6a77579cf94267ef3feff09e42d2845",
       "readAt": "2026-12-21",
       "decision": "descartado-por-titulo",
-      "target": null,
+      "targets": [],
       "note": "bitácora o métrica operativa: no es una regla y la cifra vence"
     },
     {
@@ -2623,7 +2709,7 @@
       "textSha256": "91f2a8a9f5dbf49971f2d7e7404248123f99e7d499ed0d38a035f4df74fd61fd",
       "readAt": "2026-12-21",
       "decision": "descartado-por-titulo",
-      "target": null,
+      "targets": [],
       "note": "bitácora o métrica operativa: no es una regla y la cifra vence"
     },
     {
@@ -2637,7 +2723,7 @@
       "textSha256": "f84cbb39057b9efc02c7e64fd72d52c2bd2397a70b8c8765c2c794c2de628272",
       "readAt": "2026-12-21",
       "decision": "descartado",
-      "target": null,
+      "targets": [],
       "note": "Alta Fleet v1, reemplazada por la v2; ⚠ trae un token de Ábaco de staging en claro"
     },
     {
@@ -2651,7 +2737,7 @@
       "textSha256": "0b230a17e1a031c1b99896fe7c668ebfda8c10ea0f922f8fd057d89f69967c9c",
       "readAt": "2026-12-21",
       "decision": "descartado-por-titulo",
-      "target": null,
+      "targets": [],
       "note": "infraestructura u operación, fuera del alcance (producto e integraciones)"
     },
     {
@@ -2665,7 +2751,9 @@
       "textSha256": "b6b17ee2754ec42508bad3b0ee17dfda117b727e5fadfbcc8eb650496014398c",
       "readAt": "2026-12-21",
       "decision": "contradice",
-      "target": "kyc-pipeline",
+      "targets": [
+        "kyc-pipeline"
+      ],
       "note": "flujo viejo v1; lo reemplazó RefreshIdentityBurosService"
     },
     {
@@ -2679,7 +2767,7 @@
       "textSha256": "322bde6afecebe7bd3f366b365e8a13d07d710ea3f9b84d78d5eab23e0861c7d",
       "readAt": "2026-12-21",
       "decision": "descartado-por-titulo",
-      "target": null,
+      "targets": [],
       "note": "bitácora o métrica operativa: no es una regla y la cifra vence"
     },
     {
@@ -2693,7 +2781,7 @@
       "textSha256": "4dbf5422603e80dba0f9e3746c43aaa15d2f3552160fde29cc3dffed2ee87ac3",
       "readAt": "2026-12-21",
       "decision": "descartado-por-titulo",
-      "target": null,
+      "targets": [],
       "note": "infraestructura u operación, fuera del alcance (producto e integraciones)"
     },
     {
@@ -2707,7 +2795,7 @@
       "textSha256": "959cffda04fe04ae6131714eb39f7a887d6681dabdcdb42f03c984f7190951f2",
       "readAt": "2026-12-21",
       "decision": "descartado",
-      "target": null,
+      "targets": [],
       "note": "plantilla vacía de un espacio personal"
     },
     {
@@ -2721,7 +2809,7 @@
       "textSha256": "b6137fd7d0b708644e083f1230b7c3ebc8ed53c939fc12654beb7a85af5e1652",
       "readAt": "2026-12-21",
       "decision": "descartado",
-      "target": null,
+      "targets": [],
       "note": "foto de develop de junio, superada"
     },
     {
@@ -2735,7 +2823,7 @@
       "textSha256": "949be925d4315d1c3f996bdc6a505ddd1a830a32dea059f31a5c592e449d5c1e",
       "readAt": "2026-12-21",
       "decision": "pendiente",
-      "target": null,
+      "targets": [],
       "note": "ELITE VACANCES: requerimiento de producto (mayo); no se buscó en el código"
     },
     {
@@ -2749,7 +2837,9 @@
       "textSha256": "83fafe0a517603965af8a72ee19b821f93fa9f04459870c646902cf3fe05870d",
       "readAt": "2026-12-21",
       "decision": "ya-cubierto",
-      "target": "motai-renting",
+      "targets": [
+        "motai-renting"
+      ],
       "note": "la calculadora cuadra; el plan por defecto es mensual en main (el PRD dice trimestral)"
     },
     {
@@ -2763,7 +2853,9 @@
       "textSha256": "d0fdf71fa9d7816d2ddd543843e4378f4cccaa099119f5872dc3fb270cbe54b9",
       "readAt": "2026-12-21",
       "decision": "agregado",
-      "target": "creditopx-portfolio-servicing#gasto-de-cobranza-por-dias-de-mora",
+      "targets": [
+        "creditopx-portfolio-servicing#gasto-de-cobranza-por-dias-de-mora"
+      ],
       "note": "PRD que no es lo implementado"
     },
     {
@@ -2777,7 +2869,7 @@
       "textSha256": "6cd4c70a4fd61b92f84d332652ec845e7350cccaede9014040ac2f223ed57fa0",
       "readAt": "2026-12-21",
       "decision": "descartado-por-titulo",
-      "target": null,
+      "targets": [],
       "note": "infraestructura u operación, fuera del alcance (producto e integraciones)"
     },
     {
@@ -2791,7 +2883,7 @@
       "textSha256": "72553d283283dc083c5dc0a9d1c38eb9479838570c47f610eda82e4c2c8ecb5b",
       "readAt": "2026-12-21",
       "decision": "descartado-por-titulo",
-      "target": null,
+      "targets": [],
       "note": "infraestructura u operación, fuera del alcance (producto e integraciones)"
     },
     {
@@ -2805,7 +2897,9 @@
       "textSha256": "27df37452fbe90e012a002671252d12776280ccb83eb1c13b6230243092e7eb8",
       "readAt": "2026-12-21",
       "decision": "agregado",
-      "target": "pre-approvals-service#flamingo-el-adaptador-del-piloto-sin-tienda-real-ni-webhook",
+      "targets": [
+        "pre-approvals-service#flamingo-el-adaptador-del-piloto-sin-tienda-real-ni-webhook"
+      ],
       "note": "sección nueva; la X-Flamingo-ApiKey es un parámetro del ambiente, no el client_id; store fijo en 3; sin webhook; pending fuera del riel 4 termina en error en el front"
     },
     {
@@ -2819,7 +2913,9 @@
       "textSha256": "68133198fa068c6de48c49272076ae9104e3b54de59f2ea478f500ee0e481ed7",
       "readAt": "2026-12-21",
       "decision": "descartado",
-      "target": "ecommerce-store-api",
+      "targets": [
+        "ecommerce-store-api"
+      ],
       "note": "versión anterior, reemplazada por la v1.0.2"
     },
     {
@@ -2833,7 +2929,7 @@
       "textSha256": "245b010396b7842958497f6d2688186a3ae2e4bfb7a42f251be31e6c9635415a",
       "readAt": "2026-12-21",
       "decision": "descartado",
-      "target": null,
+      "targets": [],
       "note": "portada vacía del espacio IE"
     },
     {
@@ -2847,7 +2943,9 @@
       "textSha256": "0eb30bac7f2c3c646a9a8acf29ada5987c14d1cc8e502e563ee3c08e2df7f1de",
       "readAt": "2026-12-21",
       "decision": "agregado",
-      "target": "ecommerce-store-api#el-enlace-de-pago-crea-el-pedido-y-rechaza-un-order-key-repetido-con-409",
+      "targets": [
+        "ecommerce-store-api#el-enlace-de-pago-crea-el-pedido-y-rechaza-un-order-key-repetido-con-409"
+      ],
       "note": "histórico: explica que el contrato de legacy-application es el de Samsung"
     },
     {
@@ -2861,7 +2959,7 @@
       "textSha256": "72be0117ef4247f6e717dcbdb53367f48ea6c6c9ee62a926babc703c9c7a61a7",
       "readAt": "2026-12-21",
       "decision": "descartado",
-      "target": null,
+      "targets": [],
       "note": "propuesta Alegra sin implementar (nada en los clones)"
     },
     {
@@ -2875,7 +2973,9 @@
       "textSha256": "e8b1d6c228f6a368a16cd7408e553db659dc59d0f5a3ed730d6c93a046050461",
       "readAt": "2026-12-21",
       "decision": "descartado",
-      "target": "purchase-code-lifecycle",
+      "targets": [
+        "purchase-code-lifecycle"
+      ],
       "note": "plan de trabajo de la API Fondos de Corbeta, sin contrato"
     },
     {
@@ -2889,7 +2989,9 @@
       "textSha256": "f70ece70b70dd362c85361dae72633f596aa001a2a03258982f4cc0402bf51c9",
       "readAt": "2026-12-21",
       "decision": "pendiente",
-      "target": "lender-integrations",
+      "targets": [
+        "lender-integrations"
+      ],
       "note": "Approbe: el login cifrado existe en los dos monolitos; sin sección en knowledge (vale poco si la entidad no está activa)"
     }
   ]

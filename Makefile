@@ -1014,7 +1014,7 @@ confluence: ## @har el POR QUÉ del negocio, que el código no tiene (sólo lect
 	@$(if $(CMD),bin/pg confluence $(CMD),bin/pg help | grep -A1 confluence)
 
 # ── KNOWLEDGE ───────────────────────────────────────────────────────────────────────────────────
-.PHONY: knowledge-map knowledge-search knowledge-read knowledge-check knowledge-test knowledge-index
+.PHONY: knowledge-map knowledge-search knowledge-read knowledge-check knowledge-confluence knowledge-test knowledge-index
 
 knowledge-map: ## @dia los temas de conocimiento LOCAL, editable y versionado en knowledge/. Sin red [JSON=1]
 	@go run ./cmd/knowledge map $(if $(JSON),--json)
@@ -1035,6 +1035,8 @@ wally-rust: ## @dia construye la imagen de Docker donde los agentes de Wally com
 	@docker build -t wally-rust wally/rust
 knowledge-check: ## @dia contrastar fuentes con el main de los clones sólo-main (main_clones, en ~/Desktop/CREDITOP/main-clones). Sin fetch; muestra lo que cambió y un resumen con la fecha de main por repo; un cambio o fuente ilegible sale 1 [FETCH=1 trae main a esos clones antes, sin tocar los de trabajo] [V=1 también las fuentes sin cambios] [JSON=1, todas]
 	@$(if $(FETCH),go run ./cmd/knowledge fetch &&) go run ./cmd/knowledge check $(if $(JSON),--json) $(if $(V),-v)
+knowledge-confluence: ## @dia ¿cambió en Confluence algo que knowledge/ ya leyó? Las páginas modificadas desde el último barrido contra knowledge/confluence-reviewed.json: cambiadas de texto (con las secciones que respaldan), nuevas, retocadas. Red [SINCE=AAAA-MM-DD] [SPACE=clave] [ALL=1 también las iguales] [JSON=1]
+	@go run ./cmd/knowledge confluence $(if $(SINCE),--since $(SINCE)) $(if $(SPACE),--space $(SPACE)) $(if $(ALL),--all) $(if $(JSON),--json)
 knowledge-index: ## @dia ¿CREDITOP.md (el índice de knowledge/ por paso del recorrido) sigue al día? Comprueba que cada tema#ancla exista y lista los temas que no nombra. Sale 1 con un enlace roto
 	@python3 tools/knowledge-index/check.py
 knowledge-drift: ## @dia poner knowledge/ al día contra main con el método jerárquico, de lo barato a lo caro. STEP=paquete|codigo|final|aplicar|calibrate (la deriva por símbolo contra las corridas de Knowledge) · [GROUPS=8]. Los pasos de modelo arman paquetes + instrucciones (prompts/): tools/knowledge-drift/CLAUDE.md

@@ -273,7 +273,8 @@ func (c *cli) status() error {
 	}
 	if c.json {
 		out := map[string]any{"api": live, "lookedAt": look.At, "looking": look.Looking, "sources": look.Sources,
-			"topics": look.Topics, "stale": look.Changes, "waiting": look.Waiting, "error": look.Error, "attention": attention}
+			"topics": look.Topics, "stale": look.Changes, "waiting": look.Waiting, "error": look.Error, "attention": attention,
+			"confluence": look.Confluence}
 		if last != nil {
 			out["lastRun"] = last.summary()
 			if last.State == stPartial {
@@ -320,6 +321,23 @@ func (c *cli) status() error {
 	}
 	if look.Error != "" {
 		fmt.Fprintln(w, "look error: "+look.Error)
+	}
+	if cf := look.Confluence; cf != nil {
+		switch {
+		case cf.Error != "" && cf.Since == "":
+			fmt.Fprintf(w, "confluence: could not look (%s) — not «nothing changed»\n", cf.Error)
+		case len(cf.Stale) > 0:
+			fmt.Fprintf(w, "CONFLUENCE STALE: %d page(s) changed since %s and back sections:\n", len(cf.Stale), cf.Since)
+			for _, p := range cf.Stale {
+				fmt.Fprintf(w, "  %s v%d→v%d «%s» → %s\n", p.ID, p.PreviousVersion, p.Version, p.Title, strings.Join(p.Sections, ", "))
+			}
+			fmt.Fprintln(w, "  → make knowledge-confluence · then bin/pg confluence record --id <id> --decision …")
+		default:
+			fmt.Fprintf(w, "confluence: up to date since %s (%d changed without sections, %d new)\n", cf.Since, cf.Changed, cf.New)
+		}
+		for _, b := range cf.Broken {
+			fmt.Fprintln(w, "  ⚠ ledger target missing: "+b)
+		}
 	}
 	if attention != "" {
 		fmt.Fprintf(w, "NEEDS YOU: %s\n  → bin/knowledge run %d\n", attention, last.ID)

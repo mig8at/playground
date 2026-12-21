@@ -13,6 +13,7 @@ import (
 	"strings"
 	"time"
 
+	"creditop/my-tools/connectors/atlassian"
 	"creditop/my-tools/connectors/repos"
 	"creditop/my-tools/knowledge"
 )
@@ -28,7 +29,12 @@ const usage = `knowledge — la biblioteca local (knowledge/): catálogo, búsqu
         [--limit N] (0: todas) [--words | --meaning] [-v: cómo buscó]
   knowledge read <tema[#ancla]>         un tema o una sección
   knowledge check [-v]                  las fuentes contra origin/main de los clones sólo-main, sin fetch: lo que cambió
-                                        y un resumen (-v: también las que no cambiaron). Sale 1 si alguna cambió
+                                        y un resumen (-v: también las que no cambiaron). Sale 1 si alguna cambió.
+                                        Después, las páginas de Confluence que cambiaron desde el último barrido (red,
+                                        no cambia la salida; --offline lo salta). --json trae sólo las fuentes git
+  knowledge confluence [--since AAAA-MM-DD] [--space K] [--all]   las páginas de Confluence modificadas contra el
+                                        registro (confluence-reviewed.json): cambiadas de texto, con las secciones que
+                                        respaldan, nuevas, retocadas e iguales (red). Sale 1 si no pudo mirar
   knowledge touch repo:ruta… | repo:a..b   las secciones que respaldan esos archivos (o lo que cambió entre dos refs)
   knowledge affects --files f.json --sections s.json   qué secciones toca de verdad un cambio (lo usa drift.py)
   knowledge clones                      el estado de cada clon de main, sin red
@@ -39,7 +45,7 @@ const usage = `knowledge — la biblioteca local (knowledge/): catálogo, búsqu
 `
 
 // modes: los modos que existen, para decir «no conozco X» antes de abrir la biblioteca.
-var modes = map[string]bool{"map": true, "search": true, "read": true, "check": true, "touch": true, "affects": true, "fetch": true, "clones": true}
+var modes = map[string]bool{"map": true, "search": true, "read": true, "check": true, "touch": true, "affects": true, "fetch": true, "clones": true, "confluence": true}
 
 /* parseInterspersed: el flag de Go se detiene en el primer argumento suelto, así que `search 'x' --words` buscaba
  * «x --words» (2026-12-12). Se parsea de a tramos: las opciones valen antes y después de la consulta. */
@@ -81,6 +87,10 @@ func run(args []string) int {
 	root := fs.String("root", ".", "raíz de my-tools")
 	filesPath := fs.String("files", "", "affects: las fuentes cambiadas de una corrida (el files.json que arma drift.py)")
 	sectionsPath := fs.String("sections", "", "affects: sus secciones con la prosa y sus fuentes (lo arma drift.py)")
+	offline := fs.Bool("offline", false, "check: sin mirar Confluence (no sale a la red)")
+	since := fs.String("since", "", "confluence: desde esta fecha, AAAA-MM-DD (por defecto, el último barrido del registro)")
+	space := fs.String("space", "", "confluence: sólo este espacio, por su clave")
+	all := fs.Bool("all", false, "confluence: también las páginas iguales a lo leído")
 	positional, err := parseInterspersed(fs, args[1:])
 	if err != nil {
 		if err == flag.ErrHelp {
@@ -237,9 +247,25 @@ func run(args []string) int {
 			printJSON(states)
 		} else {
 			printCheck(states, repos.New(filepath.Join(*root, "tools")), *verbose)
+			printConfluence(l, filepath.Join(*root, "knowledge"), *offline)
 		}
 		if err != nil {
 			fmt.Fprintln(os.Stderr, err)
+			return 1
+		}
+	case "confluence":
+		r, err := confluenceReport(l, filepath.Join(*root, "knowledge"), *since, *space, 2*time.Minute)
+		if err != nil {
+			fmt.Fprintln(os.Stderr, err)
+			return 2
+		}
+		if *asJSON {
+			printJSON(r)
+		} else {
+			fmt.Print(r.Text(*all))
+			fmt.Println(r.Summary())
+		}
+		if r.Error != "" && len(r.Pages) == 0 {
 			return 1
 		}
 	case "affects":
@@ -479,4 +505,49 @@ func isMainClone(client *repos.Client, alias, dir string) bool {
 	root := client.MainClonesDir()
 	rel, err := filepath.Rel(root, dir)
 	return root != "" && err == nil && rel != "." && !strings.HasPrefix(rel, "..")
+}
+
+// confluenceReport mira Confluence contra el registro de lo leído (knowledge/confluence.go).
+func confluenceReport(l knowledge.Library, dir, since, space string, timeout time.Duration) (knowledge.ConfluenceReport, error) {
+	ledger, err := knowledge.LoadLedger(filepath.Join(dir, knowledge.LedgerFile))
+	if err != nil {
+		return knowledge.ConfluenceReport{}, err
+	}
+	cfg, err := atlassian.LoadConfig()
+	if err != nil {
+		return knowledge.ConfluenceReport{Since: since, Pages: []knowledge.PageChange{}, Broken: l.BrokenTargets(ledger), Error: err.Error()}, nil
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), timeout)
+	defer cancel()
+	return l.ConfluenceCheck(ctx, atlassian.NewFromConfig(cfg), ledger, since, space), nil
+}
+
+/* printConfluence: el bloque de Confluence al final de `check`, como una fuente más. No cambia la salida del check:
+ * el chequeo de git es sin red y su código lo leen el cierre y los hooks; una caída de Confluence no lo pone en rojo.
+ * Las que importan son las que cambiaron de texto Y respaldan una sección: dejan esa sección vieja. */
+func printConfluence(l knowledge.Library, dir string, offline bool) {
+	if offline {
+		if ledger, err := knowledge.LoadLedger(filepath.Join(dir, knowledge.LedgerFile)); err == nil {
+			for _, bad := range l.BrokenTargets(ledger) {
+				fmt.Println("  ⚠ el registro de Confluence anota una sección que no existe:", bad)
+			}
+		}
+		return
+	}
+	r, err := confluenceReport(l, dir, "", "", 30*time.Second)
+	if err != nil {
+		fmt.Println("Confluence:", err)
+		return
+	}
+	backed := knowledge.ConfluenceReport{Since: r.Since, Broken: r.Broken}
+	for _, p := range r.Pages {
+		if p.State == "changed" && len(p.Sections) > 0 {
+			backed.Pages = append(backed.Pages, p)
+		}
+	}
+	fmt.Print(backed.Text(false))
+	fmt.Println(r.Summary())
+	if r.Count("changed", false)+r.Count("new", false) > 0 {
+		fmt.Println("Todas, con las nuevas: make knowledge-confluence (bin/pg confluence changes) · anotar una leída: bin/pg confluence record")
+	}
 }

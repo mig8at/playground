@@ -15,6 +15,7 @@ package main
 
 import (
 	"context"
+	"creditop/my-tools/knowledge"
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
@@ -64,7 +65,9 @@ type flow struct {
 	// `make knowledge-test`. nil: los de verdad.
 	ask          func(context.Context, background.Request) (background.Answer, error)
 	libraryCheck func(context.Context) (string, error)
-	libraryTest  func(context.Context) error
+	// confluenceCheck: `knowledge confluence --json`. nil: el de verdad.
+	confluenceCheck func(context.Context) (string, error)
+	libraryTest     func(context.Context) error
 }
 
 // Look: la última mirada a main.
@@ -81,6 +84,25 @@ type Look struct {
 	Error    string   `json:"error,omitempty"`
 	FetchSec float64  `json:"fetchSec"`
 	CheckSec float64  `json:"checkSec"`
+	// Confluence: lo ya leído de Confluence que cambió (knowledge/confluence.go). No arranca corridas: lo que dice una
+	// página es documental y el método de las corridas lee diffs de git; avisa, y una sesión relee y anota.
+	Confluence *ConfluenceLook `json:"confluence,omitempty"`
+}
+
+// ConfluenceLook: la última mirada a Confluence contra el registro de lo leído.
+type ConfluenceLook struct {
+	At    string `json:"at"`
+	Since string `json:"since"`
+	// Stale: las páginas que cambiaron de texto y respaldan alguna sección. Dejan esa sección por releer, como una
+	// fuente git `changed`.
+	Stale []knowledge.PageChange `json:"stale"`
+	// Changed y New: las demás que cambiaron de texto (sin sección) y las que nadie leyó todavía. Sólo se cuentan.
+	Changed     int      `json:"changed"`
+	New         int      `json:"new"`
+	Broken      []string `json:"broken,omitempty"`
+	Error       string   `json:"error,omitempty"`
+	Fingerprint string   `json:"fingerprint,omitempty"` // de Stale: se avisa una vez por cada conjunto nuevo
+	Sec         float64  `json:"sec"`
 }
 
 func main() {
@@ -306,6 +328,7 @@ func (f *flow) cycle() {
 		}
 		f.mu.Unlock()
 		if err == nil {
+			f.lookAtConfluence()
 			f.saveLook()
 		}
 		if err != nil || len(changes) == 0 {
@@ -411,6 +434,69 @@ func (f *flow) lookAtMain() (changes []Change, sources, topics int, fetchSec, ch
 		}
 	}
 	return changes, len(all), len(seen), fetchSec, checkSec, nil
+}
+
+/* lookAtConfluence: lo leído de Confluence contra lo que hay ahora (`knowledge confluence --json`, una consulta y una
+ * lectura por página que cambió de versión). Avisa UNA vez por cada conjunto nuevo de páginas que cambiaron de texto y
+ * respaldan secciones; las que no respaldan nada (una bitácora descartada por el título) y las nuevas sólo se cuentan,
+ * para no avisar de cada página que alguien edita. Si Confluence no contesta, lo dice: no es «nada cambió». */
+func (f *flow) lookAtConfluence() {
+	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Minute)
+	defer cancel()
+	t := time.Now()
+	var out string
+	var err error
+	if f.confluenceCheck != nil {
+		out, err = f.confluenceCheck(ctx)
+	} else {
+		out, err = f.sh(ctx, "go", "run", "./cmd/knowledge", "confluence", "--json") // sale 1 si no pudo mirar
+	}
+	look := ConfluenceLook{At: t.Format(time.RFC3339), Stale: []knowledge.PageChange{}}
+	var r knowledge.ConfluenceReport
+	if jerr := json.Unmarshal([]byte(out), &r); jerr != nil {
+		look.Error = fmt.Sprintf("knowledge confluence no devolvió su JSON: %v", jerr)
+		if err != nil {
+			look.Error = err.Error()
+		}
+	} else {
+		look.Since, look.Broken, look.Error, look.New = r.Since, r.Broken, r.Error, r.Count("new", false)
+		var keys []string
+		for _, p := range r.Pages {
+			switch {
+			case p.State == "changed" && len(p.Sections) > 0:
+				look.Stale = append(look.Stale, p)
+				keys = append(keys, fmt.Sprintf("%s|%d", p.ID, p.Version))
+			case p.State == "changed":
+				look.Changed++
+			}
+		}
+		if len(keys) > 0 {
+			sort.Strings(keys)
+			sum := sha256.Sum256([]byte(strings.Join(keys, "\n")))
+			look.Fingerprint = hex.EncodeToString(sum[:8])
+		}
+	}
+	look.Sec = time.Since(t).Seconds()
+	f.mu.Lock()
+	prev := ""
+	if f.look.Confluence != nil {
+		prev = f.look.Confluence.Fingerprint
+	}
+	if look.Error != "" && len(look.Stale) == 0 {
+		look.Fingerprint = prev // un corte de red no borra lo ya avisado: al volver no se repite el aviso
+	}
+	f.look.Confluence = &look
+	f.mu.Unlock()
+	if look.Fingerprint == "" || look.Fingerprint == prev {
+		return
+	}
+	var titles []string
+	for _, p := range look.Stale {
+		titles = append(titles, fmt.Sprintf("«%s» (%s)", p.Title, strings.Join(p.Sections, ", ")))
+	}
+	_, _ = notice.Send(notice.Notice{Title: fmt.Sprintf("Knowledge · %d página(s) de Confluence cambiaron", len(look.Stale)),
+		Body: "Respaldan secciones que hay que releer: " + strings.Join(titles, " · ") + ". Detalle: make knowledge-confluence",
+		URL:  "cockpit://knowledge/", Group: "creditop-knowledge-confluence", Replace: true, Important: true})
 }
 
 // maxFailedTries: cuántas veces seguidas se reintenta una corrida que falló por algo que no es el modelo.
