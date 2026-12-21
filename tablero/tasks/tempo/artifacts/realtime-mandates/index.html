@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Mandatos CreditopX · en vivo</title>
+<style>
+  body { margin: 0; font: 14px system-ui, sans-serif; background: #111315; color: #e8e8e8; }
+  header { display: flex; align-items: baseline; gap: 16px; padding: 16px 24px; border-bottom: 1px solid #26292c; }
+  h1 { font-size: 18px; margin: 0; }
+  #status { color: #8a8f94; font-size: 12px; }
+  #status.err { color: #f07a6a; }
+  main { padding: 16px 24px; display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(420px, 1fr)); }
+  .lender { background: #181b1e; border: 1px solid #26292c; border-radius: 10px; padding: 12px 14px; }
+  .lender h2 { display: flex; justify-content: space-between; font-size: 14px; margin: 0 0 8px; }
+  .row { display: grid; grid-template-columns: 1fr 160px 60px; gap: 8px; align-items: center; padding: 4px 6px; border-radius: 6px; }
+  .row.warn { background: #3a3016; } .row.off { background: #3d1d1b; }
+  .row.flash { outline: 1px solid #6aa9f0; }
+  .bar { height: 6px; background: #2b2f33; border-radius: 3px; overflow: hidden; }
+  .bar i { display: block; height: 100%; background: #4cc38a; }
+  .warn .bar i { background: #e6b450; } .off .bar i { background: #f07a6a; }
+  .meta { grid-column: 1 / -1; font-size: 11px; color: #8a8f94; display: flex; justify-content: space-between; }
+  .meta a { color: #6aa9f0; }
+  #log { position: fixed; right: 16px; bottom: 16px; width: 340px; font-size: 12px; }
+  #log div { background: #1f2327; border: 1px solid #33383d; border-radius: 6px; padding: 6px 10px; margin-top: 6px; }
+</style>
+</head>
+<body>
+<header><h1>Mandatos CreditopX</h1><span id="summary"></span><span id="status">conectando…</span></header>
+<main id="board"></main>
+<div id="log"></div>
+<script>
+const money = (n) => "$" + Math.round(n / 1e6).toLocaleString("es-CO") + " M";
+let flash = new Set();
+
+function render(state) {
+  const status = document.getElementById("status");
+  status.textContent = state.error ? "⚠ " + state.error
+    : "actualizado " + new Date(state.updatedAt).toLocaleTimeString("es-CO");
+  status.className = state.error ? "err" : "";
+  const hot = state.profiles.filter((p) => p.level !== "ok").length;
+  document.getElementById("summary").textContent = `${hot} perfiles en alerta o agotados`;
+  document.getElementById("board").innerHTML = state.lenders.map((l) => `
+    <section class="lender">
+      <h2><span>${l.name}</span><span>${l.pct}%</span></h2>
+      ${l.profiles.map((p) => `
+        <div class="row ${p.level} ${flash.has(p.id) ? "flash" : ""}">
+          <span>${p.profile}</span>
+          <div class="bar"><i style="width:${p.pct}%"></i></div>
+          <b>${p.pct}%</b>
+          <div class="meta">
+            <span>${money(p.used)} de ${money(p.cap)}${p.hoursLeft == null ? "" : p.hoursLeft < 0.5 ? " · ya casi no le queda" : ` · se acaba en ~${p.hoursLeft} h`}</span>
+            ${p.level !== "ok" ? `<a href="${p.resetUrl}" target="_blank">reiniciar en el backoffice →</a>` : ""}
+          </div>
+        </div>`).join("")}
+    </section>`).join("");
+}
+
+function note(text) {
+  const div = document.createElement("div");
+  div.textContent = new Date().toLocaleTimeString("es-CO") + " · " + text;
+  document.getElementById("log").prepend(div);
+  setTimeout(() => div.remove(), 60_000);
+}
+
+// El canal en vivo: el servidor manda la foto entera cada vez que lee, y aparte cada cambio.
+// EventSource se reconecta solo si el servidor se reinicia.
+const stream = new EventSource("/api/stream");
+let last = null;
+stream.addEventListener("state", (e) => { last = JSON.parse(e.data); render(last); });
+stream.addEventListener("change", (e) => {
+  const c = JSON.parse(e.data);
+  note(c.text);
+  flash.add(c.id); setTimeout(() => { flash.delete(c.id); last && render(last); }, 5000);
+  if ((c.type === "warn" || c.type === "off") && Notification.permission === "granted") new Notification("Mandatos", { body: c.text });
+});
+stream.onerror = () => { document.getElementById("status").textContent = "sin conexión con el servidor, reintentando…"; };
+if (Notification.permission === "default") Notification.requestPermission();
+</script>
+</body>
+</html>
