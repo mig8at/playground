@@ -81,11 +81,15 @@ hizo con ella: `decision` (`agregado`, `ya-cubierto`, `contradice`, `descartado`
 se juzgó por el título, `pendiente` cuando vale la pena y no se escribió), `target` (`tema#ancla`) y `note`. Es un
 archivo suelto en la raíz, así que la biblioteca no lo toma por un tema.
 
-El próximo barrido empieza por ahí: una página que no está es nueva; una con otra `version` y la misma huella sólo
-cambió de forma; con otra huella hay que releerla. Las páginas modificadas desde una fecha salen de la búsqueda CQL
-`type=page and lastmodified >= "AAAA-MM-DD"` de `/wiki/rest/api/content/search` (`bin/pg confluence search` busca sólo
-por texto). Lo que una página dice sigue siendo documental: entra a un tema citada por título, id, versión y fecha, y
-contrastada con `main`.
+El próximo barrido empieza por **`bin/pg confluence changes [--since AAAA-MM-DD] [--space <clave>] [--all] [--json]`**:
+trae las páginas modificadas desde la fecha (por defecto, la del último barrido del registro) y las compara. Una que no
+está es nueva (`new`); con otra `version` lee la página y calcula la huella: la misma es un retoque (`touched`), otra
+hay que releerla (`changed`); con la misma versión, `same` sin leerla. Cada una sale con la decisión y el `target` que
+tuvo. Lo leído se anota con **`bin/pg confluence record --id <id> --decision <…> [--target tema#ancla] --note '…'`**
+(lee la página y guarda su versión y su huella; volver a anotarla la pisa sin perder lo que no se pasó), y el barrido
+con `--sweep '<alcance>'`. La huella de Go (`atlassian.PageTextHash`) se comparó el 2026-12-21 con la de las 206 páginas
+del registro: coinciden todas. Lo que una página dice sigue siendo documental: entra a un tema citada por título, id,
+versión y fecha, y contrastada con `main`.
 
 ## La búsqueda: por significado y por palabras (`make knowledge-search Q='…'`)
 
