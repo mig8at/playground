@@ -2,7 +2,7 @@
   "version": 1,
   "title": "Firma y cierre del codeudor",
   "summary": "Firma del codeudor, autorización y documentos; política de entrada, saga, confirmación persistida y límites de recuperación.",
-  "reviewedAt": "2026-12-17T15:09:44+00:00",
+  "reviewedAt": "2026-12-21T23:44:36+00:00",
   "sources": [
     {
       "repo": "legacy-backend",
@@ -400,8 +400,8 @@
     {
       "repo": "merchant-api",
       "path": "cmd/worker/main.go",
-      "commit": "58e5b28fe2d5546bee1437b1a95561e794fc241c",
-      "blob": "e76ec27763cc283f884eb36e010e5082e9c4dd9a",
+      "commit": "f9c49c53e3e8253e2484d3cae0a2aeb1977a2491",
+      "blob": "7364e226b4fb94296db4efa88ac241f8ac68cbe1",
       "sections": [
         "estado-del-saga-y-sincronizacion-de-la-espera"
       ]

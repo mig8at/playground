@@ -83,10 +83,16 @@ sobrescribiendo en sitio sin transacción; `false` escribe una fila por consulta
 sección.
 
 Las credenciales de cada entidad las pide a legacy-backend (`POST /api/onboarding/credentials/get-by-lender`, que las
-devuelve descifradas) y las guarda en un mapa en memoria por clave, entidad, comercio y sucursal, sin vencimiento: duran
-hasta que se reinicia la instancia. `ClearCache` y `ClearCacheForLender` existen pero nadie las llama, y la segunda borra
-por el id de la entidad, que no es la clave con la que se guarda. Una credencial rotada en el admin no se ve hasta un
-reinicio.
+devuelve descifradas) y las guarda en un mapa en memoria (`CredentialsService.cache`) por clave, entidad, comercio y
+sucursal. Cada entrada es un `cachedCredentials` con su `expiresAt`: vive 5 minutos por defecto, configurable con
+`legacy_backend_service.credentials_cache_ttl_seconds` (sin definir o <= 0 aplica el default). Al vencer, una sola
+recarga por clave consulta a legacy-backend y las consultas concurrentes comparten su resultado. Si la recarga falla y
+hay una entrada vencida, se sirve esa (stale-on-error) y se la extiende 30 segundos antes de reintentar. Una
+credencial rotada en el admin se ve cuando vence la entrada, sin reinicio, salvo que legacy-backend esté caído y se siga
+sirviendo la vencida.
+
+`ClearCache` y `ClearCacheForLender` existen pero nadie las llama, y la segunda borra por el id de la entidad, que no es
+la clave con la que se guarda.
 
 ## Sin credencial, la entidad falla antes de llamarla
 
@@ -98,16 +104,24 @@ el `message`: el comercio no existe, la entidad no existe, el hash no es de ese 
 sucursales, o **no hay credencial** («No existe la credencial configurada»). Una credencial apagada cuenta como
 inexistente: `LenderAlliedCredential` lleva un scope global `status = 1`. Ese endpoint sólo existe en legacy-backend.
 
-Con cualquier respuesta distinta de 200, pre-approvals loguea «credentials service returned non-200 status» (con la
-entidad, el comercio y el cuerpo) y la entidad termina en la etapa `credentials` con el código `missing_credentials`,
-sin llegar a la API de la entidad. Los fallos no se cachean (sólo las credenciales buenas): cada consulta vuelve a
-pedirla.
+Con cualquier respuesta distinta de 200, `CredentialsService.load` loguea «credentials service returned non-200 status»
+(con la entidad, el comercio y el cuerpo) y la recarga falla. Si no hay una credencial previa para esa clave, la entidad
+termina en la etapa `credentials` con el código `missing_credentials`, sin llegar a la API de la entidad.
+
+Sólo se cachean las credenciales buenas, y los fallos nunca: la caché en memoria vence a los 5 minutos por defecto
+(`legacy_backend_service.credentials_cache_ttl_seconds`). Mientras la entrada está vigente no se vuelve a pedir; al
+vencer, una única recarga por clave es compartida por las consultas concurrentes. Si esa recarga falla (legacy-backend
+caído, 404, error de red) y existe una entrada vencida, `reload` sirve la credencial vencida con un warning («serving
+the expired credentials») y la extiende 30 segundos antes de reintentar, así que una caída de legacy-backend no
+tumba las consultas cuya credencial ya era conocida. Sin entrada previa (primera consulta tras un reinicio o clave
+nunca cargada), cada consulta vuelve a pedirla y falla con `missing_credentials`.
 
 Piden credencial así (`factory.go`, con su alcance): Bancolombia BNPL y crédito de consumo, Meddipay y Brilla, de
 comercio (Credito365 también, con un comentario que dice que el alcance está pendiente de confirmar con ellos);
 Sistecrédito, Welli, Prami, Credifamilia y Flamingo, de sucursal. Brilla, además, saca de la credencial la URL del
-distribuidor, el token y el ciiu (el `saleType` sale del canal de venta de la consulta, no de la credencial). No la piden CreditopX, BCP consumo y BCP vehicular. Una entidad que
-pasa a consultarse por pre-approvals empieza a exigir la credencial: el síntoma, en [F-250](../traps/traps.md#f-250).
+distribuidor, el token y el ciiu (el `saleType` sale del canal de venta de la consulta, no de la credencial). No la
+piden CreditopX, BCP consumo y BCP vehicular. Una entidad que pasa a consultarse por pre-approvals empieza a exigir la
+credencial: el síntoma, en [F-250](../traps/traps.md#f-250).
 
 ## Flamingo: el adaptador del piloto, sin tienda real ni webhook
 

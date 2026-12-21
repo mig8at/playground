@@ -2,7 +2,7 @@
   "version": 1,
   "title": "Validación de identidad: proveedores y cuándo corre",
   "summary": "Qué proveedor valida a la persona después de elegir una entidad que origina en casa (ADO, AWS, CrossCore, Evidente o ninguno), cómo se elige por entidad y en orden, los estados de ADO y su re-validación sólo con selfie, y en qué se diferencia de la validación de datos del tramo común.",
-  "reviewedAt": "2026-12-21T14:04:12+00:00",
+  "reviewedAt": "2026-12-21T23:44:36+00:00",
   "sources": [
     {
       "repo": "legacy-backend",
@@ -137,8 +137,8 @@
     {
       "repo": "legacy-application",
       "path": "app/Http/Controllers/Customer/ValidateIdentityController.php",
-      "commit": "2798bb7aa41fe406ed4335845c7e814dfbc5f4dc",
-      "blob": "15052d30dabd573e4e528f698c221788b43e116a",
+      "commit": "cd558ddee8c0dc81f36db2192efaff08aa3dd243",
+      "blob": "32f69b1a639a1fb4b25eb45cf6e9e5d46de68bee",
       "sections": [
         "las-listas-restrictivas-tusdatos-aml-solo-frenan-con-hallazgos-alto"
       ]

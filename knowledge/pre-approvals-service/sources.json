@@ -2,7 +2,7 @@
   "version": 1,
   "title": "Servicio de preaprobaciones: una puerta para todas las entidades",
   "summary": "Qué hace pre-approvals-service y qué hace el asistente con su respuesta: el servicio no decide ni guarda la preaprobación (cada consulta vuelve a la entidad), guarda historia en DynamoDB y credenciales en memoria; el asistente veta, resuelve, oculta y ordena cada tarjeta según la respuesta. Incluye cómo consulta el adaptador de Flamingo: token por consulta, tienda y habeas data fijos, ofertas por entidad y sin webhook.",
-  "reviewedAt": "2026-12-21T16:45:00-05:00",
+  "reviewedAt": "2026-12-21T23:44:36+00:00",
   "sources": [
     {
       "repo": "pre-approvals-service",
@@ -66,8 +66,8 @@
     {
       "repo": "pre-approvals-service",
       "path": "internal/infra/services/credentials_service.go",
-      "commit": "b2684a2e697f67063d04ffa714a30b4d5fc367d4",
-      "blob": "ce96b70308d5a4b28868b57e457711c82b47b684",
+      "commit": "a23e5fd98b528a6f0477a5deeabc2b28e33a8266",
+      "blob": "2c060e9961631d2b06197e2692205759b7bd01cf",
       "sections": [
         "lo-que-guarda-historia-en-dynamodb-y-credenciales-en-memoria"
       ]
@@ -93,8 +93,8 @@
     {
       "repo": "pre-approvals-service",
       "path": "config/config.example.yaml",
-      "commit": "1c7e2d6bd3c1c44f2711f699eeac7b2dc1957ad1",
-      "blob": "63d1855b5260e869e6dca405b7a67ad1993dee1a",
+      "commit": "a23e5fd98b528a6f0477a5deeabc2b28e33a8266",
+      "blob": "c68724655f1da78980dfadcec53adcc48cf80f84",
       "sections": [
         "el-flujo-de-cada-entidad-credenciales-autenticacion-llamada-y-adaptacion",
         "lo-que-guarda-historia-en-dynamodb-y-credenciales-en-memoria",
@@ -186,8 +186,8 @@
     {
       "repo": "pre-approvals-service",
       "path": "internal/infra/services/credentials_service.go",
-      "commit": "b2684a2e697f67063d04ffa714a30b4d5fc367d4",
-      "blob": "ce96b70308d5a4b28868b57e457711c82b47b684",
+      "commit": "a23e5fd98b528a6f0477a5deeabc2b28e33a8266",
+      "blob": "2c060e9961631d2b06197e2692205759b7bd01cf",
       "sections": [
         "sin-credencial-la-entidad-falla-antes-de-llamarla"
       ]

@@ -40,15 +40,36 @@ AuthV1 decide por HTTP: 200 acepta sin exigir `payload.success:true`; 429 limita
 
 ## Estado del saga y sincronización de la espera
 
-`merchant-api` separa API y worker: `cmd/http-server` conecta HTTP, MySQL, cliente Temporal y la base Postgres propia del módulo `onboarding` (`onboarding_postgres.*`, con ping al arrancar: sin ella el API no levanta); `cmd/worker` ejecuta workflows/actividades sin MySQL. Necesitan servidor, namespace y task queue coincidentes. Levantar sólo HTTP no ejecuta el saga. La Query exige `HOLDER` o `COSIGNER`, con esas mayúsculas.
+`merchant-api` separa API y worker: `cmd/http-server` conecta HTTP, MySQL, cliente Temporal y la base Postgres propia
+del módulo `onboarding` (`onboarding_postgres.*`, con ping al arrancar: sin ella el API no levanta); `cmd/worker`
+ejecuta workflows/actividades. El saga de crédito/codeudor (`credit.WorkerModule`) no usa MySQL, pero el worker ya no
+es "sin MySQL" por construcción: también carga `merchant.WorkerModule`, cuyo refresco depende de `legacy_mysql`, `cache`
+y `google_maps`; si esa config falta el worker arranca igual y no registra ese refresco. Necesitan servidor, namespace
+y task queue coincidentes. Levantar sólo HTTP no ejecuta el saga. La Query exige `HOLDER` o `COSIGNER`, con esas
+mayúsculas.
 
-`RegisterCosignerService` crea la aplicación, persiste el marcador `merchant_api_workflow` en `user_request_additional_information` tras HTTP 2xx y registra al codeudor. Sin 2xx no marca ni registra. El marcador usa `corporate_user_id` obligatorio; fallar al guardarlo no deshace la creación. `hasStarted` comprueba su existencia, no salud del saga: perderlo omite el reporte del titular. Resolver un token válido reporta inicio en cada consulta; evaluar cupo reporta validación si hay `has_quota`. Transporte o HTTP no exitoso se registran sin invalidar el resultado local. Un inicio repetido fuera de turno puede recibir 409; el comentario de idempotencia no acredita aceptación en cualquier estado.
+`RegisterCosignerService` crea la aplicación, persiste el marcador `merchant_api_workflow` en
+`user_request_additional_information` tras HTTP 2xx y registra al codeudor. Sin 2xx no marca ni registra. El marcador
+usa `corporate_user_id` obligatorio; fallar al guardarlo no deshace la creación. `hasStarted` comprueba su existencia,
+no salud del saga: perderlo omite el reporte del titular. Resolver un token válido reporta inicio en cada consulta;
+evaluar cupo reporta validación si hay `has_quota`. Transporte o HTTP no exitoso se registran sin invalidar el
+resultado local. Un inicio repetido fuera de turno puede recibir 409; el comentario de idempotencia no acredita
+aceptación en cualquier estado.
 
-La espera usa el actor `HOLDER`: `COMPLETED` dirige a aprobado y `EXPIRED` a cancelado; sin `statusUrl` no hace polling legado. El wizard proxya estado y autorización del canal por `MERCHANT_API_URL`, conservando snapshot/HTTP; PHP usa `MERCHANT_API_HOST`. Deben apuntar al ambiente comprobado.
+La espera usa el actor `HOLDER`: `COMPLETED` dirige a aprobado y `EXPIRED` a cancelado; sin `statusUrl` no hace polling
+legado. El wizard proxya estado y autorización del canal por `MERCHANT_API_URL`, conservando snapshot/HTTP; PHP usa
+`MERCHANT_API_HOST`. Deben apuntar al ambiente comprobado.
 
-Escucha `state.changed` en `private-credit.{id}.{actor}`; Echo recibe nombre sin `private-` y evento con punto inicial. Se suscribe antes de leer y acepta snapshots válidos con `seq` mayor al máximo compartido entre actores. Lee al montar, confirmar suscripción, reconectar, recuperar red y volver a primer plano. Sin Echo quedan lectura inicial y disparadores del navegador, sin timer para recuperar indefinidamente errores. HTTP y socket se comprueban por separado.
+Escucha `state.changed` en `private-credit.{id}.{actor}`; Echo recibe nombre sin `private-` y evento con punto inicial.
+Se suscribe antes de leer y acepta snapshots válidos con `seq` mayor al máximo compartido entre actores. Lee al montar,
+confirmar suscripción, reconectar, recuperar red y volver a primer plano. Sin Echo quedan lectura inicial y
+disparadores del navegador, sin timer para recuperar indefinidamente errores. HTTP y socket se comprueban por separado.
 
-Workflow v1 coordina validación, firma del titular y segunda firma mediante Updates con validador y Query. Soketi puede fallar sin detenerlo. La Query no consulta autorización MySQL. El titular reporta sólo con marcador; el codeudor después de intentar cerrar, aunque `userRequestAuthorized` sea falso. Los errores de reporte no alteran el éxito de firma. `COMPLETED` acredita ambas firmas recibidas, sin certificar autorización, PDF ni desembolso. Las decisiones del workflow no demuestran que los reportes llegaron al servidor.
+Workflow v1 coordina validación, firma del titular y segunda firma mediante Updates con validador y Query. Soketi puede
+fallar sin detenerlo. La Query no consulta autorización MySQL. El titular reporta sólo con marcador; el codeudor
+después de intentar cerrar, aunque `userRequestAuthorized` sea falso. Los errores de reporte no alteran el éxito de
+firma. `COMPLETED` acredita ambas firmas recibidas, sin certificar autorización, PDF ni desembolso. Las decisiones del
+workflow no demuestran que los reportes llegaron al servidor.
 
 ## Confirmación del titular y estado persistido
 

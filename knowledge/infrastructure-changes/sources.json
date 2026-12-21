@@ -2,7 +2,7 @@
   "version": 1,
   "title": "Infraestructura: cómo se propone y se aplica un cambio",
   "summary": "Repo infrastructure: PR por rama, un ambiente por PR (development y luego prod), sin plan ni apply local, apply manual desde main, reglas del PR, cómo se publica una ruta en el API Gateway y qué backend elige cada ruta en development, y por qué el backoffice de development (front, gateway y legacy-backend) vive en la rama lab, cómo se mergea (un PR a la vez, con la rama al día, y un servicio con secreto nuevo en dos PRs) y por qué las herramientas internas sólo responden a la VPN.",
-  "reviewedAt": "2026-12-21T14:04:12+00:00",
+  "reviewedAt": "2026-12-21T23:44:36+00:00",
   "sources": [
     {
       "repo": "infrastructure",
@@ -79,8 +79,8 @@
     {
       "repo": "infrastructure",
       "path": "environments/development/ecs-application/terragrunt.hcl",
-      "commit": "8db33b4fac98869f25a640bf56cacd851cda8834",
-      "blob": "5cccc0d17f40a242f83a76bce4e1eba3ac45aaff",
+      "commit": "c59ca4adca0222fd4448430fb3829a6153e88a2f",
+      "blob": "92676b1a0ee2b83537a10ef9d071ab41a5fa4ec2",
       "sections": [
         "el-backoffice-de-development-vive-en-la-rama-lab"
       ]
@@ -151,8 +151,8 @@
     {
       "repo": "infrastructure",
       "path": "environments/internal/internal-tools/terragrunt.hcl",
-      "commit": "721d7b4dc349ea32c3316ce8db1e07cb8d12005c",
-      "blob": "f5850096b7e91731d2e891c4238d2856d2b5d418",
+      "commit": "c59ca4adca0222fd4448430fb3829a6153e88a2f",
+      "blob": "1f4dda639344ba06af5dea2727bf9e31b1c4d98f",
       "sections": [
         "las-herramientas-internas-solo-responden-a-la-vpn"
       ]
