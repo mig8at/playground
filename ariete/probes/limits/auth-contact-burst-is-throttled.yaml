@@ -4,11 +4,14 @@ severity: high
 title: Una ráfaga contra el mismo contacto se frena, aunque se escriba de otra forma
 rule: >
   Las rutas de autenticación que permiten fuerza bruta o enumeración (entrar, registrarse, verificar el código, saber si
-  un correo existe) aceptan a lo sumo 5 pedidos por minuto por contacto; las variantes del mismo correo (mayúsculas,
-  espacios) cuentan como el mismo contacto.
+  un correo existe) tienen un tope por contacto que frena una ráfaga, y las variantes del mismo correo (mayúsculas,
+  espacios) cuentan como el mismo contacto. La regla es que el tope exista y frene; el número no: nadie lo decidió por
+  escrito (lo puso el equipo al construir el login) y ajustarlo con razón no debe romper la prueba.
 source:
+  - "principio de seguridad: una ruta que permite fuerza bruta o enumeración tiene tope (OWASP API4)"
+  - "decisión de Miguel (2026-12-21): se afirma que hay tope y frena, no el número"
   - "legacy-backend:Modules/Auth/routes/auth.php — login, register, verify, verify-code, resend, forgot, reset y exists van con throttle:auth-sensitive"
-  - "legacy-backend:Modules/Auth/App/Providers/AuthServiceProvider.php — auth-sensitive: 40 por minuto por IP y 5 por minuto por contacto; canonicalContactKey pasa el correo a minúsculas para que sus variantes compartan el contador"
+  - "legacy-backend:Modules/Auth/App/Providers/AuthServiceProvider.php — dónde se cumple: auth-sensitive, hoy 40 por minuto por IP y 5 por minuto por contacto; canonicalContactKey pasa el correo a minúsculas para que sus variantes compartan el contador"
   - "legacy-application no tiene estas rutas: la autenticación del lado del servidor está sólo en legacy-backend"
 target: backend
 attempt:
@@ -30,4 +33,3 @@ broken_when:
 holds_when:
   result:
     responses.429: ">= 1"
-    responses.2xx: "<= 5"

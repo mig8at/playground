@@ -7,6 +7,9 @@ rule: >
   se repite; hoy sólo lo evita un updateOrCreate en el código, y dos avisos a la vez lo pueden duplicar. La base tiene
   que rechazar el par repetido.
 source:
+  - "producción (2026-12-21, sólo lectura): de 51.950 enlaces, 51.949 pares distintos; el repetido ya pasó una vez"
+  - "intención del sistema: el código lo evita con updateOrCreate, o sea que el par no debe repetirse"
+  - "decisión de Miguel (2026-12-21): la regla queda"
   - "legacy-backend:database/migrations — la tabla sólo tiene su clave primaria; ninguna migración le pone un índice único"
   - "harness/recipes/ecommerce-link-unique.php — inserta otra vez un par que ya existe, en una transacción que se deshace"
 finding: "tarea #100 · restricción única en user_requests_by_ecommerce_request"

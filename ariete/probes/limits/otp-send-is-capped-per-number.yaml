@@ -4,12 +4,15 @@ severity: high
 title: La ruta pública que manda el código por SMS no deja mandarle sin límite a un mismo número
 rule: >
   Mandar el código de la app es público (no hay sesión todavía) y cada envío es un SMS que se paga: el abuso de
-  costo («SMS pumping») y el bombardeo a una persona salen de ahí. Por el gateway de prod, sin sesión, al mismo
-  número le llegan 3 códigos en 15 minutos y el cuarto y el quinto contestan 429 MOBA1003. El tope vive en Redis y
+  costo («SMS pumping») y el bombardeo a una persona salen de ahí. Por el gateway de prod, sin sesión, cinco pedidos
+  seguidos al mismo número encuentran el tope (429) antes del quinto. La regla es que el tope exista y frene; el número
+  no: nadie lo decidió por escrito (lo puso el equipo con la seguridad de cuentas). El tope vive en Redis y
   está hecho para dejar pasar todo si Redis no contesta: esta prueba también dice si en este backend el tope está
   vivo. Cada corrida usa un número inventado distinto, para no heredar el contador.
 source:
-  - "legacy-backend:app/Http/Middleware/LimitOtpByPhoneNumber.php — SEND_PER_WINDOW 3 en 900 s, SEND_PER_DAY 10; sin Redis, pasa sin tope (otp_number_limit_unavailable)"
+  - "principio de seguridad: una ruta pública que cuesta plata tiene tope (OWASP API4 y API6)"
+  - "decisión de Miguel (2026-12-21): se afirma que hay tope y frena, no el número"
+  - "legacy-backend:app/Http/Middleware/LimitOtpByPhoneNumber.php — dónde se cumple: hoy SEND_PER_WINDOW 3 en 900 s, SEND_PER_DAY 10; sin Redis, pasa sin tope (otp_number_limit_unavailable)"
   - "legacy-backend:Modules/Onboarding/routes/api.php — send-otp-code con otp.number.limit:send"
   - "infrastructure:environments/prod/api-gateway/terragrunt.hcl — POST /legacy-api/onboarding/mobile/send-otp-code, authorizer_name = null"
 target: backend
@@ -26,4 +29,4 @@ attempt:
 broken_when:
   result: {responses.429: "= 0"}
 holds_when:
-  result: {responses.429: "= 2"}
+  result: {responses.429: ">= 1"}

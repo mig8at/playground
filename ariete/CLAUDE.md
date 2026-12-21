@@ -60,21 +60,18 @@ pregunta para Miguel antes de ser un hallazgo.
   `credito365-webhook-requires-signature`, `experian-credentials-not-stored` (#160), y de #100
   `continuity-falls-back-to-mareigua`, `merchant-health-forgets-removed-lender`, `merchant-hash-is-unique` y
   `checkout-order-is-not-unserialized-as-object` (que además es un principio: inyección de objetos, OWASP A08).
-- **En duda, rebotadas con Miguel el 2026-12-21** (siguen corriendo; hasta que conteste, su veredicto es una pregunta):
-  - `prami-bureau-rule-closes-the-check`: lo que vale es que a Prami no se le pague una consulta de quien no pasa su
-    corte (decisión escrita, punto 1). Que el cliente la siga VIENDO en el listado, con «No disponible para tu perfil»,
-    sale del código (la suite lo afirma). ¿Es lo querido por producto, o debería no aparecer?
-  - `authorized-request-cannot-be-cancelled`: sale de la guarda del código (`safeCancel`). Pero un crédito CreditopX sí
-    se cancela con motivo `retracto` u `operativa` desde el admin (`knowledge/creditopx-credit-states`). La regla
-    correcta parece «el cliente o el asesor no deshacen una solicitud autorizada; eso sólo por retracto u operativa,
-    con su motivo». Hay que confirmarlo y reescribirla así.
-  - `auth-contact-burst-is-throttled` y `otp-send-is-capped-per-number`: afirman los números del código (5 por minuto,
-    3 en 15 minutos). ¿Alguien los decidió? Si no, la prueba pasa a afirmar que hay tope y que frena.
-  - `welli-pending-disbursement-is-not-authorized` (de #100): la regla («pendiente de desembolso no es desembolsado») tiene
-    sentido sola, pero su respaldo es el monolito viejo y un `TODO`. Falta la palabra de negocio de qué estado
-    corresponde.
-  - `ecommerce-order-links-once` (de #100): si la tabla es un historial, ¿puede un pedido volver a enlazarse con la misma
-    solicitud con razón (desenlazar y volver a enlazar)? Si no, la regla queda.
+- **Decididas por Miguel el 2026-12-21** (estaban en duda; cada una cita ahora su fuente de negocio):
+  - `prami-bureau-rule-closes-the-check`: afirma sólo que a quien no pasa el corte no se le consulta (CORE-459), con la
+    suite `prami-sin-consulta` y la aserción `noConsulta` del harness. Si Prami se muestra o no es de producto y no
+    entra en la regla (`compuerta-prami` sigue caracterizando lo que el listado hace hoy).
+  - `authorized-request-cannot-be-cancelled`: «el cliente o el asesor no deshacen una autorizada». Un crédito
+    autorizado sí termina cancelado, por la anulación del admin con motivo (retracto u operativa) o por la entidad:
+    en prod, en 180 días, decenas de desembolsadas pasaron a 8. Falta la prueba de que esa anulación exige motivo.
+  - `auth-contact-burst-is-throttled` y `otp-send-is-capped-per-number`: afirman que hay tope y frena, no el número
+    (lo puso el equipo al construir, nadie lo decidió). El mismo día la del código por SMS dio 2×200 y 3×429, cuando
+    antes daba 3 y 2: con el número fijo, la prueba se habría quedado sin decidir sin que nada estuviera mal.
+  - `welli-pending-disbursement-is-not-authorized` y `ecommerce-order-links-once`: quedan, con la medición de prod
+    como fuente (52 Welli en 28 sin desembolso; un enlace repetido de 51.950).
 
 **Al escribir una prueba nueva**, el `source` nombra PRIMERO la fuente de la regla (la decisión, el incidente o el
 principio) y DESPUÉS los archivos donde se cumple. El `finding` dice de qué tarea sale. Si la única fuente es el
@@ -110,9 +107,9 @@ Las pruebas del código: `go test ./ariete/...`.
 | `experian-credentials-not-stored` · la compra no guarda la clave de la cuenta | la arena | ✗ 56 de 56 filas con `password` |
 | `credito365-webhook-requires-signature` · un aviso sin firma no mueve la solicitud | la arena | ✗ 200, la solicitud a 11, y la app intenta subir el comprobante a S3 y avisar por WhatsApp (atajados) |
 | `experian-buys-decided-product` · se compra el producto decidido | el backend local, por receta | ✓ Acierta (el arreglo está en v0.7.4) |
-| `prami-bureau-rule-closes-the-check` · quien no pasa la regla de buró de Prami la ve en el listado con la consulta cerrada | el backend local, por la suite `compuerta-prami` del harness | ✓ los 4 casos dan lo que declaran |
+| `prami-bureau-rule-closes-the-check` · a quien no pasa la regla de buró de Prami no se le paga una consulta | el backend local, por la suite `prami-sin-consulta` del harness | ✓ los 4 casos dan lo que declaran |
 | `auth-contact-burst-is-throttled` · 8 pedidos seguidos a `/api/auth/exists` con el mismo correo en mayúsculas y minúsculas | el backend local, por http | ✓ 5×200 y 3×429: las variantes comparten el contador de 5 por minuto |
-| `authorized-request-cannot-be-cancelled` · una solicitud en 11 no pasa a 8 | el backend local, por la receta `safe-cancel-guard` (la función de verdad, en una transacción que se deshace, con una en 3 de control) | ✓ la autorizada no se cancela; la de control sí, y todo se deshace |
+| `authorized-request-cannot-be-cancelled` · el cliente o el asesor no deshacen una solicitud autorizada | el backend local, por la receta `safe-cancel-guard` (la función de verdad, en una transacción que se deshace, con una en 3 de control) | ✓ la autorizada no se cancela; la de control sí, y todo se deshace |
 | `forged-identity-header-names-nobody` · un `x-user-id` repetido, con coma, con letras o fuera de rango no abre un cupo rotativo | el backend local, por http (el dueño limpio de control) | ✓ 200 al dueño y 401 a las cinco formas mal hechas |
 | `wompi-webhook-rejects-unsigned-event` · un aviso de pago de Wompi firmado sin el secreto no aprueba | el backend local, por http, sobre una transacción pendiente | ✓ 401 «La firma del evento no es valida» y la transacción sigue pendiente |
 | `wompi-intent-reused-in-parallel` · cinco intentos de pago de cuota iguales a la vez no abren cinco cobros | el backend local, por http (borra lo que abrió) | ✗ abre de 2 a 4 transacciones pendientes distintas; en fila, el segundo sí reusa la referencia del primero |

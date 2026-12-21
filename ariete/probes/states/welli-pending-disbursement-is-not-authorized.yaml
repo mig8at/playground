@@ -8,6 +8,8 @@ rule: >
   11 llena final_amount: marca como desembolsado lo que no lo está. Lo corre el asistente nuevo cuando se vuelve a
   elegir Welli. El propio código lo dice en un TODO: falta que negocio confirme el estado.
 source:
+  - "producción (2026-12-21, sólo lectura): en 180 días, 52 créditos Welli en 28 y ninguno con disbursed_at; los 5.572 en 11 lo tienen todos. 28 quiere decir «todavía no se desembolsó»"
+  - "decisión de Miguel (2026-12-21): la regla queda, con esa medición como fuente"
   - "legacy-backend:app/Actions/Lenders/Welli.php — STATUS_MAP 'pendiente_desembolso' => 11, con un TODO de paridad"
   - "legacy-application:app/Actions/Lenders/Welli.php — 'pendiente_desembolso' => 28"
   - "harness/recipes/welli-status-map.php — pregunta el mapa de verdad (getStatusId)"

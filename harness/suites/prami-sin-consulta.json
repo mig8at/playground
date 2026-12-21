@@ -1,0 +1,60 @@
+{
+  "nombre": "A quien no pasa la regla de buró de Prami no se le consulta la preaprobación; a quien la pasa, sí",
+  "recorrido": [
+    "advisor",
+    "riel-1"
+  ],
+  "ambientes": [
+    "local"
+  ],
+  "requiere": [
+    "lambda",
+    "parallel"
+  ],
+  "porDefecto": {
+    "comercio": "#347f88a7",
+    "lender": null,
+    "amount": 2000000,
+    "income": 2500000,
+    "score": 700
+  },
+  "casos": [
+    {
+      "nombre": "pasa score, negativos y antigüedad: Prami con la consulta abierta",
+      "espera": {
+        "conConsulta": [
+          12
+        ]
+      }
+    },
+    {
+      "nombre": "score por debajo del mínimo: no se le consulta a Prami",
+      "score": 600,
+      "espera": {
+        "noConsulta": [
+          12
+        ]
+      }
+    },
+    {
+      "nombre": "dos meses en el sector: no se le consulta a Prami",
+      "maturation": "2026-09-15",
+      "espera": {
+        "noConsulta": [
+          12
+        ]
+      }
+    },
+    {
+      "nombre": "más cuentas negativas que las permitidas: no se le consulta a Prami",
+      "negatives": 11,
+      "delinquencies": 11,
+      "espera": {
+        "noConsulta": [
+          12
+        ]
+      }
+    }
+  ],
+  "nota": "La regla de plata de CORE-300 y CORE-459 («Prami no debe consultarse al servicio de pre-aprobados cuando el cliente no cumple sus políticas de datacrédito»): cada consulta se le paga. Afirma sólo que no se consulta (`noConsulta`: ausente del listado o con la consulta cerrada); si Prami se muestra o no es decisión de producto y la caracteriza aparte `compuerta-prami`. El caso que pasa es el control: a ése sí se le consulta. Misma sucursal de Corona y misma regla (score mínimo 640, hasta 10 cuentas negativas, más de 3 meses en el sector)."
+}

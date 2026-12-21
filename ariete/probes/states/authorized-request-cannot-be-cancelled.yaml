@@ -1,16 +1,20 @@
 id: authorized-request-cannot-be-cancelled
 family: states
 severity: high
-title: Una solicitud autorizada no vuelve a cancelada
+title: El cliente o el asesor no deshacen una solicitud autorizada
 rule: >
-  Una solicitud en 11 «Autorizada» no pasa a 8 «Cancelada»: la cancelación segura se niega y la solicitud queda como
-  estaba, sin registro nuevo. De control, una en 3 sin crédito en el core ni cuota inicial pagada sí se cancela (si no,
-  la regla «aguantaría» porque la función no cancela nada).
+  Una solicitud en 11 «Autorizada» no la cancela quien la pidió ni el asesor: la cancelación que ellos piden se niega y
+  la solicitud queda como estaba, sin registro nuevo. Un crédito autorizado sí puede terminar cancelado, pero sólo por
+  el camino que lo deja dicho: la anulación del admin con motivo (retracto u operativa) o el aviso de la entidad. De
+  control, una en 3 sin crédito en el core ni cuota inicial pagada sí se cancela (si no, la regla «aguantaría» porque
+  la función no cancela nada).
 source:
-  - "legacy-backend:Modules/Loans/App/Repositories/UserRequestRepository.php — safeCancel: con user_request_status_id 11 devuelve false antes de escribir; también frena con CREACIÓN en el core o la cuota inicial aprobada"
-  - "legacy-backend:Modules/Loans/App/Services/CancelRequestService.php — cancelRequest pasa por safeCancel y contesta 403 «No se puede cancelar un crédito ya autorizado o con registro en core»"
+  - "decisión de Miguel (2026-12-21): «nunca se cancela» era falso para el negocio; lo que no pasa es que lo deshaga el cliente o el asesor"
+  - "producción (2026-12-21, sólo lectura): en 180 días terminaron en 8 solicitudes ya desembolsadas de Refurbicredit (34), Credimovil (22), Motai X (19), CrediPullman (15), Addi (9), Welli (5) y otras: la anulación con motivo existe y se usa"
+  - "knowledge:creditopx-credit-states#cancelar-y-producto-recuperado — la anulación del admin exige motivo retracto u operativa"
+  - "knowledge:user-request-lifecycle — dónde se cumple: la cancelación del cliente o el asesor (CancelRequestService) pasa por safeCancel, que no cancela una en 11 y contesta 403"
   - "harness/recipes/safe-cancel-guard.php — llama a safeCancel de verdad sobre una en 11 y una de control en 3, adentro de una transacción que se deshace siempre"
-  - "legacy-application: no encontré una guarda igual (git grep del estado 11 junto a cancel en app/, main 2b1be305); sin verificar si cancela por otro camino"
+  - "pendiente: una prueba aparte de que la anulación del admin no pasa sin motivo"
 target: backend
 attempt:
   recipe:

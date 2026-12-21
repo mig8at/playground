@@ -1,19 +1,21 @@
 id: prami-bureau-rule-closes-the-check
 family: hard-rules
 severity: high
-title: Un cliente que no pasa la regla de buró de Prami no puede pedirle cupo
+title: A quien no pasa la regla de buró de Prami no se le paga una consulta de preaprobación
 rule: >
-  Con la regla de datacrédito de Prami en la sucursal (score mínimo 640, hasta 10 cuentas negativas, más de 3 meses en
-  el sector), el cliente que no la pasa sigue viendo a Prami en el listado pero con la consulta de preaprobación
-  cerrada; el que la pasa, con la consulta abierta.
+  Prami cobra cada consulta y rechaza a quien no pasa su corte, así que al cliente que no pasa la regla de datacrédito
+  de Prami en la sucursal no se le consulta la preaprobación; al que la pasa, sí (el control). Si Prami se le muestra
+  o no es una decisión de producto que esta regla no toma: cuenta igual que no aparezca o que aparezca con la consulta
+  cerrada.
 source:
-  - "legacy-backend:Modules/Onboarding/App/Services/lenders/RiskCentralValidationService.php — las entidades que no pasan la regla se juntan al final ($false_lenders): ordena, no excluye"
-  - "legacy-backend:Modules/Onboarding/App/Services/lenders/LenderListingService.php — can_check_preapproval queda abierta sólo si la entidad con requires_preapproval_gate pasa la regla"
-  - "harness/suites/compuerta-prami.json — los cuatro casos (pasa · score 600 · dos meses en el sector · 11 negativas) en una sucursal de Corona, con el buró dictado a Mimic"
+  - "decisión de negocio: CORE-459 «Prami no debe consultarse al servicio de pre-aprobados cuando el cliente no cumple sus políticas de datacrédito» y CORE-300 «Score pre filtro para prami» (knowledge:lender-integrations#prami-sólo-se-consulta-si-pasa-sus-reglas-de-buró)"
+  - "decisión de Miguel (2026-12-21): la prueba afirma sólo que no se consulta; mostrarla o no queda fuera"
+  - "legacy-backend:Modules/Onboarding/App/Services/lenders/LenderListingService.php — dónde se cumple: can_check_preapproval queda abierta sólo si la entidad con requires_preapproval_gate pasa la regla"
+  - "harness/suites/prami-sin-consulta.json — los cuatro casos (pasa · score 600 · dos meses en el sector · 11 negativas) en una sucursal de Corona, con el buró dictado a Mimic; la regla en la sucursal hoy es score mínimo 640, hasta 10 cuentas negativas y más de 3 meses en el sector"
 target: backend
 attempt:
   flow:
-    suite: compuerta-prami
+    suite: prami-sin-consulta
 broken_when:
   result:
     ok: "= 0"

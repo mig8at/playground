@@ -498,6 +498,10 @@ type Wait = {
      *  regla la saque del listado es otro desenlace, y se declara con `noEntidades`. */
     conConsulta?: number[];
     sinConsulta?: number[];
+    /** Que a estas entidades NO se les vaya a consultar la preaprobación: ausentes del listado o presentes con la
+     *  consulta cerrada, cualquiera de las dos. Es la regla de plata (no pagarle una consulta a quien no pasa el corte)
+     *  sin decidir si la entidad se muestra, que es una decisión de producto aparte. */
+    noConsulta?: number[];
     /** LA CATEGORÍA que asignó el motor de perfiles a cada entidad, leída de `users_category_log` (la fila más
      *  reciente del cliente para esa entidad): `{"77": "Premium"}`, o `null` para «ninguna categoría aplica».
      *  Es la aserción de las reglas que no sacan a la entidad del listado pero cambian su oferta. */
@@ -687,7 +691,7 @@ const SUITE_KEYS = {
            'negatives', 'delinquencies', 'consulted', 'cards', 'months', 'maturation', 'quanto'],
     paso: ['nombre', 'lender', 'amount', 'espera', 'cerrar'],
     espera: ['enListado', 'cierra', 'estado', 'entidades', 'noEntidades', 'radicacion', 'pais', 'conConsulta',
-             'sinConsulta', 'categoria', 'cupo', 'estadoAnteriores', 'consulta', 'plazo', 'imei',
+             'sinConsulta', 'noConsulta', 'categoria', 'cupo', 'estadoAnteriores', 'consulta', 'plazo', 'imei',
              'nombreGuardado', 'chequeoNombre'],
     pais: ['iso', 'documento', 'celular', 'moneda'],
     consulta: ['ruta', 'http', 'campos', 'existen'],
@@ -1721,6 +1725,19 @@ function verifyWaits(res: Res[]): Array<{ res: Res; linea: string }> {
                 } else if ((card.can_check_preapproval === true) !== open) {
                     out.push({ res: r, linea: `${who}: la entidad ${id} llegó con can_check_preapproval=${String(card.can_check_preapproval)}`
                         + ` y se esperaba ${open}` });
+                }
+            }
+        }
+
+        if (e.noConsulta?.length) {
+            if (r.listado === undefined) {
+                out.push({ res: r, linea: `${who}: espera \`noConsulta\` y el listado ni se obtuvo` });
+            } else {
+                for (const id of e.noConsulta) {
+                    const card = r.tarjetas?.[id];
+                    if (card && card.can_check_preapproval === true) {
+                        out.push({ res: r, linea: `${who}: la entidad ${id} llegó con la consulta de preaprobación abierta y no debía consultarse` });
+                    }
                 }
             }
         }
