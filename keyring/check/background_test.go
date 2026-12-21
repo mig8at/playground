@@ -81,3 +81,32 @@ func TestAgentName(t *testing.T) {
 		}
 	}
 }
+
+// Tempo, 2026-12-21: apagado a propósito en Cockpit, salía como falla y con el comando que lo volvía a prender.
+func TestAgentSwitchedOffInCockpitIsNotAFailure(t *testing.T) {
+	home := t.TempDir()
+	t.Setenv("HOME", home)
+	dir := filepath.Join(home, ".config", "creditop-cockpit")
+	if err := os.MkdirAll(dir, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(dir, "servers.json"), []byte(`{"unloaded-a": false, "unloaded-b": true, "chat": false}`), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	c := checkAgent(context.Background(), writeAgent(t, "com.creditop.unloaded-a", "/bin/sh", "/", ""))
+	if c.State != Off || c.Fix != "" || strings.Contains(c.Detail, "-install") {
+		t.Errorf("apagada a propósito: quería – sin arreglo, dio %+v", c)
+	}
+	if got := Brief([]Check{c}); !strings.Contains(got, "– unloaded-a: apagada a propósito") {
+		t.Errorf("el arranque tiene que decir que está apagada:\n%s", got)
+	}
+	// Prendida, o sin entrada: que no esté cargada sigue siendo una falla.
+	for _, label := range []string{"com.creditop.unloaded-b", "com.creditop.unloaded-c"} {
+		if c := checkAgent(context.Background(), writeAgent(t, label, "/bin/sh", "/", "")); c.State != Fail {
+			t.Errorf("%s: quería ✗, dio %+v", label, c)
+		}
+	}
+	if switchedOff("chat") {
+		t.Error("el chat no se apaga")
+	}
+}

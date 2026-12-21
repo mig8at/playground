@@ -56,6 +56,25 @@ func agentName(label string) string {
 	return name
 }
 
+// switchedOff dice si Miguel apagó el servidor de esa app en Cockpit (engranaje → Apps → «Servidor»). El chat no se
+// apaga: si no corre, es una falla.
+func switchedOff(app string) bool {
+	home, err := os.UserHomeDir()
+	if err != nil || app == "chat" {
+		return false
+	}
+	raw, err := os.ReadFile(filepath.Join(home, ".config", "creditop-cockpit", "servers.json"))
+	if err != nil {
+		return false
+	}
+	var servers map[string]bool
+	if json.Unmarshal(raw, &servers) != nil {
+		return false
+	}
+	on, set := servers[app]
+	return set && !on
+}
+
 func probeBackground(ctx context.Context) []Check {
 	home, _ := os.UserHomeDir()
 	files, _ := filepath.Glob(filepath.Join(home, "Library", "LaunchAgents", "com.creditop.*.plist"))
@@ -88,6 +107,14 @@ func checkAgentWith(ctx context.Context, file string, deps *depScanner) Check {
 		target = t
 	}
 	fix := " → `make " + target + "-install`"
+
+	// Apagada a propósito: no es una falla, y sugerir su instalación la volvería a prender.
+	if switchedOff(name) {
+		if _, _, loaded := launchctlState(ctx, a.Label); !loaded {
+			c.State, c.Detail = Off, "apagada a propósito en Cockpit; no la instales: la prende Miguel (`bin/cockpit server "+name+" on`)"
+			return c
+		}
+	}
 
 	// Lo que declara tiene que existir: el programa, su carpeta y las rutas de su entorno.
 	var paths []string

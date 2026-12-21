@@ -215,7 +215,7 @@ func Brief(checks []Check) string {
 	b.WriteString("  KEYRING — a qué hay acceso ahora (`make keyring`: también bases, logs y servicios)\n")
 	var names []string
 	for _, c := range checks {
-		// Lo que no está bien sale abajo con su motivo; una sesión apagada es un archivo viejo y sólo ensucia.
+		// Lo que no está bien sale abajo con su motivo; una sesión de asesor apagada es un archivo viejo y sólo ensucia.
 		if c.State == OK {
 			names = append(names, c.Name)
 		}
@@ -238,7 +238,7 @@ func Brief(checks []Check) string {
 		if c.onlyStale {
 			continue
 		}
-		if c.State == Off && c.Group == "network" {
+		if c.State == Off && (c.Group == "network" || c.Group == "background") {
 			b.WriteString("    – " + c.Name + ": " + strings.TrimSpace(c.Detail+offHint[c.Name]) + "\n")
 			continue
 		}

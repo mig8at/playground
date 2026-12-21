@@ -413,7 +413,8 @@ LaunchAgent con `launchctl bootout`, y la de una terminal sólo si su líder es 
 al arrancar; abrirla en la barra, o `bin/cockpit ensure` desde un CLI, la levanta igual mientras Cockpit siga abierto. El
 plist no se borra: prenderla lo vuelve a cargar, y un `make <app>-install` también (Cockpit la descarga de nuevo en su
 próximo arranque si quedó apagada). Se guarda en `~/.config/creditop-cockpit/servers.json`; sin entrada, las de fondo
-prendidas y las demás apagadas, como antes. **El chat no se apaga.** Código: `set_server` y `apply_servers` en
+prendidas y las demás apagadas, como antes. **El chat no se apaga.** El aviso KEYRING lee ese archivo: una apagada sale
+«apagada a propósito», no como falla (hasta el 2026-12-21 sugería reinstalarla, que la prendía). Código: `set_server` y `apply_servers` en
 `src-tauri/src/main.rs`.
 
 **Las apps que no mirás se sueltan** (2026-12-17, Miguel: que la Mac rinda; cada iframe abierto quedaba vivo días con
