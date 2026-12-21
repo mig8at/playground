@@ -24,25 +24,6 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: var(--backgr
 .run { --tone: var(--primary) }
 .dot { display: inline-block; width: 8px; height: 8px; margin-right: var(--space-1); border-radius: 50%; background: var(--tone, var(--fg-3)) }
 
-/* el candado: arriba la conclusión, debajo cada condición con lo que dijo y, si falla, con qué se arregla */
-.lock-hero { display: flex; align-items: center; gap: var(--space-3); padding: var(--space-4) var(--gutter);
-  border-left: 3px solid var(--tone); background: color-mix(in oklab, var(--tone) 10%, var(--card)) }
-.lock-icon { width: 28px; height: 28px; flex: none; color: var(--tone) }
-.lock-title { font-size: var(--text-title); font-weight: 600 }
-.lock-sub { margin-top: 2px; font-size: var(--text-sm); color: var(--fg-2); line-height: 1.4 }
-
-.checks { list-style: none; margin: 0; padding: var(--space-2) 0 }
-.check { display: flex; align-items: flex-start; gap: var(--space-2); padding: var(--space-2) var(--gutter); border-bottom: 1px solid var(--border) }
-.check:last-child { border-bottom: 0 }
-.check-mark { flex: none; width: 16px; font-weight: 700; color: var(--tone); line-height: 20px }
-.check-icon { flex: none; margin-top: 2px; color: var(--fg-3) }
-.check-text { flex: 1; min-width: 0; line-height: 1.4 }
-.check-name { font-weight: 600 }
-.check-detail { font-size: var(--text-sm); color: var(--fg-2); overflow-wrap: anywhere }
-.check-fix { margin-top: var(--space-1); font-size: var(--text-sm) }
-.check-fix-label { color: var(--fg-3) }
-.check-fix code { font-family: var(--font-mono); font-size: var(--text-xs); overflow-wrap: anywhere }
-
 /* las salidas: un destino por renglón, con su marca, su veredicto y el porqué si está registrado */
 .dests { list-style: none; margin: 0; padding: var(--space-1) 0 }
 .dest { display: flex; align-items: flex-start; gap: var(--space-2); padding: var(--space-2) var(--gutter); border-bottom: 1px solid var(--border) }
@@ -63,17 +44,25 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: var(--backgr
 /* el pie */
 .status-item { display: inline-flex; align-items: center; font-size: var(--text-xs) }
 
-/* el candado en corto, en la barra de la derecha: si todo está bien, sólo los nombres */
+/* el laboratorio en el pie: un ícono por pieza, en el color de su estado; el candado y la arena abren su grupo */
+.statusbar > .lab-strip { display: inline-flex; align-items: center; gap: 2px; overflow: visible }
+.lab-chip { display: inline-flex; align-items: center; justify-content: center; width: 22px; height: 22px;
+  border-radius: var(--radius-control); color: var(--tone, var(--fg-3)); cursor: default }
+.lab-chip:hover, .lab-chip:focus-visible { background: var(--hover) }
+.lab-chip.lead:not(:first-child) { margin-left: var(--space-2) }
+.lab-chip .ui-icon { width: 14px; height: 14px }
+/* el globo: fijo arriba del pie, centrado en el ícono */
+.lab-tip { position: fixed; z-index: 70; bottom: calc(var(--statusbar-h) + 6px); transform: translateX(-50%);
+  width: max-content; max-width: 320px; padding: var(--space-2) var(--space-3); border: 1px solid var(--border);
+  border-left: 3px solid var(--tone, var(--border)); border-radius: var(--radius-control); background: var(--popover, var(--card));
+  box-shadow: 0 6px 20px rgb(0 0 0 / .18); font-size: var(--text-xs); line-height: 1.45; pointer-events: none }
+.lab-tip-title { font-weight: 600; color: var(--foreground) }
+.lab-tip-line { color: var(--fg-2); overflow-wrap: anywhere }
+.lab-tip-line.fix { margin-top: 2px; font-family: var(--font-mono); color: var(--fg-3) }
+
 .aux-body { padding-bottom: var(--space-4) }
-.lock-list { list-style: none; margin: 0; padding: var(--space-2) var(--gutter); display: grid; gap: 2px; font-size: var(--text-sm); color: var(--fg-2) }
-.lock-list li { display: flex; align-items: center; gap: var(--space-2) }
 .aux-section { display: flex; align-items: center; gap: var(--space-2); margin-top: var(--space-3); padding: var(--space-2) var(--gutter);
   border-top: 1px solid var(--border); font-size: var(--text-xs); font-weight: 600; text-transform: uppercase; letter-spacing: .04em; color: var(--fg-3) }
-.arena { padding: 0 var(--gutter) }
-.arena-title { display: flex; align-items: center; font-weight: 600 }
-.arena-sub { margin-top: 2px; font-size: var(--text-sm); color: var(--fg-2); line-height: 1.4 }
-.arena .checks { padding: var(--space-1) 0 }
-.arena .check { padding-left: 0; padding-right: 0 }
 
 /* la campaña: arriba de qué es, debajo cada prueba con su veredicto, la evidencia y de dónde sale la regla */
 .summary { display: inline-flex; gap: var(--space-1) }

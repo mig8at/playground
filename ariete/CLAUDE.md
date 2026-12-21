@@ -149,13 +149,15 @@ escribe la consola, y lo transmite por SSE (`/api/events`); la pantalla lo pinta
   corre, cuándo corrió por última vez y si esa corrida la arregló o la rompió; primero las rotas.
 - **a la derecha, dos vistas apiladas.** Arriba **Regla**: al tocar una fila de la tabla o una tarjeta de la campaña,
   su detalle (qué exige, la última corrida con su evidencia y lo que respondió, de dónde sale y la historia de todas
-  sus corridas). Abajo **Laboratorio**: el candado en corto (si falla algo, sólo lo que falla; si la última medición
-  tiene más de 15 s, avisa que puede estar vieja), la arena y las salidas: lo que el sumidero anotó en la última hora
-  (`harness/bin/egress report`), con los mismos veredictos: ✗ atajado · ⚠ nuevo · ✓ conocido · · sólo consulta (MX,
-  TXT); se relee cuando cambia `harness/.runs/egress/egress.jsonl` y cada minuto. Abiertas las dos se reparten el alto;
-  el laboratorio se puede plegar y su cabecera sigue diciendo «cerrado · 5 de 5» o «abierto».
-- **arriba de todo, la franja**: sólo aparece si el candado se abre (con lo que falla) o deja de medirse, aunque el
-  laboratorio esté plegado.
+  sus corridas). Abajo **Salidas · última hora**: lo que el sumidero anotó (`harness/bin/egress report`), con los
+  mismos veredictos: ✗ atajado · ⚠ nuevo · ✓ conocido · · sólo consulta (MX, TXT); se relee cuando cambia
+  `harness/.runs/egress/egress.jsonl` y cada minuto. Abiertas las dos se reparten el alto; cada una se pliega.
+- **en el pie, el laboratorio** (Miguel, 2026-12-20: «con un hover se sabe qué está pasando», para dejarle el espacio a
+  las regiones): un ícono por pieza, en el color de su estado —el candado (cerrado verde, abierto rojo, ámbar si la
+  medición tiene más de 15 s), sus cinco condiciones y la arena—. Al pasar el mouse o enfocarlo con el teclado sale un
+  globo con lo que dijo la medición y, si falla, con qué se arregla. El globo vive fuera del pie (el pie recorta lo que
+  se sale).
+- **arriba de todo, la franja**: sólo aparece si el candado se abre (con lo que falla) o deja de medirse.
 - Lo que se mira vive en la URL: `#/` la campaña, `#/rules` todas, `#/rules/<familia>` una familia, `?rule=<id>` la
   regla abierta. Tocar NO corre nada.
 - **abajo, la actividad**: lo que CAMBIÓ desde que arrancó el servidor (una condición que se cayó o volvió, un destino
@@ -170,6 +172,9 @@ reconectar no depende de no haber perdido nada. La API sólo contesta con `Host`
 
 ## Cómo se comprobó (2026-12-20)
 
+- El laboratorio en el pie: los siete íconos dan su globo al pasar el mouse; con el candado abierto a propósito
+  (el mismo dominio que no existe) el candado y el escudo del sumidero se pusieron rojos y el globo dijo qué fallaba y
+  con qué se arregla; con `CMD=seal` y el config restaurado, verde otra vez.
 - La pantalla en tres regiones: capturas de la campaña con una regla abierta, de una familia con el clic en su fila y
   de todas las reglas con el candado abierto a propósito (`make harness-egress CMD=allow HOST=ariete-probe.invalid`,
   un dominio que no existe): salió la franja roja y el laboratorio en rojo con la causa; al sacarla, volvió a cerrado.

@@ -155,6 +155,51 @@ const tableRules = computed(() => allRules.value
 const tableCounts = computed(() => countOf(tableRules.value))
 const history = computed(() => ruleDetail.value?.history || [])
 
+// ---- el laboratorio en el pie ----
+// El candado, sus cinco condiciones y la arena son íconos del pie: el color dice cómo está cada uno y el detalle sale
+// al pasar el mouse (o al enfocarlo con el teclado). El globo vive fuera del pie porque el pie recorta lo que se sale.
+const labChips = computed(() => {
+  if (!lock.value) return []
+  const n = lock.value.checks.length
+  const chips = [{
+    key: 'lock', lead: true, icon: lock.value.sealed ? 'lock' : 'unlock',
+    tone: stale.value ? 'warn' : lock.value.sealed ? 'ok' : 'bad',
+    title: stale.value ? 'Candado: la medición puede estar vieja' : lock.value.sealed ? 'Candado cerrado' : 'Candado abierto: no corre nada',
+    lines: [
+      `${okCount.value} de ${n} condiciones · medido ${ago(ageSeconds.value)}`,
+      lock.value.sealed ? 'Nada del backend local puede salir de la Mac.' : 'Ninguna prueba arranca y una en curso se detiene.',
+    ],
+  }]
+  for (const c of lock.value.checks) {
+    chips.push({
+      key: `check:${c.id}`, icon: CHECK_ICON[c.id] || 'shield', tone: c.ok ? 'ok' : 'bad',
+      title: `${c.name}: ${c.ok ? 'cumple' : 'falla'}`,
+      lines: [c.detail, ...(c.fix ? [`Se arregla con: ${c.fix}`] : [])].filter(Boolean),
+    })
+  }
+  if (arena.value) {
+    const a = arena.value
+    chips.push({
+      key: 'arena', lead: true, icon: 'apps', tone: arenaTone.value,
+      title: a.sealed ? 'Arena arriba y sellada' : a.up ? 'Arena arriba pero abierta' : 'Arena abajo',
+      lines: a.up
+        ? [`legacy-application de main ${a.ref}, modo ${a.app_env}, contra una copia de la base local, sin salida a internet.`,
+          ...arenaFailing.value.map((c) => `Falla ${c.name}: ${c.detail}`)]
+        : ['Las pruebas contra legacy-application no corren hasta que se levante.'],
+    })
+  }
+  return chips
+})
+const tip = ref(null)
+const tipChip = computed(() => (tip.value ? labChips.value.find((c) => c.key === tip.value.key) : null))
+const showTip = (event, key) => {
+  const r = event.currentTarget.getBoundingClientRect()
+  // centrado sobre el ícono, sin salirse de la ventana (el globo mide hasta 320)
+  const x = Math.min(Math.max(r.left + r.width / 2, 170), window.innerWidth - 170)
+  tip.value = { key, x }
+}
+const hideTip = () => { tip.value = null }
+
 // ---- el sumidero ----
 const VERDICT = {
   blocked: { mark: '✗', label: 'atajado', tone: 'bad' },
@@ -182,15 +227,15 @@ const shown = computed(() => {
   ])
   return { aux, side }
 })
-// La derecha tiene dos vistas apiladas: la regla abierta arriba y el laboratorio abajo. Abiertas las dos, se reparten
-// el alto; el laboratorio plegado cuesta una fila y su cabecera sigue diciendo cómo está el candado.
+// La derecha tiene dos vistas apiladas: la regla abierta arriba y las salidas del sumidero abajo. Abiertas las dos, se
+// reparten el alto. El candado y la arena no van acá: son íconos del pie, siempre a la vista.
 const ruleOpen = ref(true)
 const labOpen = ref(readSize('ariete.lab-open', 1) !== 0)
 const toggleLab = () => { labOpen.value = !labOpen.value; saveSize('ariete.lab-open', labOpen.value ? 1 : 0) }
 const sideOpen = ref(readSize('ariete.side-open', 1) !== 0)
 const sideW = ref(readSize('ariete.side-w', 300))
 const auxResize = {
-  label: 'Ancho del detalle y el laboratorio', sign: -1, defaultValue: 380,
+  label: 'Ancho del detalle y las salidas', sign: -1, defaultValue: 380,
   min: () => cssSize('--sidebar-min', 220), max: () => viewportW.value - cssSize('--editor-min', 420) - shown.value.side,
   get: () => shown.value.aux,
   set: (v) => { if (!v) auxOpen.value = false; else { auxOpen.value = true; auxW.value = v } },
@@ -387,7 +432,7 @@ onBeforeUnmount(() => {
       </div>
     </section>
 
-    <aside v-show="shown.aux" class="auxiliarybar" aria-label="El detalle y el laboratorio">
+    <aside v-show="shown.aux" class="auxiliarybar" aria-label="El detalle y las salidas">
       <div class="rsz rsz-edge-left" v-resize="auxResize"></div>
       <section class="view" :class="{ open: !!selected && ruleOpen }">
         <div class="region-head">
@@ -441,53 +486,11 @@ onBeforeUnmount(() => {
         <div class="region-head">
           <button type="button" class="view-tog" :aria-expanded="labOpen" @click="toggleLab">
             <span class="ui-icon" data-icon="chevron" aria-hidden="true"></span>
-            <span>Laboratorio</span>
+            <span>Salidas · última hora</span>
           </button>
-          <span v-if="lock" class="badge badge-xs" :class="lock.sealed ? 'badge-outline' : 'badge-destructive'">{{ lock.sealed ? 'cerrado' : 'abierto' }} · {{ okCount }} de {{ lock.checks.length }}</span>
+          <span v-if="outbound.length" class="count">{{ outbound.length }}</span>
         </div>
         <div v-if="labOpen" class="region-body aux-body">
-          <div v-if="!lock" class="empty-note">Midiendo el laboratorio…</div>
-          <section v-else class="lock-hero" :class="stale ? 'warn' : lock.sealed ? 'ok' : 'bad'">
-            <span class="ui-icon lock-icon" :data-icon="lock.sealed ? 'lock' : 'unlock'" aria-hidden="true"></span>
-            <div>
-              <div class="lock-title">{{ lock.sealed ? 'Cerrado' : 'Abierto: no corre nada' }}</div>
-              <div class="lock-sub">
-                <template v-if="stale">La última medición es de {{ ago(ageSeconds) }}: puede estar vieja.</template>
-                <template v-else-if="lock.sealed">Nada del backend local puede salir de la Mac. Medido {{ ago(ageSeconds) }}.</template>
-                <template v-else>Ninguna prueba arranca y una en curso se detiene. Medido {{ ago(ageSeconds) }}.</template>
-              </div>
-            </div>
-          </section>
-          <ol v-if="failing.length" class="checks">
-            <li v-for="c in failing" :key="c.id" class="check bad">
-              <span class="check-mark" aria-label="falla">✗</span>
-              <div class="check-text">
-                <div class="check-name">{{ c.name }}</div>
-                <div class="check-detail">{{ c.detail }}</div>
-              </div>
-            </li>
-          </ol>
-          <ul v-else-if="lock" class="lock-list">
-            <li v-for="c in lock.checks" :key="c.id" :title="c.detail"><span class="ui-icon check-icon" :data-icon="CHECK_ICON[c.id] || 'shield'" aria-hidden="true"></span>{{ c.name }}</li>
-          </ul>
-
-          <div class="aux-section">Arena</div>
-          <div v-if="!arena" class="empty-note">Mirando la arena…</div>
-          <section v-else class="arena" :class="arenaTone">
-            <div class="arena-title"><span class="dot" aria-hidden="true"></span>{{ arena.sealed ? 'Arriba y sellada' : arena.up ? 'Arriba pero abierta' : 'Abajo' }}</div>
-            <div class="arena-sub">
-              <template v-if="arena.up">legacy-application de main {{ arena.ref }}, modo {{ arena.app_env }}, contra una copia de la base local, sin salida a internet.</template>
-              <template v-else>Las pruebas contra legacy-application no corren hasta que se levante.</template>
-            </div>
-            <ol v-if="arena.up && arenaFailing.length" class="checks">
-              <li v-for="c in arenaFailing" :key="c.id" class="check bad">
-                <span class="check-mark" aria-label="falla">✗</span>
-                <div class="check-text"><div class="check-name">{{ c.name }}</div><div class="check-detail">{{ c.detail }}</div></div>
-              </li>
-            </ol>
-          </section>
-
-          <div class="aux-section">Salidas · última hora <span class="count">{{ outbound.length || '' }}</span></div>
           <div v-if="!egress" class="empty-note">Leyendo el sumidero…</div>
           <div v-else-if="egress.error" class="empty-note bad-text">{{ egress.error }}</div>
           <template v-else>
@@ -511,15 +514,24 @@ onBeforeUnmount(() => {
 
     <footer class="statusbar">
       <span class="status-item" :class="live ? 'ok' : 'bad'"><span class="dot" aria-hidden="true"></span>{{ live ? 'en vivo' : 'sin conexión con el servidor; reintentando' }}</span>
-      <span v-if="lock" class="status-item">candado {{ lock.sealed ? 'cerrado' : 'abierto' }}</span>
-      <span v-if="arena" class="status-item">arena {{ arena.sealed ? 'sellada' : arena.up ? 'abierta' : 'abajo' }}</span>
+      <div v-if="lock" class="lab-strip" role="group" aria-label="El laboratorio">
+        <span v-for="chip in labChips" :key="chip.key" class="lab-chip" :class="[chip.tone, { lead: chip.lead }]" tabindex="0" role="img"
+          :aria-label="chip.title + '. ' + chip.lines.join('. ')"
+          @mouseenter="showTip($event, chip.key)" @mouseleave="hideTip" @focus="showTip($event, chip.key)" @blur="hideTip">
+          <span class="ui-icon" :data-icon="chip.icon" aria-hidden="true"></span>
+        </span>
+      </div>
       <span v-if="campaign" class="status-item muted">{{ running ? 'campaña en curso' : `última campaña: ${campaign.summary.broken} rotas, ${campaign.summary.holds} aguantan` }}</span>
       <div class="layout-controls" role="group" aria-label="Tema y regiones visibles">
         <button ref="themeToggle" type="button" class="region-action theme-toggle"><span class="ui-icon" aria-hidden="true"></span></button>
         <button type="button" class="region-action" :aria-pressed="!!shown.side" title="Mostrar u ocultar las reglas" aria-label="Mostrar u ocultar las reglas" @click="toggleSide"><span class="ui-icon" data-icon="sidebar" aria-hidden="true"></span></button>
         <button type="button" class="region-action" :aria-pressed="panelOpen" title="Mostrar u ocultar la actividad" aria-label="Mostrar u ocultar la actividad" @click="togglePanel"><span class="ui-icon" data-icon="console" aria-hidden="true"></span></button>
-        <button type="button" class="region-action" :aria-pressed="!!shown.aux" title="Mostrar u ocultar el laboratorio" aria-label="Mostrar u ocultar el laboratorio" @click="toggleAux"><span class="ui-icon" data-icon="detail" aria-hidden="true"></span></button>
+        <button type="button" class="region-action" :aria-pressed="!!shown.aux" title="Mostrar u ocultar el detalle y las salidas" aria-label="Mostrar u ocultar el detalle y las salidas" @click="toggleAux"><span class="ui-icon" data-icon="detail" aria-hidden="true"></span></button>
       </div>
     </footer>
+    <div v-if="tipChip" class="lab-tip" :class="tipChip.tone" :style="{ left: `${tip.x}px` }" role="tooltip">
+      <div class="lab-tip-title">{{ tipChip.title }}</div>
+      <div v-for="(line, n) in tipChip.lines" :key="n" class="lab-tip-line" :class="{ fix: line.startsWith('Se arregla') }">{{ line }}</div>
+    </div>
   </div>
 </template>
