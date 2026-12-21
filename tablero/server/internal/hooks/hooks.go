@@ -105,10 +105,10 @@ func toolInput(payload map[string]any) map[string]any {
 
 // ── SessionStart ────────────────────────────────────────────────────────────────────────────────
 
-const header = `# Herramientas de este repo (my-tools) — inyectado al arrancar
+const header = `# Herramientas de este repo (my-tools)
 
 ` + "`make <comando>`" + ` desde %s es la puerta única. Antes de decir que NO podés
-acceder a algo (logs, base, docs), buscalo acá: casi todo ya está cableado.
+acceder a algo, buscalo acá: casi todo ya está cableado.
 Acá van SÓLO LOS NOMBRES (⚠ = escribe):
 ` + "`make`" + ` sin argumentos dice qué hace cada uno; ` + "`make | grep <x>`" + ` lo busca.
 

@@ -29,6 +29,21 @@ lugar: el paquete `server/internal/layout`**; no armes `../data/<algo>` a mano e
   `make tasks` validan el nivel: una de `miguel` con Jira es un error. En el tablero, las de `miguel` y
   `playground` van en su propia vista al final («Mis herramientas» y «Playground»); «Creditop sin Jira» (el menú ⋯) prende las demás sin Jira.
   `context`, `trazador`, `workers` y `my-tools` (antes `playground-local`) están archivadas (lo de esta última, dentro de `miguel`).
+- **Dónde va una tarea** (decisión de Miguel, 2026-12-21). El orden es el árbol de carpetas del escritorio
+  (`data/desk.json`), no un campo en el frontmatter. Al crear una tarea, sumá su slug a `tasks` de su carpeta:
+
+  | lo que llega | dónde va |
+  |---|---|
+  | algo de una entidad | su carpeta en **Entidades** (si no existe, se crea con `parent: entidades`) |
+  | cargar o activar un comercio | un frente de #153 «Carga de comercios», sin tarea nueva |
+  | un comercio con trabajo que sigue llegando | su propia tarea `clase: proyecto`, en **Comercios** (la primera: #164 «Cencosud»); en la #153 queda una línea que apunta a ella. No una por comercio: sólo cuando el trabajo se repite |
+  | ecommerce, o una regla de crédito que cruza entidades | **E-commerce** · **Crédito** |
+  | una pieza de software · una herramienta | **Software** · **Mis herramientas** o **Playground** |
+  | algo que se resuelve en horas · no se sabe todavía | #149 «Tareas cortas» · #157 «Sin definir», y se mueve cuando se aclara |
+
+  Cada tarea tiene UNA casa; una segunda carpeta es una etiqueta y va sólo si el trabajo es también de ahí. Los tres
+  cajones (`incidencias`, `hotfixes`, `sin-definir`) van sueltos. `make closeout` y el hook de `Stop` avisan (`▲`, sin
+  frenar el cierre) de una tarea abierta que no está en ninguna.
 - **Los contenedores son `clase: proyecto`**: sin Jira ni sección publicable. Dentro, cada frente conserva
   objetivo y condición de cierre; al terminar, lo que pasó queda en un bloque y el frente sale de los
   pendientes. No apiles una tarea nueva por cada mejora de la misma herramienta.

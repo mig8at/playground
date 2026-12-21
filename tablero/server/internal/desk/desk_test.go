@@ -141,3 +141,13 @@ func TestAnHTMLIsClassifiedByItsHeaderComment(t *testing.T) {
 		t.Errorf("un .md también se clasifica; dio %q", kind)
 	}
 }
+
+// Una tarea nueva que nadie puso en una carpeta se nota; los cajones generales van sueltos a propósito, y salir por las
+// ramas de un repo no es tener lugar.
+func TestATaskWithoutAFolderIsNoticed(t *testing.T) {
+	cards := []Card{{ID: "comercios", Tasks: []string{"cencosud"}}, {ID: "vieja", Task: "ownership"}, {ID: "backend", Repo: "legacy-backend"}}
+	got := WithoutFolder(cards, []string{"cencosud", "ownership", "sin-definir", "hotfixes", "incidencias", "nueva"})
+	if len(got) != 1 || got[0] != "nueva" {
+		t.Fatalf("sólo «nueva» está sin carpeta: %v", got)
+	}
+}

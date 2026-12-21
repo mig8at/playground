@@ -18,6 +18,9 @@ jira_title: ""
   ⚠ NO vive en `data/`: ahí todo `.md` se lee como una tarea, así que la plantilla aparecería en el
   tablero como una tarea fantasma.
 
+  Antes de crearla: ¿va en una que ya existe? La regla está en `CLAUDE.md` → «Dónde va una tarea». Después,
+  sumá su slug a `tasks` de su carpeta en `data/desk.json`: el cierre avisa si queda sin carpeta.
+
   Protocolo: CLAUDE.md → «Plantilla por vista». El editor junta la cronología y el documento; Jira y
   Pendientes van a la derecha y Ramas a la consola:
     · DOCUMENTO  objetivo, plan, alternativas, límites, material y referencias: lo que sigue siendo cierto.

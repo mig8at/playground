@@ -47,6 +47,7 @@ import (
 	"time"
 
 	"creditop/my-tools/radar/scan"
+	"creditop/my-tools/tablero/server/internal/desk"
 	"creditop/my-tools/tablero/server/internal/layout"
 	"creditop/my-tools/tablero/server/internal/pulse"
 	"creditop/my-tools/tablero/server/internal/store"
@@ -109,14 +110,38 @@ type Report struct {
 	MissingPieces int       `json:"missingPieces"`
 	// Friction: lo que se trabó HOY y no se había trabado igual en el último mes, leído por radar de las
 	// transcripciones. Avisa, no frena: no suma a MissingPieces ni cambia el código de salida.
-	Friction       []FrictionNote `json:"friction,omitempty"`
-	PulseAvailable bool           `json:"pulseAvailable"`
+	Friction []FrictionNote `json:"friction,omitempty"`
+	// WithoutFolder: las tareas abiertas que no están en ninguna carpeta del escritorio (data/desk.json). Avisa, no frena.
+	WithoutFolder  []FolderlessTask `json:"withoutFolder,omitempty"`
+	PulseAvailable bool             `json:"pulseAvailable"`
 }
 
 type Swept struct {
 	ID     int    `json:"id"`
 	Slug   string `json:"slug"`
 	Reason string `json:"reason"`
+}
+
+type FolderlessTask struct {
+	ID   int    `json:"id"`
+	Slug string `json:"slug"`
+}
+
+// folderless cruza las tareas abiertas con las carpetas del escritorio.
+func folderless(cards []desk.Card, tasks []task) []FolderlessTask {
+	ids := map[string]int{}
+	var open []string
+	for _, t := range tasks {
+		if !t.Archived && t.ID != 0 {
+			ids[t.Slug] = t.ID
+			open = append(open, t.Slug)
+		}
+	}
+	var out []FolderlessTask
+	for _, slug := range desk.WithoutFolder(cards, open) {
+		out = append(out, FolderlessTask{ID: ids[slug], Slug: slug})
+	}
+	return out
 }
 
 var reCitation = regexp.MustCompile(`^["']|["']$`)
@@ -644,6 +669,11 @@ func main() {
 			inf.Warnings = append(inf.Warnings, fmt.Sprintf("#%d %s: etapa «%s» no existe — si terminó, va `archived:` con fecha", t.ID, t.Slug, t.Stage))
 		}
 	}
+	if cards, err := desk.Load(layout.At(data).DeskPath()); err != nil {
+		inf.Warnings = append(inf.Warnings, "no se pudo leer el escritorio: "+err.Error())
+	} else {
+		inf.WithoutFolder = folderless(cards, tasks)
+	}
 	if !pulseOK {
 		inf.Warnings = append(inf.Warnings, "el pulso no tiene registro de este día: las ramas tocadas y los minutos reales no se saben (`make pulse-status`)")
 	}
@@ -771,6 +801,13 @@ func printReport(inf Report) {
 	}
 	printUnlinked(inf.UnlinkedIssues)
 	printStalePRs(inf.StalePRs)
+	if len(inf.WithoutFolder) > 0 {
+		fmt.Println("  ▲ tareas sin carpeta en el escritorio (sumalas a `tasks` de su carpeta en tablero/data/desk.json; la regla: tablero/CLAUDE.md §«Dónde va una tarea»):")
+		for _, t := range inf.WithoutFolder {
+			fmt.Printf("    · #%d %s\n", t.ID, t.Slug)
+		}
+		fmt.Println()
+	}
 	// ▲ y no ✗: la fricción es para mirar, no una pieza que falte (misma regla que «tocó código y no dice
 	// con qué se comprobó»).
 	if len(inf.Friction) > 0 {

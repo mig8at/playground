@@ -301,6 +301,27 @@ func clean(text string) string {
 	return strings.Join(strings.Fields(text), " ")
 }
 
+// drawers son los cajones generales: lo que todavía no tiene un lugar propio. Van sueltos a propósito.
+var drawers = map[string]bool{"incidencias": true, "hotfixes": true, "sin-definir": true}
+
+// WithoutFolder dice cuáles de esas tareas no están en ninguna carpeta del escritorio. Los cajones no cuentan. Una
+// tarea que sólo aparece por las ramas de un repo (`repo`) sí sale: esa lista cambia sola y no es su lugar.
+func WithoutFolder(cards []Card, slugs []string) []string {
+	placed := map[string]bool{}
+	for _, c := range cards {
+		for _, slug := range c.TaskSlugs() {
+			placed[slug] = true
+		}
+	}
+	var out []string
+	for _, slug := range slugs {
+		if !placed[slug] && !drawers[slug] {
+			out = append(out, slug)
+		}
+	}
+	return out
+}
+
 // TaskSlugs son las tareas del grupo, en el orden de la tarjeta y sin repetir: la de `Task` primero, si la hay.
 func (c Card) TaskSlugs() []string {
 	seen := map[string]bool{}

@@ -295,6 +295,10 @@ type report struct {
 		Missing   []string    `json:"missing"`
 		TouchedBy []string    `json:"touchedBy"`
 	} `json:"tasks"`
+	WithoutFolder []struct {
+		ID   json.Number `json:"id"`
+		Slug string      `json:"slug"`
+	} `json:"withoutFolder"`
 	BranchesWithoutTask       []string    `json:"branchesWithoutTask"`
 	PulseAvailable            bool        `json:"pulseAvailable"`
 	PulseMinutes              json.Number `json:"pulseMinutes"`
@@ -380,14 +384,31 @@ func Closeout(env Env) int {
 			}
 		}
 	}
+	// Las que esta sesión escribió y no están en ninguna carpeta del escritorio.
+	var folderless []string
+	for _, t := range rep.WithoutFolder {
+		if wrote(pieces, "tasks/"+t.Slug+"/task.md") {
+			folderless = append(folderless, "#"+t.ID.String()+" "+t.Slug)
+		}
+	}
 	if len(mines) == 0 {
-		return 0
+		if len(folderless) == 0 {
+			return 0
+		}
+		// Sólo falta la carpeta: se avisa con su propia marca, para no gastar el aviso de las piezas del cierre.
+		mark = filepath.Join(cache, "carpeta-avisada-"+session+"-"+env.Today())
+		if _, err := os.Stat(mark); err == nil {
+			return 0
+		}
 	}
 
-	lines := []string{
-		"CIERRE DEL TABLERO · " + rep.Day + " · a las tareas que tocaste en esta sesión les faltan piezas " +
-			"(medido por `make closeout`; tablero/CLAUDE.md §«AL CERRAR UNA SESIÓN»):",
-		"",
+	lines := []string{"CIERRE DEL TABLERO · " + rep.Day, ""}
+	if len(mines) > 0 {
+		lines = []string{
+			"CIERRE DEL TABLERO · " + rep.Day + " · a las tareas que tocaste en esta sesión les faltan piezas " +
+				"(medido por `make closeout`; tablero/CLAUDE.md §«AL CERRAR UNA SESIÓN»):",
+			"",
+		}
 	}
 	for _, m := range mines {
 		lines = append(lines, "#"+m.id+" "+m.slug+"  (tocada por: "+strings.Join(m.touchedBy, " · ")+")")
@@ -395,6 +416,10 @@ func Closeout(env Env) int {
 			lines = append(lines, "   ✗ "+f)
 		}
 		lines = append(lines, "")
+	}
+	if len(folderless) > 0 {
+		lines = append(lines, "▲ sin carpeta en el escritorio: "+strings.Join(folderless, ", ")+". Sumá el slug a `tasks` de su carpeta en "+
+			"tablero/data/desk.json (la regla: tablero/CLAUDE.md §«Dónde va una tarea»).", "")
 	}
 	if len(rep.BranchesWithoutTask) > 0 {
 		lines = append(lines, "ramas tocadas hoy que ninguna tarea declara en `ramas:`: "+strings.Join(rep.BranchesWithoutTask, ", "), "")
