@@ -188,6 +188,14 @@ Decisión de Miguel (2026-12-17): por ahora sólo se cambian Mimic y lo local (P
 Lo que una prueba en local muestra que hay que cambiar en legacy-backend, frontend-monorepo o pre-approvals-service
 queda anotado acá, con la evidencia, y se decide después.
 
+- [ ] **legacy-backend · que Twilio salga de una variable de entorno, para que Mimic lo pueda contestar.** El SDK de
+  Twilio no recibe una dirección: siempre va a `api.twilio.com`, y el backend crea el cliente en 30 lugares
+  (`TwilioController` 26, el `OtpService` del onboarding 3, `FetchTwilioMessage` 1). Va como su propio PR, no en
+  `feat/mimic-testing-endpoints` (decisión de Miguel, 2026-12-20): un cliente HTTP que cambia la dirección si
+  `TWILIO_API_HOST` tiene valor (vacía, todo como hoy), una sola función que arma el cliente, y los 30 lugares usándola;
+  junto con un proveedor de Twilio en Mimic (hoy no tiene), para probarlo de punta a punta. Termina cuando, en local,
+  el envío del onboarding le llega a Mimic y el sumidero no ataja nada hacia `api.twilio.com`. Mientras tanto no se
+  toca nada del OTP. Depende de: Miguel — cuándo.
 - [ ] **frontend-monorepo · la cuota inicial de $ 0 deja a la persona trabada.** El campo «Cuota inicial» del listado
   es uno para todas las entidades. Si tiene un valor y la persona elige una entidad que no pide cuota inicial, el front
   la manda igual a pagarla (`available-lenders.tsx`, rama qa: `if (Number(initial_fee) > 0 && !response.data.standBy)`).
