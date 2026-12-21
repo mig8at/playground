@@ -17,7 +17,7 @@ en `providers/*.json`, un archivo por proveedor con su `kind`:
 | `kind` | quiénes |
 |---|---|
 | `bureau` | Ágil Data, Mareigua, TusDatos, Experian (HDC+, Quanto, Acierta+Quanto, Credit Info), Ábaco |
-| `identity` | OTP, ADO, Evidente, CrossCore con Jumio |
+| `identity` | OTP, ADO, Evidente, CrossCore con Jumio, AWS Rekognition (`direct`, sin rutas: Mimic no lo imita) |
 | `lender` | Crédito 365, Credifamilia, Meddipay, Welli, Prami, Bancolombia (BNPL y Consumo), Brilla, Flamingo, Sistecrédito |
 | `formalization` | Netco (firma) y Deceval (pagaré) |
 
@@ -36,8 +36,11 @@ happy path.
 - **Lo dictado es común a todos los espacios** (dev, qa y staging comparten la base, y la cédula es única en `users`): un
   dictado hecho para qa contesta igual en staging o en local. Incluye lo dictado para cualquier pedido (`*`): el de la
   ruta `qr` de Nequi vale para todos los QR de todos los espacios hasta que vence.
-- Vence a las 24 h por defecto, con tope de 7 días. `DELETE /api/dictations` y `POST /{espacio}/mockoon-admin/state/purge`
-  borran **todo** lo dictado, de todos.
+- Lo dictado por cédula vence a las 24 h por defecto, con tope de 7 días. Lo dictado a una página (`kind: page`: la tienda
+  de una sucursal, cómo se ve una entidad en Redirección) es su configuración y vive más: una semana por defecto y hasta
+  30 días (`PageDefaultTTL`, `PageMaxTTL`). Todo vence (`never` se rechaza); una página se alarga antes de que venza con
+  un `PATCH` a la misma URL con que se dicta. El `ttl` va como `2h`, `30m` o en días (`7d`).
+  `DELETE /api/dictations` y `POST /{espacio}/mockoon-admin/state/purge` borran **todo** lo dictado, de todos.
 - La llave es la cédula que cada ruta saca de su pedido (`document` en el catálogo). Las excepciones son las rutas cuyo
   pedido no la trae: el OTP y `push` de Nequi se dictan por celular, y `qr` de Nequi, que no trae ni celular ni cédula,
   se dicta para cualquier pedido a la ruta.
@@ -45,7 +48,8 @@ happy path.
   entorno que Mimic propone para cada servicio (lo que propone, no lo que el ambiente tiene puesto).
 
 Lo que Mimic **no** imita: el cupo de CreditopX (y Finandina por alias), que contesta el motor de `legacy-backend`; BCP,
-que no llama a ninguna API; Wompi, Payvalida y la API de Corbeta.
+que no llama a ninguna API; AWS Rekognition, que está en el catálogo como `direct` porque no tiene un host apuntable;
+Wompi y Payvalida. La API de Corbeta (`CORBETA_HOST`: token, generar orden y consultar orden) sí la contesta.
 
 ## La persona por defecto
 

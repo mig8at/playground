@@ -2,13 +2,13 @@
   "version": 1,
   "title": "Mimic: los proveedores externos simulados, y cómo probar la cascada con ellos",
   "summary": "Qué es Mimic (los proveedores externos simulados fuera de producción), cómo se le dicta por cédula y por perfil, cómo elige legacy-backend entre Mimic, su fixture, el conmutador de centrales y el proveedor real, cómo se prende, mira y apaga el conmutador (modos fail, real y mock, por API o consola), qué dictar para recorrer cada rama de la cascada (Ágil Data, Mareigua, TusDatos, Experian), qué dato de cada central mueve las reglas duras y los criterios del motor de perfiles, y qué campos de la respuesta entera lee el backend (pagos y ocupación de Ágil Data, Mareigua, las cuotas agregadas y por cuenta de Experian, Quanto).",
-  "reviewedAt": "2026-12-21T14:36:59+00:00",
+  "reviewedAt": "2026-12-21T15:07:47+00:00",
   "sources": [
     {
       "repo": "mimic-service",
       "path": "README.md",
-      "commit": "30323025d0c0bd7f7af17177d1cc98db2e528265",
-      "blob": "fdd898633e5aab180fc52c74ebc2bb569dbcbc38",
+      "commit": "df596fff0914873ca4327969a2af717556b088b4",
+      "blob": "79fe0052f9011a3f4328213433c2b7f76d320842",
       "sections": [
         "que-es-mimic-y-que-contesta",
         "la-persona-por-defecto",
@@ -19,8 +19,8 @@
     {
       "repo": "mimic-service",
       "path": "internal/dictations/dictations.go",
-      "commit": "30323025d0c0bd7f7af17177d1cc98db2e528265",
-      "blob": "218d070afa47cd3c762773500da9be2ebcbbe4ff",
+      "commit": "df596fff0914873ca4327969a2af717556b088b4",
+      "blob": "649a43563bd8324cbd36467223b6e1ad63fd721f",
       "sections": [
         "que-es-mimic-y-que-contesta",
         "dictar-la-respuesta-entera-o-el-perfil",
@@ -30,8 +30,8 @@
     {
       "repo": "mimic-service",
       "path": "internal/handlers/api.go",
-      "commit": "30323025d0c0bd7f7af17177d1cc98db2e528265",
-      "blob": "0bd62bd27e791fb82e9ba9fe57d4dea95c657267",
+      "commit": "df596fff0914873ca4327969a2af717556b088b4",
+      "blob": "6251877e6fd15881669611bc62fdc45863de9b27",
       "sections": [
         "que-es-mimic-y-que-contesta",
         "dictar-la-respuesta-entera-o-el-perfil"
@@ -40,8 +40,8 @@
     {
       "repo": "mimic-service",
       "path": "providers/agildata.json",
-      "commit": "6fdd3b53ebbe15d32413eaeef6fdff11ec1249ab",
-      "blob": "fa1526177e2eaf2c9f1ea43971a459f3cbbeee87",
+      "commit": "df596fff0914873ca4327969a2af717556b088b4",
+      "blob": "74a3c68b7b6801ca3954f875246c7e17a08e0fb1",
       "sections": [
         "que-es-mimic-y-que-contesta",
         "como-elige-legacy-backend-entre-mimic-el-fixture-y-el-proveedor-real"
@@ -50,8 +50,8 @@
     {
       "repo": "mimic-service",
       "path": "providers/experian.json",
-      "commit": "30323025d0c0bd7f7af17177d1cc98db2e528265",
-      "blob": "4f778b714bc7f62ebcd2e9e8895a0247da9e642b",
+      "commit": "df596fff0914873ca4327969a2af717556b088b4",
+      "blob": "cf5b43df5ef65ab92eb5fc8a07c41734aa598257",
       "sections": [
         "que-es-mimic-y-que-contesta",
         "como-elige-legacy-backend-entre-mimic-el-fixture-y-el-proveedor-real",
@@ -61,8 +61,8 @@
     {
       "repo": "mimic-service",
       "path": "providers/mareigua.json",
-      "commit": "6fdd3b53ebbe15d32413eaeef6fdff11ec1249ab",
-      "blob": "e0979c455a56064268fe5548e39701fdc11fa2ea",
+      "commit": "df596fff0914873ca4327969a2af717556b088b4",
+      "blob": "9d237ecbd150549039d7f4ba98ddc5c93091aa73",
       "sections": [
         "que-es-mimic-y-que-contesta",
         "como-elige-legacy-backend-entre-mimic-el-fixture-y-el-proveedor-real"
@@ -71,8 +71,8 @@
     {
       "repo": "mimic-service",
       "path": "providers/tusdatos.json",
-      "commit": "ad71778df3a6ed7e0d92c3bf75d7121abff3604c",
-      "blob": "0d288099f002026c8ba980ecb441383528c8154a",
+      "commit": "df596fff0914873ca4327969a2af717556b088b4",
+      "blob": "5c275a76ed3efdea4e668287253cda68642a6944",
       "sections": [
         "que-es-mimic-y-que-contesta",
         "la-persona-por-defecto",
