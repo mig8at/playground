@@ -140,8 +140,8 @@ Los pasos, uno por uno:
 4. `bo activation set … all on` — la entidad, prendida en cada punto de venta.
 5. `bo test-advisor create` — regla 19 («Sin usuarios comerciales»). Crea además su propio punto de venta
    (`p<hash>-fake`), con las entidades APAGADAS: hay que prenderlas ahí también si se quiere usar ese pdv.
-6. `bo flag set … collect_expedition_date on` y `collect_employment_info on` — F-252: un comercio nuevo nace sin flags,
-   y sin información laboral el listado v2 saca a la CreditopX sin dejar log. El backend tarda en ver el flag recién
+6. `bo flag set … collect_expedition_date on` y `collect_employment_info on` — F-252: desde el 2026-12-17 el alta ya los
+   prende; hace falta en un comercio creado antes, que quedó sin flags. Sin información laboral el listado v2 saca a la CreditopX sin dejar log. El backend tarda en ver el flag recién
    prendido: el caso que corrió en el mismo segundo todavía lo leyó apagado.
 7. Lo que queda en la salud es de configuración: el nivel 3. Cada regla se arregla con un comando:
 

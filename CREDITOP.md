@@ -250,7 +250,7 @@ Montos en pesos colombianos. Cada línea es el comportamiento; el detalle y las 
   - [merchant-onboarding](knowledge/merchant-onboarding/rules.md): alta y baja de comercios.
   - [merchant-lender-agreement](knowledge/merchant-lender-agreement/rules.md): el convenio comercio–entidad y su habilitación por sucursal.
   - [backoffice-merchants](knowledge/backoffice-merchants/rules.md): el comercio en el backoffice nuevo.
-    - `#el-alta-va-a-merchant-api`: crear un comercio y lo que queda por configurar; los flags nacen apagados (F-252).
+    - `#el-alta-va-a-merchant-api`: crear un comercio y lo que queda por configurar; el alta prende tres flags y el resto nace apagado (F-252).
     - `#el-asesor-de-prueba-y-los-usuarios-del-comercio`: el asesor `c<hash>-fake` y su «Clave nueva», y el alta de usuarios corporativos (sin Cognito).
 - **Alta de una entidad CreditopX:** [creditopx-setup-diagnosis#alta-plantilla-copias-y-perfiles](knowledge/creditopx-setup-diagnosis/rules.md).
 - **Credenciales de entidades y centrales:** [lender-credential-sources](knowledge/lender-credential-sources/rules.md).
@@ -277,7 +277,7 @@ Montos en pesos colombianos. Cada línea es el comportamiento; el detalle y las 
 
 - **¿Ya nos pasó?** [knowledge/traps/traps.md](knowledge/traps/traps.md): las trampas `F-xx`, se entra por el índice de síntomas.
   - Las que confunden la lectura de un resultado:
-    - **F-162:** una regla de grupo clasifica, no excluye.
+    - **F-162:** una regla de grupo clasifica y no excluye a los tipos 0, 1 y 4; al 2 lo saca, y al 3 sin cupo aprobado también.
     - **F-139:** el mock cae al fixture sin avisar.
     - **F-176:** el runner dice «0 cerraron» y la base igual se escribió.
     - **F-187:** el target por defecto es `dev`, no `local`.

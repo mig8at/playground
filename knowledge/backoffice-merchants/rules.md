@@ -165,10 +165,11 @@ El alta no deja al comercio listo para originar. Lo que queda por hacer va por l
 (`POST /merchants/{m}/lenders`, donde `activationMode` y los costos son opcionales —si van los costos, van completos:
 costo administrativo, fijo e IVA—; el resultado puede además encender automáticamente el flag «Cuota inicial» del
 comercio si la entidad o alguna otra del comercio la pide, `initialFeeFlag.turnedOn`), sus reglas por sucursal, la
-tenant y el bloqueo de equipos en Extras (`PUT /merchants/{m}/extras`) y los flags. ⚠ Un comercio nuevo nace **sin
-filas en `allied_flags`**, y sin fila un flag vale `false` aunque el código del formulario diga que por defecto se
-pide: el comercio no pide la fecha de expedición ni la información laboral hasta que se prenden en la pestaña Flags
-(trampa F-252 en `knowledge/traps/traps.md`). Esa pestaña avisa antes de guardar si un cambio lo ve el comprador,
+tenant y el bloqueo de equipos en Extras (`PUT /merchants/{m}/extras`) y los flags. El alta deja prendidos
+tres (`FlagsOnAtCreation` en merchant-api): `new_screens`, `collect_expedition_date` y `collect_employment_info`; los
+demás nacen sin fila en `allied_flags`. ⚠ Sin fila un flag vale `false` aunque el código del formulario diga que por
+defecto se pide: un comercio creado antes de que el alta los prendiera no pide la fecha de expedición ni la
+información laboral hasta que se prenden en la pestaña Flags (trampa F-252 en `knowledge/traps/traps.md`). Esa pestaña avisa antes de guardar si un cambio lo ve el comprador,
 propaga el motivo de rechazo 422 si está bloqueado apagar `flowFlags.initial_fee`, y frena «Forzar a Refactor» a nivel
 de comercio cuando una sucursal vende por ecommerce, porque ese flujo todavía no existe en el front nuevo.
 

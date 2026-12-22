@@ -481,8 +481,8 @@ conviven **dos servicios**: `legacy-backend` (sirve la rama `develop`, workflow 
 sembrado se ve desde los dos y todo *parece* consistente — lo que cambia es **qué código responde**.
 Confundirlos hace medir la rama equivocada: probando Ábaco contra `legacy-backend` (develop) daba
 `MOTV1000` porque esa rama todavía decide por los modos deprecados, y se leía como "el feature está roto"
-cuando en `qa` respondía `MOTV1001`. Para saber qué rama tenés enfrente, pedí un campo que solo exista en
-una: `GET /api/loans/allied/{hash}` trae `allowed_document_types` solo con motai-v2 (o sea, solo en `qa`).
+cuando en `qa` respondía `MOTV1001`. Para saber qué rama tenés enfrente, pedí un campo o una ruta que
+solo exista en una (`allowed_document_types` ya no sirve para eso: está en `main`, `qa` y `develop`).
 
 ⚠ **El `APP_ENV` de `staging` está en disputa**: lo observado (el bypass de OTP anda ahí) y lo que dice el código
 (`APP_ENV=develop` en los cuatro ambientes que no son producción) no encajan. Las dos mediciones: `HISTORY.md`
@@ -505,8 +505,8 @@ tampoco dispara con ninguno de los dos valores. *(Vivía en el `CLAUDE.md` raíz
   FALSOS en los `.ts` sin imports estáticos (no les quita los tipos: `dev/qa-code.ts`, `pkg/phones.ts`…), y correr o
   importar un script de `dev/` para «ver si anda» lo EJECUTA (así nació el comercio 351 en dev). Todo corre con `node`
   (Node quita los tipos solo), no con `npx tsx`, que no es dependencia y resuelve los imports de otra forma (F-187).
-- **En toda llamada por API mandá `x-cognito-identity-id`**: sin ese header `update-user-request` pone
-  `corporate_user_id = NULL` y te borra el asesor de la solicitud en silencio (F-46).
+- **En toda llamada por API mandá `x-cognito-identity-id`**: sin ese header la solicitud que nace por API queda sin
+  asesor. Hasta octubre de 2026 además se lo borraba a una que ya lo tenía (F-46).
 - **Qué puede hacer el harness en cada ambiente lo dice UN archivo: `pkg/target-policy.ts`.** Prod (y cualquier
   target con `E2E_TARGET_READONLY=1`) es de sólo lectura POR REGLA: el `fetch` del proceso (lo instala `pkg/env.ts`)
   rechaza todo lo que no sea GET/HEAD/OPTIONS, la guarda de la base no escribe ni con

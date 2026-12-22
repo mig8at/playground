@@ -35,8 +35,8 @@ middleware la protege, qué medir); **el QUÉ sale de otro lado.**
    el defecto sea el otro lado. **Se rebota con Miguel antes de escribir la prueba.**
 
 **Lo que NO es fuente de una regla:** el código diciendo lo que hace hoy. «El servicio junta al final a las entidades
-que no pasan la regla» describe el código; si eso está bien es una pregunta de negocio (F-162: las reglas de grupo
-clasifican y no excluyen, y 1.923 créditos las violaron; que eso sea lo querido no lo dice el código).
+que no pasan la regla» describe el código; si eso está bien es una pregunta de negocio (F-162: en los tipos 0, 1 y 4
+las reglas de grupo clasifican y no excluyen, y 1.923 créditos las violaron; que eso sea lo querido no lo dice el código).
 
 **Los números tampoco.** Un tope, un plazo o un monto copiado del código (5 pedidos por minuto, 3 códigos en 15
 minutos) no es la regla: la regla es que haya un tope y frene el abuso. El número va en la medición, salvo que alguien lo

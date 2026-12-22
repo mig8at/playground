@@ -2,7 +2,7 @@
   "version": 1,
   "title": "Listado de entidades",
   "summary": "Puertas del listado en ambos monolitos, resolución del monto en lenders-v2, reescritura del perfilamiento guardado, requisitos de Welli Risk, las entidades excluidas del preaprobado y del listado v1, y la oferta especial de Bancolombia en Sonría.",
-  "reviewedAt": "2026-12-22T00:00:26+00:00",
+  "reviewedAt": "2026-12-22T00:21:15+00:00",
   "sources": [
     {
       "repo": "legacy-backend",
@@ -277,6 +277,15 @@
       "path": "app/Services/Onboarding/OnboardingFieldsGate.php",
       "commit": "fd8fa24ed3690113bdb48533af0acdff8c38fded",
       "blob": "1a5cf97205d0847cb176bd1d91a35dac99aaba25",
+      "sections": [
+        "las-reglas-duras-solo-sacan-del-listado-a-algunas-entidades"
+      ]
+    },
+    {
+      "repo": "merchant-api",
+      "path": "internal/modules/merchant/core/domain/merchant_creation.go",
+      "commit": "f9c49c53e3e8253e2484d3cae0a2aeb1977a2491",
+      "blob": "4f1804bbcb85f9c48f7ca103aca859ad688f5713",
       "sections": [
         "las-reglas-duras-solo-sacan-del-listado-a-algunas-entidades"
       ]

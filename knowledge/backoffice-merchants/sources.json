@@ -1,8 +1,8 @@
 {
   "version": 1,
   "title": "Comercios en el backoffice nuevo",
-  "summary": "Qué hace el backoffice nuevo (apps/backoffice) con un comercio en main: el BFF y sus dos proxies, las rutas de legacy-backend con el token de staff, el alta en merchant-api y lo que queda por configurar (los flags nacen apagados), el asesor de prueba y los usuarios del comercio, las ubicaciones en merchant-api y el gateway con su authorizer.",
-  "reviewedAt": "2026-12-22T00:07:04+00:00",
+  "summary": "Qué hace el backoffice nuevo (apps/backoffice) con un comercio en main: el BFF y sus dos proxies, las rutas de legacy-backend con el token de staff, el alta en merchant-api y lo que queda por configurar (el alta prende tres flags; el resto nace apagado), el asesor de prueba y los usuarios del comercio, las ubicaciones en merchant-api y el gateway con su authorizer.",
+  "reviewedAt": "2026-12-22T00:21:15+00:00",
   "sources": [
     {
       "repo": "frontend-monorepo",
@@ -189,6 +189,15 @@
       "blob": "e52171c39bdec484d7f50236d39fffd83fc36c28",
       "sections": [
         "el-asesor-de-prueba-y-los-usuarios-del-comercio"
+      ]
+    },
+    {
+      "repo": "merchant-api",
+      "path": "internal/modules/merchant/core/domain/merchant_creation.go",
+      "commit": "f9c49c53e3e8253e2484d3cae0a2aeb1977a2491",
+      "blob": "4f1804bbcb85f9c48f7ca103aca859ad688f5713",
+      "sections": [
+        "el-alta-va-a-merchant-api"
       ]
     }
   ]
