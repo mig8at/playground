@@ -30,7 +30,9 @@ const SIGNED = 'URV13000';        // la firma quedó
 // consultar — y hay varias. Importa para leer el resultado: el chequeo de "dato vigente" (RKV24027)
 // corre ANTES que el de flujo, así que una central con reporte fresco corta ahí y NUNCA llega a decir
 // RKV24029. No es que la omisión falle: es que esa central ni siquiera participa de la medición.
-const ASKS_BUREAU = ['RKV24000', 'RKV24007', 'RKV24020', 'RKV24021'];
+// Son los que devuelve `CheckExperianTriggerService`: 24000 pasó las reglas; 24020 y 24021, el comercio o una
+// entidad en la lista que fuerza la compra; 24030, la sucursal tiene una entidad CreditopX.
+const ASKS_BUREAU = ['RKV24000', 'RKV24020', 'RKV24021', 'RKV24030'];
 const asksBureau = (code: string) => ASKS_BUREAU.includes(code);
 
 const ROOT = env('E2E_API_BASE_URL', '').replace(/\/api\/?$/, '').replace(/\/$/, '');

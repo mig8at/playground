@@ -1241,7 +1241,7 @@ En dev existe una familia de cuentas QA `oscar+<comercio>@creditop.com`, una por
 
 O sea: esa central **no participa de la medición**, no es que falle.
 
-**Cómo leerlo bien.** Los únicos códigos que significan "sí, consultá" son `RKV24000` / `RKV24020` / `RKV24021` / `RKV24030` (éste, porque hay una entidad CreditopX; `RKV24007` se retiró y ya no se emite. ⚠ `dev/experian-api.ts` todavía tiene la lista vieja, sin el 24030). Todo lo demás es una razón para no consultar. La prueba de la tarea es el **cambio**: centrales que devolvían uno de esos **antes** de firmar y devuelven `RKV24029` **después**. Contar como fallo a las que ya venían en `RKV24027` es un falso negativo — fue exactamente el primer veredicto equivocado de `dev/experian-api.ts`, ya corregido.
+**Cómo leerlo bien.** Los únicos códigos que significan "sí, consultá" son `RKV24000` / `RKV24020` / `RKV24021` / `RKV24030` (éste, porque hay una entidad CreditopX; `RKV24007` se retiró y ya no se emite). Todo lo demás es una razón para no consultar. La prueba de la tarea es el **cambio**: centrales que devolvían uno de esos **antes** de firmar y devuelven `RKV24029` **después**. Contar como fallo a las que ya venían en `RKV24027` es un falso negativo — fue exactamente el primer veredicto equivocado de `dev/experian-api.ts`, ya corregido.
 
 **Medición real (staging, 2026-07-21, con `91aaad3b` desplegado):**
 
