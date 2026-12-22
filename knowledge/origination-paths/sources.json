@@ -2,13 +2,13 @@
   "version": 1,
   "title": "Recorrido de una solicitud: canal, riel y variaciones",
   "summary": "El vocabulario para describir el camino de una solicitud —canal, tramo común, riel, producto, variaciones, campos, ajustes y desenlace—, qué activa cada variación y qué decide cada campo del formulario.",
-  "reviewedAt": "2026-12-22T00:00:26+00:00",
+  "reviewedAt": "2026-12-22T00:07:04+00:00",
   "sources": [
     {
       "repo": "frontend-monorepo",
       "path": "apps/loan-request-wizard/app/routes.ts",
-      "commit": "05191969011217eed9bde110de1358190afc00bb",
-      "blob": "f8059f71fbb68d422e5d9fb155986bd58a9bf514",
+      "commit": "2f24d79e663c96518ca2b62b1f12298ee1da5953",
+      "blob": "094332645f12fe01d684cc94628acd3ce3bf257c",
       "sections": [
         "canal-por-donde-entra-la-solicitud",
         "tramo-comun-hasta-el-listado"

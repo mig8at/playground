@@ -2,7 +2,7 @@
   "version": 1,
   "title": "Ecommerce: entrada, contexto y monto",
   "summary": "Rehidratación del pedido sin cookie de contexto, tres vínculos con la solicitud y prioridad del canal sobre la sesión.",
-  "reviewedAt": "2026-12-22T00:00:26+00:00",
+  "reviewedAt": "2026-12-22T00:07:04+00:00",
   "sources": [
     {
       "repo": "legacy-application",
@@ -37,8 +37,8 @@
     {
       "repo": "frontend-monorepo",
       "path": "apps/loan-request-wizard/app/server/services/ecommerce-context.server.ts",
-      "commit": "e7ab1173b15d7bb395f63eb6328ed5545d426b34",
-      "blob": "c47e79c2983298f1033389caa1c7ca53de9edf90",
+      "commit": "2f24d79e663c96518ca2b62b1f12298ee1da5953",
+      "blob": "6c862a9f85eb6c6be1402ab61879bda6b672f25d",
       "sections": [
         "el-link-volver-a-la-tienda-prefiere-backurl",
         "el-pedido-se-relee-por-id-antes-y-despues-del-otp"

@@ -41,7 +41,8 @@ un lender CreditopX, lo fuerza siempre con sólo Acierta. Llenar el formulario c
 el wizard va al destino del comercio (casi siempre `lenders`).
 
 **Pipeline.** El guardado de datos personales no consulta centrales, y el OTP sólo las toca en un caso
-(abajo):
+(abajo). Qué camino corre cada comercio lo decide `resolveKycFlow` (setting `kyc_pipeline_allieds` del
+legacy); el mismo valor elige el OTP, quién guarda los datos personales y el destino:
 - el OTP va por `/api/v2/onboarding/otp-auth/validate/{hash}`, que valida el código, crea o retoma la
   solicitud, guarda el empleo por defecto y firma términos; «usuario temporal» (`OBV22005`) y «sin datos
   laborales» (`OBV22006`) son éxitos. Si la sucursal o su comercio están deshabilitados responde
@@ -55,12 +56,21 @@ el wizard va al destino del comercio (casi siempre `lenders`).
   mejor esfuerzo y no cambia la respuesta del OTP. El OTP v1
   (`OnboardingController::validateOtpCodeAndRedirectOrchestrator`) hace el mismo refresco. El wizard salta a
   `kyc-processing?start=1`;
-- `personal-info` guarda por `/api/v2/onboarding/personal-info/{hash}/{ur}`, que sólo persiste;
+- `personal-info` ya no guarda en el monolito: para los comercios del pipeline la acción del wizard
+  (`resolvePersonalInfoRepository`) usa `PersonalInfoCustomerServiceRepository`, que llama a customer-service
+  (`POST /api/v1/customers/personal-info/{solicitud}`, dirección en `CUSTOMER_SERVICE_API_URL`) y traduce sus
+  desenlaces a los códigos por los que ramifica `post-save-error-routing.ts`. Sólo persiste el formulario: la
+  cascada no corre ahí, la corre CPS. Los comercios fuera del pipeline siguen por `PersonalInfoLegacyRepository`
+  (el v1 de arriba). El v2 del monolito (`PersonalInfoRepository`) queda en el paquete sin consumidor en esta
+  ruta; la configuración del formulario (estrato, fecha de nacimiento y de expedición) sí se sigue leyendo del
+  v2 (`PersonalInfoConfigV2Repository`) para el pipeline;
 - `kyc-processing` arranca el workflow llamando al servicio directo desde el servidor del wizard
   (`CUSTOMER_PROFILING_API_URL`, `POST /api/v1/loan-requests/{ur}/legacy-kyc-pipeline`, id
   `legacy-kyc-pipeline-{ur}`), consulta su estado y, si el pipeline pide un formulario (laboral o
   corrección de identidad), al volver lo DESPIERTA con `…/{workflowId}/user-data` en vez de arrancar
-  otro. Arrancar otro puede volver a comprar un buró.
+  otro. Arrancar otro puede volver a comprar un buró. Las dos direcciones (`CUSTOMER_PROFILING_API_URL` y
+  `CUSTOMER_SERVICE_API_URL`) son requisito de despliegue: sin la variable no hay cliente (`getCpsUrl` lanza
+  error y el repositorio de customer-service no se construye); ya no hay respaldo a `localhost`.
 
 La corrida que arranca tras el OTP (`kyc-processing?start=1`) puede llegar antes del formulario
 personal. Si a la persona le faltan los datos que piden las centrales del grafo que van a correr

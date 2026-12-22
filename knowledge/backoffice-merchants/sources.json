@@ -2,13 +2,13 @@
   "version": 1,
   "title": "Comercios en el backoffice nuevo",
   "summary": "Qué hace el backoffice nuevo (apps/backoffice) con un comercio en main: el BFF y sus dos proxies, las rutas de legacy-backend con el token de staff, el alta en merchant-api y lo que queda por configurar (los flags nacen apagados), el asesor de prueba y los usuarios del comercio, las ubicaciones en merchant-api y el gateway con su authorizer.",
-  "reviewedAt": "2026-12-22T00:00:26+00:00",
+  "reviewedAt": "2026-12-22T00:07:04+00:00",
   "sources": [
     {
       "repo": "frontend-monorepo",
       "path": "apps/backoffice/app/routes.ts",
-      "commit": "05191969011217eed9bde110de1358190afc00bb",
-      "blob": "52d5148dbf44ab8791c6630389194bf43c350aac",
+      "commit": "2f24d79e663c96518ca2b62b1f12298ee1da5953",
+      "blob": "5ef4b5532c479410cd295c3e397508a5c67e8d45",
       "sections": [
         "quien-atiende-cada-pantalla"
       ]
@@ -16,8 +16,8 @@
     {
       "repo": "frontend-monorepo",
       "path": "apps/backoffice/app/routes/api-backoffice-proxy.ts",
-      "commit": "e7ab1173b15d7bb395f63eb6328ed5545d426b34",
-      "blob": "d534ae1f01d9b3fc7f12dbd1f1eb5216ecf90ce6",
+      "commit": "2f24d79e663c96518ca2b62b1f12298ee1da5953",
+      "blob": "e4154159292552ff71d21391f3f5c011fd9949c7",
       "sections": [
         "quien-atiende-cada-pantalla",
         "para-automatizarlo"
@@ -129,8 +129,8 @@
     {
       "repo": "frontend-monorepo",
       "path": "apps/backoffice/app/routes/merchants.new.tsx",
-      "commit": "890918108a30cabe483faa6eadf81da19c1217c4",
-      "blob": "6d6ff8e4806c7a791434bfd23ccb0aa11a639ca4",
+      "commit": "2f24d79e663c96518ca2b62b1f12298ee1da5953",
+      "blob": "b5d6ef7c3f66e63a8d473b10e653104d6ab0b910",
       "sections": [
         "el-alta-va-a-merchant-api"
       ]
@@ -138,8 +138,8 @@
     {
       "repo": "frontend-monorepo",
       "path": "apps/backoffice/app/providers/merchants/merchants-data-provider.ts",
-      "commit": "05191969011217eed9bde110de1358190afc00bb",
-      "blob": "e69842775f7785fb5a8fe34eaa9d05e613e72684",
+      "commit": "2f24d79e663c96518ca2b62b1f12298ee1da5953",
+      "blob": "6c67bd17c09d491e70f21f8e181f73e370424e16",
       "sections": [
         "el-alta-va-a-merchant-api",
         "el-asesor-de-prueba-y-los-usuarios-del-comercio"

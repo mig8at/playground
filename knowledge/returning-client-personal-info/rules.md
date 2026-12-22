@@ -47,11 +47,25 @@ El v1 (`OnboardingController::validateOtpCodeAndRedirectOrchestrator`, `POST api
 
 ## Las guardas del formulario, en orden
 
-`StorePersonalInfoService` (`POST api/v2/onboarding/personal-info/{partnerBranchId}/{userRequestId}`),
-que el wizard usa sólo cuando el flujo KYC del comercio es `pipeline`; si no, llama al v1. La ruta lleva el
-middleware `throttle:` con `OnboardingFlowRateLimits::PERSONAL_INFO_V2` (`App\Support\RateLimiting`), un límite de
-ruta que corre antes de la FormRequest y de las guardas de abajo y es independiente del contador por documento y
-hora. Antes de escribir:
+Quién guarda depende del flujo KYC del comercio (`resolveKycFlow`, que sale del setting `kyc_pipeline_allieds`).
+El wizard (`loan-request-form.tsx`, `resolvePersonalInfoRepository`) elige así:
+
+- `legacy`: `PersonalInfoLegacyRepository`, el v1 del monolito, que guarda y corre la cascada de burós.
+- `pipeline`: `PersonalInfoCustomerServiceRepository`, que llama a customer-service
+  (`POST /api/v1/customers/personal-info/{solicitud}`). Sólo guarda: el KYC lo corre CPS.
+
+El wizard ya no elige `PersonalInfoRepository`, que llama al v2 del monolito
+(`POST api/v2/onboarding/personal-info/{partnerBranchId}/{userRequestId}`, `StorePersonalInfoService`). Esa clase
+sigue en el paquete, sin consumidor en esta ruta.
+
+Las guardas de abajo son las del endpoint v2 del monolito. Su ruta lleva el middleware `throttle:` con
+`OnboardingFlowRateLimits::PERSONAL_INFO_V2` (`App\Support\RateLimiting`), un límite de ruta que corre antes de la
+FormRequest y de las guardas y es independiente del contador por documento y hora. customer-service reproduce el
+mismo comportamiento (límite de intentos, cliente ya consolidado, documento ya fijado, cuenta dada de baja,
+dirección y estrato, compuertas por comercio, derivación de la fecha de nacimiento, mayoría de edad, género y
+bypass PEP) y traduce sus desenlaces a los códigos `OBV…` por los que ramifica `post-save-error-routing.ts` del
+wizard. Los campos que el wizard pinta sobre el formulario son `OBV21003`, `OBV21004`, `OBV21005`, `OBV21007` y
+`OBV21008`. Antes de escribir, el orden del v2 es:
 
 1. Fechas (expedición o nacimiento) que no existen en el calendario → `OBV21005`.
 2. Usuario dado de baja (`status != 1`) → `OBV21013`. Va antes del límite de intentos para no
@@ -60,13 +74,16 @@ hora. Antes de escribir:
    se escribe nada. El dueño de la solicitud queda exento (se compara contra `user_requests.user_id`),
    así que reenviar el propio formulario no cuenta como duplicado. Corre antes del límite de intentos.
 4. Límite de intentos por documento y hora → `OBV21009` (misma clave de caché que v1, así que el
-   contador es uno para los dos caminos).
+   contador es uno para los dos caminos del monolito).
 5. **El documento se escribe una vez** → `OBV21007`: si el guardado no está vacío ni empieza por
    `TEMP-` y difiere del enviado, se rechaza. El wizard muestra «El número de documento no se puede
    cambiar. Si te equivocaste, inicia una solicitud nueva».
 
 Después vienen las guardas por comercio (fecha de expedición, fecha de nacimiento manual, estrato).
 Un fallo de la FormRequest (`StorePersonalInfoRequest`) responde `OBV21003`.
+
+El límite de intentos se evalúa en el wizard antes que los errores por campo: el rechazo `OBV21009` acompaña un
+error sobre `document.number`, pero va a la pantalla de límite superado y no se pinta inline.
 
 ## Qué puede cambiar un consolidado
 

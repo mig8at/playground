@@ -2,7 +2,7 @@
   "version": 1,
   "title": "Solicitud: estados, cierre y guardas contra el retroceso",
   "summary": "El catálogo de estados de user_requests con sus ids anotados y por qué se lee por nombre, qué estados cierran una solicitud en cada monolito, la cancelación en cascada de solicitudes CreditopX hermanas al autorizar y safeCancel, la guarda de 11 y 8 que vive en el grupo de rutas (y el desembolso IMEI que la saltea), el 11 confirmado antes de radicar en originación delegada, el webhook tardío contra Autorizada, la gestión manual del comercio, una solicitud por pedido en ecommerce, Nequi (y que nadie le pregunta el estado cuando se cierra la pantalla) y los links que vencen.",
-  "reviewedAt": "2026-12-22T00:00:26+00:00",
+  "reviewedAt": "2026-12-22T00:07:04+00:00",
   "sources": [
     {
       "repo": "legacy-backend",
@@ -337,8 +337,8 @@
     {
       "repo": "frontend-monorepo",
       "path": "apps/loan-request-wizard/app/routes/lenders-marketplace/nequi/payment-status.tsx",
-      "commit": "d6b4afe91302df0c4c8e14e1bb132230c268926d",
-      "blob": "fbad8a648359c2026e3fb6c32e63a56fab3c6b73",
+      "commit": "2f24d79e663c96518ca2b62b1f12298ee1da5953",
+      "blob": "95c932ef5766fcf6c134b06ac97206fa36cb8de7",
       "sections": [
         "nequi-nadie-pregunta-el-estado-cuando-se-cierra-la-pantalla"
       ]

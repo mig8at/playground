@@ -155,8 +155,11 @@ queda con la sección de marca para reintentarlo.
 
 Si quien crea tiene el permiso `merchant:provision_test_advisor`, el front pide también un asesor de prueba con
 `POST /merchants/{id}/test-advisor` por el mismo proveedor «merchants». Un fallo ahí tampoco deshace el alta: avisa
-con una notificación y el asesor se crea después desde Usuarios. Al terminar, el front lleva a la ficha pasando el
-resultado en `state.testAdvisor` (o sin state si no se creó), y ahí la salud dice qué falta configurar.
+con una notificación y el asesor se crea después desde Usuarios. El resultado del asesor ya no se conserva ni se
+pasa a la pantalla siguiente (no hay `state.testAdvisor`). Al terminar, el front navega con
+`pathAfterCreation(merchant.id, pais)` (de `@creditop/backoffice-merchants`), que decide el destino a partir del id
+del comercio y del país elegido en el formulario; el subtítulo del alta sigue remitiendo a la salud del comercio para
+saber qué falta configurar.
 
 El alta no deja al comercio listo para originar. Lo que queda por hacer va por las otras pestañas: prender entidades
 (`POST /merchants/{m}/lenders`, donde `activationMode` y los costos son opcionales —si van los costos, van completos:

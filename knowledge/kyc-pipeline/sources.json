@@ -2,7 +2,7 @@
   "version": 1,
   "title": "Pipeline de KYC por comercio",
   "summary": "Cómo kyc_pipeline_allieds elige por comercio entre la cascada dentro de legacy-backend y el pipeline de customer-profiling-service sobre Temporal, y qué cambia en OTP, datos personales y kyc-processing.",
-  "reviewedAt": "2026-12-22T00:00:26+00:00",
+  "reviewedAt": "2026-12-22T00:07:04+00:00",
   "sources": [
     {
       "repo": "legacy-backend",
@@ -84,8 +84,8 @@
     {
       "repo": "frontend-monorepo",
       "path": "apps/loan-request-wizard/app/routes/loan-application-form/otp-verification.tsx",
-      "commit": "f8c10f715ed3feec165b2fc51cbcafe066833f15",
-      "blob": "e5a11be5b05d76ce309fad70ade9de97e36f68cc",
+      "commit": "2f24d79e663c96518ca2b62b1f12298ee1da5953",
+      "blob": "77a3ec99d38dfab965b9c9072fef1b1d77fa82a0",
       "sections": [
         "que-cambia-en-el-wizard-segun-el-camino"
       ]
@@ -93,8 +93,8 @@
     {
       "repo": "frontend-monorepo",
       "path": "apps/loan-request-wizard/app/routes/loan-application-form/loan-request-form.tsx",
-      "commit": "f8c10f715ed3feec165b2fc51cbcafe066833f15",
-      "blob": "888aed4cfd81dd1cbe994ec4767503702412a843",
+      "commit": "2f24d79e663c96518ca2b62b1f12298ee1da5953",
+      "blob": "7df115aa2ccca881583f37f61f4a69902976b1f1",
       "sections": [
         "que-cambia-en-el-wizard-segun-el-camino"
       ]
@@ -112,8 +112,8 @@
     {
       "repo": "frontend-monorepo",
       "path": "apps/loan-request-wizard/app/server/services/kyc-pipeline.server.ts",
-      "commit": "3394193660a2ab7d2d923dda12421a5bdd867414",
-      "blob": "f58848ce800f51acc9350ba8846afb3d80d084e9",
+      "commit": "2f24d79e663c96518ca2b62b1f12298ee1da5953",
+      "blob": "9a0dca8d12d825ebb7d03561fbd94a33d12761ff",
       "sections": [
         "que-cambia-en-el-wizard-segun-el-camino"
       ]
