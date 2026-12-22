@@ -270,7 +270,7 @@ distinto según con qué pregunta llegues.
 | F-253 | Creditop X (37) firma el pagaré en Deceval con una credencial de la entidad o del comercio, y en dev sólo la tiene el comercio «Creditop» (24). Un comercio nuevo que la prende llega a la firma y cae con un `TypeError`; la salud no lo avisa y el backoffice nuevo no tiene dónde cargar esa credencial | TRAMPA · por comercio |
 | F-254 | Las reglas de la salud del comercio (`merchant_health_rules`) son datos que ningún repo siembra: en una base local sin ellas, la salud de cualquier comercio dice «0/0, completa» | TRAMPA · local |
 | F-255 | Fuera de producción el `trackingId` de Bancolombia Consumo es fijo por escenario y es el `order_id` de `lender_transactions`, que es único por entidad: el segundo desembolso de Consumo en la misma base choca y la solicitud no avanza | TRAMPA · no prod |
-| F-256 | Una solicitud guarda UNA orden de Meddipay y cada registro la pisa con la más nueva: si el cliente termina en Meddipay una orden anterior, el aviso no encuentra la fila, falla seis veces y la solicitud queda en 3 con el crédito hecho | ABIERTO · desde v0.6.6 |
+| F-256 | Una solicitud guarda UNA orden de Meddipay y cada registro la pisa con la más nueva: si el cliente termina en Meddipay una orden anterior, el aviso no encuentra la fila, falla seis veces y la solicitud queda en 3 con el crédito hecho | ARREGLADO en `main` y prod (Meddipay) · Prami, sin comprobar |
 | F-257 | El listado crea la solicitud en Welli (`run_risk`) antes de que el cliente elija; si el cliente la termina por fuera, Welli desembolsa y avisa con un id que Creditop nunca guardó: la solicitud queda en 9 sin entidad | ABIERTO · medido desde el 2026-11-24 |
 | F-247 | Nequi no avisa cuando el cliente aprueba y sólo la pantalla abierta le pregunta: si se cerró, el cobro aprobado no llega y la solicitud queda en «Seleccionó entidad» | ABIERTO · barrido sin agendar |
 | F-248 | El voucher no cuadra con el monto del admin porque el monto se cambió a mano después de desembolsar: lo que se hace es anular y originar de nuevo | regla de operación |
@@ -407,11 +407,11 @@ distinto según con qué pregunta llegues.
 | F-130 | `countries.iso_code_2` guarda el código de TRES letras y `iso_code_3` está vacío | TRAMPA |
 | F-131 | La fila `countries.id=1` es «Afghanistan» y es el DEFAULT: 155 entidades y 215.844 usuarios apuntan ahí | TRAMPA |
 | F-132 | Un «no coincide» en el SEGUNDO nombre/apellido se descartaba como campo no enviado (`0 == null`) | TRAMPA |
-| F-133 | Con un solo apellido, el pagaré de Deceval lo registra dos veces (`Str::after` sin separador) | TRAMPA |
-| F-134 | Una línea ausente en Loki no prueba que el código no corrió: sólo `TracerService` fija el canal | TRAMPA |
+| F-133 | Con un solo apellido, el pagaré de Deceval lo registra dos veces (`Str::after` sin separador) | ARREGLADO en `main` (`941eeacd`) |
+| F-134 | Una línea ausente en Loki no prueba que el código no corrió: sólo `TracerService` fija el canal | caso ARREGLADO en `main` · la regla sigue |
 | F-135 | El OTP real de staging no se puede validar: el SMS sale, el código no vuelve de la caché y no queda fila | TRAMPA |
 | F-136 | En un lender con path IMEI que no sea el 160, el voucher no lo genera nadie: se difiere a una rama que exige ese id | TRAMPA |
-| F-137 | El comando que siembra las credenciales del SOAP de Credifamilia escribe tres claves que el Action no lee nunca | TRAMPA |
+| F-137 | El comando que siembra las credenciales del SOAP de Credifamilia escribe tres claves que el Action no lee nunca | ARREGLADO en `main` (`c6df269c`, comando borrado) |
 | F-138 | `update-user-request` no valida `lender_id`: entidad ajena → null, regla inventada → 500 | TRAMPA |
 | F-139 | En local hay TRES simuladores de centrales apilados y gana el de más arriba | TRAMPA |
 | F-140 | Una entidad rt=1 sin su integración mockeada DESAPARECE del listado en silencio | TRAMPA |
@@ -421,7 +421,7 @@ distinto según con qué pregunta llegues.
 | F-144 | El `status` de TusDatos tiene que ser `success` o el rechazo se lee como inconcluyente | TRAMPA |
 | F-145 | Con CC, TusDatos no compara el nombre: el veto sale del `match_code` | TRAMPA |
 | F-146 | El límite de intentos está INVERTIDO entre los dos monolitos, y el viejo no veta | ABIERTO |
-| F-147 | Una categoría sin tope de cuotas = «tope cero»: al mejor cliente no se le cambia el plazo | ABIERTO |
+| F-147 | Una categoría sin tope de cuotas = «tope cero»: al mejor cliente no se le cambia el plazo | ARREGLADO en `main` (`c9911f60`) |
 | F-148 | El menú de fechas de un crédito vencido ofrece sólo fechas que el guardado rechaza | develop |
 | F-149 | El lambda de mocks dejó de honrar lo dictado: acepta el POST y sirve datos aleatorios | TRAMPA |
 | F-150 | El builder de documentos del Rent to Own se elegía por id quemado | ARREGLADO en `main` (`32e22122b`, ver F-188) |
@@ -465,7 +465,7 @@ distinto según con qué pregunta llegues.
 | F-188 | El payload builder de los documentos se elegía por id de entidad QUEMADO: cualquier otra entidad reventaba al firmar | ARREGLADO en `main` (`32e22122b`, por `lenders.product`) |
 | F-189 | La autogestión tiene flag y `legacy-application` lo ignora para rt=2: manda el WhatsApp igual, y el gemelo no | ABIERTO |
 | F-190 | El comercio se queda «pegado» al cambiarlo: su cookie de contexto viaja dentro del cache de sesión del harness | cerrado |
-| F-191 | En autogestión el front manda al cliente a `/continue`, y esa ruta NO existe bajo `/self-service`: 404 | ⏳ PR abierto |
+| F-191 | En autogestión el front manda al cliente a `/continue`, y esa ruta NO existe bajo `/self-service`: 404 | ARREGLADO en `main` |
 | F-192 | El botón de la fecha de pago no hace NADA: el backend corta con 409 «requiere codeudor» y el front se traga el error | ABIERTO |
 | F-193 | El caminado en verde no prueba la redirección: el harness NAVEGA al destino por su cuenta (y el `/confirmation` de escritorio muestra el QR por user-agent) | ABIERTO |
 | F-194 | El despliegue del wizard se cae por un import sin usar de un módulo `.server`, y vitest/tsc/biome dicen que está bien | arreglado · proceso ABIERTO |
@@ -479,7 +479,7 @@ distinto según con qué pregunta llegues.
 | F-202 | El front le pregunta al microservicio de pre-aprobados por entidades cuya clave NO existe: la arma con el `slug`, y en prod sólo 7 de 140 son válidas | ABIERTO |
 | F-203 | La tasa de la tarjeta es TEXTO LIBRE: el cliente ve «0» o «.» donde va un interés, y el mismo 1,88% está escrito de ocho formas | ABIERTO |
 | F-204 | El proceso viejo tiene el entorno de cuando arrancó: reiniciar el dev server «rompió» el OTP, y el mock que faltaba enchufar ya estaba corriendo | disciplina, sin arreglo de código |
-| F-205 | Una constante de id en el front es de PRODUCCIÓN: en dev señala a otra entidad, así que la regla no aplica y nada falla | ⏳ columna en el backend, front pendiente |
+| F-205 | Una constante de id en el front es de PRODUCCIÓN: en dev señala a otra entidad, así que la regla no aplica y nada falla | A MEDIAS: `show_available_credit` en `main`, la lista `[160]` sigue |
 | F-206 | El dump local NO trae todos los índices de producción: medir rendimiento sobre él inventa cuellos de botella que allá no existen | disciplina, sin arreglo de código |
 | F-207 | El listado tardaba 32 s y 30 eran el PERFILAMIENTO. Ya NO se reproduce (1,0-1,7 s el 2026-09-11) y el ×3 está arreglado; **por qué una llamada costaba ~10 s, sin respuesta** | no se reproduce |
 | F-208 | `pdf_mapper` y `pdf_mapper_service` tienen de DEFAULT el host de PRODUCCIÓN: el ambiente que olvide la variable escribe allá, en silencio | ABIERTO |
@@ -487,19 +487,19 @@ distinto según con qué pregunta llegues.
 | F-210 | El registro general de MySQL cuenta las consultas de Laravel en `Execute`, no en `Query`: filtrar por `Query` da 16 donde hay 124. Sirve para CONTAR, no para cronometrar | receta |
 | F-211 | Los backends de dev y qa tienen concurrencia efectiva UNO: el rendimiento es plano (~1,2 req/s) y la latencia crece lineal con los concurrentes. Todo tiempo medido ahí incluye la cola | ABIERTO |
 | F-212 | El backend acepta `plans` o `terms` en el `calculator` y el front sólo lee `plans`: un RTO configurado como dice el docblock queda con la tarjeta muda, sin error | ABIERTO |
-| F-213 | El `next_step` de la telemetría lo calcula un ESPEJO del árbol de decisión, no el árbol: ya divergieron y las 3 entidades de gestión manual se reportan mal | ARREGLADO ⏳ pendiente de merge |
+| F-213 | El `next_step` de la telemetría lo calcula un ESPEJO del árbol de decisión, no el árbol: ya divergieron y las 3 entidades de gestión manual se reportan mal | ARREGLADO en `main` |
 | F-214 | Con `flow_id=2` (cupo ya confirmado) el listado se recorta a `rt=0`: en un comercio sin ninguna, la pantalla queda vacía y sin salida. El cableado está sano | ABIERTO · por diseño |
 | F-215 | En un 404 el root emitía `window.ENV = undefined` y `entry.client` lo lee sin `?.`: la hidratación moría y la página quedaba muerta | ARREGLADO en `main` (`dc841834f`, el root emite `{}`) · sin comprobar corriendo |
 | F-216 | `kyc_pipeline_allieds` ausente hace que `kyc-flow` dé 500, y el front cae al OTP v1 sin avisar: el ambiente parece sano y decide por otro camino | receta en local · fallback mudo ABIERTO |
 | F-217 | El harness usa 21 `data-testid` y el wizard publica 6: los otros 15 vivían en stashes marcados «NO commitear». Tres helpers reescritos por rol | ARREGLADO |
 | F-218 | Una rt=2 rechazada por reglas duras DESAPARECE del listado (y del conteo de rechazos); una rt=0 rechazada se muestra marcada. Parece filtro de canal y no lo es | CARACTERIZADO · herramienta arreglada |
-| F-219 | Con una entidad en plataforma, el «link de autogestión» que se manda por WhatsApp es NUESTRA propia pantalla de continuación — y haberlo mandado es justo lo que impide continuar ahí mismo | ARREGLADO ⏳ PENDIENTE DE MERGE |
+| F-219 | Con una entidad en plataforma, el «link de autogestión» que se manda por WhatsApp es NUESTRA propia pantalla de continuación — y haberlo mandado es justo lo que impide continuar ahí mismo | ARREGLADO en `main` |
 | F-220 | Falta una variable de entorno del proveedor de identidad y el resultado es una PANTALLA MUERTA: el backend devuelve una url a medias, el contrato la acepta y el front la reinterpreta como una ruta del flujo. Sólo local | CARACTERIZADO |
-| F-221 | Una promesa RECHAZADA dentro del stream del loader no muestra el error de su tarjeta: rompe el listado entero. El `allSettled` que ya estaba cubre el `await`, no el valor que viaja | ARREGLADO ⏳ PENDIENTE DE MERGE |
+| F-221 | Una promesa RECHAZADA dentro del stream del loader no muestra el error de su tarjeta: rompe el listado entero. El `allSettled` que ya estaba cubre el `await`, no el valor que viaja | ARREGLADO en `main` |
 | F-222 | Un `catch` cambió el error de la guarda de escrituras por un aviso fijo, y el síntoma reapareció dos pantallas después como falla del proveedor de OTP: 9 casos muertos y una hipótesis equivocada | ARREGLADO · permisos angostos (sentencia + ámbito por usuario) y el aviso nombra la causa |
-| F-223 | El listado sale de la SUCURSAL y el orden del COMERCIO: una entidad habilitada abajo y sin fila arriba deja un null que tumba `/lenders-v2` con 500. En `main` y en `qa`, y sin rastro en Loki | ARREGLADO en el codigo ⏳ PENDIENTE DE MERGE · la guarda de configuracion, ABIERTA |
+| F-223 | El listado sale de la SUCURSAL y el orden del COMERCIO: una entidad habilitada abajo y sin fila arriba deja un null que tumba `/lenders-v2` con 500. En `main` y en `qa`, y sin rastro en Loki | código ARREGLADO en `main` · la guarda de configuración, ABIERTA |
 | F-225 | Corregir el vehículo pasado el gate recotiza la pantalla pero NO reescribe `user_requests.amount`: el flujo sigue con 63.000 y la solicitud queda en 60.000. Y el marketplace cotiza sobre el valor del vehículo, no sobre el financiado | ABIERTO |
-| F-228 | Cinco `console.log` marcados «DEBUG-RF temporary» viven en `main` desde el 2026-07-15 en el flujo de crédito de Consumo. Corren **en el servidor** (dentro del `loader`) y escriben en los logs el `code` de autorización del banco y las respuestas enteras con `JSON.stringify`. El linter estaba silenciado a mano con `biome-ignore` en cada uno | ARREGLADO · ⏳ PR abierto, sin mergear |
+| F-228 | Cinco `console.log` marcados «DEBUG-RF temporary» viven en `main` desde el 2026-07-15 en el flujo de crédito de Consumo. Corren **en el servidor** (dentro del `loader`) y escriben en los logs el `code` de autorización del banco y las respuestas enteras con `JSON.stringify`. El linter estaba silenciado a mano con `biome-ignore` en cada uno | ABIERTO: siguen en `main` al 2026-12-21 |
 | F-237 | El valor `qa` que `.env.staging` y `.env.qa` usan para filtrar por ambiente **no existe** entre los valores de la etiqueta `environment` del stack de logs de dev, así que esos targets leían CERO y las herramientas lo atribuían a que la solicitud «la atendió otra rama de código». Medido con su control: `{environment="qa"}` sobre 30 días no devuelve nada y `{environment="development"}` sobre 24 h da 33.599 líneas | ARREGLADO el aviso · ⏳ el filtro correcto es una decisión |
 | F-238 | El panel cachea en memoria «ya asigné el asesor a este hash» y el cache ACUMULA: un asesor está en UNA sola sucursal, así que al volver a una ya visitada contesta «permiso ya confirmado» **sin escribir** y el asesor se queda en la anterior. El panel muestra A, habilita Lanzar y la corrida pega contra B — con la evidencia saliendo con el nombre equivocado | ARREGLADO |
 | F-239 | Cinco peticiones en 6 h hacen entre 20.507 y 35.455 consultas **repetidas** de sólo 15-18 distintas —66 a 187 s de base— dominadas por un `find` por id sobre `lender_transactions`, hasta 4.241 veces en UNA petición. Sin error ni alerta: sólo se ve en el resumen por petición que entró el 2026-09-11. El resumen sale sin `trace_id`, así que no dice de qué endpoint salió | ⏳ ABIERTO · causa raíz hipótesis |
@@ -679,7 +679,7 @@ Llegó a **1,2 GB** de `Driver [loki] is not supported`: `GRAFANA_LOKI_ENABLED=f
 **Causa raíz — una inconsistencia dentro del propio código:**
 
 ```php
-// legacy-backend/app/Models/UserRequest.php:243-254 (releída en main el 2026-09-29)
+// legacy-backend/app/Models/UserRequest.php:248-259 (releída en main el 2026-09-29)
 public function isSmartPay(): bool
 {
     // desde el 2026-08-19 el id quemado depende del ambiente, y el propio comentario
@@ -1014,7 +1014,7 @@ consulta queda guardada con la 12 y `AbacoStepResolver` deja de pedir el paso.
 
 **Causa raíz — el muro lo ponía el harness.** La bifurcación NO está donde uno la buscaría (en una pantalla propia del renting) sino en el **`action` de `/confirmation`**:
 
-> **Actualización (verificada contra `main`):** el fragmento que estaba aquí —`if (abacoRequirement.code === AbacoRequirementCode.REQUIRED)` en `routes/loan-confirmation.tsx`— **ya no existe**. Hoy el `action` de `/confirmation` llama `confirmLoanRequestUc.execute` (`loan-confirmation.tsx:218`) y elige el destino con un mapa `stepRouteMap` según `response.payload.step_details` (`abaco` en :233-236). Que `/abaco` se decide en ese `action`, al tocar "Continuar" y antes del ADO, sigue en pie, pero por ese mecanismo y no porque el front consulte el requerimiento ahí. El resto de esta trampa no se volvió a auditar.
+> **Actualización (verificada contra `main`):** el fragmento que estaba aquí —`if (abacoRequirement.code === AbacoRequirementCode.REQUIRED)` en `routes/loan-confirmation.tsx`— **ya no existe**. Hoy el `action` de `/confirmation` llama `confirmLoanRequestUc.execute` (`loan-confirmation.tsx:221`) y elige el destino con un mapa `stepRouteMap` según `response.payload.step_details` (`abaco` en :233-236). Que `/abaco` se decide en ese `action`, al tocar "Continuar" y antes del ADO, sigue en pie, pero por ese mecanismo y no porque el front consulte el requerimiento ahí. El resto de esta trampa no se volvió a auditar.
 
 O sea: se dispara **al tocar "Continuar" en confirmation**, y por lo tanto **ANTES del ADO**. El harness saltaba de `confirmation` directo a `first-payment-date` para esquivar la captura de identidad (F-10) — y con eso se comía exactamente el paso que se quería ver.
 
@@ -1046,7 +1046,7 @@ user_request_records: 3 → 8 "Cancelación no voluntaria código 5001"
 **Causa raíz — un dato que la migración de v2 no sembró.** `lender_identity_validation_types` no tiene fila para los lenders nuevos de Motai (**158, 168, 169, 170**). Todos los demás rt=2 sí la tienen. Y el resolutor la lee con un default silencioso:
 
 ```php
-// ValidationStatusService.php:325
+// ValidationStatusService.php:368
 (int) ($userRequest->lender?->primaryIdentityValidationType?->identity_validation_type_id ?? 0)
 ```
 
@@ -1056,11 +1056,11 @@ Sin fila → `0` = **`Unknown`** (¡no `None`, que es `1`!) → `IdentityValidat
 
 | # | Dónde | Qué hace con un tipo que no conoce |
 |---|---|---|
-| 1 | `abaco/platform-otp-validation.tsx:257` | fallback → `identity-validation-instructions` |
-| 2 | `identity-validation-instructions.tsx:236-280` | el `action` solo contempla `ado_validation` y `crosscore_validation`; el `return` final → `request-canceled` (desde entonces, el codeudor con `no_validation_required` va a `cosigner-validating`) |
-| 3 | `request-canceled.tsx:32` | **cancela en el `loader`** (no es una pantalla pasiva): `CancelLoanRequestUc` sin código → default **5001** "Error genérico de validación", `voluntary=false` |
+| 1 | `abaco/platform-otp-validation.tsx:378` | fallback → `identity-validation-instructions` |
+| 2 | `identity-validation-instructions.tsx:244-288` | el `action` solo contempla `ado_validation` y `crosscore_validation`; el `return` final → `request-canceled` (desde entonces, el codeudor con `no_validation_required` va a `cosigner-validating`) |
+| 3 | `request-canceled.tsx:33` | **cancela en el `loader`** (no es una pantalla pasiva): `CancelLoanRequestUc` sin código → default **5001** "Error genérico de validación", `voluntary=false` |
 
-`loan-confirmation.tsx:320-335` tiene el mismo fallback, así que el flujo normal (sin Ábaco) llega al mismo pozo.
+`loan-confirmation.tsx:344-359` tiene el mismo fallback, así que el flujo normal (sin Ábaco) llega al mismo pozo.
 
 **Lo peligroso es la forma, no el dato:** un tipo de validación no soportado —una condición de **configuración**— termina cancelando el crédito del cliente, sin mensaje ni código propio. `request-canceled` es una ruta que *ejecuta* la cancelación con solo aterrizar en ella, y es el destino de todos los fallbacks del wizard.
 
@@ -1114,11 +1114,11 @@ huérfanos en user_request_records:  873 / 1288  (68%)
 GET /api/onboarding/checkout/{allied_branch_hash}?o=&p=&t=&u=&ps=[&config=]
 ```
 
-Los 5 parámetros van en **base64** (`CorbetaCheckoutController.php:265-292`): `o`=order (debe traer `billing` y `total`), `p`=products, `t`=token, `u`=return_url, `ps`=process_endpoint. Si falta uno → `SP20754` sin explicación.
+Los 5 parámetros van en **base64** (`CorbetaCheckoutController.php:269-296`): `o`=order (debe traer `billing` y `total`), `p`=products, `t`=token, `u`=return_url, `ps`=process_endpoint. Si falta uno → `SP20754` sin explicación.
 
 El backend decodifica, **crea la solicitud** y responde **302** a
-`{FRONTEND_URL_DEV}/bancolombia/self-service/{hash}/resolve-ecommerce-flow/{uReq}` (`Modules/Onboarding/App/Http/Controllers/CorbetaCheckoutController.php:1565`).
-Esa ruta **sí existe** en la rama actual (`routes.ts:158`). Probado con Pullman (`13874eb6`): creó la uReq y redirigió correctamente.
+`{FRONTEND_URL_DEV}/bancolombia/self-service/{hash}/resolve-ecommerce-flow/{uReq}` (`Modules/Onboarding/App/Http/Controllers/CorbetaCheckoutController.php:1577`).
+Esa ruta **sí existe** en la rama actual (`routes.ts:348-351`). Probado con Pullman (`13874eb6`): creó la uReq y redirigió correctamente.
 
 **El muro real: ese resolvedor es de BANCOLOMBIA.** `routes/bancolombia/ecommerce/resolve-ecommerce-flow.tsx` tiene título *"Validando información - Bancolombia"*, importa de `@creditop/bancolombia-origination` y su `SupportedFlowType` es `"bnpl" | "consumo"`. Con un comercio **CreditopX** el flowType sale `no_preapproved` y el propio loader llama `cancelCorbetaCheckout`:
 
@@ -1148,8 +1148,8 @@ Dato de contexto: `feature/onboarding/ecommerce-continue-route` (junio, ya en `d
 
 | Síntoma | Causa |
 |---|---|
-| 302 a `originaciones.dev.creditop.com` | `resolveFrontendBaseUrl()` (`Modules/Onboarding/App/Http/Controllers/CorbetaCheckoutController.php:1475`) cae al default de `config/app.php`. **Sin `FRONTEND_URL_DEV` en `legacy-backend/.env`, el flujo local se ESCAPA A DEV sin avisar.** |
-| `BP12700001` "user conflict" | el teléfono/documento ya tiene usuario con otra identidad (`Modules/Onboarding/App/Http/Controllers/CorbetaCheckoutController.php:421`). Scrubbear antes. |
+| 302 a `originaciones.dev.creditop.com` | `resolveFrontendBaseUrl()` (`Modules/Onboarding/App/Http/Controllers/CorbetaCheckoutController.php:1487`) cae al default de `config/app.php`. **Sin `FRONTEND_URL_DEV` en `legacy-backend/.env`, el flujo local se ESCAPA A DEV sin avisar.** |
+| `BP12700001` "user conflict" | el teléfono/documento ya tiene usuario con otra identidad (`Modules/Onboarding/App/Http/Controllers/CorbetaCheckoutController.php:425`). Scrubbear antes. |
 | 404 mudo al armar la URL | `E2E_API_BASE_URL` ya trae `/api` en local → `/api/api/…`. |
 
 **Qué quedó en el harness:** `pkg/checkout-b64.ts` arma y sigue la URL base64 (`urlCheckout` / `followCheckout`), y `E2E_ENTRY=ecommerce` en `guided.spec.ts` entra por ahí. **Ojo:** cada GET al checkout **crea una solicitud**, así que no se puede pre-seguir headless *y* navegar el browser — genera dos y deja la primera huérfana.
@@ -1171,7 +1171,7 @@ $redirect_url = $base . '/ecommerce/' . $hash . '/checkout' . '?o=' . …
 
 O sea **el plugin apunta hoy a la landing que esta rama no tiene**. El propio comentario del plugin avisa del cambio de path (`/ecommerce/{hash}/checkout`, no `/checkout/{hash}` como el monolito viejo), así que la ruta se movió y el wizard de `main`/`develop` no la acompañó. Si producción funciona, es porque corre una rama que sí la tiene.
 
-**Detalle de serialización, para quien reimplemente el contrato:** el plugin manda `o` y `u` **PHP-serializados** (`serialize()`) y `p` como JSON. Las dos formas funcionan: `deserializeData` (`CorbetaCheckoutController.php:943-963`) intenta `unserialize`, cae a `json_decode`, y castea array→objeto en ambos casos. El harness manda todo JSON y el backend lo acepta igual.
+**Detalle de serialización, para quien reimplemente el contrato:** el plugin manda `o` y `u` **PHP-serializados** (`serialize()`) y `p` como JSON. Las dos formas funcionan: `deserializeData` (`CorbetaCheckoutController.php:948-968`) intenta `unserialize`, cae a `json_decode`, y castea array→objeto en ambos casos. El harness manda todo JSON y el backend lo acepta igual.
 
 **Para correr un comercio CreditopX (Pullman) por ecommerce hace falta la landing genérica de la rama de abril.** Con lo que hay en `develop`, la entrada base64 solo tiene sentido para comercios Bancolombia.
 
@@ -1187,17 +1187,17 @@ unsupported_validation      → 0 ocurrencias en TODO el frontend
 no_validation_configured    → 0 ocurrencias
 ```
 
-Los dos huérfanos salen de `IdentityValidationStepResolver.php:100-111` (rama `default`) y `CreditopXFlowService.php:158-172` (lender sin `primaryIdentityValidationType`). Caen en el fallback de `loan-confirmation.tsx:320-335` → `identity-validation-instructions` → su action no matchea → `apps/loan-request-wizard/app/routes/identity-validation-instructions.tsx:279-280` → cancelación.
+Los dos huérfanos salen de `IdentityValidationStepResolver.php:100-111` (rama `default`) y `CreditopXFlowService.php:164-178` (lender sin `primaryIdentityValidationType`). Caen en el fallback de `loan-confirmation.tsx:344-359` → `identity-validation-instructions` → su action no matchea → `apps/loan-request-wizard/app/routes/identity-validation-instructions.tsx:287-288` → cancelación.
 
 **Lo importante para F-50:** el enum `IdentityValidationType` tiene 7 casos y el resolver mapea 5 (1,2,4,5,6). **`Unknown=0` y `Questions=3` son valores REALES que caen en el default.** Sembrar la fila no alcanza si el valor sembrado es `3`: un lender con `identity_validation_type_id = 3` mata la solicitud igual.
 
-Y el backend **ya avisa**: marca esos casos con `next_step => 'error'`. El front lee solo `step_details.type` (`loan-confirmation.tsx:245` y `:281`) e ignora `next_step` — descarta la señal explícita.
+Y el backend **ya avisa**: marca esos casos con `next_step => 'error'`. El front lee solo `step_details.type` (`loan-confirmation.tsx:248` y `:305`) e ignora `next_step` — descarta la señal explícita.
 
-**2 · Un fallo en el loader cancela el crédito.** Cuando se escribió, el `catch` del loader envolvía el `GetAlliedThemeUc` (el fetch del branding del comercio) y un problema de theming mataba una solicitud viva. En `main` de 2026-11 el loader ya no carga el tema, pero el `catch` sigue igual: `identity-validation-instructions.tsx:92-100` manda **cualquier** error del loader (hoy, las propiedades de analítica del comercio) a `request-canceled`. Esa pantalla tiene **cinco** salidas a cancelación en el `action` y sus ayudantes (`:139, :151, :242, :280, :290`) más la del loader.
+**2 · Un fallo en el loader cancela el crédito.** Cuando se escribió, el `catch` del loader envolvía el `GetAlliedThemeUc` (el fetch del branding del comercio) y un problema de theming mataba una solicitud viva. En `main` de 2026-11 el loader ya no carga el tema, pero el `catch` sigue igual: `identity-validation-instructions.tsx:93-101` manda **cualquier** error del loader (hoy, las propiedades de analítica del comercio) a `request-canceled`. Esa pantalla tiene **cinco** salidas a cancelación en el `action` y sus ayudantes (`:139, :151, :242, :280, :290`) más la del loader.
 
-**3 · Renting + Evidente se cancela solo.** `abaco/platform-otp-validation.tsx` mapea 3 tipos (`aws`, `ado`, `no_validation_required`) — grep de `evidente` da **0**. Al terminar Ábaco, un lender con Evidente cae en el fallback `apps/loan-request-wizard/app/routes/abaco/platform-otp-validation.tsx:368-372` → instructions → cancelación. `crosscore` zafa de casualidad porque instructions sí lo maneja.
+**3 · Renting + Evidente se cancela solo.** `abaco/platform-otp-validation.tsx` mapea 3 tipos (`aws`, `ado`, `no_validation_required`) — grep de `evidente` da **0**. Al terminar Ábaco, un lender con Evidente cae en el fallback `apps/loan-request-wizard/app/routes/abaco/platform-otp-validation.tsx:378-382` → instructions → cancelación. `crosscore` zafa de casualidad porque instructions sí lo maneja.
 
-**Contraste que muestra que es arreglable:** el mismo tipo huérfano **sí** está contenido en `identity-validation-status.tsx:137` (cambio de proveedor en caliente), donde el `default` cae a `defaultPath` en vez de a instructions. La misma clase de valor se maneja bien en un lugar y mal en el otro.
+**Contraste que muestra que es arreglable:** el mismo tipo huérfano **sí** está contenido en `identity-validation-status.tsx:143` (cambio de proveedor en caliente), donde el `default` cae a `defaultPath` en vez de a instructions. La misma clase de valor se maneja bien en un lugar y mal en el otro.
 
 **Qué haría falta (decisión del equipo):** que el front honre `next_step === 'error'` con una pantalla de error de configuración, y que `request-canceled` deje de cancelar desde el `loader` — hoy **navegar o recargar esa URL cancela la solicitud**.
 
@@ -1316,9 +1316,9 @@ La base **sí coincide**: los dos descuentan la cuota inicial **antes** de calcu
 La cuarta divergencia es la más peligrosa porque no es un redondeo: **la "fianza mensual" del `.xlsm` y la de producción son mecanismos diferentes.** Un `0,50 %` en `guarantee_fixed_monthly_percentage` a 36 cuotas suma **18 %** del financiado, no 0,5 %.
 
 **Evidencia.**
-- `Modules/Loans/App/Services/PaymentSchedule/PaymentCalculationService.php:112-122` → `$guarantee = ($amount + $administrativeCosts) * ($inputs['guarantee_fund_percentage'] / 100) * (1 + ($guaranteeTaxRate / 100));`. Cuando se escribió, el IVA era un 19 % fijo; hoy es 19 % salvo en República Dominicana, donde es 0 (y sin `country_id` se conserva el 19 %).
-- `PaymentCalculationService.php:262-283` (`calculateInitialAmount`) → resta la cuota inicial (`initial_fee` o, si es 0, la que resuelve `initialFeePolicyResolver`, :264-268) y después aplica el ajuste de capital por plazo (:272-282). El fragmento `$amount = original_amount; if (initial_fee > 0) { $amount -= initial_fee; }` que citaba esta línea ya no existe; **no se volvió a comprobar el orden de esa resta respecto de la fianza**.
-- `PaymentCalculationService.php:136` → `$guaranteePerMillionFixedMonthly = ($inputs['guarantee_fixed_monthly_percentage'] / 100) * $totalAmountNoFee;`
+- `Modules/Loans/App/Services/PaymentSchedule/PaymentCalculationService.php:119-123` → `GuaranteeFund::cost($amount + $administrativeCosts, guarantee_fund_percentage, country_id)`, que incluye el IVA. Cuando se escribió, el IVA era un 19 % fijo; hoy es 19 % salvo en República Dominicana, donde es 0 (y sin `country_id` se conserva el 19 %).
+- `PaymentCalculationService.php:263-284` (`calculateInitialAmount`) → resta la cuota inicial (`initial_fee` o, si es 0, la que resuelve `initialFeePolicyResolver`, :265-269) y después aplica el ajuste de capital por plazo (:273-283). El fragmento `$amount = original_amount; if (initial_fee > 0) { $amount -= initial_fee; }` que citaba esta línea ya no existe; **no se volvió a comprobar el orden de esa resta respecto de la fianza**.
+- `PaymentCalculationService.php:140` → `$guaranteePerMillionFixedMonthly = ($inputs['guarantee_fixed_monthly_percentage'] / 100) * $totalAmountNoFee;`
 - `grep -rn "gmf\|GMF\|0.004" Modules/Loans/App/Services/PaymentSchedule/` → **sin resultados**.
 - `my-tools/engine/reference/full-sheet.js` (la hoja verificada 30/30 contra los `.xlsm`) → `guaranteeBase` · `guaranteeCost` · `guaranteeVat` · `guaranteeTax` · `monthlyGuarantee`.
 
@@ -1473,7 +1473,7 @@ control al front está en esta situación. El referrer sirve para *loguear*, no 
 
 **Causa raíz (verificada):** el recorrido sale al banco **dos veces** (autenticación al empezar, clave
 dinámica al firmar) y el wizard tiene una ruta dedicada para el regreso:
-`routes/bancolombia/bnpl/redirect.tsx` y su gemela `loan/redirect.tsx` (`routes.ts:354` y `routes.ts:384`). Su
+`routes/bancolombia/bnpl/redirect.tsx` y su gemela `loan/redirect.tsx` (`routes.ts:390` y `routes.ts:420`). Su
 `clientLoader` lee la sesión del cliente y decide solo:
 
 ```
@@ -1565,7 +1565,7 @@ Sin `errors`, `['errors'][0]['code']` lanza. Y como lo llama `Integration::handl
 **Causa raíz verificada.** Son **dos condiciones independientes** y las dos tienen que cumplirse:
 
 1. **El processor que estampa el trace solo se registra si Tempo está habilitado.** `app/Providers/GrafanaServiceProvider.php::configureLogging` envuelve el `pushProcessor` en `if (config('grafana.tempo.enabled'))`, y ese processor es el único que escribe `$record->extra['trace_id']`. Además `initializeOpenTelemetry()` arranca con `if (!$endpoint) { return; }` — **sin `GRAFANA_TEMPO_ENDPOINT` el SDK de OpenTelemetry nunca se inicializa**, así que no hay span y `Span::getCurrent()` no está grabando.
-2. **El span de la petición lo abre `App\Http\Middleware\OpenTelemetryMiddleware`**, que está registrado como **alias `'otel'`** en `app/Http/Kernel.php:68` — **no es global**. Una ruta que no lo declare no tiene span, y por lo tanto sus logs no llevan trace aunque Tempo esté configurado. Y nada que corra fuera de una petición HTTP (comandos de artisan, crons, colas) tiene span nunca.
+2. **El span de la petición lo abre `App\Http\Middleware\OpenTelemetryMiddleware`**, que está registrado como **alias `'otel'`** en `app/Http/Kernel.php:71` — **no es global**. Una ruta que no lo declare no tiene span, y por lo tanto sus logs no llevan trace aunque Tempo esté configurado. Y nada que corra fuera de una petición HTTP (comandos de artisan, crons, colas) tiene span nunca.
 
 **Evidencia.** Verificado el 2026-08-05 con un Tempo local en Docker: con `GRAFANA_TEMPO_ENABLED=true` y `GRAFANA_TEMPO_ENDPOINT=http://…:4318/v1/traces`, un `Log::channel('loki')` desde `tinker` sale **sin** trace, y una petición a `POST api/onboarding/loan-application/update-user-request/{id}` —que sí tiene el middleware, comprobado con `artisan route:list`— sale **con** un trace de 32 hex, recuperable después en Tempo (`GET /api/traces/<id>` → 200, span `POST api/onboarding/phone/register`).
 
@@ -1708,7 +1708,7 @@ solicitudes desde Prami, pero ninguno de los `order_id` que llega coincide con l
    `No_Completado`→**7** «No terminó proceso» · `Rechazado`→**6** «Negada» ·
    `Aprobado`→**20** «Aprobada no desembolsada» · `Originado`→**11** «Autorizada».
    ⚠ **Meddipay NO usa el mismo mapeo** (antes acá decía que sí): tiene tres estados y no `Originado`, y
-   su `Aprobado` va directo a **11** «Autorizada» (`application/app/Http/Controllers/Api/MeddipayController.php:61-63`;
+   su `Aprobado` va directo a **11** «Autorizada» (`application/app/Http/Controllers/Api/MeddipayController.php:91-93`;
    medido en local el 2026-10-06: el webhook `Aprobado` llevó una solicitud de 3 a 11). O sea que **7 es
    estado de AGREGADOR y 20 sólo de los que separan aprobar de originar (Prami)**, no del flujo
    in-platform: por eso no aparecían en el recorrido de rt=2.
@@ -1717,7 +1717,7 @@ solicitudes desde Prami, pero ninguno de los `order_id` que llega coincide con l
    webhook contra $918.900 de la solicitud). Cuando el `order_id` no matchea, esa discrepancia queda
    invisible; cuando matchea, gana el agregador sin avisar.
 
-⚠ Y el lender se resuelve por **nombre**: `Lender::where('name', 'Prami')->firstOrFail()` (`application/app/Http/Controllers/Api/PramiController.php:42`).
+⚠ Y el lender se resuelve por **nombre**: `Lender::where('name', 'Prami')->firstOrFail()` (`application/app/Http/Controllers/Api/PramiController.php:42`, releída en `main` el 2026-12-21).
 Renombrar la entidad en el admin rompe el webhook entero, en silencio. Es el anti-patrón 3 de
 `hardcodes-entidades`.
 
@@ -1794,13 +1794,13 @@ en producción — el webhook no deja registro cuando `firstOrFail()` lanza, as�
 
 - **Síntoma:** desde el admin de cartera, reversar un pago tira **500** (`Attempt to read property "id"
   on null`). Reversar otros pagos del mismo crédito funciona, así que se lee como intermitente.
-- **Causa raíz (verificada 2026-08-08):** `application/app/Http/Controllers/Admin/CreditopXPaymentController.php:1407`
+- **Causa raíz (verificada 2026-08-08):** `application/app/Http/Controllers/Admin/CreditopXPaymentController.php:1676`
   resuelve el tipo con `CreditopXPaymentType::where('name', 'PAGO REVERSADO')->first()->id`, pero en
   `creditop_x_payment_types` **la fila se llama `REVERSADO`** (id 8). `first()` devuelve `null` y el
   `->id` es fatal. No hay `try` que lo cubra: el `catch` del método envuelve más abajo.
 - **Por qué parece intermitente:** la línea vive dentro de la rama `if ($payment->paymentType->name == 'RETENIDO')`
-  (`application/app/Http/Controllers/Admin/CreditopXPaymentController.php:1406-1407`), o sea **solo los pagos que entraron ANTES de la fecha de corte y todavía no se aplicaron**.
-  Las otras dos ramas —ya aplicado (`application/app/Http/Controllers/Admin/CreditopXPaymentController.php:1425-1426`) y ya reversado (`application/app/Http/Controllers/Admin/CreditopXPaymentController.php:1416-1417`)— no tocan el catálogo y andan bien.
+  (`application/app/Http/Controllers/Admin/CreditopXPaymentController.php:1675-1676`), o sea **solo los pagos que entraron ANTES de la fecha de corte y todavía no se aplicaron**.
+  Las otras dos ramas —ya aplicado (`application/app/Http/Controllers/Admin/CreditopXPaymentController.php:1694-1695`) y ya reversado (`application/app/Http/Controllers/Admin/CreditopXPaymentController.php:1685-1686`)— no tocan el catálogo y andan bien.
 - **Evidencia:** `SELECT id,name FROM creditop_x_payment_types WHERE name LIKE '%REVERSAD%'` → una sola
   fila, `8 · REVERSADO`. Y `SELECT payment_type_id, COUNT(*) FROM creditop_x_payments GROUP BY 1` da
   **56 pagos en `payment_type_id=1` (RETENIDO)** en el dump local: el camino es alcanzable, no teórico.
@@ -1815,7 +1815,7 @@ en producción — el webhook no deja registro cuando `firstOrFail()` lanza, as�
   guardó esa pantalla en una entidad que no es rt=2.
 - **Causa raíz (verificada 2026-08-08):** la pantalla es
   `admin/aliados/{allied}/entidades/{lendersByAllied}` —por comercio— pero
-  `application/app/Http/Controllers/Admin/AlliedLenderController.php:254` y `application/app/Http/Controllers/Admin/AlliedLenderController.php:265` hacen
+  `application/app/Http/Controllers/Admin/AlliedLenderController.php:242` y `application/app/Http/Controllers/Admin/AlliedLenderController.php:253` hacen
   `LenderGuaranteeCriteria::where('lender_id', …)->delete()` y
   `PaymentMethodsByLender::where('lender_id', …)->delete()`. **Ninguna de las dos tablas tiene columna
   de comercio**: en BD son `lender_id` + payload, o sea configuración GLOBAL de la entidad. La UI
@@ -1830,7 +1830,7 @@ en producción — el webhook no deja registro cuando `firstOrFail()` lanza, as�
   1. **Pisada entre comercios — solo en los lenders compartidos.** Gana el último que guarde. Con el
      modelo 1:1 no pasa; con `Crediteame` y `DENTIX`, sí.
   2. **Borrado sin reposición** — el `delete()` corre siempre, pero el `create()` está condicionado a
-     `$lendersByAllied->lender->response_type == 2` (`application/app/Http/Controllers/Admin/AlliedLenderController.php:262`, `application/app/Http/Controllers/Admin/AlliedLenderController.php:273`). Guardar la calculadora de un
+     `$lendersByAllied->lender->response_type == 2` (`application/app/Http/Controllers/Admin/AlliedLenderController.php:243`, `application/app/Http/Controllers/Admin/AlliedLenderController.php:254`). Guardar la calculadora de un
      lender rt≠2 **borra y no repone**. Hay **1 fila de garantía viva de un lender rt=3**.
 - **Evidencia:** `SHOW COLUMNS FROM lender_guarantee_criteria` y `… payment_methods_by_lender` → solo
   `lender_id`, sin `allied_id`. `SELECT l.response_type, COUNT(*) … GROUP BY 1` → garantía: 54 en rt=2
@@ -1870,7 +1870,7 @@ en producción — el webhook no deja registro cuando `firstOrFail()` lanza, as�
 
 - **Síntoma:** la comisión de un crédito Corbeta sale en cero, o sale con valores viejos después de
   renegociar el acuerdo comercial. No hay error: la celda simplemente trae 0.
-- **Causa raíz (verificada 2026-08-09):** `application/app/Exports/UserRequestsCorbetaExport.php:38`
+- **Causa raíz (verificada 2026-08-09):** `application/app/Exports/UserRequestsCorbetaExport.php:43`
   define un JSON con **40 tramos** (1.000.000 → 40.000.000, uno por millón) y `application/app/Exports/UserRequestsCorbetaExport.php:172` lo recorre buscando
   el tramo por **igualdad exacta**: `if ($row['monto'] == $millones)`, donde
   `$millones = floor($user_request->final_amount / 1000000) * 1000000` (`application/app/Exports/UserRequestsCorbetaExport.php:170`). Si el monto truncado no
@@ -1939,18 +1939,18 @@ en producción — el webhook no deja registro cuando `firstOrFail()` lanza, as�
 - **Síntoma:** un cliente queda guardado con el segundo apellido mal escrito y **no hay ningún error**.
   El crédito avanza, los documentos se firman con ese nombre y la entidad lo acepta. Desde soporte llega
   como «se guardó un usuario solo con un nombre y con un apellido».
-- **Causa raíz (verificada 2026-08-13):** `TusDatosService.php:218` decide si un no-match cuenta como
+- **Causa raíz (verificada 2026-08-13):** `TusDatosService.php:219` decide si un no-match cuenta como
   error. La tolerancia es correcta y deliberada —un cliente puede **no tener** segundo nombre o segundo
   apellido, y entonces el campo no se envía y TusDatos devuelve `match_code = null`— pero estaba escrita
   con comparación laxa: `$matchCode == null`. En PHP **`0 == null` es `true`**, y `0` es el código de
   TusDatos para **«no coincide»**. O sea que «está mal» se descartaba con el mismo silencio que «no lo
-  mandé». El `match` de `TusDatosService.php:182` es estricto y sí construye el mensaje «Segundo apellido no coincide»; el
+  mandé». El `match` de `TusDatosService.php:204` es estricto y sí construye el mensaje «Segundo apellido no coincide»; el
   `if` lo tira.
 - **Evidencia:** `SELECT` sobre `kyc_name_checks` en prod (4.874 chequeos de TusDatos desde 2026-07-23):
   **198** validaciones pasaron con un no-coincide declarado — 87 de segundo apellido, 87 de segundo
   nombre, 24 de segundo apellido sin segundo nombre. Caso testigo uReq 523201: `{first_name: 1,
   middle_name: null, first_surname: 1, second_surname: 0}` y `passed = 1`.
-- **Arreglo:** `=== null`. **YA EN `main`** — `TusDatosService.php:218`, verificado el 2026-09-18 y releído el 2026-09-29.
+- **Arreglo:** `=== null`. **YA EN `main`** — `TusDatosService.php:219`, verificado el 2026-09-18 y releído el 2026-09-29.
   Mergeó primero a `staging` el 2026-08-15 (PR #1098, `eb429dda`; la rama original sobre `main` quedó
   como respaldo y su PR #1082 se cerró), y de ahí llegó. *(La marca `⏳ PENDIENTE DE MERGE` estuvo un
   mes de más.)*
@@ -1964,25 +1964,24 @@ en producción — el webhook no deja registro cuando `firstOrFail()` lanza, as�
 
 - **Síntoma:** el pagaré sale con el mismo apellido en primer y segundo apellido. Nadie lo ve hasta que
   Deceval rechaza por conflicto de identidad (`SDL.DA.0439`), al final del embudo.
-- **Causa raíz (verificada 2026-08-13):** `Modules/Loans/App/Actions/DecevalSoap.php:307-308` parte el
-  apellido con `Str::before($user->surname, ' ')` y `Str::after($user->surname, ' ')`. En Laravel,
-  **`Str::after` devuelve la cadena COMPLETA si no encuentra el separador**, así que con
-  `surname = "LICONA"` salen `primerApellido_Nat = LICONA` **y** `segundoApellido_Nat = LICONA`.
+- **Causa raíz (verificada 2026-08-13; así era):** `DecevalSoap` partía el apellido con
+  `Str::before($user->surname, ' ')` y `Str::after($user->surname, ' ')`. En Laravel, **`Str::after` devuelve la
+  cadena COMPLETA si no encuentra el separador**, así que con `surname = "LICONA"` salían
+  `primerApellido_Nat = LICONA` **y** `segundoApellido_Nat = LICONA`.
 - **Evidencia:** comprobado contra el vendor del contenedor: `Str::after("LICONA", " ")` → `"LICONA"`.
   De las 1.574 solicitudes de Credifamilia en estado 11, **37** tienen un solo nombre y un solo apellido.
   Caso testigo uReq 519533: la traza confirma girador creado y pagaré firmado.
-- **Arreglo:** partir con `preg_split` y devolver `''` cuando no hay segundo apellido — el mismo criterio
-  que ya usa `PayloadFormatters::splitSurname` para los PDF de vinculación, que **sí** lo hace bien.
-  No aplicado.
-- **Estado:** vivo en `main`. Hay **cuatro** partidores de nombre distintos sobre las mismas dos
-  columnas; este es el único que duplica. Ver **kyc** § «El nombre».
+- **Arreglo:** `DecevalSoap::splitSurname` saca el primer apellido con `FirstSurname::extract` (conserva las partículas:
+  «DE LA TORRE GOMEZ» → «DE LA TORRE» / «GOMEZ») y el segundo es lo que queda, o `''` si no queda nada.
+- **Estado:** ARREGLADO en `main` (`941eeacd`, 2026-11-18; entró a `main` el 2026-11-23), comprobado leyendo el código el
+  2026-12-21. Los pagarés firmados antes conservan el apellido repetido.
 
 ### F-134 · Una línea que no aparece en Loki NO significa que el código no corrió: mirá por qué canal sale
 
 - **Síntoma:** se despliega un cambio, se busca su log en Grafana, no está — y se concluye que el
   despliegue no llegó. La conclusión es falsa y cuesta horas: el código corría, el log no viajaba.
 - **Causa raíz (verificada 2026-08-15):** en este repo **sólo `TracerService::log()` fija el canal**
-  (`app/Otel/TracerService.php:348`, `Log::channel('loki')`). Cualquier otro `Log::` usa el canal por
+  (`app/Otel/TracerService.php:353`, `Log::channel('loki')`). Cualquier otro `Log::` usa el canal por
   defecto, que depende de `LOG_CHANNEL` del entorno — y varios `.env` del repo lo ponen en `single`,
   o sea un archivo dentro del contenedor. `app/Support/Logging/OnboardingLogger.php` delegaba en
   `Log::getFacadeRoot()`, así que sus eventos (`kyc.*`, `otp.*`) podían no llegar nunca a Grafana.
@@ -1991,9 +1990,8 @@ en producción — el webhook no deja registro cuando `firstOrFail()` lanza, as�
   evento `kyc.name_adoption`, que ese mismo código emite, **no está**. Se leyó como «el arreglo no
   está desplegado» cuando el deploy había terminado 51 minutos antes.
 - **Arreglo:** que `OnboardingLogger` fije `Log::channel('loki')` con el mismo fallback de
-  `TracerService`. **Aplicado en `staging`** (PR #1100, `ed2c37d6`) con 4 tests; 3 fallan sin él.
-  ⏳ **Pendiente en `main`.**
-- **Estado:** vivo en `main`. La regla general sigue valiendo aunque se arregle este caso: **antes de
+  `TracerService`, y cae al canal por defecto si falla.
+- **Estado:** ARREGLADO en `main` (entró el 2026-09-14, comprobado el 2026-12-21). La regla general sigue valiendo: **antes de
   concluir que un código no corrió por la ausencia de su log, verificá por qué canal sale.** Un log
   que no llega no sólo no informa — desinforma, porque su ausencia se lee como evidencia.
 
@@ -2002,7 +2000,7 @@ en producción — el webhook no deja registro cuando `firstOrFail()` lanza, as�
 - **Síntoma:** el usuario recibe el SMS, digita el código y la validación responde `NO_PREVIOUS_OTP`.
   Desde afuera parece que digitó mal o que la sesión expiró. **Y el registro del teléfono responde
   `success`**, así que nada avisa en el paso anterior.
-- **Causa raíz (verificada 2026-08-15):** `Modules/Onboarding/App/Services/OtpService.php:460` lee el
+- **Causa raíz (verificada 2026-08-15):** `Modules/Onboarding/App/Services/OtpService.php:480` lee el
   código generado desde la caché (`readOtpFromRedis`) en todos los entornos salvo `local`, que tiene
   el atajo `1111`. Si la caché no lo entrega, el flujo aborta con `ONB014_OTP_GENERATION_FAILED` y
   **no persiste la fila de `otps`** — deliberadamente, para no dejar un espejo en `0`. Sin esa fila,
@@ -2026,13 +2024,13 @@ en producción — el webhook no deja registro cuando `firstOrFail()` lanza, as�
   («todavía no se ha generado») se lee como *«esperá un rato»*, y esperar no cambia nada. Llega
   reportado como «error de hoy» porque hoy alguien fue a buscar un voucher, no porque hoy empezara.
 - **Causa raíz (verificada 2026-08-15):** el voucher se genera en **dos ramas mutuamente excluyentes**, y
-  hay lenders que no caen en ninguna. `Modules/Loans/App/Services/LoanAuthorizationService.php:914` calcula
+  hay lenders que no caen en ninguna. `Modules/Loans/App/Services/LoanAuthorizationService.php:926` calcula
   `$isImeiFlow = lender->path->name === 'IMEI'` y con eso **saltea** `generateVoucher`,
-  `updateDisbursedLender` y `completeRequest` (`Modules/Loans/App/Services/LoanAuthorizationService.php:923-939`), difiriéndolos al desembolso. El único lugar que
+  `updateDisbursedLender` y `completeRequest` (`Modules/Loans/App/Services/LoanAuthorizationService.php:935-951`), difiriéndolos al desembolso. El único lugar que
   los ejecuta después es `handlePostDisbursementSideEffects:591` (`Modules/Loans/App/Services/LoanAuthorizationService.php:611` el voucher), dentro de
-  `disburseImeiRequest` — y `Modules/Loans/App/Http/Controllers/Customer/DeviceController.php:102`
+  `disburseImeiRequest` — y `Modules/Loans/App/Http/Controllers/Customer/DeviceController.php:104`
   sólo llega ahí si `isSmartPay()`, que es
-  `isImeiPath() && lender->id === $smartpayLenderId` —160 en producción, 152 fuera— (`legacy-backend/app/Models/UserRequest.php:250-252`). Un lender con `path_id=2`
+  `isImeiPath() && lender->id === $smartpayLenderId` —160 en producción, 152 fuera— (`legacy-backend/app/Models/UserRequest.php:257-259`). Un lender con `path_id=2`
   que **no** sea el 160 se cierra por `authorize()`, o sea por la rama que acaba de saltear el voucher.
   El que **saltea** mira el path; el que **ejecuta** mira el id. Es el hardcode de **F-21** visto desde
   producción: allá impedía probar SmartPay fuera de prod, acá deja sin voucher a otro lender real.
@@ -2044,7 +2042,7 @@ en producción — el webhook no deja registro cuando `firstOrFail()` lanza, as�
   <br>⚠ **Y NO se puede medir con `profiling_reviews.disbursed_lender`**, aunque tiente: esa columna
   se escribe junto al voucher en casi todos los call sites, **pero también** cuando un comercio marca
   la solicitud como desembolsada desde el panel
-  (`Modules/Partner/App/Services/UserRequestManagementService.php:33`, `STATUS_DISBURSED = 11`), que
+  (`Modules/Partner/App/Services/UserRequestManagementService.php:34`, `STATUS_DISBURSED = 11`), que
   **no genera voucher**. Medir por ahí exonera al 162 por error: su ratio alto es vía de ingreso
   distinta, no vouchers. La huella en BD del voucher **no existe** — `VoucherService::generateVoucher`
   solo escribe el PDF a S3 y no deja fila; el log `Voucher generated` lo emite el
@@ -2067,31 +2065,19 @@ en producción — el webhook no deja registro cuando `firstOrFail()` lanza, as�
 
 ### F-137 · El comando que siembra las credenciales del SOAP de Credifamilia escribe tres claves que el Action no lee nunca
 
-- **Síntoma:** seguís el README de la integración, corrés `credifamilia-consumo:seed-credentials`, el
-  comando responde OK e idempotente — y la radicación SOAP igual falla por credencial. O peor: **funciona**,
-  y entonces nadie se entera de nada. Las dos cosas dependen de un dato que el comando no mira.
-- **Causa raíz (verificada 2026-08-15, contra `main`):** el que **escribe** y el que **lee** usan claves
-  distintas dentro del mismo JSON `lender_allied_credentials.credential`.
-  `app/Console/Commands/SeedCredifamiliaConsumoCredentialCommand.php:295-297` escribe
-  `credifamilia_consumo_cert`, `credifamilia_consumo_key` y `credifamilia_consumo_cert_password`. El Action
-  lee las del **REST**: `app/Actions/Lenders/CredifamiliaConsumo/CredifamiliaConsumo.php:423-424`
-  (`credifamilia_cert` / `credifamilia_key`) y `app/Actions/Lenders/CredifamiliaConsumo/CredifamiliaConsumo.php:438` (`credifamilia_password`). Del prefijo
-  `credifamilia_consumo_` sólo sobrevive un Setting sin relación, el timeout (`app/Actions/Lenders/CredifamiliaConsumo/CredifamiliaConsumo.php:441`). Así que la siembra
-  es **inerte**: si la fila ya tenía el par REST, el SOAP anda —y parece que el comando sirvió—; si no lo
-  tenía, revienta por clave ausente después de haber "sembrado bien".
-- **Evidencia:** el docblock del comando hermano lo declara al revés de lo que hace el código —
-  `app/Console/Commands/TestCredifamiliaConsumoSoapCommand.php:16` dice literalmente que el Action lee
-  `credifamilia_consumo_{cert,key}`. Y `docs/lenders/credifamilia/README.md:111-118` (2026-06-01) trae la
-  tabla que separa las claves REST de las «SOAP Consumo». Los tres coinciden entre sí y **difieren del
-  Action**, que es el único que corre.
-- **Arreglo:** decidir cuál es la fuente y alinear los otros dos. Si el cert es el mismo para REST y SOAP
-  —que es lo que hace hoy el código— el comando y sus docs sobran y confunden: sacarlos. Si de verdad van
-  a ser certificados distintos, el Action tiene que leer el prefijo `_consumo_` con *fallback* al REST. **No
-  aplicado, y la intención no está confirmada**: no se pudo determinar si el reuso del cert REST fue una
-  decisión o el comando quedó vestigial de una versión anterior. → ver nodo **credifamilia**.
-- **Estado:** vivo en `main`. La regla general: **cuando un comando de operación y el código que consume
-  el dato viven en archivos distintos, la clave del JSON es un contrato sin compilador** — nada falla al
-  desincronizarse, y el modo de falla («funciona por casualidad») es peor que el error.
+- **Síntoma (hasta el 2026-12-21):** se corría `credifamilia-consumo:seed-credentials`, contestaba OK, y la radicación
+  SOAP fallaba igual por credencial; o andaba, y parecía que el comando había servido.
+- **Causa raíz (verificada 2026-08-15):** el comando escribía `credifamilia_consumo_cert`, `credifamilia_consumo_key` y
+  `credifamilia_consumo_cert_password` en `lender_allied_credentials.credential`, y el Action lee las del **REST**:
+  `app/Actions/Lenders/CredifamiliaConsumo/CredifamiliaConsumo.php:423-424` (`credifamilia_cert` /
+  `credifamilia_key`) y `app/Actions/Lenders/CredifamiliaConsumo/CredifamiliaConsumo.php:438`
+  (`credifamilia_password`). La siembra era **inerte**.
+- **Arreglo:** el comando se borró (`c6df269c`, CORE-562; entró a `main` el 2026-12-21). La credencial se carga en las
+  claves que el Action lee: `lender-credential-sources#quien-usa-certificado-y-como-lo-lee`.
+- **Estado:** ARREGLADO en `main`, comprobado el 2026-12-21. ⚠ Queda un rastro que confunde: el docblock de
+  `app/Console/Commands/TestCredifamiliaConsumoSoapCommand.php:16` todavía dice que el Action lee
+  `credifamilia_consumo_{cert,key}`, y una credencial guardada sólo con esos nombres sigue sin leerse. La regla
+  general: **la clave de un JSON entre el que escribe y el que lee es un contrato sin compilador**.
 
 ### F-138 · `update-user-request` no valida `lender_id`: una entidad ajena revienta con un null, y una regla inventada tira 500
 
@@ -2103,7 +2089,7 @@ en producción — el webhook no deja registro cuando `firstOrFail()` lanza, as�
   es el FormRequest de la ruta, y **`lender_id` no figura en `rules()`**. Sólo se exige `amount`. Sin
   `exists` ni una regla que ate la entidad a `lenders_by_allied_branches`, el id entra crudo y
   `ListLenderController@updateUserRequest`
-  (`Modules/Onboarding/App/Http/Controllers/ListLenderController.php:57-64`) lo pasa al servicio, que
+  (`Modules/Onboarding/App/Http/Controllers/ListLenderController.php:61-69`) lo pasa al servicio, que
   deshace una relación que vino `null`.
 - **Y hay un segundo defecto en el mismo `rules()`:** tres campos declaran `'optional'`, que **no es una
   regla de Laravel** (las reales son `sometimes` / `nullable`). Mientras el campo no venga, no pasa nada;
@@ -2206,7 +2192,7 @@ en producción — el webhook no deja registro cuando `firstOrFail()` lanza, as�
 - **Causa raíz (verificada 2026-08-18 contra `main` de `frontend-monorepo`):** el listado del backend
   devuelve las cards, y es el **loader del wizard** quien dispara una promesa de pre-aprobación por
   entidad elegible contra el microservicio —
-  `apps/loan-request-wizard/app/routes/lenders-marketplace/available-lenders.tsx:168`
+  `apps/loan-request-wizard/app/routes/lenders-marketplace/available-lenders.tsx:206`
   (`process.env.VITE_PREAPPROVALS_ENDPOINT`), server-to-server, con streaming por entidad. Sin front,
   ese paso no ocurre: el backend ya devolvió su respuesta y nadie llama al MS.
 - **⚠ La excepción que confunde:** **Meddipay (39) SÍ se resuelve en el backend**, inline, dentro de
@@ -2231,7 +2217,7 @@ en producción — el webhook no deja registro cuando `firstOrFail()` lanza, as�
   excepción de PHP.
 - **Causa raíz (verificada 2026-08-18 en local contra `main`):** `app/Actions/Lenders/Credifamilia.php:69`
   hace `->baseUrl(config('services.credifamilia.host_oauth'))`, y esa clave sale de
-  `CREDIFAMILIA_HOST_OAUTH` (`config/services.php:122`), que **no está en el `.env` local**. Con la
+  `CREDIFAMILIA_HOST_OAUTH` (`config/services.php:159`), que **no está en el `.env` local**. Con la
   variable ausente `config()` devuelve `null` y `PendingRequest::baseUrl()` tira
   `TypeError: Argument #1 ($url) must be of type string, null given`. La excepción **no queda contenida
   en esa card**: se lleva la construcción del listado completo.
@@ -2283,9 +2269,9 @@ en producción — el webhook no deja registro cuando `firstOrFail()` lanza, as�
   lo mismo, guardando el nombre que tecleó el asesor. El mock respondió `200` y con el cuerpo pedido,
   así que todo parece bien.
 - **Causa raíz (verificada 2026-08-18 contra `main`, medido en local):**
-  `legacy-backend/Modules/Identity/App/Services/TusDatosService.php:171` corta con
+  `legacy-backend/Modules/Identity/App/Services/TusDatosService.php:172` corta con
   `if ($tusDatos->status !== 'success')` y retorna `errors => null`. Ese `errors` vacío es lo que
-  `Modules/Onboarding/App/Services/OnboardingService.php:592-593` lee como **inconcluyente**, no como
+  `Modules/Onboarding/App/Services/OnboardingService.php:600-601` lee como **inconcluyente**, no como
   rechazo: sigue con los nombres del formulario y la solicitud avanza. Ninguna otra palabra sirve.
 - **Evidencia:** dictando `{"status":"ok", …, "second_surname":{"match_code":0}}` la solicitud 464958
   avanzó y en la traza aparece `TusDatos inconclusive, falling back to form-provided names`. Con el
@@ -2301,9 +2287,9 @@ en producción — el webhook no deja registro cuando `firstOrFail()` lanza, as�
 - **Síntoma:** se le dicta a TusDatos un `nombre_completo` que es de otra persona y la solicitud pasa
   igual. Parece que la validación de nombre no funciona.
 - **Causa raíz (verificada 2026-08-18 contra `main`):** para `document_type = 'CC'` el camino termina
-  en el bucle de `match_code` de `TusDatosService.php:182-194` y, si ninguno reporta error, retorna
+  en el bucle de `match_code` de `TusDatosService.php:201-222` y, si ninguno reporta error, retorna
   éxito con **los nombres del formulario** — nunca compara `nombre_completo`. El `verifyCoincidence`
-  que sí lo compara (`TusDatosService.php:375`) vive en la rama de **CE**.
+  que sí lo compara (`TusDatosService.php:376`) vive en la rama de **CE**.
 - **Evidencia:** solicitud 464963 — Ágil abstenido, Mareigua devolviendo otra persona y TusDatos con
   `nombre_completo` ajeno pero todos los `match_code` en `1`: **ACEPTADA**. El mismo caso con
   `first_name`, `first_surname` y `second_surname` en `0`: `ONB005` (solicitud 464964).
@@ -2319,7 +2305,7 @@ en producción — el webhook no deja registro cuando `firstOrFail()` lanza, as�
   crédito no tiene plazos parametrizados. Del lado del cliente: «puedo cambiar la fecha pero el plazo no
   me ofrece nada».
 - **Causa raíz (verificada 2026-08-20 contra `main`):** el filtro por categoría de
-  `legacy-backend/Modules/Loans/App/Services/CreditChangeValidationService.php:175` compara
+  `legacy-backend/Modules/Loans/App/Services/CreditChangeValidationService.php:456` comparaba
   `$feeNum <= $category->max_fee_number` **sin contemplar el NULL**. Una categoría sin tope tiene
   `max_fee_number = NULL`, y en PHP `3 <= null` es **false** —el null se convierte en 0—, así que el
   filtro descarta **todos** los plazos. El efecto queda al revés de la intención: «Segunda oportunidad»
@@ -2333,15 +2319,16 @@ en producción — el webhook no deja registro cuando `firstOrFail()` lanza, as�
   parametrizados y el crédito **sí** admite cambios; nada en la respuesta apunta a la categoría.
 - **Alcance:** es código compartido, así que afecta **también el cambio de plazo de la app móvil**, no
   sólo al canal de soporte.
-- **Arreglo:** tratar el NULL como «sin tope» (`max_fee_number === null || $feeNum <= …`). Una línea,
-  pero cambia el comportamiento para 58 categorías: **decisión de producto**. **Estado:** abierto.
+- **Arreglo:** `simulatePossibleFees` filtra por el tope sólo si `max_fee_number` no es null: sin tope ya no vacía las
+  opciones de plazo.
+- **Estado:** ARREGLADO en `main` (`c9911f60`, CRED-154, 2026-08-24), comprobado leyendo el código el 2026-12-21.
 
 ### F-148 · A un crédito con la fecha vencida, el menú de fechas ofrece SÓLO opciones que el guardado rechaza
 
 - **Síntoma:** el cliente elige una de las dos fechas ofrecidas y el cambio falla con «la fecha tiene que
   ser de hoy en adelante». Con las dos opciones pasa lo mismo: un menú donde **todo** falla.
 - **Causa raíz (verificada 2026-08-20 contra `main`):** `getNextPaymentCycles`
-  (`legacy-backend/Modules/Loans/App/Services/CreditChangeValidationService.php:350`) tomaba como punto de partida la fecha
+  (`legacy-backend/Modules/Loans/App/Services/CreditChangeValidationService.php:350`, releída el 2026-12-21) tomaba como punto de partida la fecha
   de pago **del crédito** y nunca la compara con hoy, así que calcula «los próximos 5/16/28» a partir de
   una fecha que ya pasó. El guardado, en cambio, exige `after_or_equal:today`.
 - **Evidencia:** crédito 412380 en local, con `next_payment_date` en 2026-07-16 (más de un mes viejo):
@@ -2362,12 +2349,12 @@ en producción — el webhook no deja registro cuando `firstOrFail()` lanza, as�
   que se reproduce por un camino no se reproduce por el otro, con la misma configuración.
 - **Causa raíz (verificada 2026-08-18 contra `main`):** la misma función, con el mismo nombre y
   leyendo **las mismas claves de `settings`**, devuelve valores opuestos.
-  `legacy-backend/Modules/Onboarding/App/Services/OnboardingService.php:1479-1486` retorna `false` al
-  agotar los intentos; `application/app/Http/Controllers/Customer/PersonalInfoController.php:504`
+  `legacy-backend/Modules/Onboarding/App/Services/OnboardingService.php:1495-1502` retorna `false` al
+  agotar los intentos; `application/app/Http/Controllers/Customer/PersonalInfoController.php:502`
   retorna `true`. El llamador es idéntico en los dos. Resultado: el flujo nuevo consulta la fuente
   registral en los dos primeros intentos y frena al tercero; el viejo **rechaza** los dos primeros y
   consulta al tercero.
-- **⚠ Y en el flujo viejo el veto de la fuente registral NO EXISTE:** `PersonalInfoController.php:628-652`
+- **⚠ Y en el flujo viejo el veto de la fuente registral NO EXISTE:** `PersonalInfoController.php:626-650`
   sólo mira el caso de éxito; ante cualquier error escribe los nombres del formulario y guarda. No hay
   rama para `errors`, y después del `save()` no queda ninguna otra validación de identidad.
 - **Evidencia:** lectura de código línea por línea. Y el flujo viejo **sigue vivo**: 9.454 líneas/día
@@ -2429,7 +2416,7 @@ en producción — el webhook no deja registro cuando `firstOrFail()` lanza, as�
   con «Undefined variable» — una firma caída, no un documento con huecos. No se ve venir: el catálogo
   está bien sembrado y las plantillas existen.
 - **Causa raíz (verificada 2026-08-22 contra `main`, reproducida en local):**
-  `Modules/Loans/App/Services/DocumentGeneration/CatalogDocumentPayloadResolver.php:44-48` mapea
+  `Modules/Loans/App/Services/DocumentGeneration/CatalogDocumentPayloadResolver.php:45-49` mapea
   `lender_id => builder` con ids **literales** (`158 => MotaiRentingPayloadBuilder`,
   `205 => MotaiRentToOwnPayloadBuilder`) y cae en silencio al genérico:
   `self::BUILDERS_BY_LENDER[$lenderId] ?? OnboardingPayloadBuilder::class` (así estaba en `main` hasta `32e22122b`).
@@ -2546,16 +2533,16 @@ en producción — el webhook no deja registro cuando `firstOrFail()` lanza, as�
   un error de cupo (`QUOTA_CHECK_ERROR`). Parece que el usuario no califica, o que el motor de cupo
   está roto; en realidad nunca llegó a decidir nada.
 - **Causa raíz (verificada 2026-08-22 contra `main`):**
-  `legacy-backend/Modules/Loans/App/Services/LenderUserCategoryService.php:1274` y `legacy-backend/Modules/Loans/App/Services/LenderUserCategoryService.php:1277` leen
+  `legacy-backend/Modules/Loans/App/Services/LenderUserCategoryService.php:1877` y `legacy-backend/Modules/Loans/App/Services/LenderUserCategoryService.php:1880` leen
   `$creditCard['status']['account']['businessAccountStatus']` y
   `$creditCard['status']['payment']['businessBureauEvent']` con **acceso directo**, sin `isset`. El
-  guard existe sólo para la clave externa (`legacy-backend/Modules/Loans/App/Services/LenderUserCategoryService.php:1225` chequea `creditCard`), y el comentario declara la
+  guard existe sólo para la clave externa (`legacy-backend/Modules/Loans/App/Services/LenderUserCategoryService.php:1867` chequea `creditCard`), y el comentario declara la
   intención: *«Lógica de producción: acceso directo»* — se asume que el buró real siempre trae esa
   forma. Un datacrédito con la forma corta (sólo `quotaAvailable`, o un payload recortado) tumba la
   regla antes de evaluarla.
 - **⚠ Lo que lo vuelve un hallazgo y no una preferencia de estilo:** el **mismo archivo** lee ese
-  payload **defensivamente en tres lugares** (`legacy-backend/Modules/Loans/App/Services/LenderUserCategoryService.php:1133-1134` con `?? []`, `legacy-backend/Modules/Loans/App/Services/LenderUserCategoryService.php:1298-1303` con `isset`) y directo en
-  uno solo — y el directo es el que corre para las reglas de categoría (`legacy-backend/Modules/Loans/App/Services/LenderUserCategoryService.php:712`,
+  payload **defensivamente en tres lugares** (`legacy-backend/Modules/Loans/App/Services/LenderUserCategoryService.php:1775-1776` con `?? []`, `legacy-backend/Modules/Loans/App/Services/LenderUserCategoryService.php:1939-1944` con `isset`) y directo en
+  uno solo — y el directo es el que corre para las reglas de categoría (`legacy-backend/Modules/Loans/App/Services/LenderUserCategoryService.php:905`,
   `$criteria['credit_cards']`). O sea que la robustez del archivo depende de por qué camino entraste.
 - **Evidencia:** inyectando `creditCard: [{quotaAvailable: 5000000}]` el cupo del codeudor falla con
   ese error; inyectando la forma larga que usa el propio harness (`status.account` + `status.payment`
@@ -2759,7 +2746,7 @@ en producción — el webhook no deja registro cuando `firstOrFail()` lanza, as�
   cumplirla, se confirma que el buró llegó bien, y la entidad **sigue sin salir**. Del lado del
   usuario: «esta entidad nunca sale en pruebas».
 - **Causa raíz (verificada 2026-08-23 contra `main`, en logs y en BD):** al persistir el ingreso
-  promedio de *quanto*, `app/Actions/RiskCentrals/Experian.php:735` **también escribe el campo 29
+  promedio de *quanto*, `app/Actions/RiskCentrals/Experian.php:800-812` **también escribe el campo 29
   (ocupación) con el literal `'Empleado'`**. No es una decisión sobre la persona: es un efecto
   secundario de escribir el campo 87. Y pisa lo que **sí** se dedujo del historial laboral —
   `AgildataService` compara el nombre del empleador contra el de la persona y devuelve `Independiente`
@@ -3102,7 +3089,7 @@ en producción — el webhook no deja registro cuando `firstOrFail()` lanza, as�
 
 - **Síntoma:** una solicitud de una entidad rotativa muere generando documentos con
   `HTTP 500 · Attempt to read property "fga" on null`. No es una regla de negocio: es un crash de PHP.
-- **Dónde:** `Modules/Loans/App/Services/GuaranteeService.php:227`
+- **Dónde:** `Modules/Loans/App/Services/GuaranteeService.php:223`
 
       $revolvingCredit = $this->revolvingCreditRepository->getByUserAndLender(...);
       $guarantee = !$alreadyHasGuaranteeAcceptance && $revolvingCredit->fga > 0;   // ← sin guarda
@@ -3231,7 +3218,7 @@ en producción — el webhook no deja registro cuando `firstOrFail()` lanza, as�
 - **Síntoma:** el cliente recorre todo el flujo, firma, y en el último paso recibe
   `HTTP 500 · Attempt to assign property "already_used_loan" on null`. La solicitud queda en **estado
   28**. No hay nada en el mensaje que hable de configuración.
-- **Dónde:** `Modules/Loans/App/Services/CreditopXRequestHistoryService.php:629-638` (así era antes de la guarda):
+- **Dónde:** `Modules/Loans/App/Services/CreditopXRequestHistoryService.php:635-644` (así era antes de la guarda):
 
       if ($userRequest->lender->response_type == 2) {
           $category = $this->promotionsByLenderRepository->getUserCategory(...);
@@ -3253,7 +3240,7 @@ en producción — el webhook no deja registro cuando `firstOrFail()` lanza, as�
   lugar posible para descubrir un dato de configuración faltante.
 - **Y el mensaje no ayuda:** «Attempt to assign property on null» manda a leer código. La causa es una
   entidad dada de alta sin terminar de configurar, que es un problema de operación, no de desarrollo.
-- **Arreglo:** la mitad está en `main`. El null ahora se guarda (`CreditopXRequestHistoryService.php:632-637`): sin
+- **Arreglo:** la mitad está en `main`. El null ahora se guarda (`CreditopXRequestHistoryService.php:638-643`): sin
   categoría, autorizar responde **422** con «El usuario no tiene una categoría vigente con la entidad para registrar el
   consumo de cupo.», en vez del 500 que mandaba a leer código. La otra mitad sigue sin hacer: **no dejar habilitar una
   rt=2 sin al menos una categoría**, que es donde el error se evita de verdad; hoy el cliente igual llega firmado hasta
@@ -3352,8 +3339,8 @@ F-xx citados siguen vigentes salvo los que sus propias entradas ya marcan cerrad
 
   | camino | llamada | ¿pega el indicativo? |
   |---|---|---|
-  | flujo normal (`send-otp-code`) | `Onboarding/App/Services/OtpService.php:387` pasa `$sendOtpCodeRequest->dialCode ?? ""` | **sí**, cuando el front lo manda |
-  | alta por asesor del formulario dinámico | `Onboarding/App/Services/DynamicFormsService.php:903` usa argumentos con nombre y **omite `dialCode`** | **no, nunca** |
+  | flujo normal (`send-otp-code`) | `Onboarding/App/Services/OtpService.php:390` pasa `$sendOtpCodeRequest->dialCode ?? ""` | **sí**, cuando el front lo manda |
+  | alta por asesor del formulario dinámico | `Onboarding/App/Services/DynamicFormsService.php:904` usa argumentos con nombre y **omite `dialCode`** | **no, nunca** |
 
   Los dos terminan en el mismo `createTemporalUser`, que guarda `cell_phone` **tal como se lo pasan**: la
   diferencia no está en el guardado sino en quién llama. ⚠ El `+` no lo produce ninguno de estos dos: lo
@@ -3901,7 +3888,8 @@ F-xx citados siguen vigentes salvo los que sus propias entradas ya marcan cerrad
 - **⚠ No confundir con F-189**, que es el defecto espejo en `legacy-application`: ahí el problema es
   que **sí** manda el WhatsApp para todo rt=2 ignorando el flag. Los dos salen del mismo pedido
   —«que en autogestión no se le mande nada»— pero viven en repos distintos y se arreglan aparte.
-- **Estado:** ⏳ PR abierto (`Creditop-SAS/frontend-monorepo#983` + `Creditop-SAS/legacy-backend#1351`).
+- **Estado:** ARREGLADO en `main`, comprobado el 2026-12-21: `UserRequestService` puebla `continueUrl` con `continuesInPlace()`, y
+  `continue` es una ruta compartida por los árboles del wizard (`frontend-monorepo#983` + `legacy-backend#1351`).
 
 ### F-192 · El botón de la fecha de pago no hace nada: el backend corta con 409 y el front se traga el error
 
@@ -3978,7 +3966,7 @@ medir solas:
     # → data.continueUrl = http://localhost:5174/self-service/<hash>/<ur>/confirmation
 
     # 2) el front: la usa tal cual — `redirectExternal(continuationPath(continueUrl))`
-    #    (available-lenders.tsx:720-721; el path sale de Onboarding/App/Services/UserRequestService.php:637-644)
+    #    (available-lenders.tsx:852-853; el path sale de Onboarding/App/Services/UserRequestService.php:661-668)
 
 Medido así el 2026-09-10 contra local: el destino es `/confirmation`, **no** `/continue`, y lo decide
 el flujo. El uReq tiene que estar en estado 9 (en el marketplace, sin entidad elegida).
@@ -4508,7 +4496,9 @@ probablemente no vale donde QA la prueba.
 ids en el front. Hecho del lado del backend —`lenders.capabilities`, con backfill **por slug** justo
 por esto—; falta que el front la consuma.
 
-**Estado:** ⏳ columna emitida por `lenders-v2`; el front todavía decide por id.
+**Estado (2026-12-21):** A MEDIAS en `main`. El chip se puede apagar por entidad con `lenders.show_available_credit`, que viaja
+en el payload, y por producto. Pero `HIDE_AVAILABLE_CREDIT_TAG_LENDER_IDS = [160]` sigue ahí y se mira primero
+(`shouldShowAvailableCreditTag`): fuera de producción ese id es otra entidad.
 
 ### F-206 · El dump local no trae todos los índices de producción, así que medir rendimiento sobre él miente
 
@@ -5064,11 +5054,11 @@ una función distinta de la que toma la decisión, el dato no envejece con un er
 silencio, y el tablero se sigue viendo sano. Antes de creerle a un `next_step`, `stage`, `status` o
 `reason` de analytics, comprobá si lo emite **quien decidió** o **alguien que volvió a decidir**.
 
-**Arreglo — HECHO en local, ⏳ PENDIENTE DE MERGE.** La decisión se toma una vez y devuelve un
+**Arreglo — EN `main`** (comprobado el 2026-12-21). La decisión se toma una vez y devuelve un
 **valor**; la telemetría lee ese valor en vez de recalcularlo. `resolveAction` vive en
 `modules/loan-request-wizard/lenders-marketplace/src/lib/domain/services/lender-action.service.ts` y el
 `actionHandler` de `available-lenders.tsx` elige sus once ramas por `action.verb`, el mismo que viaja en
-`next_step`. Rama `feat/lenders-tarjeta-desde-el-back`; nada en `main`.
+`next_step`.
 
 ⚠ **El espejo NO se borró, y la razón importa.** `getLenderSelectionNextStep` quedó como **referencia
 congelada** de una prueba diferencial que compara las 768 combinaciones de las nueve señales del árbol.
@@ -5158,14 +5148,14 @@ intentar»— no hace nada. En consola queda un `pageerror: Cannot read properti
 
 **Evidencia.** Verificado contra las ramas el 2026-09-14 con `git show <rama>:<archivo>`: el acceso sin
 guarda está en **`main`**, en **`origin/qa`** y en las ramas de trabajo; **no** en `origin/develop`. Y el
-mismo valor se lee **a la defensiva** tres archivos más allá —`app/utils/analytics-taxonomy.ts:474`,
+mismo valor se lee **a la defensiva** tres archivos más allá —`app/utils/analytics-taxonomy.ts:475`,
 `globalThis.window.ENV?.APP_ENV`—, así que es una inconsistencia, no una decisión.
 
 ⚠ **Lo que engaña:** el 404 en sí es correcto (la ruta no existe en esa rama) y la pantalla se ve
 completa, porque el HTML lo pintó el servidor. Nada sugiere que el problema sea de hidratación.
 
 **Arreglo — en `main` desde `dc841834f` (2026-10-07).** Del lado que emite, no del que lee:
-`apps/loan-request-wizard/app/root.tsx:59` escribe `window.ENV = ${JSON.stringify(data?.ENV ?? {})}`, así que en
+`apps/loan-request-wizard/app/root.tsx:71` escribe `window.ENV = ${JSON.stringify(data?.ENV ?? {})}`, así que en
 el camino de error `window.ENV` es un objeto vacío y `entry.client.tsx:14` ya no lanza. El acceso sin `?.` sigue
 ahí. **No se comprobó corriendo** que un 404 ahora hidrate y que «Volver a intentar» responda.
 
@@ -5360,7 +5350,7 @@ puede continuar en el lugar, y eso no está declarado en ninguna parte.
 canal**: apagarla también le quita el WhatsApp al canal del asesor, donde es la forma de pasarle el
 proceso al cliente. La configuración obligaba a elegir entre los dos canales.
 
-**Arreglo — HECHO. ⏳ PENDIENTE DE MERGE** (`legacy-backend#1402`, contra `qa`). La decisión de si el
+**Arreglo — EN `main`** (`legacy-backend#1402`; comprobado el 2026-12-21). La decisión de si el
 proceso sigue en esta pantalla se calcula **una vez y antes** de los avisos, y la comparten los tres
 lugares que dependían de ella por separado: el envío del mensaje, el modal de «continuá con el asesor» y
 la rama que puebla la url de continuación. Los dos avisos parten del supuesto de que el proceso pasa a
@@ -5434,7 +5424,7 @@ entidades que sí resolvieron. En el navegador, el mismo caso lista bien. La pan
 entidad culpable, así que parece una caída del servidor y no un problema de UNA tarjeta.
 
 **Causa raíz — el loader transmite promesas, y una promesa rechazada no es un dato.** El loader de
-`available-lenders.tsx:214` arma `preApprovals`, un diccionario **de promesas** (una por entidad), y lo
+`available-lenders.tsx:261` arma `preApprovals`, un diccionario **de promesas** (una por entidad), y lo
 devuelve **sin esperarlas**: el streaming de React Router las va resolviendo en el cliente contra un
 `<Await>`. El adapter de pre-aprobados convierte a estado terminal todo lo que **él** ve (`aborted`,
 `http_4xx`, `polling_timeout`…), pero lo que se le escapa —el abort del `signal` fuera de su bucle, un
@@ -5442,12 +5432,12 @@ throw de la capa de red, un rechazo que ni siquiera es `Error`— **sale como re
 viaja en el stream no llega como el error de esa entidad: **tumba la serialización de todo el lote**.
 
 ⚠ **El `Promise.allSettled` que ya estaba NO cubre esto**, y por eso el bug sobrevivió a una guarda que
-parecía justamente la guarda: `available-lenders.tsx:308` espera las promesas primarias con
+parecía justamente la guarda: `available-lenders.tsx:361` espera las promesas primarias con
 `allSettled`, así que el `await` **del loader** nunca revienta. Pero el objeto promesa que se guardó en
 `preApprovals` es **el mismo** que viaja al cliente, y ése sigue rechazando. Una guarda sobre el `await`
 no es una guarda sobre el valor.
 
-⚠ **Y una sola promesa puede tumbar varias tarjetas**: `available-lenders.tsx:296-302` **comparte** la
+⚠ **Y una sola promesa puede tumbar varias tarjetas**: `available-lenders.tsx:349-355` **comparte** la
 promesa de Welli entre las entidades que consultan por ella. Un rechazo ahí no es una tarjeta, son
 todas las que apuntan a ese objeto.
 
@@ -5465,9 +5455,8 @@ entidades **rt=1** (los agregadores: Welli, Su+pay) son las que lo disparan, por
 entran a la partición de pre-aprobados; las rt=0 ni llegan ahí, que es por qué el barrido de comercios
 con entidades en plataforma nunca lo vio.
 
-**Arreglo — una guarda de FRONTERA, no un `try/catch` más adentro** (⏳ **PENDIENTE DE MERGE**: vive en
-`fix/preapprovals-promesa-rechazada`, PR #1027 → `qa`, así que las rutas de abajo todavía **no** están en
-`main`). `neverRejects()`, en `lenders-marketplace/src/lib/utils/never-rejects.ts`, envuelve **todo** lo
+**Arreglo — una guarda de FRONTERA, no un `try/catch` más adentro** (EN `main`, PR #1027;
+comprobado el 2026-12-21). `neverRejects()`, en `lenders-marketplace/src/lib/utils/never-rejects.ts`, envuelve **todo** lo
 que entra a `preApprovals`: `promise.catch(toErrorState)`. La regla queda declarada en un solo lugar —
 *nada que viaje en el stream puede rechazar*— en vez de repartida en cada sitio que produce una promesa.
 Separa `aborted` de `rejected` a propósito: el primero es que alguien se fue y no hay nada roto, el
@@ -5555,7 +5544,7 @@ Buscar la causa en los logs manda a concluir que no pasó nada. El mensaje real 
 endpoint: `node dev/listing.ts --branch <hash> --v2`.
 
 **Causa raíz — el listado sale de la SUCURSAL y el orden sale del COMERCIO, y nadie comprueba que
-coincidan.** En `LenderProbabilitySortingService.php:26-27`:
+coincidan.** Así era `LenderProbabilitySortingService` de legacy-backend cuando se midió:
 
 ```php
 $lender_sort = $lenders_sort_data->get($lender->id);
@@ -5597,8 +5586,8 @@ haber promesas. El texto del runner nombra el desenlace, no la causa.
 
 **Arreglo.** Dos niveles, y hacen falta los dos:
 
-1. ✅ **El código no puede asumirlo** — `legacy-backend#1427`, ⏳ PENDIENTE DE MERGE. `$lender_sort?->sort
-   ?? PHP_INT_MAX`: la entidad sin orden queda **última de su grupo**. Va al final y no al principio a
+1. ✅ **El código no puede asumirlo** — `legacy-backend#1427`, EN `main` desde el 2026-09-24. `$lender_sort?->sort
+   ?? SIN_ORDEN_DEFINIDO`: la entidad sin orden queda **última de su grupo**. Va al final y no al principio a
    propósito, porque el `usort` es ascendente y un `null` —que comparado con un entero se lee como
    menor— la pondría **primera**: la que nadie configuró pasaría al frente de las que el comercio sí
    ordenó. Medido: `PHP_INT_MAX` da `3,1,2` y `null` da `2,3,1`.
@@ -5886,7 +5875,7 @@ regla «por un rato», vale más dejar el ruido.
   selector mal escrito o una pantalla trabada, y manda a mirar el harness.
 - **Lo que la consola sí decía:** `No routes matched location "/self-service/<hash>/validar-persona?…"`.
   O sea que el cliente está pidiéndole al **wizard** una ruta del **proveedor**.
-- **Causa raíz:** `AdoController.php:91` arma el destino concatenando —
+- **Causa raíz:** `AdoController.php:67` arma el destino concatenando —
   `config('services.ado.host') . '/validar-persona' . '?' . http_build_query(...)`. Sin `ADO_HOST` en el
   `.env`, esa config es **null**, la concatenación empieza por `/validar-persona`, y eso es una **URL
   relativa perfectamente válida**: el navegador la resuelve contra el origen que está mirando, que es el
@@ -6037,7 +6026,7 @@ dos. **No se sabe cuántos diagnósticos viejos eran esto.**
   No está en el log de la corrida ni en la consola del navegador —es una llamada del SERVIDOR— así que
   hasta que el harness no mostró esa consola, no había forma de verlo.
 - **Causa raíz:** el front arma `lending_product_key` con **el slug del lender**
-  (`fetch-lender-preapproval.ts:179`, `key: … config.lender.slug`; sólo CreditopX y Welli están
+  (`fetch-lender-preapproval.ts:217`, `key: … config.lender.slug`; sólo CreditopX y Welli están
   cableados aparte). Y los slugs **difieren entre la base local y producción**:
 
       lender 68   local `bancolombia-compra-y-paga-despues`   prod `bancolombia_bnpl`
@@ -6115,7 +6104,7 @@ dos. **No se sabe cuántos diagnósticos viejos eran esto.**
 
   Ante una pantalla que no avanza, mirar el código del POST al `.data` distingue en un vistazo «no se
   envió» de «se envió y lo rechazaron».
-- **⚠ Y el front NO tiene la culpa, aunque lo parezca.** `init-loan-request.tsx:351-356` vuelve solo al paso
+- **⚠ Y el front NO tiene la culpa, aunque lo parezca.** `init-loan-request.tsx:424-429` vuelve solo al paso
   de identificación cuando el error es de un campo de ese paso (`document_number` está en
   `identificationServerFields`) y pinta el mensaje bajo el campo. Lo que pasa es que el formulario tiene
   **dos sub-pasos bajo una misma URL**: el caminador volvía a llenar, avanzaba otra vez a la fecha y
@@ -6234,8 +6223,8 @@ dos. **No se sabe cuántos diagnósticos viejos eran esto.**
 - **Quién la puede disparar:** dos redirecciones, las dos con **el mismo hardcode de cuatro ids**
   copiado y pegado —`allied 24` (Creditop, el comercio PROPIO de la empresa) y las sucursales
   `17` (Calle 127), `570` (Ecommerce) y `928` (Creditop-Bold):
-  `application/app/Http/Controllers/Customer/GenericFormController.php:162` (al terminar el
-  formulario de perfil) y `application/app/Http/Controllers/Customer/ListLenderController.php:71`
+  `application/app/Http/Controllers/Customer/GenericFormController.php:164` (al terminar el
+  formulario de perfil) y `application/app/Http/Controllers/Customer/ListLenderController.php:72`
   (al pedir el listado). La condición es «comercio 24 **y** sucursal distinta de esas tres».
 - **Evidencia (prod, 2026-09-21):** el comercio 24 tiene `new_screens = 1` y **17 sucursales, de las
   cuales 14 quedan fuera de la lista de excepción**. O sea que la guarda que evita el 500 no es una
@@ -6369,11 +6358,11 @@ dos. **No se sabe cuántos diagnósticos viejos eran esto.**
   `c46bb12`; el canal es configuración: `qa.slack_channel_id`). El bypass por teléfono es el mecanismo VIEJO.
 - **Causa raíz:** los dos lados del OTP no hacen lo mismo con el bypass.
   - **El envío** es el de siempre para los dos flujos (`POST /api/onboarding/phone/register` → `OtpController::sendOtpCode`
-    → `Onboarding\OtpService::sendOtpCode`, `Modules/Onboarding/App/Services/OtpService.php:343`). Con el teléfono en la
+    → `Onboarding\OtpService::sendOtpCode`, `Modules/Onboarding/App/Services/OtpService.php:346`). Con el teléfono en la
     lista y el modo QA prendido, delega en `sendOtpCodeBypassed` (`:410-416`, `:1233`), que **no llama al proveedor**:
     sólo guarda la fila `Otp`.
   - **La validación** depende del comercio. Si está en `kyc_pipeline_allieds` (`ResolveKycFlowService.php:162`), el
-    wizard valida por `POST /api/v2/onboarding/otp-auth/validate/{hash}` (`otp-verification.tsx:174-175` →
+    wizard valida por `POST /api/v2/onboarding/otp-auth/validate/{hash}` (`otp-verification.tsx:178-179` →
     `phone-otp.repository.ts:37`), que termina en `Modules/AuthV1/App/Services/ValidateOtpService.php`: carga la fila y le
     pregunta **siempre** al proveedor (`OtpClient::validateOtp`, `POST /api/otp/validate`), aceptando sólo un HTTP 200
     (`:202-223`). El bypass se sacó de ahí en `bda0c209` (2026-08-25) con el argumento de que en los ambientes de prueba
@@ -6392,7 +6381,7 @@ dos. **No se sabe cuántos diagnósticos viejos eran esto.**
   `9447`, `8632`, `8855`) son exactamente los que esos cuatro teléfonos validaron por la v2 en los logs de qa. Del
   `3131010102` no hay mensaje: su envío no llegó al servicio.
 - **Arreglo:** en `main` desde `dbcf666b2` (2026-10-26, «validate QA-bypass OTPs against the stored code»). El envío
-  marca la fila con `qa_bypass` (`Modules/Onboarding/App/Services/OtpService.php:772`) y la validación v2 compara
+  marca la fila con `qa_bypass` (`Modules/Onboarding/App/Services/OtpService.php:805`) y la validación v2 compara
   contra el código guardado cuando la fila lo trae y el ambiente no es producción
   (`Modules/AuthV1/App/Services/ValidateOtpService.php:156-158`, `verifyBypassedOtpCode`), en vez de preguntarle al servicio. El docblock de
   `ValidateOtpService` ya describe ese camino. No se midió en qa si la rama desplegada lo tiene.
@@ -6464,7 +6453,7 @@ dos. **No se sabe cuántos diagnósticos viejos eran esto.**
   dejan buró distinto: en una hay consulta de viabilidad a Experian y en la otra no, y la categoría o la oferta
   cambian sin que haya cambiado el caso.
 - **Causa raíz (verificada en `main` 69920f58):** `OnboardingController::storeLaboralInfoOrchestrator`
-  (legacy-backend `Modules/Onboarding/App/Http/Controllers/OnboardingController.php:408-411`) reemplaza
+  (legacy-backend `Modules/Onboarding/App/Http/Controllers/OnboardingController.php:411-414`) reemplaza
   `validatePreApproveLender` por `(bool) random_int(0, 1)` cuando `app()->environment('local', 'development')`, para no
   repetir en el monolito las consultas a las entidades que ya hace pre-approvals-service. Ese booleano decide más
   abajo, junto con `alliedsLendersValidator`, si se llama a la viabilidad de Experian
@@ -6532,7 +6521,7 @@ dos. **No se sabe cuántos diagnósticos viejos eran esto.**
   pre-approvals, la entidad pasa primero por la etapa de credenciales, que las pide a legacy-backend. Sin credencial del
   comercio ni de la sucursal, legacy-backend contesta 404 `LCS004` «No existe la credencial configurada»
   (`Modules/Onboarding/App/Services/lenders/LenderCredentialService.php:112`), pre-approvals lo loguea
-  (`internal/infra/services/credentials_service.go:150`) y la entidad termina en `missing_credentials` sin llamar a su
+  (`internal/infra/services/credentials_service.go:265`) y la entidad termina en `missing_credentials` sin llamar a su
   API. Brilla se consulta así desde pre-approvals-service v0.1.23 (tag del 2026-11-23 19:46), y saca de la credencial
   la URL del distribuidor y el token: sin ella no hay cómo consultarla. El mecanismo:
   [pre-approvals-service](../pre-approvals-service/rules.md#sin-credencial-la-entidad-falla-antes-de-llamarla).
@@ -6579,7 +6568,7 @@ dos. **No se sabe cuántos diagnósticos viejos eran esto.**
   pide» describen lo que había antes. El alta del backoffice no escribe esas filas. Sin `collect_employment_info`, los
   campos de ocupación e ingresos quedan vacíos; las reglas duras de la entidad (`field_id` 29, 87, 160) comparan contra
   vacío y fallan; y `LenderValidationService::dropsWhenRulesFail` saca a las 2
-  (`Modules/Onboarding/App/Services/lenders/LenderValidationService.php:447`), sin log a nivel info. Sin
+  (`Modules/Onboarding/App/Services/lenders/LenderValidationService.php:494`), sin log a nivel info. Sin
   `collect_expedition_date` tampoco se consultan las centrales de identidad, no hay edad y las reglas de edad no aplican.
 - **Cuánto pasa (prod, 2026-12-09):** 11 de los 18 comercios creados desde el 2026-11-17 no tienen fila para ninguno de
   los dos flags; los 397 anteriores sí. Ninguno de esos 11 tiene hoy una entidad CreditopX activa.
@@ -6612,7 +6601,7 @@ dos. **No se sabe cuántos diagnósticos viejos eran esto.**
   ```
 - **Por qué nadie lo ve venir:** ninguna de las reglas de la salud mira el pagaré, y el backoffice nuevo sólo LEE las
   credenciales de las centrales (`GET /integrations/risk-centrals` en `Modules/Backoffice/routes/backoffice.php`); el
-  único lugar para cargarlas era el admin viejo de legacy-application (`routes/admin.php:168`, el recurso
+  único lugar para cargarlas era el admin viejo de legacy-application (`routes/admin.php:183`, el recurso
   `centrales-de-riesgo/credenciales`).
 - **Qué hacer:** un comercio CreditopX va con su PROPIA entidad CreditopX, que firma un pagaré propio
   (`promissory_types.ownership`), como los comercios reales (Cellshopping X, Supermercar X…). Con esa, el mismo comercio
@@ -6670,7 +6659,7 @@ dos. **No se sabe cuántos diagnósticos viejos eran esto.**
   `lender_transactions` por entidad (`app/Actions/Lenders/Meddipay.php:65`), y el registro la pisa con la orden
   entrante (`app/Actions/Lenders/Meddipay.php:85`, que llama a
   `app/Actions/Lenders/Concerns/SyncsLenderOrderId.php:47`). Si el cliente ya había abierto el proceso de Meddipay con
-  la orden anterior y lo termina ahí, el aviso llega con esa orden. El webhook busca la fila sólo por `order_id`
+  la orden anterior y lo termina ahí, el aviso llega con esa orden. El webhook buscaba la fila sólo por `order_id`
   (`app/Http/Controllers/Api/MeddipayController.php:51` en legacy-application), no la encuentra, deja
   `Error Webhook Meddipay` en `logs` (`app/Http/Controllers/Api/MeddipayController.php:179`) y contesta error. Meddipay reintenta seis veces y se rinde. Es el mismo
   vínculo único por `order_id` de F-111 (Prami), que usa el mismo trait (`app/Actions/Lenders/Prami.php:366`).
@@ -6700,10 +6689,14 @@ dos. **No se sabe cuántos diagnósticos viejos eran esto.**
   antes de que el registro los guardara y después se encontraron (181 terminaron en 11). Los otros 385 (323 dicen
   `desembolsado`) no aparecen en ninguna solicitud de Creditop, y desde la base no se puede saber si son de Creditop: el
   aviso de Welli no trae la cédula. No es esta trampa: es F-257.
-- **Arreglo:** el de fondo es del código: que la solicitud recuerde todas las órdenes que se le pidieron a Meddipay (y
-  a Prami), y que el webhook encuentre la solicitud con cualquiera de ellas. Mientras tanto, cada caso se arregla a
-  mano con lo que confirme Meddipay.
-- **Estado:** abierto. El equipo lo dejó como tarea a validar (hilo del caso 356).
+- **Arreglo (Meddipay):** si el webhook no encuentra la orden en `lender_transactions`, `findTransactionByReplacedOrder`
+  la busca en el historial de registros (`user_request_additional_information`, `type_data` `MEDDIPAY_…`), sólo entre
+  las solicitudes del cliente cuya cédula trae el aviso, y deja en la fila la orden que de verdad se completó. No lo
+  aplica si la solicitud ya tiene un resultado (`REPLACED_ORDER_APPLICABLE_STATUSES`). Sin cédula en el aviso, o con
+  una orden de otro cliente, sigue contestando error.
+- **Estado:** ARREGLADO en `main` de legacy-application (PR #451, `3dec64ae`, 2026-12-17) y en producción con v1.2.36,
+  comprobado leyendo el código el 2026-12-21. No se miró si los casos anteriores se corrigieron: el arreglo aplica a
+  los avisos nuevos.
 
 ### F-257 · Welli desembolsa un crédito que el cliente nunca eligió en Creditop: la solicitud queda en «Formulario de perfil»
 

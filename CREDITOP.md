@@ -116,7 +116,7 @@ Cuáles cierran y cuáles se pueden retomar: [user-request-lifecycle#que-estados
   - `#credencial-de-central-la-entidad-primero-solo-en-legacy-backend`: Experian y Mareigua usan la cuenta de una entidad de la sucursal. Cada producto de Experian es una central con sus credenciales: con cuenta sólo de Acierta, Acierta+Quanto sale con la de Creditop.
 - **De dónde sale el ingreso:**
   - Ágil Data → Mareigua → Quanto, más Ábaco; si da 0, lo declarado (campo 87): [lender-profile-rules#la-continuidad-laboral-va-por-escalones](knowledge/lender-profile-rules/rules.md).
-  - Quanto se compra (Acierta+Quanto) sólo si Ágil Data y Mareigua no trajeron ingreso vigente: [kyc-pipeline#que-cambia-en-el-wizard-segun-el-camino](knowledge/kyc-pipeline/rules.md).
+  - La compra forzada de Experian en legacy-backend es siempre Acierta (sin Quanto), traigan o no ingreso Ágil Data y Mareigua: [kyc-pipeline#que-cambia-en-el-wizard-segun-el-camino](knowledge/kyc-pipeline/rules.md).
   - Una entidad con `income_sources` (Finandina: `agildata|mareigua`) ignora Quanto y lo declarado, y sin esas dos niega la categoría: misma sección de lender-profile-rules.
 
 ### 4. El listado de entidades

@@ -159,8 +159,8 @@ No usan los códigos `RKV` y en dos puntos deciden al revés que el disparador d
 - **No tienen bypass dentro de `userViability`:** comercio en la lista, entidad de la lista o `response_type = 2` no
   fuerzan nada ahí. Lo que fuerza la compra está antes, en quien lo llama: en `legacy-backend`,
   `OnboardingService::resolveForcedExperianProduct` (lee `experian_trigger_bypass_rules`: comercio o entidad de la
-  sucursal en la lista compra `creditScore` si AgilData o Mareigua ya devolvieron ingreso vigente y `aciertaQuanto` si
-  no; una sucursal con entidad CreditopX compra `creditScore`) y, si compró, `userViability` no se llama
+  sucursal en la lista, o una sucursal con entidad CreditopX, compra siempre `creditScore`; el ingreso de AgilData o
+  Mareigua ya no cambia el producto y sólo queda en el log) y, si compró, `userViability` no se llama
   (`experian_already_triggered`); en `legacy-application`, el `alliedsLendersValidator` de `PersonalInfoController`, que
   compra `aciertaQuanto`.
 
