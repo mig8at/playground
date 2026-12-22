@@ -155,11 +155,14 @@ CeroPay) escribe `banco_de_bogota_pem` y `banco_de_bogota_key` a archivos tempor
 `banco_de_bogota_pem_passphrase`, y los borra al terminar. Credifamilia REST hace lo mismo con
 `credifamilia_cert` y `credifamilia_key`. Credifamilia Consumo (SOAP) también lee `credifamilia_cert`,
 `credifamilia_key` (a temporales que borra al terminar) y usa `credifamilia_password` como contraseña del
-certificado: es el mismo campo que REST manda como contraseña de usuario en su OAuth. El comando
-`credifamilia-consumo:seed-credentials` (`SeedCredifamiliaConsumoCredentialCommand`), que agrega la
-credencial SOAP a las filas existentes de Credifamilia, escribe en cambio `credifamilia_consumo_cert`,
-`credifamilia_consumo_key` y `credifamilia_consumo_cert_password`, que ningún código de `main` lee: sembrar
-con él no cambia lo que usa la acción.
+certificado: es el mismo campo que REST manda como contraseña de usuario en su OAuth.
+
+El comando `credifamilia-consumo:seed-credentials` (`SeedCredifamiliaConsumoCredentialCommand`) ya no existe en
+`main`. La credencial SOAP de Credifamilia no se siembra con un comando: se carga en las claves que la acción lee
+(`credifamilia_cert`, `credifamilia_key`, `credifamilia_password`) desde el Credential Manager del backoffice o con
+la carga en lote. Las claves `credifamilia_consumo_cert`, `credifamilia_consumo_key` y
+`credifamilia_consumo_cert_password` que sembraba el comando no las lee ningún código de `main`: una credencial
+cargada sólo con esos nombres no cambia lo que usa la acción.
 
 `CredifamiliaConsumo::makeClient`, que corre en cada `register()` y en cada `submitDocument()`, manda al log
 del tracer (`TracerService`) el valor de `credifamilia_password` en la clave `certPassword`, junto con las

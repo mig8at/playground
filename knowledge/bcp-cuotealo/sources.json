@@ -2,7 +2,7 @@
   "version": 1,
   "title": "Cuotéalo de BCP (Perú)",
   "summary": "Cuotéalo de BCP en main: checkout por redirect (POST de página completa con un campo data) sin token ni preaprobado, operationId = order_id, ids de consumo y vehicular por configuración (206/207 por defecto), dos e-commerce con su credencial y llave, el vehicular armado desde los formularios de form-service, moneda PEN/USD del país del comercio, cifrado RSA-OAEP campo por campo, URLs de vuelta, la vuelta donde manda el canal y sólo APPROVE aprueba, y qué preguntas del PRD de Confluence resolvió el código.",
-  "reviewedAt": "2026-12-21T13:30:00-05:00",
+  "reviewedAt": "2026-12-22T00:00:26+00:00",
   "sources": [
     {
       "repo": "legacy-backend",
@@ -147,8 +147,8 @@
     {
       "repo": "legacy-backend",
       "path": "config/services.php",
-      "commit": "53bb9615ddd356572516e4c0aa1496446eb61fc0",
-      "blob": "8d5906ac1734a4ec365c667665a65aedb9c6a243",
+      "commit": "b8751dd5e6307617f9be5cff8754770d4466b2f9",
+      "blob": "eb41ae9408765066d3de6259ca8495814e6f81d2",
       "sections": [
         "un-checkout-por-redirect-no-una-api",
         "el-id-de-la-entidad-sale-de-la-configuracion",

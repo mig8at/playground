@@ -2,7 +2,7 @@
   "version": 1,
   "title": "Política de Finandina en el motor de CreditopX",
   "summary": "Perfiles con capacity_method finandina_v1: compuertas de la entidad, letra por Advance 1.1, ingreso sólo de Ágil Data o Mareigua, reporte de 60 días, experiencia, zonas en la etapa extendida, plazos que caben, oferta sostenida hasta firmar, topes del mes atados al tipo 2, y lo que se carga a mano; el crédito activo no frena al riel 4, de dónde salen la ocupación y la edad, y la firma no vuelve a mirar la ciudad; y los documentos de firma: lo que FinandinaPayloadBuilder agrega al genérico (formulario por nombre, PEP, ingreso de las centrales, total financiado, montos en letras, ciudad de firma) y la migración que completa su formulario; y lo que el PRD de Confluence pide y main no tiene: tope diario de desembolsos (en código es mensual), topes y ratio de consultas, XML, conciliación (sólo el reporte de legacy-application), aprobación de subcomercios y la reutilización de 60 días contra la ventana de un mes.",
-  "reviewedAt": "2026-12-21T16:30:00-05:00",
+  "reviewedAt": "2026-12-22T00:00:26+00:00",
   "sources": [
     {
       "repo": "legacy-backend",
@@ -309,8 +309,8 @@
     {
       "repo": "legacy-backend",
       "path": "Modules/Onboarding/App/Services/OnboardingService.php",
-      "commit": "583e68b71e79452719660e7c82d8f501d9867e97",
-      "blob": "bbae05838ba57006293afcbb377fe5484c40e004",
+      "commit": "b8751dd5e6307617f9be5cff8754770d4466b2f9",
+      "blob": "8b2b0964c34d851ba48994cf6351e482d071da2e",
       "sections": [
         "el-orden-en-que-decide",
         "lo-que-el-contrato-pide-y-el-codigo-no-tiene"

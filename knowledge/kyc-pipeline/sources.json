@@ -2,7 +2,7 @@
   "version": 1,
   "title": "Pipeline de KYC por comercio",
   "summary": "Cómo kyc_pipeline_allieds elige por comercio entre la cascada dentro de legacy-backend y el pipeline de customer-profiling-service sobre Temporal, y qué cambia en OTP, datos personales y kyc-processing.",
-  "reviewedAt": "2026-12-21T17:21:23+00:00",
+  "reviewedAt": "2026-12-22T00:00:26+00:00",
   "sources": [
     {
       "repo": "legacy-backend",
@@ -73,8 +73,8 @@
     {
       "repo": "legacy-backend",
       "path": "Modules/Onboarding/App/Services/OnboardingService.php",
-      "commit": "583e68b71e79452719660e7c82d8f501d9867e97",
-      "blob": "bbae05838ba57006293afcbb377fe5484c40e004",
+      "commit": "b8751dd5e6307617f9be5cff8754770d4466b2f9",
+      "blob": "8b2b0964c34d851ba48994cf6351e482d071da2e",
       "sections": [
         "que-cambia-en-el-wizard-segun-el-camino",
         "antes-de-validar-algo-de-identidad-o-centrales",

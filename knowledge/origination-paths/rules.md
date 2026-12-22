@@ -202,7 +202,17 @@ completa ocupación, ingreso y continuidad con el resumen de la que contestó (p
 pantalla de empleo no se muestra. Que haya sesión de Ágil Data o Mareigua ya no basta: si ninguna tiene
 un informe reciente con empleo, no se escribe nada de ahí.
 
-Si las centrales de identidad no trajeron ingreso, lo puede traer Quanto, pero sólo si la compra forzada de Experian resuelve a `aciertaQuanto`: el comercio o un lender de la sucursal está en el setting `experian_trigger_bypass_rules` y las centrales de identidad no tienen datos recientes (`resolveForcedExperianProduct`; si sí los tienen, o si la sucursal sólo tiene un lender CreditopX, se compra `creditScore` y no hay ingreso de Quanto). Con ese informe, el ingreso es el promedio mensual de Quanto (producto 62, en pesos), con ocupación `Empleado` y continuidad 3 (`storeQuantoLaborInformation`); si Quanto no trae ingreso, no se escribe nada. Si tampoco hay laboral por ninguna vía, la pide el formulario (`ONB004`), salvo que el comercio no la recaude (`allieds.collect_employment_info`). Los comercios de Corbeta (setting `corbeta_allieds`) y el flujo Pash reciben valores por defecto (1.500.000, empleado, continuidad 3) en vez de la pantalla, igual que el bypass de documentos de extranjería (PEP).
+La compra forzada de Experian ya no trae ingreso de Quanto. `resolveForcedExperianProduct` devuelve siempre
+`creditScore` (Acierta) cuando el comercio o un lender de la sucursal está en el setting
+`experian_trigger_bypass_rules`, y también cuando la sucursal sólo tiene un lender CreditopX; tengan o no datos
+recientes las centrales de identidad. Con el Acierta ya vigente (de menos de un mes) `Experian::performRequest` lo
+reusa y no compra de nuevo. El ingreso de Quanto sólo se escribe si el informe de Experian de la solicitud trae
+Quanto, y entonces es el promedio mensual de Quanto (producto 62, en pesos), con ocupación `Empleado` y
+continuidad 3 (`storeQuantoLaborInformation`); si Quanto no trae ingreso, no se escribe nada, y lo que la persona
+declaró en el formulario de empleo ya no lo reemplaza una compra A+Q forzada. Si no hay laboral por ninguna vía, la
+pide el formulario (`ONB004`), salvo que el comercio no la recaude (`allieds.collect_employment_info`). Los
+comercios de Corbeta (setting `corbeta_allieds`) y el flujo Pash reciben valores por defecto (1.500.000, empleado,
+continuidad 3) en vez de la pantalla, igual que el bypass de documentos de extranjería (PEP).
 
 ## El riel 4 paso a paso: qué es del riel y qué es de Credifamilia
 

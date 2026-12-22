@@ -2,7 +2,7 @@
   "version": 1,
   "title": "CreditopX: alta de una entidad y por qué no aparece",
   "summary": "Qué filas necesita una entidad CreditopX (plantilla de reglas y copias por sucursal, regla de datacrédito sin sucursal, perfiles por priority, proveedor de identidad order 1) y cómo leer hard_rules, la razón de available-quota, el rechazo de la autorización sin categoría y users_category_log para saber por qué un cliente no la vio, la vio sin cupo o no pudo autorizar.",
-  "reviewedAt": "2026-12-17T22:54:01+00:00",
+  "reviewedAt": "2026-12-22T00:00:26+00:00",
   "sources": [
     {
       "repo": "legacy-backend",
@@ -100,8 +100,8 @@
     {
       "repo": "legacy-backend",
       "path": "Modules/Backoffice/App/Services/LenderRulesWriterService.php",
-      "commit": "bdc5767b6b052a9d0bccecf2a1198678f2d5729c",
-      "blob": "a12143351f97216b23de8432933a4a8e00e2c8bd",
+      "commit": "b8751dd5e6307617f9be5cff8754770d4466b2f9",
+      "blob": "6241665256d4914329cf9511c45e3d655f3a9cea",
       "sections": [
         "alta-plantilla-copias-y-perfiles"
       ]
@@ -165,8 +165,8 @@
     {
       "repo": "legacy-backend",
       "path": "Modules/Loans/App/Services/CreditopXFlowService.php",
-      "commit": "f633899b97c6a9193ea2b85f308d67e5373f5ad7",
-      "blob": "36c0f8fd626d1ffe62f9a494a4adee0f6cdbd21a",
+      "commit": "b8751dd5e6307617f9be5cff8754770d4466b2f9",
+      "blob": "4467a6a08193b65aadfc4ede344b2b60649ff52a",
       "sections": [
         "identidad-y-nit"
       ]

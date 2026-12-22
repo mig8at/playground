@@ -2,7 +2,7 @@
   "version": 1,
   "title": "Canje del código de preaprobado",
   "summary": "Consulta, creación, consumo y filtro del listado; formatos y diferencias con el receptor anterior.",
-  "reviewedAt": "2026-12-17T15:09:44+00:00",
+  "reviewedAt": "2026-12-22T00:00:26+00:00",
   "sources": [
     {
       "repo": "legacy-backend",
@@ -44,8 +44,8 @@
     {
       "repo": "legacy-backend",
       "path": "app/Traits/ApiResponse.php",
-      "commit": "dd1365e85b9cf825bc46991e0b513630c1a74da1",
-      "blob": "b3b1455116a3342eaf5dd866525f333a438e884c",
+      "commit": "b8751dd5e6307617f9be5cff8754770d4466b2f9",
+      "blob": "6f98c3636baae9bfe90274370b5ccb969a988fd4",
       "sections": [
         "el-receptor-admite-dos-formatos-y-consulta-por-comercio"
       ]

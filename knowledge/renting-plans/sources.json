@@ -2,7 +2,7 @@
   "version": 1,
   "title": "Planes de renting y RTO",
   "summary": "Calculadora por entidad, planes y conteo de pagos, tarjeta y recálculo; límites entre listado, simulación y firma; montos que se guardan al autorizar con calculadora.",
-  "reviewedAt": "2026-12-17T22:54:01+00:00",
+  "reviewedAt": "2026-12-22T00:00:26+00:00",
   "sources": [
     {
       "repo": "legacy-backend",
@@ -184,8 +184,8 @@
     {
       "repo": "legacy-backend",
       "path": "Modules/Loans/App/Http/Controllers/Customer/PaymentScheduleController.php",
-      "commit": "df3e36bacd1428c45f3f43955b300758bba31f1c",
-      "blob": "4426b98707ba86690f244588535723a913b62a90",
+      "commit": "b8751dd5e6307617f9be5cff8754770d4466b2f9",
+      "blob": "0df2cc5167dea6440445cacfbc356f2a01770deb",
       "sections": [
         "simulacion-y-documentos"
       ]

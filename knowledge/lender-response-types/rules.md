@@ -54,15 +54,23 @@ decide con `lenders.requires_credential`: `true` la exige y `false` la exime, en
 al catálogo del riel (`response_types.requires_credential` y `REQUIRES_OWN_CREDENTIAL`, que sólo usa
 `requiresOwnCredential` por tipo): sólo la exige el riel 1 (`RESPONSE_TYPE_INTEGRATED_API`), porque sin ella
 `LenderAlliedCredential::findOrFailByLenderAndAlly` responde 404. `requiresOwnCredentialSql` aplica la misma regla en
-los `where`. Así, por defecto la exige el tipo 1; el 4 sólo si la entidad la declara en `true`. Una entidad del riel 1
-también puede dejar la credencial como opcional configurando `lenders.response_type_without_credential`
-(`LenderIntegrationRules::OPTIONAL_CREDENTIAL_COLUMN`): donde el comercio tiene credencial activa opera como riel 1 y
-donde no la tiene `UserRequestService` resuelve su `$responseType` vía `LenderResponseTypeResolver::forCredential`
-hacia ese riel alterno. Con esa columna presente en `lenders` (`supportsOptionalCredential`),
-`LenderIntegrationRules::optionalCredentialFor` y `excludeOptionalCredentialLenders` excluyen a esas entidades del
-riel 1 (`RESPONSE_TYPE_INTEGRATED_API`) de los chequeos de credenciales sin lector para no apagarlas; una entidad de
-riel 0 con esa columna llena sigue considerándose sin lector porque su riel no exige credencial. El 0 no la usa, y
-CreditopX cobra con la credencial de Wompi del comercio.
+los `where`. Así, por defecto la exige el tipo 1; el 4 sólo si la entidad la declara en `true`.
+
+Una entidad de un riel que lee credencial propia también puede dejarla como opcional configurando
+`lenders.response_type_without_credential` (`LenderIntegrationRules::OPTIONAL_CREDENTIAL_COLUMN`): donde el comercio
+tiene credencial activa opera en su riel y donde no la tiene `UserRequestService` resuelve su `$responseType` vía
+`LenderResponseTypeResolver::forCredential` hacia ese riel alterno. `LenderIntegrationRules::optionalCredentialFor`
+considera opcional la credencial cuando la columna no es null, es distinta del `response_type` de la entidad y ese
+riel lee credencial propia según `requiresOwnCredential` (el 1 y el 4 por defecto del catálogo, no sólo el 1).
+`optionalCredentialSql` aplica lo mismo en un `where`, con un `in (...)` armado por `ownCredentialRails()` (los rieles
+del catálogo que leen credencial; sin catálogo, `REQUIRES_OWN_CREDENTIAL`; si no queda ninguno devuelve `0`).
+
+Con esa columna presente en `lenders` (`supportsOptionalCredential`), `excludeOptionalCredentialLenders` excluye a
+esas entidades de los chequeos de credenciales sin lector para no apagarlas; sin la columna no filtra nada. Quedan
+fuera de lo opcional, y siguen sujetas a esos chequeos, dos casos distintos: una entidad de riel 0 con la columna
+llena, porque su riel no lee credencial propia; y una con la columna igual a su propio `response_type`, en cualquier
+riel, porque no tiene un riel alterno a dónde caer (en el 1 o el 4 la credencial se sigue leyendo, y no es
+opcional). El 0 no la usa, y CreditopX cobra con la credencial de Wompi del comercio.
 
 ## Tipos 2 y 3: Creditop define la política
 
@@ -312,4 +320,3 @@ Oscar Rincón dejó en su espacio de Confluence tres contratos genéricos, uno p
   `POST …/start`, `GET /v1/loan-requests/{id}` y un webhook firmado con HMAC (`X-Creditop-Signature`). Ningún
   repositorio lo expone; el único `/loan-requests` de `main` es el del pipeline de KYC de customer-profiling-service,
   que es interno.
-

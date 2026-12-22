@@ -2,7 +2,7 @@
   "version": 1,
   "title": "Ecommerce: entrada, contexto y monto",
   "summary": "Rehidratación del pedido sin cookie de contexto, tres vínculos con la solicitud y prioridad del canal sobre la sesión.",
-  "reviewedAt": "2026-12-17T22:54:01+00:00",
+  "reviewedAt": "2026-12-22T00:00:26+00:00",
   "sources": [
     {
       "repo": "legacy-application",
@@ -59,8 +59,8 @@
     {
       "repo": "legacy-backend",
       "path": "app/Models/EcommerceRequest.php",
-      "commit": "583e68b71e79452719660e7c82d8f501d9867e97",
-      "blob": "bddb50a121240cc37bddf47d53b63d68093569d7",
+      "commit": "b8751dd5e6307617f9be5cff8754770d4466b2f9",
+      "blob": "5d889659626bb10266808a88bd39ae2a87e900e7",
       "sections": [
         "el-vinculo-con-la-solicitud-vive-en-tres-lugares",
         "el-canal-de-tienda-tiene-precedencia-y-gobierna-el-monto"

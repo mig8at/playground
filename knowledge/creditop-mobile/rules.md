@@ -62,24 +62,34 @@ bloqueo vigente, `validate-otp-code` responde `MOBA2010` (401) en vez de la sesi
 
 En el camino legacy, al validar, `MOBA2009` (409) no es un error: significa que el usuario tiene que
 registrarse. Si en ese caso existe una fila de `users` con ese celular, `validate-otp-code` deja un «register grant»
-de un solo uso (`grantRegister`): una clave en caché `CTOP_LO_MOBA3_REGISTER_GRANT::{users.id}::{cell_phone}` que
-vale 15 minutos (`REGISTER_SESSION_CODE_WINDOW_MINUTES`). Un OTP validado por otro flujo no la reemplaza.
+(`grantRegister`): una clave en caché `CTOP_LO_MOBA3_REGISTER_GRANT::{users.id}::{cell_phone}` que
+vale 15 minutos (`REGISTER_SESSION_CODE_WINDOW_MINUTES`). Su valor es `{expires_at, corrections_left}`, con
+`corrections_left` inicial en `REGISTER_GRANT_CORRECTIONS` (3); un grant guardado como `true` por una versión anterior
+cuenta como uno nuevo. Un OTP validado por otro flujo no la reemplaza.
 El registro (`register-user`) pide documento (cédula o cédula de extranjería), nombres,
 apellidos, correo, fecha de expedición, ingreso, situación laboral y estrato, y legacy:
 
 - busca la fila de `users` por el celular (sin fila, `MOBA3002`). Considera que el celular ya existe en Cognito si esa
   fila tiene `cognito_id` (no consulta el pool). Salvo para el usuario de prueba (`mock_rules`), antes de cualquier otra
-  consulta exige el grant: sin él responde siempre `MOBA3014` (409), sin etapa ni modo `shadow`. El grant se gasta con
-  `spendRegisterGrant` (un DEL en Redis: de dos llamadas simultáneas sólo una lo gasta, y si el celular de la fila
-  cambió también se rechaza con `MOBA3014`). Si el celular ya existía, gasta el grant y sólo autentica y devuelve
+  consulta exige el grant: sin él responde siempre `MOBA3014` (409), sin etapa ni modo `shadow`. Si el celular ya existía,
+  pasa por `attemptWithRegisterGrant` (abajo) sin trabajo propio, o sea que consume el grant, y sólo autentica y devuelve
   `MOBA3001`, sin los controles de documento, correo ni identidad; si identity-service rechaza la cuenta (contraseña o
   bloqueo vigente) responde `MOBA3011` (401) sin sesión. Al enlazar el `cognito_id` publica el evento «cognito linked»
   (best effort);
 - si no, rechaza documento o correo ya asociados a otro usuario (`MOBA3004`, `MOBA3005`), salvo que los tenga la misma
   fila temporal que se está registrando;
-- gasta el grant antes de la primera escritura (de dos llamadas con el mismo grant sólo una crea la solicitud, guarda los
-  datos y consulta Experian); los rechazos de validación anteriores conservan el grant, y una falla posterior exige un
-  código nuevo;
+- hace el alta con `attemptWithRegisterGrant` (el usuario de prueba la salta: sin lock ni grant), bajo un lock por usuario
+  (`CTOP_LO_MOBA3_REGISTER_LOCK::{users.id}`, vence a los 300 s; la llamada espera hasta 12 s y, si no lo obtiene,
+  responde `MOBA3014`). Con el lock toma un intento del grant (`chargeRegisterGrant`): relee la fila y, si cambió desde
+  que la leyó (celular, `cognito_id`, nombres, correo, documento o la decisión de temporal), o si no hay grant o venció,
+  responde `MOBA3014`; si no, resta una corrección y, en el último intento, borra el grant. Dentro del intento corren la
+  creación de la solicitud y el guardado de datos del temporal, así que de dos llamadas con el mismo grant sólo una
+  registra: la segunda espera el lock y ya no encuentra el grant. Al terminar: si registró, borra el grant; si el rechazo
+  es de identidad (`MOBA3006`–`MOBA3010`) y el grant no venció, lo deja con las correcciones que le queden (hasta 3
+  reintentos con el mismo código); con cualquier otro rechazo o excepción lo borra y hace falta un código nuevo. Salvo al
+  registrar, sólo borra si el grant sigue siendo el que esta llamada cobró, de modo que uno más nuevo de
+  `validate-otp-code` sobrevive. Los rechazos de validación anteriores al lock (`MOBA3004`, `MOBA3005`, el comercio por
+  defecto) no tocan el grant;
 - a un usuario temporal le guarda los datos personales (y lo marca `users.mobile_created` en cuanto quedan escritos), y
   el rechazo de esa validación de nombres, apellidos, documento o fecha de expedición vuelve como `MOBA3006`–`MOBA3010`;
 - crea una solicitud contra el comercio por defecto de la app, que sale del setting
@@ -94,10 +104,12 @@ sea una lista no vacía de enteros positivos (`MOBA4004` si no), que `x-user-id`
 coincida con el usuario resuelto y que `x-cognito-identity-id`, si llega, coincida con su `cognito_id`
 (`MOBA4005` o `MOBA4002`). Se niega con `MOBA4003` si el usuario tiene una solicitud en los estados de
 `active_credit_status_ids`, ya no está activo, no tiene perfil cliente (`CUSTOMER_PROFILE_ID`), no tiene
-`cognito_id` o comparte ese `cognito_id` con otra fila activa. Luego borra el usuario de Cognito (si ya
+`cognito_id` o comparte ese `cognito_id` con otra fila activa; el rechazo (`refuseDelete`) lleva `data.reason` con el
+motivo (`DeleteUserRefusalReason`: crédito activo, usuario inactivo, no cliente, sin enlace al pool o enlace compartido), y
+el crédito activo se evalúa antes que el usuario inactivo. Luego borra el usuario de Cognito (si ya
 no existe por `UserNotFoundException`, continúa para completar reintentos), vuelve a verificar créditos
-activos (`MOBA4004` si apareció uno) y delega la baja lógica de la fila en `UsersV1\DisableUserService`
-(exige `USV21000`, si no `MOBA4004`).
+activos (`MOBA4004`, con `data.reason` de crédito activo, si apareció uno) y delega la baja lógica de la fila en
+`UsersV1\DisableUserService` (exige `USV21000`, si no `MOBA4004`).
 
 Con el flag, tras el OTP de Cognito la app acepta los términos
 (`/legacy-api/v1/mobile-onboarding/terms-and-conditions/accept`, sin esperar la respuesta) y consulta

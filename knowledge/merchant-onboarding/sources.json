@@ -2,7 +2,7 @@
   "version": 1,
   "title": "Alta y baja de comercios",
   "summary": "Las dos entradas de alta, sus efectos y diferencias, los hashes que se repiten, la clave del asesor de prueba y la baja y reactivación en la base.",
-  "reviewedAt": "2026-12-21T14:04:12+00:00",
+  "reviewedAt": "2026-12-22T00:00:26+00:00",
   "sources": [
     {
       "repo": "legacy-application",
@@ -40,8 +40,8 @@
     {
       "repo": "legacy-backend",
       "path": "Modules/Partner/routes/api.php",
-      "commit": "bdc5767b6b052a9d0bccecf2a1198678f2d5729c",
-      "blob": "d768bc988adbec161dd79241d6b5dee4f1985951",
+      "commit": "b8751dd5e6307617f9be5cff8754770d4466b2f9",
+      "blob": "96dceb1609b28400e75b96554a8baebb1b0d8faa",
       "sections": [
         "la-api-modular-es-otra-entrada"
       ]

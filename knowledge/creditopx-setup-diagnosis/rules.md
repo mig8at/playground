@@ -61,25 +61,22 @@ excepción) sin revertir la sucursal. Sus acciones `store`, `update` y `destroy`
 tenga un grupo con reglas de esa entidad.
 
 El backoffice nuevo (`PUT lenders/{lender}/rules`, `LenderRulesWriterService::save`) ejecuta la
-escritura en una transacción (`saveInTransaction`) y, al confirmar, recalcula los disparadores de
-cada comercio fuera de ella (`MerchantTriggerService::recalculateEveryMerchantOf`). Rechaza
+escritura en una transacción (`saveInTransaction`). Ya no recalcula los disparadores de los comercios
+(no usa `MerchantTriggerService`). Rechaza
 entidades con política de otorgación especial (`isSpecialPolicy`), y a las entidades sin perfiles
 (`isPolicyOnly`: toda entidad con `response_type` distinto de 2, rotativas incluidas) sólo les edita
 la política, sin perfiles y exigiendo al menos una regla activa (`hasRuleOn`). Sólo toca las reglas
 de su catálogo (`LenderRulesMap::USER_RULES`); las demás se listan como `unmanagedRules`. Sin
-`alliedId`, `writeUserPolicy` escribe la base de la entidad en `lender_base_rules` dentro del
-`lender_base_rule_group_id` indicado (o crea un `LenderBaseRuleGroup` si falta; rechaza si hay
-varios sin indicar cuál) y propaga a las filas por sucursal (`group_rule_id` no nulo) excluyendo los
-comercios con `scope = 'merchant'` en `lender_rule_scopes`. Con `alliedId`, actualiza sólo los
-`group_rules` activos de ese comercio.
+`alliedId`, `writeUserPolicy` escribe sólo la base de la entidad en `lender_base_rules` (`writeBasePolicy`),
+dentro del `lender_base_rule_group_id` indicado (o crea un `LenderBaseRuleGroup` si falta; rechaza si hay
+varios sin indicar cuál), y devuelve 0: no toca las filas por sucursal (`group_rule_id` no nulo) ni crea
+grupos por sucursal. Con `alliedId`, actualiza sólo los `group_rules` activos de ese comercio.
 
-Cada sucursal donde la entidad está habilitada queda alineada con la base, tenga o no filas previas:
-`bootstrapBranchGroups` crea un `group_rule` por cada sucursal activa en `lenders_by_allied_branches`
-que todavía no tiene reglas de la entidad (acotada a `alliedId` si viene; sin él, salta los comercios
-con decisión propia de `scope = 'merchant'`), y esos grupos nuevos entran en la escritura. El nombre del
-grupo por sucursal sale de `PlantillaDeLaEntidad::nombreDelGrupo`. Si la entidad tiene varios grupos
-base y no viene `alliedId`, los grupos creados llevan el nombre propio del grupo base y sólo se
-escriben los de esa alternativa (`branchGroupsOfTheAlternative`). La escritura es en lote
+Con `alliedId`, cada sucursal del comercio donde la entidad está habilitada queda alineada con la base,
+tenga o no filas previas: `bootstrapBranchGroups` crea un `group_rule` por cada sucursal activa en
+`lenders_by_allied_branches` que todavía no tiene reglas de la entidad (acotada a ese `alliedId`), y esos
+grupos nuevos entran en la escritura. El nombre del grupo por sucursal sale de
+`PlantillaDeLaEntidad::nombreDelGrupo`. La escritura es en lote
 (`bulkUpsertUserRules`): actualiza por ids y inserta por tandas, conserva el `operator` guardado, un
 valor vacío deja `status` 0, y al final `switchOnGroupsWithActiveRules` pasa a `status = 1` los
 `group_rules` apagados que quedaron con alguna regla activa. Renombrar el grupo base
@@ -89,9 +86,9 @@ usa, y renombra también los `group_rules` por sucursal que llevaban el nombre a
 
 La regla de datacrédito (`writeBureauPolicy`) se escribe en `lender_base_datacredito_rules` cuando no
 viene `alliedId`: la crea si falta con `status = 1` (y `allow_0_score` si el puntaje es 0), y al
-actualizarla también deja `status = 1` y borra `probability_levels`. Actualiza
-`lender_datacredito_rules` por sucursal, por los ids ya acotados (sólo las del comercio si viene
-`alliedId`, o excluyendo comercios con `scope = 'merchant'`), y siembra con `status = 1`
+actualizarla también deja `status = 1` y borra `probability_levels`. Sin `alliedId` ahí termina: no
+actualiza ni siembra filas por sucursal. Con `alliedId` actualiza `lender_datacredito_rules` de las
+sucursales de ese comercio, y siembra con `status = 1`
 (`seedMissingBranchBureauRules`) las sucursales habilitadas de comercios de Colombia (o sin país) que no
 tenían fila, si la entidad aplica a datacrédito (`DatacreditoScope::appliesToLender`). Todo guardado
 sin `alliedId` reactiva además las filas base de buró apagadas (`activateBaseBureauRow`), aun sin

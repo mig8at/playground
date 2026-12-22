@@ -2,7 +2,7 @@
   "version": 1,
   "title": "Vouchers: el comprobante de la compra y el de cada pago",
   "summary": "Los dos PDF tipo tirilla que recibe el cliente: el voucher de compra (al quedar Autorizada, para que el comercio entregue; llave fija en S3, traza en request_vouchers, WhatsApp y correo, marca blanca, generación manual en el backoffice y el admin viejo) y el voucher de pago de cada cuota CreditopX (job después del commit, legacy-application se lo pide a legacy-backend, payment_vouchers, llave por id de usuario, las reglas para generarlo a mano). Lo que no es un voucher aunque se llame así.",
-  "reviewedAt": "2026-12-21T14:04:12+00:00",
+  "reviewedAt": "2026-12-22T00:00:26+00:00",
   "sources": [
     {
       "repo": "legacy-backend",
@@ -94,8 +94,8 @@
     {
       "repo": "legacy-backend",
       "path": "resources/views/customer/voucher.blade.php",
-      "commit": "da7f59d01def3ce08fae1cf79fa9c7d4c3c50550",
-      "blob": "5732c2fab11f3d744893cc26dfd0bf2006b118fd",
+      "commit": "b8751dd5e6307617f9be5cff8754770d4466b2f9",
+      "blob": "8498143ab732291b10c0a09f2fa0ab1fc340da78",
       "sections": [
         "como-le-llega-al-cliente"
       ]
@@ -103,8 +103,8 @@
     {
       "repo": "legacy-backend",
       "path": "resources/views/payment/voucher.blade.php",
-      "commit": "da7f59d01def3ce08fae1cf79fa9c7d4c3c50550",
-      "blob": "862d17830fc6c62ac670b6d070f512ec1d4adcb4",
+      "commit": "b8751dd5e6307617f9be5cff8754770d4466b2f9",
+      "blob": "8f858ffa53a3c66582f4e05a062b459bc1dd7a7e",
       "sections": [
         "el-voucher-de-pago-cuando-sale"
       ]

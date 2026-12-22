@@ -276,4 +276,3 @@ Se aparta en tres puntos:
 
 Las versiones anteriores, «Integración ecommerce / generación de url» (ids 686686210 y 424869889), quedaron
 reemplazadas por la v1.0.2.
-

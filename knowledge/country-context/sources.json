@@ -2,7 +2,7 @@
   "version": 1,
   "title": "País y documentos del flujo",
   "summary": "Origen del país, documentos permitidos y diferencias entre API modular, monolito y selector; largo del celular, tipo de documento en el alta y validación de datos personales; país activo frente a país con operación.",
-  "reviewedAt": "2026-12-16T01:19:34+00:00",
+  "reviewedAt": "2026-12-22T00:00:26+00:00",
   "sources": [
     {
       "repo": "legacy-backend",
@@ -73,8 +73,8 @@
     {
       "repo": "legacy-backend",
       "path": "Modules/UsersV1/App/Constants/ModuleConstants.php",
-      "commit": "bdc5767b6b052a9d0bccecf2a1198678f2d5729c",
-      "blob": "2f2f61bfc75795392bd902520a3e1fcf34127a83",
+      "commit": "b8751dd5e6307617f9be5cff8754770d4466b2f9",
+      "blob": "df2a56f5b67bccc6c0a9ad0c16a679578e3e5b45",
       "sections": [
         "tipo-de-documento-en-el-alta"
       ]

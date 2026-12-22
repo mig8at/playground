@@ -2,7 +2,7 @@
   "version": 1,
   "title": "Creditop Mobile: la app del cliente final",
   "summary": "Qué hace la app Flutter del consumidor (rama main-pro) y qué valida el backend de cada paso: OTP por Cognito o legacy y el registro MOBA, comercios y preaprobación por lotes, canales de compra por sedes y el código de self-manager (que ignora el canal y vence en UTC), Mis créditos y el cupo rotativo, Salud Financiera gratuita o premium por el beneficio de entitlement, identidad ADO sólo para premium; el regalo de premium por reglas versionadas, la identidad que identity-service no aprueba al volver, el registro de push sin backend, y la campaña de cero interés y la versión mínima por flags de Remote Config.",
-  "reviewedAt": "2026-12-21T14:04:12+00:00",
+  "reviewedAt": "2026-12-22T00:00:26+00:00",
   "sources": [
     {
       "repo": "creditop-mobile",
@@ -53,8 +53,8 @@
     {
       "repo": "legacy-backend",
       "path": "Modules/Onboarding/App/Services/MobileOnboardingService.php",
-      "commit": "bdc5767b6b052a9d0bccecf2a1198678f2d5729c",
-      "blob": "7c05706bc52da29fdb3d04bc4527375f4cefdeaa",
+      "commit": "b8751dd5e6307617f9be5cff8754770d4466b2f9",
+      "blob": "625b0768bfa986cc788e32fd92d92427fcb24994",
       "sections": [
         "entrada-otp-por-celular-y-registro-legacy-o-mobileonboardingv1"
       ]

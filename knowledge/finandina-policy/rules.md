@@ -284,8 +284,9 @@ alcance, a propósito, la reutilización de 60 días, los topes de consultas, la
 2 meses. En legacy-backend, Experian (`Experian.php`, por producto) y Mareigua (`Mareigua::verifyAnalytics`) reutilizan
 lo guardado sólo si se consultó en el último mes (`now()->subMonths(1)` sobre `created_at`), sin mirar con qué cuenta se
 hizo; pasado el mes, compran otra vez. `OnboardingService::IDENTITY_BUREAU_FRESHNESS_MONTHS = 1` es la misma ventana,
-pero decide si Ágil Data o Mareigua ya trajeron ingreso vigente (para elegir qué producto de Experian se compra), no si
-se reutiliza Experian. El pipeline de KYC conserva los mismos 30 días en risk-service (ver
+pero decide si Ágil Data o Mareigua ya trajeron ingreso vigente (`identityBureausHaveFreshIncome`), dato que ya no
+elige el producto de la compra forzada (`resolveForcedExperianProduct` devuelve siempre `creditScore`), y no si se
+reutiliza Experian. El pipeline de KYC conserva los mismos 30 días en risk-service (ver
 [el dato vigente](knowledge:kyc-path-and-experian-trigger#antes-de-cada-central-el-dato-vigente)).
 
 Así, un cliente que vuelve entre el día 31 y el 60 podría provocar una segunda consulta al mismo titular dentro de los

@@ -2,7 +2,7 @@
   "version": 1,
   "title": "Qué le llega a legacy-backend desde internet y en quién confía",
   "summary": "Los dos API Gateway de prod (clientes y backoffice) y lo que publican; que el gateway pisa las cabeceras de identidad y que dentro de la VPC el backend confía en quien llama; las rutas de servicio sin credencial; la propiedad del crédito (VerifyCreditOwnership); y los límites del OTP y de la originación, sin límite por origen.",
-  "reviewedAt": "2026-12-21T02:10:26+00:00",
+  "reviewedAt": "2026-12-22T00:00:26+00:00",
   "sources": [
     {
       "repo": "infrastructure",
@@ -87,8 +87,8 @@
     {
       "repo": "legacy-backend",
       "path": "Modules/Partner/routes/api.php",
-      "commit": "81234ee0d73db35bab05e4d26fdd0e5c52b61ad7",
-      "blob": "d768bc988adbec161dd79241d6b5dee4f1985951",
+      "commit": "b8751dd5e6307617f9be5cff8754770d4466b2f9",
+      "blob": "96dceb1609b28400e75b96554a8baebb1b0d8faa",
       "sections": [
         "dentro-de-la-vpc-el-backend-confia-en-quien-llama"
       ]

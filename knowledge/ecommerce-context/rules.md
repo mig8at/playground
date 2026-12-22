@@ -111,9 +111,12 @@ si sigue en 1, 3 o 9; si no la hay, o ya terminó, crea otra. Nunca reutiliza la
 reabre un estado final. Sin pedido identificado sigue la búsqueda anterior por usuario y monto.
 
 El total se obtiene de la orden guardada en `data` (`json_encode` del pedido, la palabra `config` y
-la configuración). `EcommerceRequest::splitData` no corta en el primer `config`: prueba cada aparición
-hasta que el prefijo decodifica como JSON, así que un pedido con esa palabra en un texto (un correo,
-una dirección) se sigue leyendo; el detalle que relee el front usa el mismo corte. Si el total no es
+la configuración). `EcommerceRequest::splitData` no corta en el primer `config`: ubica con un solo
+recorrido (`endOfLeadingObject`, que salta los textos respetando escapes) la `}` que cierra el objeto con
+que empieza `data`, toma como corte el `config` que la sigue (sólo con espacios en medio) y decodifica
+ese prefijo una sola vez; si no decodifica, intenta `data` completo, sin configuración. Así un pedido con
+esa palabra en un texto (un correo, una dirección) se sigue leyendo; el detalle que relee el front usa el
+mismo corte. Si el total no es
 numérico, finito y positivo, `orderTotalFromData` devuelve `null` (`validOrderTotal`, la misma regla
 con la que el checkout acepta el pedido). `orderTotalForUserRequest` devuelve `null` sólo sin pedido;
 con pedido y sin total válido lanza `InvalidOrderTotalException` (422) en vez de dejar seguir con el

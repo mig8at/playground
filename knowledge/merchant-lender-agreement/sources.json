@@ -2,13 +2,13 @@
   "version": 1,
   "title": "Convenio comercio–entidad y su habilitación en sucursales",
   "summary": "Qué escriben y borran crear, editar y quitar un convenio comercio–entidad en los dos admins (garantías y medios de pago por entidad, tope y cobranza, permisos CreditopX, subsidio), cómo guardar la sucursal recrea sus habilitaciones y exige convenio por efecto lateral, y cómo la sucursal ecommerce habilita por credencial sin mirar el convenio; y que «apagar» en main es borrar la fila: casi ningún listado mira el `status` de la habilitación.",
-  "reviewedAt": "2026-12-17T22:54:01+00:00",
+  "reviewedAt": "2026-12-22T00:00:26+00:00",
   "sources": [
     {
       "repo": "legacy-backend",
       "path": "Modules/Partner/App/Http/Controllers/AlliedLenderController.php",
-      "commit": "f633899b97c6a9193ea2b85f308d67e5373f5ad7",
-      "blob": "88bb2ab08c7f960bd7e45c5a22ef58a1511a3267",
+      "commit": "b8751dd5e6307617f9be5cff8754770d4466b2f9",
+      "blob": "81c3ba11e9093f84e8b656745fd7097489fe0abf",
       "sections": [
         "crear-un-convenio",
         "editar-un-convenio-cambia-datos-de-otros-comercios",
@@ -18,8 +18,8 @@
     {
       "repo": "legacy-backend",
       "path": "Modules/Partner/routes/api.php",
-      "commit": "bdc5767b6b052a9d0bccecf2a1198678f2d5729c",
-      "blob": "d768bc988adbec161dd79241d6b5dee4f1985951",
+      "commit": "b8751dd5e6307617f9be5cff8754770d4466b2f9",
+      "blob": "96dceb1609b28400e75b96554a8baebb1b0d8faa",
       "sections": [
         "crear-un-convenio"
       ]
@@ -272,8 +272,8 @@
     {
       "repo": "legacy-backend",
       "path": "Modules/Partner/App/Http/Controllers/AlliedLenderController.php",
-      "commit": "f633899b97c6a9193ea2b85f308d67e5373f5ad7",
-      "blob": "88bb2ab08c7f960bd7e45c5a22ef58a1511a3267",
+      "commit": "b8751dd5e6307617f9be5cff8754770d4466b2f9",
+      "blob": "81c3ba11e9093f84e8b656745fd7097489fe0abf",
       "sections": [
         "apagar-una-habilitacion-es-status-0-y-casi-todos-los-lectores-lo-filtran"
       ]

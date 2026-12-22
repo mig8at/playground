@@ -2,7 +2,7 @@
   "version": 1,
   "title": "Mimic: los proveedores externos simulados, y cómo probar la cascada con ellos",
   "summary": "Qué es Mimic (los proveedores externos simulados fuera de producción), cómo se le dicta por cédula y por perfil, cómo elige legacy-backend entre Mimic, su fixture, el conmutador de centrales y el proveedor real, cómo se prende, mira y apaga el conmutador (modos fail, real y mock, por API o consola), qué dictar para recorrer cada rama de la cascada (Ágil Data, Mareigua, TusDatos, Experian), qué dato de cada central mueve las reglas duras y los criterios del motor de perfiles, y qué campos de la respuesta entera lee el backend (pagos y ocupación de Ágil Data, Mareigua, las cuotas agregadas y por cuenta de Experian, Quanto).",
-  "reviewedAt": "2026-12-21T15:07:47+00:00",
+  "reviewedAt": "2026-12-22T00:00:26+00:00",
   "sources": [
     {
       "repo": "mimic-service",
@@ -168,8 +168,8 @@
     {
       "repo": "legacy-backend",
       "path": "config/services.php",
-      "commit": "53bb9615ddd356572516e4c0aa1496446eb61fc0",
-      "blob": "8d5906ac1734a4ec365c667665a65aedb9c6a243",
+      "commit": "b8751dd5e6307617f9be5cff8754770d4466b2f9",
+      "blob": "eb41ae9408765066d3de6259ca8495814e6f81d2",
       "sections": [
         "como-elige-legacy-backend-entre-mimic-el-fixture-y-el-proveedor-real"
       ]
@@ -213,8 +213,8 @@
     {
       "repo": "legacy-backend",
       "path": "Modules/Onboarding/App/Services/OnboardingService.php",
-      "commit": "018f2b7342c5756f6f1349702905e94b3e9c442c",
-      "blob": "bbae05838ba57006293afcbb377fe5484c40e004",
+      "commit": "b8751dd5e6307617f9be5cff8754770d4466b2f9",
+      "blob": "8b2b0964c34d851ba48994cf6351e482d071da2e",
       "sections": [
         "la-cascada-vieja-con-mimic-que-dictar-para-recorrer-cada-rama"
       ]

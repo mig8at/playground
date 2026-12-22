@@ -2,7 +2,7 @@
   "version": 1,
   "title": "Registro de IMEI y espera del titular",
   "summary": "Paso del asesor a IMEI, registro y reintento, ruta de desembolso sin autenticación ni chequeo de estado, y polling del titular.",
-  "reviewedAt": "2026-12-18T16:05:37+00:00",
+  "reviewedAt": "2026-12-22T00:00:26+00:00",
   "sources": [
     {
       "repo": "frontend-monorepo",
@@ -73,8 +73,8 @@
     {
       "repo": "legacy-backend",
       "path": "Modules/Loans/App/Http/Controllers/Customer/DeviceController.php",
-      "commit": "583e68b71e79452719660e7c82d8f501d9867e97",
-      "blob": "bca3dff08f41b14ec55e961f2f1dbf20dfcacb5c",
+      "commit": "b8751dd5e6307617f9be5cff8754770d4466b2f9",
+      "blob": "6e6c3ce60a3e034fd869d58f73ff9b472482a0f8",
       "sections": [
         "registro-del-equipo-desde-el-asesor",
         "reintento-despues-de-un-desembolso-fallido",
@@ -141,8 +141,8 @@
     {
       "repo": "legacy-backend",
       "path": "Modules/Loans/App/Http/Controllers/Customer/ValidateOtpPromissoryNoteController.php",
-      "commit": "bdc5767b6b052a9d0bccecf2a1198678f2d5729c",
-      "blob": "d1ae278e8b344d4f60ab2713834875afbf004d0a",
+      "commit": "b8751dd5e6307617f9be5cff8754770d4466b2f9",
+      "blob": "ab0ed6da0f86d9c7b15bef1c27a5f67300ec77f9",
       "sections": [
         "paso-del-asesor-al-formulario-de-imei",
         "ruta-de-desembolso-del-dispositivo"

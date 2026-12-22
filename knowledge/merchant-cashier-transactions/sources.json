@@ -2,7 +2,7 @@
   "version": 1,
   "title": "Transacciones de caja del comercio",
   "summary": "API servidor a servidor de la caja del comercio (MerchantTransactionsV1): token del aliado, códigos de caja del servicio de códigos, consulta y confirmación, cancelaciones, entidad sin llamar, simulación con su perilla, y el contrato de Cencosud (Confluence) con lo que main todavía no cumple.",
-  "reviewedAt": "2026-12-21T12:30:00-05:00",
+  "reviewedAt": "2026-12-22T00:00:26+00:00",
   "sources": [
     {
       "repo": "legacy-backend",
@@ -102,8 +102,8 @@
     {
       "repo": "legacy-backend",
       "path": "Modules/MerchantTransactionsV1/App/Constants/TransactionLifecycle.php",
-      "commit": "bdc5767b6b052a9d0bccecf2a1198678f2d5729c",
-      "blob": "e986dbd446b9d9f0d8466b039be646e11683b634",
+      "commit": "b8751dd5e6307617f9be5cff8754770d4466b2f9",
+      "blob": "a7e2ac61a00fbac0c8d680959d91cc29ee231167",
       "sections": [
         "los-codigos-de-caja-los-emite-el-servicio-de-codigos",
         "consultar-no-gasta-el-codigo-y-confirmar-lo-consume-antes-de-escribir",
@@ -128,8 +128,8 @@
     {
       "repo": "legacy-backend",
       "path": "config/services.php",
-      "commit": "bdc5767b6b052a9d0bccecf2a1198678f2d5729c",
-      "blob": "8d5906ac1734a4ec365c667665a65aedb9c6a243",
+      "commit": "b8751dd5e6307617f9be5cff8754770d4466b2f9",
+      "blob": "eb41ae9408765066d3de6259ca8495814e6f81d2",
       "sections": [
         "los-codigos-de-caja-los-emite-el-servicio-de-codigos"
       ]

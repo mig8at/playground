@@ -2,7 +2,7 @@
   "version": 1,
   "title": "Requisitos y consulta vigente de Ábaco",
   "summary": "Flag por entidad, vigencia configurable y alcance del salto de buró en el motor modular.",
-  "reviewedAt": "2026-12-16T01:22:09+00:00",
+  "reviewedAt": "2026-12-22T00:00:26+00:00",
   "sources": [
     {
       "repo": "legacy-backend",
@@ -74,8 +74,8 @@
     {
       "repo": "legacy-backend",
       "path": "Modules/Loans/App/Services/CreditopXFlowService.php",
-      "commit": "f633899b97c6a9193ea2b85f308d67e5373f5ad7",
-      "blob": "36c0f8fd626d1ffe62f9a494a4adee0f6cdbd21a",
+      "commit": "b8751dd5e6307617f9be5cff8754770d4466b2f9",
+      "blob": "4467a6a08193b65aadfc4ede344b2b60649ff52a",
       "sections": [
         "donde-se-pide-el-paso",
         "vigencia-de-la-consulta"
@@ -84,8 +84,8 @@
     {
       "repo": "legacy-backend",
       "path": "Modules/Loans/App/Http/Controllers/Customer/ContinueUserFlowController.php",
-      "commit": "598dad3fb9375142f90534ac5f28669988f97604",
-      "blob": "73404194317451615c0ed00745f72cf7c6af618c",
+      "commit": "b8751dd5e6307617f9be5cff8754770d4466b2f9",
+      "blob": "1e1bf8b77fb01a22e5e76af3bb5170ab7ee095a7",
       "sections": [
         "donde-se-pide-el-paso"
       ]

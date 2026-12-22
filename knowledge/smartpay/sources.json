@@ -2,7 +2,7 @@
   "version": 1,
   "title": "SmartPay: qué lo identifica en el código y qué cambia",
   "summary": "isSmartPay (ruta IMEI + id fijo) frente a isSmartpayChannel (id de config), el id que fuera de producción vale 152, 153 o 160 según el sitio, y sus tratos: sin TusDatos, acuerdo de bloqueo, desembolso IMEI, correo propio, recordatorios, República Dominicana en Gestionar, permisos y validación manual.",
-  "reviewedAt": "2026-12-18T16:05:37+00:00",
+  "reviewedAt": "2026-12-22T00:00:26+00:00",
   "sources": [
     {
       "repo": "legacy-backend",
@@ -46,8 +46,8 @@
     {
       "repo": "legacy-backend",
       "path": "Modules/Onboarding/App/Services/BackDoorService.php",
-      "commit": "583e68b71e79452719660e7c82d8f501d9867e97",
-      "blob": "eb618ce6662a888f048324e51bf7be04d4bb67ef",
+      "commit": "b8751dd5e6307617f9be5cff8754770d4466b2f9",
+      "blob": "46cd3de4e75593af6dfa0c1ef494a2dce8770bee",
       "sections": [
         "el-id-fijo-y-por-que-no-coincide-fuera-de-produccion",
         "usuarios-de-comercio-permisos-y-validacion-manual"
@@ -75,8 +75,8 @@
     {
       "repo": "legacy-backend",
       "path": "Modules/Loans/App/Http/Controllers/Customer/ContinueUserFlowController.php",
-      "commit": "598dad3fb9375142f90534ac5f28669988f97604",
-      "blob": "73404194317451615c0ed00745f72cf7c6af618c",
+      "commit": "b8751dd5e6307617f9be5cff8754770d4466b2f9",
+      "blob": "1e1bf8b77fb01a22e5e76af3bb5170ab7ee095a7",
       "sections": [
         "que-cambia-en-el-recorrido"
       ]
@@ -84,8 +84,8 @@
     {
       "repo": "legacy-backend",
       "path": "Modules/Loans/App/Http/Controllers/Customer/PromissoryNoteController.php",
-      "commit": "bdc5767b6b052a9d0bccecf2a1198678f2d5729c",
-      "blob": "b414a79aaa39e63096d588659e2f0d33532277c3",
+      "commit": "b8751dd5e6307617f9be5cff8754770d4466b2f9",
+      "blob": "1e1fcb98f74e2d17b08ba436afa73f8a6917627b",
       "sections": [
         "que-cambia-en-el-recorrido"
       ]
@@ -111,8 +111,8 @@
     {
       "repo": "legacy-backend",
       "path": "Modules/Loans/App/Http/Controllers/Customer/DeviceController.php",
-      "commit": "583e68b71e79452719660e7c82d8f501d9867e97",
-      "blob": "bca3dff08f41b14ec55e961f2f1dbf20dfcacb5c",
+      "commit": "b8751dd5e6307617f9be5cff8754770d4466b2f9",
+      "blob": "6e6c3ce60a3e034fd869d58f73ff9b472482a0f8",
       "sections": [
         "que-cambia-en-el-recorrido"
       ]

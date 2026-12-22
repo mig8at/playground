@@ -2,7 +2,7 @@
   "version": 1,
   "title": "De dónde sale cada credencial de una entidad",
   "summary": "Las dos tablas de credenciales (lender_allied_credentials y risk_central_credentials), el orden en que cada monolito busca la fila, qué integraciones leen certificados y cómo (y el desajuste de llaves y el log de contraseña de Credifamilia Consumo), la ausencia de control de vencimiento, la elección POS/PAY de Sistecrédito y cómo se genera el token de una tienda ecommerce; y el alcance de integración (lenders.integration_scope): dónde se escribe una credencial nueva, quién lo escribe y lo lee, que no decide si un par opera, el par sin uso y el renombre a requires_credential.",
-  "reviewedAt": "2026-12-21T16:30:00-05:00",
+  "reviewedAt": "2026-12-22T00:00:26+00:00",
   "sources": [
     {
       "repo": "legacy-backend",
@@ -150,15 +150,6 @@
       "path": "app/Actions/Lenders/CredifamiliaConsumo/CredifamiliaConsumo.php",
       "commit": "dd1365e85b9cf825bc46991e0b513630c1a74da1",
       "blob": "41451af4799a348e8ab5c8adf0729176b5f777de",
-      "sections": [
-        "quien-usa-certificado-y-como-lo-lee"
-      ]
-    },
-    {
-      "repo": "legacy-backend",
-      "path": "app/Console/Commands/SeedCredifamiliaConsumoCredentialCommand.php",
-      "commit": "f633899b97c6a9193ea2b85f308d67e5373f5ad7",
-      "blob": "29dd1188996806f621a0c40f86b785b16f9c65dd",
       "sections": [
         "quien-usa-certificado-y-como-lo-lee"
       ]
@@ -492,8 +483,8 @@
     {
       "repo": "legacy-backend",
       "path": "Modules/Backoffice/App/Services/MerchantLenderAddService.php",
-      "commit": "a5f77f3fa33af15d4127ac94211096d1e97c8fec",
-      "blob": "4a88a46033f78c16ec8746accb01b57aa53e7238",
+      "commit": "b8751dd5e6307617f9be5cff8754770d4466b2f9",
+      "blob": "02dcbcb8a0ae0db3c0b5cb3ed34278a6eccbb1d1",
       "sections": [
         "el-alcance-de-integracion-donde-se-escribe-una-credencial-nueva"
       ]

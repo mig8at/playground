@@ -30,10 +30,13 @@ enciende en los tres. Para saber qué comercios van por el pipeline en un ambien
 misma llamada: AgilData → Mareigua → TusDatos (donde errores de AgilData o Mareigua marcan consulta
 a TusDatos y `shouldValidateTusDatos` se verifica antes de consultarlo, devolviendo `ONB005` si se
 agotaron los intentos), y Experian según el flujo del comercio y sus reglas:
-`OnboardingService::resolveForcedExperianProduct` lo fuerza cuando el aliado o un lender de la sucursal están
-en el setting `experian_trigger_bypass_rules`: Acierta + Quanto, o sólo Acierta si AgilData o Mareigua ya
-tuvieron consulta dentro de `IDENTITY_BUREAU_FRESHNESS_MONTHS` (1 mes, por fecha de `COALESCE(updated_at, created_at)`)
-con ingreso en su resumen (`identityBureausHaveFreshIncome`). Si el comercio no está en el setting pero tiene
+`OnboardingService::resolveForcedExperianProduct` lo fuerza cuando el aliado o un lender de la sucursal
+están en el setting `experian_trigger_bypass_rules`, y entonces la compra forzada es siempre sólo Acierta
+(`creditScore`), nunca Acierta + Quanto. El parámetro de ingreso de las centrales de identidad
+(`identityBureausHaveFreshIncome`: AgilData o Mareigua con consulta dentro de
+`IDENTITY_BUREAU_FRESHNESS_MONTHS`, 1 mes, por fecha de `COALESCE(updated_at, created_at)`, con ingreso en su
+resumen) ya no cambia el producto; sólo queda en el log. Con Acierta forzado, `Experian::performRequest` reutiliza
+el que ya esté vigente en vez de pagar otra vez. Si el comercio no está en el setting pero tiene
 un lender CreditopX, lo fuerza siempre con sólo Acierta. Llenar el formulario compra consultas. Al terminar,
 el wizard va al destino del comercio (casi siempre `lenders`).
 

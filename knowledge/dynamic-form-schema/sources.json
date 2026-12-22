@@ -2,7 +2,7 @@
   "version": 1,
   "title": "Esquema y respuestas de formularios dinámicos",
   "summary": "Form types, campos y vínculos, caché del esquema, cascada geográfica y reemplazo de respuestas en form-service.",
-  "reviewedAt": "2026-12-10T22:04:28+00:00",
+  "reviewedAt": "2026-12-22T00:00:26+00:00",
   "sources": [
     {
       "repo": "form-service",
@@ -194,8 +194,8 @@
     {
       "repo": "legacy-backend",
       "path": "Modules/Onboarding/App/Services/DynamicFormsService.php",
-      "commit": "583e68b71e79452719660e7c82d8f501d9867e97",
-      "blob": "e7426e14a6318dace70b9a19c84ff5932ebfb193",
+      "commit": "b8751dd5e6307617f9be5cff8754770d4466b2f9",
+      "blob": "1853d3649864808351d290de04f0aa487e273c56",
       "sections": [
         "alcance-del-reemplazo-y-cambio-de-titular"
       ]
